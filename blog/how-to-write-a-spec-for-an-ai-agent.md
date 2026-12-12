@@ -13,7 +13,7 @@ keywords: [how to write a spec for an ai agent, ai agent job description, succes
 about: Writing the spec for an AI customer support agent
 hero:
   file: how-to-write-a-spec-for-an-ai-agent-hero.html
-  text: "One hand holds a pencil. The other holds a blueprint sheet of boxes joined by arrows."
+  text: "A treasure map on a scroll, with a dotted gold route past rocks, a whirlpool and a cliff to a gold X."
 unit: plan
 try: Sort a week of made-up help-inbox topics into jobs and nevers, write the tests, pick the permissions and choose the success metric.
 faq:

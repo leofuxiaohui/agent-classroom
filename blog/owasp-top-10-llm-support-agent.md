@@ -16,7 +16,7 @@ keywords: [owasp top 10 llm, owasp llm top 10 2026, llm guardrails, ai agent sec
 about: How a support agent's guardrails map to the OWASP Top 10 for LLM Applications
 hero:
   file: owasp-top-10-llm-support-agent-hero.html
-  text: "One hand holds up a shield. The other holds a list card with ten lines and a 10 at the top."
+  text: "Pieces of armor hang on a long wooden rack, helmet, breastplate, gauntlets, belt, greaves and boots, with two hooks left empty."
 try: Send Penny a trick message and a review that gives her orders, then try to read Maya's order while signed in as Riley.
 faq:
   - q: What is the OWASP Top 10 for LLM Applications?

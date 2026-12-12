@@ -14,7 +14,7 @@ keywords: [ship prompt change, canary release llm, prompt rollback, prompt versi
 about: Releasing prompt, model and tool changes for an AI support agent
 hero:
   file: how-to-ship-a-prompt-change-safely-hero.html
-  text: "One hand holds a parcel tied with string. The other holds a life ring."
+  text: "A bare foot reaches down from a diving board and touches the pool's water, sending out small gold ripples."
 try: Run the kettle return case on Friday's shorter prompt, roll v2 out in stages with a stop rule, and watch what Sunday's rollback did to the flagged turns.
 faq:
   - q: What is a canary release for an AI agent?

@@ -14,7 +14,7 @@ keywords: [monitor ai agent in production, llm monitoring metrics, p95 latency, 
 about: Monitoring an AI support agent after launch
 hero:
   file: how-to-monitor-an-ai-agent-in-production-hero.html
-  text: "One hand holds a pair of binoculars. The other holds a small screen showing a heartbeat line."
+  text: "A night watchman carrying a glowing gold lantern walks past a long row of machines, each with its own dial."
 try: Read Penny's recorded pilot week, find the day her model failed the most turns, and drag an alert line until it catches only the bad day.
 faq:
   - q: What is p95, and why use it instead of the average?

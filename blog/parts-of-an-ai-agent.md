@@ -9,7 +9,7 @@ dek: We sorted Penny's 11 parts into four places and switched some off. In an ea
 kickers: ["01 / The 11 parts", "02 / Four places", "03 / Switched off", "04 / One message", "05 / The model swap", "06 / Your own changes"]
 hero:
   file: parts-of-an-ai-agent-hero.html
-  text: "One hand holds loose gears and a spring. The other holds the same parts built into a small clockwork box."
+  text: "An exploded view of a small robot, its head, body panels, arms and feet pulled apart around a gold heart of gears."
 unit: agent
 date: 2026-12-06
 updated: 2026-12-11

@@ -9,7 +9,7 @@ dek: A made-up week at Copper Pot looks 80% contained and only 70% resolved. We 
 kickers: ["01 / Resolved or ended", "02 / Containment", "03 / CSAT", "04 / Cost per fix", "05 / The case"]
 hero:
   file: how-to-measure-an-ai-support-agent-roi-hero.html
-  text: "One hand holds a balance scale with coins on one pan. The other holds a stopwatch."
+  text: "A long seesaw balances level, with a tall stack of gold coins at one end and five people in headsets at the other."
 unit: value
 date: 2026-12-06
 updated: 2026-12-11

@@ -15,7 +15,7 @@ keywords: [what counts as a resolution ai support, ai agent resolution rate defi
 about: How AI support vendors define a billable resolution, and how to define one that holds
 hero:
   file: ai-support-resolution-rate-definition-hero.html
-  text: "One hand holds a rubber stamp with a tick on its face. The other holds a ticket marked with a question mark."
+  text: "A worker on a ladder hangs a gold card with a question mark on a big flip scoreboard whose other panel is blank."
 try: Sort the signals Penny's Monitor page shows into what you read every day, once a week, and never on their own, then ask which of them a billed resolution would hide.
 faq:
   - q: How does Intercom define a resolution?

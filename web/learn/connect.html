@@ -416,7 +416,7 @@ def from_api(o):  # their names in, our names out: only what the model needs
         lab: { kind: "click to explore", do: "Pick an input a model might send and see what the code gives back.", html: `<div id="ar"></div>` },
         mount: (el) => inputs(el.querySelector("#ar")),
         note: `<li>Code may fix a slip only when it has one right reading: “ cp-1006 ” can only mean CP-1006, and “$50” only 50.</li><li>A wrong name or a missing number has none, so it goes back as an error, not a guess.</li>`,
-        idea: "One right reading: code tidies it. Any doubt: an error the model can read.",
+        idea: "Code tidies a slip that has one right reading. Anything else goes back as an error the model can read.",
         check: { q: "The model calls lookup_order with {\"order\": \"CP-1007\"} instead of order_id. What happens in Penny?", options: ["The tool returns an error the model reads and fixes", "The server crashes and Riley sees a Python error", "Penny fixes the wrong name by herself and goes on"], answer: 0,
           miss: ["", "A bad input can look like a crash. The loop catches it and sends the error back as the tool's result.", "The code tidies capital letters and spaces only. A wrong input name isn't guessed; it comes back as an error."],
           why: "A crash would end Riley's turn. An error as the result is one more thing the model can act on." } },

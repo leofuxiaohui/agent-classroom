@@ -15,7 +15,7 @@ keywords: [mcp for ai agents, model context protocol, mcp support agent, mcp ser
 about: What the Model Context Protocol is, and what it changes for an AI support agent's tools
 hero:
   file: mcp-for-ai-support-agents-hero.html
-  text: "One hand holds a single electric plug. The other holds a power strip with several sockets."
+  text: "A long power strip holds a row of plugs, each a different shape, and the last plug is gold."
 try: Ask the model one question with the code behind two tool labels traded, and see that it picks by the label alone.
 faq:
   - q: What is MCP in simple terms?

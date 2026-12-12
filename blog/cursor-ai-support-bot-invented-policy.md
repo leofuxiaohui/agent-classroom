@@ -15,7 +15,7 @@ keywords: [cursor ai support bot, ai support bot hallucination, chatbot invented
 about: An AI support bot that invented a company policy, and how error analysis and eval cases catch that failure kind
 hero:
   file: cursor-ai-support-bot-invented-policy-hero.html
-  text: "One hand holds a laptop and the other a phone, joined by a loose cord with a small padlock hanging from it."
+  text: "A wooden marionette on strings walks along, its nose grown long across the picture with a small gold leaf at the tip."
 try: Read a week of Penny's chats, tag the first thing that went wrong in each, and count the tags.
 faq:
   - q: What did Cursor's support bot say?

@@ -15,7 +15,7 @@ keywords: [klarna ai assistant, klarna customer service ai results, ai customer 
 about: What Klarna's AI customer service numbers measured, and why a cost claim needs a quality number and a stop line beside it
 hero:
   file: klarna-ai-assistant-results-hero.html
-  text: "One hand holds a card with a rising bar chart. The other unrolls a measuring tape."
+  text: "A runner breaks the gold finish ribbon holding up a gold trophy, with four other runners close behind."
 try: Fill in a one-page case for Penny and tick the line that would make you stop.
 faq:
   - q: What did Klarna claim in February 2024?

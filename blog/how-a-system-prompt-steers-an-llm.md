@@ -13,7 +13,7 @@ keywords: [system prompt, how system prompts work, few-shot prompting, why llm a
 about: How system prompts work in LLM agents
 hero:
   file: how-a-system-prompt-steers-an-llm-hero.html
-  text: "One hand grips a ship's steering wheel. The other holds a rolled scroll of instructions."
+  text: "A conductor seen from behind raises a gold baton over a wide orchestra of strings, horns and drums."
 unit: prompt
 try: Ask a real model the same question five times with and without a prompt, add examples, then compare two prompts on the same message.
 faq:

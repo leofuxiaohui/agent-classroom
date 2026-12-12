@@ -9,7 +9,7 @@ dek: We switched Penny's guardrails off and her pass rate fell from 100% to 62% 
 kickers: ["01 / The prompt's limit", "02 / Rules switched off", "03 / Return rules", "04 / Secrets and danger", "05 / Hidden orders", "06 / Approval and tests", "07 / Your rule check"]
 hero:
   file: ai-agent-guardrails-in-code-hero.html
-  text: "One hand holds a sheet of written instructions. The other holds a heavy padlock shut on a chain."
+  text: "A shaggy dog lunges after a gold ball, but a gold leash tied to a wooden post holds it back."
 unit: guardrails
 date: 2026-12-06
 updated: 2026-12-11

@@ -14,7 +14,7 @@ keywords: [llm as a judge, llm judge, evaluate llm with llm, judge false positiv
 about: Using and validating an LLM judge
 hero:
   file: llm-as-a-judge-how-to-trust-it-hero.html
-  text: "One hand holds a judge's gavel. The other holds a small square robot head wearing a judge's wig."
+  text: "A square robot in a judge's curly wig sits at a bench covered in papers, holding a gold gavel."
 try: Grade two real hazard replies yourself, then score a judge on its misses and false alarms against human labels.
 faq:
   - q: When do I need an LLM judge instead of a code check?

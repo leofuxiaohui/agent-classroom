@@ -10,7 +10,7 @@ kickers: ["01 / The agent", "02 / The six parts", "03 / Plain code", "04 / Rules
 pillar: true
 hero:
   file: how-to-build-an-ai-support-agent-hero.html
-  text: "One hand holds a toy building block. The other holds a support headset with a microphone."
+  text: "A half-built friendly robot sits on a workbench with gears showing in its chest, beside an oil can, tools, an arm and a gold heart part."
 date: 2026-12-06
 updated: 2026-12-11
 keywords: [how to build an ai customer support agent, ai support agent guide, build an ai agent in python, ai agent without a framework, customer service ai agent]

@@ -13,7 +13,7 @@ keywords: [ai agent memory, llm stateless, conversation history, context window 
 about: Conversation memory in AI agents
 hero:
   file: how-ai-agents-remember-a-conversation-hero.html
-  text: "One finger has a reminder string tied around it. The other hand holds a stack of three speech bubbles."
+  text: "A scribe at a small desk writes with a quill on a long gold scroll that runs off the desk and across the floor."
 unit: memory
 try: Switch Penny's memory off and on, watch the model's request grow, trim a long chat, and sort six facts into remember, look up or forget.
 faq:

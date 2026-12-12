@@ -15,7 +15,7 @@ keywords: [pass^k, pass@k, tau-bench, ai agent evals, flaky llm tests, eval reli
 about: Why repeated runs and pass^k matter when testing an AI support agent
 hero:
   file: pass-k-eval-reliability-hero.html
-  text: "One hand holds a pair of dice. The other holds a row of three round tick-mark tokens."
+  text: "A row of nine coins, eight of them gold with a sun on the face and one dark green with a leaf."
 try: Run Penny's eval case three times on a prompt and see whether all three runs agree.
 faq:
   - q: What is the difference between pass@k and pass^k?

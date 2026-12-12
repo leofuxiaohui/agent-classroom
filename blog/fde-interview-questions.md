@@ -7,7 +7,7 @@ dek: "We read the FDE interview guides, then built an answer to each AI question
 kickers: ["01 / The rounds", "02 / The case round", "03 / System design", "04 / The coding round", "05 / Your story"]
 hero:
   file: fde-interview-questions-hero.html
-  text: "One hand holds a wrench. The other holds a laptop whose screen shows a simple face."
+  text: "An iron key ring holds keys of many shapes, and one ornate key in the middle is gold."
 tldr: "A forward-deployed engineer (FDE) loop mixes coding, AI system design, a case round, often a client simulation, and a behavioral round. One guide puts the case round at about 30% of the decision, with the lowest pass rate. Practice each AI question by building the answer on one agent, Penny, and bring the numbers you measured."
 track: deep
 kind: How-to

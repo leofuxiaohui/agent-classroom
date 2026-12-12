@@ -9,7 +9,7 @@ dek: We asked a model about a kettle's blinking light with and without the store
 kickers: ["01 / The idea", "02 / Cut and score", "03 / How many chunks", "04 / Where it misses", "05 / The fix", "06 / Search as a tool", "07 / Your own check"]
 hero:
   file: rag-for-a-support-agent-hero.html
-  text: "One hand holds an open book. The other pulls one page out of it with a fishing hook."
+  text: "A happy dog trots away from a bookshelf carrying a gold book in its mouth."
 date: 2026-12-06
 updated: 2026-12-11
 keywords: [rag for customer support, retrieval augmented generation, why rag search misses, bm25 vs embeddings, top-k chunks]

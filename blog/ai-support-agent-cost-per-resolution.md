@@ -15,7 +15,7 @@ keywords: [build vs buy ai support agent, ai support agent cost per resolution, 
 about: What buying and building an AI customer support agent costs per resolved conversation
 hero:
   file: ai-support-agent-cost-per-resolution-hero.html
-  text: "One hand holds a small stack of coins. The other holds a support ticket stamped with a tick."
+  text: "A path forks between a cluttered workbench of gears and tools and a shelf of identical boxes tied with gold ribbon."
 try: Type your own team's cost per ticket into the cost lesson and divide by resolved chats, then compare the result with a vendor's price per resolution.
 faq:
   - q: How much does Intercom's Fin charge per resolution?

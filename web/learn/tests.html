@@ -513,7 +513,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
       { id: "run", short: "▶️ Run it again", title: "▶️ Run it again",
         body: () => `<p><span class="ls-from">You ran your eval case once on each prompt.</span> Maya won't be the only customer to send those messages to Friday's v2. Does one run on v2 tell you how all of them would go?</p>`,
         lab: { kind: "ask the model", live: true, do: "Press <b>Run 3 times on v2</b>: do all three runs agree? Then pick a count of passing runs, and read what it still can't rule out.", html: `<div id="ft-r"></div><div class="su-wrap"><div id="su-r"></div></div>` },
-        note: `<li>The model picks each word by weighted chance, so the same eval case can pass one run and fail the next.</li><li>Read a failed run first: the check may be too picky. If Penny slipped, it counts: a customer gets one run, so 1 of 3 is a fail.</li><li><b>Rule of three</b>: n passing runs still allow about 3 failures in n. Score each job apart too: a total hides one that always fails.</li>`,
+        note: `<li>The model picks each word by weighted chance, so the same eval case can pass one run and fail the next.</li><li>Read a failed run first: the check may be too picky. If Penny slipped, it counts: a customer gets one run, so 1 of 3 is a fail.</li><li><b>Rule of three</b>: n passes still allow a failure rate near 3 in n. Score each job apart too: a total hides one that always fails.</li>`,
         mount: (el) => { runner(el.querySelector("#ft-r")); sure(el.querySelector("#su-r")); },
         task: {
           goal: "Run your case on the “snappier” v2 prompt, still expecting that no return is started.",
@@ -525,7 +525,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
           hint: "It runs on v2. The checks come from “Trace to eval case”.",
           show: "Keep tools_not_called ticked in “Trace to eval case”, then press Run 3 times on v2.",
         },
-        idea: "A mixed result means flaky, and 3 passing runs rule out only a common failure: under 1 in 100 takes about 300.",
+        idea: "One run proves little: a mixed result means flaky, and 3 passes rule out only a common failure.",
         check: { q: "An eval case passes 2 of 3 runs. Is it fixed?", options: ["Yes: most of the runs passed", "No: it is flaky, so Penny isn't reliable yet", "No: any failed run means the case itself is wrong"], answer: 1,
           miss: ["Two of three feels like a pass. But one customer in three would get the failure.", "", "The case may be fine. A flaky result means the behavior is unsteady, not that the test is broken."],
           why: "A customer gets one run, not the best of three. Call it fixed only when every run passes." },

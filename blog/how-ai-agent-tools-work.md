@@ -9,7 +9,7 @@ dek: We followed one order lookup through Penny's tools. The model asks and code
 kickers: ["01 / The round trip", "02 / Chatbot or agent", "03 / The label", "04 / Whose data", "05 / Risky tools", "06 / Worst case", "07 / Your tool check"]
 hero:
   file: how-ai-agent-tools-work-hero.html
-  text: "One hand carries a toolbox with a wrench and screwdriver sticking out. The other holds a gear with a lightning bolt."
+  text: "A pegboard holds a hammer, screwdriver, pliers, wrench, saw, tape measure, scissors and knife, each hung over its own gold outline."
 unit: tools
 date: 2026-12-06
 updated: 2026-12-11

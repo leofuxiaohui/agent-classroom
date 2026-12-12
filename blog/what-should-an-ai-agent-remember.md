@@ -8,7 +8,7 @@ dek: "We checked what Penny remembers about a customer. She keeps nothing betwee
 kickers: ["01 / Three piles", "02 / Penny today", "03 / Look it up", "04 / Never keep", "05 / Before memory"]
 hero:
   file: what-should-an-ai-agent-remember-hero.html
-  text: "One hand holds a small notebook. The other rubs out part of a page with a pencil eraser."
+  text: "A filing cabinet stands with one drawer open on gold folders, next to a shredder cutting a gold page into strips."
 tldr: "A support agent should keep a few small, stable facts the customer would expect a store to remember, such as a preference. It should look up anything another system owns, because a saved copy goes stale. It should never keep payment data or other people's details. Penny carries nothing from one chat into the next today and works only from the chat in front of her."
 track: deep
 kind: Deep dive

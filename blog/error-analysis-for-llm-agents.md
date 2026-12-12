@@ -9,7 +9,7 @@ dek: We read Penny's recorded chats the way you'd read your own agent's. Five co
 kickers: ["01 / Beyond dashboards", "02 / Picking a sample", "03 / Read and count", "04 / Where fixes go", "05 / When to stop", "06 / From notes to evals"]
 hero:
   file: error-analysis-for-llm-agents-hero.html
-  text: "One hand holds a magnifying glass. The other holds a stack of index cards fixed with paper clips."
+  text: "A row of apples on a shelf, two of them wormy and circled in gold, with a magnifying glass at the end."
 unit: errors
 date: 2026-12-06
 updated: 2026-12-11

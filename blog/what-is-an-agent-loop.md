@@ -9,7 +9,7 @@ dek: We ran Maya's kettle question through Penny's loop. It took two model calls
 kickers: ["01 / The loop", "02 / The harness", "03 / Calls and cost", "04 / The limit", "05 / When it breaks", "06 / Trimming context", "07 / Your loop check"]
 hero:
   file: what-is-an-agent-loop-hero.html
-  text: "One hand holds a circular arrow that loops back on itself. The other holds up a blank stop sign."
+  text: "A toy steam train runs around an oval track, past a gold signal post with a striped arm."
 unit: loop
 date: 2026-12-06
 updated: 2026-12-11

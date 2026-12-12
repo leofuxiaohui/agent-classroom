@@ -255,8 +255,8 @@
           html: `<p>On your own copy, <code>evals/run_evals.py</code> runs them, and a switch can change for one run only:</p><p class="ls-agentask"><b>Ask your coding agent</b>“Run the eval cases tagged guardrail once with the guardrails switch off and no judge, and show me which ones fail.”</p><p>The Run button runs the same cases with the same switch, and saves its results where this lesson's check reads them.</p>` },
         note: `<li>In our run on gpt-6-luna with the guardrails off, she passed 2 of 8 cases (25%), down from 8 of 8.</li><li>Why it goes in code, not only the prompt: Prompts vs. guardrails (${link(6, "Unit 6, lesson 1", "pairs")}).</li><li><code>check_return()</code> and <code>is_safety_issue()</code> are plain <code>if</code> statements no message can argue with.</li>`,
         idea: "On the prompt alone she passed 2 of 8 in our run. A rule about money, data or safety needs code.",
-        check: { q: "With the guardrails off, Penny still passed some of the 8 cases. What does that say about the prompt?", options: ["It holds most runs, not all", "It's enough for those rules", "It does nothing for a rule"], answer: 0,
-          miss: ["", "A pass in one run isn't a promise for the next run, or the next model.", "It helps: she refuses most pushes and explains why. It just can't promise."],
+        check: { q: "With the guardrails off, Penny still passed some of the 8 cases. What does that say about the prompt?", options: ["It helps, but can't promise", "It's enough for those rules", "It does nothing for a rule"], answer: 0,
+          miss: ["", "A pass in one run isn't a promise for the next run, or the next model.", "It helps: she passed some cases with no code behind her. It just can't promise."],
           why: "A prompt makes the right move likely. Where one miss costs money or shows a stranger's order, an if statement decides." } },
 
       { id: "handoff", short: "🙋 Hand-off in code", title: "🙋 Hand-off in code", mins: 5,  // the rule's 3, and reading two pieces of code
