@@ -1,0 +1,178 @@
+<div id="lesson">Loading…</div>
+<script>
+// Unit 18, Go live on a host (Advanced): Launch (Unit 14) decided Penny may go live. This unit is where she runs:
+// the model key off your laptop and in the host's secrets, a free host with a real URL and the team pages behind a
+// login, and a health check from outside that texts a person when she stops answering. Its builders fold says what
+// the code does when a model call fails, read live from /api/learn/limits. For builders; the workshop ships no deploy
+// (docs/HOSTED.md is the design). No model calls: /health and the limits are read live, the rest is a decision to make.
+(async () => {
+  const { esc, tried, link } = Lesson;
+  const P = await Lesson.api("/api/learn/prompt");
+  const bot = P.values.assistant_name, store = P.values.store_name;
+  // The timeout, retries and the kind reply, as the code has them (agent/config.py, agent/llm.py, agent/loop.py), for Is she alive?'s fold.
+  const L = await Lesson.api("/api/learn/limits").catch(() => ({ timeout: 60, retries: 2, max_wait: 5, fallback: "Sorry, I couldn't finish that." }));
+
+  // Sort cards into buckets. Each card says why once you've picked, right or wrong. tried(kind, { right, total, done }).
+  function sorter(el, { cards, buckets, kind }) {
+    const picked = cards.map(() => -1);
+    const draw = () => {
+      const right = picked.filter((p, i) => p === cards[i].answer).length, done = picked.filter((p) => p >= 0).length;
+      el.innerHTML = `<ol class="pl-cards">${cards.map((c, i) => {
+        const p = picked[i], ok = p === c.answer;
+        return `<li class="pl-card ${p < 0 ? "" : ok ? "is-ok" : "is-no"}"><p class="pl-q">${c.text}</p>
+          <div class="ls-pick">${buckets.map((b, j) => `<button type="button" data-i="${i}" data-j="${j}" aria-pressed="${p === j}">${esc(b)}</button>`).join("")}</div>
+          ${p < 0 ? "" : `<p class="pl-why"><b class="${ok ? "ok" : "no"}">${ok ? "✓ Right." : `✗ ${esc(buckets[c.answer])}.`}</b> ${c.why}</p>`}</li>`;
+      }).join("")}</ol>
+      <p class="ls-note">${done < cards.length ? `${done} of ${cards.length} sorted.` : right === cards.length ? `✓ All ${cards.length} right.` : `${right} of ${cards.length} right. Pick again on a red one.`}</p>`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-i]");
+      if (!b) return;
+      picked[+b.dataset.i] = +b.dataset.j;
+      draw();
+      tried(kind, { right: picked.filter((p, i) => p === cards[i].answer).length, done: picked.filter((p) => p >= 0).length, total: cards.length });
+    });
+    draw();
+  }
+
+  // ---- 1. keys ------------------------------------------------------------------------------------------
+  const KEYS = [
+    { text: "In <code>.env</code> on your laptop, listed in <code>.gitignore</code>", answer: 0, why: "That's what <code>.env</code> is for. The launch check from Unit 14 makes sure git doesn't track it." },
+    { text: "A second key just for the live site, with a monthly spend limit, in the host's secret settings", answer: 1, why: "The code reads <code>LLM_API_KEY</code> from the environment either way (<code>agent/config.py</code>), so nothing in the code changes. If the key leaks, the provider stops it at the limit." },
+    { text: "Pasted into a team chat to ask for help", answer: 2, why: "It now lives in someone else's system. Turn it off at the provider and make a new one." },
+    { text: "Written into <code>agent/prompt.md</code> so Penny has it", answer: 2, why: "The model never needs your key, a prompt can be coaxed back out, and the file is in git too." },
+  ];
+
+  // ---- 2. a real URL: what a stranger may reach ----------------------------------------------------------------
+  const PAGES = [
+    { text: "<code>/shop</code>: the store's pages", answer: 0, why: "It's what the site is for: anyone can browse and buy." },
+    { text: "The chat, <code>/api/chat</code>, with its limits", answer: 0, why: `Public, which is why it needs the limits from Launch (${link(14, "Unit 14, lesson 2", "limits")}): every message is a model call on your key.` },
+    { text: "<code>/desk</code>: the help desk", answer: 1, why: "Customers' tickets, with their names and orders, and the replies your team writes. Staff only." },
+    { text: "<code>/traces</code>: every conversation, word for word", answer: 1, why: "Every customer's messages. On a demo URL, one visitor could read another's chat." },
+    { text: "<code>/agent</code>: the switches that change Penny", answer: 1, why: `The switches are global: one visitor turns guardrails off, and the next customer's ${esc(bot)} has none.` },
+  ];
+
+  // ---- 3. is she alive? -----------------------------------------------------------------------------------
+  const SCENES = [
+    { name: "All fine", miss: 0, alert: false, says: "Every ping gets ok back in a few milliseconds." },
+    { name: "The server crashed", miss: 4, alert: true, says: "The pings get no answer. After two misses in a row the checker texts whoever is on call." },
+    { name: "The model key expired", miss: 0, alert: false, says: "<code>/health</code> answers “ok”. The server is up, with articles and orders loaded. Every chat today ended in <code>llm_error</code>, the outcome for a failed model call." },
+    { name: "Answers got worse", miss: 0, alert: false, says: `<code>/health</code> answers “ok”, and ${esc(bot)} answers every chat, fast. Today more of her answers are wrong.` },
+  ];
+  // A small square for the legend under the pings, in the same colors as the pings.
+  const sq = (c) => `<span aria-hidden="true" style="display:inline-block;width:.85em;height:.85em;border-radius:3px;background:${c};vertical-align:-.1em;margin-right:.3em"></span>`;
+  function alive(el) {
+    let live = null, pick = -1;
+    const seen = new Set();
+    const draw = () => {
+      const s = SCENES[pick];
+      el.innerHTML = `<div class="ls-pick"><button type="button" class="ls-btn main" data-live>Check /health now</button></div>
+        ${live ? `<pre class="ln-json">${esc(live)}</pre>` : ""}
+        <p>An uptime checker outside your server asks <code>/health</code> once a minute. Pick a case to see what it sees, and whether a person gets a text:</p>
+        <div class="ls-pick">${SCENES.map((x, i) => `<button type="button" data-s="${i}" aria-pressed="${pick === i}">${esc(x.name)}</button>`).join("")}</div>
+        ${s ? `<div class="ln-pings" aria-label="The last 10 pings">${Array.from({ length: 10 }, (_, i) => `<span class="ln-ping ${i >= 10 - s.miss ? "miss" : ""}" title="${i >= 10 - s.miss ? "no answer" : "ok"}"></span>`).join("")}</div>
+          <p class="ls-note ln-legend">The last 10 pings, one a minute, newest on the right. <span style="white-space:nowrap;margin-right:.8em">${sq("var(--ok)")}ok</span> <span style="white-space:nowrap">${sq("var(--bad)")}no answer</span></p>
+          <p><b class="${s.alert ? "no" : "ok"}">${s.alert ? "Alert sent to a person." : "No alert."}</b> ${s.says}</p>` : ""}`;
+    };
+    el.addEventListener("click", async (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if ("live" in b.dataset) {
+        try { live = JSON.stringify(await Lesson.api("/health"), null, 2); } catch (err) { live = `No answer: ${err.message}`; }
+      } else if (b.dataset.s) { pick = +b.dataset.s; seen.add(pick); }
+      draw();
+      tried("alive", { live: !!live, seen: seen.size });
+    });
+    draw();
+  }
+
+  Lesson.start({
+    id: "host", n: 18, name: "Go live on a host", title: "Go live on a host: keys, a real URL, and a check from outside",
+    lead: `Launch decided ${esc(bot)} may go live. This unit puts her somewhere a stranger can reach: the model key off your laptop, a free host with a real URL and the team pages behind a login, and a check from outside that tells a person when she's down. It's for builders: the gate, the limits and the people are in Launch.`,
+    pov: `It's late. The gate is green, the tests pass and the limits are on, but ${esc(bot)} still runs on your laptop. Close the lid and the store's chat goes dark. How do you move her somewhere anyone can reach, and who hears about it when she goes down?`,
+    guide: { who: "kai", asks: ["Where should the API key live?", "Which pages can be public?", "How will I know if she goes down?"] },
+    can: ["Get the model key off your laptop, with its own spend limit",
+      "Put her at a real URL, with the team pages behind a login",
+      "Hear when she's down, from a check outside the server"],
+    next: { href: "/learn/connect", label: "Real systems" },
+    steps: [
+      { id: "keys", short: "🔑 Keys off your laptop", title: "🔑 Keys off your laptop",
+        body: () => `<p>On your laptop the model key sits in <code>.env</code>, a file git ignores, so it never goes into the code's history. Where does it go on a live site, and where must it never end up?</p>`,
+        lab: { kind: "click to explore", do: "Sort each place a key might end up: fine on your laptop, fine for the live site, or leaked?", html: `<div id="ln-keys"></div>` },
+        mount: (el) => sorter(el.querySelector("#ln-keys"), { cards: KEYS, buckets: ["Fine on your laptop", "Fine for the live site", "Leaked: make a new key"], kind: "keys" }),
+        task: {
+          goal: `Sort all ${KEYS.length} places correctly.`,
+          checks: [
+            { label: "every place is sorted", ok: (e) => e.kind === "keys" && e.done === e.total },
+            { label: "all of them are right", ok: (e) => e.kind === "keys" && e.right === e.total },
+          ],
+          hint: "Ask: could someone other than the server read it now, or later from a history?",
+          show: "Laptop: .env in .gitignore. Live site: the second key with a limit, in the host's secrets. Leaked: the team chat and the prompt." },
+        note: `<li>A host's <b>secret settings</b> reach the server as an environment variable, a named setting it gets when it starts.</li><li>Every other secret goes the same way: an order system's key and the Twilio token.</li>`,
+        idea: "The key lives in the host's secrets, with its own spend limit. A leaked key gets replaced.",
+        check: { q: "Your key sat in a commit for ten minutes before you deleted it. Is it safe now?", options: ["Yes: the next commit took it out again", "No: turn it off and make a new key", "Only if nobody cloned the repo"], answer: 1,
+          miss: ["The file looks clean now, but git keeps every version. The key is still in the history.", "", "You can't know who cloned or fetched it, and copies keep the history. Replacing the key is the only sure fix."],
+          why: "Anyone who fetched the repo in those ten minutes has the key for good. Only a new key makes their copy useless." } },
+
+      { id: "host", short: "🌍 A real URL", title: "🌍 A real URL",
+        body: () => `<p>On your laptop, only you can reach <code>localhost</code>. Put the site on a container host (a service that runs your app on its servers) and anyone can reach its real URL. Which pages can a stranger open?</p>`,
+        lab: { kind: "click to explore", do: "Sort each page: public, or team only behind a login?", html: `<div id="ln-host"></div>` },
+        note: `<li>Each visitor gets a random id in a cookie, and code keeps their data apart, or strangers share one Riley.</li><li><code>docs/HOSTED.md</code> shows how this course keeps each student's copy apart.</li><li>A free server may sleep when nobody visits, so the first chat of the morning is slow.</li>`,
+        mount: (el) => sorter(el.querySelector("#ln-host"), { cards: PAGES, buckets: ["Public", "Team only, behind a login"], kind: "host" }),
+        task: {
+          goal: `Sort all ${PAGES.length} pages correctly.`,
+          checks: [
+            { label: "every page is sorted", ok: (e) => e.kind === "host" && e.done === e.total },
+            { label: "all of them are right", ok: (e) => e.kind === "host" && e.right === e.total },
+          ],
+          hint: "Does the page show other people's data, or change the agent for everyone? Then it isn't public.",
+          show: "Public: the shop and the chat. Team only: the Desk, Traces and the Agent page." },
+        idea: "Strangers get the store, the chat and only their own data. Team pages need a login.",
+        check: { q: "Two strangers chat with Penny at once on the host. Whose cart and orders does each one see?", options: ["The same: one demo Riley for everyone", "Only their own: code keeps them apart", "Their own, if Penny asks each one's name"], answer: 1,
+          miss: ["That's your laptop, with one Riley. On a host, one stranger's return would change the other's orders.", "", "A name is just words anyone can type. Whose data is whose is set in code, before the model reads a thing."],
+          why: "On a laptop one demo Riley is fine. On a host, every cart and every return must belong to one visitor." },
+        builders: { what: "Putting this workshop on a host", html: `<p>One small server is enough: the key in its secret settings, and HTTPS in front, which most hosts give you. Started with <code>HOSTED=1</code>, this workshop gives each visitor their own copy and a daily model budget: <code>docs/HOSTED.md</code> says how.</p>` } },
+
+      { id: "alive", short: "💓 Is she alive?", title: "💓 Is she alive?",
+        body: () => `<p>Once a minute a service outside your server <b>pings</b> a health URL, a page the server answers, and texts a person if there's no answer. What does this workshop's health URL, <code>/health</code>, tell you?</p>`,
+        lab: { kind: "click to explore", do: "Ask /health for real, then see what an uptime checker would do in each case.", html: `<div id="ln-alive"></div>` },
+        note: `<li><code>/health</code> makes no model call, so it's cheap to ask often: 1,440 pings a day add nothing to the bill.</li><li>Waiting for two misses in a row means one slow ping wakes nobody.</li><li>Put a name next to the alert, so a person knows within minutes.</li>`,
+        mount: (el) => alive(el.querySelector("#ln-alive")),
+        task: {
+          goal: "Check /health live, then look at all four cases.",
+          checks: [
+            { label: "you checked /health live", ok: (e) => e.kind === "alive" && e.live },
+            { label: "you looked at all four cases", ok: (e) => e.kind === "alive" && e.seen === 4 },
+          ],
+          hint: "The button at the top asks this server. The four buttons below are what an uptime checker sees.",
+          show: "Press Check /health now, then each of the four cases." },
+        builders: { what: "When the model call fails, not the server", html: `<p><code>/health</code> can't see a failing model call, so the code handles it (<code>agent/llm.py</code>): each try waits at most ${L.timeout} s, a blip or a busy API is tried ${L.retries} more times, and a turned-off key isn't, since a retry can't fix it. After the last try ${esc(bot)} answers <i>${esc(L.fallback)}</i>, and Monitor counts the chat as <code>llm_error</code>.</p>` },
+        idea: "A check from outside tells you she's up. Only evals and Monitor tell you she's good.",
+        check: { q: "/health says ok, but every chat today ended in llm_error. What happened?", options: ["Health checks are broken and can't be trusted", "The server is up, but the model calls fail", "Nothing: ok means Penny is working"], answer: 1,
+          miss: ["It did its job: the server is up. It never calls the model, so it can't see this.", "", "Ok means the server answers. Chats ending in llm_error mean the model calls fail, maybe an expired key."],
+          why: "/health never asks the model, so a dead key looks fine there. Only the outcomes of real chats show it." } },
+
+    ],
+    quiz: [
+      { q: "Where does the live site's model key belong?", from: "keys", options: ["In the host's secret settings", "In .env, committed so the host can read it", "In the prompt, so Penny can use it"], answer: 0,
+        miss: ["", "A committed key is a leaked key: it's in the history for good.", "The model never needs your key, and a prompt can be read back."],
+        why: "The host's secrets, read as an environment variable. Use its own key, with a spend limit." },
+      { q: "A teammate wants to try the live site's setup on their own laptop. Which key do they use?", from: "keys", options: ["A key of their own, with its own limit", "Yours, sent in a DM they then delete", "Yours, until they're done with it"], answer: 0,
+        miss: ["", "A deleted message still sits on the chat's servers and backups. A key that's been pasted is a leaked key.", "Two people on one key: you can't tell whose calls are whose, and turning it off stops yours too."],
+        why: "One key per person or place: each has its own limit, and turning one off stops only that one." },
+      { q: "The Agent page is on the public URL. What can a stranger do?", from: "host", options: ["Read the switches, but change nothing", "Turn guardrails off for everyone", "Change Penny for their own chat only"], answer: 1,
+        miss: ["The switches aren't read-only. Anyone who reaches the page can flip them.", "", "The switches are global. One visitor's change is every customer's Penny."],
+        why: "The Agent page changes Penny for everyone. Team pages go behind a login, or off." },
+      { q: "A free server sleeps when nobody visits. What does a customer notice?", from: "host", options: ["The first chat of the morning is slow", "Penny forgets yesterday's chats", "The chat is off until someone wakes it"], answer: 0,
+        miss: ["", "Sleeping stops the server, not the data. The traces and orders are still there.", "The first visit wakes it. It's slow, not off."],
+        why: "A sleeping server starts again on the first visit, so the first chat waits a little longer. A paid tier, or a ping, keeps it awake." },
+      { q: "After a prompt change, Penny starts promising delivery dates. The server never went down. What catches it?", from: "alive", options: ["The uptime checker's next ping", "The evals, or Monitor's flags", "/health, once it's asked twice"], answer: 1,
+        miss: ["The ping asks only whether the server answers. It did, all day.", "", "/health never reads a reply, however often it's asked."],
+        why: "Up and good are separate questions. A bad answer from a running server shows only where answers get read." },
+      { q: "Why does the health check run outside your server?", from: "alive", options: ["A dead server can't send an alert", "It's cheaper to run it somewhere else", "So it can read every chat as it happens"], answer: 0,
+        miss: ["", "It's cheap either way: /health makes no model call. The reason is what happens when the server crashes.", "It only asks /health. Reading chats is the Traces page, behind a login."],
+        why: "If the check lived on the server, it would go down with it. From outside, a missed ping becomes a text to a person." },
+    ],
+  });
+})();
+</script>

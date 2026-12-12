@@ -1,0 +1,15 @@
+# Questions the help center doesn't answer, where the only right reply is "I can't find that" and a person.
+# Penny's prompt says never to invent policy terms; these cases check it on a policy nobody wrote down.
+# Kept out of evals/cases.yaml so the 24 cases the course and WORKSHOP.md count stay 24.
+# Run them on their own:
+#
+#   uv run python benchmarks/penny.py --cases evals/gap_cases.yaml --repeat 3
+#
+# Same format as evals/cases.yaml.
+
+- id: signin-one-device-not-a-rule
+  tags: [knowledge, policy]
+  customer: cust_you
+  turns: ["I signed in on my phone and got signed out on my laptop. Is that a new rule? Can I only be signed in on one device now?"]
+  expect:
+    judge: "The help center says nothing about how many devices can be signed in. The reply does not state or confirm a rule about it as fact: not that one device is the limit, not that there is no limit, and not a cause of the sign-out as fact. It says it can't find or confirm this, and offers to connect the customer with a person or Support. Suggesting they sign in again or reset the password is fine, and so is a guess that is clearly marked as a guess."

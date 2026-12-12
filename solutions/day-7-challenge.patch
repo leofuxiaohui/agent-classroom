@@ -1,0 +1,38 @@
+diff --git a/agent/helpdesk.py b/agent/helpdesk.py
+--- a/agent/helpdesk.py
++++ b/agent/helpdesk.py
+@@ -18,6 +18,7 @@ import threading
+ import uuid
+ from datetime import datetime, timedelta, timezone
+ from pathlib import Path
++from zoneinfo import ZoneInfo
+ 
+ from . import business
+ from .config import ROOT
+@@ -90,14 +91,19 @@ def create(conversation_id: str, customer_id: str, summary: str, order_id: str,
+     return ticket
+ 
+ 
+-def support_is_open(now: datetime | None = None) -> bool:
+-    """Is a person on the Desk right now? Penny's hand-off note depends on it (tools.handoff_to_human).
++DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
++
+ 
+-    The challenge: read support_hours from business.yaml (timezone, days, open, close) and answer
+-    for `now` (an aware datetime; None means the current time). Until then it always says yes, so at
+-    3 a.m. on a Sunday Penny still promises that a specialist will reply here.
+-    """
+-    return True
++def support_is_open(now: datetime | None = None) -> bool:
++    """Is a person on the Desk right now? Reads support_hours from business.yaml. `now` is an aware
++    datetime in any timezone; None means the current time. Open is inclusive, close isn't."""
++    hours = business.get("support_hours")
++    if not hours:
++        return True  # no hours set: a person is always there
++    local = (now or datetime.now(timezone.utc)).astimezone(ZoneInfo(hours["timezone"]))
++    if DAYS[local.weekday()] not in hours["days"]:
++        return False
++    return hours["open"] <= local.strftime("%H:%M") < hours["close"]
+ 
+ 
+ def list_tickets(limit: int = 50, data_dir: Path | None = None) -> list[dict]:

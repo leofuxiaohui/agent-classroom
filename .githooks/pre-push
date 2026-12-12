@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Does what CI did, before a push leaves this machine, and stops the push if anything fails.
+# The maintainer's working copy keeps GitHub CI off (a private repo's minutes cost money), so this is its check;
+# the public repo runs the same checks on GitHub CI, free there.
+# It checks the commit being pushed, in a fresh clone: not this folder, so uncommitted edits
+# (yours or another session's) can't fail it or hide a problem, and neither can the gitignored
+# files this machine has (.env, traces/, data/conversations.json, ...).
+# It runs the tests, the doc lint, a piped setup and the doctor.
+# Turn it on once per clone:  git config core.hooksPath .githooks
+# Skip it once (not recommended):  git push --no-verify
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+zero=0000000000000000000000000000000000000000
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue  # deleting a branch: nothing to check
+  echo "pre-push: checking ${local_sha:0:7} in a fresh clone..."
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  git clone --quiet --no-checkout "$root" "$tmp/repo"
+  cd "$tmp/repo"
+  git checkout --quiet "$local_sha"
+  unset VIRTUAL_ENV
+  uv sync --quiet
+  CI=1 uv run pytest -q
+  uv run python scripts/lint_docs.py
+  printf '3\nqwen2.5:7b\n' | uv run python scripts/setup.py --no-check > /dev/null
+  grep -q '^LLM_MODEL=qwen2.5:7b$' .env
+  uv run python scripts/doctor.py --offline > /dev/null
+  cd "$root"
+  rm -rf "$tmp"
+  trap - EXIT
+done
+echo "pre-push: all good."

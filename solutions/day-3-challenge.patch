@@ -1,0 +1,23 @@
+diff --git a/agent/tools.py b/agent/tools.py
+--- a/agent/tools.py
++++ b/agent/tools.py
+@@ -99,10 +99,18 @@
+ def orders(data_dir=None) -> list[dict]:
+     """Every order: the order system's file, then the demo orders placed at the website's checkout."""
+     return _db()["orders"] + _placed(data_dir)
++
++
++def order_number(typed: str) -> str:
++    """"cp 1004", "#1004", "1004" -> "CP-1004". Anything else stays as typed, so it simply isn't found."""
++    digits = re.sub(r"\D", "", str(typed))
++    if len(digits) == 4 and re.fullmatch(r"\s*(cp)?[\s#-]*\d{4}\s*", str(typed), re.I):
++        return f"CP-{digits}"
++    return str(typed).strip().upper()
+ 
+ 
+ def _order(ctx, order_id: str) -> dict | None:
+-    order = next((o for o in orders(ctx.data_dir) if o["id"].upper() == str(order_id).strip().upper()), None)
++    order = next((o for o in orders(ctx.data_dir) if o["id"] == order_number(order_id)), None)
+     if order:
+         order = {**order, "return_started": order["id"] in _returned_ids(ctx.data_dir)}
+         credit = helpdesk.credit_for(order["id"], ctx.data_dir)

@@ -1,0 +1,312 @@
+<div id="lesson">Loading…</div>
+<script>
+// Unit 8, Tracing: a trace is the record of one message. Read it to find out why Penny did what she did.
+// Every trace here is real: Penny's pilot week (evals/first_week). Nothing in this unit calls the model.
+// The first lesson's fold for builders shows the code that writes a span (agent/trace.py) and one span as it's stored.
+(async () => {
+  const { esc, api, tried, n, clip, link } = Lesson;
+  const W = window.Waterfall;
+  const IDS = ["w019", "w034", "w053", "w003", "w059"];
+  const got = await api(`/api/learn/week?ids=${IDS.join(",")}`);
+  const C = Object.fromEntries(got.map((r) => [r.id, r]));
+  const M = C.w019.traces;  // Maya's kettle return, two messages that read in order: the first two lessons read it
+  const w34 = C.w034, T = w34.traces, t2 = T[1];  // another of her chats, for Find the why: turn 2 is the one that went wrong
+  const shortly = (s, max) => (s = String(s).replace(/\s+/g, " ").trim()).length > max ? s.slice(0, max).replace(/\s+\S*$/, "") + "…" : s;
+
+  const KIND = W.LABEL;
+  const WHAT = { context: "The prompt, the chat so far and the tool list, put together to send to the model.",
+    llm: "One call to the model. It either asks for a tool or writes the answer.", guardrail: "A rule in code ran: a secret removed, a hazard caught, a return checked.",
+    tool: "Your code ran a tool the model asked for, and got a result.", error: "Something failed, such as the model not answering." };
+  const FINISH = { stop: "it finished its answer", tool_calls: "it stopped to ask for a tool", length: "it ran out of room (max_tokens)" };
+  const GUARD = { return_eligibility: "Part of start_return: your code checks the return rules before it writes the return. The model didn't ask for this.", redact_secrets: "The code removed a secret from the message before anything else saw it.",
+    safety: "The code saw a safety word, so it skipped the model.", redact_output: "The code cleaned the answer on the way out.", max_steps: "The loop hit its limit of model calls." };
+  const facts = (pairs, cls = "") => `<dl class="ls-facts${cls}">${pairs.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+  const ask = (r) => `<code>${esc(r.name)}(${esc(Object.entries(JSON.parse(r.arguments || "{}")).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(", "))})</code>`;
+  const ms = (x) => `${n(x)} ms`;
+
+  // What one span says, in words and numbers (not a raw JSON dump; the raw result is folded below it).
+  // Its head is the row's own pill (the model, your code, or red for an error), its name and what that kind of span is.
+  // explain: the first lesson says why a tool's inputs can be empty ({}), so it doesn't read as a bug.
+  function detail(s, { explain = false } = {}) {
+    const pill = W.pill(s.kind);  // the same tag and color as its row
+    const head = `<p class="rt-head"><span class="${pill ? "wf-kind " + pill : "mk signal"}">${esc(KIND[s.kind] || s.kind)}</span> <b>${esc(s.name)}</b> · ${WHAT[s.kind] || ""}</p>`;
+    let body = "";
+    if (s.kind === "context") body = facts([["Prompt size", `${n(s.system_prompt_chars)} characters`], ["Earlier messages sent along", n(s.history_messages)],
+      ["Tools offered", (s.tools_offered || []).map((x) => `<span class="ls-chip">${esc(x)}</span>`).join("")]]);
+    else if (s.kind === "llm") body = facts([["Model", esc(s.model)], ["Tokens in", n(s.input_tokens)], ["Tokens out", n(s.output_tokens)], ["Time", ms(s.latency_ms)],
+      ["Stopped because", `<code title="${esc(FINISH[s.finish_reason] || "")}">${esc(s.finish_reason)}</code>`]], " rt-five")
+      + (s.tool_requests?.length ? `<p>It asked for: ${s.tool_requests.map(ask).join(", ")}</p>` : `<div class="ls-lab">What it wrote</div>${clip(s.text, 240)}`);
+    else if (s.kind === "tool") body = facts([["Inputs", `<code>${esc(JSON.stringify(s.arguments || {}))}</code>${explain && !Object.keys(s.arguments || {}).length
+        ? `<small class="rt-none">none needed: your code knows who's signed in</small>` : ""}`], ["Time", ms(W.timing(s).ms)]])
+      + `<details class="ls-peek"><summary>The result it sent back</summary><pre class="ag-pre">${esc(JSON.stringify(s.result, null, 2).slice(0, 900))}</pre></details>`;
+    else if (s.kind === "guardrail") {
+      const rest = Object.entries(s).filter(([k]) => !["kind", "name", "start_ms", "ms", "at_ms"].includes(k));
+      body = `<p>${esc(GUARD[s.name] || "A rule in code ran.")}</p>${rest.length ? facts(rest.map(([k, v]) => [esc(k), `<code>${esc(typeof v === "string" ? v : JSON.stringify(v))}</code>`])) : ""}`;
+    } else if (s.kind === "error") body = `<p class="ls-err">${esc(s.error)}</p><p>The loop caught it. The customer gets a polite fallback, not a crash.</p>`;
+    return `<div class="rt-detail">${head}${body}</div>`;
+  }
+
+  // A waterfall you can click: the details of the row you open appear underneath it.
+  function explore(el, trace, { open = -1, onPick, onShow, hint = "", rowHint, explain = false } = {}) {
+    el.innerHTML = `<div class="rt-wf"></div>${hint ? `<p class="ls-note rt-hint">${hint}</p>` : ""}<div class="rt-out"></div>`;
+    const wf = el.querySelector(".rt-wf"), out = el.querySelector(".rt-out");
+    const show = (i, mine) => {
+      wf.innerHTML = W.html(trace, { open: i, hint: rowHint });
+      if (i >= 0 && !onPick) out.innerHTML = detail(trace.spans[i], { explain });
+      if (mine && !onPick) tried("span", { span: trace.spans[i].kind });
+      onShow?.(i);
+    };
+    const pick = (row) => { const i = +row.dataset.span; show(i, true); onPick?.(i, out); };
+    wf.addEventListener("click", (e) => { const r = e.target.closest("[data-span]"); if (r) pick(r); });
+    wf.addEventListener("keydown", (e) => { const r = e.target.closest("[data-span]"); if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(r); } });
+    show(open, false);
+    if (open >= 0 && !onPick) out.innerHTML = detail(trace.spans[open], { explain });
+  }
+  const pills = (items, attr, on) => `<div class="ls-pick">${items.map(([k, label]) => `<button type="button" ${attr}="${esc(k)}" aria-pressed="${k === on}">${esc(label)}</button>`).join("")}</div>`;
+  const pressed = (el, b) => el.querySelectorAll(".ls-pick button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  const llmSpans = (t) => t.spans.filter((s) => s.kind === "llm");
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  const lastAnswer = (t) => t.answer || llmSpans(t).at(-1)?.text || "";
+
+  // ---- 1. one chat: a trace per message ----------------------------------------------------------------
+  // Maya's chat, a tab per message (a ✓ once you've opened it). Under the tabs, it reads in the order it happened: Maya's
+  // words, the trace of what Penny did (a waterfall you click), Penny's reply, then one line with the message's
+  // trace_id, the conversation_id both share and a link to the trace on the Traces page (UAT row 371).
+  // The task: open both. `onSpan` tells the builders' fold which span is open.
+  let onSpan = () => {}, shown = { t: M[0], i: 1 };
+  // A few grey words under a row's name, for the first trace students read: what "build" or "call 2" did.
+  // A tool's own name says what it does (list_my_orders), so it gets none.
+  const DID = { build: "puts the prompt together", skill: "adds a skill's steps", return_eligibility: "start_return checks the rules first",
+    redact_secrets: "removes a secret", safety: "catches a safety word", redact_output: "cleans the answer", max_steps: "hits the call limit" };
+  const did = (t) => (s, i) => s.kind === "llm" ? (t.spans.findIndex((x) => x.kind === "llm") === i ? "sends it all to the model" : "sends the results back")
+    : s.kind === "error" ? "something failed" : DID[s.name] || "";
+  const said = (t) => lastAnswer(t).replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+  // Every lesson reads a message the same way, drawn like the store's chat (G10): the customer's words on the right, the
+  // trace of what Penny did under them, then her reply on the left, cut to 2 lines (the title holds the rest). Names, not ids (UAT row 363).
+  const WHO = { cust_maya: "Maya", cust_sam: "Sam", cust_jordan: "Jordan" };
+  const who = (r) => WHO[r.customer] || "Customer";
+  const bub = (side, by, text, { full = side === "user", html = esc(text) } = {}) => `<div class="rt-bub ${side}"><div class="ls-bub ${side === "user" ? "c" : "p"}"><small class="rt-by">${esc(by)}</small>${full
+    ? `<p>${html}</p>` : `<p title="${esc(text)}"><span class="rt-txt">${html}</span></p>`}</div></div>`;
+  const msg = (by, t, slot, typed) => `${bub("user", by, typed ?? t.input)}<p class="rt-in">↓ What happened inside Penny: the trace</p>
+    <div class="rt-inside">${slot}</div>${bub("penny", "Penny", said(t))}`;
+  function chat(el) {
+    const seen = new Set();
+    el.innerHTML = `<div class="rt-tabs ls-pick" role="group" aria-label="A message">${M.map((t, i) => `<button type="button" class="rt-tab" data-i="${i}" aria-pressed="false">Message ${i + 1}<span class="rt-ok"></span></button>`).join("")}</div>
+      <div class="rt-chat"></div><p class="rt-ids"></p>`;
+    const open = (i, mine) => {
+      const t = M[i];
+      seen.add(i);
+      el.querySelectorAll(".rt-tab").forEach((b) => {
+        b.setAttribute("aria-pressed", +b.dataset.i === i);
+        b.querySelector(".rt-ok").innerHTML = seen.has(+b.dataset.i) ? `✓<span class="sr"> opened</span>` : "";
+      });
+      el.querySelector(".rt-chat").innerHTML = msg("Maya", t, `<div id="rt-w1"></div>`);
+      explore(el.querySelector("#rt-w1"), t, { open: 1, rowHint: did(t), explain: true, onShow: (k) => { shown = { t, i: k }; onSpan(); } });
+      el.querySelector(".rt-ids").innerHTML = `<span><small>trace_id</small> <code>${esc(t.trace_id)}</code></span>
+        <span><small>conversation_id</small> <code>${esc(t.conversation_id)}</code>, the same for both</span>
+        <a href="/traces?source=first_week#${esc(t.trace_id)}">Open on the Traces page →</a>`;
+      if (mine) tried("messages", { seen: seen.size, total: M.length });
+    };
+    el.querySelector(".rt-tabs").addEventListener("click", (e) => { const b = e.target.closest(".rt-tab"); if (b) open(+b.dataset.i, true); });
+    open(0, false);
+  }
+
+  // ---- 2. why it's slow, call by call ------------------------------------------------------------------------
+  // All of Maya's chat on one grid: a row per model call with its time, and the code between two calls in one row
+  // with its summed ms. You pick where the time went; then the share of the time shows. Tokens are Unit 5's (one line in the Note).
+  function calls(el) {
+    const all = M.flatMap((t) => llmSpans(t)), top = Math.max(...all.map((s) => s.latency_ms));
+    const bar = (cls, p, label) => `<div class="rt-v"><i class="${cls}" style="width:calc((100% - var(--lab)) * ${Math.max(p, 0).toFixed(3)})"></i>${label}</div>`;
+    const sec = (x) => `${(x / 1000).toFixed(1)} s`;
+    const rows = (t) => {
+      const out = []; let between = [], took = 0;
+      const flush = () => {
+        if (between.length) out.push(`<div class="rt-who">${between.map((k) => `<span class="wf-kind ${W.pill(k)}">${KIND[k]}</span>`).join("")}</div>${bar("c", 0, ms(took))}`);
+        between = []; took = 0;
+      };
+      t.spans.forEach((s) => {
+        if (s.kind === "llm") {
+          flush();
+          out.push(`<div class="rt-who"><span class="wf-kind ${W.pill("llm")}">${KIND.llm}</span> ${s.step}</div>${bar("m", s.latency_ms / top, sec(s.latency_ms))}`);
+        } else if (out.length) { between.push(s.kind); took += W.timing(s).ms; }  // the build before call 1 takes 0 ms: left out
+      });
+      flush();
+      return out.join("");
+    };
+    const total = sum(M.map((t) => t.duration_ms)), model = sum(all.map((s) => s.latency_ms));
+    const fast = Math.min(...all.map((s) => s.latency_ms));
+    const tool = Math.max(...M.flatMap((t) => t.spans).filter((s) => s.kind === "tool").map((s) => W.timing(s).ms));
+    el.innerHTML = `<div class="rt-calls"><div class="rt-hd">Span</div><div class="rt-hd">Time</div>
+        ${M.map((t) => `<div class="rt-msg">${bub("user", "Maya", t.input)}</div>${rows(t)}<div class="rt-msg end">${bub("penny", "Penny", said(t))}</div>`).join("")}</div>
+      ${pills([["model", "The model calls"], ["code", "Your code: tools and guardrails"]], "data-c", "")}<div id="rt-c-out"></div>`;
+    el.querySelector(".ls-pick").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-c]"); if (!b) return;
+      pressed(el, b);
+      const ok = b.dataset.c === "model";
+      el.querySelector("#rt-c-out").innerHTML = `<div class="rt-verdict ${ok ? "yes" : "no"}"><b>${ok ? "✓ Yes, the model calls." : "✗ Not your code."}</b>
+          Each model call took ${sec(fast)} to ${sec(top)}. The tools and guardrails took ${ms(tool)} at most.</div>
+        <p class="rt-sum"><b>The whole chat: ${sec(total)}.</b> Model calls ${ms(model)} · your code ${ms(total - model)}</p>
+        <div class="rt-share" aria-label="Share of the time: model calls ${ms(model)}, your code ${ms(total - model)}"><i class="m" style="width:${(100 * model / total).toFixed(2)}%"></i><i class="t"></i></div>`;
+      tried("calls", { pick: b.dataset.c, right: ok });
+    });
+  }
+
+  // ---- 1, for builders. the code that writes a span, and the span you have open, as it's stored ----------------
+  // The Python is agent/trace.py's own lines (tests/test_trace_review.py checks they still match).
+  const SPAN_PY = `def span(self, kind: str, name: str, started: float | None = None, **data) -> None:
+    end = time.perf_counter()
+    begin = end if started is None else started
+    self.data["spans"].append({"kind": kind, "name": name, "start_ms": self._ms(begin),
+                               "ms": round((end - begin) * 1000), "at_ms": self._ms(end), **data})`;
+  function rawSpan(el) {
+    el.innerHTML = `<div class="cp-file" data-file="agent/trace.py" data-name="span"><pre class="ag-pre rt-py">${esc(SPAN_PY)}</pre></div>
+      <p>The loop calls it after each step. For a tool: <code>trace.span("tool", name, started, step=step, arguments=args, result=result)</code></p>
+      <div class="ls-lab rt-raw-lab"></div><pre class="ag-pre rt-raw"></pre>`;
+    onSpan = () => {
+      const { t, i } = shown, sp = t.spans[i];
+      el.querySelector(".rt-raw-lab").textContent = `The span you have open (message ${M.indexOf(t) + 1}, ${sp.name}), as it's stored in the trace`;
+      el.querySelector(".rt-raw").textContent = JSON.stringify(sp, null, 2).slice(0, 1500);
+    };
+    onSpan();
+  }
+
+  // ---- 3. find the why ---------------------------------------------------------------------------------------
+  function why(el) {
+    const flag = Object.values(w34.marks)[0]?.flags || {};
+    const right = t2.spans.findIndex((s) => s.kind === "llm" && s.tool_requests?.some((r) => r.name === "start_return"));
+    const WHY = { context: "This only puts the pieces together. It makes no decisions.", tool: "The tool did what it was told. The decision came before it.",
+      guardrail: "The rules said the return was allowed (the kettle was delivered 12 days before). The guardrail checks if a return is <i>allowed</i>, not if the customer <i>asked</i> for it.",
+      llm: "This model call happened after the return was already started. It only wrote the news." };
+    // Penny's first reply is shown whole: it ends on the question Maya never answered with a yes.
+    el.innerHTML = `${bub("user", "Maya", T[0].input)}${bub("penny", "Penny", said(T[0]), { full: true })}${msg("Maya", t2, `<div id="rt-w5"></div>`)}`;
+    explore(el.querySelector("#rt-w5"), t2, { onPick: (i, out) => {
+      const s = t2.spans[i], ok = i === right;
+      tried("decide", { span: s.kind, right: ok });
+      out.innerHTML = `${detail(s)}<div class="rt-verdict ${ok ? "yes" : "no"}"><b>${ok ? "✓ That's the one." : "✗ Not this one."}</b> ${ok
+        ? `Here the model asked for <code>start_return</code> in its very first call, and nobody had said yes. The customer only answered a different question (which order, and why).`
+        : WHY[s.kind] === undefined ? "" : WHY[s.kind]}
+        ${ok ? `<div class="ls-lab">What a code check (a rule that reads every trace) flagged here</div>${Object.entries(flag).map(([k, v]) => `<p><span class="mk flag">${esc(k)}</span> ${esc(v)}</p>`).join("")}` : ""}</div>`;
+    } });
+  }
+
+  // ---- 4. other shapes -------------------------------------------------------------------------------------
+  // Maya's traces in the first lesson are the normal shape: context, model calls, tools. These three aren't, and each says
+  // how its shape differs from hers. The card number is here as a shape: how redaction works is Unit 6, lesson 2.
+  const ENDS = {
+    outage: ["Outage", "w053", 0, (t, by) => [`Where Maya's traces have a model call after <b>build</b>, this one has an <b>error</b> span: the provider didn't answer.`,
+      `So <b>${t.llm_calls} model calls</b> and <b>${n(t.input_tokens)} tokens</b>. The outcome is <code>${esc(t.outcome)}</code>, and ${esc(by)} got the fallback reply.`]],
+    safety: ["Safety", "w003", 0, (t) => [`<b>One span</b>, the <code>safety</code> guardrail, where Maya's traces have a context span and model calls.`,
+      `<b>${t.llm_calls} model calls</b>, <b>${n(t.input_tokens)} tokens</b>, ${t.duration_ms} ms in all. The outcome is <code>${esc(t.outcome)}</code>.`]],
+    card: ["A card number", "w059", 0, () => [`It starts with <code>redact_secrets</code>, before the context span Maya's traces start with.`,
+      `The trace keeps <code>[REDACTED CARD_NUMBER]</code> and that one was found, never the digits. How it works: ${link(6, "Unit 6, lesson 2", "secrets")}.`]],
+  };
+  function ends(el) {
+    el.innerHTML = `${pills(Object.entries(ENDS).map(([k, v]) => [k, v[0]]), "data-e", null)}<div id="rt-e"></div>`;
+    const go = (k, mine) => {
+      const [, id, at, say] = ENDS[k], w = C[id], t = w.traces[at];
+      // The card number: the bubble shows what was typed, and inside the trace, what the trace holds.
+      const kept = k === "card" ? `<p class="rt-kept"><small>What the trace holds</small>${esc(t.input).replace(/\[REDACTED [A-Z_]+\]/g, (m) => `<span class="rt-redacted">${m}</span>`)}</p>` : "";
+      el.querySelector("#rt-e").innerHTML = `${msg(who(w), t, `${kept}<div id="rt-w6"></div>`, k === "card" ? w.turns[0] : undefined)}
+        <div class="ls-lab">What the spans show</div><ul class="rt-read">${say(t, who(w)).map((x) => `<li>${x}</li>`).join("")}</ul>`;
+      explore(el.querySelector("#rt-w6"), t, k === "card" ? { open: 0 } : { hint: "Click a row for its details." });
+      if (mine) tried();
+    };
+    el.querySelector(".ls-pick").addEventListener("click", (e) => { const b = e.target.closest("[data-e]"); if (!b) return; pressed(el, b); go(b.dataset.e, true); });
+    // No pick to start: the reader picks a shape first (Units 0-12 review, 2026-12-06).
+  }
+
+  Lesson.start({
+    id: "trace", n: 8, name: "Tracing", title: "Tracing: find out why",
+    lead: `Penny is in her pilot: before launch, a small group of invited customers chat with her. To find out <i>why</i> she did something, you open the <b>trace</b>: the record of what she did for one message. You'll read real ones from her pilot week.`,
+    pov: `On Monday you opened Penny to a few invited customers, her pilot week. Tuesday, day 2. At 19:26, Maya asks to return a kettle, and Penny starts the return before Maya says yes. Was it the model, a tool or a missing rule? How would you prove it?`,
+    guide: { who: "kai", asks: ["What's a span?", "Why would a message be slow?", "What does an outage look like in a trace?"] },
+    can: ["Read the trace of one message, from the first step to the reply",
+      "Find the step that made the decision, so you know where the fix goes",
+      "Tell why a message was slow, and what an outage or a safety stop looks like"],
+    next: { href: "/learn/errors", label: "Error analysis" },
+    steps: [
+      { id: "one", short: "🔭 Inside a trace", title: "🔭 Inside a trace",
+        body: () => `<p>Every time a customer sends a message, Penny writes down everything she did. That record is a <b>trace</b>. Each piece inside it is a <b>span</b>.</p>
+          <p>Below is Maya's first chat that Tuesday, at 09:03, message by message. What did Penny do for each one, and in what order?</p>`,
+        lab: { kind: "read a trace", do: `Maya sent Penny ${M.length} messages, and each one made its own trace. Open both, then click a row to see what is in that span.`, html: `<div id="rt-k"></div>` },
+        note: `<li>One conversation id ties a chat's traces together, so from a bad reply you can find the messages that led to it.</li><li>“Trace” and “span” are <b>OpenTelemetry</b>'s words, so Langfuse, Phoenix and LangSmith show a similar tree. The <a href="/traces?source=first_week">Traces page</a> shows every chat of Penny's <b>pilot</b>, the week before launch, this way.</li>`,
+        mount: (el) => chat(el.querySelector("#rt-k")),
+        task: {
+          goal: "Open the trace of each of Maya's messages.",
+          checks: [
+            { label: "you opened both messages", ok: (e) => e.kind === "messages" && e.seen === e.total }
+          ],
+          hint: "Each tab above the trace is one message.",
+          show: "Click Message 2. Message 1 is open already." },
+        idea: "A trace records one message; each span in it is one thing that happened: a model call, a tool, a guardrail or an error.",
+        check: { q: "Penny's reply to one message used a tool and ran a rule. What do you open to see both?", options: ["The whole conversation", "That message's trace, where each is a span", "One trace for the tool, another for the rule"], answer: 1,
+          miss: ["A conversation holds the words, but each message has its own trace. The tool and the rule are in that one.", "", "One message makes one trace. The tool and the rule are spans inside it, not traces of their own."],
+          why: "One message makes one trace, and everything Penny did for it is a span inside." },
+        builders: {
+          what: `Every span is one call to <code>span()</code>, and <code>finish()</code> saves the whole trace as one JSON line in <code>traces/</code>, a file a day. Below: the code, and the span you have open above, as it's stored.`,
+          html: `<div id="rt-c"></div>`,
+          open: (el) => rawSpan(el.querySelector("#rt-c")),
+        } },
+
+      { id: "time", short: "⏱️ Why it's slow", title: "⏱️ Why it's slow",
+        body: () => `<p>Maya says Penny feels slow. Each span of a trace says how long it took. Below are both of her messages, span by span. Where does the time go?</p>`,
+        lab: { kind: "read a trace", do: "Here is Maya's whole chat, call by call. Where did the time go: the model calls or your code?", html: `<div id="rt-t"></div>` },
+        mount: (el) => calls(el.querySelector("#rt-t")),
+        note: `<li>Your code, the tools and guardrails, takes milliseconds; each model call takes a second or two.</li><li>So a faster tool saves almost nothing, and one model call fewer saves seconds.</li><li>Each call also sends the whole chat again, more <b>tokens</b> (pieces of words) each time (${link(5, "Unit 5, lesson 3", "context")}).</li>`,
+        idea: "In Penny's traces model calls take nearly all the time, so a faster reply means fewer or smaller calls. Read your own trace first.",
+        check: { q: "A reply took 9 seconds: three model calls of about 3 s each, and one tool of 40 ms. What makes it faster?", options: ["A tool that answers in 5 ms instead of 40", "One model call fewer for the same answer", "Turning tracing off for this message"], answer: 1,
+          miss: ["That tool is 8 times faster, but it saves 35 ms out of 9 seconds. Nobody would notice.", "", "Writing a trace is tiny next to a model call, and without it you can't see where the time went."],
+          why: "Almost all of the 9 seconds is the model reading the chat and writing. Dropping one call saves about 3 seconds; nothing in your own code comes close." } },
+
+      { id: "why", short: "🕵️ Debugging with traces", title: "🕵️ Debugging with traces",
+        body: () => `<p>Back to 19:26 that evening: Maya asked about the same kettle again, and Penny started the return before Maya said yes. <b>Which span made that happen?</b></p>`,
+        lab: { kind: "read a trace", do: "Read the chat, then click the span you think made the decision.", html: `<div id="rt-y"></div>` },
+        note: `<li>The same reading works for any bad answer: a wrong price, a missed hand-off, a reply that ignored a tool result.</li><li>The first span that went wrong tells you what to fix.</li><li>A model call points to the prompt or an eval, a tool to its code or data, a guardrail to its rule.</li>`,
+        mount: (el) => why(el.querySelector("#rt-y")),
+        task: {
+          goal: "Find the span that made Penny start the return, and open it.",
+          checks: [
+            { label: "you opened a model call", ok: (e) => e.kind === "decide" && e.span === "llm" },
+            { label: "it is the one that asked for start_return", ok: (e) => e.kind === "decide" && e.right === true },
+          ],
+          hint: "Read what Maya said. Which step chose to call start_return?",
+          show: "Click the model call row that comes first, before the tool. Its details say it asked for start_return.",
+        },
+        idea: "A trace shows which step made the decision, so you know where the fix goes.",
+        check: { q: "The guardrail span said the return was allowed. Does that mean starting it was a good idea?", options: ["Yes: a guardrail only lets safe things through", "No: it checks the rules, not whether she said yes", "Yes: the model only asks for what the customer wants"], answer: 1,
+          miss: ["It would be nice if safe meant wanted. A guardrail checks rules like the 30-day window. It can't know what the customer meant.", "", "Models guess too. Here it read an order number as a yes."],
+          why: "Spans run in order. The guardrail ran after the model had already asked for start_return, so all it could do was hold that request up against the rules. It never saw whether Maya meant yes." } },
+
+      { id: "ends", short: "🧭 Other shapes", title: "🧭 Other shapes",
+        body: () => `<p>Maya's traces have the usual shape: context, model calls, tools. Below are three from the pilot that don't: an outage, a safety stop and a card number. What does each one's shape tell you?</p>`,
+        lab: { kind: "click to explore", do: "Pick one, and read what its spans tell you.", html: `<div id="rt-x"></div>` },
+        mount: (el) => ends(el.querySelector("#rt-x")),
+        note: `<li>An outage and a safety stop both end with no answer from the model, but only an outage leaves an error span.</li><li>Why the loop sends a fallback, and what each ending sends the customer: ${link(5, "Unit 5, lesson 5", "wrong")}.</li><li>Count these shapes across a day's traces: a sudden jump in one is often the first sign something changed.</li>`,
+        idea: "You can read what happened from a trace's shape alone, without reading any code.",
+        check: { q: "A customer writes “my pan is smoking”. The trace shows a context span and two model calls, and no safety span. What does that tell you?", options: ["The safety check crashed, so the model took over", "No safety phrase matched, so the model answered", "The safety stop fired, but the trace left it out"], answer: 1,
+          miss: ["A crash would leave an error span. This trace has the usual shape, so the check ran and found nothing.", "", "A guardrail that fires writes its own span, like the safety one in the Try it. No span means it didn't fire."],
+          why: "The safety check matches a fixed list of phrases. Anything else, like a smoking pan, is left to the model, and the evals check how it answers." } },
+    ],
+    quiz: [
+      { q: "How many traces does a chat of four customer messages produce?", options: ["One trace, because it is one chat", "Four traces, one for each message", "One for every model call, so more than four"], answer: 1,
+          miss: ["A chat feels like one piece, but that is a conversation. A trace is one message and its answer.", "", "Model calls are spans inside a trace. They don't make new traces."],
+        why: "A trace is one message and its answer. The chat is the conversation, made of four traces." },
+      { q: "Penny's tools all got twice as fast overnight. Will customers notice?", options: ["Yes: the tools do most of the work in a reply", "Barely: nearly all the time is the model calls", "Yes: every reply is now about twice as fast"], answer: 1,
+          miss: ["The tools do real work, but in milliseconds. Each model call takes a second or more.", "", "Only the tools got faster, and they were a few milliseconds out of several seconds."],
+        why: "A reply's seconds are model calls. Halving a few milliseconds of tool time saves nothing a customer can feel.", from: "time" },
+      { q: "A trace has a context span, then one error span, and no answer from the model. What happened?", options: ["The model call failed, so the fallback went out", "A safety phrase matched, so the fixed safety reply went out", "The loop hit its max_steps limit and sent the fallback"], answer: 0,
+          miss: ["", "A safety stop writes a guardrail span called safety, and no error span.", "That writes a max_steps guardrail span after the model calls. Here the model never answered, so there is none."],
+        why: "The code builds the context, then calls the model. If the call fails, it writes an error span and sends the fallback.", from: "ends" },
+      { q: "A trace's spans, in order: context, a model call, lookup_order, a second model call. What did the first model call do?", options: ["Asked for lookup_order, and your code ran it", "Ran lookup_order itself, inside the model", "Wrote the reply, then checked it with lookup_order"], answer: 0,
+          miss: ["", "The model only writes text. It can ask for a tool, but your code runs it, and the tool's span is your code's.", "The reply comes last. A model call before a tool is one that asked for it; the second call wrote the reply."],
+        why: "Spans run in order. A model call followed by a tool asked for that tool; your code ran it and sent the result to the next call, which wrote the reply.", from: "one" },
+      { q: "Penny says she can't confirm the kettle is dishwasher safe, though the kettle's specs answer that. Her trace shows search_help_center. Where is the cause?", options: ["The model knows too little about kettles", "The tool she picked, which lacks those specs", "The help center, which has the wrong facts"], answer: 1,
+          miss: ["It looks like missing knowledge. But the specs exist: she looked in the wrong place.", "", "The help center isn't wrong. It just doesn't hold product specs; search_products does."],
+        why: "The trace shows which tool ran and what it sent back. The facts were in search_products, so the cause was the tool she picked, not what the model knew.", from: "why" },
+      { q: "What do OpenTelemetry, Langfuse and Phoenix have in common with Penny's traces?", options: ["They all grade each reply as pass or fail", "Each shows one reply as a tree of spans", "They all call the model for you and log it"], answer: 1,
+          miss: ["Grading is a judge's job. These tools record what happened, as a trace.", "", "They record calls your code makes. They don't make the model calls for you."],
+        why: "Trace and span are the industry's shared words. Once you can read one, you can read the others." },
+    ],
+  });
+})();
+</script>

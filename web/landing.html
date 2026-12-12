@@ -1,0 +1,1017 @@
+<!-- The landing page (/): the course for everyone, no coding needed. Its order: the promise and Penny, live on the real
+     model; what you'll learn (six skills); how it works (four things you do, each with a clip of the real site); the
+     learning journey (five stages, every unit); three paths; why learn this way; Kai, live, for any question about the
+     course; questions; the closing card. No sidebar and no tabs: those start when you enter the course. server.py fills
+     window.LANDING (units, the chat's questions, the store's names, your demo orders). -->
+<style>
+  /* One look, fixed (no skin, no Look button): warm paper with a dot grid on every other band, white bands between,
+     ink outlines, hard offset shadows, pill buttons, highlighter marks on the heading. Penny's avatar never takes a skin;
+     Kai wears his paper face. */
+  body.landing { display: block; margin: 0; color: var(--ink); background: var(--paper);
+    font: 16px/1.6 Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; -webkit-font-smoothing: antialiased;
+    --paper: #f8f5ec; --cream: #f1ede1; --ink: #22252a; --muted: #60645f; --body: #414641; --brand: #11786a; --deep: #095e52;
+    --mint: #a8e8c2; --rose: #f6c0c4; --sun: #ffdc6c; --sky: #dcecf6; --line: #dedbd0; --white: #fffefa; --soft: #d8eee5;
+    --page: #eef2f7; --page-ink: #334155; --rule: #fff3dc; --rule-ink: #8a4a06; --ease-out: cubic-bezier(.23, 1, .32, 1); }
+  body.landing img { max-width: 100%; display: block; }
+  body.landing main.ld { max-width: none; margin: 0; padding: 0; }  /* style.css boxes every main into 1040 px; the bands here run edge to edge */
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  .ld h1, .ld h2, .ld h3, .ld p { margin: 0; }
+  .ld h1, .ld h2, .ld h3 { color: var(--ink); line-height: 1.13; letter-spacing: -.035em; font-weight: 800; text-transform: none; font-family: inherit; }
+  .ld h2 { font-size: clamp(32px, 3.5vw, 45px); text-wrap: balance; }
+  .ld p { color: var(--muted); }
+  .ld a { color: inherit; text-decoration: none; }
+  .ld a:focus-visible, .ld button:focus-visible, .ld summary:focus-visible, .ld input:focus-visible, .ld-bar a:focus-visible, .ld-bar summary:focus-visible { outline: 3px solid #1c83c7; outline-offset: 4px; }
+  .ld-ico { width: 21px; height: 21px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  .ld-wrap { max-width: 1160px; margin: 0 auto; padding: 0 32px; }
+  .ld-dots { background-color: var(--paper); background-image: radial-gradient(#b7ab8f52 .85px, transparent .85px); background-size: 17px 17px; }
+  .ld-sec { padding: 82px 0; }
+  .ld-sec.white { background: var(--white); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  /* main.ld p.ld-eye outranks .ld p and the line under a heading (.ld .ld-head p, ...): they made it 14 to 17 px and grey */
+  .ld-eye, main.ld p.ld-eye { display: flex; align-items: center; gap: 8px; text-transform: uppercase; letter-spacing: .105em; font-weight: 800; font-size: 13px; color: var(--brand); line-height: 1.5; margin: 0 0 11px; max-width: none; }
+  .ld-eye::before { content: ""; width: 8px; height: 8px; box-sizing: border-box; border: 2px solid var(--brand); border-radius: 50%; }
+  .ld-head { max-width: 720px; margin-bottom: 34px; }
+  .ld .ld-head p { font-size: 17px; margin-top: 12px; max-width: 650px; }
+
+  /* buttons: an ink-edged pill. The main one is teal on a small hard shadow and lifts under the pointer; a press pushes it in. */
+  .ld-btn { display: inline-flex; gap: 9px; align-items: center; justify-content: center; border: 2px solid var(--ink); border-radius: 100px; font: inherit; font-weight: 750; line-height: 1.15;
+    padding: 14px 23px; min-height: 49px; box-sizing: border-box; text-align: center; cursor: pointer; white-space: nowrap;
+    background: var(--brand); color: #fff; box-shadow: 2px 3px 0 var(--ink); transition: transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out), background-color 150ms; }
+  .ld a.ld-btn { color: #fff; }
+  @media (hover: hover) { .ld-btn:hover { background: var(--deep); transform: translateY(-2px); box-shadow: 3px 5px 0 var(--ink); } }
+  .ld-btn:active { transform: translate(2px, 3px); box-shadow: 0 0 0 var(--ink); }
+  .ld-btn.ghost, .ld a.ld-btn.ghost { background: var(--white); color: var(--ink); box-shadow: none; }
+  @media (hover: hover) { .ld-btn.ghost:hover { background: var(--cream); transform: none; box-shadow: none; } }
+  .ld-btn.small { font-size: 14px; padding: 10px 18px; min-height: 42px; }
+  .ld-btn .ld-ico { width: 18px; height: 18px; }
+  .ld-btn .ico { width: 15px; height: 15px; }
+  /* A returning student's label (Continue Unit 18 · Go live on a host) can be wider than its box on a phone. These buttons
+     wrap it, balanced, still one button; a label that fits stays on one line. */
+  .ld-ctas .ld-btn, .ld-end .ld-btn { max-width: 100%; white-space: normal; text-wrap: balance; }
+  .ld-link { display: inline-flex; gap: 6px; align-items: center; font-weight: 750; color: var(--brand); font-size: 14px; background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; }
+  .ld a.ld-link { color: var(--brand); }
+  .ld-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .ld-micro { font-size: 14px; line-height: 1.45; color: var(--muted); }
+  .ld-tile { display: grid; place-items: center; width: 43px; height: 43px; box-sizing: border-box; border: 1.4px solid var(--ink); border-radius: 11px; flex: none; box-shadow: 1px 2px 0 var(--ink); color: var(--ink); background: var(--white); }
+  .ld .mint { background: var(--mint); } .ld .sun { background: var(--sun); } .ld .rose { background: var(--rose); } .ld .sky { background: var(--sky); }
+
+  /* The bar on top stays as you scroll. Its button waits until the hero's own has scrolled away (and goes again at the
+     closing card, which has one too), so the page never shows the same button twice. */
+  .ld-bar { position: sticky; top: 0; z-index: 20; background: rgba(255, 254, 250, .98); padding-top: env(safe-area-inset-top, 0px); border-bottom: 1.5px solid var(--ink); }
+  .ld-top { display: flex; align-items: center; gap: 24px; max-width: 1160px; margin: 0 auto; padding: 0 32px; height: 72px; box-sizing: border-box; }
+  .ld-top a.ld-btn { text-decoration: none; }  /* the bar sits outside main.ld, so .ld a doesn't reach it */
+  .ld-top .ld-btn { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), box-shadow 150ms var(--ease-out), background-color 150ms, visibility 0s; }
+  .ld-bar.watch:not(.show) .ld-top > .ld-btn { opacity: 0; transform: translateY(-8px); visibility: hidden; transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s linear 200ms; }
+  .ld-brand { display: flex; align-items: center; gap: 9px; flex: none; color: var(--ink); text-decoration: none; margin-right: auto; white-space: nowrap; font-weight: 850; font-size: 18px; letter-spacing: -.04em; }
+  .ld-logo { width: 34px; height: 34px; flex: none; display: block; }
+  .ld-nav { display: flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 650; }
+  .ld-nav a { color: #4e514e; text-decoration: none; white-space: nowrap; }
+  /* plain text links: teal under the pointer, and the section you're reading (set by the script) in ink with a thin
+     teal underline, so only the button is filled (the owner, 2026-12-11). The padding is paid back in margin, so the
+     tap is bigger, no link moves and the button still fits. */
+  .ld-nav a { padding: 5px 6px; margin: -5px -6px; text-decoration: underline 2px transparent; text-underline-offset: 7px; transition: color 150ms var(--ease-out), text-decoration-color 150ms var(--ease-out); }
+  @media (hover: hover) { .ld-nav a:hover { color: var(--brand); } }
+  .ld-nav a[aria-current="location"] { color: var(--ink); text-decoration-color: var(--brand); }
+  .ld-nav .ld-site { padding-left: 22px; border-left: 1px solid var(--line); display: flex; align-items: center; gap: 22px; }
+  .ld-nav .ld-gh { display: grid; place-items: center; }  /* the GitHub mark: the course's code (HOME_SOP D7) */
+  .ld-ghi { width: 20px; height: 20px; fill: currentColor; stroke: none; }
+  /* a phone: the links fold into a menu beside the button */
+  .ld-menu { display: none; position: relative; }
+  .ld-menu summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 42px; height: 42px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--white); color: var(--ink); }
+  .ld-menu summary::-webkit-details-marker { display: none; }
+  .ld-menu nav { position: absolute; right: 0; top: 50px; background: var(--white); border: 1.5px solid var(--ink); border-radius: 12px; padding: 8px; min-width: 200px; box-shadow: 4px 5px 0 var(--ink); }
+  .ld-menu nav a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; font-size: 15px; font-weight: 650; color: var(--ink); text-decoration: none; border-radius: 8px; }
+  .ld-menu nav a:hover { background: var(--cream); }
+  .ld-menu nav hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+
+  /* hero */
+  .ld-hero { padding: 75px 0 70px; }
+  .ld-hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 65px; align-items: center; }
+  .ld-hero h1 { font-size: clamp(43px, 4.7vw, 62px); letter-spacing: -.065em; line-height: 1.02; margin-bottom: 24px; }
+  .ld-hero h1 span { display: block; width: fit-content; margin-bottom: 9px; white-space: nowrap; }  /* each line whole: never "Build an AI / agent." */
+  .ld-hero h1 .bk, .ld-hero h1 .pv { padding: 3px 11px 7px; border: 2.2px solid var(--ink); border-radius: 9px; box-shadow: 2px 3px 0 var(--ink); letter-spacing: -.06em; }
+  .ld-hero h1 .bk { background: var(--rose); }
+  .ld-hero h1 .pv { background: var(--mint); }
+  .ld .ld-lede { font-size: 19px; color: var(--body); max-width: 520px; line-height: 1.58; }
+  .ld .ld-promise { font-size: 15px; color: var(--ink); font-weight: 700; margin-top: 11px; max-width: 460px; }
+  .ld .ld-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }  /* .ld: a p, so .ld p { margin: 0 } beat it */
+  /* for someone coming back: how far they are, under the hero's Continue. One block per unit, the 16 core ones, a gap,
+     the 9 Advanced ones (outlined); yours is yellow */
+  .ld .ld-prog { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+  .ld-prog[hidden] { display: none !important; }
+  .ld-track { display: flex; align-items: center; gap: 3px; }
+  .ld-track i { flex: none; width: 10px; height: 8px; border-radius: 2px; background: #dfe6e4; }
+  .ld-track i.d { background: var(--brand); }
+  .ld-track i.adv { background: #fff; box-shadow: inset 0 0 0 1.5px #c9c2b3; }
+  .ld-track i.adv.d { background: var(--brand); box-shadow: none; }
+  .ld-track i.at { background: var(--sun); box-shadow: inset 0 0 0 1.5px var(--ink); animation: ld-at 1.6s ease-in-out 3; }
+  .ld-track em { flex: none; width: 7px; }
+  .ld-track.two { align-items: flex-start; gap: 13px; }  /* the same gap as the em's */
+  .ld-half { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .ld-half > span { display: flex; gap: 3px; }
+  .ld-half small { font-size: 14px; line-height: 1.3; } .ld-half b { color: var(--ink); white-space: nowrap; }
+  @keyframes ld-at { 50% { transform: scaleY(1.4); } }  /* yours nods three times, then rests */
+  .ld-prog-t { text-wrap: pretty; }
+  .ld-prog-t b { color: var(--ink); }
+
+  /* Penny, the finished example, on the real model */
+  .ld-demo { min-width: 0; }
+  .ld-demo-label { display: flex; align-items: end; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
+  .ld .ld-demo-label h3 { font-size: 21px; letter-spacing: -.03em; text-wrap: balance; }
+  .ld-try { background: var(--white); border: 2px solid var(--ink); border-radius: 18px; box-shadow: 6px 7px 0 #bce3dd, 7.5px 8.5px 0 var(--ink); overflow: hidden; display: flex; flex-direction: column; }
+  .ld-try-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1.5px solid var(--ink); }
+  /* Penny is alive: she breathes and blinks, waves hello once, thinks while the model works, and shows what she
+     did after (thumbs-up for your orders, the bulb for a help page). Less motion: she just changes pose. */
+  .ld-face { position: relative; width: 50px; height: 50px; flex: none; border-radius: 50%; background: #eef7f6; }
+  .ld-face > span { position: absolute; inset: 0; transform-origin: 50% 88%; animation: ld-breathe 3.6s ease-in-out infinite; }
+  .ld-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
+  #ld-pose { transition: opacity .2s; } #ld-pose.off { opacity: 0; }
+  .ld-face .lid { opacity: 0; } .ld-face.blink .lid { opacity: 1; }
+  .ld-face.hello > span { animation: ld-wave .8s ease-in-out 2, ld-breathe 3.6s ease-in-out 1.6s infinite; }
+  .ld-face[data-pose="thinking"] > span { animation: ld-tilt 1.6s ease-in-out infinite; }
+  .ld-face.pop > span { animation: ld-pop .4s cubic-bezier(.3,1.6,.5,1), ld-breathe 3.6s ease-in-out .4s infinite; }
+  /* While she waits: a small gesture now and then, and she leans in to read what you type. */
+  .ld-face.g-tilt > span { animation: ld-tilt-once 1.1s ease-in-out, ld-breathe 3.6s ease-in-out 1.1s infinite; }
+  .ld-face.g-hop > span { animation: ld-hop .7s cubic-bezier(.3,1.5,.5,1), ld-breathe 3.6s ease-in-out .7s infinite; }
+  .ld-face.g-wiggle > span { animation: ld-wiggle .9s ease-in-out, ld-breathe 3.6s ease-in-out .9s infinite; }
+  .ld-face.reading > span { animation: ld-lean 2.4s ease-in-out infinite; }
+  @keyframes ld-breathe { 50% { transform: translateY(-1.5%) scale(1.045, 1.03); } }
+  @keyframes ld-wave { 25% { transform: rotate(-7deg); } 75% { transform: rotate(5deg); } }
+  @keyframes ld-tilt { 50% { transform: rotate(-6deg) translateY(-1px); } }
+  @keyframes ld-pop { from { transform: scale(.82); } }
+  @keyframes ld-tilt-once { 40%, 60% { transform: rotate(-8deg); } }
+  @keyframes ld-hop { 40% { transform: translateY(-9%) scale(.98, 1.04); } 70% { transform: translateY(0) scale(1.04, .96); } }
+  @keyframes ld-wiggle { 20% { transform: rotate(5deg); } 45% { transform: rotate(-5deg); } 70% { transform: rotate(3deg); } }
+  @keyframes ld-lean { 50% { transform: rotate(4deg) translateY(-1%); } }
+  .ld-who { flex: 1; min-width: 0; line-height: 1.35; }
+  .ld-who b { display: block; font-size: 15px; }
+  .ld-who small { display: block; color: var(--muted); font-size: 13px; }
+  .ld-who small.busy { color: var(--brand); font-weight: 650; }
+  /* Live: a dot that sends out a ring, like a recording light */
+  .ld-live { font-size: 12px; font-weight: 750; color: #285a4d; background: #edf5eb; border: 1px solid #d7ddd2; border-radius: 30px; padding: 5px 10px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+  .ld-live i { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); flex: none; }
+  .ld-live i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--brand); animation: ld-ping 1.8s cubic-bezier(0,0,.2,1) infinite; }
+  .ld-live.busy i::after { animation-duration: .9s; }
+  @keyframes ld-ping { 75%, 100% { transform: scale(2.6); opacity: 0; } }
+  .ld-log { position: relative; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; max-height: 380px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .ld-log > * { flex: none; }
+  .ld-msg { max-width: 92%; padding: 11px 14px; border-radius: 13px; font-size: 14px; line-height: 1.55; color: var(--ink); }
+  .ld .ld-msg p { color: inherit; }
+  .ld-msg p, .ld-msg ul, .ld-msg ol { margin: 0 0 6px; } .ld-msg > :last-child { margin-bottom: 0; }
+  .ld-msg ul, .ld-msg ol { padding-left: 20px; } .ld-msg li + li { margin-top: 2px; }
+  .ld .ld-msg a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+  .ld-msg code { font: 600 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .ld-msg.in { animation: ld-in 250ms var(--ease-out); }
+  @keyframes ld-in { from { opacity: 0; transform: translateY(6px); } }
+  .ld-msg.me { align-self: flex-end; background: var(--soft); border-bottom-right-radius: 3px; }
+  .ld-msg.bot { align-self: flex-start; background: #f0ede3; border-bottom-left-radius: 3px; }
+  .ld-msg.bot.wait { display: flex; align-items: center; gap: 4px; padding: 14px 16px; }
+  .ld-msg.bot.wait span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: cl-dot 1.2s infinite ease-in-out; }
+  .ld-msg.bot.wait span:nth-child(2) { animation-delay: .15s; } .ld-msg.bot.wait span:nth-child(3) { animation-delay: .3s; }
+  .ld-msg.bot.wait em { font-style: normal; font-size: 12.5px; color: var(--muted); margin-left: 6px; font-variant-numeric: tabular-nums; }
+  /* the pages she offers, as buttons that open the store in a new tab (the landing stays put) */
+  .ld-links { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 6px; }
+  .ld .ld-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--brand); color: var(--brand); font-size: 13.5px; font-weight: 700; background: #fff; }
+  .ld-links a:hover { background: var(--soft); }
+  /* under each answer: what she used, as tags named after the parts you build */
+  .ld-used { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 5px; margin: -2px 0 0; max-width: 100%; }
+  .ld-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 650; border-radius: 7px; padding: 2px 8px; line-height: 1.5; }
+  .ld-tag::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: currentColor; flex: none; }
+  .ld-tag.tool { background: var(--soft); color: #0b4f49; } .ld-tag.page { background: var(--page); color: var(--page-ink); }
+  .ld-tag.rule { background: var(--rule); color: var(--rule-ink); } .ld-tag.person { background: #f1ecfb; color: #5b3e99; }
+  .ld-tag a { text-decoration: underline; text-underline-offset: 2px; }
+  .ld-tag code { font: 600 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; background: none; padding: 0; }
+  .ld .ld-did { align-self: flex-start; font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+  .ld .ld-did a { color: var(--brand); font-weight: 650; }
+  .ld-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .ld-chips button { border: 1.25px solid #91968d; background: #fff; border-radius: 30px; padding: 8px 12px; line-height: 1.25; font: inherit; font-size: 14px; font-weight: 650; text-align: left; color: var(--ink); cursor: pointer; min-height: 38px; transition: background-color 150ms, border-color 150ms; }
+  .ld-chips button:hover { background: var(--soft); border-color: var(--brand); }
+  .ld-try .ld-chips { padding: 12px 18px 0; border-top: 1px solid var(--line); background: var(--white); }
+  .ld-try .ld-chips:empty { display: none; }
+  .ld-chips.more button { min-height: 34px; padding: 6px 11px; font-size: 13px; color: var(--body); }  /* after the first answer: two, smaller */
+  .ld-form { display: flex; gap: 8px; padding: 12px 18px 16px; margin: 0; background: var(--white); }
+  .ld-chips:empty + .ld-form { border-top: 1px solid var(--line); }
+  .ld-form input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 9px 15px; border: 1.5px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); }
+  .ld-form input:focus { outline: 2px solid #99d5cf; border-color: var(--brand); }
+
+  /* what you'll learn: six skills, three by two, each under a thin rule */
+  .ld-skills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; list-style: none; padding: 0; margin: 0; }
+  .ld-skills li { padding: 22px 0 23px; display: flex; align-items: flex-start; gap: 14px; border-top: 1px solid var(--line); }
+  .ld .ld-skills h3 { font-size: 18px; letter-spacing: -.025em; margin: 1px 0 6px; }
+  .ld .ld-skills p { font-size: 14px; line-height: 1.5; }
+
+  /* how it works: the four things you do, as tabs beside one clip of the real screen. Pointing at, tapping or tabbing to
+     a tab plays its clip; the four play as a tour once the clip is on screen */
+  .ld-work { display: grid; grid-template-columns: minmax(0, .76fr) minmax(0, 1.24fr); gap: 35px; align-items: start; }
+  .ld-tabs { display: flex; flex-direction: column; gap: 10px; }
+  .ld-tab { position: relative; display: flex; gap: 13px; align-items: center; text-align: left; padding: 16px; width: 100%; box-sizing: border-box; background: transparent; border: 1.5px solid transparent; border-radius: 13px; color: var(--ink); font: inherit; cursor: pointer; transition: background-color 200ms, border-color 200ms; }
+  .ld-tab .ld-tile { width: 39px; height: 39px; }
+  .ld-tab-t { flex: 1; min-width: 0; }
+  .ld-tab strong { display: block; font-size: 17px; line-height: 1.3; letter-spacing: -.02em; }
+  .ld-tab small { display: block; font-size: 14px; line-height: 1.5; color: var(--muted); margin-top: 4px; }
+  .ld-tab > .ld-ico { width: 18px; height: 18px; color: #76796c; }
+  .ld-tab[aria-selected="true"] { border-color: var(--ink); background: var(--white); box-shadow: 3px 4px 0 var(--ink); }
+  .ld-tab[aria-selected="true"] > .ld-ico { color: var(--brand); }
+  @media (hover: hover) { .ld-tab:not([aria-selected="true"]):hover { background: var(--white); } }
+  .ld-tprog { position: absolute; left: 68px; right: 16px; bottom: 7px; height: 3px; border-radius: 3px; background: rgba(20, 33, 61, .1); }
+  .ld-tab:not([aria-selected="true"]) .ld-tprog, .ld-work:not(.ld-auto) .ld-tprog { visibility: hidden; }
+  .ld-tprog i { display: block; height: 100%; border-radius: inherit; background: var(--brand); transform-origin: left center; transform: scaleX(0); }
+  .ld-window { border: 2px solid var(--ink); background: var(--white); border-radius: 16px; overflow: hidden; box-shadow: 5px 6px 0 var(--ink); }
+  .ld-wbar { padding: 11px 15px; border-bottom: 1.5px solid var(--ink); display: flex; align-items: center; gap: 11px; background: #fdfbf4; }
+  .ld-wdots { display: flex; gap: 4px; flex: none; }
+  .ld-wdots i { width: 7px; height: 7px; border: 1px solid var(--ink); border-radius: 50%; }
+  .ld-wbar strong { font-size: 12px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ld .ld-open { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 11px; border-radius: 30px; white-space: nowrap; border: 1px solid #c9d5c9; background: var(--white); color: var(--brand); font-size: 13px; font-weight: 750; }
+  .ld-open:hover { border-color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .ld-pp { flex: none; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border-radius: 50%; cursor: pointer; border: 1px solid #c9d5c9; background: var(--white); color: var(--ink); }
+  .ld-pp[hidden], .ld-pp svg[hidden] { display: none; } .ld-pp:hover { border-color: var(--ink); }  /* an svg's display beats its hidden */
+  .ld-vpic video { display: block; width: 100%; aspect-ratio: 16 / 11; object-fit: cover; background: #fbf7ef; }
+  .ld-vpic video[hidden] { display: none; }
+
+  /* the learning journey: a card with the times on the left (it stays while you scroll), the five stages on the right,
+     each one opens to its units. Build starts open. */
+  .ld-journey { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 55px; align-items: start; }
+  .ld-aside { border-radius: 17px; border: 1.5px solid var(--ink); padding: 25px; background: var(--cream); box-shadow: 3px 4px 0 #d9d3c3; position: sticky; top: 96px; }
+  .ld .ld-aside h3 { font-size: 24px; margin: 0 0 12px; }
+  .ld .ld-aside p { font-size: 15px; }
+  .ld-times { margin: 20px 0 18px; display: grid; gap: 12px; padding: 0; }
+  .ld-times div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid #d8d2c2; padding-bottom: 8px; font-size: 14px; }
+  .ld-times dt { color: var(--body); text-wrap: balance; } .ld-nw { white-space: nowrap; } .ld-times dd { margin: 0; color: var(--brand); font-weight: 750; white-space: nowrap; }
+  .ld-aside .ld-micro { margin-top: 12px; }
+  .ld-stages { display: flex; flex-direction: column; gap: 12px; position: relative; list-style: none; padding: 0; margin: 0; }
+  /* the line: each stage draws its piece down to the next circle (gap 12 + to its middle), so it stops at the last one */
+  .ld-stage:not(:last-child)::before { content: ""; position: absolute; left: 22px; top: 29px; bottom: -41px; width: 2px; background: #a6b8a7; }
+  .ld-stage { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 14px; position: relative; }
+  .ld-num { width: 46px; height: 46px; box-sizing: border-box; display: grid; place-items: center; border: 1.5px solid var(--ink); border-radius: 50%; font-size: 14px; font-weight: 850; position: relative; z-index: 1; box-shadow: 1px 2px 0 var(--ink); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .ld-stage details { border: 1px solid var(--line); border-radius: 12px; background: var(--white); overflow: hidden; transition: border-color 200ms; }
+  .ld-stage details[open] { border-color: var(--brand); }
+  .ld-stage summary { display: flex; align-items: center; gap: 12px; padding: 15px 16px; cursor: pointer; list-style: none; }
+  .ld-stage summary::-webkit-details-marker { display: none; }
+  .ld-st { flex: 1; min-width: 0; }
+  .ld-meta { font-size: 12px; color: var(--brand); font-weight: 750; display: block; margin-bottom: 4px; letter-spacing: .04em; }
+  .ld .ld-stage h3 { font-size: 19px; margin: 0 0 4px; }
+  .ld .ld-stage summary p { font-size: 14px; line-height: 1.45; }
+  .ld-chev { width: 18px; height: 18px; color: var(--brand); transition: transform 200ms var(--ease-out); }
+  .ld-stage details[open] .ld-chev { transform: rotate(180deg); }
+  .ld-cert { color: #6e5918; background: #fff1be; border-radius: 5px; padding: 3px 7px; font-size: 12px; font-weight: 800; white-space: nowrap; display: inline-block; margin-top: 7px; }
+  .ld-here { font-style: normal; font-size: 12px; font-weight: 800; color: var(--ink); background: var(--sun); border: 1.5px solid var(--ink); border-radius: 999px; padding: 1px 8px; margin: 7px 0 0 6px; display: inline-block; white-space: nowrap; }
+  .ld-stage.ld-here-at .ld-num { background: var(--brand) !important; color: #fff; }
+  .ld-units { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 15px 15px; list-style: none; margin: 0; }
+  .ld .ld-units a { display: inline-flex; align-items: center; font-size: 13px; border: 1px solid #d6d9cb; border-radius: 30px; padding: 5px 10px; color: #474e46; background: #f6f7f0; line-height: 1.4; min-height: 30px; box-sizing: border-box; transition: border-color 150ms, background-color 150ms; }
+  .ld .ld-units a:hover { border-color: var(--brand); background: var(--soft); color: var(--ink); }
+  .ld-units a b { font-weight: 750; margin-right: 5px; color: var(--brand); font-variant-numeric: tabular-nums; }
+  .ld .ld-jend { margin-top: 20px; display: flex; gap: 4px 14px; align-items: center; flex-wrap: wrap; }
+  .ld-jend .ld-chev { width: 15px; height: 15px; }
+  .ld-jend.all .ld-chev { transform: rotate(180deg); }
+
+  /* three paths: the middle one, where most people land, wears the teal shadow */
+  .ld-paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  /* three equal cards (none is picked for you), their rows on one line across them (subgrid): the time, the name, who it's for with what you do (one row, so a two-line For leaves no hole), what you learn */
+  .ld-path { background: var(--white); border: 1.5px solid var(--ink); border-radius: 16px; padding: 23px; display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; align-content: start; box-shadow: 3px 4px 0 #dcd6c5; min-width: 0; }
+  .ld-path-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 19px; }
+  .ld-time { font-weight: 750; color: var(--brand); font-size: 13px; background: #edf4eb; padding: 5px 10px; border-radius: 20px; white-space: nowrap; }
+  .ld .ld-path h3 { font-size: 25px; line-height: 1.15; margin-bottom: 5px; }
+  .ld .ld-path .ld-for { font-size: 14px; font-weight: 650; color: #6c7068; margin-bottom: 15px; }
+  .ld .ld-path .ld-desc { font-size: 14.5px; line-height: 1.55; margin-bottom: 19px; }
+  .ld .ld-path .ld-gain { font-size: 14px; border-top: 1px solid var(--line); padding-top: 14px; margin-bottom: 0; flex: 1; color: #454b45; }
+  .ld-gain strong { display: block; margin-bottom: 4px; color: var(--ink); }
+
+  /* why learn this way */
+  .ld-why { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 64px; align-items: center; }
+  .ld .ld-why-t p { font-size: 17px; margin-top: 16px; max-width: 480px; }
+  .ld-vs { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--ink); border-radius: 15px; overflow: hidden; background: var(--white); box-shadow: 3px 4px 0 var(--ink); }
+  .ld-vs > div { padding: 21px 18px; }
+  .ld-vs > div + div { background: #e5f2e5; border-left: 1.5px solid var(--ink); }
+  .ld .ld-vs h3 { font-size: 18px; margin-bottom: 17px; letter-spacing: -.025em; }
+  .ld-vs ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 15px; }
+  .ld-vs li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 1.4; color: #4c544a; }
+  .ld-vs .ld-ico { width: 17px; height: 17px; color: var(--brand); margin-top: 1px; }
+  .ld-vs > div:first-child .ld-ico { color: #8b8d83; }
+  .ld-princ { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 64px; margin: 34px 0 0; padding: 0; list-style: none; }
+  .ld-princ li { border-top: 1px solid var(--line); padding-top: 17px; }
+  .ld-princ strong { display: block; font-size: 15px; line-height: 1.4; margin-bottom: 6px; }
+  .ld .ld-princ p { font-size: 14px; line-height: 1.5; }
+
+  /* Kai, live: the course's coach, here for any question about the course */
+  .ld-coach-sec { padding: 66px 0; }
+  .ld-coach { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 32px; align-items: stretch; border: 1.5px solid var(--ink); border-radius: 18px; background: var(--white); padding: 31px; box-shadow: 5px 6px 0 #e8d18c; }
+  .ld-coach-h { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+  .ld-coach-art { width: 76px; height: auto; flex: none; }
+  .ld .ld-coach-h .ld-eye { margin: 0 0 4px; }
+  .ld .ld-coach h2 { font-size: 32px; margin: 0; }
+  /* the questions to try: a list on the left that stays after an answer, the asked ones ticked */
+  .ld .ld-coach-t .ld-k-try { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 22px 0 8px; }
+  .ld-k-qs { display: grid; gap: 7px; }
+  .ld-k-qs button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; border-radius: 12px; font-size: 14px; min-height: 44px; padding: 9px 14px; }
+  .ld-k-qs button::after { content: "→"; color: var(--brand); font-weight: 800; }
+  .ld-k-qs button.asked { background: var(--soft); border-color: var(--brand); }
+  .ld-k-qs button.asked::after { content: "✓"; }
+  .ld-k-qs button:disabled { cursor: default; opacity: .6; }
+  .ld .ld-coach-t p { font-size: 14.5px; line-height: 1.6; }
+  .ld-kai { background: #f4f5ed; border: 1px solid #d7dace; border-radius: 13px; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+  .ld-kai .ld-log { flex: 1 1 0; height: auto; min-height: 0; max-height: none; padding: 14px; gap: 9px; }  /* as tall as the words beside it */
+  .ld-kai.on .ld-log { flex: none; height: 420px; }  /* once you ask: tall enough that an answer opens at your question with the welcome kept */
+  .ld-kai .ld-msg { font-size: 14px; }
+  .ld-kai .ld-msg.bot { background: #fff; border: 1px solid #dddcd3; }
+  .ld-kai .ld-msg.me { background: var(--soft); }
+  .ld-kai .ld-form { padding: 10px 14px 14px; background: transparent; }
+  .ld-kai .ld-form input { font-size: 16px; }
+  .ld-kai-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #d7dace; font-size: 12.5px; font-weight: 750; }
+
+  /* questions */
+  .ld-faq { display: grid; grid-template-columns: minmax(0, .68fr) minmax(0, 1.32fr); gap: 60px; align-items: start; }
+  .ld .ld-faq-kai { display: flex; align-items: center; gap: 10px; margin-top: 18px; font-size: 15px; }
+  .ld-faq-kai img { width: 44px; height: 44px; flex: none; }
+  .ld-qs { border-top: 1px solid var(--line); }
+  .ld-qs details { border-bottom: 1px solid var(--line); }
+  .ld-qs summary { display: flex; align-items: center; justify-content: space-between; gap: 13px; list-style: none; cursor: pointer; font-weight: 730; font-size: 15.5px; padding: 17px 0; line-height: 1.4; color: var(--ink); }
+  .ld-qs summary::-webkit-details-marker { display: none; }
+  .ld-qs summary .ld-ico { color: var(--brand); width: 18px; height: 18px; transition: transform 200ms var(--ease-out); }
+  .ld-qs details[open] summary .ld-ico { transform: rotate(45deg); }
+  .ld .ld-qs details p { font-size: 14.5px; margin-bottom: 17px; max-width: 620px; padding-right: 20px; line-height: 1.65; }
+
+  /* the closing card */
+  .ld-close { padding: 68px 0 75px; }
+  .ld-end { border: 2px solid var(--ink); border-radius: 19px; background: #f9e3a1; box-shadow: 5px 6px 0 var(--ink); padding: 41px 43px; display: flex; align-items: center; gap: 25px; justify-content: space-between; }
+  .ld .ld-end h2 { font-size: clamp(29px, 3.3vw, 43px); margin-bottom: 11px; }
+  .ld .ld-end p { color: #57503e; max-width: 590px; font-size: 15.5px; text-wrap: balance; }  /* even lines, no word alone on the last */
+  .ld-end .ld-btn { flex: none; }
+
+  .ld-foot { border-top: 1.5px solid var(--ink); background: var(--white); padding: 26px 0 calc(26px + env(safe-area-inset-bottom, 0px)); }
+  .ld-foot-in { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .ld-foot nav { display: flex; gap: 19px; flex-wrap: wrap; font-size: 13.5px; font-weight: 650; }
+  .ld-foot nav a { color: var(--muted); text-decoration: none; }
+  .ld-foot nav a:hover { color: var(--brand); }
+  .ld-foot nav .ld-ghl { display: inline-flex; align-items: center; gap: 6px; }  /* the GitHub mark, then Code on GitHub (HOME_SOP D7) */
+  .ld-foot .ld-ghi { width: 16px; height: 16px; }
+
+  .ld-top.fit0 .ld-free, .ld-top.fit1 .ld-more, .ld-top.fit2 .ld-unit { display: none; }  /* fit0: a new visitor's button drops free on a small phone (360), where the menu wouldn't fit beside it */
+  .ld-top.tight { gap: 8px; } .ld-top.tight > .ld-btn.small { padding: 0 12px; }  /* and on the smallest (320), the bar closes up a little */
+  /* set by fitBar(): the button drops the unit's name, then its number, when the bar is full */
+  @media (max-width: 1100px) { .ld-nav, .ld-nav .ld-site { gap: 16px; } .ld-nav .ld-site { padding-left: 16px; } .ld-top { gap: 18px; } }
+  @media (max-width: 1000px) {
+    .ld-wrap, .ld-top { padding: 0 28px; }
+    .ld-hero-grid { gap: 35px; } .ld-hero h1 { font-size: clamp(40px, 5.8vw, 59px); }
+    .ld-sec { padding: 66px 0; }
+    .ld-work { gap: 22px; } .ld-journey { gap: 30px; } .ld-why, .ld-princ { gap: 32px; } .ld-faq { gap: 36px; }
+    .ld-coach { grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 24px; } .ld-coach-art { width: 110px; }
+    .ld-paths { gap: 12px; } .ld-path { padding: 19px; }
+  }
+  @media (max-width: 920px) {
+    .ld-nav { display: none; }
+    .ld-menu { display: block; }
+    .ld-top { gap: 12px; }
+  }
+  @media (max-width: 760px) {
+    .ld-chips button, .ld-chips.more button { min-height: 44px; }  /* a tap is 44 px on a phone */
+    .ld-wrap { padding: 0 20px; } .ld-top { padding: 0 20px; height: 62px; gap: 10px; }
+    .ld-brand { font-size: 16.5px; } .ld-logo { width: 30px; height: 30px; }
+    .ld-hero { padding: 42px 0 46px; }
+    .ld-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 38px; }
+    .ld-hero h1 { font-size: clamp(42px, 10vw, 60px); margin-bottom: 20px; }
+    .ld .ld-lede { font-size: 17px; } .ld .ld-promise { font-size: 14px; }
+    .ld .ld-ctas { margin-top: 16px; } .ld-ctas .ld-btn { flex: 1 1 100%; }
+    .ld-demo { margin-right: 6px; }
+    .ld-log { max-height: 60vh; }
+    .ld-sec { padding: 52px 0; }
+    .ld-head { margin-bottom: 23px; } .ld .ld-head p { font-size: 15.5px; }
+    .ld-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+    .ld-skills li { gap: 10px; padding: 17px 0; flex-direction: column; }
+    .ld .ld-skills h3 { font-size: 17px; margin-top: 3px; } .ld .ld-skills p { font-size: 14px; }
+    .ld-work { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .ld-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ld-tab { flex-direction: column; padding: 12px 12px 14px; gap: 8px; align-items: flex-start; }  /* icon over the words: the words get the whole cell */
+    .ld-tab .ld-tile { width: 31px; height: 31px; border-radius: 8px; } .ld-tab .ld-tile .ld-ico { width: 17px; height: 17px; }
+    .ld-tab strong { font-size: 15px; } .ld-tab small { font-size: 14px; }
+    .ld-tab > .ld-ico { display: none; }
+    /* Penny's head: her pill on her name's line, and Service agent at Copper Pot on its own line under both */
+    .ld-try-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 0; align-items: center; }
+    .ld-try-head .ld-face { grid-row: span 2; } .ld-try-head .ld-who { display: contents; } .ld-try-head .ld-who b { grid-column: 2; grid-row: 1; }
+    .ld-try-head .ld-live { grid-column: 3; grid-row: 1; justify-self: end; } .ld-try-head .ld-who small { grid-column: 2 / 4; grid-row: 2; align-self: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ld-times div { flex-wrap: wrap; row-gap: 2px; } .ld-times dd { margin-left: auto; }  /* a long name keeps its line; its hours go under it, at the right */
+    .ld-tprog { left: 10px; right: 10px; bottom: 5px; }
+    .ld-window { margin-right: 5px; order: -1; }  /* above the tabs, so a tap shows its clip on screen (HOME_SOP D6) */
+    .ld-vpic video { aspect-ratio: 4 / 3; }  /* the phone clips are cut 4:3, so their words stay readable */
+    .ld-wbar { padding: 9px 12px; } .ld-wbar strong { display: none; }  /* the link names the lesson; the bar keeps it and the button */
+    .ld-wbar .ld-open { margin-left: auto; } .ld .ld-open { min-height: 32px; } .ld-pp { width: 32px; height: 32px; }
+    .ld .ld-open, .ld-pp { position: relative; } .ld .ld-open::after, .ld-pp::after { content: ""; position: absolute; inset: -7px -3px; }  /* a 44 px tap in a 32 px pill: it starts inside the 1 px border */
+    .ld-link { min-height: 44px; }  /* Open all 25 units, Ask Kai ↑ */
+    .ld-journey { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .ld-aside { position: static; padding: 20px; order: 2; }
+    .ld-stage { grid-template-columns: 40px minmax(0, 1fr); gap: 11px; } .ld-stage:not(:last-child)::before { left: 19px; }
+    .ld-num { width: 40px; height: 40px; }
+    .ld-stage summary { padding: 13px 12px; } .ld .ld-stage h3 { font-size: 18px; } .ld .ld-stage summary p { font-size: 14px; }
+    .ld-units { padding: 0 12px 12px; } .ld .ld-units a { min-height: 44px; }
+    .ld-paths { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .ld-path { padding: 18px 18px 20px; display: flex; flex-direction: column; grid-row: auto; } .ld-path-top { margin-bottom: 14px; }
+    .ld .ld-path .ld-for { margin-bottom: 10px; } .ld .ld-path .ld-desc { margin-bottom: 14px; } .ld .ld-path .ld-gain { padding-top: 12px; }
+    .ld-why { grid-template-columns: minmax(0, 1fr); gap: 22px; } .ld .ld-why-t p { font-size: 15.5px; }
+    .ld-princ { grid-template-columns: minmax(0, 1fr); gap: 17px; margin-top: 28px; }
+    .ld-vs > div { padding: 17px 13px; } .ld .ld-vs h3 { font-size: 16px; } .ld-vs li { font-size: 14px; gap: 6px; }
+    .ld-coach-sec { padding: 43px 0; }
+    .ld-coach { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 19px; box-shadow: 4px 5px 0 #e8d18c; }
+    .ld-coach-art { width: 60px; } .ld .ld-coach h2 { font-size: 27px; } .ld .ld-coach-t p { font-size: 14px; }
+    .ld .ld-coach-t .ld-k-try { margin-top: 16px; } .ld-kai .ld-log, .ld-kai.on .ld-log { flex: none; height: auto; min-height: 150px; max-height: 380px; }  /* short until there's an answer */
+    .ld-faq { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .ld-close { padding: 42px 0 48px; }
+    .ld-end { flex-direction: column; align-items: flex-start; padding: 25px 21px; gap: 20px; }
+    .ld-end .ld-btn { align-self: stretch; }
+    .ld-foot-in { gap: 18px; } .ld-foot nav { gap: 6px 16px; } .ld-foot nav a { display: inline-flex; align-items: center; min-height: 32px; }
+  }
+  @media (max-width: 520px) {
+    .ld-top .ld-more { display: none; }  /* the bar's button says just "Continue Unit 5" on a phone */
+    .ld-prog, .ld-track { align-self: stretch; } .ld-track i { flex: 1 1 0; width: auto; }
+    .ld-half { flex: 16 1 0; } .ld-half + .ld-half { flex: 9 1 0; } }  /* the halves keep the blocks one width */
+  @media (max-width: 370px) {
+    .ld-wrap, .ld-top { padding: 0 15px; }
+    .ld-hero h1 { font-size: 40px; }
+    .ld-tab small { display: none; }
+    .ld-top .ld-unit { display: none; } }  /* and just "Continue" on a small one, so it fits beside the name */
+  /* The bar and the foot in the blog's look (seo.py .bl-bar, .bl-foot), so the two halves of the site read as one
+     (the owner, 2026-12-11, HOME_SOP C5): the same font, sizes, line, button and spacing. Last, so it wins. */
+  .ld-bar { background: #fffdf8; border-bottom: 2.5px solid var(--ink); }
+  .ld-top { gap: 18px; max-width: 1160px; padding: 0 32px; height: auto; min-height: 58px; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .ld-top .ld-brand { gap: 7px; font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif; font-size: 17px; font-weight: 700; letter-spacing: normal; }
+  .ld-top .ld-logo { width: 28px; height: 28px; }
+  .ld-top .ld-nav, .ld-top .ld-nav .ld-site { gap: 18px; font-size: 15px; font-weight: 400; }
+  .ld-top .ld-nav .ld-site { padding-left: 18px; }
+  .ld-top .ld-btn.small { font: inherit; font-size: 17px; font-weight: 650; line-height: 1.15; min-height: 44px; padding: 0 20px; border-width: 2.5px; box-shadow: 3px 3px 0 var(--ink); }
+  .ld-foot { border-top-width: 2.5px; background: #fffdf8; color: var(--muted); font-size: 14px; text-align: center;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px 20px calc(28px + env(safe-area-inset-bottom, 0px)); }
+  .ld-foot .ld-foot-in { display: block; padding: 0; }
+  .ld-foot nav { justify-content: center; gap: 4px 22px; margin: 0 0 10px; font-size: 15px; font-weight: 400; }
+  .ld-foot nav a { color: var(--ink); display: inline-flex; align-items: center; min-height: 32px; }
+  @media (max-width: 760px) { .ld-foot nav { row-gap: 0; } .ld-foot nav a { min-height: 44px; } .ld-top .ld-brand { padding: 8px 0; margin: -8px 0; } .ld-menu summary { width: 44px; height: 44px; } }  /* a phone's taps are 44 px (HOME_SOP D2) */
+  @media (hover: hover) { .ld-foot nav a:hover { color: var(--brand); text-decoration: underline; } }
+  .ld-foot p { margin: 0 auto; max-width: 720px; color: var(--muted); }
+  /* its edges are the page's own (.ld-wrap), so the brand starts where the headings do (HOME_SOP D9) */
+  @media (max-width: 1000px) { .ld-top { padding: 0 28px; } }
+  @media (max-width: 760px) { .ld-top { padding: 0 20px; } }
+  @media (max-width: 370px) { .ld-top { padding: 0 15px; } }
+  @media (max-width: 560px) {  /* the blog's phone bar: a 40px button, and the menu still fits beside it */
+    .ld-top { gap: 12px; }
+    .ld-top .ld-brand { font-size: 16.5px; }  /* the blog's body size here, which its brand inherits */
+    .ld-top .ld-btn.small { min-height: 40px; padding: 0 16px; font-size: 15px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .ld-btn, .ld-tab, .ld-chev, .ld-qs summary .ld-ico, .ld-stage details, .ld-nav a, .ld-units a { transition: none !important; }
+    .ld-btn:hover, .ld-btn:active { transform: none !important; }
+    .ld-msg.bot.wait span, .ld-face > span, .ld-live i::after, .ld-msg.in, .ld-track i.at { animation: none !important; }
+    .ld-top .ld-btn, .ld-bar.watch:not(.show) .ld-top > .ld-btn { transform: none; transition: none; } }
+</style>
+
+<!-- line icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 0V7a3 3 0 0 0-3-3z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 0"/></symbol>
+  <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="14" rx="5"/><path d="m9 7-2-3m8 3 2-3M3 10l4 2m14-2-4 2M3 17l4-2m14 2-4-2m-5-8v14"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 2.5c3.2 2.2 5 5.8 5 9.5l-1.8 4.5H8.8L7 12c0-3.7 1.8-7.3 5-9.5z"/><circle cx="12" cy="9.5" r="1.8"/><path d="M8.6 14.5L5.5 17v3l3.6-2.2M15.4 14.5l3.1 2.5v3l-3.6-2.2M12 19v2.5"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-tests" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14.5 8.5H17M14.5 14.5H17"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v2a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0A2.7 2.7 0 0 1 4 11z"/><path d="M5 13v7h14v-7M10 20v-4h4v4"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-blocks" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><path d="M13 7h5a3 3 0 0 1 3 3M11 17H6a3 3 0 0 1-3-3"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-13.7 5.7M4 12a8 8 0 0 1 13.7-5.7"/><path d="M18 3v4h-4M6 21v-4h4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-github" viewBox="0 0 16 16"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></symbol>
+</svg>
+
+<div class="ld-bar" id="ld-bar">
+  <header class="ld-top">
+    <a class="ld-brand" href="/"><img class="ld-logo" src="/static/art/kai-paper.svg" alt="" width="28" height="28">prek ai</a>
+    <nav class="ld-nav" aria-label="Sections"><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a>
+      <span class="ld-site"><a href="/blog">Blog</a><a href="/about">About me</a><a class="ld-gh" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub"><svg class="ld-ico ld-ghi"><use href="#i-github"/></svg></a></span></nav>
+    <a class="ld-btn small" href="/units" data-go><span>Start the <span class="ld-free">free </span>course</span></a>
+    <details class="ld-menu" id="ld-menu"><summary aria-label="Menu"><svg class="ld-ico"><use href="#i-menu"/></svg></summary>
+      <nav aria-label="Site"><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a><hr><a href="/units">All units</a><a href="/blog">Blog</a><a href="/glossary">Glossary</a><a href="/about">About me</a><a href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener">Code on GitHub</a></nav></details>
+  </header>
+</div>
+<main class="ld" id="top">
+
+  <!-- 1 · the promise, and Penny as the finished example -->
+  <section class="ld-hero ld-dots"><div class="ld-wrap ld-hero-grid">
+    <div>
+      <h1><span>Build an AI agent.</span><span class="bk">Break it.</span><span class="pv">Prove it works.</span></h1>
+      <p class="ld-lede" id="ld-lede">Learn AI by building it. Follow one working agent from its first prompt to tools, memory, evals and launch.</p>
+      <p class="ld-promise">No coding to start.</p>
+      <p class="ld-ctas"><a class="ld-btn" href="/units" data-go id="ld-go">Start the free course</a></p>
+      <p class="ld-prog" id="ld-prog" hidden><span class="ld-track" aria-hidden="true"></span><span class="ld-prog-t"></span></p>
+    </div>
+    <div class="ld-demo">
+      <div class="ld-demo-label"><h3>Meet Penny. You'll build her.</h3></div>
+      <div class="ld-try" id="try" aria-label="Penny, the agent you'll build, on the real model">
+        <div class="ld-try-head"><span class="ld-face hello" id="ld-face" data-pose="wave" aria-hidden="true"><span><img id="ld-pose" src="/static/art/penny/wave.webp" alt=""><img class="lid" id="ld-lid" src="/static/art/penny/wave-blink.webp" alt=""></span></span><div class="ld-who"><b id="ld-bot"></b><small id="ld-bot-role"></small></div><span class="ld-live" id="ld-live"><i></i>Live · real AI</span></div>
+        <div class="ld-log" id="ld-log" aria-live="polite"></div>
+        <div class="ld-chips" id="ld-chips" role="group" aria-label="Ask Penny"></div>
+        <form class="ld-form" id="ld-form"><input id="ld-in" autocomplete="off" maxlength="500" aria-label="Your message"><button class="ld-btn small">Send</button></form>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 2 · what you'll learn: the skills, in the words people search for -->
+  <section class="ld-sec white" id="outcomes"><div class="ld-wrap">
+    <div class="ld-head"><p class="ld-eye">What you'll learn</p><h2>Build the skills behind real AI products.</h2>
+      <p>Each skill carries over to other agents, businesses, models and platforms.</p></div>
+    <ul class="ld-skills">
+      <li><span class="ld-tile mint"><svg class="ld-ico"><use href="#i-brain"/></svg></span><div><h3>Understand AI</h3><p>LLMs, prompts, context and conversation memory.</p></div></li>
+      <li><span class="ld-tile sun"><svg class="ld-ico"><use href="#i-tool"/></svg></span><div><h3>Build AI agents</h3><p>Knowledge retrieval (RAG), tool calling and agent loops.</p></div></li>
+      <li><span class="ld-tile rose"><svg class="ld-ico"><use href="#i-shield"/></svg></span><div><h3>Make AI reliable</h3><p>Guardrails, permissions and human handoffs.</p></div></li>
+      <li><span class="ld-tile sky"><svg class="ld-ico"><use href="#i-bug"/></svg></span><div><h3>Debug and evaluate</h3><p>Traces, error analysis, evals and LLM judges.</p></div></li>
+      <li><span class="ld-tile mint"><svg class="ld-ico"><use href="#i-rocket"/></svg></span><div><h3>Prepare for launch</h3><p>Monitoring, releases, cost and business value.</p></div></li>
+      <li><span class="ld-tile sun"><svg class="ld-ico"><use href="#i-code"/></svg></span><div><h3>Go deeper</h3><p>Real Python code, APIs, MCP, voice and agent architecture.</p></div></li>
+    </ul>
+  </div></section>
+
+  <!-- 3 · how it works: the four things you do, each with a clip of the real site -->
+  <section class="ld-sec ld-dots" id="how-it-works"><div class="ld-wrap">
+    <div class="ld-head"><p class="ld-eye">The workshop</p><h2>Learn by doing.</h2>
+      <p>You work inside Copper Pot, a made-up kitchen store with its own customers, orders and rules. Try things, look at what happened, make it better.</p></div>
+    <div class="ld-work">
+      <div class="ld-tabs" id="ld-tabs" role="tablist" aria-label="Four things you do">
+        <button type="button" class="ld-tab" role="tab" aria-controls="ld-vpic" aria-selected="true" tabindex="0" data-k="0"><span class="ld-tile sun"><svg class="ld-ico"><use href="#i-tool"/></svg></span><span class="ld-tab-t"><strong>Build it.</strong><small>Give Penny instructions, knowledge, memory and tools.</small></span><svg class="ld-ico"><use href="#i-arrow"/></svg><span class="ld-tprog" aria-hidden="true"><i></i></span></button>
+        <button type="button" class="ld-tab" role="tab" aria-controls="ld-vpic" aria-selected="false" tabindex="-1" data-k="1"><span class="ld-tile rose"><svg class="ld-ico"><use href="#i-bug"/></svg></span><span class="ld-tab-t"><strong>Break it.</strong><small>Challenge her with difficult requests. Discover why she fails.</small></span><svg class="ld-ico"><use href="#i-arrow"/></svg><span class="ld-tprog" aria-hidden="true"><i></i></span></button>
+        <button type="button" class="ld-tab" role="tab" aria-controls="ld-vpic" aria-selected="false" tabindex="-1" data-k="2"><span class="ld-tile mint"><svg class="ld-ico"><use href="#i-tests"/></svg></span><span class="ld-tab-t"><strong>Prove it.</strong><small>Run evals, compare results and measure improvements.</small></span><svg class="ld-ico"><use href="#i-arrow"/></svg><span class="ld-tprog" aria-hidden="true"><i></i></span></button>
+        <button type="button" class="ld-tab" role="tab" aria-controls="ld-vpic" aria-selected="false" tabindex="-1" data-k="3"><span class="ld-tile sky"><svg class="ld-ico"><use href="#i-store"/></svg></span><span class="ld-tab-t"><strong>Make it yours.</strong><small>Adapt the store, knowledge, products and rules.</small></span><svg class="ld-ico"><use href="#i-arrow"/></svg><span class="ld-tprog" aria-hidden="true"><i></i></span></button>
+      </div>
+      <div class="ld-window ld-vpic" id="ld-vpic" role="tabpanel" aria-label="The real site"><div class="ld-wbar"><span class="ld-wdots" aria-hidden="true"><i></i><i></i><i></i></span><strong>Agent page</strong><a class="ld-open" href="/agent">Unit 7 · The whole agent →</a><button type="button" class="ld-pp" aria-label="Pause the tour" hidden><svg class="pp-pause" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/></svg><svg class="pp-play" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" hidden><path d="M3 1.6v8.8L10.2 6z" fill="currentColor"/></svg></button></div><video src="/static/art/landing/tile-build.mp4" poster="/static/art/landing/tile-build.webp" data-clip="build" aria-label="Penny starts a return once the customer says yes, next to how she decided: the tool she picked and the code check that said OK" data-k="0" data-label="Agent page" data-href="/agent" data-unit="Unit 7 · The whole agent" muted playsinline preload="none"></video><video src="/static/art/landing/tile-break.mp4" poster="/static/art/landing/tile-break.webp" data-clip="break" aria-label="A trace of a turn that broke a rule: a red flag, each step the model and tools took, and the answer" data-k="1" data-label="Traces" data-href="/learn/trace#one" data-unit="Unit 8 · Inside a trace" muted playsinline preload="none" hidden></video><video src="/static/art/landing/tile-prove.mp4" poster="/static/art/landing/tile-prove.webp" data-clip="prove" aria-label="One eval run on two versions of Penny: v1 passes, v2 fails, with the reasons" data-k="2" data-label="Evals" data-href="/learn/tests#redgreen" data-unit="Unit 10 · Fail, then pass" muted playsinline preload="none" hidden></video><video src="/static/art/landing/tile-yours.mp4" poster="/static/art/landing/tile-yours.webp" data-clip="yours" aria-label="A plant shop's own agent answering a question from that shop's help page, with its source" data-k="3" data-label="Your own store" data-href="/learn/beyond#foryou" data-unit="Unit 24 · An agent for you" muted playsinline preload="none" hidden></video></div>
+      <script>/* a phone gets its own 4:3 clips and end frames, before the first paint */
+        if (matchMedia("(max-width: 760px)").matches) document.querySelectorAll("#ld-vpic video").forEach((v) => {
+          v.src = `/static/art/landing/tile-${v.dataset.clip}-phone.mp4`; v.poster = `/static/art/landing/tile-${v.dataset.clip}-phone.webp`; });</script>
+    </div>
+  </div></section>
+
+  <!-- 4 · the learning journey: five stages, every unit -->
+  <section class="ld-sec white" id="curriculum"><div class="ld-wrap">
+    <div class="ld-head"><p class="ld-eye">Your learning journey</p><h2>From your first prompt to launch.</h2>
+      <p>Five stages, the same as a real launch. Open a stage to see its units.</p></div>
+    <div class="ld-journey">
+      <aside class="ld-aside">
+        <h3>One project. Your pace.</h3>
+        <p>Everyone starts by planning Penny's job. Take the ★ core path first, or follow the full course into the engineering.</p>
+        <dl class="ld-times">
+          <div><dt>★ Core path</dt><dd>About 2 hours</dd></div>
+          <div><dt>Basic certificate <span class="ld-nw">· Units 0 to 15</span></dt><dd>About 5½ hours</dd></div>
+          <div><dt>Advanced certificate <span class="ld-nw">· all 25 units</span></dt><dd>About 11 hours</dd></div>
+        </dl>
+        <a class="ld-btn" href="/learn/plan">Try the first lesson <svg class="ld-ico"><use href="#i-arrow"/></svg></a>
+        <p class="ld-micro">Self-paced. A laptop is best for the <span class="ld-nw">hands-on</span> parts.</p>
+      </aside>
+      <div>
+        <ol class="ld-stages" id="ld-stages">
+          <li class="ld-stage" data-g="plan"><span class="ld-num mint" aria-hidden="true">01</span><details><summary><span class="ld-st"><span class="ld-meta">UNIT 0</span><h3>Plan</h3><p>Agent design and success measures</p></span><svg class="ld-ico ld-chev"><use href="#i-chev"/></svg></summary><ul class="ld-units"></ul></details></li>
+          <li class="ld-stage" data-g="build"><span class="ld-num sun" aria-hidden="true">02</span><details open><summary><span class="ld-st"><span class="ld-meta">UNITS 1 TO 7</span><h3>Build</h3><p>LLMs, RAG, tool calling, guardrails</p></span><svg class="ld-ico ld-chev"><use href="#i-chev"/></svg></summary><ul class="ld-units"></ul></details></li>
+          <li class="ld-stage" data-g="run"><span class="ld-num rose" aria-hidden="true">03</span><details><summary><span class="ld-st"><span class="ld-meta">UNITS 8 TO 13</span><h3>Pilot</h3><p>Traces, evals, LLM judges, monitoring</p></span><svg class="ld-ico ld-chev"><use href="#i-chev"/></svg></summary><ul class="ld-units"></ul></details></li>
+          <li class="ld-stage" data-g="launch"><span class="ld-num sky" aria-hidden="true">04</span><details><summary><span class="ld-st"><span class="ld-meta">UNITS 14 TO 15</span><h3>Launch</h3><p>Handoff, cost and business value</p><span class="ld-cert">Basic certificate</span></span><svg class="ld-ico ld-chev"><use href="#i-chev"/></svg></summary><ul class="ld-units"></ul></details></li>
+          <li class="ld-stage" data-g="grow"><span class="ld-num mint" aria-hidden="true">05</span><details><summary><span class="ld-st"><span class="ld-meta">UNITS 16 TO 24 · ADVANCED</span><h3>Grow</h3><p>Python, MCP, voice, multi-agent</p><span class="ld-cert">Advanced certificate</span></span><svg class="ld-ico ld-chev"><use href="#i-chev"/></svg></summary><ul class="ld-units"></ul></details></li>
+        </ol>
+        <p class="ld-jend"><button type="button" class="ld-link" id="ld-all" aria-expanded="false">Open all 25 units <svg class="ld-ico ld-chev"><use href="#i-chev"/></svg></button><span class="ld-micro">125 lessons, plus the Agent page and Penny's store</span></p>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 5 · three paths -->
+  <section class="ld-sec ld-dots" id="paths"><div class="ld-wrap">
+    <div class="ld-head"><p class="ld-eye">Make it fit your goals</p><h2>Your own learning path.</h2>
+      <p>Curious about AI, shaping a product, or building one from scratch? Everyone starts in the same place and goes as deep as they need.</p></div>
+    <div class="ld-paths">
+      <article class="ld-path"><div class="ld-path-top"><span class="ld-tile sun"><svg class="ld-ico"><use href="#i-bulb"/></svg></span><span class="ld-time">About 2 hours</span></div>
+        <h3>AI Explorer</h3><div class="ld-what"><p class="ld-for">For anyone new to AI agents</p>
+        <p class="ld-desc">Experiment with a working agent, change how it behaves and understand where it goes wrong. No coding experience needed.</p></div>
+        <p class="ld-gain"><strong>You'll learn to</strong>Explain how AI agents work and recognize their limits.</p></article>
+      <article class="ld-path"><div class="ld-path-top"><span class="ld-tile mint"><svg class="ld-ico"><use href="#i-blocks"/></svg></span><span class="ld-time">About 5½ hours</span></div>
+        <h3>AI Product Builder</h3><div class="ld-what"><p class="ld-for">For PMs, designers, founders and solution engineers</p>
+        <p class="ld-desc">Turn a business problem into an agent, write evals that define success, investigate failures and judge quality and value.</p></div>
+        <p class="ld-gain"><strong>You'll learn to</strong>Design, evaluate and improve AI solutions, and earn the Basic certificate.</p></article>
+      <article class="ld-path"><div class="ld-path-top"><span class="ld-tile sky"><svg class="ld-ico"><use href="#i-code"/></svg></span><span class="ld-time">About 11 hours</span></div>
+        <h3>AI Engineer</h3><div class="ld-what"><p class="ld-for">For developers and aspiring AI engineers</p>
+        <p class="ld-desc">Read and change real Python code, debug failures and prove each fix with automated tests.</p></div>
+        <p class="ld-gain"><strong>You'll learn to</strong>Build agents in code, through eight coding challenges.</p></article>
+    </div>
+  </div></section>
+
+  <!-- 6 · why learn this way -->
+  <section class="ld-sec white" id="why"><div class="ld-wrap">
+    <div class="ld-why">
+      <div class="ld-why-t"><p class="ld-eye">Why learn this way?</p><h2>AI is easy to demo.<br>Harder to get right.</h2>
+        <p>An AI people can rely on takes more than a good prompt.</p></div>
+      <div class="ld-vs">
+        <div><h3>Using AI</h3><ul><li><svg class="ld-ico"><use href="#i-arrow"/></svg>Write a prompt</li><li><svg class="ld-ico"><use href="#i-arrow"/></svg>Get an answer</li><li><svg class="ld-ico"><use href="#i-loop"/></svg>Try again when it fails</li></ul></div>
+        <div><h3>Building AI</h3><ul><li><svg class="ld-ico"><use href="#i-check"/></svg>See how the system works</li><li><svg class="ld-ico"><use href="#i-check"/></svg>Find the root cause</li><li><svg class="ld-ico"><use href="#i-check"/></svg>Prove each fix with evals</li></ul></div>
+      </div>
+    </div>
+    <ul class="ld-princ">
+      <li><strong>Hands-on experiments</strong><p>Change one part and watch what happens.</p></li>
+      <li><strong>Evals from Unit 0</strong><p>You write Penny's first eval cases before she exists, then run them on every change.</p></li>
+    </ul>
+  </div></section>
+
+  <!-- 7 · Kai, live: the coach answers any question about the course -->
+  <section class="ld-coach-sec ld-dots" id="coach"><div class="ld-wrap">
+    <div class="ld-coach">
+      <div class="ld-coach-t">
+        <div class="ld-coach-h"><img class="ld-coach-art" src="/static/art/kai-paper.svg" alt="Kai, the course's coach" width="76" height="76"><div><p class="ld-eye">Your AI learning coach</p><h2>Meet Kai.</h2></div></div>
+        <p>Ask about the course, where to start, or an idea you're stuck on. Kai answers here, and on every page of the course.</p>
+        <p class="ld-k-try" id="ld-k-try">Try asking</p>
+        <div class="ld-chips ld-k-qs" id="ld-k-chips" role="group" aria-labelledby="ld-k-try"></div></div>
+      <div class="ld-kai" id="ld-kai" aria-label="Ask Kai, on the real model">
+        <div class="ld-kai-head"><span>Ask Kai</span><span class="ld-live" id="ld-k-live"><i></i>Live · real AI</span></div>
+        <div class="ld-log" id="ld-k-log" aria-live="polite"></div>
+        <form class="ld-form" id="ld-k-form"><input id="ld-k-in" autocomplete="off" maxlength="500" aria-label="Your question for Kai" placeholder="Ask Kai a question"><button class="ld-btn small">Ask</button></form>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 8 · questions -->
+  <section class="ld-sec white" id="faq"><div class="ld-wrap ld-faq">
+    <div><p class="ld-eye">Good to know</p><h2>Before you start.</h2>
+      <p class="ld-faq-kai"><img src="/static/art/kai-paper.svg" alt="" width="44" height="44"><span>Not in the list? <a class="ld-link" href="#coach">Ask Kai ↑</a></span></p></div>
+    <div class="ld-qs">
+      <details open><summary>Do I need to know how to code?<svg class="ld-ico"><use href="#i-plus"/></svg></summary><p>No. You change Penny's instructions, read what she did and write evals, all in the browser. The code is there to read, and developers can change it line by line.</p></details>
+      <details><summary>What will I build?<svg class="ld-ico"><use href="#i-plus"/></svg></summary><p>A service agent like Penny: she answers from help pages, looks up orders with tools, follows rules in code and hands hard cases to a person. Then you test her, launch her and show whether she paid off.</p></details>
+      <details><summary>How long does it take?<svg class="ld-ico"><use href="#i-plus"/></svg></summary><p>At your own pace. The ★ core path is the shortest way through; Units 0 to 15, for the Basic certificate, take about 5½ hours, and all 25 units about 11 hours.</p></details>
+      <details><summary>What do I need?<svg class="ld-ico"><use href="#i-plus"/></svg></summary><p>A browser. A laptop is best for the hands-on parts; reading works on a phone.</p></details>
+      <details><summary>Do I get a certificate?<svg class="ld-ico"><use href="#i-plus"/></svg></summary><p>Yes. Finish Units 0 to 15 for the Basic certificate with your name on it, and add the nine Grow units (16 to 24) for Advanced.</p></details>
+      <details><summary>Is Penny a real AI?<svg class="ld-ico"><use href="#i-plus"/></svg></summary><p>Yes, she runs on a real AI model, and so does Kai. Only the store is a demo: its customers and orders are made up, nothing is ever charged, and nothing she does here is saved.</p></details>
+      <details><summary>Can I build one for my own business?<svg class="ld-ico"><use href="#i-plus"/></svg></summary><p>Yes. Swap Copper Pot's help pages, products and rules for your own, then run the same evals before your agent goes live.</p></details>
+      <details><summary>Is this tied to one AI product?<svg class="ld-ico"><use href="#i-plus"/></svg></summary><p>No. Penny is plain code with no framework, so what you learn carries over to any model or platform.</p></details>
+    </div>
+  </div></section>
+
+  <section class="ld-close ld-dots"><div class="ld-wrap">
+    <div class="ld-end">
+      <div><h2 id="ld-end-h">Ready to become an AI builder?</h2><p id="ld-end-p">You don't need to know everything about AI to get started. You just need to be curious.</p></div>
+      <a class="ld-btn" href="/units" data-go id="ld-end-go">Start your first lesson</a>
+    </div>
+  </div></section>
+</main>
+<footer class="ld-foot"><div class="ld-wrap ld-foot-in">
+  <nav aria-label="More"><a href="/units">All units</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a><a href="/blog">Blog</a><a href="/glossary">Glossary</a><a href="/about">About me</a><a class="ld-ghl" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener"><svg class="ld-ico ld-ghi" aria-hidden="true"><use href="#i-github"/></svg>Code on GitHub</a></nav>
+  <p>prek ai is the home of Agent Classroom, a free, hands-on course: build an AI service agent, break it, and prove it works. Copper Pot, the store in the course, is made up.</p>
+</div></footer>
+
+<script>
+(() => {
+  const L = window.LANDING, $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Light markdown for the replies: paragraphs, **bold**, `code`, dash and numbered lists, a link to a page on this site
+  // ([words](/learn/memory)) and a bold site path (**/account/orders**) as a link.
+  const md = (s) => {
+    const inl = (t) => esc(t).replace(/\[([^\]]+)\]\((\/(?!\/)[^\s)"'<>\\]*)\)/g, '<a href="$2">$1</a>')
+      .replace(/\*\*(\/(?!\/)[^\s*<]*)\*\*/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>");
+    let out = "", para = [], list = null;
+    const flush = () => {
+      if (para.length) out += `<p>${para.join("<br>")}</p>`;
+      if (list) out += `<${list.tag}>${list.items.map((i) => `<li>${i}</li>`).join("")}</${list.tag}>`;
+      para = []; list = null;
+    };
+    for (const line of String(s ?? "").split("\n")) {
+      const m = line.match(/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)$/);
+      if (!line.trim()) { flush(); continue; }
+      if (m) {
+        const tag = m[1] ? "ul" : "ol";
+        if (para.length || (list && list.tag !== tag)) flush();
+        list = list || { tag, items: [] }; list.items.push(inl(m[3]));
+      } else { if (list) flush(); para.push(inl(line.replace(/^#{1,6}\s+/, ""))); }
+    }
+    flush();
+    return out;
+  };
+  const bot = L.bot, shop = L.store;
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const coarse = () => matchMedia("(pointer: coarse)").matches;
+  // A short reply scrolls to the bottom; a long one shows from the question down, so its start isn't hidden.
+  const reveal = (log, from) => {
+    const top = from ? from.offsetTop - 10 : log.scrollHeight;
+    log.scrollTo({ top: Math.min(top, log.scrollHeight), behavior: still.matches ? "auto" : "smooth" });
+  };
+  const sayIn = (log) => (cls, html) => { const d = document.createElement("div"); d.className = `${cls} in`; d.innerHTML = html; log.append(d); return d; };
+
+  // ---- Penny, live: the real agent on the real model, signed in as a demo customer, in a sandbox of her own ----
+  $("#ld-bot").textContent = bot;
+  const role = $("#ld-bot-role"), live = $("#ld-live"), face = $("#ld-face"), pose = $("#ld-pose"), lid = $("#ld-lid");
+  const idle = `Service agent at ${shop}`;
+  role.textContent = idle;
+  const log = $("#ld-log"), input = $("#ld-in"), chips = $("#ld-chips"), say = sayIn(log);
+  input.placeholder = `Ask ${bot} anything`;
+
+  // Her face: she breathes, blinks, waves hello, tilts her head while she thinks and pops a pose when she answers.
+  // While she waits she makes a small gesture now and then, glances around or holds her star, and reads along as you type.
+  const ART = "/static/art/penny/", BLINKS = ["wave", "bulb-wave"], GESTURES = ["g-tilt", "g-hop", "g-wiggle"];
+  let rest = 0, fading = 0;
+  const setPose = (name, hold, fade) => {
+    clearTimeout(fading); clearTimeout(rest);
+    const go = () => {
+      face.dataset.pose = name; pose.src = `${ART}${name}.webp`; pose.classList.remove("off");
+      if (BLINKS.includes(name)) lid.src = `${ART}${name}-blink.webp`;
+    };
+    if (fade && !still.matches) { pose.classList.add("off"); fading = setTimeout(go, 200); } else go();
+    if (hold) rest = setTimeout(() => setPose("wave", 0, fade), hold);
+  };
+  face.addEventListener("animationend", () => face.classList.remove("hello", "pop", ...GESTURES));
+  (function blink() {
+    setTimeout(() => {
+      if (BLINKS.includes(face.dataset.pose) && !still.matches) { face.classList.add("blink"); setTimeout(() => face.classList.remove("blink"), 150); }
+      blink();
+    }, 3000 + Math.random() * 2000);
+  })();
+  const pop = () => { face.classList.remove("pop"); void face.offsetWidth; face.classList.add("pop"); };
+
+  say("ld-msg bot", `<p>Hi ${esc(L.me)}! I'm ${esc(bot)}, the service agent at ${esc(shop)}. I can see your ${esc(L.my_orders)}. What can I help with?</p>`);
+  const draw = (list, more) => { chips.classList.toggle("more", !!more); chips.innerHTML = list.map((q) => `<button type="button">${esc(q)}</button>`).join(""); };
+  draw(L.ask);
+  // What she used, as tags named after the parts you build: a tool, a help page or product page, a rule in code, a person.
+  const tags = (d) => {
+    const out = [...new Set(d.tools_called || [])].filter((t) => t !== "handoff_to_human").map((t) => ["tool", `Tool · <code>${esc(t)}</code>`]);
+    const pages = [...new Map((d.sources || []).map((s) => [s.title, s])).values()];
+    pages.forEach((s) => out.push(["page", `Help page · <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`]));
+    (d.products || []).filter((p) => /^\/shop\//.test(p.url || ""))
+      .forEach((p) => out.push(["page", `Product page · <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>`]));
+    if (d.outcome === "safety_handoff") out.push(["rule", "Rule in code · safety comes first"]);
+    if (d.handed_off) out.push(["person", "Handed to a person"]);
+    return out;
+  };
+  // The pages she points to, as buttons (the same ones the store's chat shows). Only this site's own paths, and not
+  // the cart: this chat has a cart of its own (a sandbox, see server.py), so the store's cart page wouldn't show it.
+  const buttons = (d) => {
+    const local = (u) => typeof u === "string" && /^\/(?!\/)/.test(u) && !/^\/(cart|checkout)\b/.test(u);
+    const list = (d.links || []).filter((l) => l && local(l.url));
+    if (local(d.opens) && !list.some((l) => l.url === d.opens)) list.unshift({ url: d.opens, title: "the page" });
+    const seen = new Set();
+    return list.filter((l) => !seen.has(l.url) && seen.add(l.url))
+      .map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">Open ${esc(l.title || "the page")} ↗</a>`).join("");
+  };
+  const asked = () => [...log.querySelectorAll(".ld-msg.me")].map((m) => m.textContent);
+  let convo = null, busy = false;
+  // Only while she's idle on her wave: not thinking, not holding an answer pose, not reading, and never with less motion.
+  const calm = () => !still.matches && !busy && !document.hidden && face.dataset.pose === "wave"
+    && !["hello", "pop", "reading", ...GESTURES].some((c) => face.classList.contains(c));
+  const every = (lo, hi, fn) => (function next() { setTimeout(() => { if (calm()) fn(); next(); }, lo + Math.random() * (hi - lo)); })();
+  every(5000, 8000, () => face.classList.add(GESTURES[Math.floor(Math.random() * GESTURES.length)]));
+  every(12000, 18000, () => setPose(Math.random() < .5 ? "glance" : "star", 3000, true));
+  input.addEventListener("input", () => {
+    const on = !!input.value.trim();
+    if (busy || on === face.classList.contains("reading")) return;
+    face.classList.remove(...GESTURES); face.classList.toggle("reading", on);
+    setPose(on ? "reading" : "wave", 0, true);
+  });
+  async function send(text) {
+    text = text.trim();
+    if (!text || busy) return;
+    busy = true; input.value = ""; chips.innerHTML = "";
+    const q = say("ld-msg me", `<p>${esc(text)}</p>`);
+    const wait = say("ld-msg bot wait", "<span></span><span></span><span></span><em>0.0 s</em>");
+    reveal(log);
+    face.classList.remove("reading", ...GESTURES);
+    live.classList.add("busy"); role.textContent = "is thinking…"; role.classList.add("busy"); setPose("thinking");
+    const t0 = performance.now(), secs = () => ((performance.now() - t0) / 1000).toFixed(1);
+    const tick = setInterval(() => { wait.querySelector("em").textContent = `${secs()} s`; }, 100);
+    try {
+      const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, customer_id: L.customer, conversation_id: convo, page: "/", sandbox: true }) });
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      convo = d.conversation_id;
+      clearInterval(tick); wait.remove();
+      say("ld-msg bot", md(d.answer || "A person from our team will reply here."));
+      const links = buttons(d);
+      if (links) say("ld-links", links);
+      const used = tags(d);
+      if (used.length) say("ld-used", used.map(([k, t]) => `<span class="ld-tag ${k}">${t}</span>`).join(""));
+      const trace = d.trace_id ? `/traces#${encodeURIComponent(d.trace_id)}` : "/traces";
+      say("ld-did", `${secs()} s · ${Number(d.tokens || 0).toLocaleString()} tokens · <a href="${trace}" target="_blank" rel="noopener">See how she decided, step by step →</a>`);
+      const called = d.tools_called || [];
+      setPose(called.some((t) => /order|return/.test(t)) ? "thumbs-up" : (d.sources || []).length ? "bulb-wave" : "star", 4000);
+      pop();
+    } catch (e) {
+      clearInterval(tick); wait.remove();
+      say("ld-did", `${esc(bot)} can't reach the model right now. Check the API key in <code>.env</code>, then try again.`);
+      setPose("wave");
+    }
+    live.classList.remove("busy"); role.textContent = idle; role.classList.remove("busy");
+    busy = false;
+    reveal(log, log.scrollHeight - q.offsetTop > log.clientHeight ? q : null);
+    draw(L.ask.filter((x) => !asked().includes(x)).slice(0, 2), true);
+    if (!coarse()) input.focus({ preventScroll: true });
+  }
+  chips.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) send(b.textContent); });
+  $("#ld-form").addEventListener("submit", (e) => { e.preventDefault(); send(input.value); });
+
+  // ---- the learning journey: each stage lists its units, numbered as in the sidebar, each a link to its unit ----
+  document.querySelectorAll("#ld-stages > li[data-g]").forEach((li) => {
+    li.querySelector(".ld-units").innerHTML = L.units.filter((u) => u.group === li.dataset.g)
+      .map((u) => `<li><a href="${esc(u.href)}"><b>${u.n}</b>${esc(u.name)}</a></li>`).join("");
+  });
+  const allBtn = $("#ld-all"), stageBoxes = [...document.querySelectorAll("#ld-stages details")];
+  const syncAll = () => {
+    const on = stageBoxes.every((d) => d.open);
+    allBtn.setAttribute("aria-expanded", String(on)); allBtn.parentElement.classList.toggle("all", on);
+    allBtn.firstChild.textContent = on ? "Close all units " : `Open all ${L.units.length} units `;
+  };
+  allBtn.addEventListener("click", () => { const on = allBtn.getAttribute("aria-expanded") !== "true"; stageBoxes.forEach((d) => { d.open = on; }); syncAll(); });
+  stageBoxes.forEach((d) => d.addEventListener("toggle", syncAll));
+
+  // ---- where you are: a returning student continues, a new one starts ----
+  // The course saves its place in this browser (web/learn/lesson.js): learn.last is the unit you were in
+  // ({id, n, name, href, where, left, done}), learn.done.<unit> each unit you finished. The landing has no sidebar,
+  // so it reads them itself, the way the sidebar's Continue card does (web/xp.js).
+  const store = (() => { try { return window.localStorage; } catch { return null; } })();
+  const get = (k) => { try { return store?.getItem(k) ?? null; } catch { return null; } };
+  let last = null;
+  try { last = JSON.parse(get("learn.last") || "null"); } catch {}
+  // The number and name come from today's course, not the save: units get renumbered (Go live on a host was 16, now 18).
+  const unit = last && L.units.find((u) => u.id === last.id);
+  if (unit) last = { ...last, n: unit.n, name: unit.name };
+  // Counted like the sidebar: the required units (the Grow units are Advanced, for builders, and come after).
+  const req = L.units.filter((u) => !u.optional);
+  const done = req.filter((u) => get(`learn.done.${u.id}`)).length;
+  const open = last && last.id && last.href && !last.done && !get(`learn.done.${last.id}`);
+  const back = !!open || done > 0;
+  // The bar's button drops words (the classes, in order) only as far as it must to fit beside the links or the menu: measured, not set by a breakpoint.
+  function fitBar(keys) {
+    const top = $(".ld-top"), btn = top.querySelector(":scope > .ld-btn");
+    const fit = () => {
+      top.classList.remove(...keys);
+      // the bar's inner right edge, less the menu and its gap where the menu shows (it sits after the button, so its own left moves with it)
+      const m = top.querySelector(".ld-menu"), cs = getComputedStyle(top);
+      const edge = top.getBoundingClientRect().right - parseFloat(cs.paddingRight) - (m.offsetParent ? m.offsetWidth + parseFloat(cs.columnGap || 0) : 0);
+      for (const k of keys) { if (btn.getBoundingClientRect().right <= edge + 0.5) break; top.classList.add(k); }
+    };
+    fit(); addEventListener("resize", fit); if (document.fonts) document.fonts.ready.then(fit);
+  }
+  if (back) {
+    // No-break spaces keep "Unit 18 ·" together when a button or the end card wraps the line.
+    const words = open ? `Continue Unit\u00a0${last.n}\u00a0· ${last.name}` : "Continue the course", href = open ? last.href : "/units";
+    const play = window.icon ? window.icon("play") : "";
+    document.querySelectorAll("a[data-go]").forEach((a) => {
+      a.href = href;
+      a.innerHTML = open && a.closest(".ld-top") ? `${play}<span>Continue<span class="ld-unit"> Unit ${esc(last.n)}</span><span class="ld-more"> · ${esc(last.name)}</span></span>` : `${play}${esc(words)}`;
+    });
+    // A long unit name doesn't fit beside the bar's links on a laptop: shorten the bar's button only as far as it must.
+    if (open) fitBar(["fit1", "fit2"]);
+    // Under the button: a block per unit, then the count (the core units, as the sidebar counts them, until they're
+    // done; then the Advanced ones) and the lesson the button opens, labelled as the sidebar's Continue card does.
+    const prog = $("#ld-prog"), adv = L.units.filter((u) => u.optional), isDone = (u) => !!get(`learn.done.${u.id}`);
+    const block = (u) => `<i class="${[isDone(u) && "d", open && u.id === last.id && "at", u.optional && "adv"].filter(Boolean).join(" ")}"></i>`;
+    const left = open && last.left ? `, about\u00a0${esc(last.left)}\u00a0min\u00a0left` : "", next = open && last.where ? `Up next: ${esc(last.where)}${left}` : "";
+    const track = prog.querySelector(".ld-track"), line = prog.querySelector(".ld-prog-t");
+    if (done === req.length) {  // Basic done: each half of the track says its own count under it
+      const half = (us, label) => `<span class="ld-half"><span>${us.map(block).join("")}</span><small>${label}</small></span>`;
+      track.classList.add("two");
+      track.innerHTML = half(req, "<b>Basic ✓</b>") + half(adv, `Advanced <b>${adv.filter(isDone).length} of ${adv.length}</b>`);
+      line.innerHTML = next; line.hidden = !next;
+    } else {
+      track.innerHTML = `${req.map(block).join("")}<em></em>${adv.map(block).join("")}`;
+      line.innerHTML = `<b>${done} of ${req.length}</b> units done${next ? ` · ${next}` : ""}`;
+    }
+    prog.hidden = false;
+    // The closing card says it first, in its heading, for someone already on their way.
+    $("#ld-end-h").textContent = "Pick up where you left off";
+    $("#ld-end-p").textContent = open ? `Unit\u00a0${last.n}\u00a0· ${last.name}${last.left ? `, about ${last.left} min left` : ""}. Kai is on every page if you get stuck.`
+      : `You've done ${done} of ${req.length} units. Kai is on every page if you get stuck.`;
+    // The journey: the stage you're in says so, and opens.
+    if (open) document.querySelectorAll("#ld-stages > li[data-g]").forEach((li) => {
+      if (!L.units.some((u) => u.group === li.dataset.g && u.n === last.n)) return;
+      li.classList.add("ld-here-at"); li.querySelector("details").open = true;
+      li.querySelector("h3").insertAdjacentHTML("beforeend", `<em class="ld-here">You're on Unit ${esc(last.n)}</em>`);
+    });
+  } else {
+    fitBar(["fit0", "tight"]);  // a new visitor's Start the free course says Start the course where the menu wouldn't fit beside it (360 wide), and closes up at 320
+  }
+  syncAll();
+
+  // ---- the bar's button waits until the hero's has scrolled away ----
+  const bar = $("#ld-bar");
+  if ("IntersectionObserver" in window) {
+    const seen = new Map();
+    const io = new IntersectionObserver((list) => {
+      list.forEach((e) => seen.set(e.target, e.isIntersecting));
+      bar.classList.toggle("show", ![...seen.values()].some(Boolean));
+    });
+    [$("#ld-go"), $("#ld-end-go")].forEach((el) => { seen.set(el, true); io.observe(el); });
+    bar.classList.add("watch");
+  }
+  // the phone menu closes once you pick a link, or tap anywhere else
+  const menu = $("#ld-menu");
+  menu.addEventListener("click", (e) => { if (e.target.closest("a")) menu.open = false; });
+  document.addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+
+  // ---- the section you're reading wears its link's ink pill (aria-current="location"): the one across the line 45% down
+  const navs = [...document.querySelectorAll(".ld-nav a[href^='#']")].map((a) => [a, document.getElementById(a.hash.slice(1))]).filter(([, s]) => s);
+  if ("IntersectionObserver" in window) {
+    const on = new Set(), pick = () => {
+      const cur = navs.find(([, s]) => on.has(s));
+      navs.forEach(([a]) => (a === cur?.[0] ? a.setAttribute("aria-current", "location") : a.removeAttribute("aria-current")));
+    };
+    const nio = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? on.add(e.target) : on.delete(e.target))); pick(); },
+      { rootMargin: "-45% 0px -54% 0px" });
+    navs.forEach(([, s]) => nio.observe(s));
+  }
+
+  // ---- how it works: a tour. Once the clip is on screen it plays tab by tab, a line under the tab filling as it goes;
+  // the window bar links to that clip's lesson. Pointing at, tapping or tabbing to a tab pins it (and plays it); the
+  // button pauses or plays the tour. It pauses off screen. Less motion: no tour, each tab shows its end frame.
+  const vpic = $("#ld-vpic"), vals = [...document.querySelectorAll("#ld-tabs .ld-tab")], clips = [...vpic.querySelectorAll("video")];
+  const lessMotion = still.matches, tour = !lessMotion && "IntersectionObserver" in window;
+  const label = vpic.querySelector(".ld-wbar strong"), link = vpic.querySelector(".ld-open"), pp = vpic.querySelector(".ld-pp");
+  let auto = tour, seen = false, held = false, cur = 0, raf = 0;
+  const fill = (i, f) => { vals[i].querySelector(".ld-tprog i").style.transform = `scaleX(${f})`; };
+  const tick = () => { const v = clips[cur]; fill(cur, v.duration ? v.currentTime / v.duration : 0); raf = v.paused ? 0 : requestAnimationFrame(tick); };
+  const run = (v) => {  // play it, and fetch only the next clip ahead of time
+    const n = clips[(clips.indexOf(v) + 1) % clips.length]; if (auto && n.preload === "none") n.preload = "auto";
+    v.play().then(() => { if (!raf) raf = requestAnimationFrame(tick); }).catch(() => {});
+  };
+  const setPP = () => {
+    pp.hidden = !tour; pp.setAttribute("aria-label", auto ? "Pause the tour" : "Play the tour");
+    pp.querySelector(".pp-pause").toggleAttribute("hidden", !auto); pp.querySelector(".pp-play").toggleAttribute("hidden", auto);
+  };
+  const show = (k) => {
+    cur = k; const v = clips[k];
+    vals.forEach((l, i) => { l.setAttribute("aria-selected", String(i === k)); l.tabIndex = i === k ? 0 : -1; if (i !== k) fill(i, 0); });
+    clips.forEach((c) => { c.hidden = c !== v; if (c !== v) c.pause(); });
+    label.textContent = v.dataset.label; link.href = v.dataset.href; link.textContent = `${v.dataset.unit} →`;
+  };
+  const go = (k) => { show(k); clips[k].currentTime = 0; if (seen) run(clips[k]); };  // the tour's next tab, from the start
+  clips.forEach((v, i) => v.addEventListener("ended", () => { fill(i, 1); if (auto && i === cur) go((i + 1) % clips.length); }));
+  // a mouse that moves onto a tab pins it, not mouseenter: that fires when a wheel scrolls a tab under a still pointer
+  vals.forEach((l, i) => ["pointermove", "click", "focus"].forEach((ev) => l.addEventListener(ev, (e) => {
+    if (ev === "pointermove" && (e.pointerType !== "mouse" || (!auto && i === cur))) return;
+    if (auto) { auto = false; setPP(); }
+    const v = clips[i];
+    if (i !== cur) { show(i); if (tour && seen) { if (v.ended) v.currentTime = 0; run(v); } }
+    else if (ev === "click" && tour && seen && (v.paused || v.ended)) { if (v.ended) v.currentTime = 0; run(v); }
+  })));
+  // the arrow keys move between the tabs, as in any tab list
+  $("#ld-tabs").addEventListener("keydown", (e) => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault(); vals[(cur + step + vals.length) % vals.length].focus();
+  });
+  pp.addEventListener("click", () => {
+    auto = !auto; held = false; setPP(); const v = clips[cur];
+    if (!auto) v.pause(); else if (v.ended) go((cur + 1) % clips.length); else run(v);
+  });
+  setPP();
+  if (tour) {
+    vpic.closest(".ld-work").classList.add("ld-auto");
+    new IntersectionObserver((es) => {
+      const e = es[es.length - 1], v = clips[cur];
+      if (!e.isIntersecting) { if (!v.paused) { held = true; v.pause(); } return; }
+      if (!seen) { if (e.intersectionRatio >= .6) { seen = true; v.currentTime = 0; run(v); } return; }
+      if (held || auto) { held = false; if (!v.ended) run(v); else if (auto) go((cur + 1) % clips.length); }
+    }, { threshold: [0, .6] }).observe(vpic);
+  }
+
+  // ---- Kai, live: the course's coach on the real model (POST /api/kai, workshop/coach.py), told he's on the home page
+  // and, for someone coming back, how far they are. He searches the course and links the lesson. ----
+  const kLog = $("#ld-k-log"), kIn = $("#ld-k-in"), kChips = $("#ld-k-chips"), kLive = $("#ld-k-live"), kSay = sayIn(kLog);
+  const K_ASK = ["Which path is for me?", "How long does it take?", "Memory vs. RAG?", "Why guardrails?"];
+  const kMsgs = []; let kBusy = false;
+  kSay("ld-msg bot", "<p>Hi, I'm Kai, the course's coach. Ask me anything about the course or an idea in it, and I'll point you to the lesson.</p>");
+  const kDraw = () => { const used = kMsgs.filter((m) => m.role === "user").map((m) => m.content);
+    kChips.innerHTML = K_ASK.map((q) => used.includes(q) ? `<button type="button" class="asked" aria-label="${esc(q)} (asked)">${esc(q)}</button>` : `<button type="button">${esc(q)}</button>`).join(""); };
+  kDraw();
+  // your progress in the shape the course's Ask Kai sends (web/kai.js), so he can say what to do next; none for someone new
+  const progress = () => {
+    if (!back) return null;
+    const json = (k, f) => { try { return JSON.parse(get(k)) ?? f; } catch { return f; } }, units = {};
+    for (const u of L.units) {
+      const d = json(`learn.done.${u.id}`, null), quick = Object.fromEntries(Object.entries(json(`learn.ans.${u.id}`, {})).filter(([k]) => k.startsWith("s:")));
+      if (d || Object.keys(quick).length) units[u.id] = { done: !!d, got: d?.got, of: d?.of, ans: quick, checks: Number(get(`learn.checks.${u.id}`)) || 0 };
+    }
+    const lv = window.XP ? XP.level() : null;
+    return { ...(lv ? { xp: lv.xp, level: `${lv.n} (${lv.name})` } : {}), units, last: last && last.name ? { name: last.name, where: last.where || "" } : null };
+  };
+  async function ask(text) {
+    text = text.trim();
+    if (!text || kBusy) return;
+    kBusy = true; kIn.value = ""; kChips.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    kMsgs.push({ role: "user", content: text });
+    const q = kSay("ld-msg me", `<p>${esc(text)}</p>`), wait = kSay("ld-msg bot wait", "<span></span><span></span><span></span>");
+    kLive.classList.add("busy"); $("#ld-kai").classList.add("on"); reveal(kLog);
+    try {
+      const r = await fetch("/api/kai", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: kMsgs.slice(-20), page: "/", progress: progress() }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(r.status === 429 && d.detail ? d.detail : "");
+      wait.remove();
+      kMsgs.push({ role: "assistant", content: d.reply });
+      kSay("ld-msg bot", md(d.reply));
+    } catch (e) {
+      wait.remove(); kMsgs.pop();
+      kSay("ld-did", esc(e.message || "Kai can't reach the model right now. Try again in a minute."));
+    }
+    kLive.classList.remove("busy"); kBusy = false;
+    reveal(kLog, q);  // the answer opens at your question, so its start is never above the fold
+    kDraw();
+    if (!coarse()) kIn.focus({ preventScroll: true });
+  }
+  kChips.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) ask(b.textContent); });
+  $("#ld-k-form").addEventListener("submit", (e) => { e.preventDefault(); ask(kIn.value); });
+})();
+</script>

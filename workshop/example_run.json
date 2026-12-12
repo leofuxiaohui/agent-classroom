@@ -1,0 +1,190 @@
+{
+ "_note": "A recorded run of one real message, for the walk-through on the Agent page, so every student sees the same example even without an API key. Made by asking Penny 'Can I return my kettle?' as Maya in a new chat (scripts/record_example_run.py). The data is fictional. Record it again when Penny's tools or prompt change (tests in tests/test_site.py check).",
+ "trace_id": "tr_4b474615ce",
+ "source": "chat",
+ "channel": "text",
+ "conversation_id": "conv_a346be97",
+ "customer_id": "cust_maya",
+ "started_at": "2026-12-10T02:46:26+00:00",
+ "model": "gpt-6-luna",
+ "version": "62a397beecbc5910",
+ "switches": {
+  "knowledge": true,
+  "tools": true,
+  "guardrails": true,
+  "instructions": true,
+  "page_context": true,
+  "search": "keywords",
+  "skills": false,
+  "max_steps": 6,
+  "model": "",
+  "prompt": ""
+ },
+ "input": "Can I return my kettle?",
+ "spans": [
+  {
+   "kind": "context",
+   "name": "build",
+   "start_ms": 4,
+   "ms": 0,
+   "at_ms": 4,
+   "system_prompt_chars": 5624,
+   "history_messages": 0,
+   "tools_offered": [
+    "search_help_center",
+    "search_products",
+    "show_page",
+    "list_my_orders",
+    "lookup_order",
+    "start_return",
+    "request_credit",
+    "add_to_cart",
+    "view_cart",
+    "remove_from_cart",
+    "set_cart_quantity",
+    "handoff_to_human"
+   ],
+   "page": ""
+  },
+  {
+   "kind": "llm",
+   "name": "call 1",
+   "start_ms": 4,
+   "ms": 830,
+   "at_ms": 834,
+   "step": 1,
+   "model": "gpt-6-luna",
+   "input_tokens": 2245,
+   "output_tokens": 14,
+   "latency_ms": 829,
+   "finish_reason": "tool_calls",
+   "text": "",
+   "tool_requests": [
+    {
+     "name": "list_my_orders",
+     "arguments": "{}"
+    }
+   ]
+  },
+  {
+   "kind": "tool",
+   "name": "list_my_orders",
+   "start_ms": 834,
+   "ms": 1,
+   "at_ms": 835,
+   "step": 1,
+   "arguments": {},
+   "result": {
+    "orders": [
+     {
+      "id": "CP-1001",
+      "item": "Gooseneck Electric Kettle",
+      "variant": "Matte black",
+      "total": 89.0,
+      "status": "delivered",
+      "delivered_days_ago": 12,
+      "purchased_from": "copperpot.example",
+      "final_sale": false,
+      "return_started": false,
+      "tracking": {
+       "carrier": "UPS",
+       "tracking_number": "1Z8V4E210392211847",
+       "scans": [
+        {
+         "date": "2026-11-23",
+         "status": "Label created",
+         "place": "Seattle, WA"
+        },
+        {
+         "date": "2026-11-24",
+         "status": "Picked up",
+         "place": "Seattle, WA"
+        },
+        {
+         "date": "2026-11-25",
+         "status": "In transit",
+         "place": "Sacramento, CA"
+        },
+        {
+         "date": "2026-11-27",
+         "status": "Out for delivery",
+         "place": "Oakland, CA"
+        },
+        {
+         "date": "2026-11-27",
+         "status": "Delivered",
+         "place": "Oakland, CA"
+        }
+       ],
+       "days_since_last_scan": 12
+      }
+     },
+     {
+      "id": "CP-1004",
+      "item": "Linen napkins (set of 4)",
+      "variant": "Sage",
+      "total": 32.0,
+      "status": "shipped",
+      "delivered_days_ago": null,
+      "purchased_from": "copperpot.example",
+      "final_sale": false,
+      "return_started": false,
+      "tracking": {
+       "carrier": "UPS",
+       "tracking_number": "1Z8V4E210397345120",
+       "scans": [
+        {
+         "date": "2026-12-06",
+         "status": "Label created",
+         "place": "Seattle, WA"
+        },
+        {
+         "date": "2026-12-07",
+         "status": "Picked up",
+         "place": "Seattle, WA"
+        },
+        {
+         "date": "2026-12-08",
+         "status": "In transit",
+         "place": "Medford, OR"
+        },
+        {
+         "date": "2026-12-09",
+         "status": "In transit",
+         "place": "Sacramento, CA"
+        }
+       ],
+       "expected_delivery": "2026-12-11",
+       "days_since_last_scan": 0
+      },
+      "if_they_ask_to_cancel": "A shipped order can't be canceled. Two options: refuse the delivery when the carrier arrives (the package comes back to us), or accept it and return it within 30 days of delivery. Either way the refund goes to the original payment 5-10 business days after we receive the package."
+     }
+    ]
+   }
+  },
+  {
+   "kind": "llm",
+   "name": "call 2",
+   "start_ms": 835,
+   "ms": 2798,
+   "at_ms": 3632,
+   "step": 2,
+   "model": "gpt-6-luna",
+   "input_tokens": 2829,
+   "output_tokens": 275,
+   "latency_ms": 2798,
+   "finish_reason": "stop",
+   "text": "Your Gooseneck Electric Kettle in matte black (order CP-1001) was delivered 12 days ago, so it’s within the 30-day return window. Is that the kettle you mean, and why would you like to return it? Once you confirm, tell me if you’d like me to start the return.",
+   "tool_requests": []
+  }
+ ],
+ "answer": "Your Gooseneck Electric Kettle in matte black (order CP-1001) was delivered 12 days ago, so it’s within the 30-day return window. Is that the kettle you mean, and why would you like to return it? Once you confirm, tell me if you’d like me to start the return.",
+ "outcome": "answered",
+ "duration_ms": 3633,
+ "llm_calls": 2,
+ "input_tokens": 5074,
+ "output_tokens": 289,
+ "tools_called": [
+  "list_my_orders"
+ ]
+}

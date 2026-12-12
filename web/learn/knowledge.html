@@ -1,0 +1,575 @@
+<style>
+/* Lesson "chunks": one question on the real index, in four parts (Cut, Words, Score, Send), the top 3 lit with their rank and score. */
+.kn-q1 { margin: 10px 0 4px; } .kn-q1 .ls-chip { margin: 2px 2px; }
+.kn-art { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 8px 0; background: var(--card); }
+.kn-pc { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 6px 8px; border-radius: 8px; margin: 4px 0; color: var(--muted); font-size: 14px; }
+.kn-pc p { margin: 2px 0 0; font-size: 12px; } .kn-pc small { color: var(--muted); }
+.kn-pc.on { background: var(--brand-soft); color: var(--ink); }
+.kn-rk { width: 22px; height: 22px; border-radius: 50%; text-align: center; font: 700 12px/22px system-ui, sans-serif; }
+.kn-pc.on .kn-rk { background: var(--brand); color: #fff; }
+.kn-pc em { font-style: normal; font-size: 12px; white-space: nowrap; } .kn-pc.on em { font-weight: 700; font-size: 14px; color: var(--brand); }
+.kn-foot { font-weight: 600; margin: 8px 0 0; }
+/* The count: every chunk in the index, the ones that share a word, the 3 that go. On a phone it stacks. */
+.kn-fun { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 4px; font-size: 13px; }
+.kn-fun span { border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; background: var(--card); }
+.kn-fun span b { font-size: 15px; } .kn-fun span.on { background: var(--brand-soft); border-color: var(--brand); color: var(--brand); }
+.kn-fun i { color: var(--muted); font-style: normal; }
+.kn-hd { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; }
+.kn-hd .ls-lab { margin: 0; } .kn-hd a { font-size: 14px; font-weight: 600; color: var(--brand); white-space: nowrap; }
+/* The four parts: numbered tabs on top, Back and Next under the panel. */
+.kn-stages { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; }
+.kn-stages button { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 999px; padding: 4px 12px 4px 5px; cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; gap: 6px; }
+.kn-stages button b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #e2e8f0; color: #334155; font-size: 11px; }
+.kn-stages button:disabled { opacity: .45; cursor: default; } .kn-stages button[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); } .kn-stages button[aria-pressed="true"] b { background: var(--brand); color: #fff; }
+.kn-panel { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 10px; background: var(--card); }
+.kn-moves { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0 0; } .kn-moves .ls-btn { font-size: 14px; padding: 7px 14px; }
+.kn-say { margin: 6px 0; font-size: 14px; } .kn-more { margin: 4px 0 0 32px; font-size: 13px; color: var(--muted); }
+.kn-more button { font: inherit; font-weight: 600; color: var(--brand); background: none; border: 0; padding: 8px 0; min-height: 36px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.kn-drop { text-decoration: line-through; opacity: .55; }
+.kn-parts { color: var(--muted); } .kn-pt { white-space: nowrap; } .kn-pt b { font-weight: 600; color: #1d4ed8; }
+.kn-pc small a { color: inherit; }
+.kn-line { border-top: 2px dashed #dc2626; color: #b91c1c; font: 700 14px system-ui, sans-serif; margin: 8px 0 4px; padding-top: 3px; }
+/* Lesson "misses": the chunk you'd want, ringed below the cut-off; the customer's word against the article's; the line that fixes it. */
+.kn-pc.want { outline: 2px solid #f59e0b; outline-offset: -2px; }
+.kn-want { display: inline-block; font: 700 12px system-ui, sans-serif; color: #92400e; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 999px; padding: 0 7px; margin-left: 4px; vertical-align: 1px; white-space: nowrap; }
+.kn-lack { color: #b91c1c; } .kn-lack b { font-weight: 700; }
+.kn-why { margin: 12px 0 4px; }  /* the why is one press away, so the Try it shows it (G10) */
+.kn-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin: 12px 0 4px; }
+.kn-pair > div { border: 1.5px solid var(--c); border-radius: 8px; padding: 6px 10px; background: color-mix(in srgb, var(--c) 7%, #fff); }
+.kn-pair small { display: block; color: var(--muted); font-size: 12px; } .kn-pair b { font-size: 17px; color: var(--c); }
+.kn-pair > i { font-style: normal; font-weight: 700; font-size: 20px; color: var(--muted); text-align: center; }
+@media (max-width: 520px) { .kn-pair { grid-template-columns: minmax(0, 1fr); } .kn-pair > i { line-height: 1; } }
+.kn-fix { margin: 2px 0 6px; } mark.kn-add { background: #fef3c7; box-shadow: inset 0 -2px #f59e0b; color: inherit; border-radius: 2px; }
+.kn-tag { color: #92400e; font-weight: 600; white-space: nowrap; }
+.kn-key { font-size: 12px; color: var(--muted); margin: -4px 0 6px; }
+.kn-came { font-size: 12px; color: var(--muted); margin: 0 0 2px; } .kn-came b { color: var(--ink); } .kn-q .kn-back { margin-top: 10px; } .kn-q p.kn-why { margin: 4px 0; }
+.kn-k { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; margin: 4px 0; } .kn-k input { flex: 1 1 140px; max-width: 260px; } .kn-k small { color: var(--muted); }
+/* "As written": the article file as it is, a dashed cut at each chunk, each chunk's score on its cut line. */
+.kn-doc { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, Menlo, monospace; background: var(--bg, #fbfcfd); border-radius: 8px; padding: 4px 10px 8px; max-height: 380px; overflow-y: auto; }
+.kn-cut { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; color: var(--c); border-top: 2px dashed var(--c); font: 700 12px system-ui, sans-serif; margin: 8px 0 2px; padding-top: 2px; }
+.kn-part { border-left: 4px solid var(--c); padding-left: 8px; }
+.kn-doc .kn-cut { color: #57534e; }  /* the line takes the chunk's grey; its words stay dark enough to read */
+/* Ask A and B: each request as blocks sized by words, then the words B took, marked in the color of the chunk they came from. */
+.kn-from { margin: 2px 0 8px; font-size: 14px; color: var(--muted); }
+.kn-req { margin: 6px 0 10px; } .kn-rh { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 3px; } .kn-rh small { color: var(--muted); font-weight: 400; }
+.kn-blks { display: flex; flex-wrap: wrap; gap: 4px; }
+.kn-blk { flex: 26 1 0; min-width: 76px; border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 8%, var(--card)); border-radius: 6px; padding: 4px 6px; font-size: 12px; line-height: 1.3; }
+.kn-blk b { display: block; color: var(--c); } .kn-blk small { color: var(--muted); }
+mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); box-shadow: inset 0 -2px var(--c, #ca8a04); color: inherit; border-radius: 2px; padding: 0 1px; }
+.kn-from-lab { margin-top: 12px; }
+.kn-src { border-left: 4px solid var(--c); background: var(--bg, #fbfcfd); border-radius: 6px; padding: 6px 10px; margin: 6px 0; }
+.kn-src summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; font-size: 13px; cursor: pointer; list-style: none; min-height: 28px; align-items: center; }
+.kn-src summary::-webkit-details-marker { display: none; }
+.kn-src summary > span:first-child > b:not(.kn-rk) { color: var(--c); } .kn-src summary small { color: var(--muted); white-space: nowrap; }
+.kn-src .kn-rk { display: inline-block; background: var(--c); color: #fff; margin-right: 6px; vertical-align: -1px; width: 20px; height: 20px; font-size: 11px; line-height: 20px; }
+.kn-used { font-size: 13px; } .kn-used b { color: var(--c); } .kn-used.none { color: var(--muted); }
+.kn-st { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.55 ui-monospace, Menlo, monospace; margin: 6px 0 2px; }
+@media (max-width: 560px) { .kn-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .kn-stages button { padding: 4px 6px 4px 4px; font-size: 13px; justify-content: center; gap: 4px; } .kn-pc { grid-template-columns: 24px minmax(0, 1fr); } .kn-pc em { grid-column: 2; }
+  .kn-fun { flex-direction: column; align-items: flex-start; gap: 2px; } .kn-fun i { transform: rotate(90deg); padding-left: 8px; } }
+</style>
+<div id="lesson">Loading…</div>
+<script>
+// Unit 3, Knowledge: how Penny finds the right help article (retrieval), and pastes it into the request.
+// Everything here is Penny's real search on the real articles (agent/knowledge.py). How it scores (terms, rarity,
+// BM25) is in Unit 21, web/learn/vectors.html, lesson "search".
+(async () => {
+  const { esc, flow, askBox, reply, api, chat, n, link } = Lesson;
+  const P = await api("/api/learn/prompt");
+  const bot = P.values.assistant_name, store = P.values.store_name;
+  const SYSTEM = `You are ${bot}, the support assistant for ${store}, a kitchen store. Answer in 2 or 3 sentences.`;
+  const explain = (q, k = 5) => api(`/api/learn/explain?q=${encodeURIComponent(q)}&k=${k}`);
+  const pick = (items, on) => `<div class="ls-pick">${items.map((x) => `<button type="button" data-q="${esc(x)}" aria-pressed="${x === on}">${esc(x)}</button>`).join("")}</div>`;
+  const RAG = [{ label: "The question", sub: "“my kettle is blinking red”", ring: "around", id: "q" }, { label: "Search", sub: "find the best parts of the articles", ring: "code", id: "s" },
+    { label: "Paste them in", sub: "those parts go into the request", ring: "context", id: "p" }, { label: "The model", sub: "answers from what it was given", ring: "model", id: "m" }];
+
+  // ---- 2. how the search finds it: the real index, one question at a time, in four parts ----------------
+  // Cut: the article with the best match, as written, a dashed cut at each chunk. Words: what's left of the question.
+  // Score: every chunk that shares a word, ranked across all the articles, with the points each word added.
+  // Send: the same ranking with the cut-off line, which a slider moves. Penny's own setting is 3 (k=3 in agent/tools.py).
+  const QS = ["kettle blinking red light", "money back", "skillet rust", "can I pay with a gift card"];
+  const STAGES = [["cut", "Cut"], ["words", "Words"], ["score", "Score"], ["top", "Send"]];
+  // An article's chunks take turns in two greys (UAT.md row 485): the cuts show, and no color claims a meaning it has in another lesson.
+  const TONES = ["#57534e", "#a8a29e"];
+  const COLORS = ["#2563eb", "#db2777", "#16a34a", "#ea580c", "#7c3aed", "#0891b2", "#ca8a04", "#64748b"];
+  const wordsIn = (t) => t.split(/\s+/).filter(Boolean).length;
+  const pts = (x) => Number(x).toFixed(2);
+  const both = (xs) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+  // A word of the question as a chip: the little words struck out, the rest as the search word it becomes.
+  const word = (s) => s.stop ? `<span class="ls-chip kn-drop" title="dropped">${esc(s.word)}</span>` : `<span class="ls-chip term">${esc(s.term)}</span>${s.term !== s.word ? ` <small>(from “${esc(s.word)}”)</small>` : ""}`;
+  async function finder(el, q) {
+    const out = el.querySelector("#fd-out");
+    out.innerHTML = `<p class="ls-wait">Searching “${esc(q)}”…</p>`;
+    delete el.dataset.all;
+    // The second Try it picks up this question, so B gets this top 3; its old answers go, as they were for another one.
+    const rag = el.querySelector("#rag");
+    if (rag && rag.value.trim() !== q.trim()) { rag.value = q; el.querySelector("#rag-out").innerHTML = ""; }
+    el.dataset.q = q; if (rag) ragFrom(el);
+    try {
+      const [d, tk] = await Promise.all([explain(q, 500), api(`/api/learn/tokenize?text=${encodeURIComponent(q)}`)]);
+      const a = await api(`/api/learn/chunks?article=${encodeURIComponent(d.results.length ? d.results[0].article : "")}`);
+      const store = (slug, text) => `<a href="/articles/${encodeURIComponent(slug)}" target="_blank" rel="noopener">${text}</a>`;
+      const nav = (at) => `<div class="kn-stages" role="group" aria-label="What the search does">${STAGES.map(([id, label], i) => `<button type="button" data-stage="${id}" aria-pressed="${id === at}"${!d.results.length && i > 1 ? " disabled" : ""}><b>${i + 1}</b> ${label}</button>`).join("")}</div>`;
+      const moves = (i) => `<div class="kn-moves">${i ? `<button type="button" class="ls-btn" data-stage="${STAGES[i - 1][0]}">← ${STAGES[i - 1][1]}</button>` : "<span></span>"}${i < STAGES.length - 1 ? `<button type="button" class="ls-btn main" data-stage="${STAGES[i + 1][0]}">Next: ${STAGES[i + 1][1]} →</button>` : ""}</div>`;
+      const row = (r, i, k) => `<div class="kn-pc ${i < k ? "on" : ""}"><b class="kn-rk">${i + 1}</b>
+          <div><b>✂ ${esc(r.section)}</b> <small>${store(r.article, esc(r.title))}</small>
+          <p class="kn-parts">${r.parts.map((p) => `<span class="kn-pt"><b>${esc(p.term)}</b> ${pts(p.points)}</span>`).join(" + ")}${r.parts.length > 1 ? ` = ${pts(r.score)}` : ""}</p></div>
+          <em>${pts(r.score)} points${k === null ? "" : i < k ? " · sent" : " · not sent"}</em></div>`;
+      // A long list folds after 6 rows (on Send, the slider plus 2) behind a button; 1 or 2 left over never fold.
+      const fold = (k) => { const at = Math.max(6, k + 2); return d.results.length - at > 2 ? at : d.results.length; };
+      const shown = (k) => el.dataset.all ? d.results.length : fold(k);
+      const more = (k) => { const left = d.results.length - fold(k); if (left <= 0) return "";
+        return el.dataset.all ? `<p class="kn-more"><button type="button" data-fold="1">Show only the top ${fold(k)}</button></p>`
+          : `<p class="kn-more"><button type="button" data-fold="">Show the other ${n(left)}</button> with fewer points${k === null ? "" : ", not sent"}</p>`; };
+      const views = {
+        cut: () => `<p class="kn-say">Before any question comes in, the search cuts every help article at each <code>##</code> heading and notes the words in each piece. That is the <b>index</b>: ${n(a.articles.length)} articles make ${n(a.total)} chunks. Here is ${d.results.length ? "the article with the best match" : "one of them"}, as written:</p>
+          <div class="kn-art"><div class="kn-hd"><div class="ls-lab">${esc(a.title)} · cut into ${a.chunks.length} chunks</div>${store(a.article, "Read it on the store ↗")}</div>
+          <div class="kn-doc" tabindex="0" aria-label="${esc(a.title)}, as written">${a.chunks.map((c, k) => `<div class="kn-cut" style="--c:${TONES[k % 2]}"><span>✂ chunk ${k + 1} of ${a.chunks.length}</span><span>${c.words} words</span></div><div class="kn-part" style="--c:${TONES[k % 2]}">${esc(c.section === "Overview" ? c.text : `## ${c.section}\n${c.text}`)}</div>`).join("")}</div></div>`,
+        words: () => `<p class="kn-q1">“${esc(q)}” → ${tk.steps.map(word).join(" ")}</p>
+          <p class="kn-say">${tk.steps.some((s) => s.stop) ? `Little words like “${esc(tk.steps.find((s) => s.stop).word)}” are dropped (struck out): almost every chunk has them. ` : ""}${d.terms.length ? `The search looks for ${both(d.terms.map((t) => `<b>${esc(t.term)}</b>`))} in every chunk.` : "Nothing is left to search for."}</p>
+          <div class="kn-fun"><span><b>${n(d.total)}</b> chunks in the index</span><i aria-hidden="true">→</i><span class="on"><b>${n(d.matched)}</b> chunk${d.matched === 1 ? "" : "s"} share${d.matched === 1 ? "s" : ""} a word with the question</span></div>`,
+        score: () => `<p class="kn-say">Each word a chunk shares adds points. A rare word adds more: ${d.terms.map((t) => `<b>${esc(t.term)}</b> is in ${n(t.chunks)} chunk${t.chunks === 1 ? "" : "s"}`).join("; ")}. Each repeat of a word adds less than the one before, and a short chunk gets a small boost.</p>
+          <div class="ls-lab">Every match, best first, from every article</div>${d.results.slice(0, shown(null)).map((r, i) => row(r, i, null)).join("")}${more(null)}`,
+        top: () => {
+          const k = Math.min(+(el.dataset.k || 3), d.results.length), max = Math.min(5, d.results.length);
+          const sent = d.results.slice(0, k).reduce((s, r) => s + wordsIn(r.text), 0), list = d.results.slice(0, shown(k));
+          const why = k < 3 ? "A shorter request, but if the answer ranks lower, the model never sees it."
+            : k === 3 ? `3 is ${esc(bot)}'s setting: room for an answer that ranks a little low, and the request stays short.`
+            : "More chances to catch the answer, but every request is longer, costs more and carries more off-topic text.";
+          return `${max > 1 ? `<label class="kn-k">Send the top <input type="range" min="1" max="${max}" step="1" value="${k}" id="fd-k" aria-label="How many chunks to send"> <b>${k}</b> <small>(${esc(bot)}'s setting is 3)</small></label>` : ""}
+            <div class="kn-fun"><span><b>${n(d.total)}</b> chunks in the index</span><i aria-hidden="true">→</i><span><b>${n(d.matched)}</b> chunk${d.matched === 1 ? "" : "s"} share${d.matched === 1 ? "s" : ""} a word with the question</span><i aria-hidden="true">→</i><span class="on"><b>${k}</b> chunk${k === 1 ? " goes" : "s go"} to the model</span></div>
+            ${list.map((r, i) => `${i === k ? `<div class="kn-line">✂ the cut-off: nothing below it reaches the model</div>` : ""}${row(r, i, k)}`).join("")}${more(k)}
+            <p class="kn-say">The request gets <b>${n(sent)}</b> words of articles. ${why}</p>
+            <p class="kn-foot">${k} chunk${k === 1 ? "" : "s"} go${k === 1 ? "es" : ""} to the model. ${d.matched > k ? `The other ${n(d.matched - k)} that matched, and the ${n(d.total - d.matched)} with no word in common, never reach it.` : `The ${n(d.total - d.matched)} with no word in common never reach it.`}</p>`;
+        },
+      };
+      const show = (at) => {
+        if (!d.results.length && at !== "words" && at !== "cut") at = "words";
+        el.dataset.stage = at;
+        const i = STAGES.findIndex(([id]) => id === at);
+        out.innerHTML = `${nav(at)}<div class="kn-panel">${views[at]()}${!d.results.length && at === "words" ? `<p class="no">No chunk in the index has any of these words. ${esc(bot)} would say it couldn't find anything.</p>` : ""}</div>${d.results.length ? moves(i) : ""}`;
+        out.querySelector("#fd-k")?.addEventListener("input", (e) => { el.dataset.k = e.target.value; const y = scrollY; show("top"); scrollTo(0, y); out.querySelector("#fd-k")?.focus(); });
+      };
+      out.onclick = (e) => {
+        const f = e.target.closest("[data-fold]");
+        if (f) { if (f.dataset.fold) delete el.dataset.all; else el.dataset.all = "1"; const y = scrollY; show(el.dataset.stage); scrollTo(0, y); return; }
+        const b = e.target.closest("[data-stage]"); if (!b) return;
+        show(b.dataset.stage);
+        if (b.closest(".kn-moves")) out.querySelector(".kn-stages").scrollIntoView({ block: "nearest" });
+      };
+      show(el.dataset.stage || "cut");
+    } catch (err) { out.innerHTML = Lesson.oops(err); }
+  }
+
+  // ---- 6. search, then ask: the top 3 from the search above go into B's request ------------------------
+  // What each request holds, as blocks sized by words; then where B's marked words came from, chunk by chunk.
+  const RANK = COLORS.slice(0, 3);
+  const RULES_B = "Answer using these help articles. If they don't answer the question, say so.";
+  const blk = (label, words, c, sub = "", tip = "") => `<div class="kn-blk" style="--c:${c};flex-grow:${Math.max(words, 26)}"${tip ? ` title="${esc(tip)}"` : ""}><b>${label}</b><small>${n(words)} words${sub}</small></div>`;
+  const sends = (who, blocks) => `<div class="kn-req"><div class="kn-rh"><span><span class="ab${who === "B" ? " ab-b" : ""}">${who}</span> sends</span><small id="tk-${who}">…</small></div><div class="kn-blks">${blocks.join("")}</div></div>`;
+  // The question box says whether it holds the question searched above (so B gets that top 3) or one of your own.
+  function ragFrom(el) {
+    const same = el.querySelector("#rag").value.trim() === (el.dataset.q || "").trim();
+    el.querySelector("#rag-from").innerHTML = same ? "↑ The question you searched above, so <b>B</b> gets the same top 3." : "↑ Your own question: the search runs on it first, for <b>B</b>'s top 3.";
+  }
+  async function ragAsk(el, q) {
+    const out = el.querySelector("#rag-out");
+    out.innerHTML = `<p class="ls-wait">Searching…</p>`;
+    const d = await explain(q, 3), k = d.results.length, s = k === 1 ? "" : "s";
+    const context = d.results.map((r) => `## ${r.title}: ${r.section}\n${r.text}`).join("\n\n");
+    const withDocs = `${SYSTEM}\n${RULES_B}\n\n${context}`;
+    const qBlk = blk("Your question", wordsIn(q), "var(--brand)");
+    out.innerHTML = `<div class="ls-lab">What each request holds</div>
+      ${sends("A", [blk("Rules", wordsIn(SYSTEM), "var(--muted)"), qBlk])}
+      ${sends("B", [blk("Rules", wordsIn(SYSTEM) + wordsIn(RULES_B), "var(--muted)"), ...d.results.map((r, i) => blk(`Chunk ${i + 1}`, wordsIn(r.text), RANK[i], "", r.section)), qBlk])}
+      <p class="kn-say">Same question, same model. ${k ? `<b>B</b>'s request is <b>A</b>'s with one more rule (answer from these chunks) and the top ${k} chunk${s} pasted in before the question.` : "The search found no chunk, so <b>B</b>'s request has none either."}</p>
+      <div class="ls-two"><div><h4><span class="ab">A</span>Without the chunks</h4><div class="ls-out" id="r-no"><p class="ls-wait">Asking…</p></div></div>
+      <div><h4><span class="ab ab-b">B</span>With the ${k} chunk${s}</h4><div class="ls-out" id="r-yes"><p class="ls-wait">Asking…</p></div></div></div>
+      ${k ? `<div class="ls-lab kn-from-lab">Where <b>B</b>'s words came from</div>${d.results.map((r, i) => `<details class="kn-src" style="--c:${RANK[i]}"><summary><span><b class="kn-rk">${i + 1}</b><b>Chunk ${i + 1}</b> ✂ ${esc(r.section)} <small>${esc(r.title)} · ${r.score} points</small></span><span class="kn-used">…</span></summary><p class="kn-st">${esc(r.text)}</p></details>`).join("")}` : ""}
+      <div id="rag-sum"></div>`;
+    const ask = async (system, id, who) => {
+      try { const r = await chat({ system, messages: [{ role: "user", content: q }] }); out.querySelector(id).innerHTML = reply(r); out.querySelector(`#tk-${who}`).textContent = `${n(r.input_tokens)} tokens in`; return r.content || ""; }
+      catch (err) { out.querySelector(id).innerHTML = Lesson.oops(err); out.querySelector(`#tk-${who}`).textContent = ""; return null; }
+    };
+    const [a, b] = await Promise.all([ask(SYSTEM, "#r-no", "A"), ask(withDocs, "#r-yes", "B")]);
+    if (a === null || b === null) return;
+    const diff = ragDiff(q, d.results, a, b);
+    markWords(out.querySelector("#r-yes .ls-md"), diff.words);
+    out.querySelectorAll(".kn-src").forEach((det, i) => {
+      const got = diff.per[i] || 0, tag = det.querySelector(".kn-used");
+      tag.classList.toggle("none", !got);
+      tag.innerHTML = got ? `<b>${got} of <b>B</b>'s words</b>` : `0 of <b>B</b>'s words · rode along, ${n(wordsIn(d.results[i].text))} words`;
+      det.open = !!got;
+      markWords(det.querySelector(".kn-st"), new Map([...diff.words].filter(([, at]) => at === i)));
+    });
+    out.querySelector("#rag-sum").innerHTML = `<div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${diff.text}</p></div>`;
+    // The slider sits on the search's Send tab, which may not be the one open: open it, then go to the slider.
+    // The lesson keeps what you pressed under your finger a moment after a click (lesson.js); the jump waits for that,
+    // or it would be pulled straight back to this button. A jump, not a glide, so nothing cuts it short.
+    out.querySelector("#rag-sum [data-jump]")?.addEventListener("click", () => {
+      const fd = document.querySelector("#fd-out"); fd?.querySelector('[data-stage="top"]')?.click();
+      setTimeout(() => { const k = fd?.querySelector("#fd-k"); if (k) { k.scrollIntoView({ block: "center" }); k.focus({ preventScroll: true }); } });
+    });
+  }
+  // Mark each of these words where it stands in text that's already on the page (text only, the markup stays),
+  // in the color of the chunk it came from: words maps a word to that chunk's rank.
+  function markWords(box, words) {
+    if (!box || !words.size) return;
+    const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), texts = [];
+    while (walk.nextNode()) texts.push(walk.currentNode);
+    for (const t of texts) {
+      const parts = t.textContent.split(/([A-Za-z0-9][A-Za-z0-9'’-]*[A-Za-z0-9]|[0-9])/);
+      if (!parts.some((w, i) => i % 2 && words.has(norm(w)))) continue;
+      t.replaceWith(...parts.map((w, i) => {
+        if (!(i % 2 && words.has(norm(w)))) return document.createTextNode(w);
+        const m = document.createElement("mark"); m.className = "kn-w"; m.style.setProperty("--c", RANK[words.get(norm(w))]); m.textContent = w; return m;
+      }));
+    }
+  }
+  // Words from the chunks that aren't in the question: if an answer has them, it read them (or guessed them).
+  // Everyday words any answer could use ("means", "above", "still") don't count, so a mark means the chunks.
+  const SKIP = new Set(("about above after again also always because been before being below both could does doing each even from have here into just keep keeps kind like make many maybe mean means might more most much need often only other over please really same should some still such sure than that their them then there these they thing things this those usually very want what when where which while will with would your yours you're it's don't can't isn't").split(" "));
+  const norm = (w) => w.toLowerCase().replace(/[’]/g, "'").replace(/'s$/, "");
+  const wordsOf = (t) => new Set((String(t).toLowerCase().replace(/[’]/g, "'").match(/[a-z0-9][a-z0-9'-]*[a-z0-9]|[0-9]/g) || [])
+    .map(norm).filter((w) => /\d/.test(w) || (w.length >= 4 && !SKIP.has(w))));
+  // Each word B took is credited to the first chunk that has it. The line says which chunks the answer came from,
+  // and what the ones that gave nothing cost: words in the request, with a button to the Send slider that sets how many go.
+  function ragDiff(q, chunks, a, b) {
+    const none = (text) => ({ text, words: new Map(), per: [] });
+    if (!chunks.length) return none(`The search found nothing, so <b>B</b> got no chunks: both answers come from the model's training alone.`);
+    const asked = wordsOf(q), from = chunks.map((c) => wordsOf(`${c.section} ${c.text}`));
+    const pool = new Set(from.flatMap((ws) => [...ws]).filter((w) => !asked.has(w)));
+    const inA = wordsOf(a), inB = wordsOf(b), onlyB = [...inB].filter((w) => pool.has(w) && !inA.has(w));
+    const sharedW = [...inB].filter((w) => pool.has(w) && inA.has(w)), shared = sharedW.length;
+    if (!onlyB.length) return none(`${shared ? `Every word from the chunks that <b>B</b> used, <b>A</b> said too (${shared} of them)` : `Neither <b>A</b> nor <b>B</b> used a word from the chunks`}, so the pasted chunks changed little here. Ask something only ${esc(store)}'s articles would know.`);
+    const words = new Map(onlyB.map((w) => [w, from.findIndex((ws) => ws.has(w))]));
+    const per = chunks.map((_, i) => [...words.values()].filter((at) => at === i).length);
+    const used = per.map((c, i) => [c, i]).filter(([c]) => c), idle = per.map((c, i) => i).filter((i) => !per[i]);
+    const list = (xs) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+    const came = used.length === 1
+      ? `${chunks.length > 1 ? `<b>B</b> read all ${chunks.length} chunks, but its ${onlyB.length} marked words came from chunk ${used[0][1] + 1}` : `The ${onlyB.length} marked words in <b>B</b> came from its one chunk`}, “${esc(chunks[used[0][1]].section)}”.`
+      : `The ${onlyB.length} marked words in <b>B</b> came from ${list(used.map(([c, i]) => `chunk ${i + 1} (${c})`))}.`;
+    const cost = idle.length ? ` ${idle.length === 1 ? "Chunk" : "Chunks"} ${list(idle.map((i) => i + 1))} added ${n(idle.reduce((s, i) => s + wordsIn(chunks[i].text), 0))} words to <b>B</b>'s request and nothing to its answer. That's the price of sending ${chunks.length}, in case the right chunk ranks lower: <button type="button" class="ls-link du-linkbtn" data-jump="top">try fewer on the slider ↑</button>.` : "";
+    // Words A said too can't show that B read them, so they aren't marked; the line names them so the count can be checked.
+    const said = list([...sharedW.slice(0, 4).map((w) => `“${esc(w)}”`), ...(shared > 4 ? [`${shared - 4} more`] : [])]);
+    const aToo = shared ? `, yet still said ${shared === 1 ? `one of the chunks' words, ${said}, so it isn't marked: <b>A</b> knew it` : `${shared} of the chunks' words, ${said}, so they aren't marked: <b>A</b> knew them`} already` : "";
+    return { words, per, text: `${came}${cost} <b>A</b> had only its training to go on${aToo}.` };
+  }
+
+  // ---- 1. no articles: hold the one answer up against the store's real one (boil-dry, cool for 15 minutes) ----
+  function unread(r, msg) {
+    const text = r.content || "", tokens = `${n(r.input_tokens)} tokens (pieces of words) in: the short prompt and your question`;
+    if (!/kettle/i.test(msg) || !/red|blink/i.test(msg)) return `Nothing from ${esc(store)}'s articles was in this request (${tokens}). Whatever it said about the store came from its training, or a guess.`;
+    const boil = /boil[\s-]*dry|boiled dry|dry[\s-]*boil|boiling dry/i.test(text), mins = /\b15\b|fifteen/i.test(text);
+    const real = `${esc(store)}'s article says boil-dry: let it cool for 15 minutes.`;
+    if (boil && mins) return `${real} This answer says both, with no article in its request (${tokens}): a lucky guess you couldn't count on.`;
+    if (boil || mins) return `${real} This answer gets ${boil ? "boil-dry" : "the 15 minutes"} but not ${boil ? "the 15 minutes" : "boil-dry"}, with no article in its request: part guess, part kettles in general.`;
+    return `${real} This answer says neither. With no article in its request (${tokens}), it guessed from kettles in general.`;
+  }
+
+  // ---- 7. where keywords fail ------------------------------------------------------------------------
+  // Each question, the chunk that answers it in other words (none ranks in the top 3: tests/test_tryit_units_0_4.py),
+  // the customer's word and the article's, and one line in the customer's words that puts that chunk first.
+  const MISSES = {
+    "how long do I have to send it back": { article: "returns-and-refunds", section: "How long do I have to return an item?", say: "send it back", has: "return",
+      add: "Changed your mind and want to send it back? You have 30 days." },
+    "my mugs showed up smashed": { article: "damaged-or-missing-items", section: "What if my Copper Pot item arrived damaged or defective?", say: "smashed", has: "damaged",
+      add: "Smashed mugs, plates or glasses count too." },
+    "can I swap it for another colour": { article: "returns-and-refunds", section: "How do I exchange an item?", say: "swap", has: "exchange",
+      add: "Want to swap it for another colour or size? That's an exchange." },
+    "how much to send it overnight": { article: "shipping-options-and-delivery-times", section: "How much is shipping and how long does it take?", say: "overnight", has: "Express",
+      add: "There's no overnight option: Express is the fastest." },
+  };
+  const artLink = (slug, text) => `<a href="/articles/${encodeURIComponent(slug)}" target="_blank" rel="noopener">${text}</a>`;
+  const partsOf = (r) => `${r.parts.map((p) => `<span class="kn-pt"><b>${esc(p.term)}</b> ${pts(p.points)}</span>`).join(" + ")}${r.parts.length > 1 ? ` = ${pts(r.score)}` : ""}`;
+  // One ranked chunk: i is its place (null: the search didn't find it), lack the question's words it doesn't have.
+  function missRow(r, i, want = false, lack = []) {
+    const sent = i !== null && i < 3;
+    return `<div class="kn-pc${sent ? " on" : ""}${want ? " want" : ""}"><b class="kn-rk">${i === null ? "✕" : i + 1}</b>
+      <div><b>✂ ${esc(r.section)}</b>${want ? ` <span class="kn-want">★ the one you'd want</span>` : ""} <small>${artLink(r.article, esc(r.title))}</small>
+      <p class="kn-parts">${r.parts.length ? partsOf(r) : "no word in common with the question"}${lack.length ? ` · <span class="kn-lack">no ${lack.map((t) => `<b>${esc(t)}</b>`).join(", no ")}</span>` : ""}</p></div>
+      <em>${pts(r.score)} points · ${i === null ? "not found" : sent ? "sent" : "not sent"}</em></div>`;
+  }
+  async function misses(el, q) {
+    const m = MISSES[q], out = el.querySelector("#ms-out");
+    out.dataset.q = q;
+    out.innerHTML = `<p class="ls-wait">Searching “${esc(q)}”…</p>`;
+    try {
+      const [d, tk, a] = await Promise.all([explain(q, 500), api(`/api/learn/tokenize?text=${encodeURIComponent(q)}`), api(`/api/learn/chunks?article=${encodeURIComponent(m.article)}`)]);
+      if (out.dataset.q !== q) return;  // another question was picked meanwhile
+      const isIt = (r) => r.article === m.article && r.section === m.section;
+      const at = d.results.findIndex(isIt), top = d.results.slice(0, 3);
+      const want = at >= 0 ? d.results[at] : { article: m.article, title: a.title, section: m.section, score: 0, parts: [] };
+      const lack = d.terms.map((t) => t.term).filter((t) => !want.parts.some((p) => p.term === t));
+      const won = top.length ? top[0].parts.map((p) => `<b>${esc(p.term)}</b>`) : [];
+      out.innerHTML = `<div class="ls-lab">Riley's words</div><p class="kn-q1">${tk.steps.map(word).join(" ")}</p>
+        <div class="ls-lab">${esc(bot)}'s top 3, and the one you'd want</div>
+        ${top.map((r, i) => missRow(r, i, isIt(r))).join("")}
+        ${at < 0 || at >= 3 ? `<div class="kn-line">✂ the cut-off: nothing below it reaches the model</div>${missRow(want, at < 0 ? null : at, true, at < 0 ? [] : lack)}` : ""}
+        <p class="kn-why">${Lesson.foldBtn("#ms-out .kn-whyis", "Why didn't it make the top 3?", "Hide why", { cls: "ls-btn", attrs: ' id="ms-why"' })}</p>
+        <div class="kn-whyis" hidden><div class="kn-pair"><div style="--c:#2563eb"><small>Riley says</small><b>${esc(m.say)}</b></div><i role="img" aria-label="is not the same word as">≠</i><div style="--c:#b45309"><small>The article says</small><b>${esc(m.has)}</b></div></div>
+        <p class="kn-say">Same meaning, different words, so the search can't tell them apart. ${at < 0 ? `The chunk you'd want shares no word with the question, so the search never finds it` : `The chunk you'd want is number ${at + 1}, below the cut-off, so ${esc(bot)} never reads it`}${won.length ? `. Number 1 shares only ${both(won)} with the question.` : "."}</p></div>
+        <div class="ls-lab">Fix it</div>
+        <p class="kn-fix"><button type="button" class="ls-btn main" id="ms-fix">Add Riley's words to the article</button></p>
+        <div id="ms-fixed"></div>`;
+      const text = (a.chunks.find((c) => c.section === m.section) || { text: "" }).text;
+      out.querySelector("#ms-fix").addEventListener("click", async (e) => {
+        const btn = e.currentTarget; btn.disabled = true;
+        const box = out.querySelector("#ms-fixed");
+        box.innerHTML = `<p class="ls-wait">Searching again…</p>`;
+        try {
+          const f = await api(`/api/learn/explain?${new URLSearchParams({ q, k: 500, article: m.article, section: m.section, add: m.add })}`);
+          if (out.dataset.q !== q) return;
+          const j = f.results.findIndex(isIt), r = f.results[j];
+          btn.setAttribute("aria-pressed", "true"); btn.textContent = "✓ Riley's words are in the article";
+          box.innerHTML = `<div class="kn-doc" tabindex="0" aria-label="The chunk with the new line">## ${esc(m.section)}\n${esc(text)} <mark class="kn-add">${esc(m.add)}</mark></div>
+            <div class="ls-lab">Searched again</div>${missRow(r, j, true)}
+            <div class="fs-sum"><p class="fs-diff"><b>The difference:</b> One line in the customer's words moved it from ${at < 0 ? "not found" : `number ${at + 1}`} to number ${j + 1} (${pts(want.score)} → ${pts(r.score)} points)${j < 3 ? `, so ${esc(bot)} reads it now` : ""}. Same search, same question: only the article changed. (This was a copy: the article on the store is as it was.)</p></div>`;
+        } catch (err) { btn.disabled = false; box.innerHTML = Lesson.oops(err); }
+      });
+    } catch (err) { out.innerHTML = Lesson.oops(err); }
+  }
+  // ---- 8. the model writes the query (Penny's real prompt and tools; only the read-only ones run) ---------
+  // Your message against the query the model wrote for it: the words it added are marked, and for lesson 3's
+  // question, where your words alone ranked the chunk you'd want against where the model's query ranks it.
+  const TOOL_QS = [["How long do I have to send it back?", "missed in lesson 3"], ["Hi there!"], ["My kettle's light is blinking red and it won't heat. What does that mean?"], ["Do you sell gift cards?"]];
+  const wc = (t) => String(t).trim().split(/\s+/).filter(Boolean).length;
+  const missOf = (q) => Object.keys(MISSES).find((k) => k.toLowerCase() === String(q).toLowerCase().replace(/[?.!\s]+$/, "").trim());
+  const terms = (t) => api(`/api/learn/tokenize?text=${encodeURIComponent(t)}`);
+  // The query with each search word the customer never said marked (little words that are dropped don't count).
+  async function marked(q, query) {
+    const [mine, theirs] = await Promise.all([terms(q), terms(query)]);
+    const said = new Set(mine.terms), how = new Map(theirs.steps.map((x) => [x.word, x])), added = [];
+    const html = String(query).split(/([A-Za-z0-9]+)/).map((w, i) => {
+      const x = i % 2 ? how.get(w.toLowerCase()) : null;
+      if (!x || x.stop || said.has(x.term)) return esc(w);
+      if (!added.includes(x.term)) added.push(x.term);
+      return `<mark class="kn-add">${esc(w)}</mark>`;
+    }).join("");
+    return { html, added };
+  }
+  function queried(q, searches) {
+    const s = searches[0], query = s.arguments.query || "", hit = s.result.results?.[0];
+    return `Your message has ${wc(q)} words; the model searched for ${wc(query)}: “${esc(query)}”. ${hit ? `The top chunk back was “${esc(hit.section)}”, from ${esc(hit.title)}.` : "Nothing matched, and the tool told the model to say so."}${searches.length > 1 ? ` It searched ${searches.length} times in all.` : ""}`;
+  }
+  // lesson 3's question: where the customer's words alone put the chunk you'd want, and where the model's query did.
+  async function againstMiss(key, searches, words) {
+    const m = MISSES[key], d = await explain(key, 500);
+    const isIt = (r) => r.article === m.article && r.section === m.section;
+    const at = d.results.findIndex(isIt), hit = searches.flatMap((x) => x.result.results || []), j = hit.findIndex((r) => r.title && r.section === m.section);
+    const before = at < 0 ? `didn't find “${esc(m.section)}” at all` : `put “${esc(m.section)}” at number ${at + 1}${at >= 3 ? ", below the cut-off" : ""}`;
+    const added = words.length ? `The model added ${both(words.slice(0, 4).map((w) => `“${esc(w)}”`))} to its query` : "The model wrote its own query";
+    return j < 0 ? `In ${link(3, "lesson 3", "misses")}, your words alone ${before}. ${added}, and it still didn't come back: ${esc(bot)} never read it.`
+      : `In ${link(3, "lesson 3", "misses")}, your words alone ${before}. ${added}, so the same search put it at number ${j + 1}. The article didn't change; the query did.`;
+  }
+  // When the help center wasn't searched, say what happened instead. Another tool ran: name it, with the first words of
+  // its description (what the model goes by). No tool: the sentence of the prompt that shares the most words with the
+  // reply (3 or more), since that's what the model answered from; a greeting shares none and gets the plain note.
+  const promptText = P.template.replace(/\{(\w+)\}/g, (m, k) => P.values[k] ?? m);
+  const bag = (t) => new Set((String(t).toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => /\d/.test(w) || (w.length > 3 && !SKIP.has(w))).map((w) => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w));
+  function fromPrompt(reply) {
+    const words = bag(reply); let best = "", most = 2;
+    for (const s of promptText.split(/\n+|(?<=[.!?])\s+/)) { const n = [...bag(s)].filter((w) => words.has(w)).length; if (n > most) { most = n; best = s.replace(/^[-*\s]+/, "").trim(); } }
+    return best;
+  }
+  const job = (name) => (P.tools.find((t) => t.function?.name === name)?.function.description || "").replace(/\s*\([^)]*\)/g, "").split(/[:.](?=\s|$)/)[0].trim();
+  // The search's results get a label: they're chunks, a section (bold) and its article, and all the model reads.
+  const came = (n) => `<div class="ls-lab kn-back">What came back: the top ${n > 1 ? `${n} chunks` : "chunk"}</div><p class="kn-came"><b>Section</b> · article it's from. The model reads only ${n > 1 ? `these ${n}` : "this one"} before it answers.</p>`;
+  const call = (x) => `${x.name}(${Object.values(x.arguments || {}).map((v) => typeof v === "string" ? `“${v}”` : JSON.stringify(v)).join(", ")})`;
+  function noSearch(r) {
+    const others = (r.steps || []).filter((x) => x.name !== "search_help_center");
+    if (others.length) return `<div class="kn-q"><div class="ls-lab">No help center search: it used ${others.length > 1 ? "other tools" : "another tool"}</div>${others.map((x) =>
+      `<p class="kn-why"><code>${esc(call(x))}</code></p><p class="kn-why">That's a different tool from the help center search.${job(x.name) ? ` Its description says “${esc(job(x.name))}”.` : ""}${x.result?.note ? ` The tool told the model: <i>“${esc(x.result.note)}”</i>` : ""}</p>`).join("")}</div>`;
+    const said = fromPrompt(r.content);
+    return said ? `<div class="kn-q"><div class="ls-lab">No search: the answer was already in the prompt</div><p class="kn-why">${esc(bot)}'s prompt says <code>${esc(said)}</code> The model answered from that line, so it didn't need the help center. Ask again: it may check anyway.</p></div>`
+      : `<p class="ls-note">No search this time: the model decided it didn't need one. Try a question about a product or a policy.</p>`;
+  }
+  async function liveSearch(el, q) {
+    const out = el.querySelector("#ls-out");
+    out.innerHTML = `<p class="ls-wait">Asking ${esc(bot)}, with her real prompt and tools…</p>`;
+    try {
+      const r = await chat({ system: P.template, values: P.values, run_tools: true, customer_id: "cust_you", messages: [{ role: "user", content: q }] });
+      const searches = (r.steps || []).filter((x) => x.name === "search_help_center"), key = missOf(q), m = key && MISSES[key];
+      const marks = await Promise.all(searches.map((x) => marked(q, x.arguments.query || "").catch(() => ({ html: esc(x.arguments.query || ""), added: [] }))));
+      const anyMark = marks.some((x) => x.added.length);
+      const ok = (h) => m && h.section === m.section;
+      out.innerHTML = (searches.length ? searches.map((x, i) => `<div class="kn-q"><div class="ls-lab">Search ${i + 1}: the model wrote the query</div>
+          <p><code>search_help_center(“${marks[i].html}”)</code></p>
+          ${i === 0 && anyMark ? `<p class="kn-key"><mark class="kn-add">marked</mark>: words the model added that you didn't say</p>` : ""}
+          ${x.result.results?.length ? `${came(x.result.results.length)}<ol class="kn-found">${x.result.results.map((h) => `<li${ok(h) ? ` class="ok"` : ""}><b>${esc(h.section)}</b> <small>${esc(h.title)}</small></li>`).join("")}</ol>`
+            : `<p class="no">Nothing matched. The tool told the model: <i>“${esc(x.result.note || "")}”</i></p>`}</div>`).join("")
+        : noSearch(r)) + reply(r) + `<div id="ls-sum"></div>`;
+      if (!searches.length) return;
+      const added = [...new Set(marks.flatMap((x) => x.added))];
+      const line = key ? await againstMiss(key, searches, added).catch(() => queried(q, searches)) : queried(q, searches);
+      out.querySelector("#ls-sum").innerHTML = `<div class="fs-sum"><p class="fs-diff"><b>What it showed:</b> ${line}</p></div>`;
+    } catch (err) { out.innerHTML = Lesson.oops(err); }
+  }
+
+  // The builders' map for Keyword misses: each dot a sentence, placed by meaning, and Riley's question with the two
+  // searches as arrows (meaning: the returns article; shared words: broken glass). Wide on a laptop; a phone gets the
+  // tall one, so its words stay readable (style.css .kn-map).
+  const W = (t) => t.replace(/\b(send|back)\b/g, `<tspan fill="#b91c1c" font-weight="800" text-decoration="underline">$1</tspan>`);
+  const KEY = (y, x0) => `<g font-size="12" font-family="system-ui, sans-serif" fill="#14213d">
+      <path d="M${x0} ${y - 4}h26" stroke="#15803d" stroke-width="2.5"/><text x="${x0 + 34}" y="${y}"><tspan font-weight="700" fill="#15803d">Vector search</tspan>: the nearest meaning. Finds the returns article ✓</text>
+      <path d="M${x0} ${y + 16}h26" stroke="#b91c1c" stroke-width="2" stroke-dasharray="5 4"/><text x="${x0 + 34}" y="${y + 20}"><tspan font-weight="700" fill="#b91c1c">Keyword search</tspan> (${esc(bot)}): the same words. Finds broken glass ✗</text></g>`;
+  const ARROWS = (id) => `<defs><marker id="${id}-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#15803d"/></marker>
+      <marker id="${id}-no" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b91c1c"/></marker></defs>`;
+  const LABEL = `aria-label="A drawing of meanings as dots on a map. Riley's question, how long do I have to send it back, sits with the returns questions. A vector search goes to the nearest meaning, the returns article. A keyword search goes to the article with the same words, send and back: Do I need to send back broken glass?"`;
+  const MAP = `<svg viewBox="0 0 680 310" class="kn-map wide" role="img" ${LABEL}>
+    <rect x="1" y="1" width="678" height="308" rx="12" fill="#fbfcfd" stroke="#e3e7ee"/>${ARROWS("kn-w")}
+    <text x="16" y="24" font-size="12" fill="#5c677d" font-family="system-ui">Each dot is a sentence, placed by what it means: close dots mean the same. A drawing, not real numbers.</text>
+    <ellipse cx="200" cy="148" rx="185" ry="100" fill="#dbeafe" opacity=".6"/><ellipse cx="548" cy="140" rx="122" ry="72" fill="#fef3c7" opacity=".8"/>
+    <text x="48" y="76" font-size="11" font-weight="700" fill="#1d4ed8" font-family="system-ui">MEANS: RETURNS</text><text x="452" y="96" font-size="11" font-weight="700" fill="#b45309" font-family="system-ui">MEANS: BROKEN ITEMS</text>
+    <g font-size="12.5" font-family="system-ui, sans-serif" fill="#14213d">
+      <circle cx="50" cy="104" r="6" fill="#1d4ed8"/><text x="62" y="108" font-weight="700">Article: “How long do I have to return an item?”</text>
+      <circle cx="76" cy="136" r="4" fill="#60a5fa"/><text x="86" y="140" fill="#5c677d">“what's the return window”</text>
+      <circle cx="66" cy="164" r="4" fill="#60a5fa"/><text x="76" y="168" fill="#5c677d">“can I get my money back”</text>
+      <circle cx="82" cy="200" r="7" fill="#fff" stroke="#14213d" stroke-width="2.5"/><text x="96" y="204" font-weight="700">${W("“how long do I have to send it back”")}</text>
+      <text x="96" y="221" font-size="11" fill="#5c677d">Riley's question</text>
+      <circle cx="452" cy="122" r="6" fill="#b45309"/><text x="464" y="126" font-weight="700">${W("Article: “Do I need to send")}<tspan x="464" dy="16">${W("back broken glass?”")}</tspan></text>
+      <circle cx="476" cy="170" r="4" fill="#f59e0b"/><text x="486" y="174" fill="#5c677d">“my plate arrived cracked”</text>
+    </g>
+    <path d="M76 194 C 34 176, 30 132, 45 112" stroke="#15803d" stroke-width="2.5" fill="none" marker-end="url(#kn-w-ok)"/>
+    <path d="M82 208 C 92 285, 380 265, 446 130" stroke="#b91c1c" stroke-width="2" stroke-dasharray="5 4" fill="none" marker-end="url(#kn-w-no)"/>
+    ${KEY(272, 16)}</svg>
+    <svg viewBox="0 0 340 560" class="kn-map tall" role="img" ${LABEL}>
+    <rect x="1" y="1" width="338" height="558" rx="12" fill="#fbfcfd" stroke="#e3e7ee"/>${ARROWS("kn-t")}
+    <text x="14" y="24" font-size="12" fill="#5c677d" font-family="system-ui">Each dot is a sentence, placed by what it<tspan x="14" dy="16">means: close dots mean the same.</tspan><tspan x="14" dy="16">A drawing, not real numbers.</tspan></text>
+    <ellipse cx="172" cy="175" rx="162" ry="105" fill="#dbeafe" opacity=".6"/><ellipse cx="200" cy="395" rx="132" ry="68" fill="#fef3c7" opacity=".8"/>
+    <text x="40" y="100" font-size="11" font-weight="700" fill="#1d4ed8" font-family="system-ui">MEANS: RETURNS</text><text x="104" y="355" font-size="11" font-weight="700" fill="#b45309" font-family="system-ui">MEANS: BROKEN ITEMS</text>
+    <g font-size="13" font-family="system-ui, sans-serif" fill="#14213d">
+      <circle cx="34" cy="124" r="6" fill="#1d4ed8"/><text x="46" y="128" font-weight="700">Article: “How long do I have<tspan x="46" dy="16">to return an item?”</tspan></text>
+      <circle cx="56" cy="174" r="4" fill="#60a5fa"/><text x="66" y="178" fill="#5c677d">“what's the return window”</text>
+      <circle cx="48" cy="200" r="4" fill="#60a5fa"/><text x="58" y="204" fill="#5c677d">“can I get my money back”</text>
+      <circle cx="62" cy="232" r="7" fill="#fff" stroke="#14213d" stroke-width="2.5"/><text x="76" y="236" font-weight="700">${W("“how long do I have to")}<tspan x="76" dy="16">${W("send it back”")}</tspan></text>
+      <text x="76" y="270" font-size="11" fill="#5c677d">Riley's question</text>
+      <circle cx="104" cy="380" r="6" fill="#b45309"/><text x="116" y="384" font-weight="700">${W("Article: “Do I need to send")}<tspan x="116" dy="16">${W("back broken glass?”")}</tspan></text>
+      <circle cx="128" cy="426" r="4" fill="#f59e0b"/><text x="138" y="430" fill="#5c677d">“my plate arrived cracked”</text>
+    </g>
+    <path d="M55 228 C 16 210, 12 150, 28 132" stroke="#15803d" stroke-width="2.5" fill="none" marker-end="url(#kn-t-ok)"/>
+    <path d="M64 240 C 70 300, 40 330, 98 374" stroke="#b91c1c" stroke-width="2" stroke-dasharray="5 4" fill="none" marker-end="url(#kn-t-no)"/>
+    <g font-size="12" font-family="system-ui, sans-serif" fill="#14213d">
+      <path d="M14 488h26" stroke="#15803d" stroke-width="2.5"/><text x="48" y="492"><tspan font-weight="700" fill="#15803d">Vector search</tspan>: the nearest meaning.<tspan x="48" dy="15">Finds the returns article ✓</tspan></text>
+      <path d="M14 526h26" stroke="#b91c1c" stroke-width="2" stroke-dasharray="5 4"/><text x="48" y="530"><tspan font-weight="700" fill="#b91c1c">Keyword search</tspan> (${esc(bot)}): the same words.<tspan x="48" dy="15">Finds broken glass ✗</tspan></text></g></svg>`;
+
+  Lesson.start({
+    id: "knowledge", n: 3, name: "Knowledge", title: "Knowledge: how Penny finds the right article",
+    lead: `Before she answers, ${esc(bot)} searches ${esc(store)}'s help articles and pastes the best parts into the request. That's called <b>retrieval</b>, or RAG (retrieval-augmented generation).`,
+    pov: `Riley asks how long they have to send the pan back. You know it's 30 days, in one of ${esc(store)}'s help articles. The model has never read them. How do you get it to answer from the right one, even when Riley's words aren't the article's?`,
+    guide: { who: "kai", asks: ["What does RAG mean, simply?", "Why did the search miss my question?", "Keyword search or embeddings?"] },
+    can: ["Follow a question from Riley's words to the article Penny answers from",
+      "Spot why a search misses when the words don't match the article's",
+      "Say how to fix a missed search, and check which article she answered from"],
+    next: { href: "/learn/tools", label: "Tools" },
+    steps: [
+      { id: "unread", short: "🙈 Why models hallucinate", title: "🙈 Why models hallucinate",
+        body: () => `<p>Maya writes in: her kettle light is blinking red. The answer is in one of ${esc(store)}'s help articles, and those are private to the store. So what does a model say about ${esc(store)} when it has never read a word the store wrote?</p>`,
+        lab: { kind: "ask the model", live: true, do: "Ask what the kettle's blinking red light means, with no article in the request. Then compare it with the store's answer under <b>What it showed</b>.", html: `<div id="k1"></div><div id="k1-sum"></div>` },
+        note: `<li>A confident guess like that is a <b>hallucination</b>. So the code finds the right article first and puts it in the request.</li>${flow(RAG)}`,
+        mount: (el) => askBox(el.querySelector("#k1"), { system: SYSTEM, editSystem: false, rows: 2, message: "My kettle's light is blinking red and it won't heat. What does that mean?",
+          onReply: (r, msg) => { el.querySelector("#k1-sum").innerHTML = `<div class="fs-sum"><p class="fs-diff"><b>What it showed:</b> ${unread(r, msg)}</p></div>`; } }),
+        idea: "Asked what only your articles know, a model guesses, and sounds just as sure when it's wrong.",
+        check: { q: "The model answers a question about your store's kettle confidently, but nothing about the kettle was in the request. Where did the answer come from?", options: ["Your help articles, which it read in training", "A guess based on kettles in general", "Its memory of your earlier questions about it"], answer: 1,
+          miss: ["Your articles are private to the store. They were never part of the model's training.", "", `It keeps nothing between calls (${link(2, "Unit 2, lesson 1", "forget")}). There is no earlier question to remember.`],
+          why: "Training saw kettles in general, never your private articles, and the request held only the question. A confident tone isn't a source." } },
+
+      { id: "chunks", short: "🔎 How search finds it", title: "🔎 How search finds it",
+        body: () => `<p>The code has to put the right help article in, but a whole one is too much and mostly off topic, so the search cuts each article into <b>chunks</b>, one per question heading. Which chunks reach the model?</p>`,
+        lab: [{ kind: "step through", do: "Pick a question, or type your own. Then go through what the search does with it: <b>Cut</b>, <b>Words</b>, <b>Score</b> and <b>Send</b>.",
+            html: `${pick(QS, QS[0])}<form class="ls-row" id="fd-f"><input id="fd" value="${esc(QS[0])}" aria-label="A question"><button>Search</button></form><div id="fd-out" aria-live="polite"><p class="ls-wait">Searching…</p></div>` },
+          { kind: "compare", live: true, do: "Now ask the model, the way Penny does. <b>A</b> gets your question alone, <b>B</b> gets it with Penny's top 3 chunks pasted in. Then follow <b>B</b>'s marked words back to the chunk they came from.",
+            html: `<form class="ls-row" id="rag-f"><input id="rag" value="${esc(QS[0])}" aria-label="A question"><button>Ask A and B</button></form><p class="kn-from" id="rag-from"></p><div id="rag-out" aria-live="polite"></div>` }],
+        builders: {
+          what: `A chunk is one <code>##</code> heading in the article file, or its intro. The points come from BM25, a ranking formula from the 1990s. To see how it works out each score, open <a href="/learn/vectors#search">Unit 21, lesson 1: How word search ranks</a> (Advanced, for builders).`,
+        },
+        note: `<li>The setting is <code>k=3</code> in <code>agent/tools.py</code>: more catches a low-ranked answer, but every request gets longer.</li><li>The index rebuilds when an article changes, so your edit is used on the next search.</li><li>Each chunk is read alone, so name the product and make each answer stand on its own.</li>`,
+        mount: (el) => {
+          const go = () => finder(el, el.querySelector("#fd").value);
+          el.querySelector("#fd-f").addEventListener("submit", (e) => { e.preventDefault(); go(); });
+          el.querySelector(".ls-pick").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (!b) return; el.querySelector("#fd").value = b.dataset.q; el.querySelectorAll(".ls-pick button").forEach((x) => x.setAttribute("aria-pressed", x === b)); go(); });
+          // A typed question lights no pick unless it is one of them.
+          el.querySelector("#fd").addEventListener("input", (e) => el.querySelectorAll(".ls-pick button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.q === e.target.value.trim())));
+          go();
+          el.querySelector("#rag-f").addEventListener("submit", (e) => { e.preventDefault(); ragAsk(el, el.querySelector("#rag").value); });
+          el.querySelector("#rag").addEventListener("input", () => ragFrom(el));
+        },
+        idea: "Only the top few chunks reach the model (Penny sends 3, a setting you can change), and it can use only those.",
+        task: {
+          goal: "Search the articles and ask: get an answer from a request that has the found chunks pasted in.",
+          checks: [
+          { label: "the request has the articles pasted in", ok: (e) => e.kind === "chat" && /Answer using these help articles/.test(e.request.system || "") },
+          { label: "the model answered", ok: (e) => !!e.reply.content },
+          ],
+          hint: "Press Ask A and B. Two answers come back: one without the chunks, one with them.",
+          show: "Leave the question as it is and press Ask A and B. <b>B</b> is the answer with the 3 chunks pasted in." },
+        check: { q: "Penny sends the top 3. A customer's question matches 4 chunks, and the one with the answer ranks 4th. What does the model see?", options: ["All 4: every chunk that matched is sent", "Only the top 3, so the answer is missing", "Only the single best chunk, to save tokens"], answer: 1,
+          miss: ["That would be safer, but the cut-off keeps the request short: only the top 3 go.", "", "Penny's setting is 3, not 1, so the right chunk has a few more chances to be sent."],
+          why: "A request with every match in it would be long and mostly off topic, so there's a cut-off. Set it to 4 and this chunk would go, in a longer request." } },
+
+      { id: "misses", short: "🎯 Keyword misses", title: "🎯 Keyword misses",
+        body: () => `<p><span class="ls-from">The search scored chunks by the words they share with the question and sent only the best few.</span> Where does the returns article rank when Riley says “send it back”?</p>`,
+        lab: { kind: "click to explore", do: "Pick a question and see where the chunk you'd want ranks, and why. Then add Riley's words to it.", html: `${pick(Object.keys(MISSES), "how long do I have to send it back")}<div id="ms-out"></div>` },
+        builders: {
+          what: `A vector search matches by meaning: it places questions and chunks on a map, so close meanings sit close together. Its index is built ahead of time too: a list of numbers (an <b>embedding</b>) for every chunk, and each question is turned into one to compare. ${esc(bot)} sticks to keywords: nothing extra to run, and you can see why every result won. When a vector search is worth what it costs: <a href="/learn/vectors#search">Unit 21, lesson 1: How word search ranks</a> (Advanced, for builders).`,
+          html: MAP,
+        },
+        note: `<li>Keyword search matches words, not meaning; a <b>vector search</b> would find “send it back”.</li><li>Sam's “gift for someone who loves coffee” missed the mugs until their description said “for coffee or tea”.</li><li>The line you just added was a copy; ${link(16, "Unit 16, lesson 2", "page")}, “The missing page”, saves one to a real article.</li>`,
+        mount: (el) => {
+          const go = (q) => misses(el, q);
+          el.querySelector(".ls-pick").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (!b) return; el.querySelectorAll(".ls-pick button").forEach((x) => x.setAttribute("aria-pressed", x === b)); go(b.dataset.q); });
+          go("how long do I have to send it back");
+        },
+        idea: "Keyword search misses synonyms, so put the customers' own words in the article.",
+        check: { q: "Customers keep writing “my pan went rusty”, and the section on rust spots doesn't come up. What do you change?", options: ["Add their words to that section", "Move the rust section to the top", "Tell the model to look harder for rust"], answer: 0,
+          miss: ["", "Search ranks a section by the words it shares with the question, not by where it sits. “Rusty” still isn't on the page.", "The model only reads the chunks that are sent. The search ranks them before the model sees any."],
+          why: "The search matches words, and “rusty” isn't “rust”. A line in the customers' own words costs nothing to run and works on the next search. A vector search would match by meaning, but it's a second system to build and keep up." } },
+
+      { id: "tool", short: "🔧 Search as a tool", title: "🔧 Search as a tool",
+        body: () => `<p>In ${link(3, "lesson 2", "chunks")} the search ran on every question before the model saw it, so even “hi there” would get one. In ${esc(bot)}, search is a <b>tool</b>: something the model can ask your code to run. The model decides <i>whether</i> to search, so “hi there” costs no search. When it does search, what does it search for?</p>`,
+        lab: [{ kind: "ask the model", live: true, do: `Ask ${esc(bot)}, with her real prompt and tools. Watch the query the model writes, and what comes back.`,
+          html: `<div class="ls-pick">${TOOL_QS.map(([q, tag]) => `<button type="button" data-q="${esc(q)}" aria-pressed="false">${esc(q)}${tag ? ` <small class="kn-tag">· ${tag}</small>` : ""}</button>`).join("")}</div>
+          <form class="ls-row" id="lv-f"><textarea id="lv" class="ls-line" rows="1" aria-label="A question for Penny">${esc(TOOL_QS[0][0])}</textarea><button>Ask ${esc(bot)}</button></form><div id="ls-out"></div>` }, {
+          kind: "on the site", do: `Now ask the real store the blinking-kettle question. Then find your chat on the <a href="/traces">Traces page</a>. A trace is the record Penny writes of each message: you'll read them closely in Unit 8. You should see her call search_help_center.`,
+          say: { at: "/shop", items: [TOOL_QS[2][0]] }, html: "", work: { day: 0 } }],
+        note: `<li>Every query shows in the trace, and the articles found come back as the reply's <b>sources</b>, the links under it.</li><li>A result can tell the model what to do: with no match, <i>“Nothing in the help center matched. Say so; don't guess.”</i></li>`,
+        mount: (el) => {
+          const go = () => liveSearch(el, el.querySelector("#lv").value);
+          el.querySelector("#lv-f").addEventListener("submit", (e) => { e.preventDefault(); go(); });
+          el.querySelector(".ls-pick").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (!b) return; el.querySelector("#lv").value = b.dataset.q; el.querySelectorAll(".ls-pick button").forEach((x) => x.setAttribute("aria-pressed", x === b)); go(); });
+        },
+        idea: `In Penny, search is a tool: the model writes the query and the code runs it (${link(4, "Unit 4, lesson 2", "halves")}).`,
+        task: {
+          goal: "Ask Penny a question so that she decides to search the help center on her own.",
+          checks: [
+          { label: "Penny's tools are on", ok: (e) => e.kind === "chat" && e.request.run_tools === true },
+          { label: "the model called search_help_center", ok: (e) => (e.reply.steps || []).some((s) => s.name === "search_help_center") },
+          ],
+          hint: "Pick a question about a product or a policy, not “Hi there!”.",
+          show: "The returns question in the box may not search: its answer is already in the prompt. Press the kettle question, “My kettle's light is blinking red and it won't heat. What does that mean?”. A Search 1 box shows the query the model wrote." },
+        check: { q: "A customer writes a long, rambling message about their kettle. What does Penny search for?", options: ["The whole message, word for word", "A short query, in the model's own words", "Nothing: search only runs on short messages"], answer: 1,
+          miss: ["That's how a simple search box works. Penny's model writes the query, so it can shorten the message.", "", "There's no length limit on search. The model decides to search for what it needs."],
+          why: "A long message's extra words would match off-topic chunks too. A few words that name the problem rank the right chunk higher." } },
+    ],
+    quiz: [
+      { q: "Why does Penny cut articles into chunks?", options: ["To make the articles shorter for customers", "So a search can return only the part that answers", "Because the model can only read one sentence at a time"], answer: 1,
+          miss: ["Customers still see whole articles. Chunks are for the search, not for display.", "", "The model can read whole pages at once. Chunks are for keeping the request focused."],
+        why: "Small, focused chunks keep the request short and on topic. The model gets the answer, not a whole article." },
+      { q: "A section says “It's covered for 2 years.” and never names the product. Why is that a problem?", options: ["Chunks must be at least a full paragraph long", "A chunk is read alone, so “it” means nothing", "The search skips any sentence with a number"], answer: 1,
+          miss: ["Chunks are as long as their section. The size isn't the problem here.", "", "The search matches words, and numbers are fine. The problem is a missing noun."],
+        why: "Each chunk travels alone. Name the product and give the whole answer inside the section, so the search can hand over just the part that answers." },
+      { q: "A customer writes “my parcel vanished” and the search finds nothing, though there's an article on missing items. Why?", options: ["The missing-items article isn't in the index yet", "The article never says “parcel” or “vanished”", "The search reads only the titles, not the text"], answer: 1,
+          miss: ["Every article is in the index. This one just uses other words than the customer.", "", "The text is searched too, along with the title and the heading."],
+        why: "Keyword search matches words, not meaning. Add the customer's words to the article, or use a vector search." },
+      { q: "Riley asks how long they have to return the pan, and Penny says 14 days. The request held the part of the price adjustments article that gives 14 days, not the returns part. Which stage went wrong?", options: ["The model: it misread the right part", "The search: it found the wrong part", "Pasting: the part never reached it"], answer: 1,
+          miss: ["The right part was never in front of it. It answered from the part it was given, and that one does say 14 days.", "", "A part did reach the request: the price adjustments one. The search chose it."],
+        why: "Look at what was pasted in first. When the right part isn't there, the search missed, and the fix goes in the search or the article, not the prompt.", from: "unread" },
+      { q: "Riley asks if Copper Pot does engraving, and search_help_center finds nothing. What should Penny do?", options: ["Describe the engraving most stores offer", "Say she can't find it, and offer a person", "Search again until something comes back"], answer: 1,
+          miss: ["It sounds helpful, but it's a guess dressed up as a policy. Copper Pot may not engrave at all.", "", "A second search finds the same nothing, and a loose match is worse: an answer about the wrong thing."],
+        why: "An empty result is an answer: the help center doesn't cover it. The tool says so (“Say so; don't guess”), and Penny offers a person instead of making something up." },
+      { q: "You fix an article so a question finds it. When does Penny see the fix?", options: ["After the model is retrained", "Next search: the index rebuilds", "Only after you restart the server"], answer: 1,
+          miss: ["The model isn't involved: the fix is in the article text.", "", "No restart is needed. The next search notices the changed file."],
+        why: "The search rebuilds its index when an article file changes, so the next search already uses your words." },
+    ],
+  });
+})();
+</script>

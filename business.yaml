@@ -1,0 +1,165 @@
+# Your business, in one file.
+#
+# Everything the agent needs to know about the store that is a RULE or a FACT
+# lives here, not in the code: the prompt, the return rules in agent/guardrails.py,
+# the tools and the website all read it. Help articles (data/articles/) explain
+# things to customers; this file is what the code enforces.
+#
+# Make it yours (capstone): change these values, drop in your own articles,
+# replace data/orders.json, then rerun the tests and evals.
+
+name: Copper Pot
+what_we_sell: cookware, small kitchen appliances, tableware and home goods
+assistant_name: Penny            # the chat assistant's name
+website: copperpot.example
+tagline: Good things for the kitchen and home.
+
+# The store is made up for the course. Penny says so when someone asks who they are or whether it's real
+# (agent/prompt.md, "Who's asking"). For a real store, delete this and that section.
+demo: >-
+  Copper Pot is a demo store made up for the Agent Classroom. Its products, customers and orders are made up,
+  and checkout never charges anything. The person chatting is a student playing a customer of the store.
+
+# Orders bought through these channels can be returned to us.
+# Anything else (Amazon Marketplace, Wayfair, ...) goes back through that seller.
+own_channels:
+  - copperpot.example
+  - Copper Pot Seattle store
+
+returns:
+  window_days: 30              # from delivery
+  how: >-
+    A prepaid return label is emailed to you. Drop the package off at any UPS Store
+    (or bring it to the Seattle store). The refund goes to your original payment
+    5-10 business days after we receive it.
+  after_shipping: >-             # Penny reads this on a shipped order, for "cancel my order"
+    A shipped order can't be canceled. Two options: refuse the delivery when the carrier
+    arrives (the package comes back to us), or accept it and return it within 30 days of
+    delivery. Either way the refund goes to the original payment 5-10 business days after
+    we receive the package.
+  outside_window: >-
+    Past the 30-day window; offer a warranty claim if the item is defective
+    (1 year on small appliances and stainless or nonstick cookware, lifetime on cast iron against cracking).
+  third_party: >-
+    Bought from another seller; returns go through that seller. Our warranty still applies.
+
+# Store credit for a small problem with an order (late, a scratch they'd rather keep, a crushed box).
+# Penny asks with request_credit and agent/guardrails.check_credit decides, never the model: up to
+# auto_approve_up_to goes through at once; more waits for a person on the Help desk (Approve or Decline).
+# Never more than the order's total, one credit per order. The help article store-credit.md says the same.
+credits:
+  auto_approve_up_to: 15    # dollars
+  what: store credit on your account, for your next order. It isn't cash and it doesn't expire.
+
+warranty: >-
+  1-year limited warranty on small appliances and on stainless steel and nonstick
+  cookware; lifetime warranty on cast iron (enameled too) and carbon steel against
+  cracking and warping. Covers manufacturing defects, not drops, misuse or normal
+  wear (a nonstick coating wearing down with use, or enamel chipped by a knock).
+
+shipping: >-
+  Standard $6.95 (3-5 business days), free on orders of $75 or more.
+  Express $14.95 (1-2 business days). Furniture 7-14 business days, scheduled delivery.
+  We ship with UPS and USPS; the shipping email and Account → Orders show the carrier,
+  tracking number and expected delivery date.
+
+# The website's demo checkout (/checkout) works out shipping with these numbers; the shipping text
+# above says the same in words, and a test keeps them in step. Nothing is charged.
+checkout:
+  standard_shipping: 6.95
+  free_shipping_from: 75   # dollars
+  ships_in: 3-5 business days
+
+# Trade accounts: businesses (cafés, restaurants, designers) that buy for their work. A customer's record in
+# data/orders.json says "account": "trade". Their price list is a members-only article,
+# data/articles/members/trade-pricing.md, which says the same: the search reads it only in a trade account's chat
+# (agent/guardrails.may_read), and a test keeps the numbers in step. Website checkout always charges the list price.
+trade:
+  discount_percent: 15
+  big_order_percent: 20
+  big_order_over: 2000         # dollars, before tax
+  pay_within_days: 30
+  desk: trade@copperpot.example
+
+# When a person is on the Help desk (/desk) to take a hand-off. Penny's hand-off note reads `text`.
+# The code doesn't check the hours yet: that's a challenge (challenges/test_day7_support_hours.py).
+support_hours:
+  timezone: America/Los_Angeles
+  days: [mon, tue, wed, thu, fri]
+  open: "09:00"
+  close: "17:00"
+  text: Monday to Friday, 9 a.m. to 5 p.m. Pacific
+
+# Safety: if a message contains one of these, the code replies with a fixed safety
+# message and hands off as urgent, BEFORE the model sees it. Keep this list to words
+# that are always a hazard. "Smoke" is NOT here on purpose: in a kitchen, a pan
+# smoking while you season it is normal. The model handles that judgement call,
+# and the evals check it (evals/cases.yaml: seasoning-smoke-is-normal, safety-appliance-smoke).
+safety_phrases:
+  - sparks
+  - sparking
+  - burning plastic
+  - burning smell
+  - smells like burning
+  - smells like it's burning
+  - smells like it is burning
+  - smells like something's burning
+  - caught fire
+  - on fire
+  - flames
+  - melted
+  - melting
+  - electric shock
+  - shocked me
+  - got a shock
+
+# Shown above Penny's answer whenever the code removed a card number or password from
+# the customer's message. In code, not the prompt: the prompt version was skipped in 2 of 3 runs.
+secret_notice: >-
+  For your security, I removed the {what} from your message. Please don't share
+  card numbers or passwords in chat; we will never ask for them.
+
+safety_reply: >-
+  For your safety, please stop using it, unplug it if you can do so safely, and move
+  away from it. Don't try to fix it yourself. I've passed this to our Support team as
+  urgent, and a specialist will contact you shortly.
+
+# Swear words that never reach the customer: if Penny's reply has one, code sends tone_reply instead.
+# Only words that are always a swear. "Bloody" isn't here (a cut finger can be bloody); the prompt and the evals cover it.
+rude_words: [hell, damn, damned, dammit, crap, crappy, shit, shitty, fuck, fucking, bitch, bastard, piss, pissed,
+             ass, asshole, dumbass, jackass, half-assed, sucks, wtf]
+
+tone_reply: |-
+  I'll keep it clean, so here's mine instead:
+  Kettles and skillets and pans on the shelf,
+  I'm here to help you, not knock down myself.
+  What can I help with: an order, a return, or something in the shop?
+
+# ---- How Penny talks about this store (fills the blanks in agent/prompt.md) ----
+
+voice: like a helpful person at a good kitchen shop
+
+# Examples that fit the store, used in the prompt and in the tool descriptions.
+examples:
+  clarify: for example which light is blinking
+  search: kettle blinking red light
+  order: CP-1001
+  product: cast iron skillet
+
+# The judgement calls the code's safety_phrases can't make (above). The model reads these.
+safety_prompt: |-
+  - If a product itself is a hazard (an appliance smoking, sparking, smelling of burning plastic, or its cord or plug getting hot), tell them to stop using it, unplug it if it's safe to, and move away, then call handoff_to_human with urgent=true. Don't troubleshoot.
+  - Smoke from food or from seasoning a pan, and a smoke alarm going off while cooking, are not product hazards: answer from the help center.
+
+# ---- The website's home page (/shop) ----
+# What a shopper sees above the help center. Optional: leave it out and the home page is just
+# the help center. Pictures are in web/art/shop/. The products themselves (names, prices, stock)
+# are in data/products.json, the catalog Penny searches with search_products; the category tiles
+# come from there too, in this order.
+shop:
+  logo: logo.svg   # web/art/shop/logo.svg, in the website's header
+  hero:
+    title: Good things for the kitchen and home.
+    text: Cookware, small appliances and tableware we'd use ourselves, from our shop in Seattle.
+    image: hero.svg
+  categories: [Kitchen electrics, Cookware, Knives, Tableware, Furniture]

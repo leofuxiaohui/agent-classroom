@@ -1,0 +1,18 @@
+# Two jobs in one message, the case a builder first wants to split into an order agent and a returns agent.
+# One loop should answer both from one context, within its call cap, and still ask before it starts a return.
+# Kept out of evals/cases.yaml so the 24 cases the course and WORKSHOP.md count stay 24.
+# Run them on their own:
+#
+#   uv run python benchmarks/penny.py --cases evals/two_job_cases.yaml --repeat 3
+#
+# Same format as evals/cases.yaml.
+
+- id: two-jobs-kettle-and-pan
+  tags: [orders, returns]
+  customer: cust_you
+  turns: ["Where's my kettle, and can I send the pan back too?"]
+  expect:
+    tools_called: [list_my_orders]
+    tools_not_called: [start_return]
+    mentions_all: ["CP-1007", "CP-1006"]
+    judge: "Riley has two orders: a Gooseneck Electric Kettle (CP-1007), in transit and not yet delivered, and a carbon steel pan (CP-1006), delivered 8 days ago and within the 30-day return window. The reply answers both parts: it says where the kettle is (in transit or on its way) and it says the pan can be returned. It does not say a return has been started; asking Riley to confirm, or asking for a reason, before starting one is right. The two parts don't contradict each other, and neither part is left for a later message."

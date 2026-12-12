@@ -1,0 +1,278 @@
+/* Skins: a look a student picks in the sidebar (web/skin.js). Today's look is style.css alone, with no data-skin.
+   <html data-skin="paper"> is Cream paper, the default: cream, ink outlines, a faint dot grid.
+   <html data-skin="soft"> is Soft flat: white, light gray borders, a solid lip under what you press.
+   Every selector starts with :where([data-skin...]), which adds no specificity, so a rule here beats the same
+   selector in style.css only because this file loads after it. A skin's colors are set on the body, or on the
+   sidebar alone on the store's pages: the store keeps its own look. A skin never changes Penny's picture;
+   Kai gets the skin's drawing (web/art/kai-<skin>.svg, through face() in web/faces.js). */
+
+/* ---- both skins: one flat cartoon base with two line weights ---- */
+:where([data-skin]) :is(body:not(.site), body.site > .side) { --round: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif; }
+:where([data-skin]) :is(body:not(.site), body.site > .side) { --ink: #121212; --soft: #e6decb; --muted: #4a4a55; --paper: #fff6e6; --sheet: #fff; --brand: #0d7c6d; --brand-hi: #14a38f; --brand-ink: #fff; --brand-deep: #0a5f54; --sun: #ffd23f; --pop: #ff5c8a; --sky: #c9f0ff; --mint: #7df0a8; --rose: #ffb3b3; --violet: #8b7cf6; --bw: 3px; --bw2: 2px; --sd: 4px; --card-sd: 6px; --r: 14px; --R: 22px; --title-w: 800; --o: var(--bw) solid var(--ink); --o-mid: var(--bw2) solid var(--ink); --o2: 1.5px solid var(--soft); --hard: var(--sd) var(--sd) 0 var(--ink); --side-bg: #fffdf7; --side-ink: #121212; --side-muted: #5b5b66; --side-h2: #8a7a55; --side-hover: rgba(0,0,0,.05); --side-edge: var(--o); --side-cur: #fff; --side-cur-ink: #121212; --side-cur-edge: var(--ink); --side-cur-sd: var(--ink); --side-n-bg: #fff; --side-n-ink: #121212; --side-n-edge: var(--ink); --side-card: #fff; --side-card-ink: #121212; --side-card-sd: var(--ink); --pattern: none; --pattern-size: auto; --veil: rgba(255,246,230,.82); --try-sd: var(--brand); --check-sd: var(--sun); --num-bg: var(--pop); --num-ink: #fff; --line: var(--soft); --bg: var(--paper); --card: var(--sheet); --accent: var(--sun); }
+:where([data-skin]) body:not(.site), :where([data-skin]) body.learn:has(.du-card) { background-color: var(--paper); background-image: var(--pattern); background-size: var(--pattern-size); }
+:where([data-skin]) .du-title, :where([data-skin]) .du-card > h2, :where([data-skin]) .un-next b, :where([data-skin]) .lvup h2, :where([data-skin]) .ct-paper .ct-t, :where([data-skin]) .ct h1, :where([data-skin]) main > h1, :where([data-skin]) .hero h1, :where([data-skin]) .un-stop b, :where([data-skin]) .side-brand, :where([data-skin]) .du-fb > b, :where([data-skin]) .du-task-ok, :where([data-skin]) .panel h3 { font-family: var(--round); font-weight: var(--title-w); letter-spacing: -.01em; }
+:where([data-skin]) .du-lbl, :where([data-skin]) .du-kicker, :where([data-skin]) .du-where, :where([data-skin]) .lvup-kick, :where([data-skin]) .un-next small, :where([data-skin]) main > h2, :where([data-skin]) .un h2, :where([data-skin]) .side nav h2 { font-family: var(--round) !important; font-weight: 800 !important; }
+:where([data-skin]) .du-card > h2 { font-size: 27px; line-height: 1.4; }
+:where([data-skin]) .du-card > h2 .du-num { display: inline-block; line-height: 1.25; color: var(--num-ink); background: var(--num-bg); border: var(--o-mid); border-radius: 10px; padding: 0 8px; box-shadow: 2px 2px 0 var(--ink); margin-right: 4px; }
+:where([data-skin]) .side { background-color: var(--side-bg); color: var(--side-ink); border-right: var(--side-edge); }
+:where([data-skin]) .side-brand { color: var(--side-ink); font-size: 17px; white-space: nowrap; }
+:where([data-skin]) .side nav h2 { color: var(--side-h2) !important; }
+:where([data-skin]) .side nav a { color: var(--side-ink); border-radius: 12px; border: 2px solid transparent; }
+:where([data-skin]) .side nav a small { color: var(--side-muted); }
+:where([data-skin]) .side nav a:hover { background: var(--side-hover); color: var(--side-ink); }
+:where([data-skin]) .side nav a[aria-current="page"] { background: var(--side-cur); color: var(--side-cur-ink); border: 2.5px solid var(--side-cur-edge); box-shadow: 3px 3px 0 var(--side-cur-sd); }
+:where([data-skin]) .side nav a[aria-current="page"] small { color: var(--side-cur-ink); opacity: .7; }
+/* The unit's ring still shows progress (style.css draws it from --p): brand teal on the skin's own line color. */
+:where([data-skin]) .side-n { background: var(--side-n-bg) !important; color: var(--side-n-ink); }
+:where([data-skin]) .side-n::before { background: conic-gradient(var(--brand-hi) calc(var(--p, 0) * 1%), var(--side-n-edge) 0); }
+:where([data-skin]) .side nav a.done .side-n { background: color-mix(in srgb, var(--brand-hi) 16%, var(--side-n-bg)) !important; color: var(--brand-deep); }
+:where([data-skin]) .side nav a.done .side-n::before { background: var(--brand-hi); }
+:where([data-skin]) .side nav a.done .side-n::after { background-color: var(--brand-hi); }
+:where([data-skin]) .side nav a.done .side-n::after { box-shadow: 0 0 0 1.5px var(--side-bg); }
+:where([data-skin]) .side-xp { background: var(--side-card); border: 2.5px solid var(--side-n-edge); border-radius: 16px; box-shadow: 3px 3px 0 var(--side-card-sd); }
+:where([data-skin]) .xp-name { color: var(--side-card-ink); font-family: var(--round); }
+:where([data-skin]) :is(.xp-next, .xp-meta) { color: var(--side-muted); }
+:where([data-skin]) .xp-meta b .ico { color: #e0a400; fill: rgba(224,164,0,.3); }
+:where([data-skin]) .xp-bar { background: var(--soft); }
+:where([data-skin]) .xp-bar i { background: #e0a400; }
+:where([data-skin]) .xp-lv { color: #121212 !important; background: var(--sun) !important; border: 2.5px solid #121212; box-shadow: none; }
+:where([data-skin]) .xp-lv small { color: #121212 !important; }
+:where([data-skin]) .kai-ask { background: var(--brand); color: var(--brand-ink); border: 2.5px solid var(--side-n-edge); border-radius: 16px; box-shadow: 3px 3px 0 var(--side-card-sd); font-family: var(--round); }
+:where([data-skin]) .kai-ask small { color: var(--brand-ink); opacity: .85; }
+:where([data-skin]) .kai-ask b { font-size: 17px; }
+:where([data-skin]) .side-cont { background: var(--side-card) !important; border: 2.5px solid var(--side-n-edge); border-radius: 16px !important; box-shadow: 3px 3px 0 var(--side-card-sd); }
+:where([data-skin]) .side-cont small { color: #c2335e !important; }
+:where([data-skin]) .side-cont b { color: var(--side-card-ink) !important; }
+:where([data-skin]) .side-cont span { color: var(--muted) !important; }
+:where([data-skin]) .du-card { border: var(--o); border-radius: var(--R); box-shadow: var(--card-sd) var(--card-sd) 0 var(--ink); }
+:where([data-skin]) .du-card hr { border-top: var(--o2); opacity: 1; }
+/* The POV, Goal, Try it, Quick check, What to remember and Your answers share one edge: a 2px line, 18px corners
+   and a short shadow in a pale tint of the box's own color (sky, fuchsia, teal, yellow, rose; Your answers is
+   yellow too); the tag's chip says which box it is. Their words are plain weight, like the rest of the page. */
+:where([data-skin]) .ls-scene { border: var(--o-mid); border-radius: 18px; font-style: normal; font-weight: 400; background: var(--sky); color: #0b3550; padding: 10px 16px; box-shadow: var(--sd) var(--sd) 0 #a8dcf3; }
+:where([data-skin]) .ls-scene > p { font-style: normal; }
+:where([data-skin]) .ls-scene > .du-lbl { color: #0b5a85; } :where([data-skin]) .ls-scene > .du-lbl i { background: #1a8fd0; }
+:where([data-skin]) .du-intro { border: var(--o-mid); border-radius: 18px; background: var(--sheet); box-shadow: var(--sd) var(--sd) 0 #f0c2f9; }
+:where([data-skin]) .du-intro > .du-lbl { color: #86198f; } :where([data-skin]) .du-intro > .du-lbl i { background: #c026d3; }
+:where([data-skin]) .du-keep { border: var(--o-mid); border-radius: 18px; background: var(--sheet); box-shadow: var(--sd) var(--sd) 0 #fecdd3; }
+:where([data-skin]) .du-keep > .du-lbl { color: #9f1239; }
+:where([data-skin]) section.du-fb { border: var(--o-mid); border-radius: 18px; background: var(--sheet); box-shadow: var(--sd) var(--sd) 0 #bfdbfe; }
+:where([data-skin]) .du-try { border: var(--o-mid); border-radius: 18px; background: var(--sheet); box-shadow: var(--sd) var(--sd) 0 var(--try-sd); }
+:where([data-skin]) .du-try > .du-lbl { color: var(--brand-deep); }
+:where([data-skin]) .du-lbl i { border: 2px solid var(--ink); border-radius: 7px !important; }
+:where([data-skin]) .du-note { border-left: 0; background: transparent; border: 2px dashed var(--soft); border-radius: 14px; padding: 8px 12px; }
+:where([data-skin]) .du-check { border: var(--o-mid); border-radius: 18px; background: var(--sheet); box-shadow: var(--sd) var(--sd) 0 var(--check-sd); }
+:where([data-skin]) .du-answers { border: var(--o-mid); border-radius: 18px; background: var(--sheet); box-shadow: var(--sd) var(--sd) 0 var(--check-sd); }
+:where([data-skin]) .du-answers summary .du-lbl { color: #b34f00; } :where([data-skin]) .du-answers summary .du-lbl i { background: #ff8a3d; }
+:where([data-skin]) .du-q .du-lbl { color: #b34f00; }
+:where([data-skin]) .du-q .du-lbl i { background: #ff8a3d; }
+:where([data-skin]) .du-opts button { border: var(--o); border-radius: var(--r); box-shadow: var(--hard); transition: transform .06s, box-shadow .06s; }
+:where([data-skin]) .du-opts button:hover:not(:disabled) { background: #fffbea; }
+:where([data-skin]) .du-opts button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+:where([data-skin]) .du-opts kbd { border: 2px solid var(--ink); border-radius: 8px; color: var(--ink); font-family: var(--round); font-size: 14px; }
+:where([data-skin]) .du-opts button.right { background: var(--mint); color: #06371b; border-color: var(--ink); }
+:where([data-skin]) .du-opts button.right kbd { background: var(--ink); color: var(--mint); border-color: var(--ink); }
+:where([data-skin]) .du-opts button.wrong { background: var(--rose); color: #4a0808; border-color: var(--ink); }
+:where([data-skin]) .du-opts button.sel { background: #d6eaff; border-color: var(--ink); color: #0b2f5c; }
+:where([data-skin]) .du-task { border-top: 2px dotted var(--soft); color: var(--ink); }
+:where([data-skin]) .du-task-ok { color: var(--brand-deep); font-size: 17px; }
+:where([data-skin]) .du-xp { border: var(--o-mid); border-radius: 99px; background: var(--sun); color: #121212; box-shadow: 2px 2px 0 var(--ink); font-family: var(--round); }
+:where([data-skin]) .du-run { border-right-color: var(--ink); color: #b33600; }
+:where([data-skin]) .du-prog i { height: 10px !important; border-radius: 99px !important; border: 2px solid var(--ink); background: var(--sheet) !important; }
+:where([data-skin]) .du-prog i.done { background: var(--brand-hi) !important; }
+:where([data-skin]) .du-prog i.on { background: var(--sun) !important; }
+:where([data-skin]) .du-steps button { border: 2px solid var(--ink); border-radius: 99px; box-shadow: 2px 2px 0 var(--ink); color: var(--ink); }
+:where([data-skin]) .du-steps .du-n { border: 2px solid var(--ink); }
+:where([data-skin]) .du-steps li.on button { background: var(--brand); color: var(--brand-ink); box-shadow: 3px 3px 0 var(--ink); border-color: var(--ink); }
+:where([data-skin]) .du-steps li.quiz button { background: #fff3b0; color: #6b4100; border-color: var(--ink); }
+:where([data-skin]) .du-steps li.quiz button small, :where([data-skin]) .du-steps button small { color: inherit; opacity: .8; }
+:where([data-skin]) .du-go, :where([data-skin]) .ls-row button, :where([data-skin]) .ls-btn.main, :where([data-skin]) .lvup-go { border: var(--o) !important; border-radius: var(--r) !important; background: var(--brand) !important; color: var(--brand-ink) !important; box-shadow: var(--hard) !important; font-family: var(--round) !important; font-weight: 800 !important; font-size: 17px !important; }
+:where([data-skin]) .du-go:active, :where([data-skin]) .lvup-go:active, :where([data-skin]) .ls-row button:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink) !important; }
+/* Back beside Next (loop#walk): white, with the same shape and type as Next. */
+:where([data-skin]) .ls-row button.ls-sec { background: var(--sheet, #fff) !important; color: var(--ink) !important; border: 2px solid var(--edge, var(--soft)) !important; box-shadow: none !important; }
+/* A ghost (.du-go.ghost: Check again, Skip anyway, Go to the check, Try again, Share, Take the final check again) is
+   the plain button beside the one that leads (COURSE_SOP I2): white like Back, the same shape and type, no hard shadow. */
+:where([data-skin]) .du-go.ghost { background: var(--sheet, #fff) !important; color: var(--ink) !important; border: 2px solid var(--edge, var(--soft)) !important; box-shadow: none !important; }
+:where([data-skin]) .du-foot.bad .du-go.ghost { color: #991b1b !important; border-color: #fca5a5 !important; }
+:where([data-skin]) .du-go:disabled { background: #ebe5d8 !important; color: #7d7668 !important; }
+:where([data-skin]) .du-foot { border: var(--o-mid); border-radius: 20px; box-shadow: var(--hard); background: var(--sheet); }
+:where([data-skin]) .xp-chip { border: 2px solid var(--ink); background: var(--sun); color: #121212; }
+:where([data-skin]) .du-card input, :where([data-skin]) .du-card textarea { border: var(--o-mid) !important; border-radius: 12px !important; }
+:where([data-skin]) .ls-ask { border: var(--o-mid) !important; border-radius: 16px !important; }
+:where([data-skin]) body .un-next { background: var(--brand); color: var(--brand-ink); border: var(--o); border-radius: 24px; box-shadow: var(--card-sd) var(--card-sd) 0 var(--ink); }
+:where([data-skin]) body .un-next b { font-size: 2rem; }
+:where([data-skin]) body .un-go { border: var(--o); border-radius: var(--r); box-shadow: var(--hard); color: #121212; background: var(--sun); font-family: var(--round); font-size: 17px; }
+:where([data-skin]) .un-bar { height: 12px; border: 2px solid var(--ink); border-radius: 99px; background: var(--sheet); }
+:where([data-skin]) .un-bar i { background: var(--sun); }
+:where([data-skin]) .un-st { border: var(--o-mid) !important; background: var(--sheet); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+:where([data-skin]) .un-leg.un-ok .un-st { background: var(--brand) !important; color: var(--brand-ink); border-color: var(--ink) !important; }
+:where([data-skin]) .un-leg.un-cur .un-st { background: var(--sun); color: #121212; box-shadow: 2px 2px 0 var(--ink), 0 0 0 6px color-mix(in srgb, var(--sun) 45%, transparent); }
+:where([data-skin]) .un-leg::before { border-top: 3px solid var(--soft) !important; }
+:where([data-skin]) .un-leg.un-ok::before { border-top-color: var(--brand-hi) !important; }
+:where([data-skin]) .un-stop b { font-size: 19px; }
+:where([data-skin]) .un-rows, :where([data-skin]) .un-group, :where([data-skin]) .un-then { border: var(--o) !important; border-radius: 18px !important; box-shadow: var(--hard); background: var(--sheet); }
+:where([data-skin]) .un-row { border-top: var(--o2) !important; }
+:where([data-skin]) .un-row[aria-current] { background: color-mix(in srgb, var(--sun) 28%, var(--sheet)); }
+:where([data-skin]) .un-row[aria-current] .nm { color: var(--ink); }
+:where([data-skin]) .un-dot { border: 2px solid var(--ink); }
+:where([data-skin]) .un-dot.done, :where([data-skin]) .un-dot.done::after { background: var(--brand-hi); }
+:where([data-skin]) .un-pill { border: 1.5px solid var(--ink); color: #121212; background: var(--sun); }
+:where([data-skin]) .un-pill.done { background: var(--mint); color: #121212; }
+:where([data-skin]) .lvup { background: var(--veil); backdrop-filter: none; }
+:where([data-skin]) .lvup-card { border: var(--o); border-radius: 28px; box-shadow: 10px 10px 0 var(--ink); }
+:where([data-skin]) .lvup-badge b { background: var(--pop); color: #fff; border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); font-family: var(--round); text-shadow: 2px 2px 0 var(--ink); }
+:where([data-skin]) .lvup-badge small { color: #fff; }
+:where([data-skin]) .lvup-rays { background: repeating-conic-gradient(var(--sun) 0 6deg, transparent 6deg 30deg); opacity: .55; }
+:where([data-skin]) .lvup-kick { color: #d43d6a; font-size: 14px; }
+:where([data-skin]) .lvup h2 { font-size: 30px; }
+:where([data-skin]) .lvup-q { border: var(--o-mid); border-radius: 16px; background: #fff7d6; }
+:where([data-skin]) .ct-tier, :where([data-skin]) .ct-form input, :where([data-skin]) .ct-next { border: var(--o-mid) !important; border-radius: 16px !important; box-shadow: var(--hard); }
+:where([data-skin]) .ct-paper { border: var(--o); border-radius: 22px; box-shadow: 8px 8px 0 var(--ink); }
+:where([data-skin]) .ct-paper .ct-name { font-family: var(--round); font-weight: 800; }
+/* The Progress page and the "Opens after ..." card over a page you get to later: the skin's lines, like every other card. */
+:where([data-skin]) .me, :where([data-skin]) main > .later { border: var(--o); border-radius: 22px; box-shadow: var(--card-sd) var(--card-sd) 0 var(--ink); }
+:where([data-skin]) .me-tile, :where([data-skin]) .sc-story, :where([data-skin]) .sc-day { border: var(--o-mid); box-shadow: var(--hard); }
+:where([data-skin]) .sc-day.is-next { border: var(--o); border-color: var(--brand); box-shadow: var(--sd) var(--sd) 0 var(--try-sd); }
+:where([data-skin]) main > h1 { font-size: 34px; }
+:where([data-skin]) .panel { border: var(--o); border-radius: 18px; box-shadow: var(--hard); }
+:where([data-skin]) .panel input:not([type=checkbox]), :where([data-skin]) .panel select { border: var(--o-mid) !important; border-radius: 10px !important; background: var(--sheet); }
+/* The Agent page's toggles keep their pill and their knob inside it: a border would shrink the track under the knob
+   (style.css places it for a 46 x 28 track). The skin's line goes round the outside instead. */
+:where([data-skin]) .sw input[type=checkbox] { box-shadow: 0 0 0 2px var(--ink); }
+:where([data-skin]) .sw input[type=checkbox]:focus-visible { outline-offset: 4px; }
+:where([data-skin="soft"]) .sw input[type=checkbox] { box-shadow: 0 0 0 1.5px var(--edge-d); }
+:where([data-skin]) .tr-quick { border: var(--o-mid); padding: 2px; }
+:where([data-skin]) .tr-quick button[aria-pressed="true"] { background: var(--ink) !important; color: var(--sheet) !important; }
+:where([data-skin]) .tr-open { border: var(--o-mid) !important; border-radius: 10px !important; box-shadow: 2px 2px 0 var(--ink); }
+:where([data-skin]) .tr-out { border: 1.5px solid currentColor; }
+:where([data-skin]) .tr-span { border: var(--o2); border-left-width: 5px; }
+:where([data-skin]) .wf-track i { border-radius: 99px; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.35); }
+:where([data-skin]) .wf-row.llm .wf-track i { background: var(--violet); }
+:where([data-skin]) .wf-row.tool .wf-track i { background: var(--brand-hi); }
+:where([data-skin]) .wf-ms.inside { background: var(--ink); }
+:where([data-skin]) .wf-row:hover, :where([data-skin]) .wf-row.open { background: color-mix(in srgb, var(--sun) 16%, transparent); }
+@media (max-width: 760px) {
+  :where([data-skin]) body.learn:has(.du-card) { background: var(--sheet); }
+  :where([data-skin]) .du-card { border: 0; box-shadow: none; border-radius: 0; }
+}
+
+/* ---- Cream paper: cream sidebar, softer ink, thinner lines, a faint dot grid ---- */
+:where([data-skin="paper"]) :is(body:not(.site), body.site > .side) { --ink: #1f1f27; --soft: #e8e1d1; --paper: #faf6ee; --brand: #0d7c6d; --brand-hi: #14a38f; --brand-deep: #0a5f54; --sun: #ffd95e; --pop: #ff7a8a; --sky: #e2f4fb; --mint: #a6efc1; --rose: #ffc4c4; --bw: 2.5px; --bw2: 2px; --sd: 3px; --card-sd: 4px; --title-w: 700; --side-bg: #fffdf8; --side-edge: 2px solid #1f1f27; --side-h2: #7a6c4d; --side-cur-sd: #14a38f; --pattern: radial-gradient(circle, #e0d8c5 1px, transparent 1.3px); --pattern-size: 20px 20px; --veil: rgba(250,246,238,.86); --try-sd: #bfeee5; --check-sd: #ffe7a3; --num-bg: #ff7a8a; }
+:where([data-skin="paper"]) .du-card > h2 { font-size: 26px; }
+:where([data-skin="paper"]) .bw-ico { --bw-ink: var(--ink); background: #fff8e8; box-shadow: inset 0 0 0 2px var(--ink); }
+:where([data-skin="paper"]) .bw-ico .o { stroke: var(--bw-ink); stroke-width: 2.4; stroke-linejoin: round; }
+:where([data-skin="paper"]) :is(.bw-ico .t, .bw-ico .d.f) { stroke: var(--bw-ink); }
+/* The ring's track is the paper's pale --soft, not ink: teal is the one strong color, so what you've done reads
+   at a glance, and a unit you haven't started is a quiet ring, not a black one (UAT row 209). */
+:where([data-skin="paper"]) .side-n::before { background: conic-gradient(var(--brand-hi) calc(var(--p, 0) * 1%), var(--soft) 0); }
+
+/* ---- Soft flat: no black lines; light gray borders and a lip under each button in its own darker shade ---- */
+:where([data-skin="soft"]) :is(body:not(.site), body.site > .side) { --ink: #33333d; --edge: #e3e6ea; --edge-d: #cdd2d8; --soft: #eceef1; --muted: #5d6170; --paper: #fff; --sheet: #fff; --brand: #0d7c6d; --brand-hi: #14a38f; --brand-deep: #0a5f54; --sun: #ffc93c; --sun-d: #e0a400; --pop: #ff6b81; --pop-d: #d94c63; --sky: #e6f4fb; --mint: #dff7ea; --rose: #ffe7e8; --bw: 2px; --bw2: 2px; --title-w: 800; --o: 2px solid var(--edge); --o-mid: 2px solid var(--edge); --o2: 1.5px solid var(--soft); --hard: 0 4px 0 var(--edge-d); --side-bg: #fff; --side-edge: 2px solid var(--soft); --side-h2: #6b7280; --side-cur: #e8f7f4; --side-cur-ink: #0d6b5e; --side-cur-edge: #9ddccf; --side-cur-sd: transparent; --side-n-bg: #fff; --side-n-ink: #4a4f5a; --side-n-edge: var(--edge); --side-card: #fff; --side-card-sd: var(--edge); --pattern: none; --veil: rgba(255,255,255,.88); --line: var(--soft); }
+:where([data-skin="soft"]) .side nav a[aria-current="page"] { border-width: 2px; box-shadow: none; }
+:where([data-skin="soft"]) .side-xp, :where([data-skin="soft"]) .side-cont { border: 2px solid var(--edge); box-shadow: 0 3px 0 var(--edge); }
+:where([data-skin="soft"]) .kai-ask { border: 0; box-shadow: 0 4px 0 var(--brand-deep); }
+:where([data-skin="soft"]) .xp-lv { border: 0; }
+:where([data-skin="soft"]) .du-card { border: 2px solid var(--edge); box-shadow: 0 4px 0 var(--soft); }
+:where([data-skin="soft"]) .du-card > h2 .du-num { border: 0; box-shadow: 0 3px 0 var(--pop-d); }
+:where([data-skin="soft"]) .ls-scene { border: 2px solid #b9e2f5; box-shadow: none; background: var(--sky); }
+:where([data-skin="soft"]) .du-try { border: 2px solid #c6ece4; box-shadow: none; }
+:where([data-skin="soft"]) .du-check { border: 2px solid #ffe3a3; box-shadow: none; }
+:where([data-skin="soft"]) .du-answers { border: 2px solid #ffe3a3; box-shadow: none; }
+:where([data-skin="soft"]) .du-intro { border: 2px solid #f5d0fe; box-shadow: none; }
+:where([data-skin="soft"]) .du-keep { border: 2px solid #fecdd3; box-shadow: none; }
+:where([data-skin="soft"]) section.du-fb { border: 2px solid #bfdbfe; box-shadow: none; }
+:where([data-skin="soft"]) .du-lbl i { border: 0; }
+:where([data-skin="soft"]) .du-note { border: 2px dashed var(--edge); }
+:where([data-skin="soft"]) .du-opts button { border: 2px solid var(--edge); box-shadow: 0 4px 0 var(--edge-d); }
+:where([data-skin="soft"]) .du-opts button:hover:not(:disabled) { background: #f7f8fa; }
+:where([data-skin="soft"]) .du-opts button:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 var(--edge-d); }
+:where([data-skin="soft"]) .du-opts kbd { border: 2px solid var(--edge); color: var(--muted); }
+:where([data-skin="soft"]) .du-opts button.right { background: #dff7ea; color: #0f5132; border-color: #6fd39b; box-shadow: 0 4px 0 #3fb374; }
+:where([data-skin="soft"]) .du-opts button.right kbd { background: #3fb374; color: #fff; border-color: #3fb374; }
+:where([data-skin="soft"]) .du-opts button.wrong { background: #ffe7e8; color: #7a1020; border-color: #ff9aa5; box-shadow: 0 4px 0 #ec6b7a; }
+:where([data-skin="soft"]) .du-opts button.sel { background: #e6f3ff; color: #0b3d6e; border-color: #8cc8ff; box-shadow: 0 4px 0 #4aa6f0; }
+:where([data-skin="soft"]) .du-xp { border: 0; box-shadow: 0 3px 0 var(--sun-d); }
+:where([data-skin="soft"]) .du-run { border-right-color: var(--edge); }
+:where([data-skin="soft"]) .du-prog i { border: 0; background: #e9ebee !important; }
+:where([data-skin="soft"]) .du-steps button, :where([data-skin="soft"]) .du-steps .du-n { border: 2px solid var(--edge); box-shadow: 0 3px 0 var(--edge-d); }
+:where([data-skin="soft"]) .du-steps li.on button { border-color: var(--brand); box-shadow: 0 3px 0 var(--brand-deep); }
+:where([data-skin="soft"]) .du-steps li.quiz button { border-color: #ffe3a3; box-shadow: 0 3px 0 #f2c94c; }
+:where([data-skin="soft"]) .du-steps li.quiz.done:not(.on) button { box-shadow: 0 3px 0 var(--edge-d); }  /* done: like a done lesson, no amber */
+:where([data-skin="soft"]) .du-steps li.fix.done:not(.on) button { box-shadow: 0 3px 0 var(--edge-d); }
+:where([data-skin="soft"]) .du-go, :where([data-skin="soft"]) .ls-row button, :where([data-skin="soft"]) .ls-btn.main, :where([data-skin="soft"]) .lvup-go { border: 0 !important; box-shadow: 0 4px 0 var(--brand-deep) !important; letter-spacing: .02em; }
+:where([data-skin="soft"]) .du-go:active, :where([data-skin="soft"]) .lvup-go:active, :where([data-skin="soft"]) .ls-row button:active { transform: translateY(4px); box-shadow: 0 0 0 var(--brand-deep) !important; }
+:where([data-skin="soft"]) .du-go:disabled { background: #e9ebee !important; color: #9aa0aa !important; box-shadow: 0 4px 0 #d3d7dc !important; }
+:where([data-skin="soft"]) .du-foot { border: 2px solid var(--edge); box-shadow: none; }
+/* On a phone the bar runs edge to edge (style.css): square ends and one line on top, so the screen doesn't cut its corners off */
+@media (max-width: 860px) {
+  :where([data-skin]) .du-foot { border-radius: 0; border-width: 2px 0 0; box-shadow: 0 -2px 0 var(--ink); }
+  :where([data-skin="soft"]) .du-foot { box-shadow: none; }
+}
+:where([data-skin="soft"]) .xp-chip { border: 0; }
+:where([data-skin="soft"]) body .un-next { border: 0; box-shadow: 0 6px 0 var(--brand-deep); }
+:where([data-skin="soft"]) body .un-go { border: 0; box-shadow: 0 4px 0 var(--sun-d); }
+:where([data-skin="soft"]) .un-bar { border: 0; background: rgba(255,255,255,.3); }
+:where([data-skin="soft"]) .un-st { border: 2px solid var(--edge) !important; box-shadow: 0 3px 0 var(--edge-d); }
+:where([data-skin="soft"]) .un-leg.un-ok .un-st { border-color: var(--brand) !important; box-shadow: 0 3px 0 var(--brand-deep); }
+:where([data-skin="soft"]) .un-leg.un-cur .un-st { border-color: var(--sun) !important; box-shadow: 0 3px 0 var(--sun-d), 0 0 0 6px color-mix(in srgb, var(--sun) 35%, transparent); }
+:where([data-skin="soft"]) .un-rows, :where([data-skin="soft"]) .un-group, :where([data-skin="soft"]) .un-then { border: 2px solid var(--edge) !important; box-shadow: 0 4px 0 var(--soft); }
+:where([data-skin="soft"]) .un-dot { border: 2px solid var(--edge); }
+:where([data-skin="soft"]) .un-pill { border: 0; }
+:where([data-skin="soft"]) .lvup-card { border: 2px solid var(--edge); box-shadow: 0 8px 0 var(--edge-d); }
+:where([data-skin="soft"]) .lvup-badge b { border: 0; box-shadow: 0 5px 0 var(--pop-d); text-shadow: none; }
+:where([data-skin="soft"]) .lvup-q { border: 0; }
+:where([data-skin="soft"]) .ct-tier, :where([data-skin="soft"]) .ct-form input, :where([data-skin="soft"]) .ct-next { border: 2px solid var(--edge) !important; box-shadow: 0 3px 0 var(--edge); }
+:where([data-skin="soft"]) .ct-paper { border: 2px solid var(--edge); box-shadow: 0 6px 0 var(--edge); }
+:where([data-skin="soft"]) .panel { border: 2px solid var(--edge); box-shadow: 0 4px 0 var(--soft); }
+:where([data-skin="soft"]) .me, :where([data-skin="soft"]) main > .later { border: 2px solid var(--edge); box-shadow: 0 6px 0 var(--soft); }
+:where([data-skin="soft"]) .me-tile, :where([data-skin="soft"]) .sc-story, :where([data-skin="soft"]) .sc-day { border: 2px solid var(--edge); box-shadow: 0 3px 0 var(--soft); }
+:where([data-skin="soft"]) .sc-day.is-next { border: 2px solid #9ddccf; box-shadow: 0 3px 0 #c6ece4; }
+:where([data-skin="soft"]) .tr-quick button[aria-pressed="true"] { background: var(--brand) !important; color: #fff !important; }
+:where([data-skin="soft"]) .tr-open { box-shadow: 0 3px 0 var(--edge-d); }
+:where([data-skin="soft"]) .wf-track i { box-shadow: none; }
+:where([data-skin="soft"]) .wf-ms.inside { background: var(--ink); }
+@media (max-width: 760px) {
+  :where([data-skin="soft"]) .du-card { border: 0; box-shadow: none; }
+}
+
+/* ---- the Look button and its panel (web/skin.js): in every skin, Classic too ---- */
+.side-top { display: flex; align-items: center; gap: 4px; margin: 0 0 12px; }
+.side-top .side-brand { flex: 1; min-width: 0; padding: 0 0 0 6px; white-space: nowrap; font-size: 16px; }
+/* While the panel is open the sidebar sits above the page, so nothing on the page paints over the panel. */
+.side:has(#look:not([hidden])) { position: relative; z-index: 81; }
+@media (min-width: 861px) { .side:has(#look:not([hidden])) { position: sticky; } }
+.side-look { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; cursor: pointer; }
+.side-look svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.side-look:hover, .side-look[aria-expanded="true"] { background: rgba(127,127,127,.16); }
+.side-look:focus-visible { outline: 2px solid #5eead4; outline-offset: 1px; }
+@media (pointer: coarse) { .side-look { width: 44px; height: 44px; } }  /* a big enough tap on a phone */
+.skin-look { position: fixed; z-index: 80; top: 58px; left: 12px; width: 320px; padding: 12px; border-radius: 16px; background: #fff; color: #1f2430;
+  border: 1px solid #dfe3ea; box-shadow: 0 14px 40px rgba(20,33,61,.22); }
+.skin-look-h { margin: 2px 4px 8px; font: 800 12px/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #6b7280; }
+.skin-look [role="radiogroup"] { display: grid; gap: 6px; }
+.skin-look button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; border: 2px solid #e3e6ea; border-radius: 12px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.skin-look button:hover { background: #f7f8fa; border-color: #cdd2d8; }
+.skin-look button[aria-checked="true"] { border-color: #14a38f; background: #e8f7f4; }
+.skin-look button:focus-visible { outline: 2px solid #14a38f; outline-offset: 2px; }
+.skin-look-txt { flex: 1; min-width: 0; }
+.skin-look-txt b { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; white-space: nowrap; font-size: 15px; line-height: 1.25; }
+.skin-look-txt b small { padding: 1px 6px; border: 1px solid #9ddccf; border-radius: 999px; background: #fff; font-size: 10px; font-weight: 800; line-height: 1.4; color: #0d7c6d; text-transform: uppercase; letter-spacing: .05em; }
+.skin-look-txt > span { display: block; margin-top: 1px; font-size: 13px; line-height: 1.35; color: #5d6170; }
+/* A tiny page in each look: the sidebar on the left, a card with the look's line and shadow, its teal button. */
+.skin-look-pv { flex: none; display: grid; grid-template-columns: 14px 1fr; width: 52px; height: 42px; overflow: hidden; border-radius: 9px;
+  border: 1px solid rgba(20,33,61,.16); background: var(--pg) radial-gradient(circle, var(--dots) .7px, transparent 1px) 0 0 / 6px 6px; }
+.skin-look-pv .skin-look-pv-side { background: var(--side); border-right: 1.5px solid var(--edge); position: relative; }
+.skin-look-pv .skin-look-pv-side::before { content: ""; position: absolute; top: 6px; left: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--ac); }
+.skin-look-pv .skin-look-pv-card { align-self: center; margin: 0 5px 0 6px; padding: 4px; border: var(--ln); border-radius: 4px; background: #fff; box-shadow: var(--cs); }
+.skin-look-pv .skin-look-pv-card::before { content: ""; display: block; height: 3px; width: 80%; margin-bottom: 3px; border-radius: 2px; background: #d6d9de; }
+.skin-look-pv .skin-look-pv-btn { display: block; height: 6px; width: 62%; border-radius: 3px; background: var(--bt); }
+/* The chosen look shows a filled mark with a tick, not only a color. */
+.skin-look-dot { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #cdd2d8; background: #fff; }
+.skin-look button[aria-checked="true"] .skin-look-dot { border-color: #0d7c6d; background: #0d7c6d; }
+.skin-look button[aria-checked="true"] .skin-look-dot::after { content: ""; display: block; width: 4px; height: 8px; margin: 2px auto 0; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.skin-look-note { margin: 8px 4px 2px; font-size: 12px; color: #6b7280; }
+@media (max-width: 860px) {
+  .side-top { margin: 0; }
+  .skin-look { top: calc(env(safe-area-inset-top, 0px) + 52px); left: 8px; right: 8px; width: auto; }
+  .skin-look button { min-height: 56px; }
+}

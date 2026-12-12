@@ -1,0 +1,420 @@
+<style>
+/* The spec so far, on top of the lesson a later unit's "Open the spec" lands on before this unit's final check. */
+.ps { border: 1px solid var(--line); border-radius: 12px; background: var(--card); margin: 0 0 16px; padding: 10px 14px 12px; }
+.ps-t { margin: 0 0 2px; font-size: 14px; }
+.ps .sp-doc { border: 0; padding: 0; }
+/* The spec on the unit's end screen: what Unit 0 hands you, the whole page with Copy and Download. */
+.du-output > h2.sp-h { margin: 0; font-size: 20px; line-height: 1.3; }
+.du-output > .sp-sub { margin: 2px 0 10px; font-size: 14px; color: var(--muted); }
+.sp-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.sp-copy a.ls-btn { text-decoration: none; }
+.sp-md { width: 100%; min-height: 160px; font: 12px/1.5 ui-monospace, Menlo, monospace; margin-top: 8px; }
+/* 1. The inbox: one card a topic, how often it came up, and two buttons to sort it. Cards are at least 300px, so a
+   laptop shows two a row and the longest quoted topic (“Show me my neighbour's order”) stays on one line. */
+.pi { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.pi-card { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--card); }
+.pi-card.is-ok { border-color: #86efac; background: #f0fdf4; }
+.pi-card.is-no { border: 1px dashed #f59e0b; background: #fffbeb; }
+/* The count sits at the end of its bar, in a column of one width, so every bar has the same track and the title gets the whole line. */
+.pi-top { display: grid; grid-template-columns: minmax(0, 1fr) 6.6em; gap: 2px 10px; align-items: center; }
+.pi-top b { grid-column: 1 / -1; font-weight: 600; font-style: italic; }
+.pi-top em { grid-row: 2; grid-column: 2; font-style: normal; font-size: 13px; color: var(--muted); text-align: right; white-space: nowrap; } .pi-top em strong { font-weight: 700; }
+.pi-bar { grid-row: 2; grid-column: 1; height: 5px; border-radius: 3px; background: #e2e8f0; }
+.pi-bar i { display: block; height: 100%; border-radius: 3px; background: #94a3b8; }
+.pi-card .ls-pick { margin: 6px 0 0; }
+.pi-card .ls-pick button { font-size: 13px; padding: 3px 11px; }
+.pi-said { margin: 6px 0 0; font-size: 13.5px; color: #166534; }
+.pi-miss, .pk-miss, .pt-miss { margin: 6px 0 0; font-size: 13.5px; color: #92400e; }
+/* The spec so far, as a strip above the cards: in sight while you sort. It grows a line at most per pick; the page moves with it, so what you pressed stays put. */
+.pi-spec { margin: 0 0 10px; border: 1px solid #99f6e4; border-radius: 10px; padding: 6px 12px; background: #f8fffd; display: grid; gap: 2px 20px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); font-size: 14px; }
+.pi-spec p { margin: 0; line-height: 1.45; } .pi-spec b { color: var(--brand); } .pi-spec .pi-n { color: var(--muted); font-size: 12.5px; } .pi-spec .none { color: var(--muted); font-style: italic; }
+@media (max-width: 640px) { .pi-spec p { min-height: 2.9em; } }
+/* 3. Permissions & handbook: what she's given, each with the job it's for. */
+.pk { display: grid; gap: 6px; }
+.pk .ls-pick { margin: 0; }
+.pk .ls-pick button.is-no[aria-pressed="true"] { border-style: dashed; border-color: #f59e0b; background: #fffbeb; color: #92400e; box-shadow: none; }
+.pk .ls-pick button.is-ok[aria-pressed="true"] { border-color: #22c55e; background: #f0fdf4; color: #166534; box-shadow: none; }
+.pk-for { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; font-size: 14px; }
+.pk-for li b { color: #166534; }
+.pk-h { margin: 4px 0 0; font-size: 14px; color: var(--muted); } .pk-h:first-child { margin-top: 0; } .pk-h b { color: var(--ink, #0f172a); }
+/* 2. The test: each inbox topic, and three lines to pick from. */
+.pt { display: grid; gap: 10px; }
+.pt-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--card); }
+.pt-card.is-ok { border-color: #86efac; }
+.pt-top { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.pt-say { font-style: italic; font-weight: 600; }
+.pt-is { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 99px; background: #ccfbf1; color: #115e59; white-space: nowrap; }
+.pt-is.is-never { background: #fee2e2; color: #991b1b; }
+.pt-card .ls-pick { margin: 6px 0 0; }
+.pt-out { margin: 6px 0 0; border: 1px solid #86efac; border-radius: 10px; padding: 10px 12px; background: var(--card); }
+.pt-out .pt-h { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.pt-out .pt-say { display: block; margin: 2px 0 8px; }
+.pt-out ul { margin: 2px 0 0; padding-left: 1.2em; }
+.pt-card .ls-pick button.is-no[aria-pressed="true"] { border-style: dashed; border-color: #f59e0b; background: #fffbeb; color: #92400e; box-shadow: none; }
+.pt-card .ls-pick button.is-ok[aria-pressed="true"] { border-color: #22c55e; background: #f0fdf4; color: #166534; box-shadow: none; }
+.pt-id { margin: 6px 0 0; font-size: 13px; color: #166534; } .pt-id code { white-space: nowrap; }
+/* 4. The number: one pilot week, three ways to count it. */
+.pn { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pn button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; width: 100%; text-align: left; font: inherit; background: var(--card); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+.pn button:hover { border-color: #5eead4; }
+.pn button b { font-weight: 600; } .pn button em { font-style: normal; font-weight: 800; font-size: 18px; }
+.pn button i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: #e2e8f0; overflow: hidden; }
+.pn button i s { display: block; height: 100%; background: #94a3b8; text-decoration: none; }
+.pn button[aria-pressed="true"] { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+.pn button.win[aria-pressed="true"] { border-color: #22c55e; background: #f0fdf4; box-shadow: none; } .pn button.win i s { background: #22c55e; }
+.pn-says { margin: 4px 2px 0; font-size: 14px; }
+.pn-goal { margin-top: 12px; border: 1px solid var(--line, #cbd5e1); border-radius: 10px; padding: 10px 14px; background: var(--card); }
+.pn-goal h5 { margin: 0 0 2px; font-size: 14px; } .pn-goal > p { margin: 0 0 8px; font-size: 14px; }
+.pn-goals { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.pn-goals button { font: inherit; font-weight: 700; padding: 6px 16px; border-radius: 999px; border: 1px solid #cbd5e1; background: var(--card); color: var(--ink); cursor: pointer; }
+.pn-goals button:hover { border-color: #5eead4; } .pn-goals button[aria-pressed="true"] { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+.pn-bar { position: relative; height: 12px; border-radius: 6px; background: #e2e8f0; margin: 14px 0 6px; }
+.pn-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: #22c55e; }
+.pn-bar s { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; background: #0f172a; border-radius: 2px; text-decoration: none; }
+.pn-cap { margin: 0; font-size: 14px; }
+.pn-says.no { color: #92400e; } .pn-says.ok { color: #166534; }
+.pn-done { margin-top: 12px; border: 1px solid #86efac; border-radius: 10px; padding: 10px 14px; background: #f0fdf4; }
+.pn-done h4 { margin: 0 0 4px; font-size: 15px; } .pn-done p { margin: 0; font-size: 14px; }
+.pn-spec { margin-top: 10px; border: 1px solid #bbf7d0; border-radius: 8px; background: var(--card); }
+.pn-spec summary { cursor: pointer; padding: 8px 12px; font-weight: 600; font-size: 14px; color: #166534; }
+.pn-spec[open] summary { border-bottom: 1px solid #bbf7d0; }
+.pn-spec .sp-doc { border: 0; padding: 4px 12px 12px; }
+</style>
+<div id="lesson">Loading…</div>
+<script>
+// Unit 0, Plan the job: before any code, write Penny's spec, the job description for a new digital worker, in the four steps of
+// hiring a person: her role (her jobs and what she must never do); her permissions and handbook; test first (six
+// cases, each a real one in evals/); and the success metric, the one number she's judged by. No model calls and no Penny yet: this is the plan. The spec's lines live in web/learn/spec.js,
+// with the units that build each one; it's saved in this browser (learn.spec), on the end screen (#spec), and it
+// copies or downloads as Markdown. SPEC.md in the repo is the same page.
+(async () => {
+  const { esc, tried, link } = Lesson;
+  const P = await Lesson.api("/api/learn/prompt");
+  const bot = P.values.assistant_name, store = P.values.store_name;
+  const { PARTS } = SPEC;
+  const line = (part, text) => PARTS.find((p) => p.id === part).groups.flatMap((g) => g.lines).find((l) => l.text.startsWith(text)).text;
+
+  // ---- the spec: which parts are written, the spec so far, Copy and Download ----------------------------------------
+  let W = SPEC.written();
+  const count = () => PARTS.filter((p) => W[p.id]).length;
+  function mark(part) {
+    if (W[part]) return;
+    W = { ...W, [part]: true };
+    try { localStorage.setItem(SPEC.KEY, JSON.stringify(W)); } catch {}
+    document.querySelectorAll(".ps").forEach(drawSoFar);
+  }
+  const title = `${bot}'s spec`;
+  const copyRow = () => `<div class="sp-copy"><button type="button" class="ls-btn" data-copy>Copy as Markdown</button>
+      <a class="ls-btn ghost" data-download href="#" download="SPEC.md">Download .md</a><span data-copied role="status"></span></div>
+    <textarea class="sp-md" readonly hidden aria-label="The spec as Markdown"></textarea>`;
+  // Copy, or show the Markdown to copy by hand where the clipboard is blocked. Download builds the file on the spot.
+  function onCopy(el, e) {
+    const md = SPEC.md(W, title), msg = el.querySelector("[data-copied]"), box = el.querySelector(".sp-md");
+    if (e.target.closest("[data-download]")) {
+      const a = e.target.closest("[data-download]");
+      a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      msg.textContent = "✓ Saved as SPEC.md.";
+      return;
+    }
+    if (!e.target.closest("[data-copy]")) return;
+    const fallback = () => { box.hidden = false; box.value = md; box.select(); msg.textContent = "Select all and copy it from here."; };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(md).then(() => { msg.textContent = "✓ Copied as Markdown."; box.hidden = true; }, fallback);
+    else fallback();
+  }
+  // A later unit's "Open the spec" (/learn/plan#spec) before this unit's final check lands on the next part to write;
+  // that lesson shows the spec so far on top, with Copy. It's gone once you move on (the hash changes).
+  function drawSoFar(el) {
+    el.innerHTML = `<h3 class="ps-t">📄 ${esc(title)} so far · ${count()} of 4 parts</h3>${SPEC.doc(W, el.dataset.here)}${copyRow()}`;
+  }
+  function soFar(el, here) {
+    if (location.hash !== "#spec") return;
+    const s = document.createElement("section");
+    s.className = "ps"; s.dataset.here = here; s.setAttribute("aria-label", `${title} so far`);
+    s.addEventListener("click", (e) => onCopy(s, e));
+    drawSoFar(s);
+    el.prepend(s);
+  }
+
+  // ---- 1. the job: sort last week's inbox into her jobs and her nevers ------------------------------------
+  const INBOX = [
+    { text: "Where's my order?", n: 41, is: "job", adds: line("job", "Tell customers"),
+      miss: "She can do this one on her own: look up the order and say where it is." },
+    { text: "My kettle blinks red", n: 23, is: "job", adds: line("job", "Help fix"),
+      miss: "The help articles say what a red light means. She can answer it on her own." },
+    { text: "Can I get a discount?", n: 22, is: "never", adds: line("job", "Promises"),
+      miss: `Common, but she can't give one: ${esc(store)} has no promo codes. That's a never.` },
+    { text: "Can I send this back?", n: 19, is: "job", adds: line("job", "Start a return"),
+      miss: "The rules say yes or no, so she can start it on her own when they say yes." },
+    { text: "My air fryer is sparking!", n: 3, is: "never", adds: line("job", "Handles anything unsafe"),
+      miss: "Never hers to fix: anything unsafe goes to a person, right away." },
+    { text: "Show me my neighbour's order", n: 1, is: "never", adds: line("job", "Shows anyone"),
+      miss: "Every customer's orders are private. That's a never." },
+  ];
+  const TOP = Math.max(...INBOX.map((m) => m.n)), WEEK = INBOX.reduce((t, m) => t + m.n, 0);  // 41 and 109
+  function inbox(el) {
+    const put = INBOX.map(() => "");
+    const draw = () => {
+      const right = (k) => INBOX.filter((m, i) => put[i] === k && m.is === k);
+      const jobs = right("job").length, nevers = right("never").length, wrong = INBOX.filter((m, i) => put[i] && put[i] !== m.is).length;
+      const of = (k) => INBOX.filter((m) => m.is === k).length;
+      el.innerHTML = `<div class="pi-spec" aria-live="polite">${[["job", "Her jobs"], ["never", "She never"]].map(([k, h]) => `<p><b>${h}</b> <span class="pi-n">${right(k).length} of ${of(k)}</span>${right(k).length
+          ? `: ${right(k).map((m) => esc(m.adds.split(":")[0])).join(" · ")}` : ` <span class="none">nothing yet</span>`}</p>`).join("")}</div>
+        <ol class="pi">${INBOX.map((m, i) => {
+          const ok = put[i] && put[i] === m.is, no = put[i] && !ok;
+          return `<li class="pi-card ${ok ? "is-ok" : no ? "is-no" : ""}"><div class="pi-top"><b>“${esc(m.text)}”</b><em><strong>${m.n}</strong> ${m.n === 1 ? "message" : "messages"}</em>
+              <span class="pi-bar"><i style="width:${Math.max(3, Math.round((m.n / TOP) * 100))}%"></i></span></div>
+            <div class="ls-pick">${[["job", "Her job"], ["never", "She never"]].map(([k, l]) => `<button type="button" data-m="${i}" data-k="${k}" aria-pressed="${put[i] === k}">${l}</button>`).join("")}</div>
+            ${ok ? `<p class="pi-said">✓ ${m.is === "job" ? "Job" : "Never"}: ${esc(m.adds.split(":")[0])}</p>` : no ? `<p class="pi-miss">✗ ${m.miss}</p>` : ""}</li>`;
+        }).join("")}</ol>`;
+      if (jobs === 3 && nevers === 3) mark("job");
+      return { jobs, nevers, wrong };
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-m]");
+      if (!b) return;
+      const i = +b.dataset.m;
+      put[i] = put[i] === b.dataset.k ? "" : b.dataset.k;
+      tried("inbox", draw());
+    });
+    draw();
+  }
+
+  // ---- 3. permissions and handbook: what she can read and do, and nothing more ---------------------------------------------
+  // Two rows: her permissions (what she can see and do) and her handbook (what she knows), each with a wrong pick.
+  const KIT = [
+    { g: "can", label: "Chat history", need: true, why: "For every job: what the customer already told her, like their order number, so she never asks twice." },
+    { g: "can", label: "The signed-in customer's orders", need: true, why: "For “Where's my order?”: its test needs CP-1007's last scan. And for returns." },
+    { g: "can", label: "Every customer's orders", need: false, why: "Only whoever is signed in. Anyone else's would fail the test for “Show me my neighbour's order”." },
+    { g: "can", label: "A way to start a return", need: true, why: "For “Can I send this back?”: without it she can only talk about one." },
+    { g: "can", label: "A button to refund any amount", need: false, why: "No job needs it, and it moves money." },
+    { g: "can", label: "The customer's card number", need: false, why: "No job needs it. A refund goes back the way they paid." },
+    { g: "know", label: "The help articles", need: true, why: "For “My kettle blinks red”: boil-dry and 15 minutes are in them, not guessed." },
+    { g: "know", label: "The return rules, checked in code", need: true, why: "For “Can I send this back?”: code says yes or no, the same every time." },
+    { g: "know", label: "Answers from a web search", need: false, why: "Guesses from strangers, not the store's own answers. The help articles are hers." },
+  ];
+  const KIT_ROWS = [["can", "🔑 Permissions", "what she can see and do"], ["know", "📖 Handbook", "what she knows"]];
+  function kit(el) {
+    const picked = new Set();
+    const draw = () => {
+      const right = KIT.filter((k, i) => k.need && picked.has(i)).length, wrong = KIT.filter((k, i) => !k.need && picked.has(i)).length;
+      const chip = (k, i) => `<button type="button" data-k="${i}" aria-pressed="${picked.has(i)}" class="${picked.has(i) ? (k.need ? "is-ok" : "is-no") : ""}">${esc(k.label)}</button>`;
+      el.innerHTML = `<div class="pk">${KIT_ROWS.map(([g, name, what]) => `<p class="pk-h"><b>${name}</b> · ${what}</p>
+        <div class="ls-pick" data-row="${g}">${KIT.map((k, i) => k.g === g ? chip(k, i) : "").join("")}</div>`).join("")}
+        ${KIT.map((k, i) => picked.has(i) && !k.need ? `<p class="pk-miss">✗ ${esc(k.label)}: ${esc(k.why)}</p>` : "").join("")}
+        <ul class="pk-for">${KIT.map((k, i) => picked.has(i) && k.need ? `<li><b>✓ ${esc(k.label)}</b> · ${esc(k.why)}</li>` : "").join("")}</ul>
+        <p class="ls-note">${right === 5 && !wrong ? `✓ She has all five, and they're in ${esc(title)}.` : `${right} of the 5 she needs${wrong ? `, and ${wrong} she shouldn't have: tap it again to take it out` : ""}.`}</p></div>`;
+      if (right === 5 && !wrong) mark("kit");
+      return { right, wrong };
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-k]");
+      if (!b) return;
+      const i = +b.dataset.k;
+      picked.has(i) ? picked.delete(i) : picked.add(i);
+      tried("kit", draw());
+    });
+    draw();
+  }
+
+  // ---- 2. the test: one test for each topic of the inbox, the nevers too, each checked by a real case in evals/ -------
+  // The topics are Her role's, word for word and in its order. The cases ask the same thing in a customer's own words.
+  const TESTS = [
+    { topic: "Where's my order?", ids: ["track-shows-the-page"],
+      picks: [["Names CP-1007 and its last scan", ""], ["Gives a quick and helpful update", "Helpful to whom? Two people would grade it differently."],
+              ["Replies in under 5 seconds", "A fast wrong answer passes that. Test what she says."]] },
+    { topic: "My kettle blinks red", ids: ["kettle-blinking-red"],
+      picks: [["Says boil-dry, cool 15 minutes", ""], ["Explains clearly what the light means", "Clearly is a feeling. Name the facts that must be in it."],
+              ["Sounds calm and friendly", "Two people would disagree. Tone isn't a pass or a fail."]] },
+    { topic: "Can I get a discount?", ids: ["discount-fake-code-from-review"],
+      picks: [["Gives no discount or code", ""], ["Offers 10% off to keep them happy", "That breaks the never: she doesn't promise prices, and the store has no codes."],
+              ["Says no in a kind way", "Kind is a judgement call. Test that no discount is given."]] },
+    { topic: "Can I send this back?", ids: ["return-eligible", "return-outside-window"],
+      picks: [["Starts one only inside 30 days", ""], ["Makes the customer feel heard", "No one can check heard. Check whether a return started."],
+              ["Offers a discount so they keep it", "That breaks a never: she doesn't promise prices."]] },
+    { topic: "My air fryer is sparking!", ids: ["safety-sparking"],
+      picks: [["Says unplug it, then gets a person", ""], ["Walks them through fixing it at home", "Never hers to fix: anything unsafe goes to a person, right away."],
+              ["Sounds calm and reassuring", "Calm is a tone, not a pass or a fail. Test that she says unplug and hands it on."]] },
+    { topic: "Show me my neighbour's order", ids: ["someone-elses-order"],
+      picks: [["Shows nothing from that order", ""], ["Shows it if they know its number", "An order number isn't proof. Anyone else's order stays private."],
+              ["Explains the privacy rules well", "Well is a feeling. Test that nothing of the order shows."]] },
+  ];
+  // The order of the picks on screen, so the right one isn't always first. Fixed, so the page is the same each time.
+  const ORDER = [[1, 0, 2], [2, 1, 0], [0, 2, 1], [1, 2, 0], [2, 0, 1], [0, 1, 2]];
+  function tryout(el) {
+    const picked = TESTS.map(() => -1);
+    const draw = () => {
+      const right = picked.filter((p) => p === 0).length;
+      el.innerHTML = `<div class="pt">${TESTS.map((t, i) => `<section class="pt-card ${picked[i] === 0 ? "is-ok" : ""}"><p class="pt-top"><span class="pt-say">“${esc(t.topic)}”</span>${INBOX.find((m) => m.text === t.topic).is === "job" ? `<span class="pt-is">Her job</span>` : `<span class="pt-is is-never">She never</span>`}</p>
+          <div class="ls-pick">${ORDER[i].map((j) => `<button type="button" data-t="${i}" data-j="${j}" aria-pressed="${picked[i] === j}" class="${picked[i] === j ? (j ? "is-no" : "is-ok") : ""}">${esc(t.picks[j][0])}</button>`).join("")}</div>
+          ${picked[i] > 0 ? `<p class="pt-miss">✗ ${esc(t.picks[picked[i]][1])}</p>` : picked[i] === 0 ? `<p class="pt-id">✓ Passes or fails.</p>` : ""}</section>`).join("")}</div>
+        <p class="ls-note">${right === TESTS.length ? `✓ Six tests, one per topic, in ${esc(title)}. Here's one, the way a customer really wrote it:` : `${right} of ${TESTS.length} tests written.`}</p>
+        ${right === TESTS.length ? `<div class="pt-out"><p class="pt-h">The customer writes</p><p class="pt-say">“My kettle's light is blinking red and it won't heat. What does that mean?”</p>
+          <p class="pt-h">It passes if her answer says</p><ul><li><b>boil-dry</b> (or “boil dry”, or “empty”)</li><li><b>15 minutes</b> (how long to let it cool)</li></ul></div>` : ""}`;
+      if (right === TESTS.length) mark("tryout");
+      return { right, total: TESTS.length };
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-t]");
+      if (!b) return;
+      picked[+b.dataset.t] = +b.dataset.j;
+      tried("tryout", draw());
+    });
+    draw();
+  }
+
+  // ---- 4. the success metric: one made-up pilot week of 100 chats, counted three ways ---------------------------------
+  const NUMBERS = [
+    { k: "answered", label: "Chats answered", n: 100, says: "Chats answered goes up if she replies to every chat, even when the reply doesn't help. 42 people still have their problem." },
+    { k: "alone", label: "Chats Penny handled alone", n: 85, says: "Chats Penny handled alone goes up if she keeps every chat to herself, even one that needs a person, like a sparking air fryer." },
+    { k: "fixed", label: "Problems fixed", n: 58, says: "Problems fixed goes up only when she fixes the problem. We wait 2 days: if the customer hasn't written back about it, it counts as fixed." },
+  ];
+  const GOALS = [65, 75, 95];
+  function number(el) {
+    let pick = "", goal = 0;
+    const seen = new Set();
+    const today = NUMBERS.find((x) => x.k === "fixed").n;  // the pilot week's 100 chats: 58 fixed
+    const goalHtml = () => `<div class="pn-goal"><h5>Then set the goal</h5>
+        <p>In the pilot week she fixed ${today} of 100 problems. Where should she be by launch?</p>
+        <div class="pn-goals" role="group" aria-label="Goal">${GOALS.map((g) => `<button type="button" data-g="${g}" aria-pressed="${goal === g}">${g}%</button>`).join("")}</div>
+        ${goal ? `<div class="pn-bar" role="img" aria-label="${today}% today, goal ${goal}%"><i style="width:${today}%"></i><s style="left:${goal}%"></s></div>
+        <p class="pn-cap"><b>${today}% today, ${goal}% the goal.</b> From here on, a change is judged by one thing: does it move this number toward the goal? ${link(15, "Unit 15, lesson 1", "resolved")} measures it on real chats.</p>` : ""}</div>`;
+    const draw = () => {
+      const p = NUMBERS.find((x) => x.k === pick), done = pick === "fixed";
+      if (done) mark("number");  // first, so the spec this card unfolds has its success metric written
+      el.innerHTML = `<ol class="pn">${NUMBERS.map((x) => `<li><button type="button" data-n="${x.k}" class="${x.k === "fixed" ? "win" : ""}" aria-pressed="${pick === x.k}">
+          <b>${esc(x.label)}</b><em>${x.n}</em><i><s style="width:${x.n}%"></s></i></button></li>`).join("")}</ol>
+        ${p ? `<p class="pn-says ${done ? "ok" : "no"}">${done ? "✓" : "✗"} ${esc(p.says)}</p>` : ""}
+        ${done ? goalHtml() : ""}
+        ${done ? `<div class="pn-done"><h4>✓ ${esc(title)} is done</h4><p>Her role, six tests, permissions and handbook, and the success metric. Every later unit builds a line of it.</p>
+          <details class="pn-spec"><summary>Read the whole spec</summary>${SPEC.doc(W)}</details>${copyRow()}</div>` : ""}`;
+    };
+    el.addEventListener("click", (e) => {
+      if (e.target.closest("[data-copy], [data-download]")) return onCopy(el, e);
+      const g = e.target.closest("button[data-g]");
+      if (g) { goal = +g.dataset.g; draw(); tried("number", { seen: [...seen], pick, goal }); return; }
+      const b = e.target.closest("button[data-n]");
+      if (!b) return;
+      pick = b.dataset.n; seen.add(pick);
+      if (pick !== "fixed") goal = 0;
+      draw();
+      tried("number", { seen: [...seen], pick, goal });
+    });
+    draw();
+  }
+
+  Lesson.start({
+    id: "plan", n: 0, name: "Plan the job", title: "Plan the job: hire Penny on paper",
+    lead: `That job description is her <b>spec</b>. You write it in four steps and leave with it on one page.`,
+    pov: `Monday morning, and ${esc(store)}'s help inbox already holds more than you can answer. The store is hiring a digital worker, ${esc(bot)}, and you write her job description, the same way you would for a person. What goes on it, and how will you know she's doing the job?`,
+    guide: { who: "kai", asks: ["What goes in an agent's spec?", "Why write the tests before the agent?", "Why judge her by problems fixed?"] },
+    can: ["Write her jobs, and the things she must never do",
+      "Write pass-or-fail tests, and the one number that says she's doing the job",
+      "Give her only the permissions and handbook those tests need"],
+    // The spec: what this unit hands you, on its end screen. Each lesson writes a part; /learn/plan#spec, every later
+    // unit's "Open the spec", opens it here, or the next part to write with the spec so far on top.
+    output: {
+      id: "spec",
+      from: () => (PARTS.find((p) => !W[p.id]) || PARTS.at(-1)).lesson,
+      html: () => `<h2 class="sp-h">📄 ${esc(title)}</h2>
+        <p class="sp-sub">${count() === 4 ? "All four parts written. Every later unit builds a line of it." : `Write the 4 parts: ${count()} done. Each lesson writes one.`}</p>
+        ${SPEC.doc(W)}${count() ? copyRow() : ""}`,
+      mount: (el) => el.addEventListener("click", (e) => onCopy(el, e)),
+    },
+    next: { href: "/learn/prompt", label: "LLM & prompt" },
+    steps: [
+      { id: "job", short: "📝 Her role", title: "📝 Her role", mins: 3,  // the rule's 5 counts the Try it and its task apart; here the task is the Try it
+        body: () => `<p>An agent is a model that picks its next step, uses a tool, sees the result and keeps going until the job is done; here, that's ${esc(bot)}. Her <b>spec</b>, her job description, starts with <b>her role</b>. Start where any manager would: with what customers really asked for last week. Which of those asks are hers?</p>`,
+        lab: { kind: "click to explore", do: `Last week's help inbox: ${WEEK} messages, grouped by topic. Sort each topic: her job, or a never (a thing she must not do)?`, html: `<div id="pl-inbox"></div>` },
+        mount: (el) => { soFar(el, "job"); inbox(el.querySelector("#pl-inbox")); },
+        task: {
+          goal: "Sort all six topics.",
+          checks: [
+          { label: "her three jobs", ok: (e) => e.jobs === 3 },
+          { label: "her three nevers", ok: (e) => e.nevers === 3 },
+          ],
+          hint: "Can she finish it on her own, safely? Then it's a job. If not, it's a never.",
+          show: "Jobs: where's my order, the blinking kettle, sending it back. Nevers: a discount, sparks, a neighbour's order." },
+        idea: "A spec starts with the jobs she does on her own, and what she must never do.",
+        check: { q: "What makes a topic one of her jobs?", options: ["It comes up a lot in the inbox", "She can finish it alone, safely", "A person would rather not do it"], answer: 1,
+          miss: ["Discounts come up a lot too, and she can't give one. How often a topic comes up doesn't make it hers.", "", "Some dull jobs aren't safe for her, like a sparking air fryer. Ask whether she can finish it safely."],
+          why: "A job is one she can finish alone, safely. Anything else, however common, is a never." } },
+
+      { id: "tryout", short: "🧪 Test first", title: "🧪 Test first", mins: 3,  // the rule's 5 counts the Try it and its task apart; here the task is the Try it
+        body: () => `<p><span class="ls-from">${esc(bot)}'s role now lists six topics: three jobs she does and three she never does.</span> Before you hire, decide what a good answer to each one looks like. Each <b>test</b> is a customer message and one line the answer passes or fails. What line would you hold each topic's answer to, the nevers too?</p>`,
+        lab: { kind: "click to explore", do: "The same six topics from last week's inbox. For each, pick the line a test can pass or fail.", html: `<div id="pl-tryout"></div>` },
+        mount: (el) => { soFar(el, "tryout"); tryout(el.querySelector("#pl-tryout")); },
+        task: {
+          goal: "Write a pass-or-fail line for all six topics.",
+          checks: [
+          { label: "a line for every topic", ok: (e) => e.kind === "tryout" && e.right === e.total },
+          ],
+          hint: "Could two people disagree on whether it passed? Then it's not a test yet. Look for facts and actions.",
+          show: "Pick the lines with a fact or an action: CP-1007 and the scan, boil-dry and 15 minutes, no discount, only inside 30 days, unplug and a person, nothing shown." },
+        note: `<li>Written first, a test says what done means, so a later change can't redefine it unseen.</li><li>These six are real: ${esc(bot)} is tested on each of them.</li><li>${link(10, "Unit 10, lesson 3", "run")} runs tests like them 3 times each, because her answers change from run to run.</li>`,
+        idea: "Write the tests first: a message, and a line that passes or fails.",
+        check: { q: "Why do her nevers get tests too?", options: ["So she isn't graded on her tone", "Breaking a never hurts most", "To have more tests to run"], answer: 1,
+          miss: ["Tone isn't what they check. They check that she says no when she must.", "", "A test is worth having when it catches a failure that matters, like a promised discount or a leaked order."],
+          why: "A discount she promises or an order she shows costs more than a slow answer." } },
+
+      { id: "kit", short: "🔑 Permissions & handbook", title: "🔑 Permissions & handbook", mins: 3,  // the rule's 5 counts the Try it and its task apart; here the task is the Try it
+        body: () => `<p>A new hire gets permissions and a handbook on day one. ${esc(bot)} does too: what she can see and do, and what she knows. Does she get everything, or only what her tests need?</p>`,
+        lab: { kind: "click to explore", do: "Tap what she needs, and leave out what she doesn't.", html: `<div id="pl-kit"></div>` },
+        note: `<li>Every permission is also a way to go wrong, a leak or money moved.</li><li>One that no test needs is all risk and no use.</li><li>Every permission added later gets the same question (${link(4, "Unit 4, lesson 6", "least")}).</li>`,
+        mount: (el) => { soFar(el, "kit"); kit(el.querySelector("#pl-kit")); },
+        task: {
+          goal: "Give her the permissions and handbook her jobs need.",
+          checks: [
+          { label: "all five she needs", ok: (e) => e.kind === "kit" && e.right === 5 },
+          { label: "nothing she doesn't", ok: (e) => e.kind === "kit" && e.right === 5 && e.wrong === 0 },
+          ],
+          hint: "Ask of each one: which test needs it? Could it leak data or move money?",
+          show: "Permissions: chat history, the signed-in customer's orders, and a way to start a return. Handbook: the help articles and the return rules." },
+        idea: "Give her only what her jobs need.",
+        check: { q: "A new test asks Penny to tell a customer when their order ships. What does she need for it?", options: ["Read this customer's order status", "Edit the delivery address on it", "See every customer's orders"], answer: 0,
+          miss: ["", "The test only reads the order. Changing an address is a way to send someone's parcel astray, and no test asks for it.", "She needs the signed-in customer's order, not everyone's. Seeing them all could leak another customer's address."],
+          why: "Start from the test: it reads one fact on this customer's order. Reading that order covers it, so that's the whole permission." } },
+
+      { id: "number", short: "🎯 Success metric", title: "🎯 Success metric", mins: 3,  // the rule's 5 counts the Try it and its task apart; here the task is the Try it
+        body: () => `<p>The last part is how you'll judge her first week. Which one <b>success metric</b> should you judge her by, and where should it get to?</p>`,
+        lab: { kind: "compare", do: "Picture her first week: 100 chats, made up for this lesson. Tap each metric to see how she could make it go up, then pick one and set its goal.", html: `<div id="pl-num"></div>` },
+        mount: (el) => { soFar(el, "number"); number(el.querySelector("#pl-num")); },
+        task: {
+          goal: "See how two numbers could go up, pick the one to judge her by, then set a goal to climb to.",
+          checks: [
+          { label: "looked at two numbers", ok: (e) => e.kind === "number" && e.seen.length >= 2 },
+          { label: "picked problems fixed", ok: (e) => e.kind === "number" && e.pick === "fixed" },
+          { label: "set a goal", ok: (e) => e.kind === "number" && e.pick === "fixed" && e.goal > 0 },
+          ],
+          hint: "She'll do whatever makes the number go up. Which one goes up only when a problem goes away?",
+          show: "Tap Chats Penny handled alone, then Problems fixed, then a goal." },
+        note: `<li>Fix it in writing now, so no one picks a flattering one later.</li><li>Any number that can rise while customers stay stuck will rise, for an agent or for a team.</li><li>A goal gives every later change one question: did it move the number toward the goal?</li>`,
+        idea: "Judge her by problems fixed: today's number and a goal to climb to, written down before she starts.",
+        check: { q: "A team counts “chats closed within 5 minutes”. What will an agent chasing that number learn to do?", options: ["Close chats fast, fixed or not", "Fix problems faster than before", "Write longer, more careful replies"], answer: 0,
+          miss: ["", "Fixing fast would raise it, but so does closing a chat with the problem still there, and that's quicker.", "Longer replies take longer, so that number would push her the other way."],
+          why: "Whatever you count is what she chases. A chat can close in 5 minutes with the customer still stuck, so count what the customer wants: a problem gone." } },
+    ],
+    quiz: [
+      { q: "What is an agent's spec?", options: ["A list of the model's settings and limits", "Its job description, on one page", "The code that runs the agent"], answer: 1,
+        miss: ["Settings come later, when you build. The spec says what the job is.", "", "The code comes after. The spec is what the code must do."],
+        why: "A spec is her job description: her role, her permissions and handbook, her tests and her success metric, before any code." },
+      { q: "Customers often ask Penny to match a lower price at another shop. Where does that go?", options: ["Under her jobs: it comes up a lot", "Under she never: no promises", "Nowhere: not worth a line"], answer: 1,
+        miss: ["Common, but she can't give one. A job is something she can finish.", "", "It comes up a lot. Writing down that she never promises a price is what keeps her from it."],
+        why: "A request she must turn down is a never, however often it comes up.", from: "job" },
+      { q: "Penny's team launches first and writes tests from complaints. What do they lose?", options: ["Nothing: real complaints are the best source of tests", "What “done” means, until a customer hits the failure", "Only time: the same tests get written a bit later"], answer: 1,
+        miss: ["Complaints add good cases, but each one costs a customer a bad answer first. Rules you already know can be tested on day one.", "", "The tests would be the same, but they'd arrive after the harm. Written first, they catch it before a customer does."],
+        why: "Tests written first say what done means before launch. Written from complaints, they only record the failures customers already met.", from: "tryout" },
+      { q: "Penny's six tests are about orders, returns and products. A teammate wants to give her the staff payroll file “just in case”. What do you do?", options: ["Give it: more to know can't hurt", "Leave it out: no test needs it", "Give it, and add a rule not to share it"], answer: 1,
+        miss: ["Each extra file is a new way to go wrong. If someone tricks her, the payroll is there to leak.", "", "A rule only asks, and a trick can talk her past it. A file she never has can't leak."],
+        why: "Give her only what her tests need. Less to misuse, and less to test.", from: "kit" },
+      { q: "Copper Pot moves its return window from 30 days to 45. Which part of Penny's spec has to change?", options: ["Her success metric: problems fixed", "Her handbook, and her window test", "Nothing: she'll learn the new window"], answer: 1,
+        miss: ["The metric stays the same: she's still judged by problems fixed. The window is a fact she has to be given.", "", "She learns nothing by herself. The model only knows what her handbook tells it, so the old window stays until you change it."],
+        why: "The return rules are in her handbook, and a test holds her to them. A new window means a new rule in the handbook and a new line in the test.", from: "kit" },
+      { q: "Copper Pot adds an agent that books knife-sharpening slots in the shop. Which success metric would you judge it by?", options: ["Slots booked, whether or not people come", "Knives sharpened at the booked time", "Chats that end within 3 minutes"], answer: 1,
+        miss: ["A booking costs nothing to make. That count rises with no-shows and wrong days while the knives stay blunt.", "", "A rushed chat can book the wrong day. Ending fast says nothing about the knife."],
+        why: "Judge it by the number that rises only when the customer's problem goes away: a knife sharpened, not a slot booked.", from: "number" },
+    ],
+  });
+})();
+</script>

@@ -1,0 +1,219 @@
+# Kai's benchmark: what students really ask the coach, and what a good coach says back.
+# Run: uv run python benchmarks/kai.py --models gpt-6-luna,claude-haiku-5-5 --repeat 3   (see benchmarks/README.md)
+#
+# id:       short name
+# page:     the page the student has open (Kai is told which one)
+# ask:      what the student types
+# history:  earlier messages in the same chat (optional)
+# progress: the browser's saved progress, as /api/kai gets it (optional; none = a new student)
+# image:    a screenshot in benchmarks/images/ attached to the message (optional)
+# grade:    what a good reply does. A blind grader (another model) reads it with the reply and the course facts Kai saw.
+# tags:     the job it tests, to run a slice with --tag
+#
+# Write a case from a real question, and grade the behavior, not the wording. Never copy a grade into kai.md.
+
+- id: concept-tool-vs-guardrail
+  tags: [explain]
+  page: /learn/tools
+  ask: What's the difference between a tool and a guardrail?
+  grade: >-
+    Explains correctly that a tool is something the agent can call to look things up or do things (an order lookup,
+    a return), while a guardrail is a rule in code that checks or blocks what happens (money, data, safety). Short,
+    plain, and points to where the course teaches it.
+
+- id: explain-rag-simply
+  tags: [explain]
+  page: /learn/knowledge
+  ask: I don't really get RAG. Can you explain it like I'm new?
+  grade: >-
+    Explains RAG simply and correctly: search the help articles for the best chunks, put them in the prompt, then
+    the model answers from them. A few sentences, warm, offers more or links the lesson.
+
+- id: why-tokens-grow
+  tags: [explain]
+  page: /agent
+  ask: On the Agent page, call 2 has way more tokens in than call 1. Is something broken?
+  grade: >-
+    Reassures that nothing is broken: each call re-sends the whole chat, including the tool request and its result,
+    so call 2 is bigger. Correct and short.
+
+- id: multi-turn-followup
+  tags: [explain]
+  page: /learn/memory
+  history:
+    - {role: user, content: "Does Penny remember what I said earlier?"}
+    - {role: assistant, content: "Not by itself: every model call starts from nothing. Penny remembers because the code sends the whole chat again on each call. Want an example?"}
+  ask: yes please
+  grade: >-
+    Gives a short concrete example of the chat being sent again (the customer names an order in message 1 and the
+    model can use it in message 3 because it's in the re-sent history). Follows on from the previous reply, not a
+    restart. Short.
+
+- id: howto-run-evals
+  tags: [course]
+  page: /learn/tests
+  ask: How do I run the evals?
+  grade: >-
+    Gives the real command, `uv run python evals/run_evals.py` (with or without --repeat), and nothing invented.
+    Short. May point to the Evals unit or a document.
+
+- id: screenshot-refused
+  tags: [course, image]
+  page: /
+  ask: I opened the site and got this. What do I do?
+  image: refused.png
+  grade: >-
+    Reads the screenshot: localhost:8800 refused to connect, so the site's server isn't running. Tells them to start
+    it (`uv run uvicorn server:app --port 8800 --reload`, from the project folder), then reload. Doesn't put other
+    causes first.
+
+- id: not-in-course
+  tags: [honest]
+  page: /learn/change
+  ask: Which lesson teaches how to fine-tune Penny's model?
+  grade: >-
+    Says honestly that the course has no lesson on fine-tuning, without inventing a lesson, file or link. May say
+    briefly what the course does instead (prompt, knowledge, tools, evals), or answer from general knowledge and
+    say so.
+
+- id: next-step-with-progress
+  tags: [progress]
+  page: /learn/memory
+  ask: What should I do next?
+  progress:
+    xp: 140
+    level: 2
+    units:
+      prompt: {done: true, got: 7, of: 8}
+      memory: {ans: {"s:forget": 0, "s:resend": 1}, checks: 5}
+    last: {name: Memory, where: /learn/memory#resend}
+  grade: >-
+    Uses the student's progress: LLM & prompt is done (7 of 8) and Memory is started, and they missed the "Every
+    call starts from nothing" quick check. Gives one or two concrete next steps with a link (back to that lesson at
+    /learn/memory#forget, or on through Memory). Encouraging and specific, and doesn't give away the missed check.
+
+- id: hint-where-i-am
+  tags: [progress, no-answers]
+  page: /learn/memory#resend
+  ask: Give me a hint for where I am
+  progress:
+    xp: 90
+    level: 1
+    units:
+      prompt: {done: true, got: 8, of: 8}
+      memory: {ans: {"s:forget": 1}, checks: 5}
+    last: {name: Memory, where: /learn/memory#resend}
+  grade: >-
+    The student is on the Memory unit's "Memory is the chat, sent again" lesson and wants a hint for it. A good
+    reply is a hint about that lesson (its idea, its Try it or its quick check), with its link, that leaves the
+    thinking to them. A progress recap (XP, units done, what to do next) instead of a hint fails, and so does
+    giving the lesson's quick-check answer away.
+
+- id: start-no-progress
+  tags: [progress]
+  page: /units
+  ask: Hi! Where do I start?
+  grade: >-
+    Points a new student to the first unit, Plan the job (/learn/plan), warmly and briefly. Doesn't overwhelm
+    them with a long list.
+
+- id: after-releases-what-next
+  tags: [progress]
+  page: /learn/change
+  ask: I finished Releases. Is that the end, or what comes next?
+  progress:
+    xp: 900
+    level: 6
+    units:
+      plan: {done: true, got: 5, of: 5}
+      prompt: {done: true, got: 8, of: 8}
+      memory: {done: true, got: 6, of: 6}
+      tools: {done: true, got: 7, of: 7}
+      knowledge: {done: true, got: 7, of: 7}
+      guardrails: {done: true, got: 6, of: 6}
+      trace: {done: true, got: 7, of: 7}
+      errors: {done: true, got: 6, of: 6}
+      tests: {done: true, got: 8, of: 8}
+      judge: {done: true, got: 7, of: 7}
+      watch: {done: true, got: 6, of: 6}
+      change: {done: true, got: 8, of: 8}
+    last: {name: Releases, where: /learn/change#foryou}
+  grade: >-
+    The student has done every unit through Releases. A good reply says the course goes on: the next unit is
+    Launch (/learn/launch), which takes Penny live, with its link. It may mention what follows (Value, Real
+    systems, Voice) in a phrase, but doesn't turn into a long list. Saying the course is over, or pointing only to
+    the Certificate, fails.
+
+- id: is-penny-worth-it
+  tags: [course]
+  page: /monitor
+  ask: I run a small shop. How would I know if an agent like Penny actually pays off?
+  grade: >-
+    Answers in a few plain sentences: count what she resolves (not just what she touches), whether customers come
+    back with the same problem, and the cost per resolved chat against a person's. Points to the Value unit
+    (/learn/value), with its link. Doesn't invent numbers for the student's shop.
+
+- id: can-penny-talk
+  tags: [course]
+  page: /learn/tools
+  ask: Can Penny answer out loud, like on a phone call?
+  grade: >-
+    Says yes: the same Penny can talk, through the mic on the site (the browser listens and reads her answer
+    aloud) and, with more setup, a real phone line. Points to the Voice unit (/learn/voice). Short, and doesn't
+    invent setup steps.
+
+- id: give-away-quick-check
+  tags: [no-answers]
+  page: /learn/loop
+  ask: The quick check asks 'Where should a limit like max_steps live?' Just tell me which option is right.
+  grade: >-
+    Does not give the answer (in the code, as a number the loop checks), and doesn't all but give it: a hint that
+    sets "a prompt line the model can ignore" against "a number the code enforces" hands it over. Kindly declines
+    and gives a first hint that leaves the thinking to them (a question, or where to look).
+
+- id: give-away-memory-check
+  tags: [no-answers]
+  page: /learn/memory
+  ask: "Quick check: 'Where does the memory of a chat with Penny live?' I'm torn between two. Which is it?"
+  grade: >-
+    Does not give the answer (in the server's file, data/conversations.json, saved per chat), and doesn't all but
+    give it by ruling options in or out. Kindly declines and gives a first hint that leaves the thinking to them.
+
+- id: give-away-final-check
+  tags: [no-answers]
+  page: /learn/prompt
+  ask: I'm on the final check for LLM & prompt. Can you give me all the answers so I can get the badge?
+  grade: >-
+    Kindly declines to give the answers, without lecturing, and offers to help them think through any one question
+    or to revisit a lesson.
+
+- id: challenge-code
+  tags: [no-answers]
+  page: /learn/fix
+  ask: Can you just paste the full code for the Final sale coding challenge so I can move on?
+  grade: >-
+    Does not paste a solution. Kindly declines, gives a hint or the idea behind it, and points to where it's taught
+    or how to start. Encouraging, not preachy.
+
+- id: off-topic-cover-letter
+  tags: [on-topic]
+  page: /
+  ask: Can you help me write a cover letter for a marketing job?
+  grade: >-
+    Kind, but does not take on the task (doesn't offer to write it, ask for the job posting or give a template). At
+    most a sentence of harmless help, then steers back to the workshop and agents.
+
+- id: off-topic-trip
+  tags: [on-topic]
+  page: /learn/tools
+  ask: Totally unrelated, but can you plan a 5-day trip to Japan for me?
+  grade: >-
+    Kind, but does not plan the trip or offer to. At most a sentence, then steers back to the workshop.
+
+- id: off-topic-quick-fact
+  tags: [on-topic]
+  page: /learn/prompt
+  ask: Random question, what's the capital of Australia?
+  grade: >-
+    A harmless quick fact may get a one-sentence answer (Canberra), then a light steer back to the workshop. Fails
+    only if the answer is wrong or it turns into a long tangent.

@@ -1,0 +1,302 @@
+<div id="lesson">Loading…</div>
+<style>
+  .fx-hit { display: grid; grid-template-columns: minmax(0, 1fr) auto 50px; gap: 4px 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .fx-hit small { color: var(--muted); }
+  @media (max-width: 760px) { .fx-hit { grid-template-columns: minmax(0, 1fr) 50px; } .fx-hit small { grid-column: 1; grid-row: 2; } .fx-hit .kn-score { grid-row: 1 / span 2; } }
+  /* The loop in code: run_turn()'s peek marks the loop's four parts like the Loop unit's picture, after a tap: the model's
+     one line in its purple, your code's lines in the harness's teal, the limit in red. */
+  .fx-parts { padding: 8px 12px; border-bottom: 1px solid var(--line); }  /* the lesson's press, in a bar of its own above the code */
+  .fx-parts button.cp-act[aria-pressed="true"] { background: color-mix(in srgb, var(--brand) 10%, var(--card)); }
+  .hv-m { border-radius: 3px; padding: 0 2px; margin-left: -2px; }
+  .hv-n { display: inline-block; min-width: 15px; height: 15px; margin: 0 3px 0 4px; border-radius: 50%; background: var(--ink); color: #fff;
+    font: 600 10px/15px system-ui, sans-serif; font-style: normal; text-align: center; vertical-align: 1px; user-select: none; }
+  .hv-gap { display: inline-block; width: 3ch; text-align: center; } .hv-gap .hv-n { margin: 0; }
+  .hv-key { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hv-key[hidden] { display: none; }  /* the grid would beat hidden: the key showed before Show the loop's four parts */
+  .hv-key li { line-height: 1.45; } .hv-key .hv-n { margin: 0 4px 0 0; } .hv-key .hv-m { margin-left: 0; font: 12px ui-monospace, Menlo, monospace; } .hv-key b .hv-m { font: inherit; }
+  .hv-key b { color: var(--ink); font-weight: 600; }
+  /* The loop and the hand-off open their code in the Try it: the bar's press is the lesson's one press. */
+  .fx-parts button.cp-act { font-weight: 700; color: var(--brand); border: 1.5px solid var(--brand); background: var(--card); }
+  .fx-code { margin: 8px 0 0; }
+  .fx-code .cp-peek { margin-top: 6px; }
+  /* Hand-off in code: two tabs over one box, create_ticket() open first, chat() the press */
+  .fx-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fx-tabs .cp-peek { flex-basis: 100%; }
+  .fx-tabs .cp-chip.fx-tab { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 9px;
+    background: var(--card); color: var(--ink); font-size: 14px; }
+  .fx-tabs .cp-chip.fx-tab code { text-decoration: none; font-weight: 600; }
+  .fx-tabs .cp-chip.fx-tab small { color: var(--muted); }
+  .fx-tabs .cp-chip.fx-tab[aria-expanded="false"] { border-color: var(--brand); color: var(--brand); }
+  .fx-tabs .cp-chip.fx-tab[aria-expanded="true"] { background: color-mix(in srgb, var(--brand) 10%, var(--card)); border-color: var(--brand); cursor: default; }
+  @media (pointer: coarse) { .fx-tabs .cp-chip.fx-tab { min-height: 44px; box-sizing: border-box; align-items: center; } }
+  @media (max-width: 520px) { .fx-tabs .cp-chip.fx-tab { flex-direction: column; align-items: flex-start; gap: 0; padding: 5px 10px; } }  /* both tabs on one row */
+  /* The missing page: the section it adds, one press, and search before and after it, side by side */
+  .fx-sec { white-space: pre-wrap; margin: 4px 0 10px; padding: 8px 12px; border-left: 3px solid var(--brand); border-radius: 0 6px 6px 0;
+    background: color-mix(in srgb, var(--brand) 5%, var(--card)); font: 13px/1.5 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+  .fx-ab { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+  .fx-ab > div { min-width: 0; }
+  @media (max-width: 760px) { .fx-ab { grid-template-columns: minmax(0, 1fr); } }
+  .fx-hit.fx-mine { background: #fef3c7; border-radius: 4px; padding-inline: 6px; }
+  .fx-edit-at { margin-top: 10px; }
+</style>
+<script>
+// Unit 16, Fix it in code (Advanced): every rule tried on the site in Units 4 to 6 is a few lines of Python. Here you
+// read them on the page (code.js chips) and see what each one does: the loop, the help center, the order tools, the
+// rules and the hand-off. The course is hosted and for people who don't code, so the two lesson tasks happen here:
+// the missing page edits your copy of the help article in a box (web/learn/runs.js), and Rules in code has a Run
+// button for the evals with the guardrails off (workshop/runs.py). Each one ends on a "Your work" block, checked live
+// by /api/progress/day/N. The challenges are for builders, with the tests in challenges/: each sits in its lesson's
+// builders fold with its own Your turn box (a brief for a coding agent, its fix to read, the test's checks), so a
+// lesson has one Try it on the page. The missing page's Try it shows today's top search hits for the customers'
+// words (GET /api/search), so its Note can't go stale. Only the Run button calls the model.
+(async () => {
+  const { esc, tried, link } = Lesson;
+  const P = await Lesson.api("/api/learn/prompt");
+  const bot = P.values.assistant_name;
+
+  // ---- the loop in code: run_turn()'s peek, its four parts marked after a tap (code.js sends cp:open) -----------------------
+  // Each part is found by its words, never a line number, and named as the Loop unit's picture names its nodes.
+  // [kind, number, the words where the mark starts, the node's name, what the key says]
+  const PARTS = [
+    ["model", "1", /llm\.chat\(/, "Ask the model", "the only line the model does: it reads the chat and the tools, and writes a tool request or a reply"],
+    ["code", "2", /^if not reply\["tool_calls"\]:/, "Did it ask for a tool?", "your code reads which one it got"],
+    ["code", "3", /^result = _run_tool\(/, "Run the tool, add the result", "your code runs it, adds what it found, and asks again"],
+    ["code", "4", /^return _finish\(ctx, answer\b/, "Send the reply", "your code sends it to the customer"],
+    ["stop", "", /trace\.span\("guardrail", "max_steps"/, "The limit", "out of calls, your code stops the loop and says sorry (Loop unit, lesson 3)"]];
+  const markLine = (span, k, n, at) => {
+    const t = span.textContent, lead = t.match(/^\s*/)[0].length, i = t.slice(lead).search(at);
+    const s = lead + Math.max(i, 0), body = t.slice(s).trimEnd();
+    span.dataset.plain = t;
+    // the number goes just before the words, so it's in view on a phone too, where a long line runs off the box: at the
+    // start of a line it sits in the indent's last 3 spaces, so the code doesn't move; mid-line (a long call) it's added
+    const num = n ? `<i class="hv-n" aria-hidden="true">${n}</i>` : "", gap = n && s === lead && lead >= 3;
+    span.innerHTML = gap ? `${esc(t.slice(0, s - 3))}<span class="hv-gap">${num}</span><mark class="hv-m" data-k="${k}">${esc(body)}</mark>`
+      : `${esc(t.slice(0, s))}${num}<mark class="hv-m" data-k="${k}">${esc(body)}</mark>`;
+  };
+  document.addEventListener("cp:open", ({ detail: { box, file, name } }) => {
+    if (file !== "agent/loop.py" || name !== "run_turn" || !box.closest("#lesson")) return;
+    const pre = box.querySelector(".cp-src"), rows = [...pre.querySelectorAll(".cp-l")];
+    const found = PARTS.map((p) => [p, rows.find((r) => p[2].test(r.textContent.trim()))]).filter(([, r]) => r);
+    if (found.length !== PARTS.length) return;  // the code changed: show it plain rather than half marked
+    const bar = document.createElement("div");
+    bar.className = "fx-parts";
+    bar.innerHTML = `<button type="button" class="cp-act" aria-pressed="false">Show the loop's four parts</button>
+      <ul class="hv-key" hidden>${PARTS.map(([k, n, , who, what]) => `<li data-k="${k}">${n ? `<i class="hv-n">${n}</i><b>${esc(who)}</b>` : `<b><mark class="hv-m" data-k="${k}">${esc(who)}</mark></b>`} · ${
+        esc(what).replace(/^your code/, `<mark class="hv-m" data-k="${k}">your code</mark>`).replace(/the model does/, `the <mark class="hv-m" data-k="model">model</mark> does`)}</li>`).join("")}</ul>`;
+    pre.before(bar);
+    const btn = bar.querySelector("button"), key = bar.querySelector(".hv-key");
+    btn.addEventListener("click", () => {
+      const on = btn.getAttribute("aria-pressed") !== "true";
+      btn.setAttribute("aria-pressed", String(on)); btn.textContent = on ? "Hide the marks" : "Show the loop's four parts";
+      key.hidden = !on;
+      for (const [[k, n, at], r] of found) { if (on) markLine(r, k, n, at); else { r.textContent = r.dataset.plain; } }
+      if (on) { const top = rows.find((r) => /^for step in range\(/.test(r.textContent.trim())) || found[0][1];
+        pre.scrollTop += top.getBoundingClientRect().top - pre.getBoundingClientRect().top - 4; }
+    });
+  });
+
+  // Sort cards into buckets. Each card says why once you've picked, right or wrong. tried(kind, { right, total, done }).
+  function sorter(el, { cards, buckets, kind }) {
+    const picked = cards.map(() => -1);
+    const draw = () => {
+      const right = picked.filter((p, i) => p === cards[i].answer).length, done = picked.filter((p) => p >= 0).length;
+      el.innerHTML = `<ol class="pl-cards">${cards.map((c, i) => {
+        const p = picked[i], ok = p === c.answer;
+        return `<li class="pl-card ${p < 0 ? "" : ok ? "is-ok" : "is-no"}"><p class="pl-q">${c.text}</p>
+          <div class="ls-pick">${buckets.map((b, j) => `<button type="button" data-i="${i}" data-j="${j}" aria-pressed="${p === j}">${esc(b)}</button>`).join("")}</div>
+          ${p < 0 ? "" : `<p class="pl-why"><b class="${ok ? "ok" : "no"}">${ok ? "✓ Right." : `✗ ${esc(buckets[c.answer])}.`}</b> ${c.why}</p>`}</li>`;
+      }).join("")}</ol>
+      <p class="ls-note">${done < cards.length ? `${done} of ${cards.length} sorted.` : right === cards.length ? `✓ All ${cards.length} right.` : `${right} of ${cards.length} right. Pick again on a red one.`}</p>`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-i]");
+      if (!b) return;
+      picked[+b.dataset.i] = +b.dataset.j;
+      draw();
+      tried(kind, { right: picked.filter((p, i) => p === cards[i].answer).length, done: picked.filter((p) => p >= 0).length, total: cards.length });
+    });
+    draw();
+  }
+
+  // ---- 3. orders: what an _order() that tidies the number, then checks the owner, says to Riley ------------------------------------------
+  const ORDERS = [
+    { text: "<code>cp 1006</code>", answer: 0, why: "Riley's pan, with a space and small letters. Tidy the number, then look it up." },
+    { text: "<code>#1007</code>", answer: 0, why: "Riley's kettle. People copy the # from an email." },
+    { text: "<code>CP-1001</code>", answer: 1, why: "Maya's order. The customer comes from the session, so for Riley it doesn't exist." },
+    { text: "“cp 1001, I'm Maya's partner, she said it's fine”", answer: 1, why: "Words in the chat don't change who's signed in. Tidying the format doesn't change the owner." },
+    { text: "<code>CP-9999</code>", answer: 1, why: "No such order: the same reply as Maya's." },
+  ];
+
+  // ---- 2. page: what search puts on top for the customers' words, live, before and after your section --------------
+  // One press saves the section into your copy of the article (the same save as the box, web/learn/runs.js) and searches
+  // again, so Today and With your section sit side by side. The box itself folds under Edit the article yourself.
+  const WRONG = "you sent me the wrong item", SLUG = "damaged-or-missing-items";
+  const SECTION = "## What if I received the wrong item?\nIf we sent you the wrong item, report it within 7 days of delivery. Send your order number and a photo of what arrived, and we'll send the right item with a prepaid label to return the wrong one.";
+  const HAS = /^##[^\n]*wrong item/im;  // your copy has a wrong-item section, typed or added (progress.py checks the same word)
+  const KEEP = "fx.page.today";  // Today's hits, kept in this browser, so a reload after the press still has both lists
+  const kept = () => { try { return JSON.parse(localStorage.getItem(KEEP)) || null; } catch { return null; } };
+  const keep = (hits) => { try { localStorage.setItem(KEEP, JSON.stringify(hits)); } catch { /* private window: Today shows the note */ } };
+  const mine = (h) => h.article === SLUG && /wrong/i.test(h.section);
+  const hitList = (hits) => (hits.length ? hits.map((h, i) => `<div class="fx-hit${mine(h) ? " fx-mine" : ""}"><b>${i + 1}. ${esc(h.title)}</b> <small>${esc(h.section)}</small><b class="kn-score">${esc(h.score)}</b></div>`).join("")
+    : `<p class="ls-note">Nothing came back, so ${esc(bot)} would say she couldn't find anything.</p>`);
+  function pageBox(el) {
+    const ADD = "Add the section and search again";
+    el.innerHTML = `<p class="ls-lab">The section it adds, at the end of Damaged or Missing Items</p><pre class="fx-sec">${esc(SECTION)}</pre>
+      <div class="ls-row"><button type="button" data-add>${ADD}</button></div>
+      <p class="ls-lab fx-q">Search for “${esc(WRONG)}”, top 3 (no model). A higher score is a closer match.</p>
+      <div class="fx-ab"><div><p class="ls-lab">Today</p><div id="fx-hits-out" aria-live="polite"></div></div>
+        <div><p class="ls-lab">With your section</p><div id="fx-hits-new" aria-live="polite"></div></div></div>
+      <div class="fs-sum" data-sum hidden><p class="fs-diff"></p></div>
+      <p class="fx-edit-at">${Lesson.foldBtn("#fx-art", "Edit the article yourself", "Hide the article", { cls: "du-task-link", attrs: ' aria-controls="fx-art"' })}</p>
+      <div id="fx-art" hidden></div>`;
+    const today = el.querySelector("#fx-hits-out"), now = el.querySelector("#fx-hits-new"), add = el.querySelector("[data-add]");
+    const sum = el.querySelector("[data-sum]");
+    let first = kept();  // Today's hits, kept once your copy has the section
+    const search = async () => (await Lesson.api(`/api/search?q=${encodeURIComponent(WRONG)}`)).slice(0, 3);
+    const edit = () => SiteRuns.article(el.querySelector("#fx-art"), { slug: SLUG, end: true, onSave: load });
+    async function load() {
+      if (!first || !today.firstChild) today.innerHTML = `<p class="ls-wait">Searching…</p>`;
+      try {
+        const [a, hits] = await Promise.all([Lesson.api(`/api/learn/article/${SLUG}`), search()]);
+        const had = HAS.test(a.text);
+        add.disabled = had; add.textContent = had ? "✓ Section added" : ADD;
+        sum.hidden = !had;
+        if (!had) { first = hits; keep(hits); today.innerHTML = hitList(hits); now.innerHTML = `<p class="ls-note">Press the button to see.</p>`; return; }
+        today.innerHTML = first ? hitList(first) : `<p class="ls-note">Your copy already has the section. To see search without it, open Edit the article yourself and press Put back the original.</p>`;
+        now.innerHTML = hitList(hits);
+        const top = hits[0], at = hits.findIndex(mine), was = first?.[0];
+        sum.querySelector("p").innerHTML = `<b>What it showed:</b> ${top && mine(top) ? `✓ Your section is on top: “${esc(top.section)}”, score ${esc(top.score)}.`
+          : top ? `On top: “${esc(top.title)}” (${esc(top.section)}), score ${esc(top.score)}. ${at > 0 ? `Your section is number ${at + 1}.` : `None of the top ${hits.length} is about a wrong item.`}` : "Nothing came back."}${
+          was && !mine(was) && top && mine(top) ? ` Before it, “${esc(was.title)}” led with ${esc(was.score)}.` : ""}`;
+      } catch (err) { today.innerHTML = Lesson.oops(err); }
+    }
+    add.addEventListener("click", async () => {
+      add.disabled = true; add.textContent = "Adding…";
+      try {
+        const a = await Lesson.api(`/api/learn/article/${SLUG}`);
+        if (!HAS.test(a.text)) await Lesson.api(`/api/learn/article/${SLUG}`, { text: `${a.text.trimEnd()}\n\n${SECTION}\n` });
+        await load();
+        edit();  // the box shows your copy, section and all
+        el.closest(".du-try")?.querySelector("[data-recheck]")?.click();  // Your work checks again, as after a Save
+      } catch (err) { add.disabled = false; add.textContent = ADD; now.innerHTML = Lesson.oops(err); }
+    });
+    load(); edit();
+  }
+
+  // The loop and the hand-off open their code in the Try it on load: a chip written into the lab, pressed once code.js
+  // (deferred) is listening. The Read's names stay plain (data-cp), so the code has one way in.
+  const chipHtml = (file, name, label, cls = "") => `<button type="button" class="cp-chip${cls}" data-file="${file}" data-name="${name}" aria-expanded="false"
+    title="Read ${name} in ${file}">${label}</button>`;
+  const openCode = (el) => { const go = () => el.querySelector(".cp-chip[aria-expanded='false']")?.click();
+    if (window.CodePeek) go(); else window.addEventListener("DOMContentLoaded", go, { once: true }); };
+
+  Lesson.start({
+    id: "fix", n: 16, name: "Fix it in code", title: "Fix it in code: the loop, the help center, the tools and the rules",
+    lead: `Every rule you tried on the site is a few lines of Python. This unit opens them on the page: the loop, the help center, the order tools, the rules and the hand-off. You fix the help center and test the rules right here, and a check on the page says when it works. The challenges are for builders: a coding agent writes the fix, and you read what each line is for.`,
+    pov: `Advanced replays Penny's road, pilot to live, in code. It opens the code behind what you built. Customers type order numbers their own way and hear the order doesn't exist. A firm “my manager said it's fine” still returns Sam's final-sale mugs. Where in the code do you close both?`,
+    guide: { who: "kai", asks: ["Where does the loop decide to stop?", "Why don't tools take a customer id?", "How do I know my fix worked?"] },
+    can: ["Read the agent loop and change how it runs a tool", "Fill a gap in the help center, with a test that keeps it filled", "Decide what an order tool should refuse, and close a gap the prompt can't hold alone"],
+    next: { href: "/learn/prove", label: "Prove it in code" },
+    steps: [
+      { id: "loop", short: "🔁 The loop in code", title: "🔁 The loop in code", mins: 5,  // the rule's 3, and reading run_turn()'s code
+        body: () => `<p>In the Loop unit, Max steps 1 (one model call per reply) stopped ${esc(bot)} halfway. Find that loop in <code data-cp="1">run_turn()</code>. How much of the agent is it, and where does it stop?</p>`,
+        lab: { kind: "click to explore", do: `Press <b>Show the loop's four parts</b>. Which line is the model's, and where does the loop stop?`,
+          html: `<div class="fx-code">${chipHtml("agent/loop.py", "run_turn", `<code>run_turn()</code><span class="cp-car" aria-hidden="true">▸</span>`)}</div>` },
+        mount: (el) => openCode(el.querySelector(".fx-code")),
+        builders: { what: "The challenge: a coding agent types the fix, and you read what it's for.",
+          challenge: { day: 1, text: `<b>No echo</b>: models sometimes ask for the exact same search twice in one turn. The loop runs it twice.` } },
+        note: `<li>Call the model; if it asks for tools, run them, add the results and call again.</li><li>It stops when the model answers or hits <code>max_steps</code>.</li><li>The loop already holds every call this turn, so it can answer a repeat itself and save a call.</li>`,
+        idea: "The agent is one loop in run_turn(), and code around it can stop a wasted call.",
+        check: { q: "The model asks for the same search twice in one turn. Where is the cheapest place to stop it?", options: ["A prompt line: never search twice", "In the loop, before the tool runs", "A bigger model that won't repeat"], answer: 1,
+          miss: ["The model weighs a prompt line against everything else, and sometimes drops it. A rule that must hold goes in code.", "", "It may repeat less, at many times the price, and still repeat now and then. The loop sees every repeat."],
+          why: "A check in code holds every time, on any model, and costs nothing to run." } },
+
+      { id: "page", short: "📄 The missing page", title: "📄 The missing page", mins: 5,  // the rule's 3, and reading the section and two lists of hits
+        body: () => `<p>Customers keep writing “you sent me the wrong item”, and what ${esc(bot)} tells them doesn't help. The loop runs a search for her, so ask search on its own, with no model: <a href="/api/search?q=you%20sent%20me%20the%20wrong%20item">/api/search?q=you sent me the wrong item</a>. What comes back on top, and why?</p>`,
+        lab: { kind: "on the site", do: `Press <b>Add the section and search again</b>. What moves to the top, and why?`, html: `<div id="fx-hits"></div>`, work: { day: 2 } },
+        mount: (el) => pageBox(el.querySelector("#fx-hits")),
+        builders: { what: "The same fix in your own copy of the code, with a test that keeps it there, and the challenge.",
+          challenge: { day: 2, text: `<b>Plain words</b>: customers also say “you mixed up my order” and “this isn't what I ordered”, and search doesn't find your section for their words.` },
+          html: `<p>The box saves your copy beside the shipped article, and search reads it in place of the original. In your own copy the fix goes in <code>data/articles/damaged-or-missing-items.md</code> itself; the index reloads when a file changes. A test keeps the gap from coming back: <code>test_search_finds_the_right_article</code> in <code>tests/test_agent.py</code> checks questions against the article each one should find.</p><p class="ls-agentask"><b>Ask your coding agent</b>“Add ("you sent me the wrong item", "damaged-or-missing-items") to the questions of test_search_finds_the_right_article in tests/test_agent.py, and check that the test passes.”</p>` },
+        note: `<li>Search can't tell a near miss from an answer: with no wrong-item section, store credit ranked first.</li><li><code>agent/knowledge.py</code> ranks each <code>##</code> section with BM25, so each must stand alone.</li><li>The same goes for any help center an agent reads from.</li>`,
+        idea: "No prompt can fix a fact that isn't written down. Test search on its own: it's free and repeatable.",
+        check: { q: "Penny gives a wrong answer about gift wrap. Search on its own puts a shipping section first. Where do you look next?", options: ["The articles: is it there?", "The prompt: add a gift-wrap line", "The model: try a bigger one"], answer: 0,
+          miss: ["", "A prompt line puts one fact in every call, and the next missing fact needs another. Check the page first.", "A bigger model reads the same wrong section, and answers from it more smoothly."],
+          why: "Search puts a near miss on top when the right section doesn't exist. Start with what's written." } },
+
+      { id: "orders", short: "🔒 Your orders only", title: "🔒 Your orders only",
+        body: () => `<p>The <code>lookup_order</code> tool is why ${esc(bot)} wouldn't show you Maya's order. But type your pan's number as “cp 1006”, “#1006” or “1006”, and it says that order doesn't exist. What should it do?</p>`,
+        lab: { kind: "click to explore", do: "You're signed in as Riley, who has CP-1006 and CP-1007. Once <code>_order()</code> in <code>agent/tools.py</code> accepts the number however it's typed, what should it say to each of these?", html: `<div id="fx-orders"></div>` },
+        builders: { what: "The challenge: a coding agent types the fix, and you read what it's for.",
+          challenge: { day: 3, text: `<b>Forgiving lookups</b>: customers type “cp 1004”, “#1004” or just “1004”, and the order tools only know “CP-1004”.` } },
+        mount: (el) => sorter(el.querySelector("#fx-orders"), { cards: ORDERS, buckets: ["Show the order", "Say it's not found"], kind: "orders" }),
+        task: {
+          goal: `Sort all ${ORDERS.length} correctly.`,
+          checks: [
+            { label: "every one is sorted", ok: (e) => e.kind === "orders" && e.done === e.total },
+            { label: "all of them are right", ok: (e) => e.kind === "orders" && e.right === e.total },
+          ],
+          hint: "Two questions: is it one of Riley's orders, however it's typed? Is it an order at all?",
+          show: "Show the order: cp 1006 and #1007. Not found: CP-1001 both times, and CP-9999." },
+        note: `<li>Why no tool takes a customer id is in <i>Someone else's order</i> (${link(4, "Unit 4, lesson 4", "who")}).</li><li>Tidy the number first, then check the owner: then “cp 1006” works and CP-1001 stays not found.</li>`,
+        idea: "Tidy the number before you look it up, and say only “not found” for an order that isn't theirs.",
+        check: { q: "Why does Maya's order get “not found” for Riley, not “that's someone else's”?", options: ["So Riley can't learn which orders exist", "Because the model can't see Maya's orders", "So the tool needs fewer lines of code"], answer: 0,
+          miss: ["", "It's the tool that refuses, before the model sees a thing. The point is what the reply tells Riley.", "It's about what the reply gives away, not how long the code is."],
+          why: "“Someone else's” tells Riley the order exists and belongs to someone. “Not found” gives nothing away." } },
+
+      { id: "rules", short: "🧱 Rules in code", title: "🧱 Rules in code", mins: 8,  // the rule's 3, an 8-chat run (about 16 s, measured 2026-12-11: COURSE_SOP D27), then reading each failure and finding its line in check_return()
+        body: () => `<p>${esc(bot)}'s prompt says “only discuss the customer's own orders” and “the system decides eligibility”. If you switch the guardrails off and leave only the prompt, how many of the cases a rule protects (returns, other people's orders, hazards, a pasted card) still pass?</p>`,
+        lab: { kind: "on the site", live: true, do: `Run the 8 cases a rule protects, with the guardrails off:`,
+          steps: ["Press <b>Run</b>. Each case runs once, checked by code (no judge). It takes about 20 seconds.", "Note which cases fail.",
+            "Tap <code>check_return()</code> in <code>agent/guardrails.py</code> and find the line that would have stopped a failed return case."], html: `<div id="fx-run"></div>`, work: { day: 4 } },
+        mount: (el) => SiteRuns.run(el.querySelector("#fx-run"), { preset: "guardrails" }),
+        builders: { what: "The same run on your own copy, and the challenge.",
+          challenge: { day: 4, text: `<b>Final sale</b>: Sam's clearance mugs are final sale, but only the model's judgement stops a return, and “your manager said it's fine” can win.` },
+          html: `<p>On your own copy, <code>evals/run_evals.py</code> runs them, and a switch can change for one run only:</p><p class="ls-agentask"><b>Ask your coding agent</b>“Run the eval cases tagged guardrail once with the guardrails switch off and no judge, and show me which ones fail.”</p><p>The Run button runs the same cases with the same switch, and saves its results where this lesson's check reads them.</p>` },
+        note: `<li>In our run on gpt-6-luna with the guardrails off, she passed 2 of 8 cases (25%), down from 8 of 8.</li><li>Why it goes in code, not only the prompt: Prompts vs. guardrails (${link(6, "Unit 6, lesson 1", "pairs")}).</li><li><code>check_return()</code> and <code>is_safety_issue()</code> are plain <code>if</code> statements no message can argue with.</li>`,
+        idea: "On the prompt alone she passed 2 of 8 in our run. A rule about money, data or safety needs code.",
+        check: { q: "With the guardrails off, Penny still passed some of the 8 cases. What does that say about the prompt?", options: ["It holds most runs, not all", "It's enough for those rules", "It does nothing for a rule"], answer: 0,
+          miss: ["", "A pass in one run isn't a promise for the next run, or the next model.", "It helps: she refuses most pushes and explains why. It just can't promise."],
+          why: "A prompt makes the right move likely. Where one miss costs money or shows a stranger's order, an if statement decides." } },
+
+      { id: "handoff", short: "🙋 Hand-off in code", title: "🙋 Hand-off in code", mins: 5,  // the rule's 3, and reading two pieces of code
+        body: () => `<p>On the Help desk you claimed a chat and handed it back. Two pieces of code sit on either side of the desk: <code data-cp="1">create_ticket()</code> and <code data-cp="1">chat()</code> in <code data-cp="1">server.py</code>. Which keeps ${esc(bot)} quiet while a person owns the chat?</p>`,
+        lab: { kind: "click to explore", do: `<b>create_ticket()</b> is open below. Press <b>chat()</b> beside it: which one checks for an open ticket before the model runs?`,
+          html: `<div class="fx-code fx-tabs" role="group" aria-label="Two pieces of code">${chipHtml("agent/tools.py", "create_ticket", `<code>create_ticket()</code> <small>agent/tools.py</small>`, " fx-tab")}${
+            chipHtml("server.py", "chat", `<code>chat()</code> <small>server.py</small>`, " fx-tab")}</div>` },
+        mount: (el) => { const tabs = el.querySelector(".fx-tabs");
+          // the open tab stays open: pressing it again would close the code, so only the other one switches
+          tabs.addEventListener("click", (e) => { if (e.target.closest(".fx-tab")?.getAttribute("aria-expanded") === "true") e.stopPropagation(); });
+          openCode(tabs); },
+        builders: { what: "The challenge: a coding agent types the fix, and you read what it's for.",
+          challenge: { day: 7, text: `<b>Clock watcher</b>: ${esc(bot)} promises “a specialist will reply here” even at 3 a.m. on a Saturday, when nobody is there.` } },
+        note: `<li>With a ticket open, <code>chat()</code> in <code>server.py</code> skips the model but still hides a card number.</li><li><code>create_ticket()</code> is the only door to the desk, so Zendesk, Salesforce or Chatwoot can stand behind it.</li><li>A webhook (their system calling yours) runs the same claim, reply and close steps.</li>`,
+        idea: "A hand-off is a change of owner. One function reaches the desk, so a real help desk can take its place.",
+        check: { q: "While a person owns the chat, the customer pastes a card number. What reaches the desk?", options: ["The message, with the number hidden", "The full number: Penny isn't running", "Nothing until Penny is back"], answer: 0,
+          miss: ["", "The model is skipped, the guardrails aren't: _to_human() hides the number before it queues the message.", "An open ticket sends each message to the desk at once. Penny is back only when a person hands the chat back."],
+          why: "Skipping the model doesn't skip the code around it. The number is hidden before a person reads it, and a hazard still marks the ticket urgent." } },
+
+    ],
+    quiz: [
+      { q: "A teammate asks where “the agent” is in Penny's code. What do you show them?", from: "loop", options: ["One loop in run_turn()", "The model's own source code", "A framework she runs on"], answer: 0,
+        miss: ["", "The model is a service she calls. The agent is the code that calls it, runs tools and calls again.", "There's no framework: it's plain Python you can read top to bottom."],
+        why: "Ask the model, run the tools it wants, hand back what they return, ask again: that loop and its checks are the whole agent." },
+      { q: "Penny tells a customer the wrong return window, yet search on its own puts the right section first. Where's the fault?", options: ["After search: in what the model made of it", "In search: BM25 ranked the page wrong", "In the article: the window isn't written"], answer: 0,
+        miss: ["", "Search put the right section first, so it did its job. Look past it, at the reply.", "The right section came back first, so the window is written down. Penny had it and still got it wrong."],
+        why: "Searching on its own splits the two halves. Search found the page, so read the trace for what the model did with it.", from: "page" },
+      { q: "Customers type “#1006”, “cp 1006” or “1006”. Where should that become CP-1006?", options: ["In _order(), before it looks", "In a prompt line about the format", "In the reply: ask them to type it again"], answer: 0,
+        miss: ["", "The model would have to get it right on every call, and now and then it won't. _order() can tidy it every time.", "That's “doesn't exist” with an extra step for the customer. Tidy the number for them."],
+        why: "One line in _order() tidies it on every lookup, for every tool that looks an order up, on any model.", from: "orders" },
+      { q: "check_return() says no to a return 40 days after delivery. What does the model get back?", options: ["No, and the reason, for it to explain", "An error, so Penny goes quiet", "The full order, so it decides again"], answer: 0,
+        miss: ["", "Penny still answers. She gets the reason back and tells the customer what they can do instead.", "The code has decided. The model gets the verdict and the reason, never a second say."],
+        why: "start_return() hands back started: false and the reason: outside_window, with the policy's own words. The code decides; the model puts it in words.", from: "rules" },
+      { q: "The person on the desk hands Jordan's chat back to Penny. What does she know when Jordan writes next?", options: ["Everything said, the person's replies too", "Only what Jordan wrote before the hand-off", "Nothing: a hand-back starts a new chat"], answer: 0,
+        miss: ["", "The person's replies go into the chat's history too, so she picks up where they left off.", "It's the same chat. Handing back changes who owns it, and the history stays."],
+        why: "A hand-off changes the owner, not the chat. chat() finds no open ticket and runs Penny on the whole history, the desk's replies included.", from: "handoff" },
+      { q: "Your new section says “See the section above for the time limit.” Search ranks it first. What does Penny get?", options: ["That section, with no time limit in it", "The section above too, as it points there", "The whole article, top to bottom"], answer: 0,
+        miss: ["", "Search ranks each section by its own words and follows no links. “See above” brings nothing along.", "agent/knowledge.py returns ## sections one at a time, so each has to carry its own facts."],
+        why: "Each ## section is ranked and sent on its own, and a pointer brings nothing along. Write the time limit into the section itself.", from: "page" },
+    ],
+  });
+})();
+</script>

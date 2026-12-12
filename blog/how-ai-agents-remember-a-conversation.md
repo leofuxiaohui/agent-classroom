@@ -1,0 +1,165 @@
+---
+title: How does an AI agent remember a conversation?
+seo_title: How AI agents remember a conversation
+crumb: Memory
+description: A model keeps nothing between calls. The agent's code resends the whole chat every time, which is why long chats cost more and trimming loses facts.
+question: how does an ai agent remember a conversation
+tldr: An AI agent remembers a conversation because its code sends the earlier messages, and each tool result, to the model again on every call. The model itself keeps nothing. That is why every turn costs a little more, why long chats must be trimmed, and why trimming by age can drop a fact the customer needs.
+dek: "Penny's model keeps nothing between messages: her code resends the whole chat on every call. In a made-up chat, keeping only the newest four messages left 'it' with no product to point at."
+kickers: ["01 / Stateless calls", "02 / Cost per call", "03 / Tool results", "04 / Trimming", "05 / Across chats", "06 / Your memory check"]
+date: 2026-12-06
+updated: 2026-12-11
+keywords: [ai agent memory, llm stateless, conversation history, context window trimming, long-term memory for ai agents]
+about: Conversation memory in AI agents
+hero:
+  file: how-ai-agents-remember-a-conversation-hero.html
+  text: "One finger has a reminder string tied around it. The other hand holds a stack of three speech bubbles."
+unit: memory
+try: Switch Penny's memory off and on, watch the model's request grow, trim a long chat, and sort six facts into remember, look up or forget.
+faq:
+  - q: Does ChatGPT or any chat model really have no memory?
+    a: Yes, it has no memory of its own. Within a call it reads whatever is in the request and nothing else. Chat apps feel like they remember because the app sends the earlier messages along each time. A feature like ChatGPT's saved memory is a separate thing. The app stores notes and adds them to the request.
+  - q: Why does a long chat cost more with every message?
+    a: Each request resends the whole chat so far, and you pay by the token, about three quarters of a word. The reply does not get longer; the input does.
+  - q: Should an agent summarize old messages or cut them?
+    a: Cutting is cheap and predictable but drops facts by age. Summarizing keeps more but costs a call and the summary can omit a detail, so pin exact values like an order number.
+  - q: What should an agent remember between chats?
+    a: Small facts that a customer would want kept and could see and change, like a preference. Anything another system already keeps, like an order status, should be looked up.
+sources:
+  - title: Short-term memory
+    by: LangChain docs
+    url: https://docs.langchain.com/oss/python/langchain/short-term-memory
+    archive: https://web.archive.org/web/20261126091812/https://docs.langchain.com/oss/python/langchain/short-term-memory
+    note: Shows an agent that knows the user's name on the same thread and says it doesn't once the earlier messages are deleted, and names trimming and summarizing as the fixes for a long chat. We add the chat's tool results and a rule for which facts to keep.
+  - title: Conversation state
+    by: OpenAI
+    url: https://developers.openai.com/api/docs/guides/conversation-state
+    archive: https://web.archive.org/web/20261207195011/https://developers.openai.com/api/docs/guides/conversation-state
+    note: Explains that each request is stateless, that the context window is a token cap per request, and that chaining responses does not cut billing. We show the same loop in plain Python and name what the second call in a turn adds.
+  - title: Lost in the Middle
+    by: Liu et al.
+    url: https://arxiv.org/abs/2307.03172
+    archive: https://web.archive.org/web/20261208043548/https://arxiv.org/abs/2307.03172
+    note: "Finds that models use information at the start or end of a long input better than the middle. We add the trimming side: a fact that is cut cannot be used at all, so pin what matters. That is our own claim, not something the paper tests."
+cards:
+  - n: "1,323"
+    text: tokens (about 1,000 words) in Penny's system prompt, sent on every call
+  - n: "11"
+    text: messages in Jordan's made-up skillet chat, which you trim in the course lesson
+  - n: "4"
+    text: newest messages kept in the stand-mixer example, leaving "it" with no product
+plays:
+  trim:
+    kind: lesson
+    unit: memory
+    lesson: long
+    sel: "#tr-box"
+    still: memory-long
+    do: Slide to keep fewer of Jordan's 11 messages, and see what the model loses.
+    foot: The lesson's own Try it, on a recorded chat. No sign-up, and nothing calls a model.
+figures:
+  maya:
+    kind: chat
+    title: Maya's second message names no order, and Penny still answers
+    turns:
+      - {who: Maya, text: "Where is my order?"}
+      - {who: tool, text: "list_my_orders()"}
+      - {who: Penny, text: "You have two orders on the account. The **linen napkins (CP-1004)** are on their way: UPS last scanned them in Sacramento, CA today, and the expected delivery date is November 25, 2026. …"}
+      - {who: Maya, text: "No, I mean the napkins. Where are they?"}
+      - {who: Penny, text: "The napkins (order CP-1004) are in transit. UPS last scanned them in **Sacramento, CA** today, November 23, … The expected delivery date is **November 25, 2026**."}
+    caption: The second reply makes no new lookup. The code sent the first exchange along with the new message.
+    source: "Recorded in Penny's pilot week"
+  trim:
+    kind: compare
+    title: Two ways to handle a long chat (a made-up stand-mixer example)
+    left:
+      head: Keep the newest 4 messages
+      tone: bad
+      items:
+        - Message 1 names the stand mixer and message 12 asks how heavy it is
+        - "'It' now has no product"
+        - Cheap and predictable, but it drops facts by age
+    right:
+      head: Pin the facts or send a summary
+      tone: good
+      items:
+        - Pin a name or an order number so it always goes along
+        - Or send a summary that carries the number
+        - A summary needs another call and can omit a detail
+  resend:
+    kind: code
+    file: agent/loop.py
+    start: "for step in range(1, switches.max_steps"
+    end: 'history.append({"role": "tool", "tool_call_id"'
+    cut:
+      - {start: "except Exception as exc", end: "tool_requests=[", say: "a failed call ends on the fallback; a good one gets its span"}
+      - {start: 'if not reply["tool_calls"]:', end: 'return _finish(ctx, answer, "handed_off"', say: "no tool asked for: code checks the reply, and the turn ends"}
+    title: Each call sends the prompt and the whole history, and each result joins it
+    caption: "Call 2 is the next pass of this loop. It sends the same list again, now with the tool request and its result on the end."
+---
+You are watching the chat when Riley types just "and the pan?". Penny, the support agent you build in the course for Copper Pot, a made-up kitchen store, answers about the carbon steel pan on order CP-1006, as if she remembered.
+
+How did she know what "the pan" meant, and what happens when the chat runs to fifty messages?
+
+We took her memory apart. The model remembered nothing: Penny's code sent it the whole chat again. In her recorded pilot week, Maya's second message named no order, and Penny still answered, with no new lookup. In a made-up chat, keeping only the newest four messages left "it" with no product to point at.
+
+So memory is a list the code builds before each call. This post covers what that means for cost, for long chats and for what an agent keeps between chats. It is one of six parts in the [guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent), and [Unit 2, Memory](/learn/memory#forget), lets you try it.
+
+## Does the model remember earlier messages?
+
+No. Each message you send starts a call, one request to the model and its reply, and the model keeps nothing from one call to the next. The agent's code stores the chat and sends the earlier messages along with the new one. OpenAI's [conversation state guide](https://developers.openai.com/api/docs/guides/conversation-state) says each request is stateless and the app has to supply the context. LangChain's [short-term memory guide](https://docs.langchain.com/oss/python/langchain/short-term-memory) shows an agent that knows the user's name while the history goes along, and says it doesn't once the earlier messages are deleted.
+
+In Penny that is `run_turn()` in `agent/loop.py`: it takes the history, appends the new message, and calls `llm.chat` with the system prompt plus the history. The chats themselves are stored by `agent/conversations.py`. The course's Try it has you tell the model your name in call 1, then ask for it in call 2 two ways: as a new request, and with call 1 sent along. Only the second knows.
+
+[fig: maya]
+
+> [!pull] The model forgets everything. The code decides what it gets to remember.
+
+## Why does a long chat cost more with every message?
+
+Because each request resends the prompt and every earlier message. You pay by the token, about three quarters of a word. The reply does not grow. The input does, and it is counted again on every call.
+
+Penny's system prompt alone is 1,323 tokens, about 1,000 words, before the first customer message. So every call starts with that much. A second call in a turn costs more than a first, because the prompt and the history go with each call. The trace records how many earlier messages were sent in its context build span as `history_messages`, and the Traces page shows it.
+
+> [!more] How we tested
+> The 1,323 tokens is the prompt before the first message with the Skills switch off, which is the default. It comes from the 23-case benchmark run of 2026-12-01 on Penny's shipped model, gpt-6-luna, saved in `benchmarks/runs/2026-12-01-0931-penny-skills-off`. It is a size, not a pass rate, so it needs only the one count. A different prompt, or the Skills switch on, gives another size (1,042 tokens). The trace of any chat shows the sizes of your own calls.
+
+## What does a tool call do to the chat?
+
+It adds to it, and the addition travels with every later call in the turn. A turn is one customer message and the reply, and it can hold more than one call. When the model asks for a tool, like finding an order, the code runs it and calls the model again. The [Two calls, one turn lesson](/learn/memory#tools) has you follow four steps and watch what each call sends.
+
+[fig: resend]
+
+Call 2 reads everything from scratch too, so the first tool result is sent again. If a turn makes three lookups one after another, the first result goes out three times. A failed lookup is a result like any other: when the order system finds no order, call 2 gets her request and "not found". If the code dropped it, the model could never tell the customer the number was wrong.
+
+## What happens when the chat gets too long?
+
+Agents send only the newest messages, and the model can't use anything the code dropped. Every model has a limit on how much it can read at once, and a long chat costs more each turn anyway. The LangChain guide names two fixes: cut old messages, or summarize them. OpenAI's [cookbook on session memory](https://developers.openai.com/cookbook/examples/agents_sdk/session_memory) weighs them. Cutting adds no model calls but lets earlier IDs and decisions vanish, and summarizing keeps more but needs another call and can drop a detail.
+
+The course's [Trim long chats lesson](/learn/memory#long) uses Jordan's 11-message chat about a chipped skillet (made up for the lesson). Slide it yourself below to see what the model loses. A second made-up chat shows the same loss: a customer names the stand mixer in message 1 and asks "how heavy is it?" in message 12. Keeping the newest 4 messages leaves "it" with no product. Four short messages are far under any model's limit, so the cut came from the trimming setting in the code. The model could have read them all.
+
+[play: trim]
+
+[fig: trim]
+
+Papers like [Lost in the Middle](https://arxiv.org/abs/2307.03172) show models use the middle of a long input worse than its ends, and some builders conclude that a longer window is the fix. The course's choice is to pin the facts that matter, like a name or an order number, or send a summary that carries the number. A longer window costs more on every call and still uses the middle less well. We have not measured pinning against a longer window.
+
+## What should an agent remember across chats?
+
+Penny carries nothing from one chat into the next. The code saves each chat (the newest 200) so a customer can pick it up again, but a new chat starts empty. When Riley asks days later whether the kettle is here, Penny looks the order up right then.
+
+Memory across chats is a choice you make fact by fact, and in the [Across chats lesson](/learn/memory#across) you sort six things Riley said into look it up, keep or forget. [What a support agent should remember, and what it should forget](/blog/what-should-an-ai-agent-remember) goes through those three piles, what the law asks of a saved profile, and what a stale fact does to an answer. Memory also feeds the next unit, where the model finds an answer it was never trained on: [how RAG works for a support agent](/blog/rag-for-a-support-agent). The unit before it covered [how a system prompt steers an LLM](/blog/how-a-system-prompt-steers-an-llm).
+
+## What should you check in your own agent's memory?
+
+Read one real trace from your agent, then ask five questions of what it sent:
+
+| Ask | If the answer is no | Penny's version |
+|---|---|---|
+| Does each call carry what the answer needs? | "It" and "the order" lose their meaning | `run_turn()` sends the history and each tool result |
+| Do you know what call 10 of a chat costs? | The bill grows with each turn unseen | `history_messages` in the trace |
+| Which facts survive a trim? | A name or order number goes by age | Pin them, or send a summary that carries them |
+| Is a failed lookup sent along? | The model can't say the number was wrong | "Not found" is a result like any other |
+| What do you keep between chats? | A stale fact answers today's question | Nothing: she looks up Riley's order again |
+
+> [!pull] Whatever the code cuts, the model never sees.

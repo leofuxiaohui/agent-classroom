@@ -1,0 +1,601 @@
+<style>
+/* The loop on a phone: below 700px the picture's words would be about 5px tall, so the same nodes show as a list,
+   top to bottom, and the picture hides. Same colours as the picture's rings (web/style.css .lp-node rect). */
+.lp-list { display: none; list-style: none; padding: 0; margin: 6px 0 12px; }
+@media (max-width: 700px) { .lp-cycle { display: none; } .lp-list { display: grid; } }
+.lp-list > li { display: grid; }
+.lp-list > li:not(:last-child)::after { content: "↓"; text-align: center; color: #5c677d; font-size: 16px; line-height: 24px; }
+.lp-list .lp-node { border: 2px solid #cbd5e1; border-radius: 12px; padding: 8px 12px; background: #fbfcfd; transition: all .25s; }
+.lp-list .lp-node b { display: block; font-size: 15px; color: #14213d; }
+.lp-list .lp-node small { display: block; font-size: 13px; color: #5c677d; margin-top: 2px; }
+.lp-list .lp-node[data-node="check"] { border-radius: 999px; text-align: center; }
+.lp-list .lp-node.model { background: #faf5ff; border-color: #c4b5fd; } .lp-list .lp-node.code { background: #f0fdfa; border-color: #5eead4; }
+.lp-list .lp-node.context { background: #eff6ff; border-color: #93c5fd; } .lp-list .lp-node.around { background: #fffbeb; border-color: #fcd34d; }
+.lp-list .lp-start { border: 2px solid #94a3b8; border-radius: 999px; padding: 8px 14px; background: #fff; }
+.lp-list .lp-start b { display: block; font-size: 15px; color: #14213d; } .lp-list .lp-start small { display: block; font-size: 13px; color: #5c677d; }
+/* The walk's first step is the customer asking: their box lights like a node does. */
+.lp-list .lp-start { transition: all .25s; } .lp-list .lp-start.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink), 0 3px 6px rgba(20,33,61,.25); }
+.lp-cycle .lp-start rect { transition: all .25s; } .lp-cycle .lp-start.on rect { stroke: var(--ink); stroke-width: 3; filter: drop-shadow(0 3px 6px rgba(20,33,61,.25)); }
+/* Each node's number, 1 to 4, the same in the picture, the list and the builders' pseudocode. */
+.lp-num { display: inline-block; min-width: 18px; height: 18px; margin-right: 6px; border-radius: 50%; background: #14213d; color: #fff;
+  font: 600 11px/18px system-ui, sans-serif; font-style: normal; text-align: center; vertical-align: 1px; }
+.lp-list .lp-node.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink), 0 3px 6px rgba(20,33,61,.25); }
+.lp-list .lp-fork { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 8px; align-items: start; }
+.lp-way .lp-node { padding: 6px 10px; } .lp-way .lp-node b { font-size: 14px; }
+.lp-way { border: 1.5px dashed #cbd5e1; border-radius: 12px; padding: 8px; display: grid; gap: 6px; align-content: start; }
+.lp-tag { font-size: 12px; font-weight: 700; color: #5c677d; text-transform: uppercase; letter-spacing: .05em; }
+.lp-back { font-size: 14px; color: #5c677d; }
+/* The harness: every part that is your code sits in one dashed box, and the model sits outside it. */
+.lp-list .lp-h { border: 2px dashed #0f766e; border-radius: 14px; padding: 6px 8px 8px; gap: 0; }
+.lp-htag { font-size: 12px; font-weight: 700; color: #0f766e; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+.lp-down { text-align: center; color: #5c677d; font-size: 16px; line-height: 24px; }
+.lp-list .lp-fork { display: grid; }
+/* A node's second line in the picture ("it only writes words"), smaller and lighter than its label. */
+.lp-cycle .lp-node text.lp-sub { font: 400 13.5px system-ui, sans-serif; fill: #5c677d; }
+/* When it breaks: three panels per failure (what broke, what the model reads, what the customer sees); stacked on a phone. */
+.wr-from { font-size: 14px; color: var(--muted); margin: 8px 0 6px; }
+/* What one call reads, one piece at a time: three numbers, a bar of tokens per piece (the recorded call is 100%), a step per
+   piece you can trim (what's in it, struck through where your pick cuts it), and one line for what goes on every call. */
+.cx-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.cx-nums > div { border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; background: var(--card); font-size: 13.5px; color: var(--muted); }
+.cx-nums b { display: block; color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; }
+.cx-barbox { position: relative; margin-bottom: 22px; }
+.cx-goal { position: absolute; top: -5px; bottom: -5px; border-left: 2px dashed var(--ink); pointer-events: none; }
+.cx-goal span { position: absolute; top: 100%; left: 0; transform: translateX(-50%); margin-top: 2px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.cx-bar { display: flex; height: 38px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #fff; }
+.cx-seg { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; color: #fff; font-size: 12px; font-weight: 700; line-height: 1.15; transition: flex-basis .3s; overflow: hidden; white-space: nowrap; }
+.cx-seg small { font-size: 12px; font-weight: 500; }
+.cx-seg.is-at { box-shadow: inset 0 0 0 3px #fde68a; }
+.cx-seg.fixed { background: repeating-linear-gradient(135deg, #9ca3af 0 7px, #8b929c 7px 14px); }
+.cx-seg.saved { background: repeating-linear-gradient(135deg, #f1f5f9 0 6px, #e2e8f0 6px 12px); color: #475569; }
+.cx-total { margin: 0 0 10px; font-size: 15px; } .cx-total b { font-variant-numeric: tabular-nums; }
+.cx-total .no { color: var(--bad); font-weight: 600; } .cx-total .ok { font-weight: 700; }
+.cx-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.cx-steps button { font: inherit; font-size: 13px; font-weight: 700; border: 1.5px solid var(--line); background: #fff; color: var(--muted); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.cx-steps button.is-ok { border-color: #86efac; color: #15803d; } .cx-steps button.is-no { border-color: #fca5a5; color: var(--bad); }
+.cx-steps button[aria-current="step"] { border-color: var(--ink); color: var(--ink); background: #fef3c7; }
+.cx-rows { list-style: none; padding: 0; margin: 0; }
+.cx-row { border: 2px solid var(--ink); border-radius: 12px; padding: 10px 14px; background: var(--card); }
+.cx-row.is-no { border-color: var(--bad); background: #fef2f2; }
+.cx-row.is-no .ls-pick button[aria-pressed="true"] { background: #fff; color: var(--bad); border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+.cx-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cx-dot { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.cx-t { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+.cx-peek { list-style: none; margin: 8px 0 10px; padding: 9px 12px; border-radius: 10px; background: #0f172a; color: #e2e8f0; font: 12.5px/1.55 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+.cx-peek .cut { color: #64748b; text-decoration: line-through; } .cx-peek .cut.lost { color: #fca5a5; text-decoration-color: #f87171; }
+.cx-peek li + li { margin-top: 3px; } .cx-peek code { background: none; color: #93c5fd; padding: 0; font: inherit; }
+.cx-q { margin: 0 0 2px; font-weight: 700; }
+.cx-row .ls-pick { margin: 6px 0 2px; }
+.cx-o-t { font-weight: 400; opacity: .75; font-variant-numeric: tabular-nums; margin-left: 2px; }
+.cx-say { margin: 4px 0 0; font-size: 14px; } .cx-say.ok { color: #15803d; font-weight: 600; } .cx-say.no { color: var(--bad); font-weight: 600; }
+.cx-row details { margin-top: 6px; font-size: 13px; } .cx-row details pre { max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.cx-next { margin-top: 10px; font: inherit; font-weight: 700; background: var(--brand); color: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 6px 14px; cursor: pointer; }
+.cx-fixed { margin-top: 10px; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 7px 12px; font-size: 14px; color: var(--muted); }
+.cx-fixed > b { color: var(--ink); } .cx-fixed details { margin-top: 4px; } .cx-fixed ul { margin: 4px 0 0; padding-left: 18px; }
+@media (max-width: 560px) { .cx-nums { gap: 6px; } .cx-nums > div { padding: 6px 8px; font-size: 12px; line-height: 1.3; } .cx-nums b { font-size: 15px; margin-top: 2px; } }
+@media (prefers-reduced-motion: reduce) { .cx-seg { transition: none; } }
+.wr-lead { margin: 10px 0 4px; font-size: 14px; color: var(--muted); } #wr-sub .ls-pick { margin-top: 0; }
+/* The pseudocode in lesson 1's builders fold, marked 1 to 4 like the picture's four nodes: the model's one line in
+   the picture's model purple, your code's lines in the harness's teal. The same marks as Tools and Skills (hv-m). */
+.hv-m { border-radius: 3px; padding: 0 2px; }
+.hv-n, .hv-m[data-n]::before { display: inline-block; min-width: 15px; height: 15px; margin-right: 3px; border-radius: 50%; background: var(--ink); color: #fff;
+  font: 600 10px/15px system-ui, sans-serif; font-style: normal; text-align: center; vertical-align: 1px; }
+.hv-m[data-n]::before { content: attr(data-n); margin-left: -1px; }
+/* In code the number goes after the marked words, so it never pushes a line off its indentation. */
+.lp-code .hv-m { margin-left: -2px; }  /* its padding, so the marked words start where unmarked ones would */
+.lp-code .hv-m[data-n]::before { content: none; }
+.lp-code .hv-m[data-n]::after { content: attr(data-n); display: inline-block; min-width: 15px; height: 15px; margin-left: 4px; border-radius: 50%;
+  background: var(--ink); color: #fff; font: 600 10px/15px system-ui, sans-serif; text-align: center; vertical-align: 1px; }
+.hv-key { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.hv-key li { line-height: 1.45; }
+.hv-key .hv-m { font: 12px ui-monospace, Menlo, monospace; }
+.hv-key b { color: var(--ink); font-weight: 600; }
+/* The jobs sorter on a phone: the job left, its two short buttons right, as on a laptop, so seven jobs fit in less scrolling. */
+@media (max-width: 699px) {
+  #lp-jobs .pl-cards { gap: 6px; }
+  #lp-jobs .pl-card:has(> .ls-pick) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; padding: 6px 10px; }
+  #lp-jobs .pl-card:has(> .ls-pick) > .pl-q { grid-row: 1; grid-column: 1; margin: 0; }
+  #lp-jobs .pl-card:has(> .ls-pick) > .ls-pick { grid-row: 1; grid-column: 2; margin: 0; flex-wrap: nowrap; }
+  #lp-jobs .pl-card:has(> .ls-pick) > .ls-pick button { padding-inline: 9px; }
+  #lp-jobs .pl-card:has(> .ls-pick) > :not(.pl-q, .ls-pick) { grid-column: 1 / -1; }
+  /* The marked loop sketch keeps all its lines in view at 13px: less padding at its sides, and a closer badge */
+  .du-card .lp-code:has(> mark.hv-m) { padding-inline: 6px; } .du-card .lp-code .hv-m[data-n]::after { margin-left: 3px; }
+}
+</style>
+<div id="lesson">Loading…</div>
+<script>
+// Unit 5, Loop: an agent is a model called in a loop. It asks for tools until it can answer, or hits a limit.
+(async () => {
+  const { esc, api, chat, reply, n, secs, link, tried } = Lesson;
+  const [P, A, R, C] = await Promise.all([api("/api/learn/prompt"), api("/api/agent"), api("/api/agent/run"), api("/api/learn/context")]);
+  const bot = P.values.assistant_name || "Penny", maxSteps = A.switches?.max_steps ?? 6, FALLBACK = "Sorry, I couldn't finish that. Would you like me to connect you with a Support specialist?";
+  // Each call re-sends everything so far, so the input grows every round. Measured from the recorded turn.
+  const calls = R.trace.spans.filter((s) => s.kind === "llm"), first = calls[0]?.input_tokens || 2000;
+  const grow = calls.length > 1 ? Math.max(calls[1].input_tokens - calls[0].input_tokens, 100) : 600;
+  const tokensFor = (k) => Array.from({ length: k }, (_, i) => first + i * grow).reduce((a, b) => a + b, 0);
+
+  // ---- the cycle, drawn: ask → tool? → run the tool, add the result → ask … or → send the reply ---------------
+  // Three things to see: the model only writes words; everything else is your code (the dashed box); it goes round
+  // until the model replies. Each says it in its own box, so no label floats on an arrow. No limit on the picture: that's lesson 4's.
+  // The turn starts at the customer (WHO, top right) and the reply goes back to them. Each node has its number, 1 to 4,
+  // in NODES order, the same as the builders' pseudocode. Every box in the dashed harness is your code's teal.
+  const NODES = { ask: [395, 40, "Ask the model", "model", 320, "it only writes words: a tool request, or a reply"], check: [395, 172, "Did it ask for a tool?", "code", 184],
+    run: [150, 172, "Run the tool, add the result", "code", 232, "then ask again, until it answers"], answer: [638, 172, "Send the reply", "code", 196, "to the customer"] };
+  const WHO = { name: "Riley", q: "Where's my kettle?" };
+  const quote = (q) => `“${esc(q.length > 25 ? q.slice(0, 24).trimEnd() + "…" : q)}”`;
+  // bare: the first lesson leaves off what the model can do ("it only writes words"), since its sorter asks just that.
+  const cycle = (on, who = WHO, bare = false) => `<svg viewBox="0 0 790 250" class="lp-cycle" role="img" aria-label="${esc(who.name)} asks. The loop: 1, ask the model${bare ? "" : ", which only writes words, a tool request or a reply"}. Your code, the harness, does the rest: 2, it checks which; 3, a tool request runs the tool, adds the result and asks again; 4, a reply goes to ${esc(who.name)}.">
+    <defs><marker id="lp-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5c677d"/></marker></defs>
+    <rect class="lp-hbox" x="8" y="102" width="774" height="140" rx="16" fill="none" stroke="#0f766e" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="22" y="230" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#0f766e">HARNESS: YOUR CODE</text>
+    <g class="lp-start ${on === "start" ? "on" : ""}" transform="translate(691,40)" font-family="system-ui, sans-serif"><rect x="-91" y="-26" width="182" height="52" rx="26" fill="#fff" stroke="#94a3b8" stroke-width="2"/>
+      <text text-anchor="middle" y="-3" font-size="14" font-weight="600" fill="#14213d">${esc(who.name)} asks</text><text text-anchor="middle" y="15" font-size="13.5" fill="#5c677d">${quote(who.q)}</text></g>
+    <g fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#lp-a)">
+      <path d="M600 40 L 558 40"/><path d="M395 68 L395 146"/><path d="M302 172 L 268 172"/><path d="M488 172 L 536 172"/><path d="M150 144 Q 150 46 232 40"/></g>
+    <g font-family="system-ui, sans-serif" font-size="13.5" fill="#5c677d"><text x="285" y="190" text-anchor="middle">yes</text><text x="512" y="190" text-anchor="middle">no</text></g>
+    ${Object.entries(NODES).map(([id, [x, y, label, r, w, sub]], i) => (sub = id === "answer" ? `to ${who.name}` : bare && id === "ask" ? "" : sub, `<g class="lp-node ${r} ${id === on ? "on" : ""}" data-node="${id}" transform="translate(${x},${y})">
+      <rect x="${-w / 2}" y="${sub ? -28 : -26}" width="${w}" height="${sub ? 56 : 52}" rx="${id === "check" ? 28 : 12}"/><text text-anchor="middle" y="${sub ? -2 : 5}">${esc(label)}</text>${sub ? `<text class="lp-sub" text-anchor="middle" y="16">${esc(sub)}</text>` : ""}
+      <g class="lp-n" transform="translate(${-w / 2 + 2},${(sub ? -28 : -26) + 2})"><circle r="10" fill="#14213d"/><text text-anchor="middle" y="4" style="font: 600 11px system-ui, sans-serif; fill: #fff">${i + 1}</text></g></g>`)).join("")}</svg>${cycleList(on, who, bare)}`;
+  // The same loop on a phone, where the picture would shrink to tiny words: top to bottom, with the same nodes
+  // (data-node), so whichever one the walk-through is on lights up here too. Only one of the two shows (the <style>).
+  const cycleList = (on, who = WHO, bare = false) => {
+    const node = (id, sub = "") => `<div class="lp-node ${NODES[id][3]} ${id === on ? "on" : ""}" data-node="${id}"><b><i class="lp-num" aria-hidden="true">${Object.keys(NODES).indexOf(id) + 1}</i>${esc(NODES[id][2])}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
+    return `<ol class="lp-list" aria-label="The loop, top to bottom">
+      <li><div class="lp-start ${on === "start" ? "on" : ""}"><b>${esc(who.name)} asks</b><small>${quote(who.q)}</small></div></li>
+      <li>${node("ask", bare ? "" : "It only writes words: a tool request, or a reply.")}</li>
+      <li class="lp-h"><span class="lp-htag">Harness: your code</span>${node("check")}<span class="lp-down" aria-hidden="true">↓</span>
+        <div class="lp-fork"><div class="lp-way"><span class="lp-tag">Yes</span>${node("run")}<span class="lp-back">↻ ask again, until it answers</span></div>
+        <div class="lp-way"><span class="lp-tag">No</span>${node("answer", `to ${esc(who.name)}`)}</div></div></li></ol>`;
+  };
+
+  // ---- 1. who does each job: the model, or your code (the harness) -------------------------------------------
+  // Sort cards into buckets. Each card says why once you've picked, right or wrong. tried(kind, { right, total, done }).
+  function sorter(el, { cards, buckets, kind }) {
+    const picked = cards.map(() => -1);
+    const draw = () => {
+      const right = picked.filter((p, i) => p === cards[i].answer).length, done = picked.filter((p) => p >= 0).length;
+      el.innerHTML = `<ol class="pl-cards">${cards.map((c, i) => {
+        const p = picked[i], ok = p === c.answer;
+        return `<li class="pl-card ${p < 0 ? "" : ok ? "is-ok" : "is-no"}"><p class="pl-q">${c.text}</p>
+          <div class="ls-pick">${buckets.map((b, j) => `<button type="button" data-i="${i}" data-j="${j}" aria-pressed="${p === j}">${esc(b)}</button>`).join("")}</div>
+          ${p < 0 ? "" : `<p class="pl-why"><b class="${ok ? "ok" : "no"}">${ok ? "✓ Right." : `✗ ${esc(buckets[c.answer])}.`}</b> ${c.why}</p>`}</li>`;
+      }).join("")}</ol>
+      <p class="ls-note">${done < cards.length ? `${done} of ${cards.length} sorted.` : right === cards.length ? `✓ All ${cards.length} right.` : `${right} of ${cards.length} right. Pick again on a red one.`}</p>`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-i]");
+      if (!b) return;
+      picked[+b.dataset.i] = +b.dataset.j;
+      draw();
+      tried(kind, { right: picked.filter((p, i) => p === cards[i].answer).length, done: picked.filter((p) => p >= 0).length, total: cards.length });
+    });
+    draw();
+  }
+  // 0 = the model, 1 = your code. The model only ever writes words; every other job is the harness.
+  const JOBS = [
+    { text: "Picks <code>list_my_orders</code> for “Where's my kettle?”", answer: 0, why: "The model reads the tool list and writes a request. That's all it can do with a tool." },
+    { text: "Runs <code>list_my_orders</code> and reads the orders file", answer: 1, why: `The model only asked. Your code runs the function, on your server (${link(4, "Unit 4, lesson 2", "halves")}).` },
+    { text: "Sends the chat so far with every call", answer: 1, why: `The model remembers nothing between calls. Your code sends the whole chat each time (${link(2, "Unit 2, lesson 1", "forget")}).` },
+    { text: "Decides it has enough to answer", answer: 0, why: "When the model writes words instead of a tool request, your code takes that as the answer. The choice is the model's." },
+    { text: "Fills in which customer is signed in", answer: 1, why: `The tool has no field for it, so the model can't pick one. Your code passes in whoever is signed in (${link(4, "Unit 4, lesson 4", "who")}).` },
+    { text: "Holds a $40 store credit for a person's yes", answer: 1, why: `The prompt asks the model to wait, and a guardrail makes sure it does (${link(6, "Unit 6, lesson 5", "approve")}).` },
+    { text: "Writes the reply in words", answer: 0, why: "The words are the model's. Your code sends them on to the customer." },
+    { text: `Stops after ${maxSteps} model calls`, answer: 1, why: `The model can't count its own calls. Your code counts them and stops at the limit (${link(5, "lesson 4", "limit")}).` },
+  ];
+
+  // ---- for builders, lesson 1: the loop as pseudocode, marked 1 to 4 like the picture's nodes (NODES) ----------------
+  // Only line 1 is the model's (its purple); 2 to 4 are your code, the harness (its teal). The key names each node.
+  const loopCode = () => {
+    const m = (k, n, s) => `<mark class="hv-m" data-k="${k}"${n ? ` data-n="${n}"` : ""}>${s}</mark>`;
+    const key = [["model", 1, "ask"], ["code", 2, "check"], ["code", 3, "run"], ["code", 4, "answer"]].map(([k, n, id]) =>
+      `<li data-k="${k}"><i class="hv-n">${n}</i><b>${esc(NODES[id][2])}</b> · ${{ ask: `the only line the ${m("model", "", "model")} does. It reads the chat (your prompt first) and the tools, and writes words: a tool request or a reply`,
+        check: `${m("code", "", "your code")} reads which one it got`, run: `${m("code", "", "your code")} runs it and adds what it found, then asks again`,
+        answer: `${m("code", "", "your code")} sends it to the customer` }[id]}</li>`).join("");
+    return `<pre class="ag-pre lp-code">for step in range(max_steps):
+    reply = ${m("model", 1, "ask_the_model(chat, tools)")}
+    ${m("code", 2, "if reply has no tool request:")}
+        ${m("code", 4, "return reply")}
+    chat.append(reply)  # its request
+    for each tool request in reply:
+        chat.append(${m("code", 3, "run_the_tool(it)")})
+# out of steps: the limit, lesson 4
+return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
+  };
+
+  // ---- the step limit -------------------------------------------------------------------------------------
+  function limiter(el) {
+    el.innerHTML = `<div class="ls-two"><label class="ls-lab">The model asks for a tool <b id="lm-w"></b> times before it can answer
+        <input type="range" id="lm-want" min="0" max="9" value="2" style="width:100%"></label>
+      <label class="ls-lab">max_steps (most model calls per message): <b id="lm-m"></b>
+        <input type="range" id="lm-max" min="1" max="9" value="${maxSteps}" style="width:100%"></label></div><div id="lm-out"></div>`;
+    const draw = () => {
+      const want = +el.querySelector("#lm-want").value, max = +el.querySelector("#lm-max").value, calls = Math.min(want + 1, max), done = want + 1 <= max;
+      el.dataset.want = want; el.dataset.max = max;
+      el.querySelector("#lm-w").textContent = want; el.querySelector("#lm-m").textContent = max;
+      el.querySelector("#lm-out").innerHTML = `<div class="lm-calls">${Array.from({ length: max }, (_, i) => {
+        const k = i < want ? "tool" : i === want ? "answer" : "unused";
+        return `<div class="lm-call ${i < calls ? k : "unused"}"><small>call ${i + 1}</small><b>${i >= calls ? "not needed" : k === "tool" ? "asks for a tool" : "answers"}</b></div>`; }).join("")}${done ? "" : `<div class="lm-call stop"><b>stopped</b></div>`}</div>
+        <p>${done ? `<span class="ok">Answered after ${calls} call${calls > 1 ? "s" : ""}</span>, about ${n(tokensFor(calls))} tokens in all${calls > 1 ? `, more than ${calls} × the first call's ${n(first)}, since each call resends what the one before it read` : ""}.`
+          : `<span class="no">The limit hit first</span>, after about ${n(tokensFor(calls))} tokens in. ${esc(bot)} says: “${esc(FALLBACK)}” and the trace records <code>max_steps</code>.`}</p>`;
+    };
+    el.addEventListener("input", () => { draw(); const want = +el.dataset.want, max = +el.dataset.max; tried("limit", { want, max, hit: want + 1 > max }); });
+    draw();
+  }
+
+  // ---- what can go wrong: for each failure, what broke, what the model reads next, and what the customer sees -------
+  // Two come from recorded traces of the pilot week (evals/first_week): w050, in Wednesday's outage, and w016, a lookup
+  // that found nothing. No chat that week hit the other five, so theirs are what agent/loop.py sends back for Riley's
+  // "Is my kettle on its way?": tests/test_tryit_units_5_10.py runs the real loop with a scripted model to check each one.
+  const KETTLE = "Is my kettle on its way?";
+  const LATER = "Nothing for the customer yet: call 2 reads the error.";
+  // What the model writes once its fixed ask has found the order (CP-1007 in data/orders.json): shipped, UPS, 2 days.
+  const RETRIED = "Your Gooseneck Electric Kettle (order CP-1007) has shipped. UPS expects to deliver it in 2 days.";
+  const WRONG = [
+    { top: "Model call fails", k: "Model call fails", rec: "w050", shape: "llm",
+      broke: (t) => `The call to the model fails: <code>${esc(t.spans.find((x) => x.kind === "error")?.error || "")}</code>. The code tries twice more, then gives up.`,
+      reads: (t) => `Nothing. The model never ran: ${t.llm_calls} calls.`, sees: (t) => t.answer, trace: (t) => t.outcome },
+    { top: "Tool error", k: "Tool error", rec: "w016", shape: "tool",
+      broke: (t) => { const x = t.spans.find((s) => s.kind === "tool"); return `It asks for <code>${esc(x.name)}</code> with <code>${esc(JSON.stringify(x.arguments))}</code>. That order isn't on this customer's account.`; },
+      reads: (t) => `<code>${esc(JSON.stringify(t.spans.find((s) => s.kind === "tool").result))}</code>`, sees: (t) => t.answer, trace: (t) => t.outcome },
+    { top: "Empty reply", k: "Empty reply", shape: "empty", broke: () => "Call 1 comes back with no words and no tool.",
+      reads: () => "Nothing more: there is nothing to send back, so the turn ends.", sees: () => FALLBACK, trace: () => "answered, with the fallback as the answer" },
+    { top: "Bad tool request", k: "A tool that doesn't exist", shape: "bad", ask: ["track_order", '{"order_id": "CP-1007"}'], broke: () => `Call 1 asks for <code>track_order</code>, a tool ${esc(bot)} doesn't have.`,
+      reads: () => `<code>{"error": "unknown tool track_order"}</code>`, sees: () => RETRIED, trace: () => "answered, with a tool span for the error" },
+    { top: "Bad tool request", k: "Inputs that aren't JSON", shape: "bad", ask: ["lookup_order", '{"order_id": "CP-1007"'], broke: () => `Call 1 asks for <code>lookup_order</code> with <code>{"order_id": "CP-1007"</code>: the closing brace is missing.`,
+      reads: () => `<code>{"error": "arguments were not valid JSON; try again"}</code>`, sees: () => RETRIED, trace: () => "answered, with a tool span for the error" },
+    { top: "Bad tool request", k: "Wrong input names", shape: "bad", ask: ["lookup_order", '{"order": "CP-1007"}'], broke: () => `Call 1 asks for <code>lookup_order</code> with <code>{"order": "CP-1007"}</code>, not <code>order_id</code>.`,
+      reads: () => `<code>{"error": "bad arguments: lookup_order() got an unexpected keyword argument 'order'"}</code>`, sees: () => RETRIED, trace: () => "answered, with a tool span for the error" },
+    { top: "Keeps asking", k: "Keeps asking", shape: "loop", broke: () => `Every call asks for <code>lookup_order</code> again.`,
+      reads: () => `The same order, again and again. After call ${maxSteps} the loop stops, so the last result goes unread.`, sees: () => FALLBACK, trace: () => "max_steps" },
+  ];
+  const custName = (c) => c.replace("cust_", "").replace(/^./, (x) => x.toUpperCase());
+  const dayOf = (iso) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  // Play the turn for each failure (Lesson.play): who asks, each model call, what the code does, and what the
+  // customer gets. A step that went wrong is red. Messages are numbered as in Behind the scenes.
+  const ORDER = '{"order": {"id": "CP-1007", "item": "Gooseneck Electric Kettle", "status": "shipped"}}';
+  const asks = (name, a) => ({ role: "assistant", content: null, tool_calls: [{ function: { name, arguments: a } }] });
+  const msgs = (a, b) => (a === b ? `message ${a}` : `messages ${a} to ${b}`);
+  function wrongTurn(w, t, who, said) {
+    const chat = [{ m: { role: "system", content: "(the system prompt)" }, tag: "sent with every call, not counted" },
+      { m: { role: "user", content: said }, n: 1, tag: `${esc(who)}'s message` }];
+    const steps = [{ label: `${esc(who)} asks`, from: 1, upto: 2, rings: 0, cap: `${esc(who)}'s message joins the chat as <b>message 1</b>, under the system prompt. Nothing has gone to the model yet.` }];
+    const add = (e, step) => { if (e) chat.push(e); steps.push({ upto: chat.length, rings: 0, ...step }); };
+    const reply = () => ({ m: { role: "assistant", content: w.sees(t) }, tag: `the reply to ${esc(who)}` });
+    if (w.shape === "llm") {
+      add({ html: `<p class="mt-gap">no answer from the model</p>`, cls: "mt-bad" }, { label: "Call 1 fails", kind: "bad", rings: 2, cap: w.broke(t) });
+      add(reply(), { label: "The code says sorry", kind: "code", cap: `${w.reads(t)} So the code sends ${esc(who)} its own line instead.` });
+    } else if (w.shape === "tool") {
+      const x = t.spans.find((s) => s.kind === "tool");
+      add({ m: asks(x.name, JSON.stringify(x.arguments)), n: 2, tag: "call 1's answer" }, { label: "Call 1", kind: "model", rings: 2,
+        cap: `The code sends the model the prompt and <b>message 1</b>. ${w.broke(t)} The ask joins the chat as <b>message 2</b>.` });
+      add({ m: { role: "tool", content: JSON.stringify(x.result) }, n: 3, tag: "an error, added by the code", cls: "mt-bad" }, { label: "The code runs it", kind: "code",
+        cap: `No model in this step: the code runs <code>${esc(x.name)}</code>, and it sends back an error. That's added as <b>message 3</b>, in red.` });
+      add(reply(), { label: "Call 2", kind: "model", rings: 4,
+        cap: "The code sends the model the prompt and <b>messages 1 to 3</b>, the error included. With the error in front of it, the model writes the reply." });
+    } else if (w.shape === "empty") {
+      add({ m: { role: "assistant", content: "(no words, and no tool)" }, tag: "call 1's answer: empty", cls: "mt-bad" }, { label: "Call 1 is empty", kind: "bad", rings: 2,
+        cap: `The code sends the model the prompt and <b>message 1</b>. ${w.broke(t)}` });
+      add(reply(), { label: "The code says sorry", kind: "code", cap: `${w.reads(t)} The code sends ${esc(who)} its own line, so the chat doesn't end in silence.` });
+    } else if (w.shape === "bad") {
+      add({ m: asks(...w.ask), n: 2, tag: "call 1's answer", cls: "mt-bad" }, { label: "Call 1", kind: "bad", rings: 2,
+        cap: `The code sends the model the prompt and <b>message 1</b>. ${w.broke(t)} The ask joins the chat as <b>message 2</b>.` });
+      add({ m: { role: "tool", content: w.reads(t).replace(/<\/?code>/g, "") }, n: 3, tag: "an error, added by the code", cls: "mt-bad" }, { label: "The code can't run it", kind: "bad",
+        cap: `No model in this step: the code can't run that ask, so it adds an error as <b>message 3</b>, in red. ${LATER}` });
+      add({ m: asks("lookup_order", '{"order_id": "CP-1007"}'), n: 4, tag: "call 2's answer" }, { label: "Call 2", kind: "model", rings: 4,
+        cap: `The code sends the model the prompt and <b>messages 1 to 3</b>, the error included. It reads the error and fixes its ask: <code>lookup_order</code> with <code>{"order_id": "CP-1007"}</code>, <b>message 4</b>.` });
+      add({ m: { role: "tool", content: ORDER }, n: 5, tag: "added by the code" }, { label: "The code runs it", kind: "code",
+        cap: "No model in this step: this time the code can run it. It adds the order as <b>message 5</b>." });
+      add(reply(), { label: "Call 3", kind: "model", rings: 6,
+        cap: `The code sends the model the prompt and <b>messages 1 to 5</b>. With the order in front of it, the model writes the reply. One bad ask cost ${esc(who)} an extra call, and nothing else.` });
+    } else {
+      const N = maxSteps, round = (c) => {
+        add({ m: asks("lookup_order", '{"order_id": "CP-1007"}'), n: 2 * c, tag: `call ${c}'s answer` }, { label: `Call ${c}`, kind: "model", rings: chat.length,
+          cap: `The code sends the model the prompt and <b>${msgs(1, 2 * c - 1)}</b>. It asks for <code>lookup_order</code> again: <b>message ${2 * c}</b>.` });
+        add({ m: { role: "tool", content: ORDER }, n: 2 * c + 1, tag: "added by the code" }, { label: "The code runs it", kind: "code",
+          cap: `No model in this step: the code runs <code>lookup_order</code> and adds the same order as <b>message ${2 * c + 1}</b>.${c === N ? ` That was call ${N}, the most this run allows.` : ""}` });
+      };
+      for (let c = 1; c <= Math.min(2, N); c++) round(c);
+      if (N > 3) add({ html: `<p class="mt-gap">⋯ messages 6 to ${2 * N - 1}: calls 3 to ${N - 1} ask again, and the code runs it again ⋯</p>` }, { label: `Calls 3 to ${N - 1}`, kind: "model", rings: chat.length + 1,
+        cap: `The same again, ${N - 3 === 1 ? "once more" : `${N - 3} more times`}: each call reads the whole chat so far, asks for <code>lookup_order</code>, and the code runs it. The chat grows by 2 messages a call.` });
+      if (N > 2) round(N);
+      add(reply(), { label: "The limit stops it", kind: "bad", cap: `${w.reads(t)} The code sends ${esc(who)} its own line instead.` });
+    }
+    return { steps, chat };
+  }
+  async function wrong(el) {
+    let rec = {};
+    try { rec = Object.fromEntries((await api(`/api/learn/week?ids=${WRONG.filter((w) => w.rec).map((w) => w.rec).join(",")}`)).map((c) => [c.id, c])); } catch { rec = {}; }
+    const list = WRONG.filter((w) => !w.rec || rec[w.rec]);
+    // Five to pick from. The three bad tool requests share one: the code catches each the same way, so they get a second row.
+    const tops = [...new Set(list.map((w) => w.top))];
+    el.innerHTML = `<div class="ls-pick" id="wr-top">${tops.map((t, i) => `<button type="button" data-t="${esc(t)}" aria-pressed="${i === 0}">${esc(t)}</button>`).join("")}</div>
+      <div id="wr-sub"></div><div id="wr-out" aria-live="polite"></div>`;
+    const sub = el.querySelector("#wr-sub");
+    const show = (k) => {
+      const w = list.find((x) => x.k === k), c = w.rec && rec[w.rec], t = c ? c.traces[0] : null;
+      const from = c ? `Recorded in the pilot week: ${esc(custName(c.customer))}, ${esc(dayOf(t.started_at))} at ${esc(c.at)}.`
+        : `No chat hit this in the pilot week. This is what <code>agent/loop.py</code> does with it, for Riley's question.`;
+      el.querySelector("#wr-out").innerHTML = Lesson.play({ ...wrongTurn(w, t, c ? custName(c.customer) : "Riley", c ? t.input : KETTLE),
+        lead: `<p class="wr-from">${from}</p>`, foot: `<p class="ls-note">In the trace: <code>${esc(w.trace(t))}</code></p>` });
+      return k;
+    };
+    const top = (t) => {
+      const kinds = list.filter((w) => w.top === t);
+      sub.innerHTML = kinds.length > 1 ? `<p class="wr-lead">Three ways to ask badly. The code catches each one the same way:</p>
+        <div class="ls-pick">${kinds.map((w, i) => `<button type="button" data-k="${esc(w.k)}" aria-pressed="${i === 0}">${esc(w.k)}</button>`).join("")}</div>` : "";
+      return show(kinds[0].k);
+    };
+    const press = (row, b) => row.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    el.querySelector("#wr-top").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (!b) return;
+      press(el.querySelector("#wr-top"), b); tried("wrong", { failure: top(b.dataset.t) }); });
+    sub.addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (!b) return;
+      press(sub, b); tried("wrong", { failure: show(b.dataset.k) }); });
+    top(tops[0]);
+  }
+
+  // ---- a live loop: watch the calls add up -----------------------------------------------------------------
+  const ASKS = ["Where's my kettle, and can I still return the pan?", "Is my kettle on its way? And do you sell a mug to go with it?", "Hi! What can you help me with?"];
+  function live(el) {
+    const limit = maxSteps;  // the shipped limit: lesson 4 is where you change it
+    const done = [];  // the latest run of each question, so the next run can be compared with another question
+    const calls = (x) => `${x.calls} call${x.calls > 1 ? "s" : ""}`, fate = (x) => x.stopped ? "the limit stopped it before it answered" : "it answered";
+    // What this run showed, worked out from its calls, and how it differs from the last run of another question.
+    const alone = (x) => x.stopped ? `${calls(x)}, ${n(x.total)} tokens in all, and the limit stopped it before it answered.`
+      : x.calls > 1 ? `${calls(x)} for one message, ${n(x.total)} tokens in all. Call ${x.calls} read ${n(x.last - x.first)} more than call 1.`
+      : "One call was enough: it answered without a tool.";
+    const showed = (x) => {
+      const prior = [...done].reverse().find((d) => d.q !== x.q);
+      if (!prior) return ["What it showed:", `${alone(x)} Now run another question to compare.`];
+      const same = prior.calls === x.calls ? `, the same number of calls` : "";
+      return ["The difference:", `${alone(x)} “${esc(prior.q)}” took ${calls(prior)} and ${n(prior.total)} tokens in${same}.`];
+    };
+    el.innerHTML = `<div class="ls-pick" id="lv-q">${ASKS.map((q, i) => `<button type="button" data-q="${esc(q)}" aria-pressed="${i === 0}">${esc(q)}</button>`).join("")}</div>
+      <div class="ls-row"><textarea id="lv" class="ls-line" rows="1" aria-label="Your message">${esc(ASKS[0])}</textarea></div>
+      <div class="lv-run"><button type="button" class="ls-btn main" id="lv-go">Run the loop</button></div><div id="lv-out" aria-live="polite"></div>`;
+    const out = el.querySelector("#lv-out");
+    const go = async () => {
+      out.innerHTML = `<p class="ls-wait">The loop is running: the model asks, the code runs, the model reads…</p>`;
+      try {
+        const r = await chat({ system: P.template, values: P.values, run_tools: true, max_calls: limit, customer_id: "cust_you",
+          messages: [{ role: "user", content: el.querySelector("#lv").value }] });
+        const big = Math.max(...r.calls.map((c) => c.input_tokens), 1);
+        const rows = r.calls.map((c) => `<li><b>Call ${c.call}</b> <span class="lv-bar" style="width:${Math.round(60 + 240 * c.input_tokens / big)}px">${n(c.input_tokens)} tokens in</span>
+          <small>${n(c.output_tokens)} tokens out · ${secs(c.latency_ms)}</small> → ${c.asked.length ? `asks for ${c.asked.map((x) => `<code>${esc(x)}</code>`).join(" + ")}${c.asked.length > 1 ? " <i>(both at once)</i>" : ""}` : "<b class=\"ok\">answers</b>"}</li>`).join("");
+        const total = r.calls.reduce((a, c) => a + c.input_tokens, 0);
+        const run = { q: el.querySelector("#lv").value.trim(), limit, calls: r.calls.length, total, stopped: !!r.stopped,
+          first: r.calls[0].input_tokens, last: r.calls[r.calls.length - 1].input_tokens, asked: r.calls[0].asked };
+        const [lead, line] = showed(run);
+        done.splice(0, done.length, ...done.filter((d) => d.q !== run.q), run);
+        out.innerHTML = `<ol class="lv-calls">${rows}</ol>
+          <div class="fs-sum"><p class="fs-diff"><b>${lead}</b> ${line}</p></div>
+          ${r.stopped ? `<p class="ls-cut">The limit came first: it still wanted a tool after ${limit} call${limit > 1 ? "s" : ""}. In ${esc(bot)}, the customer would get “${esc(FALLBACK)}”, and the trace, the record of the turn, would say <code>max_steps</code>.</p>${Lesson.turn(r)}`
+            : reply(r)}`;
+      } catch (err) { out.innerHTML = Lesson.oops(err); }
+    };
+    el.querySelector("#lv-q").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (!b) return;
+      el.querySelectorAll("#lv-q button").forEach((x) => x.setAttribute("aria-pressed", x === b)); el.querySelector("#lv").value = b.dataset.q; });
+    el.querySelector("#lv-go").addEventListener("click", go);
+  }
+
+  // ---- what one call reads, one piece at a time: look inside it, pick what she still needs, watch the bar ----------
+  // The pieces come from /api/learn/context: one real call from the pilot week, measured from its trace.
+  const who = C.customer.split(" ")[0], goal = Math.floor(C.input_tokens * 2 / 3);
+  const COLORS = { earlier: "#2563eb", orders: "#be185d", help: "#4d7c0f" };
+  const FIXED = { prompt: `The same on every call. The cache bills it cheap.`,
+    tools: (() => { const names = C.pieces.find((p) => p.id === "tools").names;
+      const now = C.tools_today > names.length ? ` Recorded when ${esc(bot)} had ${names.length} tools. She has ${C.tools_today} now: about ${n(C.tools_today_tokens)} tokens on every call.` : "";
+      return `${names.map((x) => `<code>${esc(x)}</code>`).join(" ")}. Every description goes on every call, used or not.${now}`; })(),
+    message: `“${esc(C.message)}” She has to read this one.` };
+  const kettle = (() => { try { return JSON.parse(C.pieces.find((p) => p.id === "orders").options[0].text).orders.find((o) => /kettle/i.test(o.item)); } catch { return null; } })();
+  // What each pick leaves Penny with. lost: something she needs to answer is gone.
+  const PICKS = {
+    earlier: { whole: ["Whole turn", `All of it, the three old search results too. They've done their job.`],
+      words: ["Words only", `The words stay, so “${esc(C.message.split(".")[0])}” still makes sense.`],
+      drop: ["Drop it", `“${esc(C.message.split(".")[0])}” now points at nothing. ${esc(bot)} doesn't know which lid, or what was tried.`, true] },
+    orders: { whole: ["Whole record", "Both orders with every tracking scan. The scans say nothing about a lid."],
+      lean: ["Just the facts", kettle ? `She still knows ${esc(kettle.id)} is the kettle and it came ${kettle.delivered_days_ago} days ago, inside the return window.` : "Both orders: what, when it came, where from, final sale or not. No scans."],
+      bare: ["Order numbers only", `She can't tell which order is the kettle, or that it came ${kettle?.delivered_days_ago ?? 12} days ago, so she can't say it's still in the return window.`, true] },
+    help: { top3: ["Top 3", "Three matches, and none of them is about a lid."],
+      top1: ["Top 1", "Only the best match. Enough here, since none of the three is about a lid. Fewer results is a bet that the best match comes first: check it with the evals."] },
+  };
+  // The question each step asks, and what's in each piece, line by line: which picks keep a part, and whether she needs it.
+  const CX_ASK = { earlier: `${esc(who)} now says “${esc(C.message)}” What does ${esc(bot)} need from the turn before?`,
+    orders: `${esc(who)}'s kettle lid pops open. What does ${esc(bot)} need from her order record?`,
+    help: `What does ${esc(bot)} need from the help search?` };
+  const cxJson = (id, o) => { try { return JSON.parse(C.pieces.find((p) => p.id === id).options.find((x) => x.id === o).text); } catch { return null; } };
+  const INSIDE = {
+    earlier: (() => { const t = C.pieces.find((p) => p.id === "earlier").options[0].text.split("\n");
+      const hits = (() => { try { return JSON.parse(t[1].replace(/^\[search_help_center: /, "").replace(/\]$/, "")).results; } catch { return []; } })();
+      return [{ html: `${esc(who)}: “${esc(t[0])}”`, keep: ["whole", "words"], need: true },
+        { html: `<code>search_help_center</code> → ${hits.length} results: ${hits.map((h) => esc(h.title)).join(", ")}`, keep: ["whole"] },
+        { html: `${esc(bot)}: “${esc(t.slice(2).join(" ").slice(0, 110))}…”`, keep: ["whole", "words"], need: true }]; })(),
+    orders: (cxJson("orders", "whole")?.orders || []).flatMap((o) => [
+      { html: `${esc(o.id)}`, keep: ["whole", "lean", "bare"], tail: [{ html: ` · ${esc(o.item)} · ${o.status === "delivered" ? `delivered ${o.delivered_days_ago} days ago` : esc(o.status)} · ${o.final_sale ? "final sale" : "not final sale"}`, keep: ["whole", "lean"], need: true }] },
+      { html: `  tracking: ${esc(o.tracking?.carrier || "")} · ${o.tracking?.scans?.length || 0} scans, ${esc(o.tracking?.scans?.[0]?.place || "")} to ${esc(o.tracking?.scans?.at(-1)?.place || "")}`, keep: ["whole"] }]),
+    help: (cxJson("help", "top3")?.results || []).map((r, i) => ({ html: `${i + 1}. ${esc(r.title)}: ${esc(r.section)}`, keep: i ? ["top3"] : ["top3", "top1"] })),
+  };
+  function packer(el) {
+    const pick = { earlier: "whole", orders: "whole", help: "top3" }, touched = new Set();
+    const cuts = C.pieces.filter((p) => !p.fixed), fixed = C.pieces.filter((p) => p.fixed);
+    let at = 0;
+    const tok = (p) => p.fixed ? p.tokens : p.options.find((o) => o.id === pick[p.id]).tokens;
+    const label = (p) => p.id === "orders" ? `${esc(who)}'s orders <code>list_my_orders</code>` : p.id === "help" ? `Help articles <code>search_help_center</code>` : esc(p.label);
+    const short = { earlier: "The earlier turn", orders: `${esc(who)}'s orders`, help: "Help articles" }, seg = { earlier: "Earlier", orders: "Orders", help: "Help" };
+    const fixedTok = fixed.reduce((a, p) => a + p.tokens, 0), msg = C.pieces.find((p) => p.id === "message");
+    const name = { prompt: `${esc(bot)}'s prompt`, tools: esc(C.pieces.find((p) => p.id === "tools").label), message: `${esc(who)}'s new message` };
+    const row = (p, i) => `<li class="cx-row" data-p="${p.id}"${i ? " hidden" : ""}><div class="cx-head"><span class="cx-dot" style="background:${COLORS[p.id]}"></span><b>${label(p)}</b><span class="cx-t"></span></div>
+        <ul class="cx-peek" aria-label="What's in it"></ul>
+        <p class="cx-q">${CX_ASK[p.id]}</p>
+        <div class="ls-pick">${p.options.map((o) => `<button type="button" data-o="${o.id}" aria-pressed="${o.id === pick[p.id]}">${esc(PICKS[p.id][o.id][0])} <small class="cx-o-t">${n(o.tokens)}</small></button>`).join("")}</div>
+        <p class="cx-say" aria-live="polite"></p><details><summary>Exactly what she reads</summary><pre class="ag-pre"></pre></details>
+        ${cuts[i + 1] ? `<button type="button" class="cx-next" data-s="${i + 1}">Next: ${short[cuts[i + 1].id]} →</button>` : ""}</li>`;
+    el.innerHTML = `<div class="cx-nums"><div>${esc(who)}'s new message<b>${n(msg.tokens)} tokens</b></div><div>Call ${C.call} sends<b><span id="cx-n"></span> tokens</b></div><div>Your goal<b>${n(goal)} or fewer</b></div></div>
+      <div class="cx-barbox"><div class="cx-bar" id="cx-bar" role="img"></div>
+        <span class="cx-goal" style="left:${100 * goal / C.input_tokens}%" aria-hidden="true"><span>goal ${n(goal)}</span></span></div>
+      <p class="cx-total" id="cx-cut"></p>
+      <nav class="cx-steps" aria-label="Pieces you can trim">${cuts.map((p, i) => `<button type="button" data-s="${i}">${i + 1} · ${short[p.id]}</button>`).join("")}</nav>
+      <ul class="cx-rows">${cuts.map(row).join("")}</ul>
+      <div class="cx-fixed"><b>Always sent, ${n(fixedTok)} tokens:</b> ${fixed.map((p) => `${name[p.id]} ${n(p.tokens)}`).join(" · ")}
+        <details><summary>Why not cut these here?</summary><ul>${fixed.map((p) => `<li data-p="${p.id}"><b>${name[p.id]}.</b> <span class="cx-say">${FIXED[p.id]}</span></li>`).join("")}</ul></details></div>`;
+    const peek = (p) => { const k = pick[p.id], gone = !!PICKS[p.id][k][2];
+      const part = (x) => `<span class="${x.keep.includes(k) ? "" : `cut${x.need && gone ? " lost" : ""}`}">${x.html}</span>${(x.tail || []).map(part).join("")}`;
+      return INSIDE[p.id].map((x) => `<li>${part(x)}</li>`).join(""); };
+    const draw = () => {
+      const total = C.pieces.reduce((a, p) => a + tok(p), 0), saved = C.input_tokens - total, lost = [];
+      el.querySelector("#cx-n").textContent = n(total);
+      const pct = `${Math.round(100 * saved / C.input_tokens)}% less`;
+      for (const p of cuts) if (PICKS[p.id][pick[p.id]][2]) lost.push(p.id);
+      el.querySelector("#cx-cut").innerHTML = saved <= 0 ? `As recorded. <b>${n(total - goal)}</b> more to cut`
+        : total > goal ? `${pct}. <b>${n(total - goal)}</b> more to cut`
+        : lost.length ? `${pct}, under the goal, but <span class="no">✗ she's lost something she needs</span>`
+        : `<span class="ok">✓ ${pct}</span> than the ${n(C.input_tokens)} it really read, and she has what she needs`;
+      const bar = el.querySelector("#cx-bar"), cell = (t, txt) => t / C.input_tokens > .12 ? txt : t / C.input_tokens > .06 ? `<small>${n(t)}</small>` : "";
+      bar.setAttribute("aria-label", `${n(total)} tokens: ` + C.pieces.map((p) => `${p.label} ${n(tok(p))}`).join(", "));
+      bar.innerHTML = cuts.map((p, i) => `<span class="cx-seg${i === at ? " is-at" : ""}" style="flex-basis:${100 * tok(p) / C.input_tokens}%;background:${COLORS[p.id]}" title="${esc(p.label)}: ${n(tok(p))}">${cell(tok(p), `${seg[p.id]}<small>${n(tok(p))}</small>`)}</span>`).join("")
+        + `<span class="cx-seg fixed" style="flex-basis:${100 * fixedTok / C.input_tokens}%" title="Always sent: ${n(fixedTok)}">Always sent<small>${n(fixedTok)}</small></span>`
+        + (saved > 0 ? `<span class="cx-seg saved" style="flex-basis:${100 * saved / C.input_tokens}%">${saved / C.input_tokens > .08 ? `−${n(saved)}` : ""}</span>` : "");
+      cuts.forEach((p, i) => {
+        const row = el.querySelector(`.cx-row[data-p="${p.id}"]`), [, say, gone] = PICKS[p.id][pick[p.id]];
+        const cut = p.options[0].tokens - tok(p), good = !gone && cut > 0;
+        row.hidden = i !== at;
+        row.querySelector(".cx-t").textContent = `${n(tok(p))} tokens`;
+        row.classList.toggle("is-no", !!gone);
+        row.querySelector(".cx-peek").innerHTML = peek(p);
+        row.querySelector(".cx-say").className = `cx-say${gone ? " no" : good ? " ok" : ""}`;
+        row.querySelector(".cx-say").innerHTML = `${gone ? "✗ " : good ? "✓ " : ""}${say}${good ? ` ${n(cut)} tokens saved.` : ""}`;
+        row.querySelector("pre").textContent = p.options.find((o) => o.id === pick[p.id]).text || "(nothing)";
+        const chip = el.querySelector(`.cx-steps [data-s="${i}"]`);
+        chip.classList.toggle("is-ok", touched.has(p.id) && !gone); chip.classList.toggle("is-no", touched.has(p.id) && !!gone);
+        chip.innerHTML = `${touched.has(p.id) ? (gone ? "✗" : "✓") : i + 1} · ${short[p.id]}${touched.has(p.id) ? `: ${esc(PICKS[p.id][pick[p.id]][0].toLowerCase())}` : ""}`;
+        if (i === at) chip.setAttribute("aria-current", "step"); else chip.removeAttribute("aria-current");
+      });
+      return { tokens: total, lost };
+    };
+    el.addEventListener("click", (e) => {
+      const s = e.target.closest("[data-s]");
+      if (s) { at = +s.dataset.s; draw(); if (s.classList.contains("cx-next")) el.querySelector(`.cx-steps [data-s="${at}"]`).focus(); return; }
+      const b = e.target.closest("[data-o]"); if (!b) return;
+      const row = b.closest("[data-p]");
+      pick[row.dataset.p] = b.dataset.o; touched.add(row.dataset.p);
+      row.querySelectorAll("[data-o]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      tried("context", { ...draw(), picks: { ...pick } });
+    });
+    draw();
+  }
+
+  Lesson.start({
+    id: "loop", n: 5, name: "Loop", title: "Loop: what makes it an agent",
+    moved: { ends: "wrong" },  // How turns end is part of When it breaks now
+    lead: `A chatbot calls the model once per message. An <b>agent</b> calls it in a loop: the model asks for a tool, the code runs it, the model reads the result and decides what's next, until it can answer. ${esc(bot)}'s loop is under 100 lines of plain Python.`,
+    pov: `Riley writes: “Where's my kettle, and can I still return the pan?” The answer needs two orders and a rule, and you won't be there to step in. How does ${esc(bot)} get from that one message to the right answer, and what stops her going round forever?`,
+    guide: { who: "kai", asks: ["What's a harness?", "When does the loop stop?", "What should max_steps be?"] },
+    can: ["Follow one message to its answer, step by step",
+      "Trim what the model reads on each call, and keep what it needs",
+      "Cap what one message costs, and say every way a turn can end"],
+    next: { href: "/learn/guardrails", label: "Guardrails" },
+    steps: [
+      { id: "cycle", short: "🧩 Model + harness", title: "🧩 Model + harness",
+        body: () => `<p>A chatbot calls the model once and sends back what it says. Riley's question needs two orders and a rule first, so ${esc(bot)} works in a loop until she can answer. Some of that work is the model's. The rest is your code, in the dashed box: the <b>harness</b>. Who does each job: the model, or your code?</p>${cycle("", WHO, true)}`,
+        lab: [{ kind: "click to explore", do: "Sort each job. Each one says why once you've picked.", html: `<div id="lp-jobs"></div>` }],
+        mount: (el) => sorter(el.querySelector("#lp-jobs"), { cards: JOBS, buckets: ["Model", "Harness"], kind: "jobs" }),
+        task: {
+          goal: `Sort all ${JOBS.length} correctly.`,
+          checks: [
+            { label: "every one is sorted", ok: (e) => e.kind === "jobs" && e.done === e.total },
+            { label: "all of them are right", ok: (e) => e.kind === "jobs" && e.right === e.total },
+          ],
+          hint: "Ask of each job: is it writing words, or doing something? The model only writes words.",
+          show: "Model: picks the tool, decides it has enough, writes the reply. Harness: the other five." },
+        note: `<li>Every job under <b>Harness</b> is your code: the chat it sends, the search, running tools, rules and traces.</li><li>Swap the model and the harness stays, so most of what you build, test and fix in this course is the harness.</li><li>Rules in code come next, in ${link(6, "Unit 6, lesson 1", "pairs")}.</li>`,
+        idea: "An agent is a model plus a harness: the model decides, and your code runs the tools and everything else.",
+        check: { q: "Riley's chat is 20 messages long. Who decides which of them go in the next call to the model?", options: ["The model: it rereads only what it needs", "Your code, as it builds the request", "Riley, by scrolling back in the chat"], answer: 1,
+          miss: ["The model sees only what it's sent. It can't reach back for a message that isn't in the request.", "", "Riley sees the chat, but the model never sees Riley's screen. Only what your code sends reaches it."],
+          why: `Building the request is a harness job: your code picks what goes in, all 20 messages or a trimmed few (${link(2, "Unit 2, lesson 3", "long")}).` },
+        builders: {
+          what: `The whole loop as pseudocode: ask the model, run what it asks for, stop on an answer or the limit. To read and change the real one, <code>run_turn()</code> in <code>agent/loop.py</code>, open <a href="/learn/fix#loop">Unit 16, lesson 1: The loop in code</a>. Agent frameworks give you this same loop ready-made, and <a href="/learn/beyond#names">Unit 24, lesson 3: What frameworks call it</a> maps each part of ${esc(bot)} to three of them. Both are Advanced units, for builders.`,
+          html: loopCode(),
+        } },
+
+      { id: "walk", short: "🔢 Calls per message", title: "🔢 Calls per message",
+        body: () => `<p>Riley asks three questions. How many model calls does each one take?</p>`,
+        lab: { kind: "ask the model", live: true, do: `Run it as Riley, with ${esc(bot)}'s real prompt and tools. Run each question and compare how many calls it takes.`, html: `<div id="lv-box"></div>` },
+        note: "<li>Every call starts with the same prompt and tools, so a <b>prompt cache</b> at the company that runs the model bills that start for a fraction of the price.</li><li>The model can also ask for two tools <b>at once</b>, which saves a call.</li>",
+        mount: (el) => live(el.querySelector("#lv-box")),
+        idea: "A message takes as many model calls as its question needs: one, or several.",
+        check: { q: "A customer asks about two orders and the return rule in one message. How many model calls, at least?", options: ["One, because it's one message from one customer", "Two: all three lookups at once, then the reply", "Four: one per lookup, then one for the reply"], answer: 1,
+          miss: ["One call can ask for tools or answer, not both. To read the orders and the rule, the model asks in one call and answers in the next.", "", "That works, but it isn't the least: the model can ask for all three lookups in one call, then answer in the next."],
+          why: "Call 1 asks for all three lookups at once and your code runs them; call 2 reads the results and answers. Asked one at a time, it's four." } },
+
+      { id: "context", short: "🎒 Context window", title: "🎒 Context window",
+        body: () => `<p>Every tool result goes back to the model on each call, the long ones too. ${esc(who)} writes a second time: “${esc(C.message)}” By call ${C.call}, ${esc(bot)} is reading ${n(C.input_tokens)} tokens. What can you cut and still leave her what she needs?</p>`,
+        lab: { kind: "click to explore", do: `Go through the three pieces ${esc(bot)} sends again, and pick what she still needs from each. Get call ${C.call} under the dashed line, ${n(goal)} tokens or fewer, without losing anything she needs to answer ${esc(who)}.`, html: `<div id="cx"></div>` },
+        mount: (el) => packer(el.querySelector("#cx")),
+        task: {
+          goal: `Cut call ${C.call} by a third or more, and keep everything ${esc(bot)} needs to answer ${esc(who)}.`,
+          checks: [
+            { label: `${n(goal)} tokens or fewer`, ok: (e) => e.kind === "context" && e.tokens <= goal },
+            { label: "nothing she needs is gone", ok: (e) => e.kind === "context" && e.lost.length === 0 },
+          ],
+          hint: "The big savings are in the tool results. Each pick in red has lost something she needs.",
+          show: "Pick Words only for the earlier turn, Just the facts for the order record, and Top 1 for the help results.",
+        },
+        note: `<li>Extra text costs money, slows the reply and buries the fact that matters, and the <b>context window</b>, the most one call can hold, has an end.</li><li>Each trim is a bet she won't miss what's cut: run her evals (saved test chats, Unit 10) before and after.</li><li>${esc(bot)} sends everything today; offering only the tools a chat needs is a trim too.</li>`,
+        idea: "Context engineering: give the model what it needs on each call, and trim the rest.",
+        check: { q: `Call 3 sends Jordan's whole order history again, 2,000 tokens, and ${esc(bot)} needed only one order's date. Which trim keeps what she needs?`, options: ["Keep the date, drop the rest of the result", "Drop the prompt's rules after the first call", "Send only the newest 4 messages"], answer: 0,
+          miss: ["", "The model keeps nothing between calls, so call 4 would run with no rules at all. And the prompt is the cheap part: the cache bills it at a fraction.", "That cuts older words she may need, and the 2,000-token result can still be one of the four. The bulk is in the result itself."],
+          why: "The tool result is the bulk, and only the date in it matters now. Trim the result, and the rules and the words stay." } },
+
+      { id: "limit", short: "🛑 Loop limit", title: "🛑 Loop limit",
+        body: () => `<p>A model can keep asking for tools, and a loop that kept going would cost more with every call. So the loop has a limit: <code>max_steps</code>, the most model calls for one message (${esc(bot)}'s is ${maxSteps}). What happens when it hits?</p>`,
+        lab: [{ kind: "click to explore", do: "Move both sliders and see when the limit stops the loop.", html: `<div id="lm"></div>` },
+          { kind: "on the site", do: `Now hit it for real: on the <a href="/agent#sw-max_steps">Agent page</a>, set Max steps to 1 and ask the kettle question. See what she says, then press Reset.`,
+            say: { at: "/agent#sw-max_steps", items: ["My kettle is blinking red. What do I do?"] }, html: "", work: { day: 1 } }],
+        note: `<li>A prompt only asks, and the model can't count its own calls, so the loop counts them.</li><li>Set <code>max_steps</code> from real traces: a little above the most calls a good answer needs.</li><li>Other caps work the same way: a timeout on each call, a limit on the tokens a reply may write.</li>`,
+        mount: (el) => limiter(el.querySelector("#lm")),
+        task: {
+          goal: "Make the limit hit first: the model needs more calls than max_steps allows.",
+          checks: [
+            { label: "max_steps is lower than Penny's own", ok: (e) => e.kind === "limit" && e.max < maxSteps },
+            { label: "the limit hit first", ok: (e) => e.kind === "limit" && e.hit },
+          ],
+          hint: "Lower max_steps, or raise how many times the model asks for a tool.",
+          show: "Drag max_steps down to 2, and the tool requests up to 4. The picture shows “stopped”.",
+        },
+        idea: "A limit on calls caps what one message can cost, and it lives in the code, not the prompt.",
+        check: { q: "Where should a limit like max_steps live?", options: ["In the prompt, as “use at most 6 tools”", "Nowhere: a good model knows when to stop by itself", "In the code, as a number the loop checks"], answer: 2,
+          miss: ["It's easy to write, but the model can ignore it, and then the loop runs on.", "Many do stop. But a confused model can keep calling, and each call costs money.", ""],
+          why: "The number holds even when the model is confused, because the loop checks it on every call. Rules about money and safety work the same way, in Unit 6." } },
+
+      { id: "wrong", short: "🧯 When it breaks", title: "🧯 When it breaks",
+        body: () => `<p>Besides the limit, other things go wrong: the model can't be reached, it asks for a tool that doesn't exist, or a tool fails. What does the customer see each time?</p>`,
+        lab: { kind: "click to explore", do: "Pick a failure. See what broke, what the model reads next, and what the customer sees.", html: `<div id="wr"></div>` },
+        mount: (el) => wrong(el.querySelector("#wr")),
+        note: `<li>The model reads the error and fixes most mistakes on its next call, so a new tool returns an error, never a crash.</li><li>Each trace names its <b>outcome</b>: <code>answered</code> or <code>handed_off</code> from the model, <code>llm_error</code>, <code>max_steps</code> or <code>safety_handoff</code> from your code.</li>`,
+        idea: "Each error becomes a result the model can read, or a polite fallback, and the trace names how the turn ended.",
+        check: { q: "The model replies with an empty message. What does the customer see?", options: ["A blank bubble, until they send another message", "The model is asked again until it writes something", "The fallback: “Sorry, I couldn't finish that…”"], answer: 2,
+          miss: ["It would be, if nothing checked. The code does check, and swaps in the fallback.", "A retry sounds smart, but it could loop. The code gives a fixed fallback right away.", ""],
+          why: "A blank bubble looks broken to the customer, so the code never lets one through." } },
+    ],
+    quiz: [
+      { q: "What turns a chatbot into an agent here?", options: ["A loop that runs tools and reads their results", "A bigger model that knows a lot more than before", "A much longer prompt with a lot more rules"], answer: 0,
+          miss: ["", "A bigger model is still one call. Without a loop, it can't look anything up.", "More rules don't let it act. It still writes one reply and stops."],
+        why: "The loop lets the model act in steps: look something up, read it, then answer or look again." },
+      { q: "You send each chat only the 4 tools it seems to need, not all 12, and calls get faster. Before you ship it, what do you check?", from: "context", options: ["That replies are shorter than they were", "Her evals, before and after", "That the tokens went down by a third"], answer: 1,
+          miss: ["Shorter isn't better. A reply can shrink because she lost the tool she needed.", "", "Fewer tokens is what you wanted. It says nothing about whether she still answers right."],
+        why: "Each trim is a bet she won't need what's cut, like a tool a chat turns out to need. Her evals, run before and after, tell you if the bet held." },
+      { q: `A confused turn keeps asking for the same tool, again and again. ${esc(bot)}'s max_steps is ${maxSteps}. What does that one message cost?`, from: "limit", options: [`${maxSteps} model calls, then the fallback reply`, "As many calls as the model keeps on asking for", "Nothing, since the turn ends with no answer"], answer: 0,
+          miss: ["", `Without a limit, it would. The loop counts each call and stops at ${maxSteps}, whatever the model asks for next.`, "Each call is paid for when it's made, answer or not. The limit is what keeps a stuck turn from costing more."],
+        why: `max_steps is a ceiling on one message's bill: a turn that goes round and round stops at ${maxSteps} calls, and the customer gets the fallback.` },
+      { q: "A turn ends with the outcome llm_error. Whose decision was that?", from: "wrong", options: ["The model's, when it chose to give up", "Your code's: the call to it failed", "Riley's, when they closed the chat early"], answer: 1,
+          miss: ["The model chooses only to answer or to hand off. If it can't be reached, it never gets to choose.", "", "Riley closing the chat doesn't end a turn that way. The outcome is written by your code when the call fails."],
+        why: "The model can't be reached, so your code swaps in the fallback and writes llm_error in the trace. Only answered and handed_off are the model's own choice." },
+      { q: "A trace shows 4 model calls for one message, and no limit was hit. What happened?", from: "walk", options: ["Her code retried the model after 3 errors", "Three calls asked for tools, then one answered", "The model sent Riley four replies, one per call"], answer: 1,
+          miss: ["A failed call ends the turn with the fallback: it isn't retried. And no error shows here.", "", "Only the last call is the reply. The others asked for tools, and Riley saw one answer."],
+        why: "A call that asks for tools isn't an answer, so the loop calls again. Three tool requests plus the final reply make 4." },
+      { q: "Call 10 of a chat reads 9,000 tokens: 600 of prompt, 400 of messages and 8,000 of old tool results. What do you trim first?", from: "context", options: ["The prompt: it's sent on every call", "The old tool results, down to the fact", "The customer's newest message"], answer: 1,
+        miss: ["It is sent every call, but at 600 tokens it's the small part, and she needs its rules each time.", "", "That's the question she is answering. Cut it and the call has nothing to answer."],
+        why: "Trim where the tokens are and the need has passed: results from earlier turns, once their answer is in the chat." },
+    ],
+  });
+})();
+</script>

@@ -1,0 +1,164 @@
+<!-- Glossary (/glossary): every word in GLOSSARY.md, for review and for a word you've forgotten. Type to search the
+     words and what they mean, pick a unit to see what it teaches, or jump by letter. Each word links to the unit that
+     teaches it. ?q=cache opens with a search, #prompt-cache at one word. server.py parses GLOSSARY.md into
+     window.GLOSS, so the page, the doc and Kai (who reads GLOSSARY.md) never disagree. -->
+<style>
+  .gl { max-width: 760px; }
+  .gl h1 { margin: 0 0 4px; }
+  .gl-lead { color: var(--muted); margin: 0 0 14px; }
+  .gl-bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; background: var(--bg); padding: 8px 0 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .gl-bar input, .gl-bar select { font: inherit; font-size: 1rem; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 44px; box-sizing: border-box; background: #fff; color: var(--ink); }
+  .gl-back { display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0 0; color: var(--brand); font-weight: 700; font-size: .9rem; text-decoration: none; }
+  .gl-back:hover { text-decoration: underline; }
+  .gl-bar input { flex: 1 1 240px; min-width: 0; }
+  .gl-bar select { flex: 0 1 240px; min-width: 0; }
+  .gl-bar input:focus, .gl-bar select:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+  /* A to Z sits in the sticky bar, so it's there wherever you've scrolled: one row on a laptop, and one row you swipe
+     on a phone (never X Y Z alone on a line) */
+  .gl-az { flex: 1 1 100%; display: grid; grid-template-columns: repeat(var(--n, 26), minmax(0, 1fr)); gap: 0; margin: 0; }
+  .gl-az a, .gl-az span { height: 30px; display: grid; place-items: center; border-radius: 8px; font-size: .82rem; font-weight: 700; text-decoration: none; }
+  .gl-az a { color: var(--brand); }
+  .gl-az a:hover { background: var(--brand-soft); }
+  .gl-az span { color: #cbd5e1; }
+  .gl-count { color: var(--muted); font-size: .85rem; margin: 2px 0 8px; }
+  .gl-count button { font: inherit; color: var(--brand); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+  .gl-letter { font-size: .78rem; font-weight: 800; letter-spacing: .08em; color: var(--muted); margin: 18px 0 6px; scroll-margin-top: 112px; }
+  /* one card per letter, a thin rule between its words */
+  .gl-list { list-style: none; margin: 0; padding: 0 16px; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .gl-item { padding: 12px 0; border-top: 1px solid var(--line); scroll-margin-top: 112px; }
+  .gl-item:first-child { border-top: 0; }
+  .gl-item:target, .gl-item.gl-hit { margin: 0 -16px; padding: 12px 16px; background: var(--brand-soft); box-shadow: inset 4px 0 0 var(--brand); }
+  .gl-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .gl-word { font-weight: 800; font-size: 1.02rem; }
+  .gl-word a { color: inherit; text-decoration: none; }
+  .gl-aside { color: var(--muted); font-size: .88rem; }
+  .gl-chip { margin-left: auto; font-size: .76rem; font-weight: 700; color: var(--brand); background: var(--brand-soft); border-radius: 999px; padding: 3px 10px; text-decoration: none; white-space: nowrap; }
+  .gl-chip:hover { text-decoration: underline; }
+  .gl-chip.gl-setup { color: var(--muted); background: #f1f5f9; }
+  .gl-mean { margin: 6px 0 0; line-height: 1.5; }
+  .gl-mean code, .gl-word code { font-size: .88em; background: #f1f5f9; border-radius: 4px; padding: 0 4px; }
+  .gl-aka { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }  /* the course's own word for it */
+  .gl-aka b { color: var(--ink); }
+  .gl-mean code.gl-tight { padding-right: 1px; margin-right: 1px; }  /* the stop after it sits close (server.py) */
+  .gl mark { background: #fde68a; color: inherit; border-radius: 3px; padding: 0 1px; }
+  .gl-none { background: #fff; border: 1px dashed var(--line); border-radius: 12px; padding: 18px; text-align: center; }
+  .gl-none p { margin: 0 0 10px; }
+  .gl-none button { font: inherit; font-weight: 700; color: #fff; background: var(--brand); border: 0; border-radius: 12px; padding: 10px 16px; min-height: 44px; cursor: pointer; }
+  @media (max-width: 860px) {
+    .gl-bar { gap: 6px; } .gl-bar input { flex: 1 1 0; } .gl-bar select { flex: 0 0 124px; padding-right: 4px; }
+    .gl-az { display: flex; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+    .gl-az::-webkit-scrollbar { display: none; }
+    .gl-az a, .gl-az span { flex: none; width: 38px; height: 38px; font-size: .9rem; }
+    .gl-list { padding: 0 14px; } .gl-item:target, .gl-item.gl-hit { margin: 0 -14px; padding: 12px 14px; }
+    .gl-chip { margin-left: 0; } .gl-letter, .gl-item { scroll-margin-top: 130px; } }
+</style>
+<div class="gl">
+  <a class="gl-back" id="gl-back" href="/blog" hidden></a>
+  <h1>Glossary</h1>
+  <p class="gl-lead">Every word the course uses, in plain words. Search it, or pick a unit to review what it teaches.</p>
+  <div class="gl-bar" role="search">
+    <input id="gl-q" type="search" placeholder="Search words" aria-label="Search the glossary" autocomplete="off">
+    <select id="gl-unit" aria-label="Show words from one unit"></select>
+    <nav class="gl-az" id="gl-az" aria-label="Jump to a letter"></nav>
+  </div>
+  <p class="gl-count" id="gl-count" aria-live="polite"></p>
+  <div id="gl-out"></div>
+</div>
+<script>
+(() => {
+  const G = window.GLOSS || { words: [] };
+  const words = G.words.slice().sort((a, b) => a.word.replace(/^[^a-z0-9]+/i, "").localeCompare(b.word.replace(/^[^a-z0-9]+/i, ""), "en", { sensitivity: "base" }));
+  const $ = (id) => document.getElementById(id);
+  const q = $("gl-q"), unit = $("gl-unit"), out = $("gl-out"), count = $("gl-count"), az = $("gl-az");
+  const letter = (w) => { const c = w.word.replace(/^[^a-z0-9]+/i, "")[0].toUpperCase(); return /[A-Z]/.test(c) ? c : "#"; };
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // The unit picker: every unit that teaches a word, in course order, then the setup words.
+  const units = new Map();
+  words.forEach((w) => w.unit && units.set(w.unit.n, w.unit));
+  unit.innerHTML = '<option value="">Every unit</option>' +
+    [...units.values()].sort((a, b) => a.n - b.n).map((u) => `<option value="${u.n}">Unit ${u.n} · ${esc(u.name)}</option>`).join("") +
+    '<option value="setup">Setup and code words</option>';
+
+  // Highlight the search in the text only, never inside a tag such as <code>.
+  function mark(html, terms) {
+    if (!terms.length) return html;
+    const re = new RegExp("(" + terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
+    return html.split(/(<[^>]+>)/).map((part) => part.startsWith("<") ? part : part.replace(re, "<mark>$1</mark>")).join("");
+  }
+
+  function item(w, terms) {
+    const chip = w.unit ? `<a class="gl-chip" href="${w.unit.href}">Unit ${w.unit.n} · ${esc(w.unit.name)}</a>`
+                        : '<span class="gl-chip gl-setup">Setup</span>';
+    return `<li class="gl-item" id="${w.id}"><div class="gl-head"><span class="gl-word"><a href="#${w.id}">${mark(w.html, terms)}</a></span>` +
+      (w.aside ? `<span class="gl-aside">${mark(w.aside, terms)}</span>` : "") + chip +
+      `</div><p class="gl-mean">${mark(w.meaning, terms)}</p>` +
+      (w.aka.length ? `<p class="gl-aka">In the course: ${w.aka.map((a) => `<b>${mark(esc(a), terms)}</b>`).join(", ")}</p>` : "") + "</li>";
+  }
+
+  function render() {
+    const text = q.value.trim().toLowerCase();
+    const terms = text.split(/\s+/).filter(Boolean);
+    const pick = unit.value;
+    const shown = words.filter((w) => {
+      if (pick === "setup" ? w.unit : pick && (!w.unit || String(w.unit.n) !== pick)) return false;
+      const hay = (w.word + " " + w.aside.replace(/<[^>]+>/g, "") + " " + w.text + " " + w.aka.join(" ")).toLowerCase();
+      return terms.every((t) => hay.includes(t));
+    });
+    // The word itself first, then words that start with it, then words that contain it, then the ones whose meaning
+    // mentions it: "token" opens on Token, not on max_tokens.
+    const rankOf = (w) => { const n = w.word.toLowerCase(); return n === text ? 0 : n.startsWith(text) ? 1 : n.includes(text) ? 2 : 3; };
+    if (terms.length) shown.sort((a, b) => rankOf(a) - rankOf(b));
+    const filtered = text || pick;
+    count.innerHTML = filtered ? `Showing ${shown.length} of ${words.length} words · <button type="button" id="gl-clear">Show all</button>`
+                               : `${words.length} words`;
+    $("gl-clear")?.addEventListener("click", () => { q.value = ""; unit.value = ""; update(); q.focus(); });
+    const have = new Set(shown.map(letter));
+    az.hidden = terms.length > 0;  // a search is one short list: no letters to jump to
+    const keys = [..."#ABCDEFGHIJKLMNOPQRSTUVWXYZ"].filter((c) => c !== "#" || words.some((w) => letter(w) === "#"));
+    az.style.setProperty("--n", keys.length);
+    az.innerHTML = keys
+      .map((c) => have.has(c) ? `<a href="#gl-${c === "#" ? "sym" : c}">${c}</a>` : `<span>${c}</span>`).join("");
+    if (!shown.length) {
+      out.innerHTML = `<div class="gl-none"><p>No word matches “${esc(q.value.trim())}”${pick ? " in this unit" : ""}.</p>` +
+        (document.getElementById("kai-open") ? '<button type="button" id="gl-kai">Ask Kai what it means</button>' : "") + "</div>";
+      $("gl-kai")?.addEventListener("click", () => window.Kai?.ask(`What does "${q.value.trim()}" mean in this course?`));
+      return;
+    }
+    if (terms.length) { out.innerHTML = `<ul class="gl-list">${shown.map((w) => item(w, terms)).join("")}</ul>`; return; }
+    let html = "", last = "";
+    shown.forEach((w) => {
+      const c = letter(w);
+      if (c !== last) { html += (last ? "</ul>" : "") + `<h2 class="gl-letter" id="gl-${c === "#" ? "sym" : c}">${c}</h2><ul class="gl-list">`; last = c; }
+      html += item(w, terms);
+    });
+    out.innerHTML = html + "</ul>";
+  }
+
+  // The search and the unit stay in the address, so Back and a shared link land on the same list.
+  function update() {
+    const u = new URL(location.href);
+    q.value.trim() ? u.searchParams.set("q", q.value.trim()) : u.searchParams.delete("q");
+    unit.value ? u.searchParams.set("unit", unit.value) : u.searchParams.delete("unit");
+    history.replaceState(null, "", u.pathname + u.search + u.hash);
+    render();
+  }
+  q.addEventListener("input", update);
+  unit.addEventListener("change", update);
+  q.addEventListener("keydown", (e) => { if (e.key === "Escape" && q.value) { q.value = ""; update(); } });
+
+  // Opened from the blog or About me, the page says how to get back there: this page wears the course's shell, not the blog's.
+  try {
+    const r = new URL(document.referrer), back = $("gl-back");
+    const to = r.origin !== location.origin ? "" : /^\/blog\/?$/.test(r.pathname) ? "the blog"
+      : /^\/blog\/[\w-]+$/.test(r.pathname) ? "the post" : r.pathname === "/about" ? "About me" : "";
+    if (to) { back.href = r.pathname; back.textContent = "← Back to " + to; back.hidden = false; }
+  } catch (e) { /* no referrer: nothing to go back to */ }
+
+  const p = new URLSearchParams(location.search);
+  q.value = p.get("q") || "";
+  if ([...unit.options].some((o) => o.value === p.get("unit"))) unit.value = p.get("unit");
+  render();
+  if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+})();
+</script>

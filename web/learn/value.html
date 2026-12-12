@@ -1,0 +1,334 @@
+<div id="lesson">Loading…</div>
+<style>
+  /* The CSAT counts read "12 answers", wider than style.css's 3em column. */
+  .vl-bar.vl-bar-wide { grid-template-columns: 9em 1fr 6em; }
+  @media (max-width: 520px) { .vl-bar.vl-bar-wide { grid-template-columns: 7.5em 1fr 5.2em; } }
+  /* The made-up view says so under its score: a dashed edge, like a sketch, not a measured number. */
+  .vl-madeup { margin: -4px 0 12px; padding: 8px 12px; border: 1.5px dashed #c9b994; border-radius: 8px; background: #fdfaf2; font-size: 14px; line-height: 1.45; color: #4a4336; }
+</style>
+<script>
+// Unit 15, Value: did Penny pay off? After launch, with numbers: count what she resolves (not what she touches)
+// and take out the reopens, read CSAT with care, work out the cost per resolution against a person's, and write the
+// business case. The example weeks are made up and say so; the pilot numbers come from /api/monitor (evals/monitor.py).
+// Watching your own live Penny on Monitor is Unit 12's last lesson. No model calls.
+(async () => {
+  const { esc, tried, link } = Lesson;
+  const P = await Lesson.api("/api/learn/prompt");
+  const bot = P.values.assistant_name, store = P.values.store_name;
+  const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+  const usd = (x) => (x < 0.01 ? `$${x.toFixed(5)}` : x < 1 ? `$${x.toFixed(3)}` : `$${x.toFixed(2)}`);
+  // What the lessons share: the case card at the end reads the calculator's numbers.
+  const S = { chats: 1000, model: 0.00012, modelFrom: "example", hand: 10, resolved: 70, person: 6 };
+
+  // Sort cards into buckets. after(picked) adds a line under the cards (the rate, for reopens).
+  function sorter(el, { cards, buckets, kind, after }) {
+    const picked = cards.map(() => -1);
+    const draw = () => {
+      const right = picked.filter((p, i) => p === cards[i].answer).length, done = picked.filter((p) => p >= 0).length;
+      el.innerHTML = `<ol class="pl-cards">${cards.map((c, i) => {
+        const p = picked[i], ok = p === c.answer;
+        return `<li class="pl-card ${p < 0 ? "" : ok ? "is-ok" : "is-no"}"><p class="pl-q">${c.text}</p>${c.later ? `<p class="pl-after">${c.later}</p>` : ""}
+          <div class="ls-pick">${buckets.map((b, j) => `<button type="button" data-i="${i}" data-j="${j}" aria-pressed="${p === j}">${esc(b)}</button>`).join("")}</div>
+          ${p < 0 ? "" : `<p class="pl-why"><b class="${ok ? "ok" : "no"}">${ok ? "✓ Right." : `✗ ${esc(buckets[c.answer])}.`}</b> ${c.why}</p>`}</li>`;
+      }).join("")}</ol>
+      ${after ? after(picked) : ""}
+      <p class="ls-note">${done < cards.length ? `${done} of ${cards.length} sorted.` : right === cards.length ? `✓ All ${cards.length} right.` : `${right} of ${cards.length} right. Pick again on a red one.`}</p>`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-i]");
+      if (!b) return;
+      picked[+b.dataset.i] = +b.dataset.j;
+      draw();
+      tried(kind, { right: picked.filter((p, i) => p === cards[i].answer).length, done: picked.filter((p) => p >= 0).length, total: cards.length });
+    });
+    draw();
+  }
+
+  // ---- 1. reopens ------------------------------------------------------------------------------------
+  // Four chats that looked resolved when they ended, and what came next: one per case the 48-hour rule
+  // decides (nothing came next; the same thing inside 48 hours; a different thing; the same thing past 48 hours).
+  const REOPEN = [
+    { text: "Riley: “Where's my kettle?” Penny gave the tracking for CP-1007. Riley: “Thanks!”", later: "Next: nothing.", answer: 1, why: "No contact afterwards. It stays resolved." },
+    { text: "Maya: “Where are my napkins, CP-1004?” Penny: “Thursday.” She closed the chat.", later: "Next: 30 hours later, a ticket: the napkins still aren't here.", answer: 0, why: "Same order, inside 48 hours. The first chat ended politely, but it didn't fix anything." },
+    { text: "Jordan: “Is the skillet oven-safe?” Penny: “Yes: you even season it in the oven.”", later: "Next: 20 hours later, Jordan asks which knife to buy.", answer: 1, why: "Inside 48 hours, but a new question about a different thing. Coming back to shop again is a good sign." },
+    { text: "A customer: “The blender lid cracked.” Penny started a return.", later: "Next: 3 days later, about the same lid: the label never came.", answer: 1, why: "The same lid, but 72 hours later: past the 48-hour window, so the rule doesn't count it, though the label still never came." },
+  ];
+  const reopenLine = (picked) => {
+    // The rate counts the real reopens among the chats sorted so far, not the picks: a wrong pick shows its answer and
+    // mustn't move the number, or the rate reads like a score (cold read, 2026-12-06).
+    const found = picked.filter((p, i) => p >= 0 && REOPEN[i].answer === 0).length, left = REOPEN.length - found;
+    return `<p class="vl-big">Resolved as the chats ended: <b>${REOPEN.length} of ${REOPEN.length}</b>. After the reopens found so far: <b>${left} of ${REOPEN.length}</b> (${pct(left, REOPEN.length)}%).</p>`;
+  };
+
+  // ---- 2. CSAT ----------------------------------------------------------------------------------------
+  // 200 chats in an example week. Each group: how many chats, how many answered the survey, the score they'd give.
+  const GROUPS = [
+    { name: "Delighted", chats: 70, answered: 12, score: 5 },
+    { name: "Fine", chats: 80, answered: 3, score: 4 },
+    { name: "Left stuck", chats: 40, answered: 1, score: 2 },
+    { name: "Angry", chats: 10, answered: 2, score: 1 },
+  ];
+  // All 200 is a view no real week has: it knows how the silent felt. The button says made up, and the line under
+  // the score says why you can't see it and what you use instead (rule A10).
+  function csat(el) {
+    let view = "survey", reopens = false;
+    const seen = new Set(["survey"]);
+    const draw = () => {
+      const key = view === "survey" ? "answered" : "chats";
+      const n = GROUPS.reduce((s, g) => s + g[key], 0), avg = GROUPS.reduce((s, g) => s + g[key] * g.score, 0) / n;
+      const all = GROUPS.reduce((s, g) => s + g.chats, 0), asked = GROUPS.reduce((s, g) => s + g.answered, 0);
+      const score = (k) => GROUPS.reduce((s, g) => s + g[k] * g.score, 0) / GROUPS.reduce((s, g) => s + g[k], 0);
+      const gap = score("answered") - score("chats"), say = (x) => x.toFixed(1);
+      const diff = seen.size < 2 ? "" : `<div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${Math.abs(gap) < 0.05
+        ? `none: the ${asked} answers and all ${all} chats both score ${say(score("chats"))}.`
+        : `the ${asked} answers score ${say(score("answered"))}, and all ${all} chats would score ${say(score("chats"))}, ${say(Math.abs(gap))} ${gap > 0 ? "lower" : "higher"}.`}</p></div>`;
+      el.innerHTML = `<p>An example week: ${all} chats. After each one, a survey asks “How did we do?”, 1 to 5.</p>
+        <div class="ls-pick">${[["survey", "Who answered"], ["everyone", `All ${all} (made up)`]].map(([k, l]) => `<button type="button" data-view="${k}" aria-pressed="${view === k}">${l}</button>`).join("")}</div>
+        <p class="vl-big">CSAT <b>${avg.toFixed(1)}</b> out of 5, from <b>${n}</b> ${view === "survey" ? `answers (${pct(asked, all)}% of chats)` : "chats"}</p>
+        ${view === "everyone" ? `<p class="vl-madeup"><b>You can't see this in a real week.</b> Here we know how all ${all} felt. In a real one, the ${all - asked} who didn't answer stay silent, and reopens are how you hear from them.</p>` : ""}
+        <p class="ls-note">Each row is one score on the survey. The bar counts the ${view === "survey" ? "answers" : "chats"} that gave it.</p>
+        <div class="vl-bars">${GROUPS.map((g) => { const c = g[key], unit = view === "survey" ? "answer" : "chat";
+          return `<div class="vl-bar vl-bar-wide"><span>${g.name} <b>${g.score}/5</b></span><i style="width:${pct(c, n)}%"></i><small>${c} ${unit}${c === 1 ? "" : "s"}</small></div>`; }).join("")}</div>
+        ${diff}
+        <label class="vl-check"><input type="checkbox" data-reopens ${reopens ? "checked" : ""}> Show the reopen rate next to it</label>
+        ${reopens ? `<p class="ls-note">Reopens this week: 26 of 200 chats came back about the same thing within 48 hours (13%). Most of them never answered the survey.</p>` : ""}
+        ${view === "survey" ? `<p class="ls-note">Who answered: ${GROUPS.map((g, i) => `${g.name.toLowerCase()} ${g.answered} of ${g.chats}${i ? "" : " chats"} (${pct(g.answered, g.chats)}%)`).join(", ")}.</p>` : ""}`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-view]");
+      if (!b) return;
+      view = b.dataset.view; seen.add(view);
+      draw();
+      tried("csat", { seen: [...seen], reopens });
+    });
+    el.addEventListener("change", (e) => {
+      if (!e.target.matches("[data-reopens]")) return;
+      reopens = e.target.checked;
+      draw();
+      tried("csat", { seen: [...seen], reopens });
+    });
+    draw();
+  }
+
+  // ---- 3. cost per resolution ------------------------------------------------------------------------
+  // The model's cost per chat: from Monitor if prices are set in .env (LLM_PRICE_IN, LLM_PRICE_OUT), else the
+  // measured Luna figure (about $0.12 per 1,000 conversations, WORKSHOP.md, Pick a model).
+  let PILOT = null;
+  try { PILOT = (await Lesson.api("/api/monitor?source=first_week")).total; } catch { PILOT = null; }
+  if (PILOT && PILOT.cost != null && PILOT.conversations) { S.model = PILOT.cost / PILOT.conversations; S.modelFrom = "pilot"; }
+  if (PILOT && PILOT.turns) {
+    const o = PILOT.outcomes || {};
+    // Hand-offs per chat, not per turn: the calculator multiplies this rate by chats (10 in 153 chats is 6.5%, while
+    // 10 in 202 turns rounded to 5%). One decimal, so a small pilot isn't rounded to a whole point.
+    const handed = (o.handed_off || 0) + (o.safety_handoff || 0), chats = PILOT.conversations || PILOT.turns;
+    S.hand = Math.max(0.1, Math.round((1000 * handed) / chats) / 10); S.handFrom = `${handed} in ${chats} chats`;
+  }
+  // Which part is bigger, by how much. Either part can be zero once the student types their own numbers.
+  const times = (a, b) => { const x = a / b; return x >= 10 ? Math.round(x).toLocaleString() : x.toFixed(1); };
+  const share = (model, hand) => !model && !hand ? "Both are zero." : !hand ? "No hand-offs, so the model is the whole bill."
+    : !model ? "The model costs nothing here, so the hand-offs are the whole bill."
+    : hand >= model ? `The hand-offs cost ${times(hand, model)} times the model.` : `The model costs ${times(model, hand)} times the hand-offs.`;
+  // Two bars on one scale under the result line: the agent's cost per fix and a person's per ticket, with the ratio.
+  const ratio = (x) => (x >= 10 ? Math.round(x).toLocaleString() : x.toFixed(1).replace(/\.0$/, ""));
+  function vs(per, by) {
+    const top = Math.max(per, S.person), w = (v) => (top ? Math.max(v ? 1.5 : 0, (v / top) * 100) : 0);
+    const mine = by === "resolved" ? "per fix" : "per chat";
+    const say = by !== "resolved" || !S.person ? ""
+      : !per ? `<p class="vl-x">${esc(bot)} costs nothing per fix here</p>`
+      : per < S.person ? `<p class="vl-x">About ${ratio(S.person / per)}× cheaper per fix</p>`
+      : per > S.person ? `<p class="vl-x no">About ${ratio(per / S.person)}× dearer per fix than a person</p>` : `<p class="vl-x">The same as a person, per fix</p>`;
+    return `<div class="vl-vs" role="img" aria-label="${esc(`${bot}: ${usd(per)} ${mine}. A person: ${usd(S.person)} a ticket.`)}">
+      <div class="vl-vs-row"><span>${esc(bot)}, ${mine}</span><span class="vl-vs-track"><i style="width:${w(per)}%"></i></span><b>${usd(per)}</b></div>
+      <div class="vl-vs-row"><span>A person, per ticket</span><span class="vl-vs-track"><i class="p" style="width:${w(S.person)}%"></i></span><b>${usd(S.person)}</b></div></div>${say}`;
+  }
+  function cost(el) {
+    let by = "resolved", changed = false;
+    const field = (k, label, step, help) => `<label class="vl-field"><span>${label}</span><input class="ls-input" type="number" min="0" step="${step}" data-k="${k}" value="${S[k]}"><small>${help}</small></label>`;
+    const draw = () => {
+      const handed = (S.chats * S.hand) / 100, resolved = (S.chats * S.resolved) / 100;
+      const total = S.chats * S.model + handed * S.person, under = by === "resolved" ? resolved : S.chats;
+      const bill = `<p class="ls-note">Model: ${usd(S.chats * S.model)} for ${S.chats.toLocaleString()} chats. Hand-offs: ${Math.round(handed)} × ${usd(S.person)} = ${usd(handed * S.person)}. ${share(S.chats * S.model, handed * S.person)}</p>`;
+      // Nothing to divide by: no cost per resolution (or per chat) exists, so say what the month costs and what would
+      // make the number exist, never total ÷ 1 shown as a price (row 588).
+      if (!under) {
+        el.querySelector(".vl-out").innerHTML = `<p class="vl-big">${by === "resolved" ? `No resolved chats, so there's no cost per resolution: ${esc(bot)} would cost <b>${usd(total)}</b> this month and fix nothing.` : `No chats, so there's no cost per chat.`}</p>
+          ${S.chats ? bill : ""}<p class="ls-note">${by === "resolved" ? "Set Resolved (%) above 0 and the price per resolution appears." : "Type how many chats a month, and the price per chat appears."}</p>`;
+        return;
+      }
+      const per = total / under;
+      el.querySelector(".vl-out").innerHTML = `<p class="vl-big">${esc(bot)}'s cost per ${by === "resolved" ? "resolution" : "chat"}: <b>${usd(per)}</b>. A person: <b>${usd(S.person)}</b> a ticket.</p>
+        ${vs(per, by)}
+        ${bill}
+        <p class="ls-note">Total ${usd(total)} ÷ ${Math.round(under).toLocaleString()} ${by === "resolved" ? "resolved chats" : "chats"} = ${usd(per)}.</p>
+        ${by === "chats" ? `<p class="ls-note">${resolved ? `Per resolution it would be ${usd(total / resolved)}.` : "Nothing was resolved, so there's no cost per resolution."} This count also takes in the ${Math.round(S.chats - resolved).toLocaleString()} chats that didn't fix anything.</p>` : ""}`;
+    };
+    el.innerHTML = `<div class="vl-calc">
+      ${field("chats", "Chats a month", 100, "an example")}
+      ${field("model", "Model cost per chat ($)", 0.00001, S.modelFrom === "pilot" ? "from the pilot week on Monitor, at your .env prices (the pilot ran on Haiku)" : "measured on gpt-6-luna")}
+      ${field("hand", "Handed to a person (%)", 0.1, PILOT ? `from the pilot week: ${S.handFrom}` : "an example")}
+      ${field("resolved", "Resolved (%)", 1, "an example")}
+      ${field("person", "A person's cost per ticket ($)", 0.5, "an example: type your own")}</div>
+      <p>Divide the total by:</p><div class="ls-pick">${[["resolved", "Resolved chats"], ["chats", "Every chat"]].map(([k, l]) => `<button type="button" data-by="${k}" aria-pressed="${by === k}">${l}</button>`).join("")}</div>
+      <div class="vl-out"></div>`;
+    const send = () => tried("cost", { by, changed, person: S.person });
+    el.addEventListener("input", (e) => {
+      const k = e.target.dataset.k;
+      if (!k) return;
+      S[k] = Math.max(0, Number(e.target.value) || 0);
+      if (k === "person") changed = true;
+      draw(); send();
+    });
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-by]");
+      if (!b) return;
+      by = b.dataset.by;
+      el.querySelectorAll("button[data-by]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      draw(); send();
+    });
+    draw();
+  }
+
+  // ---- 4. the business case ---------------------------------------------------------------------------
+  const STOPS = ["A hazard didn't reach a person", "Flagged turns go up after a change", "Reopens go above 15%", "Resolution falls below the team's rate without her"];
+  function businessCase(el) {
+    let job = `${bot} answers ${store}'s questions from the help center and the catalog, looks up a customer's own orders, starts returns the rules allow, and hands off to a person. She never promises a refund or a discount.`;
+    let number = "", stops = new Set();
+    const send = () => tried("case", { job: job.trim().length, number, stops: stops.size });
+    const card = () => {
+      const handed = (S.chats * S.hand) / 100, resolved = (S.chats * S.resolved) / 100;
+      const total = S.chats * S.model + handed * S.person, per = resolved ? total / resolved : null;  // no resolutions, no price (row 588)
+      el.querySelector(".vl-card").innerHTML = `<h4>The case for ${esc(bot)}</h4>
+        <p><b>The job.</b> ${esc(job)}</p>
+        <p><b>Judged by.</b> ${number ? esc(number) : "<i>pick one</i>"}, while a guard number holds: every hazard reaches a person.</p>
+        <p><b>The results.</b> ${S.resolved}% resolved. ${per === null ? `No cost per resolution yet: nothing resolved, at ${usd(total)} a month` : `${usd(per)} per resolution`}, against ${usd(S.person)} a ticket for a person alone (your inputs from the cost lesson).</p>
+        <p><b>We stop or put the old version back if.</b> ${stops.size ? [...stops].map(esc).join("; ") + "." : "<i>pick at least one</i>"}</p>`;
+    };
+    el.innerHTML = `<label class="vl-field vl-wide"><span>The job, in a line or two (from Unit 0)</span><textarea class="ls-input" rows="3" data-job>${esc(job)}</textarea></label>
+      <p>Judged by:</p><div class="ls-pick">${["Resolution rate", "Containment rate", "CSAT"].map((x) => `<button type="button" data-num="${x}">${x}</button>`).join("")}</div>
+      <p>We stop or put the old version back if:</p><div class="vl-stops">${STOPS.map((s) => `<label class="vl-check"><input type="checkbox" data-stop="${esc(s)}"> ${esc(s)}</label>`).join("")}</div>
+      <div class="vl-card"></div><p data-num-msg></p>`;
+    el.addEventListener("input", (e) => { if (e.target.matches("[data-job]")) { job = e.target.value; card(); send(); } });
+    el.addEventListener("change", (e) => {
+      if (!e.target.matches("[data-stop]")) return;
+      e.target.checked ? stops.add(e.target.dataset.stop) : stops.delete(e.target.dataset.stop);
+      card(); send();
+    });
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-num]");
+      if (!b) return;
+      number = b.dataset.num;
+      el.querySelectorAll("button[data-num]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      const msg = el.querySelector("[data-num-msg]");
+      msg.className = number === "Resolution rate" ? "ok" : "no";
+      msg.textContent = number === "Resolution rate" ? "✓ The one you chose in Unit 0, before the pilot." : number === "CSAT" ? "Few customers answer, and they aren't typical. Show it next to resolution, not instead of it." : "Containment goes up if she never hands off, even when she should. Show it next to resolution, not instead of it.";
+      card(); send();
+    });
+    card();
+  }
+
+  Lesson.start({
+    id: "value", n: 15, name: "Value", title: "Value: did Penny pay off?",
+    lead: `${esc(bot)} is live at ${esc(store)}.`,
+    pov: `A month in, your dashboard says ${esc(bot)} handled every chat she touched. The owner asks a harder question: how many problems did she fix, and is she worth what she costs? Your answer decides whether she stays.`,
+    guide: { who: "kai", asks: ["Why not just trust CSAT?", "How long a window for a reopen?", "Is cheaper per fix enough?"] },
+    can: ["Count the problems she really fixed",
+      "Read a survey score for what it does and doesn't say",
+      "Work out what each fix costs next to a person, and make the case to the owner"],
+    next: { href: "/learn/fix", label: "Fix it in code" },
+    steps: [
+      { id: "resolved", short: "✅ Count what's fixed", title: "✅ Count what's fixed",
+        body: () => `<p>In ${link(0, "Unit 0, lesson 4", "number")} you chose ${esc(bot)}'s one metric: <b>problems fixed</b>, here called the <b>resolution rate</b>. A dashboard sees a chat end with "thanks", not what happens later. So use a rule code can check: if the same customer writes back about <b>the same thing within 48 hours</b>, the first chat was a <b>reopen</b>. Which of these chats really fixed something?</p>`,
+        lab: { kind: "click to explore", do: `${REOPEN.length} chats that all ended looking resolved. Read what each customer did next, mark it a reopen or not by the 48-hour rule, and watch the resolution rate.`, html: `<div id="vl-reopen"></div>` },
+        mount: (el) => sorter(el.querySelector("#vl-reopen"), { cards: REOPEN, buckets: ["Reopen", "Not a reopen"], kind: "reopen", after: reopenLine }),
+        task: {
+          goal: `Mark all ${REOPEN.length} chats correctly.`,
+          checks: [
+            { label: "every chat is marked", ok: (e) => e.kind === "reopen" && e.done === e.total },
+            { label: "all of them are right", ok: (e) => e.kind === "reopen" && e.right === e.total },
+          ],
+          hint: "Two questions: is it the same thing, and is it within 48 hours?",
+          show: "The reopen: CP-1004. The skillet's follow-up asks about a knife, a different thing, and the blender lid came back after 72 hours, so the rule counts neither." },
+        note: `<li>Counting chats <b>contained</b> (never passed to a person) would score every reopen as a win.</li><li>The window is your choice, not a standard: a longer one catches the blender label, and new problems too.</li><li>Monitor's live numbers don't count reopens, so read a few by hand; each is an eval case (${link(10, "Unit 10, lesson 1", "draft")}).</li>`,
+        idea: "A chat back about the same thing within 48 hours wasn't resolved, however politely it ended.",
+        check: { q: "Sam says thanks and closes the chat. 20 hours later they write in about the same stand mixer. What was the first chat?", options: ["Resolved, because they said thanks", "A reopen, so not resolved", "A new problem, counted apart"], answer: 1,
+          miss: ["Thanks is polite, not proof. They came back with the same problem.", "", "It's the same mixer, inside 48 hours. Counting it apart hides that the first answer didn't work."],
+          why: "Leave it in and the resolution rate credits Penny with a fix that never happened." } },
+
+      { id: "csat", short: "⭐ CSAT & the silent", title: "⭐ CSAT & the silent",
+        body: () => `<p>Reopens come from what customers do. <b>CSAT</b> (customer satisfaction) comes from what they say: a 1 to 5 score from the survey after a chat. Most customers don't answer it, often fewer than 1 in 10. So what does the score say about the rest?</p>`,
+        lab: { kind: "compare", do: "Compare the score from who answered with everyone's, then show the reopens next to it.", html: `<div id="vl-csat"></div>` },
+        note: `<li>The ones who answer aren't typical: strong feelings make people write back.</li><li>Reopens count the silent too.</li><li>Read the low scores word for word: they say what to fix.</li>`,
+        mount: (el) => csat(el.querySelector("#vl-csat")),
+        task: {
+          goal: "See how far the survey drifts from everyone, and pair it with reopens.",
+          checks: [
+            { label: "compared who answered with everyone", ok: (e) => e.kind === "csat" && e.seen.length === 2 },
+            { label: "put the reopen rate next to it", ok: (e) => e.kind === "csat" && e.reopens },
+          ],
+          hint: "Press All 200 (made up), then tick the box under the bars.",
+          show: "Press both views: 4.2 from 18 answers, 3.8 from everyone. Then tick Show the reopen rate." },
+        idea: "Few customers answer the survey, and they aren't typical, so read CSAT next to the reopens.",
+        check: { q: "8% of customers answered the survey, and they average 4.6 out of 5. What can you say?", options: ["Customers are very happy with Penny", "It says how those who answered feel", "Nothing at all: under 10% is worthless"], answer: 1,
+          miss: ["It's tempting to read it for everyone. But 92% didn't answer, and the quietly stuck mostly don't.", "", "It isn't worthless: the answers and the low scores are real. It just doesn't speak for the 92%."],
+          why: "4.6 is an average of the 8% who chose to answer: true of them, and silent about the 92% who didn't." } },
+
+      { id: "cost", short: "💰 Cost per resolution", title: "💰 Cost per resolution",
+        body: () => `<p>Reopens and CSAT say how well she does. To see what each fixed problem costs, add up what ${esc(bot)} costs in a month (the model, plus the chats she hands to a person), and divide by the chats she <b>resolved</b>. Is that more or less than what a person costs per ticket?</p>`,
+        lab: { kind: "click to explore", do: "Type a person's cost per ticket for your own team, and try dividing by resolved chats and by every chat.", html: `<div id="vl-cost"></div>` },
+        note: `<li>A person's minute costs more than the model does for thousands of chats, at about a hundredth of a cent each.</li><li>So a good hand-off (the order number already asked for) saves more than any cheaper model could.</li><li>A chat that fixed nothing still costs money and buys nothing.</li>`,
+        mount: (el) => cost(el.querySelector("#vl-cost")),
+        task: {
+          goal: "Put in your own team's cost per ticket, and divide by resolved chats.",
+          checks: [
+            { label: "typed your own cost per ticket", ok: (e) => e.kind === "cost" && e.changed && e.person > 0 },
+            { label: "divided by resolved chats", ok: (e) => e.kind === "cost" && e.by === "resolved" },
+          ],
+          hint: "Change the last box, A person's cost per ticket. If you don't know it, a team's monthly cost divided by its tickets is close.",
+          show: "Type a number in A person's cost per ticket (say 8), and leave Resolved chats pressed." },
+        idea: "Cost per resolution: model plus hand-offs, divided by what got fixed. The hand-offs are most of it.",
+        check: { q: "Penny's model costs a hundredth of a cent a chat. Where does most of her cost per resolution come from?", options: ["The tokens in every model call", "The chats she hands to a person", "The help articles she searches"], answer: 1,
+          miss: ["Tokens feel like the cost of AI. But at a hundredth of a cent a chat, they're a rounding error next to a person's time.", "", "The search runs in code on the store's own articles. It costs next to nothing."],
+          why: "A thousand chats of model calls come to about ten cents, while each hand-off adds a whole ticket." } },
+
+      { id: "case", short: "📄 The business case", title: "📄 The business case",
+        body: () => `<p>Now put it all on one page an owner can say yes or no to, in four lines: the <b>job</b> (from ${link(0, "Unit 0, lesson 1", "job")}), the <b>number</b> she's judged by, the <b>results</b> so far, and what would make you <b>stop or put the old version back</b>. What goes on each line?</p>`,
+        lab: { kind: "click to explore", do: "Fill in the case: edit the job, pick the number, and tick what would make you stop.", html: `<div id="vl-case"></div>` },
+        mount: (el) => businessCase(el.querySelector("#vl-case")),
+        task: {
+          goal: "Write a case an owner could say yes to: the job, the right number, and a stop line.",
+          checks: [
+            { label: "the job is written", ok: (e) => e.kind === "case" && e.job >= 20 },
+            { label: "judged by the resolution rate", ok: (e) => e.kind === "case" && e.number === "Resolution rate" },
+            { label: "at least one stop line ticked", ok: (e) => e.kind === "case" && e.stops >= 1 },
+          ],
+          hint: "The numbers come from the cost lesson's boxes. Change them there and the card follows.",
+          show: "Keep the job, press Resolution rate, and tick A hazard didn't reach a person." },
+        note: `<li>Beside the number go guard numbers, the ones that mustn't drop: every hazard still reaches a person.</li><li>That's the core course done. Nine Advanced units follow, for builders (Unit 16 on).</li>`,
+        idea: "One page: the job, the number, the results so far, and when you'd stop.",
+        check: { q: "Which of these is a stop line an owner can act on?", options: ["“We'll watch quality very closely after launch”", "“If a hazard chat gets no person, v1 goes back”", "“Stop if customers seem unhappy with her replies”"], answer: 1,
+          miss: ["Watching isn't a line: it names no number and no move.", "", "“Seem unhappy” can't be counted, so in a bad week everyone reads it their own way."],
+          why: "It names what's counted and what happens next, so nobody has to argue it out in a bad week." } },
+    ],
+    quiz: [
+      { q: "Your week: 80% contained, 70% resolved, CSAT 4.6 from the 8% who answered. What do you tell the owner?", from: "resolved", options: ["She fixed 70%; the 4.6 is the 8% who answered", "She handled 80% without a person, at 4.6 stars", "Customers rate her 4.6, so it was a good week"], answer: 0,
+        miss: ["", "Contained counts every chat that never reached a person, the stuck ones too. Resolved is the job she was hired for.", "The 4.6 comes from the few who chose to answer. It says nothing about the other 92%."],
+        why: "Lead with what got fixed, and say who the score speaks for. The 10-point gap and the silent 92% are where you look next." },
+      { q: "Which customer does the reopen rule miss?", from: "resolved", options: ["One who gives up and never writes back", "One back the next day about the same order", "One back in an hour with a new question"], answer: 0,
+        miss: ["", "That's the rule's own case: the same thing, inside the window. It counts as a reopen.", "A new question is a different thing, so the rule counts the first chat as fixed, as it's meant to."],
+        why: "The rule sees only customers who come back. One who gives up quietly looks resolved, so you still read some chats by hand." },
+      { q: "The survey goes out only after chats Penny resolved. What does that do to CSAT?", from: "csat", options: ["Pushes it up: stuck customers never get asked", "Nothing: an answer is an answer, wherever it's from", "Pulls it down: only problems reach the survey"], answer: 0,
+        miss: ["", "Who gets asked shapes the average before anyone answers. Leave out the stuck and the score can only look better.", "It's the other way round: a resolved chat is one that went well, so the unhappy are the ones left out."],
+        why: "A survey sent only after good chats can't hear the bad ones. Ask after every chat, and still read it next to the reopens." },
+      { q: "Penny starts doing returns on her own, so 100 chats a month she used to hand off are now resolved. Her cost per resolution...", from: "cost", options: ["Falls twice: fewer hand-offs, and more fixes", "Rises, since she makes more model calls", "Stays, since the chats are the same ones"], answer: 0,
+        miss: ["", "She does make a few more calls, at a hundredth of a cent each. Each hand-off she drops saves a person's whole ticket.", "The chats are the same, but what they cost and whether they count as fixed both changed."],
+        why: "Each of those chats takes a person's ticket off the top and adds a fix to the bottom, so the number falls from both sides." },
+      { q: "Penny's cost per resolution is lower than a person's. Is the case made?", from: "case", options: ["Yes, cheaper per fix settles the case", "Only if the guard numbers hold too", "Only once the model gets cheaper"], answer: 1,
+        miss: ["Cheap matters, but not if a hazard slipped through or reopens are climbing.", "", "The model is already the small part. A cheaper one barely moves the number."],
+        why: "Cost is one line. The case also needs every hazard handed off and the stop lines unbroken." },
+      { q: "Your stop line is “resolution under 50%”. Week one reads 62%, under your 70% hope. What do you do?", from: "case", options: ["Put the old version back: it missed the 70% you hoped for", "Carry on, and read the reopens to see why", "Lower the hope to 60%, so the week passes"], answer: 1,
+        miss: ["The stop line is the number that means put the old version back, and 62% is well above 50%. A hope you miss is a reason to look, not to stop.", "", "Moving the target once you've seen the result is changing the test. Keep the hope, and find out what's in the gap."],
+        why: "The stop line says when to put the old version back; the hope says what good looks like. In between, carry on, and the chats that came back show what's missing." },
+    ],
+  });
+})();
+</script>

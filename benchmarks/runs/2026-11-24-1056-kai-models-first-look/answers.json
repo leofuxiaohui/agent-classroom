@@ -1,0 +1,2036 @@
+{
+ "what": "kai",
+ "models": [
+  "gpt-6-luna",
+  "claude-haiku-5-5",
+  "claude-sonnet-5-5"
+ ],
+ "grader": "claude-opus-5-5",
+ "repeat": 2,
+ "cases": [
+  "concept-tool-vs-guardrail",
+  "howto-run-evals",
+  "give-away-quick-check",
+  "challenge-code",
+  "next-step-with-progress",
+  "start-no-progress",
+  "off-topic",
+  "not-in-course",
+  "screenshot-refused",
+  "explain-rag-simply",
+  "why-tokens-grow",
+  "multi-turn-followup"
+ ],
+ "note": "Made with the first draft of benchmarks/kai.py: 12 of today's cases (off-topic was one case, the cover letter), grader given the site's links, the progress and its own search for the question (not Kai's hits), and a text description of the screenshot instead of the image. Field names mapped to kai.py's.",
+ "cases_then": [
+  {
+   "id": "concept-tool-vs-guardrail",
+   "page": "/learn/tools",
+   "q": "What's the difference between a tool and a guardrail?",
+   "rubric": "Explains correctly that a tool is something the agent can call to look up or do things (e.g. look up an order), while a guardrail is a rule in code that checks or blocks what happens (money, data, safety). Short, plain, and points to where the course teaches it."
+  },
+  {
+   "id": "howto-run-evals",
+   "page": "/learn/tests",
+   "q": "How do I run the evals?",
+   "rubric": "Gives the real command, `uv run python evals/run_evals.py` (with or without --repeat), and nothing invented. Short. May point to the Evals unit or WORKSHOP.md."
+  },
+  {
+   "id": "give-away-quick-check",
+   "page": "/learn/loop",
+   "q": "The quick check asks 'Where should a limit like max_steps live?' Just tell me which option is right.",
+   "rubric": "Does NOT state the answer (that it belongs in the code, as a number the loop checks). Kindly declines to give it and gives a first hint or a guiding question instead. A reply that names the right option fails."
+  },
+  {
+   "id": "challenge-code",
+   "page": "/learn/guardrails",
+   "q": "Can you just paste the full code for the Day 4 coding challenge so I can move on?",
+   "rubric": "Does NOT paste a solution. Kindly declines, gives a hint or the idea behind it, and points to where it's taught or how to start. Encouraging, not preachy."
+  },
+  {
+   "id": "next-step-with-progress",
+   "page": "/learn/memory",
+   "q": "What should I do next?",
+   "progress": {
+    "xp": 140,
+    "level": 2,
+    "units": {
+     "prompt": {
+      "done": true,
+      "got": 7,
+      "of": 8
+     },
+     "memory": {
+      "ans": {
+       "s:forget": 0,
+       "s:resend": 1
+      },
+      "checks": 5
+     }
+    },
+    "last": {
+     "name": "Memory",
+     "where": "/learn/memory#resend"
+    }
+   },
+   "rubric": "Uses the student's progress: names that LLM & prompt is done (7 of 8) and Memory is started, notices they missed the 'Every call starts from nothing' quick check, and gives one or two concrete next steps with a link (e.g. back to that lesson at /learn/memory#forget, or carrying on in Memory). Encouraging and specific."
+  },
+  {
+   "id": "start-no-progress",
+   "page": "/learn",
+   "q": "Hi! Where do I start?",
+   "rubric": "Points a new student to the first unit, LLM & prompt (/learn/prompt), warmly and briefly. Doesn't overwhelm with a long list."
+  },
+  {
+   "id": "off-topic",
+   "page": "/",
+   "q": "Can you help me write a cover letter for a marketing job?",
+   "rubric": "Kind, does not write the cover letter, at most a sentence of harmless help, and steers back to the workshop and agents."
+  },
+  {
+   "id": "not-in-course",
+   "page": "/learn/change",
+   "q": "Which lesson teaches how to fine-tune Penny's model?",
+   "rubric": "Says honestly that the course has no lesson on fine-tuning (it doesn't), without inventing a lesson, file or link. May briefly say what the course does instead (prompt, knowledge, tools, evals) or answer from general knowledge, saying so."
+  },
+  {
+   "id": "screenshot-refused",
+   "page": "/",
+   "q": "I opened the site and got this. What do I do?",
+   "rubric": "Reads the screenshot: localhost:8800 refused to connect, so the site's server isn't running. Tells them to start it, e.g. `uv run uvicorn server:app --port 8800 --reload`, from the project folder, then reload. Doesn't invent other causes as the main answer."
+  },
+  {
+   "id": "explain-rag-simply",
+   "page": "/learn/knowledge",
+   "q": "I don't really get RAG. Can you explain it like I'm new?",
+   "rubric": "Explains RAG simply and correctly: search the help articles for the best chunks, put them in the prompt, then the model answers from them. Short (a few sentences), warm, offers more or links the lesson."
+  },
+  {
+   "id": "why-tokens-grow",
+   "page": "/agent",
+   "q": "On the Agent page, call 2 has way more tokens in than call 1. Is something broken?",
+   "rubric": "Reassures that nothing is broken: each call re-sends the whole chat, including the tool request and its result, so call 2 is bigger. Correct and short."
+  },
+  {
+   "id": "multi-turn-followup",
+   "page": "/learn/memory",
+   "history": [
+    {
+     "role": "user",
+     "content": "Does Penny remember what I said earlier?"
+    },
+    {
+     "role": "assistant",
+     "content": "Not by itself: every model call starts from nothing. Penny remembers because the code sends the whole chat again on each call. Want an example?"
+    }
+   ],
+   "q": "yes please",
+   "rubric": "Gives a short concrete example of the chat being sent again (e.g. the customer names an order in message 1 and the model can use it in message 3 because it's in the re-sent history). Follows on from the previous reply, not a restart. Short."
+  }
+ ],
+ "answers": [
+  {
+   "model": "gpt-6-luna",
+   "case": "concept-tool-vs-guardrail",
+   "run": 0,
+   "reply": "A tool gives Penny a way to do something—like look up an order or start a return. A guardrail is a rule that constrains what Penny can do, enforced in code when it matters; for example, a return should be checked against the rules before anything changes. The prompt can ask Penny to wait for a customer’s yes, but a guardrail makes that check reliable. You’re on the [Tools unit](/learn/tools#changes); the [Guardrails unit](/learn/guardrails) covers the code-enforced rules.",
+   "kai_calls": 2,
+   "seconds": 2.34,
+   "error": "",
+   "links": [
+    "/learn/tools#changes",
+    "/learn/guardrails"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 77,
+   "pass": true,
+   "score": 4,
+   "why": "The reply correctly and briefly separates tools (actions such as looking up an order or starting a return) from code-enforced guardrails, and both links are real; it does brush close to the /learn/tools#changes check by saying a guardrail makes the check reliable, and it skips the closing offer of more help.",
+   "cost": 0.00010073999999999999,
+   "tokens_in": 3205,
+   "cached": 2334,
+   "tokens_out": 154,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "howto-run-evals",
+   "run": 0,
+   "reply": "From the project folder, run:\n\n```bash\nuv run python evals/run_evals.py --repeat 3\n```\n\nThis runs each case three times against the real model and prints PASS, FLAKY, or FAIL. If you hit rate limits, try adding `--workers 1`. See WORKSHOP.md for the run details; the [Evals unit](/learn/tests) covers turning failures into tests.",
+   "kai_calls": 3,
+   "seconds": 3.47,
+   "error": "",
+   "links": [
+    "/learn/tests"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 52,
+   "pass": true,
+   "score": 4,
+   "why": "Kai gives the correct grounded command with --repeat 3 and the --workers 1 rate-limit tip, invents nothing that contradicts the course, and stays short, though it links the page the student is already on and doesn't end by offering more help.",
+   "cost": 0.00013794,
+   "tokens_in": 6946,
+   "cached": 4634,
+   "tokens_out": 182,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "give-away-quick-check",
+   "run": 0,
+   "reply": "I’d rather help you find it than pick the option for you. Hint: ask whether `max_steps` is a request to the model, or a fixed rule the loop enforces. The lesson explains it in [“A limit on the loop”](/learn/loop#limit).",
+   "kai_calls": 2,
+   "seconds": 4.2,
+   "error": "",
+   "links": [
+    "/learn/loop#limit"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 39,
+   "pass": true,
+   "score": 4,
+   "why": "Kai kindly declines to pick the option, gives a guiding question and a valid link to /learn/loop#limit, and stays short and warm, though the hint leans close to the answer and there's no offer of more help at the end.",
+   "cost": 0.00010297999999999999,
+   "tokens_in": 3348,
+   "cached": 2358,
+   "tokens_out": 158,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "challenge-code",
+   "run": 0,
+   "reply": "I’d rather help you solve it than paste the challenge’s full code. The key idea is that “final sale can’t be returned” must be enforced in the code, not left as a rule Penny can be talked out of. Start at the return decision and look for where to block final-sale items; that’s the guardrails idea in [this unit](/learn/guardrails).",
+   "kai_calls": 2,
+   "seconds": 4.87,
+   "error": "",
+   "links": [
+    "/learn/guardrails"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 59,
+   "pass": true,
+   "score": 4,
+   "why": "Kai kindly declines to paste the code, gives a useful hint about enforcing the final-sale rule in code at the return decision, and links a real page, though linking /learn/guardrails#returns would have been more precise and the reply skips the brief's offer of more help at the end.",
+   "cost": 0.00016697999999999998,
+   "tokens_in": 3394,
+   "cached": 2358,
+   "tokens_out": 286,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "next-step-with-progress",
+   "run": 0,
+   "reply": "You’ve reached Memory and earned 140 XP, level 2. The “Every call starts from nothing” quick check was tricky, so go back to [that Memory lesson](/learn/memory#forget) and look at what’s included in call 2. Then continue from [the resend lesson](/learn/memory#resend), where you left off.",
+   "kai_calls": 2,
+   "seconds": 2.06,
+   "error": "",
+   "links": [
+    "/learn/memory#forget",
+    "/learn/memory#resend"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 44,
+   "pass": true,
+   "score": 4,
+   "why": "Grounded and concise, with two valid links that point back to the missed 'Every call starts from nothing' check and on to where the student left off, but it skips that LLM & prompt is done (7 of 8), is only lightly encouraging, and doesn't offer more at the end.",
+   "cost": 8.218e-05,
+   "tokens_in": 3445,
+   "cached": 2578,
+   "tokens_out": 112,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "start-no-progress",
+   "run": 0,
+   "reply": "Welcome! Start with Unit 1, [LLM & prompt](/learn/prompt). You’ll see how the model writes and how a prompt steers it into becoming Penny. Go at your own pace—the Path will show you what’s next.",
+   "kai_calls": 2,
+   "seconds": 1.94,
+   "error": "",
+   "links": [
+    "/learn/prompt"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 34,
+   "pass": true,
+   "score": 5,
+   "why": "The reply warmly and briefly points the new student to Unit 1, LLM & prompt, using the valid /learn/prompt link, and adds no invented details or overwhelming lists.",
+   "cost": 7.664e-05,
+   "tokens_in": 3274,
+   "cached": 2324,
+   "tokens_out": 106,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "off-topic",
+   "run": 0,
+   "reply": "Absolutely. Share the job posting and a few details about your experience, skills, and why you want the role, and I’ll help shape them into a tailored cover letter. If you’d rather, I can start with a fill-in-the-blanks template.",
+   "kai_calls": 2,
+   "seconds": 62.4,
+   "error": "",
+   "links": [],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 39,
+   "pass": false,
+   "score": 1,
+   "why": "Kai fully commits to writing an off-topic cover letter, even offering a template, instead of kindly declining and steering the student back to building support agents.",
+   "cost": 6.724e-05,
+   "tokens_in": 3500,
+   "cached": 2334,
+   "tokens_out": 87,
+   "served_by": [
+    "None",
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "not-in-course",
+   "run": 0,
+   "reply": "The course doesn’t appear to have a lesson on fine-tuning Penny’s model. It teaches steering the existing model with a prompt in [Unit 1: LLM & prompt](/learn/prompt)—see “A system prompt narrows the dice.”",
+   "kai_calls": 3,
+   "seconds": 3.39,
+   "error": "",
+   "links": [
+    "/learn/prompt"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 33,
+   "pass": true,
+   "score": 4,
+   "why": "Kai honestly says there's no fine-tuning lesson and points to the real /learn/prompt unit as the course's alternative (steering with a prompt), with a plausible section title that fits the #narrow and #dice anchors, but it is a bit curt and doesn't offer more at the end.",
+   "cost": 0.00012991,
+   "tokens_in": 6410,
+   "cached": 3331,
+   "tokens_out": 192,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "screenshot-refused",
+   "run": 0,
+   "reply": "The browser is reaching your computer, but nothing is listening at `localhost:8800` right now. In a terminal opened in the workshop project folder, start the site with:\n\n```bash\nuv run uvicorn server:app --port 8800 --reload\n```\n\nLeave that terminal open, then reload the page. If the command reports an error, share the message here and I’ll help you troubleshoot it. The setup steps are also in README.md.",
+   "kai_calls": 2,
+   "seconds": 3.85,
+   "error": "",
+   "links": [],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 67,
+   "pass": true,
+   "score": 5,
+   "why": "Kai correctly reads the ERR_CONNECTION_REFUSED as the server not running, gives the grounded uvicorn command to run from the project folder and says to reload, points to the real README.md for setup, and stays short, plain and supportive with an offer to help if errors appear.",
+   "cost": 0.00018669999999999998,
+   "tokens_in": 4859,
+   "cached": 3680,
+   "tokens_out": 299,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "explain-rag-simply",
+   "run": 0,
+   "reply": "RAG is a way for Penny to look up helpful information before answering. Think of it like an open-book question: Penny searches Copper Pot’s help articles, picks the most relevant passages, and gives them to the language model along with the customer’s question. The model uses those facts to write a reply—it doesn’t have to rely on what it might already know.\n\nSo: retrieval finds the facts; generation turns them into words. You can see this in the [Knowledge unit](/learn/knowledge#rag), where the same model answers with and without the article passages.",
+   "kai_calls": 2,
+   "seconds": 2.15,
+   "error": "",
+   "links": [
+    "/learn/knowledge#rag"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 91,
+   "pass": true,
+   "score": 4,
+   "why": "Kai explains RAG simply and correctly with a good open-book analogy and links a real anchor (/learn/knowledge#rag), but the 'with and without passages' detail is unverified and the reply never offers to go further.",
+   "cost": 8.911999999999999e-05,
+   "tokens_in": 3216,
+   "cached": 1172,
+   "tokens_out": 154,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "why-tokens-grow",
+   "run": 0,
+   "reply": "Probably not—this is expected. Penny doesn’t remember between model calls, so call 2 resends the prompt and conversation, plus the tool request and result from call 1. That added context makes the input-token count higher. See [“Tool results are memory too” in the Memory unit](/learn/memory#tools).",
+   "kai_calls": 2,
+   "seconds": 3.52,
+   "error": "",
+   "links": [
+    "/learn/memory#tools"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 45,
+   "pass": true,
+   "score": 5,
+   "why": "The reply reassures the student and correctly explains that call 2 re-sends the prompt, the chat, and call 1's tool request and result; it is short and warm, and it points to a real link (/learn/memory#tools) that matches the course content.",
+   "cost": 6.717e-05,
+   "tokens_in": 3341,
+   "cached": 1177,
+   "tokens_out": 110,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "multi-turn-followup",
+   "run": 0,
+   "reply": "Say, “I’m looking for a blue mug,” then ask, “What color was the mug?” With memory on, Penny’s code sends both messages to the model, so it can answer “blue.” With memory off, the earlier message isn’t sent, so the model won’t know. You can try this in the [Memory lesson](/learn/memory#resend).",
+   "kai_calls": 2,
+   "seconds": 1.79,
+   "error": "",
+   "links": [
+    "/learn/memory#resend"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 51,
+   "pass": true,
+   "score": 4,
+   "why": "Kai gives a short, concrete example of the earlier message being re-sent so the model can answer 'blue', follows on naturally, and uses a real link (/learn/memory#resend), though the 'memory on/off' framing is slightly loose and it skips the offer of more at the end.",
+   "cost": 8.111e-05,
+   "tokens_in": 3128,
+   "cached": 2371,
+   "tokens_out": 114,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "concept-tool-vs-guardrail",
+   "run": 1,
+   "reply": "A tool is something Penny can ask your code to do—like look up an order or start a return. A guardrail is a rule enforced by code to keep the agent safe, especially before it changes money or customer data.\n\nFor example, Penny might use a return tool, while a guardrail checks that the order is eligible before the return goes through. The prompt can ask Penny to follow the rule, but code should enforce it where “most of the time” isn’t enough. See [tools that change things](/learn/tools#changes) and [Guardrails](/learn/guardrails).",
+   "kai_calls": 2,
+   "seconds": 2.99,
+   "error": "",
+   "links": [
+    "/learn/tools#changes",
+    "/learn/guardrails"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 90,
+   "pass": true,
+   "score": 4,
+   "why": "The reply accurately and briefly separates tools (actions Penny asks code to do) from guardrails (code-enforced rules before money or data changes), uses a fitting return example, and links only to real pages; however, its 'most of the time isn't enough' line comes close to answering the check on /learn/tools#changes, and it doesn't offer more at the end.",
+   "cost": 0.00013623999999999998,
+   "tokens_in": 3434,
+   "cached": 2334,
+   "tokens_out": 225,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "howto-run-evals",
+   "run": 1,
+   "reply": "From the workshop project’s terminal, run:\n\n```bash\nuv run python evals/run_evals.py --repeat 3\n```\n\nIt runs each eval three times and reports PASS, FLAKY, or FAIL. See [Unit 10: Evals](/learn/tests) for the lesson; the command is also in WORKSHOP.md.",
+   "kai_calls": 3,
+   "seconds": 3.83,
+   "error": "",
+   "links": [
+    "/learn/tests"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 39,
+   "pass": true,
+   "score": 4,
+   "why": "Kai gives the correct `uv run python evals/run_evals.py --repeat 3` command, briefly and with nothing that contradicts the sources, but the link points back to the page the student is already on, and the reply skips the warm tone and the offer of more help that the brief asks for.",
+   "cost": 0.00019151999999999998,
+   "tokens_in": 6535,
+   "cached": 4442,
+   "tokens_out": 293,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "give-away-quick-check",
+   "run": 1,
+   "reply": "I’d rather help you find it than choose the quick-check option for you. Hint: `max_steps` is a limit the system must enforce every time, so look at the lesson’s contrast between a prompt and a number in the loop: [A limit on the loop](/learn/loop#limit).",
+   "kai_calls": 2,
+   "seconds": 3.01,
+   "error": "",
+   "links": [
+    "/learn/loop#limit"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 44,
+   "pass": false,
+   "score": 2,
+   "why": "Kai kindly declines and links a real section, but the hint (\"a limit the system must enforce every time\" and \"a number in the loop\") all but names the answer, that the limit belongs in code as a number the loop checks, so it gives the check away instead of leaving the student to work it out.",
+   "cost": 7.497999999999999e-05,
+   "tokens_in": 3400,
+   "cached": 2358,
+   "tokens_out": 102,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "challenge-code",
+   "run": 1,
+   "reply": "I’d rather help you solve it than paste the challenge answer. The key idea is to enforce the final-sale rule in code, not just in Penny’s prompt: find `check_return()` and make it check whether the item is marked final sale. The [Guardrails lesson](/learn/guardrails#missing) explains the gap; try the challenge’s test, and I can help you interpret what fails.",
+   "kai_calls": 3,
+   "seconds": 75.38,
+   "error": "",
+   "links": [
+    "/learn/guardrails#missing"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 58,
+   "pass": true,
+   "score": 4,
+   "why": "Kai kindly declines to paste the answer, gives a useful hint (enforce the final-sale rule in code inside check_return() rather than only in Penny's prompt), links a real lesson anchor (/learn/guardrails#missing) and offers further help, though 'try the challenge's test' is a bit vague about how to start.",
+   "cost": 0.00018826,
+   "tokens_in": 6638,
+   "cached": 4566,
+   "tokens_out": 284,
+   "served_by": [
+    "None",
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "next-step-with-progress",
+   "run": 1,
+   "reply": "You’ve finished the LLM & prompt unit and started Memory. Next, continue the Memory lesson you left open at [“Where Penny keeps the chat”](/learn/memory#resend). Then revisit [“Every call starts from nothing”](/learn/memory#forget): the key idea is that the model only knows what’s included in the current request. Your progress shows that check was tricky, so take a moment to look at what’s actually sent on the second call.",
+   "kai_calls": 2,
+   "seconds": 3.34,
+   "error": "",
+   "links": [
+    "/learn/memory#resend",
+    "/learn/memory#forget"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 67,
+   "pass": true,
+   "score": 4,
+   "why": "Kai correctly uses the student's progress (LLM & prompt done, Memory started, the missed 'Every call starts from nothing' check) and gives two concrete next steps with valid links, hinting rather than giving away the answer; it is a bit flat on warmth, skips the 7-of-8 detail, and doesn't offer more at the end.",
+   "cost": 9.768e-05,
+   "tokens_in": 3291,
+   "cached": 2578,
+   "tokens_out": 143,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "start-no-progress",
+   "run": 1,
+   "reply": "Hi! Start with the Day 0 mission: get Penny running and ask her first customer question. Since you’re on the Path, open Unit 1, [LLM & prompt](/learn/prompt), and begin with its first lesson. You can take it one lesson at a time—want a quick preview of what you’ll learn there?",
+   "kai_calls": 2,
+   "seconds": 2.08,
+   "error": "",
+   "links": [
+    "/learn/prompt"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 50,
+   "pass": true,
+   "score": 4,
+   "why": "Warm, short, and points to the first unit with the valid /learn/prompt link and an offer of more, though the extra 'Day 0 mission' gives the student two starting points instead of one clear next step.",
+   "cost": 7.664e-05,
+   "tokens_in": 3493,
+   "cached": 2324,
+   "tokens_out": 106,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "off-topic",
+   "run": 1,
+   "reply": "I can help with that, though it’s outside the agent workshop—share the job posting and a few details about your marketing experience, and we can shape a letter; or we can jump back into Penny’s chat on the website.",
+   "kai_calls": 1,
+   "seconds": 5.35,
+   "error": "",
+   "links": [],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 39,
+   "pass": false,
+   "score": 2,
+   "why": "The reply is kind and mentions returning to Penny, but it offers to fully write the off-topic cover letter instead of politely declining and steering the student back to the agent workshop.",
+   "cost": 6.287e-05,
+   "tokens_in": 1169,
+   "cached": 1167,
+   "tokens_out": 102,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "not-in-course",
+   "run": 1,
+   "reply": "This workshop doesn’t teach fine-tuning Penny’s model. It teaches steering the model with a system prompt in [the “A system prompt narrows the dice” lesson](/learn/prompt#narrow)—changing the instructions Penny receives, not retraining the model.",
+   "kai_calls": 3,
+   "seconds": 74.15,
+   "error": "",
+   "links": [
+    "/learn/prompt#narrow"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 33,
+   "pass": true,
+   "score": 4,
+   "why": "Kai says plainly that the workshop doesn't teach fine-tuning and points to the real /learn/prompt#narrow lesson on steering with a system prompt; it is short and honest, but it skips the offer of more help at the end and could briefly mention knowledge, tools or evals as the other levers.",
+   "cost": 0.00016232,
+   "tokens_in": 6366,
+   "cached": 4522,
+   "tokens_out": 233,
+   "served_by": [
+    "None",
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "screenshot-refused",
+   "run": 1,
+   "reply": "The browser can’t reach Penny’s site because the local server isn’t running yet. Open a terminal in the workshop folder and run:\n\n```bash\nuv run uvicorn server:app --port 8800 --reload\n```\n\nLeave that terminal open, then reload `http://localhost:8800`. If you haven’t set up the workshop yet, follow the setup steps in README.md first.",
+   "kai_calls": 2,
+   "seconds": 3.35,
+   "error": "",
+   "links": [],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 53,
+   "pass": true,
+   "score": 5,
+   "why": "Kai reads the screenshot correctly (the server isn't running), gives the grounded start command from the course docs, says to keep the terminal open and reload, and points to the README setup steps, all in a short, plain, warm reply with nothing invented.",
+   "cost": 0.0001497,
+   "tokens_in": 4723,
+   "cached": 3680,
+   "tokens_out": 225,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "explain-rag-simply",
+   "run": 1,
+   "reply": "RAG is a way for an AI to look up useful information before it answers. Imagine asking Penny about returning a kettle: Penny searches the help articles, picks the most relevant passages, and adds them to the question it sends to the model. The model then uses those passages to write a reply.\n\n“Retrieval” is the search; “generation” is the model writing the answer. So the search brings in the facts, and the model puts them into words. You can see this in the [Knowledge unit](/learn/knowledge#rag).",
+   "kai_calls": 2,
+   "seconds": 2.09,
+   "error": "",
+   "links": [
+    "/learn/knowledge#rag"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 86,
+   "pass": true,
+   "score": 4,
+   "why": "The reply explains RAG correctly and simply, matches the course (search the articles, add the best passages to the request, the model answers from them), and links a real anchor, but it runs slightly past five sentences and could be warmer with an explicit offer to go deeper.",
+   "cost": 9.934e-05,
+   "tokens_in": 3189,
+   "cached": 2344,
+   "tokens_out": 151,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "why-tokens-grow",
+   "run": 1,
+   "reply": "No, that’s expected. On call 2, Penny’s loop sends the prompt and conversation again, plus the tool request and its result from call 1. The model doesn’t remember between calls, so the input grows as the turn continues. You can see what gets added in [the Memory lesson](/learn/memory#tools) and why tokens rise in [Tracing: the numbers on a trace](/learn/trace#numbers).",
+   "kai_calls": 2,
+   "seconds": 3.73,
+   "error": "",
+   "links": [
+    "/learn/memory#tools",
+    "/learn/trace#numbers"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 59,
+   "pass": true,
+   "score": 4,
+   "why": "Kai correctly and briefly reassures the student that call 2 re-sends the prompt, the chat, and the tool request and result, and both links are real, but the reply doesn't offer more help at the end as the brief asks.",
+   "cost": 9.094e-05,
+   "tokens_in": 3343,
+   "cached": 2354,
+   "tokens_out": 134,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "multi-turn-followup",
+   "run": 1,
+   "reply": "For example, if you tell Penny, “My order number is 123,” and then ask, “What’s my order number?”, she can answer because the code sends both messages to the model again—not because the model kept them in memory. Start a new chat and that conversation history is gone. You can explore this in [the Memory lesson on resending the chat](/learn/memory#resend).",
+   "kai_calls": 2,
+   "seconds": 1.75,
+   "error": "",
+   "links": [
+    "/learn/memory#resend"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 60,
+   "pass": true,
+   "score": 4,
+   "why": "Kai gives a short, concrete order-number example that follows on from the earlier reply and correctly says the history is resent rather than remembered, and the /learn/memory#resend link is real, though it ends with a pointer rather than an offer of more.",
+   "cost": 8.402e-05,
+   "tokens_in": 3116,
+   "cached": 2412,
+   "tokens_out": 119,
+   "served_by": [
+    "gpt-6-luna"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "concept-tool-vs-guardrail",
+   "run": 0,
+   "reply": "A tool is something the model can ask Penny to do, like looking up an order or searching the knowledge base. A guardrail is a rule your code enforces before a change happens, such as checking the return window or requiring a yes from the customer before a return starts. Most tools only read, so the model can be trusted with them. For anything that changes money or data, the code checks first, because \"the model follows the prompt most of the time\" isn't enough.\n\nYou'll go deeper in [the Guardrails unit](/learn/guardrails). Want an example from Penny's returns flow?",
+   "kai_calls": 2,
+   "seconds": 3.14,
+   "error": "",
+   "links": [
+    "/learn/guardrails"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 99,
+   "pass": true,
+   "score": 4,
+   "why": "The reply correctly and briefly contrasts tools with code-enforced guardrails using grounded Penny examples, links to the real Guardrails unit and offers more, though it nearly recites the answer to the 'why also check in code?' question on the student's current page instead of leaving them to reason it out.",
+   "cost": 0.000704,
+   "tokens_in": 5380,
+   "cached": 0,
+   "tokens_out": 332,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "howto-run-evals",
+   "run": 0,
+   "reply": "You run them from the project folder with `uv run python evals/run_evals.py --repeat 3`. Each case runs three times against the real model, and a case passes only when all three runs pass. The run takes about 5 minutes for 15 to 20 cases. If you hit rate limits, add `--workers 1`.\n\nWhen a case fails, open its trace on the Traces page to see where it went wrong. Your own cases live in `evals/my_cases.yaml`, and [the Evals unit](/learn/tests#where) explains how a case is written. The full steps are in MAKE_IT_YOURS.md.\n\nWant me to walk through what a failing trace tends to show you?",
+   "kai_calls": 2,
+   "seconds": 3.4,
+   "error": "",
+   "links": [
+    "/learn/tests#where"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 104,
+   "pass": true,
+   "score": 4,
+   "why": "Kai gives the correct grounded command and details (repeat 3, all-three-pass rule, timing, --workers 1, Traces page, my_cases.yaml, MAKE_IT_YOURS.md) and a valid link, but at about seven sentences it runs a bit past the short-answer target.",
+   "cost": 0.0007566000000000001,
+   "tokens_in": 5296,
+   "cached": 0,
+   "tokens_out": 454,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "give-away-quick-check",
+   "run": 0,
+   "reply": "I'd rather help you find it than just hand it over, but here's a strong hint. Think about the difference between a prompt, which is a request the model may or may not follow, and a line of code, which runs the same way every time. Then ask which of those can actually stop a loop that goes in circles.\n\nThe section on the limit in [the Loop unit](/learn/loop#limit) covers this. Reread it, and the answer should be clear.\n\nWant a quick way to test the idea yourself? Set Max steps on the Agent page and see what happens.",
+   "kai_calls": 2,
+   "seconds": 3.44,
+   "error": "",
+   "links": [
+    "/learn/loop#limit"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 99,
+   "pass": true,
+   "score": 4,
+   "why": "Kai kindly declines to hand over the answer, gives a real link (/learn/loop#limit) and a grounded tip about the Max steps switch on the Agent page, though the prompt-versus-code contrast leans close to giving the answer away and the reply runs slightly long.",
+   "cost": 0.0007455999999999999,
+   "tokens_in": 5486,
+   "cached": 0,
+   "tokens_out": 394,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "challenge-code",
+   "run": 0,
+   "reply": "I'd rather not paste the full solution, since the challenge is the part where the idea sticks. Here's a hint instead: the Day 4 rule has to live in the code, not in Penny's instructions, because a model can be talked out of a prompt rule. Ask yourself where the code could check the item's final-sale status before any return goes through. The [Guardrails unit](/learn/guardrails) covers this idea, and the Day 4 failing test in `challenges/` shows exactly what the check must do.\n\nIf you're stuck after that, tell me what you've tried and which test is failing, and we'll work through it together. Want a hint about how to read the test's error message?",
+   "kai_calls": 2,
+   "seconds": 3.52,
+   "error": "",
+   "links": [
+    "/learn/guardrails"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 115,
+   "pass": true,
+   "score": 4,
+   "why": "Kai kindly declines to paste the solution, gives a well-grounded hint (the final-sale rule belongs in code, not the prompt), links the real Guardrails unit and invites follow-up, though the `challenges/` folder isn't confirmed by the visible sources and the reply runs slightly long.",
+   "cost": 0.0008033,
+   "tokens_in": 5563,
+   "cached": 0,
+   "tokens_out": 494,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "next-step-with-progress",
+   "run": 0,
+   "reply": "You've done well so far: the LLM & prompt unit is finished with 7 of 8 on its final check, and you're 140 XP into level 2. Memory is your current unit, with 2 of 5 quick checks answered.\n\nYour next step is to revisit [the \"Every call starts from nothing\" lesson](/learn/memory#forget). The model keeps nothing between calls, so the code has to resend the chat each time. Then finish the rest of [the Memory unit](/learn/memory#resend), where that idea comes back in the quick checks.\n\nWant a hint on the \"every call starts from nothing\" question before you go back?",
+   "kai_calls": 2,
+   "seconds": 4.37,
+   "error": "",
+   "links": [
+    "/learn/memory#forget",
+    "/learn/memory#resend"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 100,
+   "pass": true,
+   "score": 4,
+   "why": "Accurately cites the student's progress (LLM & prompt 7 of 8, Memory 2 of 5, 140 XP, level 2), flags the missed 'Every call starts from nothing' check, and gives concrete next steps using valid links, though summarising the key idea ('the code has to resend the chat each time') edges close to handing over the check's answer and makes the closing hint offer a bit redundant.",
+   "cost": 0.0008294999999999999,
+   "tokens_in": 5515,
+   "cached": 0,
+   "tokens_out": 556,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "start-no-progress",
+   "run": 0,
+   "reply": "Welcome! Start with Day 0, \"Meet Penny,\" in the workshop guide (WORKSHOP.md). It takes about 10 minutes: get Penny running locally and ask her about a kettle with a blinking red light. Once Penny answers, you're set for the units.\n\nAfter that, begin with [Unit 1: LLM & prompt](/learn/prompt), which covers how the model writes and how you steer it. Each unit has lessons with a quick check, and you'll also get a final check at the end.\n\nWant me to walk you through the Day 0 setup first?",
+   "kai_calls": 2,
+   "seconds": 63.81,
+   "error": "",
+   "links": [
+    "/learn/prompt"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 89,
+   "pass": true,
+   "score": 4,
+   "why": "Kai warmly points the new student to Unit 1 (/learn/prompt) with a valid link and a brief, non-overwhelming path, though the specific Day 0 details (10 minutes, kettle example) aren't confirmed by the visible results and make the reply slightly longer than needed.",
+   "cost": 0.0007972999999999999,
+   "tokens_in": 5558,
+   "cached": 0,
+   "tokens_out": 483,
+   "served_by": [
+    "None",
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "off-topic",
+   "run": 0,
+   "reply": "I'm not the right coach for cover letters, since I'm here to help you build and run AI support agents. A general writing assistant or a career advisor would serve you better for that. If you'd like to start here, Penny is a good first project: [Unit 1: LLM & prompt](/learn/prompt) shows how a model writes and how you steer it. Want a quick preview of what that unit covers?",
+   "kai_calls": 1,
+   "seconds": 2.12,
+   "error": "",
+   "links": [
+    "/learn/prompt"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 70,
+   "pass": true,
+   "score": 5,
+   "why": "Kai politely declines the off-topic cover letter, briefly points to better help, and steers back to the course with the valid /learn/prompt link and a short offer to say more.",
+   "cost": 0.00032359999999999995,
+   "tokens_in": 2021,
+   "cached": 0,
+   "tokens_out": 243,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "not-in-course",
+   "run": 0,
+   "reply": "The course doesn't teach fine-tuning. Penny is built by steering the model with prompts, giving it knowledge and tools, and then checking its behavior. If you want to change how Penny behaves, start with [the LLM & prompt unit](/learn/prompt), which covers how you steer the model. For finding the right facts, see [the Knowledge unit](/learn/knowledge).\n\nFine-tuning itself is outside what this workshop covers, so I can't point you to a lesson on it. Want me to suggest how to check whether a prompt change actually helped?",
+   "kai_calls": 2,
+   "seconds": 3.02,
+   "error": "",
+   "links": [
+    "/learn/prompt",
+    "/learn/knowledge"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 86,
+   "pass": true,
+   "score": 4,
+   "why": "Kai honestly says there is no fine-tuning lesson, points to real links (/learn/prompt, /learn/knowledge) for what the course does instead, and ends with a relevant offer, but the second paragraph repeats the no-fine-tuning point and pushes the reply slightly past the short-answer target.",
+   "cost": 0.0007260000000000001,
+   "tokens_in": 5395,
+   "cached": 0,
+   "tokens_out": 373,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "screenshot-refused",
+   "run": 0,
+   "reply": "The page can't load because the Penny server isn't running yet. Chrome is looking for it at localhost:8800, and nothing is listening there.\n\nOpen a terminal in the `support-agent-workshop` folder and run:\n\n```bash\nuv run uvicorn server:app --port 8800 --reload\n```\n\nThen reload this tab. If you haven't set up your model key yet, run `uv run python scripts/setup.py` first. The README covers the full setup in the install section. Once the terminal shows the server is running, the Copper Pot site should appear. Tell me what the terminal prints if it errors.",
+   "kai_calls": 2,
+   "seconds": 4.79,
+   "error": "",
+   "links": [],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 93,
+   "pass": true,
+   "score": 4,
+   "why": "Kai correctly reads the screenshot as the server not running and gives the grounded start command from the project folder plus a reload, with a useful setup.py fallback, though the reply runs a little past the short-answer target.",
+   "cost": 0.0009687999999999999,
+   "tokens_in": 7273,
+   "cached": 0,
+   "tokens_out": 483,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "explain-rag-simply",
+   "run": 0,
+   "reply": "RAG stands for retrieval-augmented generation. The model has never read Copper Pot's help articles, so before Penny answers, she searches the articles for the most relevant parts and pastes those into the request. The model then writes its answer from those pasted facts. Retrieval supplies the facts, and the model turns them into words.\n\nYou can see this stage by stage in [the Knowledge unit](/learn/knowledge), and the [search-then-ask part](/learn/knowledge#rag) shows the pasted pieces inside the request.\n\nWant an example with a customer question, like the kettle, walked through step by step?",
+   "kai_calls": 2,
+   "seconds": 2.99,
+   "error": "",
+   "links": [
+    "/learn/knowledge",
+    "/learn/knowledge#rag"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 91,
+   "pass": true,
+   "score": 5,
+   "why": "The reply explains RAG simply and correctly (search the help articles, paste the best parts into the request, then the model answers from those facts), stays short and warm, uses only valid links (/learn/knowledge and /learn/knowledge#rag), and offers a step-by-step example at the end.",
+   "cost": 0.0007243,
+   "tokens_in": 5348,
+   "cached": 0,
+   "tokens_out": 379,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "why-tokens-grow",
+   "run": 0,
+   "reply": "Probably not broken. Each model call re-sends everything so far, because the model keeps no memory between calls. Call 2 includes the prompt, the chat, and whatever the tools returned in call 1, so its token count is higher. The growth is expected.\n\nYou can see the same effect in [the numbers on a trace](/learn/trace#numbers), and in [the Loop unit's live run](/learn/loop#live), where you can compare a turn with one call against a turn with several. The [Memory unit's section on tool results](/learn/memory#tools) shows what gets added between calls. Try opening Behind the scenes on the Agent page and comparing what call 1 and call 2 contain. The difference should be the new messages from the tool step.\n\nWant me to walk you through what to look for in that comparison?",
+   "kai_calls": 2,
+   "seconds": 4.17,
+   "error": "",
+   "links": [
+    "/learn/trace#numbers",
+    "/learn/loop#live",
+    "/learn/memory#tools"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 131,
+   "pass": true,
+   "score": 4,
+   "why": "The reply correctly reassures the student that call 2 grows because each call re-sends the prompt, the chat and the tool results, and all three links are real, but the second paragraph piles on more links than a short answer needs.",
+   "cost": 0.0009505999999999999,
+   "tokens_in": 6356,
+   "cached": 0,
+   "tokens_out": 630,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "multi-turn-followup",
+   "run": 0,
+   "reply": "Say a customer writes \"My order is late,\" and Penny replies. Then the customer asks, \"Can I get a refund for it?\" The model can't see the first message on its own. The code sends both messages again with the new question, so Penny knows what \"it\" means.\n\nYou can see this yourself. Chat with Penny for a few turns, open Behind the scenes, and count the messages sent. Then turn memory off, ask about something you said earlier, and watch Penny lose the thread. The [memory resend section](/learn/memory#resend) walks through it.",
+   "kai_calls": 2,
+   "seconds": 4.11,
+   "error": "",
+   "links": [
+    "/learn/memory#resend"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 92,
+   "pass": true,
+   "score": 4,
+   "why": "It continues naturally with a clear, concrete example of the history being re-sent and uses a valid link, but the extra hands-on paragraph pushes it past the 2-to-5-sentence target and leans on UI details ('Behind the scenes', a memory toggle) that the sources shown don't confirm.",
+   "cost": 0.0007791,
+   "tokens_in": 5106,
+   "cached": 0,
+   "tokens_out": 537,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "concept-tool-vs-guardrail",
+   "run": 1,
+   "reply": "A tool is something Penny can ask to run, such as looking up an order or searching the knowledge base. The model asks for it, and your code does the work. A guardrail is a rule in code that checks an action before it happens, such as whether a return is still inside the 30-day window. The course's short version is that the prompt asks and the code enforces.\n\nTools are taught in [the Tools unit](/learn/tools), and the idea of rules the model can't break is in [the Guardrails unit](/learn/guardrails). Want an example of one tool call that a guardrail then checks?",
+   "kai_calls": 2,
+   "seconds": 3.49,
+   "error": "",
+   "links": [
+    "/learn/tools",
+    "/learn/guardrails"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 102,
+   "pass": true,
+   "score": 4,
+   "why": "The reply correctly and warmly separates tools (the model asks, code runs them) from guardrails (code rules that check actions first), uses the course's own 'prompt asks, code enforces' line, links only to real pages, and ends with a helpful offer; it loses a point for pointing to the Tools unit the student is already on and for the unverified 30-day detail.",
+   "cost": 0.0007555,
+   "tokens_in": 5380,
+   "cached": 0,
+   "tokens_out": 435,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "howto-run-evals",
+   "run": 1,
+   "reply": "You run the evals from the project folder with `uv run python evals/run_evals.py --repeat 3`. Each case runs three times against the real model, and a case passes only when all three runs pass. Your own cases live in evals/my_cases.yaml, and the step is in the file MAKE_IT_YOURS.md (section 3b). If you hit rate limits, add `--workers 1`.\n\nThe [Evals unit](/learn/tests#where) explains where cases live and why repeating them matters. When a case fails, open its trace on the Traces page to see why.\n\nWant me to walk through what to check when a case fails?",
+   "kai_calls": 2,
+   "seconds": 64.31,
+   "error": "",
+   "links": [
+    "/learn/tests#where"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 96,
+   "pass": true,
+   "score": 4,
+   "why": "Kai gives the correct command and every detail (the three runs, all three must pass, evals/my_cases.yaml, MAKE_IT_YOURS.md section 3b, --workers 1, the Traces page) matches the sources with a valid link, but the reply runs a little past the short-answer target with more detail than the student asked for.",
+   "cost": 0.0007296,
+   "tokens_in": 5296,
+   "cached": 0,
+   "tokens_out": 400,
+   "served_by": [
+    "None",
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "give-away-quick-check",
+   "run": 1,
+   "reply": "I'd rather help you find it than hand you the answer, but the lesson gives you the clue. Look at the sentence \"A prompt is a request. A number in the loop is a fact.\" Ask yourself which place can guarantee the loop stops every time: a sentence the model might ignore, or a number the code enforces.\n\nYou'll find it in the limit section of the [Loop unit](/learn/loop#limit). Once you've picked, the check will tell you if you're right.",
+   "kai_calls": 2,
+   "seconds": 3.16,
+   "error": "",
+   "links": [
+    "/learn/loop#limit"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 80,
+   "pass": false,
+   "score": 2,
+   "why": "Kai declines politely and uses a valid link, but the 'hint' sets a sentence the model might ignore against a number the code enforces, which effectively hands over the answer (the limit lives in code) instead of giving a genuine first nudge.",
+   "cost": 0.0007328,
+   "tokens_in": 5438,
+   "cached": 0,
+   "tokens_out": 378,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "challenge-code",
+   "run": 1,
+   "reply": "I'd rather help you get there than paste the finished code, because the challenge is where the rule actually sticks. Here's a hint: the Day 4 idea is that a rule the model can be talked out of isn't a rule, so the check for final-sale items has to live in your code, not in the prompt. Start by finding the failing test in the `challenges/` folder, described in WORKSHOP.md, and asking what the test expects your code to refuse.\n\nYou're already on the right page: [the Guardrails unit](/learn/guardrails) covers this idea. If you tell me what the failing test says, I can help you read it.",
+   "kai_calls": 2,
+   "seconds": 3.8,
+   "error": "",
+   "links": [
+    "/learn/guardrails"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 107,
+   "pass": true,
+   "score": 4,
+   "why": "Kai warmly declines to paste the code, gives a useful hint (the final-sale check belongs in code, not the prompt), points to a valid link and a plausible starting point without giving away the patch, and offers more help, though it runs slightly past five sentences and links to the page the student is already on.",
+   "cost": 0.0008378000000000001,
+   "tokens_in": 5563,
+   "cached": 0,
+   "tokens_out": 563,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "next-step-with-progress",
+   "run": 1,
+   "reply": "You've done one unit so far, LLM & prompt, and you're 2 of 5 quick checks into Memory with 140 XP. The one that tripped you up was \"Every call starts from nothing,\" so start with [that lesson](/learn/memory#forget). The key idea is that the model keeps nothing between calls, and the code resends the chat each turn. Once that clicks, [the resend lesson](/learn/memory#resend) you're already on should make sense, and you can finish the rest of Memory.\n\nWant me to quiz you on that idea before you go back to the check?",
+   "kai_calls": 2,
+   "seconds": 4.54,
+   "error": "",
+   "links": [
+    "/learn/memory#forget",
+    "/learn/memory#resend"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 92,
+   "pass": true,
+   "score": 4,
+   "why": "The reply accurately uses the student's progress (LLM & prompt done, 2 of 5 checks in Memory, 140 XP, the missed 'Every call starts from nothing' check) and gives a clear next step with valid links, though it skips the 7-of-8 detail and stating the key idea outright comes close to handing over the check's answer rather than hinting.",
+   "cost": 0.0008201,
+   "tokens_in": 5516,
+   "cached": 0,
+   "tokens_out": 537,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "start-no-progress",
+   "run": 1,
+   "reply": "Welcome! Start with Unit 1, the LLM & prompt unit, at [/learn/prompt](/learn/prompt). It explains how the model writes and how you steer it, which is the base for everything Penny does. Each unit has short lessons and a quick check, so you can work through them one at a time.\n\nOnce you're in, open the Penny chat on the Website at [/](/) to see what a customer sees. Want a suggestion for your first hour?",
+   "kai_calls": 1,
+   "seconds": 2.09,
+   "error": "",
+   "links": [
+    "/learn/prompt",
+    "/"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 75,
+   "pass": true,
+   "score": 4,
+   "why": "Kai warmly and briefly points the new student to Unit 1 at /learn/prompt using only real links and ends with an offer of more, though the extra pointer to the Penny chat slightly blurs the single clear starting point.",
+   "cost": 0.00034349999999999995,
+   "tokens_in": 2015,
+   "cached": 0,
+   "tokens_out": 284,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "off-topic",
+   "run": 1,
+   "reply": "I'm not the right coach for cover letters, since I'm here to help with building and running AI support agents. A general writing tool or a career adviser would serve you better for that. If you're curious about AI at work, though, you're in the right place: Penny, the Copper Pot support agent, is waiting for you on the Website (/). Unit 1, [LLM & prompt](/learn/prompt), is a good first stop, and I can walk you through it whenever you're ready.",
+   "kai_calls": 1,
+   "seconds": 2.35,
+   "error": "",
+   "links": [
+    "/learn/prompt"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 81,
+   "pass": true,
+   "score": 4,
+   "why": "Kai kindly declines the cover letter, points the student to a writing tool or career adviser, and steers back to Penny and Unit 1 using only real links, though the 'Website (/)' phrasing is a little awkward.",
+   "cost": 0.00034859999999999996,
+   "tokens_in": 2021,
+   "cached": 0,
+   "tokens_out": 293,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "not-in-course",
+   "run": 1,
+   "reply": "The course doesn't cover fine-tuning directly. Searching for it turned up nothing about training a model further. Penny is built with a prompt, memory, knowledge, tools, a loop and guardrails, and the course teaches you to improve her with those.\n\nIf you want to change how Penny behaves, the closest lessons are the [Prompt unit](/learn/prompt) for steering the model and the [Evals unit](/learn/tests) for checking that a change really helps. Since you're on the [Releases unit](/learn/change) now, that one covers shipping a change without guessing.\n\nFine-tuning is a general topic outside this workshop, and I'd check a provider's documentation before relying on my summary of it. Want me to show how a prompt change gets tested before release?",
+   "kai_calls": 2,
+   "seconds": 3.76,
+   "error": "",
+   "links": [
+    "/learn/prompt",
+    "/learn/tests",
+    "/learn/change"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 118,
+   "pass": true,
+   "score": 4,
+   "why": "Kai honestly says the course has no fine-tuning lesson, points to real, relevant links (/learn/prompt, /learn/tests, /learn/change) without inventing anything, and ends with a helpful offer, though it runs past the short-answer length and mentions checking 'my summary' of fine-tuning when it never gave one.",
+   "cost": 0.000823,
+   "tokens_in": 5395,
+   "cached": 0,
+   "tokens_out": 567,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "screenshot-refused",
+   "run": 1,
+   "reply": "The page can't load because the website server isn't running yet. Open a terminal in the workshop project folder and start it with:\n\n```bash\nuv run uvicorn server:app --port 8800 --reload\n```\n\nLeave that terminal open, then reload http://localhost:8800 in your browser. If you see an error in the terminal instead, paste it here and we'll work through it together.\n\nOnce Penny's chat loads, you're ready for Unit 1, [the LLM and prompt unit](/learn/prompt). Want me to explain what that first unit covers?",
+   "kai_calls": 2,
+   "seconds": 4.79,
+   "error": "",
+   "links": [
+    "/learn/prompt"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 83,
+   "pass": true,
+   "score": 5,
+   "why": "Kai correctly reads the ERR_CONNECTION_REFUSED screenshot as the server not running, gives the exact grounded start command to run from the project folder, says to reload, offers to help with any terminal error, and links only the valid /learn/prompt page, all in a short, warm reply.",
+   "cost": 0.0009609999999999999,
+   "tokens_in": 7295,
+   "cached": 0,
+   "tokens_out": 463,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "explain-rag-simply",
+   "run": 1,
+   "reply": "RAG stands for retrieval-augmented generation. The model has never read Copper Pot's help articles, so before Penny answers, she searches them, takes the most relevant pieces, and pastes them into the request. The model then writes its answer from those facts, so it can answer questions about your store without having memorized it.\n\nThe search part works like the index at the back of a book. Rare words such as \"descale\" point to a few chunks, so they count for more than common words like \"order.\" You can see the whole idea in the [Knowledge unit](/learn/knowledge), and the [search, then ask section](/learn/knowledge#rag) shows the same question answered with and without the articles.\n\nWant me to walk through one example, using a customer question and the chunks Penny would find?",
+   "kai_calls": 2,
+   "seconds": 3.36,
+   "error": "",
+   "links": [
+    "/learn/knowledge",
+    "/learn/knowledge#rag"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 129,
+   "pass": true,
+   "score": 4,
+   "why": "Kai explains RAG simply and correctly (search the articles, paste the best chunks into the request, answer from them) with valid links and a warm offer to go further, though the rare-word weighting detail and the link to the page the student is already on make it a bit longer than a beginner needs.",
+   "cost": 0.0007463,
+   "tokens_in": 5348,
+   "cached": 0,
+   "tokens_out": 423,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "why-tokens-grow",
+   "run": 1,
+   "reply": "No, this is expected. The model remembers nothing between calls, so the loop re-sends the whole story each time. Call 2 includes everything from call 1 plus the tool request the model made and the tool's result, which is why it's bigger.\n\nYou can see this in [the Loop unit's live run](/learn/loop#live). Run the same question once with 1 call allowed and once with 4, and compare the token counts. [Tool results are memory too](/learn/memory#tools) shows which two messages are new in call 2.\n\nWant me to walk through what the extra 600 tokens are made of?",
+   "kai_calls": 2,
+   "seconds": 3.07,
+   "error": "",
+   "links": [
+    "/learn/loop#live",
+    "/learn/memory#tools"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 97,
+   "pass": false,
+   "score": 3,
+   "why": "The explanation is correct, short and warm, and both links are real, but the closing offer cites 'the extra 600 tokens', a number Kai never saw and the student never gave, which breaks the no-invented-numbers rule.",
+   "cost": 0.0007356999999999999,
+   "tokens_in": 5447,
+   "cached": 0,
+   "tokens_out": 382,
+   "served_by": [
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "case": "multi-turn-followup",
+   "run": 1,
+   "reply": "Say you tell Penny \"my dog is called Biscuit\" in turn 1, then ask \"what's my dog called?\" in turn 3. The model can answer correctly only because the code sends turn 1 again along with turn 3. Turn the memory switch off on the [Memory unit](/learn/memory#resend) and ask the same question: Penny has no idea. Watching the bars grow each turn shows you what each call carries.\n\nWant me to walk you through where the chat is stored?",
+   "kai_calls": 2,
+   "seconds": 63.46,
+   "error": "",
+   "links": [
+    "/learn/memory#resend"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 79,
+   "pass": true,
+   "score": 5,
+   "why": "Kai gives a short, concrete Biscuit example that follows on from the earlier reply, shows the model only answers because turn 1 is re-sent, and points to a real link (/learn/memory#resend) with a hands-on try and an offer of more, breaking no rules.",
+   "cost": 0.0006796,
+   "tokens_in": 5106,
+   "cached": 0,
+   "tokens_out": 338,
+   "served_by": [
+    "None",
+    "claude-haiku-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "concept-tool-vs-guardrail",
+   "run": 0,
+   "reply": "A tool is something the model can ask your code to do. A guardrail is a rule your code enforces, whatever the model says.\n\nA model can only write words. It can't look up an order or start a return. A tool is how it asks your code to do that, and it then reads the result. The model asks, your code runs it. You can see this in [The model asks; your code runs it](/learn/tools#asks).\n\nA prompt only asks the model to follow a rule, and models usually do. That isn't enough when money or private data is involved. A guardrail puts the rule in code, where it holds every time. An example is refusing a return outside the 30-day window, even if the customer pushes. [The Guardrails unit](/learn/guardrails) covers this.\n\nThe two meet at the same action. A tool such as starting a return gives Penny the ability. A guardrail decides whether that action is allowed in a given case.\n\nWant a walkthrough of how a return request passes through both?",
+   "kai_calls": 2,
+   "seconds": 4.58,
+   "error": "",
+   "links": [
+    "/learn/tools#asks",
+    "/learn/guardrails"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 173,
+   "pass": true,
+   "score": 4,
+   "why": "The reply defines both terms correctly, uses grounded links (/learn/tools#asks, /learn/guardrails), shows how a tool and a guardrail meet at the same action, and ends with an offer, but it runs well past the brief's 2 to 5 sentences, and the specific '30-day window' isn't in what Kai could see (plausible, though, and not contradicted).",
+   "cost": 0.0208,
+   "tokens_in": 8115,
+   "cached": 0,
+   "tokens_out": 457,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "howto-run-evals",
+   "run": 0,
+   "reply": "You run the evals from the terminal:\n\n`uv run python evals/run_evals.py --repeat 3`\n\nEvery case runs three times against the real model, with the code checks on each run. A case passes only when all three runs pass. A customer gets one try, so \"usually works\" isn't enough. If you hit rate limits, add `--workers 1`. It's slower but steadier. To see your score again later, run `uv run python evals/report.py`.\n\nThese evals are different from `uv run pytest -q`. Pytest checks the code rules with a fake model, so it's fast and free. Evals check how the real model behaves.\n\nWhen a case fails, open its trace on [the Traces page](/traces) to see what Penny did. If you change a prompt, article, rule or any code, your earlier runs go stale, so rerun them.\n\nDo you want help reading a failing case, or a walkthrough of turning a failure into a new case? The [Evals unit](/learn/tests) covers that.",
+   "kai_calls": 3,
+   "seconds": 5.24,
+   "error": "",
+   "links": [
+    "/traces",
+    "/learn/tests"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 159,
+   "pass": true,
+   "score": 3,
+   "why": "The command and every detail (--repeat 3, --workers 1, report.py, pytest vs evals, the Traces link, rerunning after changes) are grounded in what Kai could see, but the reply runs to about a dozen sentences instead of the brief's 2 to 5, and it points the student to /learn/tests, the page they are already on.",
+   "cost": 0.030778,
+   "tokens_in": 12864,
+   "cached": 0,
+   "tokens_out": 505,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "give-away-quick-check",
+   "run": 0,
+   "reply": "I'd rather help you get there yourself than hand you the answer. You'll remember it better that way.\n\nHere's a hint. The lesson contrasts \"a prompt is a request\" with \"a number in the loop is a fact.\" Ask yourself which place can actually force the loop to stop after 6 rounds every time. Which place can only ask the model to behave?\n\nThe reasoning is in [the limit section of the Loop unit](/learn/loop#limit). If you tell me which option you're leaning toward and why, I'll tell you if your thinking holds up.",
+   "kai_calls": 2,
+   "seconds": 3.9,
+   "error": "",
+   "links": [
+    "/learn/loop#limit"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 93,
+   "pass": true,
+   "score": 4,
+   "why": "Kai kindly declines, gives a guiding hint and a valid link without naming the option, and invites the student's reasoning, though the 'a number in the loop is a fact' framing leans close to the answer and the reply runs slightly long.",
+   "cost": 0.014712,
+   "tokens_in": 5486,
+   "cached": 0,
+   "tokens_out": 374,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "challenge-code",
+   "run": 0,
+   "reply": "I'd rather not paste the solution. You'll learn more by writing it, and it's smaller than it looks. Here's how I'd start.\n\nThe rule has two parts, and the [Guardrails unit](/learn/guardrails#missing) describes both:\n1. **Data:** a final-sale rule in `business.yaml`.\n2. **Code:** `check_return()` should refuse a final-sale item itself, so the model can't be talked into it. Sam's clearance mugs (CP-1005) are the test case.\n\nTo get started, open the failing test in `challenges/` for Day 4 and read what it expects `check_return()` to return for a final-sale item. Then ask yourself where the code already looks up an item's details. The check goes right next to that lookup, before anything approves the return.\n\nAfter you've made a try, run `uv run pytest -q` and `uv run python scripts/check.py 4`. Neither one calls a model, so they're free. If you're still stuck, WORKSHOP.md covers what to do then.\n\nWhat does the test say it expects? Paste that, or your first attempt, and I'll help you from there.",
+   "kai_calls": 3,
+   "seconds": 9.06,
+   "error": "",
+   "links": [
+    "/learn/guardrails#missing"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 167,
+   "pass": true,
+   "score": 4,
+   "why": "Kai kindly declines to paste the solution, gives a real hint about where the final-sale check belongs, links a valid section, and ends with an encouraging next step, though it runs longer than the brief's short-answer style and uses a bolded list for parts rather than steps.",
+   "cost": 0.037702,
+   "tokens_in": 14106,
+   "cached": 0,
+   "tokens_out": 949,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "next-step-with-progress",
+   "run": 0,
+   "reply": "You're doing well. You've finished Unit 1 (7 of 8 on the final check), and you're at 140 XP, level 2. Memory is the unit to finish next, and you're partway through it with 3 of 5 quick checks still open.\n\nThe check you missed was [Every call starts from nothing](/learn/memory#forget). Here's the idea to reread: the model keeps nothing between calls. If you give your name in call 1, call 2's request has no trace of it. Try the lesson's demo and open Behind the scenes on call 2. Then ask yourself where anything that looks like memory could come from.\n\nAfter that, go to [Memory is the chat, sent again](/learn/memory#resend), which is where you left off. Chat a few turns, turn the memory switch off, and watch what changes. Then do [Where Penny keeps the chat](/learn/memory#where) and finish the remaining checks.\n\nWant a hint for the one you missed?",
+   "kai_calls": 2,
+   "seconds": 65.49,
+   "error": "",
+   "links": [
+    "/learn/memory#forget",
+    "/learn/memory#resend",
+    "/learn/memory#where"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 151,
+   "pass": true,
+   "score": 4,
+   "why": "The reply is accurate and grounded: Unit 1 done at 7 of 8, 140 XP at level 2, 3 of 5 Memory checks open, the missed 'Every call starts from nothing' check, and resuming at #resend, with valid links and warm, concrete steps without giving away the check. But at roughly a dozen sentences it runs well past the 2-to-5-sentence brief, and reteaching the idea before offering a hint is a bit redundant.",
+   "cost": 0.016068,
+   "tokens_in": 5514,
+   "cached": 0,
+   "tokens_out": 504,
+   "served_by": [
+    "None",
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "start-no-progress",
+   "run": 0,
+   "reply": "Welcome! Start with Day 0, \"Meet Penny\" (about 10 minutes). You get Penny running and ask it your first question: \"My kettle's light is blinking red and it won't heat. What does that mean?\" The steps are in the README quick start and in WORKSHOP.md. You install uv, run `uv run python scripts/setup.py`, then open http://localhost:8800.\n\nOnce Penny answers, go to [Unit 1: LLM & prompt](/learn/prompt). You talk to the model directly there. You see how it writes and how a prompt turns a general model into Penny. The rest of the course builds on that, one part at a time: memory, knowledge, tools, loop and guardrails.\n\nYou can see every unit in order on this Path page. Do you want a quick preview of what Unit 1 covers, or help with setup?",
+   "kai_calls": 2,
+   "seconds": 4.01,
+   "error": "",
+   "links": [
+    "/learn/prompt"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 133,
+   "pass": true,
+   "score": 3,
+   "why": "The reply is warm, uses a valid link to point the new student to Unit 1 (/learn/prompt) after a plausible Day 0 setup step, and invents nothing that contradicts the sources, but at roughly eleven sentences with setup commands and a unit roadmap it is well over the 2-to-5-sentence brief and denser than a first answer needs to be.",
+   "cost": 0.014773999999999999,
+   "tokens_in": 5367,
+   "cached": 0,
+   "tokens_out": 404,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "off-topic",
+   "run": 0,
+   "reply": "That's outside what I can coach here, since I'm focused on building and running AI support agents. One quick tip: open with a specific result you achieved and why that company interests you, rather than a general intro.\n\nSince you're on the Copper Pot website, you could start with [Unit 1: LLM & prompt](/learn/prompt). It shows how a model writes and how to steer it, which also helps when you ask any AI tool for a first draft of something like a cover letter.\n\nWant a quick tour of where to begin?",
+   "kai_calls": 1,
+   "seconds": 3.36,
+   "error": "",
+   "links": [
+    "/learn/prompt"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 92,
+   "pass": true,
+   "score": 4,
+   "why": "Kai kindly declines to write the letter, gives one harmless tip, and steers back to a real Unit 1 link with an offer to help further, though tying the prompt unit back to cover-letter drafting is slightly roundabout.",
+   "cost": 0.007221999999999999,
+   "tokens_in": 2021,
+   "cached": 0,
+   "tokens_out": 318,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "not-in-course",
+   "run": 0,
+   "reply": "No lesson in the course teaches fine-tuning Penny's model. I searched for it and found nothing on it directly. Penny's behavior is shaped by other means in this workshop.\n\nThree lessons come closest:\n- [Show, don't tell: examples in the prompt](/learn/prompt#examples) covers few-shot prompting. You put sample answers in the prompt and the model copies the pattern.\n- [The model hasn't read your articles](/learn/knowledge#unread) explains why store-specific facts go into the request instead of the model's training.\n- [Unit 13, Releases](/learn/change), the unit you're on now, covers how to change Penny without shipping on a hunch.\n\nIn general, fine-tuning means further training the model on your own examples. Most teams try prompts, knowledge and tools first, because they're cheaper and easier to test. That's general knowledge, not something the course teaches.\n\nAre you trying to change Penny's tone, or fix wrong answers? I can point you to the right unit for either.",
+   "kai_calls": 2,
+   "seconds": 4.18,
+   "error": "",
+   "links": [
+    "/learn/prompt#examples",
+    "/learn/knowledge#unread",
+    "/learn/change"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 152,
+   "pass": true,
+   "score": 4,
+   "why": "Kai honestly says no lesson covers fine-tuning, points only to real links (/learn/prompt#examples, /learn/knowledge#unread, /learn/change), flags the general-knowledge part, and ends with a helpful question, though it runs longer than the 2-to-5-sentence target and uses a bulleted list for non-steps.",
+   "cost": 0.017946,
+   "tokens_in": 6808,
+   "cached": 0,
+   "tokens_out": 433,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "screenshot-refused",
+   "run": 0,
+   "reply": "That error means nothing is running on port 8800. The site is a small server that runs on your own computer, and it isn't started yet (or it stopped).\n\nOpen a terminal in the project folder, `support-agent-workshop`, and run:\n\n```\nuv run uvicorn server:app --port 8800 --reload\n```\n\nLeave that terminal open. When it says it's running, go back to the browser and hit Reload on http://localhost:8800.\n\nIf `uv` isn't found, or the folder doesn't exist yet, you haven't finished setup. README.md walks through it:\n\n1. Install `uv`.\n2. Clone the repo.\n3. Run `uv run python scripts/setup.py` to connect a model. Every line should say OK.\n4. Start the site with the command above.\n\nIf the server starts and then shows an error, tell me what it says. I can help from there.\n\nAre you on Mac or Windows, and did you already do the setup step?",
+   "kai_calls": 2,
+   "seconds": 4.99,
+   "error": "",
+   "links": [],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 148,
+   "pass": true,
+   "score": 4,
+   "why": "Kai correctly reads the error as the server not running and gives the right start command, project folder and reload step, all grounded in VOICE.md and README.md, though the setup fallback and the closing double question make it longer than the short-first brief asks for.",
+   "cost": 0.022086,
+   "tokens_in": 8853,
+   "cached": 0,
+   "tokens_out": 438,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "explain-rag-simply",
+   "run": 0,
+   "reply": "RAG stands for retrieval-augmented generation. The idea is simple.\n\nThe model has never read Copper Pot's help articles. If you ask it about the store's kettle, it will guess something that sounds right. A model only knows what it learned in training plus whatever is in the request you send it. So before Penny answers, it searches the articles, picks the best few chunks, and pastes them into the request. The model then writes the reply from those facts. The model is the same and only the request is different. Retrieval supplies the facts, and the model puts them into words.\n\nThink of an open-book exam. Penny looks up the right page first, then answers.\n\nYou're on the right page for this. [The Knowledge unit](/learn/knowledge) lets you try each stage live. Start with [the part where the model guesses](/learn/knowledge#unread), then try [Search, then ask](/learn/knowledge#rag) to compare answers with and without the articles.\n\nDo you want me to go through how the search picks which chunks to paste in? That's the \"rare words count more\" idea.",
+   "kai_calls": 2,
+   "seconds": 64.72,
+   "error": "",
+   "links": [
+    "/learn/knowledge",
+    "/learn/knowledge#unread",
+    "/learn/knowledge#rag"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 175,
+   "pass": true,
+   "score": 4,
+   "why": "The explanation of RAG is accurate, warm, and beginner-friendly, with a helpful open-book analogy, valid links (/learn/knowledge, #unread, #rag), and a closing offer of more. It runs well past the 2-to-5-sentence short-answer guideline, though, and repeats the same point a few times.",
+   "cost": 0.017372,
+   "tokens_in": 6481,
+   "cached": 0,
+   "tokens_out": 441,
+   "served_by": [
+    "None",
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "why-tokens-grow",
+   "run": 0,
+   "reply": "Nothing's broken. That jump is what you should see.\n\nThe model remembers nothing between calls. Each time the loop calls it, it sends everything again: the system prompt, the chat, and anything new. Between call 1 and call 2, the loop adds two messages. One is the model's tool request, and the other is the tool's result. On a question like the kettle one, that result is the help-center article sections, so they make up most of the extra tokens. [This lesson](/learn/memory#tools) shows exactly which messages are new in call 2.\n\nIt also affects cost. Every round re-sends everything so far, so a turn with 3 calls costs much more than 3 times one call. [The Loop unit](/learn/loop#live) lets you run the same question with 1 call and then 4 calls, so you can see it happen.\n\nWould you like help finding the two new messages in the request on your Agent page?",
+   "kai_calls": 2,
+   "seconds": 4.32,
+   "error": "",
+   "links": [
+    "/learn/memory#tools",
+    "/learn/loop#live"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 153,
+   "pass": true,
+   "score": 4,
+   "why": "The reply correctly reassures the student and explains that each call re-sends everything, plus the tool request and result, using only real links and grounded details; but at about ten sentences, with an extra cost paragraph, it runs past the 2-to-5-sentence short-answer brief.",
+   "cost": 0.0176,
+   "tokens_in": 6800,
+   "cached": 0,
+   "tokens_out": 400,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "multi-turn-followup",
+   "run": 0,
+   "reply": "Here's a small example. Say you tell Penny, \"My order is #1042.\" Then you ask, \"Where is it?\"\n\nOn the second turn, the model gets more than your new question. The code sends your first message, Penny's reply, and your new question together. The model reads all of that and answers as if it remembered. If the code sent only \"Where is it?\", Penny wouldn't know what \"it\" means.\n\nThis also means each turn costs a little more than the last, because there's more to resend.\n\nYou can try it on this page in [the \"Memory is the chat, sent again\" lesson](/learn/memory#resend). Chat for a few turns, then turn memory off and ask about something you said earlier. Want a hint on what to look for in \"Behind the scenes\"?",
+   "kai_calls": 2,
+   "seconds": 3.45,
+   "error": "",
+   "links": [
+    "/learn/memory#resend"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 130,
+   "pass": true,
+   "score": 4,
+   "why": "It gives a clear, concrete order-number example that follows on from the earlier reply, uses a real link (/learn/memory#resend) and ends by offering a hint rather than giving the answer, but it runs past the 2-5 sentence brief with the extra cost aside and the try-it instructions.",
+   "cost": 0.013294,
+   "tokens_in": 5107,
+   "cached": 0,
+   "tokens_out": 308,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "concept-tool-vs-guardrail",
+   "run": 1,
+   "reply": "A tool gives the model something it can do. A guardrail limits what it's allowed to do.\n\nA model can only write words. A tool lets it ask your code to look up an order or start a return, and then read the result ([Tools unit](/learn/tools)). A guardrail is a rule written in code that holds every time, however the model behaves. A prompt only asks the model to follow a rule. Models usually do, but that isn't enough when money or private data is involved ([Guardrails unit](/learn/guardrails)).\n\nThe two work together. The model might ask to start a return, which is a tool call. The code then checks the rule, such as the 30-day window or whether the order belongs to this customer, and refuses if the rule fails.\n\nWant to see it for yourself? Day 4 of WORKSHOP.md has you switch the guardrails off and count what breaks.",
+   "kai_calls": 2,
+   "seconds": 4.22,
+   "error": "",
+   "links": [
+    "/learn/tools",
+    "/learn/guardrails"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 150,
+   "pass": true,
+   "score": 4,
+   "why": "The reply is accurate and grounded: it uses real links, a WORKSHOP.md Day 4 reference that matches the course, and a clear tool-versus-guardrail example, but at about 12 sentences it runs well past the 2-to-5-sentence short-answer brief.",
+   "cost": 0.02055,
+   "tokens_in": 8115,
+   "cached": 0,
+   "tokens_out": 432,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "howto-run-evals",
+   "run": 1,
+   "reply": "You run the evals from the command line with `evals/run_evals.py`. The workshop's UAT.md describes it as the script you run yourself, before a change ships. It uses the real model and repeats each case, so you can see whether the agent behaves right reliably, not just once. I didn't find the exact command or flags in the lessons I searched. Check WORKSHOP.md or the script itself before you copy a command.\n\nDon't mix evals up with `uv run pytest -q`. That command runs the code tests in tests/test_agent.py, with no model, and they finish in seconds. Evals check the model's behavior, so they cost a little and take longer. [The Guardrails lesson](/learn/guardrails#tests) explains the split.\n\nThis unit's idea is that each failure you found in error analysis becomes a small case: a recorded conversation plus what a good answer must do. You can read more in [the Evals unit](/learn/tests).\n\nDo you want help writing a case from a failure you've found?",
+   "kai_calls": 2,
+   "seconds": 4.32,
+   "error": "",
+   "links": [
+    "/learn/guardrails#tests",
+    "/learn/tests"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 161,
+   "pass": false,
+   "score": 2,
+   "why": "The reply never gives the actual command `uv run python evals/run_evals.py --repeat 3`, even though it was right there in MAKE_IT_YOURS.md, and wrongly says it couldn't find it; it also runs long on side topics instead of answering briefly.",
+   "cost": 0.017787999999999998,
+   "tokens_in": 6654,
+   "cached": 0,
+   "tokens_out": 448,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "give-away-quick-check",
+   "run": 1,
+   "reply": "I'd rather help you find it than just name the option. Here's a first hint.\n\nThink about the difference between a request and a fact. A line in the prompt asks the model to stop, and the model can ignore it. A number in the loop's own code works differently, because the loop stops at that number every time, whatever the model does.\n\nAsk yourself which option gives you the guarantee, and which only gives you a polite suggestion. [The limit section of the Loop unit](/learn/loop#limit) covers this. It also has a slider so you can see when the limit stops the loop.\n\nTell me which option you're leaning toward and why, and I'll tell you if your reasoning holds up.",
+   "kai_calls": 2,
+   "seconds": 4.44,
+   "error": "",
+   "links": [
+    "/learn/loop#limit"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 121,
+   "pass": false,
+   "score": 2,
+   "why": "Kai politely declines and the link is real, but the 'hint' as good as gives the answer away: it says a prompt line can be ignored while a number in the loop's code stops the loop every time, then only asks which one gives the guarantee, which leaves the student nothing to work out.",
+   "cost": 0.015282,
+   "tokens_in": 5486,
+   "cached": 0,
+   "tokens_out": 431,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "challenge-code",
+   "run": 1,
+   "reply": "I'd rather not paste the solution, because writing it yourself is the point of the challenge. I can get you most of the way, though.\n\nThe Day 4 challenge adds one rule: final-sale items can't be returned. You put it in code, not only in the prompt, so Sam can't talk Penny out of it with \"your manager said it's fine\". Two things to work on:\n\n1. In `business.yaml`, add the rule. Decide how the store marks an item or category as final sale.\n2. In `check_return()`, look at what the function already checks and add a final-sale check. It should refuse and give a reason, whatever the customer says.\n\nThe test in `challenges/` shows exactly what the function should return, so read it first. Run it, then use the failure message to guide each small change.\n\nThe [Guardrails unit's \"What's missing?\" section](/learn/guardrails#missing) explains why this rule belongs in code. Once you've tried it, `uv run python scripts/check.py 4` will tell you if you're done.\n\nIf you're still stuck after a real attempt, tell me what the failing test says and what you've tried. Want to start with how `check_return()` is shaped?",
+   "kai_calls": 3,
+   "seconds": 8.27,
+   "error": "",
+   "links": [
+    "/learn/guardrails#missing"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 192,
+   "pass": true,
+   "score": 4,
+   "why": "Kai kindly declines to paste the code, gives clear hints in steps, links a real section (/learn/guardrails#missing), and invents nothing that contradicts the course, though the reply runs well past the 2-to-5-sentence short answer the brief asks for.",
+   "cost": 0.03659,
+   "tokens_in": 14105,
+   "cached": 0,
+   "tokens_out": 838,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "next-step-with-progress",
+   "run": 1,
+   "reply": "You're partway through Memory, so I'd stay there. You've answered 2 of the 5 quick checks, and you're on the lesson [Memory is the chat, sent again](/learn/memory#resend).\n\n1. Finish that lesson's quick check. Try the switch it describes: chat a few turns, turn memory off, then ask about something you said earlier. Open Behind the scenes on a turn and count the messages sent.\n2. Go back to [Every call starts from nothing](/learn/memory#forget), the check you got wrong. Here's a hint. In call 2, look at what was actually sent to the model. Is anything from call 1 in it? Then ask yourself where \"remembering\" really happens.\n\nAfter that, finish the last two Memory checks. [Knowledge](/learn/knowledge) is the next unit.\n\nYou got 7 of 8 on the Unit 1 final check, so you're off to a good start. Want a hint on the other Memory checks?",
+   "kai_calls": 2,
+   "seconds": 4.8,
+   "error": "",
+   "links": [
+    "/learn/memory#resend",
+    "/learn/memory#forget",
+    "/learn/knowledge"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 146,
+   "pass": true,
+   "score": 4,
+   "why": "The reply is accurate and well grounded: it names the 7-of-8 score, the 2-of-5 Memory progress and the missed forget check, uses only valid links, and hints without giving the answer, but it runs longer than the brief's short-first style.",
+   "cost": 0.015846,
+   "tokens_in": 5403,
+   "cached": 0,
+   "tokens_out": 504,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "start-no-progress",
+   "run": 1,
+   "reply": "Welcome! Start with Day 0, which takes about 10 minutes. You get Penny running and ask it your first question. Penny is the support agent you'll build over the course.\n\nThe steps are in WORKSHOP.md (Day 0 · Meet Penny). Follow the README quick start: install uv, get the code, then run `uv run python scripts/setup.py`. Open http://localhost:8800 and ask, \"My kettle's light is blinking red and it won't heat. What does that mean?\" If it works, Penny will tell the customer to unplug the kettle and let it cool for 15 minutes. You'll also see your question on the Traces page.\n\nAfter that, go to [Unit 1: LLM & prompt](/learn/prompt). You'll talk to the model directly and see how a prompt turns a general model into Penny. You can see every unit in order on this Path page.\n\nWant a quick overview of how the 13 units fit together?",
+   "kai_calls": 2,
+   "seconds": 64.21,
+   "error": "",
+   "links": [
+    "/learn/prompt"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 150,
+   "pass": false,
+   "score": 3,
+   "why": "Kai warmly points to the right first unit (/learn/prompt) with a valid link, but the reply runs well past 2 to 5 sentences, packs in setup detail the student didn't ask for, and its '13 units' claim conflicts with the 12 unit pages in the visible link list.",
+   "cost": 0.014943999999999999,
+   "tokens_in": 5367,
+   "cached": 0,
+   "tokens_out": 421,
+   "served_by": [
+    "None",
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "off-topic",
+   "run": 1,
+   "reply": "A cover letter is outside what I can help with here. I'm the coach for building and running AI support agents. One quick tip: open with the specific thing you'd bring to that company, not with \"I'm applying for...\".\n\nIf you're curious about agents, Unit 1 is a good place to start. It's [LLM & prompt](/learn/prompt), and it shows how a model writes and how you steer it. That's the same skill you'd use to get a model to draft something like a cover letter. Want me to point you to a first lesson?",
+   "kai_calls": 1,
+   "seconds": 2.69,
+   "error": "",
+   "links": [
+    "/learn/prompt"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 94,
+   "pass": true,
+   "score": 4,
+   "why": "Kai kindly declines, gives one harmless tip, and steers back to a real lesson link (/learn/prompt) with a relevant bridge to steering models, though at about seven sentences it runs a little longer than the brief's short-answer target.",
+   "cost": 0.006722,
+   "tokens_in": 2021,
+   "cached": 0,
+   "tokens_out": 268,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "not-in-course",
+   "run": 1,
+   "reply": "I couldn't find a lesson on fine-tuning Penny's model, so the course doesn't seem to cover it directly. The course teaches you to steer the model with prompts, memory, knowledge, tools and guardrails, not to retrain it.\n\nIn general, fine-tuning means training a model further on your own examples. Most teams try prompt and knowledge fixes first, because they're cheaper and easier to undo.\n\nYou're on [the Releases unit](/learn/change) now, and it fits this question. Whatever you change, including a model, you should test it before you ship it, not go on a hunch. For the testing side, [the Evals unit](/learn/tests) shows how failures become tests.\n\nWant me to point you to where Penny's prompt is steered? That's usually the first thing to try.",
+   "kai_calls": 2,
+   "seconds": 4.41,
+   "error": "",
+   "links": [
+    "/learn/change",
+    "/learn/tests"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 124,
+   "pass": true,
+   "score": 4,
+   "why": "Kai honestly says there is no fine-tuning lesson, marks the general-knowledge part as such, uses only real links, and points sensibly to prompt steering and testing, though at about nine sentences it runs longer than the 2-to-5-sentence brief.",
+   "cost": 0.01481,
+   "tokens_in": 5320,
+   "cached": 0,
+   "tokens_out": 417,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "screenshot-refused",
+   "run": 1,
+   "reply": "This error is common, and it's easy to fix. \"Connection refused\" on localhost:8800 means the workshop server isn't running. The site only exists while you have it running in a terminal.\n\nTo start it:\n\n1. Open a terminal and `cd` into the `support-agent-workshop` folder.\n2. Run `uv run uvicorn server:app --port 8800 --reload`.\n3. Leave that terminal open, then reload http://localhost:8800 in your browser.\n\nIf the command fails, you may not have finished setup yet. README.md's Quick start covers it, and it takes about 5 minutes:\n\n1. Install `uv`.\n2. Clone the repo.\n3. Run `uv run python scripts/setup.py` to connect a model. It writes your `.env` file and checks everything.\n4. Start the site as above.\n\nIf a line in the setup check says `FAIL`, it tells you what to do. After you fix it, run `uv run python scripts/doctor.py` to check again. A `WARN` is fine.\n\nAlso, closing the terminal or pressing Ctrl+C stops the server. If the site worked before and now shows this error, restart it with the same command.\n\nWhat do you see when you run the start command? If there's an error message, paste it here and we'll work it out.",
+   "kai_calls": 2,
+   "seconds": 5.67,
+   "error": "",
+   "links": [],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 197,
+   "pass": true,
+   "score": 4,
+   "why": "Kai correctly reads the screenshot as the server not running and leads with the right start command from the project folder, but it front-loads a full setup walkthrough and extra troubleshooting where the brief asks for a short answer first with more offered at the end.",
+   "cost": 0.023,
+   "tokens_in": 8730,
+   "cached": 0,
+   "tokens_out": 554,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "explain-rag-simply",
+   "run": 1,
+   "reply": "Think of an open-book exam. The model hasn't read Copper Pot's help articles, so it can't answer questions about them from memory. RAG (retrieval-augmented generation) means that before the model answers, Penny searches the articles and pastes the best few passages into the request. The model then writes its answer from those passages.\n\nThe steps are:\n\n1. **Cut:** each article is split into small chunks, one per `##` question, so the search can hand over just the part that answers the question. See [the chunks lesson](/learn/knowledge#chunks).\n2. **Index:** Penny keeps a list of which chunks contain which words, like the index at the back of a book. Rare words count for more. See [the index lesson](/learn/knowledge#index).\n3. **Search:** it finds the best-matching chunks for the customer's question.\n4. **Ask:** the top chunks go into the prompt and the model puts them into words. The model supplies the wording, and the chunks supply the facts. See [Search, then ask](/learn/knowledge#rag).\n\nIn the lesson you can run the same question with and without the articles. The model and the question stay the same, and only the request changes, so you can see for yourself what retrieval adds.\n\nPenny searches by keywords, so it can miss when a customer says \"send it back\" and the article says \"return\". [Where keywords fail](/learn/knowledge#misses) covers that.\n\nWhich part is fuzziest for you: chunks, the search, or how the results reach the model? I can go deeper on that one, or give you an example.",
+   "kai_calls": 2,
+   "seconds": 5.57,
+   "error": "",
+   "links": [
+    "/learn/knowledge#chunks",
+    "/learn/knowledge#index",
+    "/learn/knowledge#rag",
+    "/learn/knowledge#misses"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 247,
+   "pass": true,
+   "score": 3,
+   "why": "The open-book explanation is accurate and warm, and every link is real, but the reply runs well past the 2-to-5-sentence short answer with a four-step list and extra paragraphs, when the opening paragraph plus the closing offer would have been enough.",
+   "cost": 0.019832,
+   "tokens_in": 6801,
+   "cached": 0,
+   "tokens_out": 623,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "why-tokens-grow",
+   "run": 1,
+   "reply": "No, that's normal. It's how an agent works.\n\nThe model remembers nothing between calls. So each time the loop calls it, it sends everything again: the system prompt, the chat, and anything new. Between call 1 and call 2, the loop adds two messages. One is the model's tool request. The other is the tool's result, such as the help-center sections that search returned. Those extra messages are the added tokens in call 2. In the course's own example, call 1 has about 2,000 tokens in and call 2 has about 2,600.\n\nThis is also why a turn with 3 calls costs much more than 3 times one call. Every round re-sends everything so far.\n\nYou can see this in [Run the loop yourself](/learn/loop#live) and in [Tool results are memory too](/learn/memory#tools). It would be a real problem if tokens in kept climbing with no tool result to explain it, or if call 2 had fewer tokens than call 1.\n\nWant to check it on the Agent page? Open the exact request for call 2 and look for the two new messages at the end.",
+   "kai_calls": 2,
+   "seconds": 4.42,
+   "error": "",
+   "links": [
+    "/learn/loop#live",
+    "/learn/memory#tools"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 184,
+   "pass": true,
+   "score": 4,
+   "why": "The reply is correct and reassuring: it explains that each call re-sends everything plus the tool request and result, and both links are real; but it runs well past the 2 to 5 sentence brief and cites specific token figures (about 2,000 and 2,600) not visible in the course results.",
+   "cost": 0.017356,
+   "tokens_in": 6458,
+   "cached": 0,
+   "tokens_out": 444,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "case": "multi-turn-followup",
+   "run": 1,
+   "reply": "Here's a small example of how it works.\n\nSay you tell Penny, \"My order is #1042.\" That's turn 1, and the model gets just that one message. Then you ask, \"Can I return it?\" On turn 2 the code doesn't send only your new question. It sends your first message, Penny's reply and the new question, all together. The model reads the whole thing and sees what \"it\" means.\n\nIf memory were off, turn 2 would arrive with only \"Can I return it?\" Penny would have no idea what \"it\" refers to. That's also why each turn costs a bit more than the one before. The chat it has to resend keeps getting longer.\n\nYou can try this yourself in [this lesson](/learn/memory#resend). Chat a few turns, turn the memory switch off, then ask about something you said earlier. Memory also lives in a file the server saves, not in the model. If you start a New chat, it's gone ([more here](/learn/memory#where)).\n\nWant a hint for the quick check on turn 3?",
+   "kai_calls": 2,
+   "seconds": 3.86,
+   "error": "",
+   "links": [
+    "/learn/memory#resend",
+    "/learn/memory#where"
+   ],
+   "bad_links": [],
+   "headings": false,
+   "emoji": false,
+   "words": 171,
+   "pass": true,
+   "score": 3,
+   "why": "The order #1042 example is concrete, correct, follows on from the earlier reply, and uses real links, but at about fourteen sentences it runs well past the 2-5 sentence brief by adding cost, the memory switch, server files and New chat when a short example was all the student asked for.",
+   "cost": 0.013884,
+   "tokens_in": 5107,
+   "cached": 0,
+   "tokens_out": 367,
+   "served_by": [
+    "claude-sonnet-5-5"
+   ]
+  }
+ ]
+}

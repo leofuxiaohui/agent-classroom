@@ -1,0 +1,166 @@
+<section class="hero page-head"><p class="ls-kicker">Store tool</p><h1><i data-ico="card" data-tone="teal"></i>CRM</h1>
+<p class="lede">Everything the store knows about a customer, in one place. Read-only.</p></section>
+<div class="tm-tip panel">
+  <span id="lead-face"></span>
+  <div><b>Kai, your coach:</b> “Every customer, in one place. Press <b><i data-ico="agent"></i> See it as __ASSISTANT__</b> to see only the part __ASSISTANT__ gets.”
+    <button type="button" class="tm-btn ghost tm-tour" id="tour-me" aria-haspopup="dialog" aria-controls="tour"><i data-ico="play"></i> Show me around</button>
+    <ol class="hd-steps" id="steps" aria-label="Your turn: two steps"></ol>
+    <p class="hd-now" id="step-now" aria-live="polite"></p>
+    <details class="tm-how"><summary><i data-ico="search"></i> How it works</summary><ul>
+      <li><i data-ico="box" data-tone="teal"></i> <b>Orders</b> come from the order system, a JSON file (plain text data) standing in for Shopify. __ASSISTANT__ reads them with <code>list_my_orders</code> and <code>lookup_order</code> (<a class="tm-lesson" href="/learn/tools">Tools</a>).</li>
+      <li><i data-ico="undo" data-tone="teal"></i> <b>Return verdicts</b> come from <code>check_return()</code> in <code>agent/guardrails.py</code>: code decides, not the model (<a class="tm-lesson" href="/learn/guardrails">Guardrails</a>).</li>
+      <li><i data-ico="ticket" data-tone="teal"></i> <b>Tickets and chats</b> are the team's. __ASSISTANT__ opens tickets but can't read them, and remembers only the chat it's in (<a class="tm-lesson" href="/learn/memory">Memory</a>).</li>
+    </ul></details></div>
+</div>
+<div class="crm-grid">
+  <aside class="panel crm-list">
+    <input id="find" type="search" placeholder="Find a customer or an order (CP-1004)" aria-label="Find a customer or an order">
+    <p class="crm-botnote"><i data-ico="agent"></i> __ASSISTANT__ never sees this list: only the one customer who's signed in to the chat.</p>
+    <div id="people">Loading…</div>
+  </aside>
+  <section class="crm-detail" id="detail"><div class="panel hd-empty">Pick a customer.</div></section>
+</div>
+<script>
+(() => {
+  const { esc, stamp, money, orderCard, bot, lessons } = TEAM;
+  lessons();
+  const $ = (id) => document.getElementById(id);
+  $("lead-face").outerHTML = face("Kai");
+  // Kai's four-card tour of this page (web/tour.js draws it): the list, who sees what, the one press, your turn.
+  window.PAGE_TOUR = { open: "tour-me", key: "tour.crm", name: "CRM tour", steps: [
+    { at: ".crm-list", point: `${bot} never sees this list`, title: "The customers",
+      say: `Everyone who has shopped here. Find one by name or by an order number, like CP-1004. ${esc(bot)} never sees this list: only the one customer who's signed in to the chat.` },
+    { at: () => [document.querySelector(matchMedia("(max-width: 860px)").matches ? ".crm-cols h3" : ".crm-cols")], point: `${bot} reads these, the team reads the rest`, title: "Who sees what",
+      say: `Each part of a customer's record says who can read it. <b>${esc(bot)} reads these</b>: the orders, through its tools. <b>Team only</b>: returns, tickets and chats.` },
+    { at: "#as-bot", point: `See only what ${bot} gets`, title: "One press",
+      say: `<b>See it as ${esc(bot)}</b> turns the page into exactly what ${esc(bot)} gets for this customer: one line of the prompt and what its tools return. The rest is locked.` },
+    // The list is locked in Penny's view, so this card turns it off: you can't pick Maya from inside it.
+    { at: ".crm-list", point: "Pick Maya", title: "Your turn", end: true, enter: () => { if (asBot) toggleBot(); },
+      say: `Pick <b>Maya</b>, then press <b>See it as ${esc(bot)}</b>. Watch her record: the orders stay, the ticket and the chats lock.` },
+  ] };
+  let people = [], selected = location.hash.slice(1) || null, drawn = "";
+  let asBot = localStorage.getItem("crm.asBot") === "1";
+  const CHATS = 5;  // the newest few; "Show all" for the rest, so one busy customer isn't a page of chats
+  let allChats = false, chatsOf = selected;
+
+  // ---- what Penny can see --------------------------------------------------------------
+  // Each part of the record says whether Penny reads it or only the team does: a short tag by the heading (it links to
+  // the lesson behind it), and the reason under it in small type, with the tool's name as code.
+  const head = (ico, title, who, why, href) => `<h3>${icon(ico)} ${title} <a class="sees ${who}" href="${href}">${icon(who === "bot" ? "agent" : "user")} ${
+    who === "bot" ? `${esc(bot)} reads these` : "Team only"}</a></h3><p class="sees-why">${why}</p>`;
+  function showAsBot() {
+    document.body.classList.toggle("as-bot", asBot);
+    const b = $("as-bot");
+    if (b) { b.setAttribute("aria-pressed", asBot); b.innerHTML = asBot ? `${icon("eye")} Back to the team's view` : `${icon("agent")} See it as ${esc(bot)}`; }
+    drawSteps();
+  }
+  const toggleBot = () => { asBot = !asBot; localStorage.setItem("crm.asBot", asBot ? "1" : ""); showAsBot(); };
+
+  // ---- your turn: two pills in Kai's card, like the Help desk's four ------------------------
+  // Pick Maya, then see her record as Penny does. Once both are done it says so for good in this browser (crm.tried),
+  // with where to go next: the Help desk, or the unit that opens it.
+  const MAYA = "cust_maya", DESK_UNIT = "__LATER_UNIT__";
+  function drawSteps() {
+    if (selected === MAYA && asBot) localStorage.setItem("crm.tried", "1");
+    const tried = !!localStorage.getItem("crm.tried");
+    const done = tried ? [true, true] : [selected === MAYA, selected === MAYA && asBot];
+    const NAMES = ["Pick Maya", `See it as ${bot}`];
+    const at = done.indexOf(false);
+    $("steps").innerHTML = NAMES.map((n, i) => `<li class="${done[i] ? "done" : i === at ? "now" : ""}"${i === at ? ' aria-current="step"' : ""}>`
+      + `<b>${done[i] ? icon("check") : i + 1}</b>${esc(n)}${done[i] ? '<span class="sr"> (done)</span>' : ""}</li>`).join("");
+    const unit = document.querySelector(`.side [data-lesson="${DESK_UNIT}"]`);
+    const deskOpen = localStorage.getItem(`learn.done.${DESK_UNIT}`) || localStorage.getItem("later.desk") || !unit;
+    const unitName = unit && [...unit.childNodes].filter((x) => !x.classList?.contains("side-n")).map((x) => x.textContent).join("").trim();
+    const next = deskOpen ? `<a href="/desk">Next: answer a ticket like hers on the Help desk</a>`
+      : `The Help desk, where you answer a ticket like hers, opens after <a href="/learn/${DESK_UNIT}">Unit ${esc(unit.querySelector(".side-n")?.textContent.trim())} · ${esc(unitName)}</a>.`;
+    $("step-now").innerHTML = at === -1
+      ? `🎉 ${esc(bot)} got Maya's orders and one line of the prompt. Her ticket and chats stayed locked. ${next}`
+      : at === 0 ? `<b>1. Pick Maya.</b> She's in the customer list ${matchMedia("(max-width: 1000px)").matches ? "below" : "on the left"}.`
+      : `<b>2. See it as ${esc(bot)}.</b> <button type="button" class="tm-btn" data-step="as-bot">${icon("agent")} See it as ${esc(bot)}</button> on her record, then look at what stays and what locks.`;
+  }
+
+  // You, the student, are the store's customer Riley Park: the same pill on every page that shows Riley.
+  const youPill = () => `<span class="pill you">${icon("user")} This is you</span>`;
+
+  // ---- the list ----------------------------------------------------------------------
+  function drawPeople() {
+    const q = $("find").value.trim().toLowerCase();
+    const list = people.filter((p) => !q || `${p.name} ${p.email} ${p.id} ${(p.order_ids || []).join(" ")}`.toLowerCase().includes(q));
+    const hit = (p) => q && (p.order_ids || []).find((id) => id.toLowerCase().includes(q));  // found by an order number
+    $("people").innerHTML = list.map((p) => `<a class="crm-person ${p.id === selected ? "sel" : ""}" href="#${esc(p.id)}">
+      ${face(p.name)}<div><b>${esc(p.name)}</b>${p.you ? ` ${youPill()}` : ""}<div class="hd-sub">${esc(p.email)}</div>
+      <div class="crm-tags">${icon("box")} ${p.orders} ${p.orders === 1 ? "order" : "orders"}${p.in_transit ? ` <span class="pill claimed">${icon("truck")} ${p.in_transit} on the way</span>` : ""}${p.open_tickets ? ` <span class="pill open">${icon("ticket")} ${p.open_tickets} open ${p.open_tickets === 1 ? "ticket" : "tickets"}</span>` : ""}${
+      hit(p) ? ` <span class="pill crm-hit">${icon("search")} ${esc(hit(p))}</span>` : ""}</div></div></a>`).join("")
+      || "<p class='hd-none'>No one matches.</p>";
+  }
+
+  // ---- one customer --------------------------------------------------------------------
+  const empty = (text) => `<div class="tm-empty">${face(bot, { size: "xs" })}<span>${text}</span></div>`;
+  // In the team's view you see .only-team; in Penny's view, .only-bot (CSS swaps them on body.as-bot).
+  const lock = (text) => `<div class="only-bot crm-lock">${icon("lock")} ${text}</div>`;
+  const teamOnly = (html, why) => `<div class="only-team">${html}</div>${lock(why)}`;
+  function drawDetail(p) {
+    const first = p?.name.split(" ")[0];
+    const line = p?.bot_sees.prompt_line;
+    const html = !p ? `<div class="panel hd-empty">No such customer.</div>` : `
+      <div class="panel only-bot crm-botbar">${face(bot, { size: "sm" })}<div><b>This is all ${esc(bot)} gets when ${esc(first)} is signed in to the chat.</b>
+        It reads the prompt and what its tools return, as text. It never sees this page.</div></div>
+      <div class="panel crm-who">${face(p.name, { size: "lg" })}<div><h2>${esc(p.name)}${p.you ? ` ${youPill()}` : ""}</h2>
+          ${p.you ? `<div class="hd-sub only-team crm-you">In this workshop you shop as ${esc(p.name)}: these are your orders.</div>` : ""}
+          <div class="hd-sub only-team">${esc(p.email)} · ${esc(p.id)}</div>
+          <div class="hd-sub only-bot">${icon("lock")} No email, no id: just one line of the prompt.</div></div>
+        <button type="button" class="tm-btn ghost" id="as-bot" aria-pressed="false"></button>
+        <dl class="crm-stats only-team"><div><dt>${icon("box")} Orders</dt><dd>${p.orders.length}</dd></div><div><dt>${icon("money")} Spent</dt><dd>${money(p.orders.reduce((n, o) => n + Number(o.total), 0))}</dd></div>
+          <div><dt>${icon("undo")} Returns</dt><dd>${p.returns.length}</dd></div><div><dt>${icon("ticket")} Tickets</dt><dd>${p.tickets.length}</dd></div></dl>
+        <div class="only-bot crm-said"><span>${icon("prompt")} In the prompt</span><q>${esc(line || `(the prompt doesn't name ${first})`)}</q></div></div>
+      <div class="crm-cols"><div class="panel" data-sees="bot">${head("box", "Orders", "bot", `With <code>list_my_orders</code> and <code>lookup_order</code>.`, "/learn/tools")}
+          <div class="only-team">${p.orders.map((o) => orderCard(o, { full: true })).join("") || empty("No orders yet.")}
+          <p class="hd-note">${icon("undo")} ${esc(bot)} doesn't decide returns: it asks <code>check_return()</code>, the same check that gives these verdicts.</p></div>
+          <div class="only-bot"><p class="crm-said"><span>${icon("tools")} What <code>list_my_orders</code> returns</span></p>
+            <pre class="crm-json">${esc(JSON.stringify(p.bot_sees.list_my_orders, null, 1))}</pre>
+            <p class="hd-note">No return verdict in there. ${esc(bot)} finds out only when it calls <code>start_return</code>, and the code (<code>check_return()</code>) says yes or no.</p></div></div>
+      <div>
+        <div class="panel" data-sees="team">${head("undo", "Returns started", "team", `${esc(bot)} starts one with <code>start_return</code>.`, "/learn/guardrails")}
+          ${teamOnly(p.returns.map((r) => `<div class="crm-row"><b>${esc(r.ref)}</b> · ${esc(r.order_id)}<div class="hd-o-meta">${stamp(r.at)}${r.reason ? " · " + esc(r.reason) : ""}</div></div>`).join("")
+          || empty(`No returns. ${esc(bot)} starts one when the code says yes.`), `${esc(bot)} can start a return but can't list them. It only sees <code>"return_started": true</code> on the order.`)}</div>
+        <div class="panel" data-sees="team">${head("ticket", "Help desk tickets", "team", `${esc(bot)} can open one, not read it.`, "/desk")}
+          ${teamOnly(p.tickets.map((t) => `<a class="crm-row" href="/desk#${esc(t.id)}"><b>${esc(t.id)}</b> ${TEAM.state(t)}${t.urgent ? ` <span class="urgent">${icon("alert")} URGENT</span>` : ""}
+          <div class="hd-o-meta">${stamp(t.at)}${t.agent ? " · " + esc(t.agent) : ""}</div><div>${esc(t.summary)}</div></a>`).join("")
+          || empty(`No tickets. When ${esc(bot)} hands a chat to a person, it shows up here.`), `${esc(bot)} opens tickets with <code>handoff_to_human</code> but can't read any, not even its own.`)}</div>
+        <div class="panel" data-sees="team">${head("chat", "Chats", "team", `${esc(bot)} remembers only the chat it's in.`, "/learn/memory")}
+          ${teamOnly((allChats ? p.chats : p.chats.slice(0, CHATS)).map((c) => `<a class="crm-row" href="/traces#${esc(c.trace_id)}">“${esc(c.first_message.slice(0, 90))}”
+          <div class="hd-o-meta">${stamp(c.last_at)} · ${c.turns} ${c.turns === 1 ? "turn" : "turns"} · ${c.outcomes.map(esc).join(", ")}</div></a>`).join("")
+          + (p.chats.length > CHATS ? `<button type="button" class="tm-btn ghost crm-more" id="more-chats" aria-expanded="${allChats}">${
+            allChats ? `Show the newest ${CHATS}` : `Show all ${p.chats.length} chats`}</button>` : "")
+          || empty(`No chats yet. Open the <a href="/shop">Website</a> and say hi to ${esc(bot)}.`), `${esc(bot)} doesn't remember ${esc(first)}'s other chats. Each chat starts empty.`)}</div>
+      </div></div>`;
+    if (html !== drawn) {  // redraw only on change, so selecting text works
+      $("detail").innerHTML = drawn = html;
+      $("as-bot")?.addEventListener("click", toggleBot);
+      $("more-chats")?.addEventListener("click", () => { allChats = !allChats; drawDetail(p); });
+      showAsBot();
+    }
+  }
+
+  async function load() {
+    const list = await fetch("/api/crm/customers").catch(() => null);  // a poll: if it fails, try again in 5 s
+    if (list?.ok) people = await list.json();
+    if (!selected && people.length) { selected = people[0].id; history.replaceState(null, "", "#" + selected); }
+    drawPeople(); drawSteps();
+    if (!selected) return;
+    if (chatsOf !== selected) { chatsOf = selected; allChats = false; }  // another customer: back to the newest few
+    const r = await fetch(`/api/crm/customers/${encodeURIComponent(selected)}`).catch(() => null);
+    if (r) drawDetail(r.ok ? await r.json() : null);
+  }
+  $("find").addEventListener("input", drawPeople);
+  // Step 2's own button: the same press as the one on her record, and the record scrolls into view to show it.
+  $("step-now").addEventListener("click", (e) => {
+    if (e.target.closest("[data-step]")?.dataset.step !== "as-bot") return;
+    if (!asBot) toggleBot();
+    $("detail").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+  window.addEventListener("hashchange", () => { selected = location.hash.slice(1) || null; load(); });
+  load();
+  setInterval(load, 5000);  // a return or a ticket from the chat shows up here
+})();
+</script>

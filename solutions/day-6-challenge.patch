@@ -1,0 +1,22 @@
+diff --git a/evals/run_evals.py b/evals/run_evals.py
+index fc94958..84ab3e6 100644
+--- a/evals/run_evals.py
++++ b/evals/run_evals.py
+@@ -44,10 +44,14 @@ def load_cases(paths: list[Path]) -> list[dict]:
+     return cases
+ 
+ 
++# A request for information, even without a "?": "please tell me why", "could you tell me:", "please send ..."
++ASKING = re.compile(r"\b(please (tell|send|share|confirm|let me know)|(could|can|would) you (please )?(tell|send|share|"
++                    r"confirm|let me know)|let me know (which|what|if|whether)|tell me (which|what|why))\b", re.I)
++
++
+ def asks_question(answer: str) -> bool:
+-    """Does the reply ask the customer something? A "?" is the simple test, and it misses real questions
+-    ("please tell me why you're returning it"). Making it better is a challenge (challenges/test_day6_asks_question.py)."""
+-    return "?" in answer
++    """Does the reply ask the customer something? A "?" or a request for information."""
++    return "?" in answer or bool(ASKING.search(answer))
+ 
+ 
+ def run_case(case: dict, switches: Switches, use_judge: bool, run_no: int) -> dict:

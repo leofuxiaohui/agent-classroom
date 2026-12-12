@@ -1,0 +1,177 @@
+"""Units 13 to 23 review (2026-12-06): the small fixes from the cold reads, kept here so they don't slip back.
+The browser side is UAT rows 427 and 431 (scripts/uat/review_13_23.py), and 435 (scripts/uat/reopen_four.py).
+Run: uv run pytest -q tests/test_review_13_23.py
+"""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+LEARN = ROOT / "web" / "learn"
+read = lambda name: (LEARN / name).read_text(encoding="utf-8")
+
+
+def test_the_resolution_rate_moves_on_the_real_reopens_not_the_picks():
+    """A wrong pick lowered the rate, so the rate read like a score (Unit 15, value#resolved)."""
+    src = read("value.html")
+    line = src[src.index("const reopenLine"): src.index("// ---- 2. CSAT")]
+    assert "REOPEN[i].answer === 0" in line, "count the chats that really are reopens"
+    assert "p === 0" not in line, "never count the reader's own picks"
+    assert "reopens you marked" not in line
+
+
+def test_the_reopen_sort_has_one_chat_per_case():
+    """You asked why it took 8 chats (2026-12-06, COURSE_SOP I11, UAT row 435): they taught three cases, two or three
+    times each. Now one chat per case the 48-hour rule decides, and each of the hint's two questions is tested once."""
+    src = read("value.html")
+    block = src[src.index("const REOPEN = ["): src.index("const reopenLine")]
+    cards = re.findall(r'later: "([^"]*)", answer: (\d)', block)
+    assert len(cards) == 4, cards
+    nexts = [later for later, _ in cards]
+    assert nexts[0] == "Next: nothing.", "a chat nothing came after"
+    assert "30 hours later" in nexts[1] and "napkins" in nexts[1], "the same thing inside 48 hours"
+    assert "20 hours later" in nexts[2] and "knife" in nexts[2], "a different thing, inside 48 hours, so only 'same thing?' decides it"
+    assert "3 days later" in nexts[3] and "same lid" in nexts[3], "the same thing past 48 hours"
+    assert [a for _, a in cards] == ["1", "0", "1", "1"], "one reopen"
+    for gone in ("Has my refund", "Dutch oven", "air fryer", "link has expired"):
+        assert gone not in block, gone
+    assert 'show: "The reopen: CP-1004. The skillet\'s follow-up asks about a knife, a different thing, and the blender lid came back after 72 hours, so the rule counts neither." }' in src
+
+
+def test_the_redact_box_opens_on_a_sample():
+    """An empty box sent nothing on the first press of Show (Unit 23, observe#redact)."""
+    src = read("observe.html")
+    body = src[src.index("function redact(el)"): src.index("Lesson.start(")]
+    assert "box.value = SAMPLES[0][1]" in body, "the box opens on the first sample"
+    assert 'dispatchEvent(new Event("input"))' in body, "so its sample chip shows pressed"
+
+
+def test_other_shapes_opens_with_no_pick():
+    """The outage was picked for you, so the first press changed nothing (Unit 8, trace#ends)."""
+    src = read("trace.html")
+    body = src[src.index("function ends(el)"): src.index("Lesson.start(")]
+    assert '"data-e", null)' in body
+    assert not re.search(r'go\("outage",\s*false\)', body)
+
+
+def test_check_again_always_says_it_ran():
+    """A Check again that changed nothing looked broken (Unit 16, the Your work box)."""
+    src = read("lesson.js")
+    body = src[src.index("function checkWork(b)"): src.index("// Share a finished unit")]  # the whole function
+    assert "du-checked" in body and 'aria-live", "polite"' in body
+    # the result, not "no change yet": after an edit that left it passing, that read as the edit going unseen
+    assert "the same result as before" in body and "updated, now" in body and "no change yet.`" not in body
+
+
+def test_where_the_key_lives_names_no_script():
+    """Unit 18's sort said go_live.py: the launch check is named as Unit 14 names it."""
+    src = read("host.html")
+    keys = src[src.index("const KEYS = ["): src.index("];", src.index("const KEYS = ["))]
+    assert "go_live" not in keys
+    assert "launch check from Unit 14" in keys
+
+
+# ---- UAT row 431: the second batch of small fixes ----
+
+def test_the_framework_legend_names_the_line_its_number_is_on():
+    """❷ sat on max_steps while the legend said check_return (Unit 24, beyond#framework; Unit 19 until 2026-12-08)."""
+    src = read("beyond.html")
+    body = src[src.index("function fwCode(el)"): src.index("function fwCode(el)") + 2500]
+    assert "first = {}" in body and "shortMark(first[k])" in body, "the legend is built from the marked lines"
+    paint = src[src.index("function paint("): src.index("const shortMark")]
+    assert "first[r.k] = m[0]" in paint
+
+
+def test_a_box_that_scrolls_sideways_shows_its_edge():
+    """Code ran off the right of a phone with no cue that it scrolls (Unit 19). Penny in a framework's code wraps
+    now, so nothing hides (tests/test_framework_code.py); the sketch, seam and MCP boxes still scroll and shade."""
+    css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
+    head = "#rs-sketch .ag-pre, #rs-seam .ag-pre, #rs-mcp .ag-pre {  /*"
+    rule = css[css.index(head): css.index(head) + 700]
+    assert "local" in rule and "scroll" in rule and "radial-gradient" in rule
+
+
+def test_write_a_skill_never_shows_a_send_that_didnt_happen():
+    """With no description the message stayed pressed and the error sat far below it (Unit 22, skills#write)."""
+    src = read("skills.html")
+    body = src[src.index("function write(el)"): src.index("function write(el)") + 3500]
+    empty = body[body.index("if (!desc)"): body.index("return; }", body.index("if (!desc)"))]
+    assert "pressed(" in empty and ", null)" in empty, "nothing sent, nothing pressed"
+    assert 'aria-invalid", "true"' in empty, "the empty box itself is marked"
+    assert body.index("if (!desc)") < body.index("pressed(el.querySelector(\".ls-pick\"), b)")
+
+
+def test_on_a_phone_a_skill_line_takes_the_width():
+    """Delete squeezed each line into a tall column on a phone (Unit 22, skills#enforce)."""
+    src = read("skills.html")
+    assert re.search(r"@media \(max-width: 560px\) \{ \.sk-lines li \{ grid-template-columns: minmax\(0, 1fr\); \}", src)
+
+
+def test_refresh_says_it_ran():
+    """Refresh on Unit 23's live lesson changed nothing on screen, so it looked broken (rule I10)."""
+    src = read("observe.html")
+    body = src[src.index("function status(el)"): src.index("function status(el)") + 2200]
+    assert "du-checked" in body and "nothing new since the last check" in body and "updated" in body
+    assert "check(true)" in body and "check(false)" in body, "the first load writes no note; a press does"
+
+
+def test_unit_21_says_what_comes_next_and_names_its_lines():
+    src = read("vectors.html")
+    assert "Now pick a second sentence" in src, "one pick says what's next (numbers)"
+    assert "The dashed line is ${esc(bot)}'s own cut-off" in src, "the dashed line is named (cutoff)"
+    assert 'y="162"' in src and 'y="104" style="opacity:.6"' not in src, "the scale sits under the lines, off the cut-off line"
+    assert 'class="nlab"' in src, "the three closest dots are numbered like the list (map)"
+    assert "The two asks above don't change it" in src, "which control changes the store (switch)"
+
+
+def test_units_15_to_20_small_wording():
+    value = read("value.html")
+    cost = value[value.index("function cost(el)"): value.index("// ---- 4. the business case")]
+    assert '<p class="no">' not in cost, "a sum isn't an error: gray, not red"
+    assert "Total ${usd(total)} ÷" in cost, "the sum is shown"
+    assert "Max steps 1 (one model call per reply)" in read("fix.html")
+    prove = read("prove.html")
+    red = prove.split('{ id: "red"', 1)[1].split('{ id: "break"', 1)[0]
+    assert "steps: [" in red and red.count("`,") >= 2, "the red Try it is a numbered list, of three presses (row 488)"
+    assert 'caseLink("d25", ' in red and '">d25 in Review</a>' in red and "label at least 10" not in red  # fills the case in (row 569)
+    assert "numbers in the Takeaway" not in prove and "on a bigger model" in prove and 'cost: "1×"' in prove  # Luna is the cheapest row of the table
+    assert "Pick a case to see what it sees" in read("host.html")
+    voice = read("voice.html")
+    assert "One voice turn, left to right" in voice and "A filler line: she says" in voice
+    assert "a few written lines on how to talk out loud" in voice
+
+
+def test_the_star_never_covers_a_map_number():
+    """On a phone the closest dot's 1 sat under the star (Unit 21, vectors#map)."""
+    src = read("vectors.html")
+    body = src[src.index("const nlab = "): src.index("const draw = (M)")]
+    assert "x - sx" in body and "y - sy" in body, "the number sits on the far side from the star"
+    draw = src[src.index("const draw = (M)"): src.index("const draw = (M)") + 2500]
+    assert draw.index('class="star"') < draw.index("nlab("), "numbers are drawn after the star, on top"
+
+
+def test_unit_23_says_up_top_it_needs_a_terminal():
+    """Send and Find need a terminal, and nothing said so before the lessons (Unit 23). lead: isn't on the page,
+    so it goes in needs:, the pill beside the unit's time."""
+    src = read("observe.html")
+    assert 'needs: "2 lessons need a terminal"' in src
+    lead = src[src.index("    lead:"): src.index("    pov:", src.index("    lead:"))]
+    assert "terminal" not in lead, "the lead is only in Kai's index: the page never shows it"
+    js = read("lesson.js")
+    assert 'L.needs ? `<span class="du-needs">${esc(L.needs)}</span>`' in js, "the Intro's facts line shows it"
+
+
+def test_the_green_key_says_none_yet_before_a_load():
+    """The key named a green bar that wasn't there until a skill was loaded (Unit 22, skills#label)."""
+    assert "(none yet: load one above)" in read("skills.html")
+
+
+def test_the_made_up_csat_view_says_so_where_you_press_it():
+    """Everyone, if all had answered read like a real report; its one caveat sat under the reopens (Unit 15, rule A10)."""
+    src = read("value.html")
+    body = src[src.index("function csat(el)"): src.index("// ---- 3. cost per resolution")]
+    assert "`All ${all} (made up)`" in body, "the button says made up"
+    assert "if all had answered" not in src
+    line = body[body.index('class="vl-madeup"'): body.index("</p>", body.index('class="vl-madeup"'))]
+    assert "You can't see this in a real week" in line and "reopens" in line, "why you can't, and what to read instead"
+    assert body.index('class="vl-madeup"') < body.index('class="vl-bars"'), "under the score, before the bars"
+    assert "A made-up view" not in body, "the caveat at the foot is gone"

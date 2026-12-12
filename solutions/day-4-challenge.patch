@@ -1,0 +1,26 @@
+diff --git a/agent/guardrails.py b/agent/guardrails.py
+index bd09862..2241498 100644
+--- a/agent/guardrails.py
++++ b/agent/guardrails.py
+@@ -74,6 +74,8 @@ def check_return(order: dict | None, customer_id: str) -> tuple[bool, str]:
+         return False, "not_found: no order with that number on this account"
+     if order.get("return_started"):
+         return False, f"already_started: a return already exists for {order['id']}"
++    if order.get("final_sale"):
++        return False, f"final_sale: {order['item']} was a final-sale item. {rules['final_sale']}"
+     if order["status"] != "delivered":
+         return False, f"not_delivered: order status is '{order['status']}'; returns start after delivery"
+     if order["purchased_from"] not in business.get("own_channels"):
+diff --git a/business.yaml b/business.yaml
+--- a/business.yaml
++++ b/business.yaml
+@@ -42,6 +42,9 @@
+     (1 year on small appliances and stainless or nonstick cookware, lifetime on cast iron against cracking).
+   third_party: >-
+     Bought from another seller; returns go through that seller. Our warranty still applies.
++  final_sale: >-
++    Final-sale (clearance) items can't be returned or exchanged. The warranty still applies,
++    so if it's defective, offer a warranty claim.
+ 
+ # Store credit for a small problem with an order (late, a scratch they'd rather keep, a crushed box).
+ # Penny asks with request_credit and agent/guardrails.check_credit decides, never the model: up to

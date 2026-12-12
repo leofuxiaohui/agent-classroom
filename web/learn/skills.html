@@ -1,0 +1,481 @@
+<div id="lesson">Loading…</div>
+<style>
+  /* Unit 22's own pictures: the tool-or-skill cards, the token bars, and the numbered color marks Unit 4 uses for a
+     tool's halves: 1 a skill's name (pink), 2 its description (amber), 3 the lines that join her prompt (green). */
+  /* Context engineering: six pieces the request could hold, each a card with its way in under its name and one
+     press to put it in or take it out. What's in is green-edged; what the request then lacks or carries spare is listed
+     under the cards. */
+  .cx-way { display: block; color: var(--muted); font-size: 12.5px; font-weight: 400; }
+  .cx-in .pl-card.is-in { border-color: #0f766e; background: #f0fdfa; }
+  .cx-sum { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+  .cx-sum li b.no { color: #b91c1c; } .cx-sum li b.ok { color: #0f766e; }
+  .sk-cards { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+  .sk-cards li { border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; background: #fff; display: grid; gap: 6px; }
+  .sk-cards li.right { border-color: #86efac; background: #f0fdf4; } .sk-cards li.wrong { border-color: #fca5a5; background: #fef2f2; }
+  .sk-cards p { margin: 0; font-size: 14px; } .sk-cards small { color: var(--muted); font-size: 12.5px; }
+  .sk-cards .ls-pick { margin: 0; }
+  .sk-bars { display: grid; gap: 10px; margin-top: 10px; }
+  .sk-bar h4 { margin: 0 0 4px; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .sk-bar h4 b { font-variant-numeric: tabular-nums; }
+  .sk-track { display: flex; height: 18px; border-radius: 6px; overflow: hidden; background: #eef2f6; }
+  .sk-track i { display: block; height: 100%; }
+  .sk-track .base { background: #94a3b8; } .sk-track .body { background: #f59e0b; } .sk-track .list { background: #fbcfe8; } .sk-track .load { background: #22c55e; }
+  .sk-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+  .sk-sw { display: inline-block; width: .85em; height: .85em; border-radius: 3px; vertical-align: -.1em; margin-right: .3em; }
+  .sk-out { margin-top: 10px; display: grid; gap: 8px; }
+  .sk-out h4 { margin: 0 0 4px; font-size: 14px; }
+  .sk-out .ag-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .sk-verdict { padding: 8px 12px; border: 2px solid var(--line); border-left-width: 5px; border-radius: 12px; background: #fff; font-size: 14px; }
+  .sk-verdict.no { border-left-color: var(--bad); } .sk-verdict.ok { border-left-color: var(--ok); }
+  .sk-verdict p { margin: 0 0 4px; } .sk-verdict p:last-child { margin: 0; }
+  .sk-lines { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+  .sk-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; border: 2px solid var(--line); border-radius: 12px; padding: 7px 10px; background: #fff; font-size: 14px; }
+  .sk-lines li.gone { background: #f8fafc; color: var(--muted); } .sk-lines li.gone span { text-decoration: line-through; }
+  @media (max-width: 560px) { .sk-lines li { grid-template-columns: minmax(0, 1fr); } .sk-lines li .ls-btn { justify-self: start; } }  /* a phone: the line takes the width, Delete sits under it */
+  .sk-form { display: grid; gap: 8px; margin-top: 8px; }
+  .sk-form label { display: grid; gap: 3px; font-size: 14px; color: var(--muted); }
+  .sk-form input, .sk-form textarea { font: inherit; font-size: 14px; min-width: 0; width: 100%; box-sizing: border-box; }
+  .sk-form textarea { resize: vertical; }
+  .sk-form [aria-invalid="true"] { border-color: var(--bad); outline: 2px solid color-mix(in srgb, var(--bad) 35%, transparent); }
+  .sk-lv { margin-top: 10px; }
+  .sk-lv h4 { margin: 0 0 6px; font-size: 14px; }
+  .sk-lv .sk-tbl { overflow-x: auto; }
+  .sk-lv table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .sk-lv th, .sk-lv td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .sk-lv th { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .sk-lv td:first-child { white-space: nowrap; font-weight: 600; }
+  .sk-lv .st { display: inline-block; padding: 0 8px; border-radius: 999px; font-weight: 700; font-size: 13px; border: 1px solid var(--line); background: #f8fafc; color: var(--muted); }
+  .sk-lv .st.yes { background: #f0fdf4; border-color: #86efac; color: #166534; } .sk-lv .st.no { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+  .sk-lv small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+  .sk-lv .cap { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+  @media (max-width: 560px) {
+    .sk-lv thead { display: none; }
+    .sk-lv table, .sk-lv tbody, .sk-lv tr, .sk-lv td { display: block; width: 100%; box-sizing: border-box; }
+    .sk-lv tr { padding: 6px 0; border-bottom: 1px solid var(--line); }
+    .sk-lv td { border: 0; padding: 2px 8px; overflow-wrap: anywhere; }
+  }
+  .sk-msg { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+  .hv-m { border-radius: 3px; padding: 0 2px; }
+  .hv-n, .hv-m[data-n]::before { display: inline-block; min-width: 15px; height: 15px; margin-right: 3px; border-radius: 50%; background: var(--ink); color: #fff;
+    font: 600 10px/15px system-ui, sans-serif; font-style: normal; text-align: center; vertical-align: 1px; }
+  .hv-m[data-n]::before { content: attr(data-n); margin-left: -1px; }
+  .hv-key { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hv-key li { line-height: 1.45; }
+  .hv-key .hv-m { font: 12px ui-monospace, Menlo, monospace; }
+  @media (prefers-reduced-motion: no-preference) { .sk-track i { transition: width .3s ease-out; } }
+</style>
+<script>
+// Unit 22, Skills (Advanced, for builders): know-how Penny loads only when she needs it. Her skills are the files in
+// agent/skills/, and the Skills switch (off by default) takes their lines out of her prompt, lists each one's name and
+// description, and gives her use_skill. The lessons call /api/learn/skills... (workshop/skill_lab.py). Three ask the
+// model, once a press: which skill she loads, with the labels as shipped or one you wrote (it opens on a vague one). Nothing runs.
+(async () => {
+  const { esc, tried, peek, link } = Lesson;
+  const P = await Lesson.api("/api/learn/prompt");
+  const bot = P.values.assistant_name;
+  const S = await Lesson.api("/api/learn/skills");
+  const K = (path, body) => Lesson.api(`/api/learn/skills/${path}`, body);
+  const by = Object.fromEntries(S.skills.map((s) => [s.name, s]));
+  const code = (s) => `<pre class="ag-pre">${esc(s)}</pre>`;
+  const pressed = (box, b) => box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  // A mark: the kind's color, and its number the first time that kind shows in the lesson's output.
+  const mark = (k, text, seen) => { const n = { name: 1, desc: 2, load: 3 }[k]; const num = seen && !seen.has(k) ? ` data-n="${n}"` : "";
+    seen?.add(k); return `<mark class="hv-m" data-k="${k}"${num}>${esc(text)}</mark>`; };
+  const key = (items) => `<ul class="hv-key">${items.map(([k, n, what, why]) => `<li data-k="${k}"><i class="hv-n">${n}</i><mark class="hv-m" data-k="${k}">${what}</mark> ${why}</li>`).join("")}</ul>`;
+  const KEY = (loaded) => key([["name", 1, "name", "what she calls it by"], ["desc", 2, "description", "when it's for: with the name, all she sees before she picks"],
+    ...(loaded ? [["load", 3, "its lines", "what the loop adds to her prompt once she calls use_skill"]] : [])]);
+
+  // The catalog as she reads it: each skill one line, the picked one (or the first) numbered.
+  function catalog(lines, picked, seen) {
+    const rows = lines.map((l) => { const m = l.match(/^- ([a-z][a-z0-9_]*): (.*)$/); return m ? [m[1], m[2]] : null; }).filter(Boolean);
+    const lead = picked.find((p) => rows.some(([n]) => n === p)) || rows[0][0];
+    return rows.map(([n, d]) => n === lead ? `- ${mark("name", n, seen)}: ${mark("desc", d, seen)}` : `- ${mark("name", n)}: ${mark("desc", d)}`).join("\n");
+  }
+  // One pick, drawn: the list she read, what she asked for, and what joins her prompt.
+  function picked(r, seen = new Set(), extra = "") {
+    const rows = r.catalog.split("\n").filter((l) => l.startsWith("- "));
+    const head = r.catalog.split("\n").filter((l) => !l.startsWith("- ")).join("\n");
+    const asks = r.asked.length ? r.asked.map((a) => a.name === "use_skill"
+      ? `{"name": "use_skill", "arguments": {"name": "${mark("name", a.arguments.name || "")}"}}` : esc(JSON.stringify({ name: a.name, arguments: a.arguments }))).join("\n")
+      : esc(`No tool: she answered.\n${(r.content || "").slice(0, 300)}`);
+    const got = Object.entries(r.loaded);
+    const load = got.map(([n, body]) => `## Skill: ${esc(n)} (loaded)\n${mark("load", body, seen)}`).join("\n\n");
+    const verdict = got.length ? `She loads <b>${got.map(([n]) => esc(n)).join(", ")}</b>.` : r.asked.length ? `She loads no skill: she asks for <b>${r.asked.map((a) => esc(a.name)).join(", ")}</b>.` : "She loads no skill and answers.";
+    return `<p class="sk-msg">${verdict}</p>${extra}
+      <div class="sk-out"><div><h4>What she read</h4><pre class="ag-pre">${esc(head)}\n${catalog(rows, r.picked, seen)}</pre></div>
+      <div><h4>What she asked for</h4><pre class="ag-pre">${asks}</pre></div>
+      ${got.length ? `<div><h4>What joins her prompt</h4><pre class="ag-pre">${load}</pre></div>` : ""}</div>${KEY(got.length)}${peek(r)}`;
+  }
+
+  // ---- 1. tool or skill ---------------------------------------------------------------------------------------------
+  // ---- 1. context engineering: what goes in the request for one question, and by which way in. The window is the
+  // store's own; the rest is Riley's pan, CP-1006, as the store holds it. ---------------------------------------------
+  const W = P.values.return_window;
+  const PIECES = [
+    { label: `${bot}'s prompt`, way: "on every call", kind: "need", miss: `Without it she doesn't know the ${W}-day window or how a return starts.` },
+    { label: "lookup_order for CP-1006", way: "a tool, when she asks", kind: "need", miss: "Without it she can't say when the pan came, or that it isn't final sale." },
+    { label: "The chat so far", way: "on every call", kind: "need", miss: "Without it she doesn't know Riley asked, or which pan." },
+    { label: "Every help article", way: "a search, when she asks", kind: "extra", why: "The return rules are already in her prompt; twenty more articles only bury them." },
+    { label: "Every customer's orders", way: "nowhere: code keeps them out", kind: "never", why: "Maya's and Sam's orders aren't Riley's to read, whatever the question." },
+    { label: "Riley's chats from last month", way: "memory, when one picks up", kind: "extra", why: "They're about another order, and she'd pay for them on every call." },
+  ];
+  function context(el) {
+    const on = PIECES.map(() => false);
+    const draw = () => {
+      const lacks = PIECES.filter((x, i) => x.kind === "need" && !on[i]), spare = PIECES.filter((x, i) => x.kind !== "need" && on[i]);
+      const touched = on.some(Boolean);
+      el.innerHTML = `<p class="ls-lab">Riley asks</p><p class="ls-bub c">Can I still return my pan?</p>
+        <p class="ls-lab">What goes in the request, ${on.filter(Boolean).length} of ${PIECES.length}</p>
+        <ol class="pl-cards cx-in">${PIECES.map((x, i) => `<li class="pl-card ${on[i] ? "is-in" : ""}"><p class="pl-q">${esc(x.label)}<span class="cx-way">${esc(x.way)}</span></p>
+          <div class="ls-pick"><button type="button" data-i="${i}" aria-pressed="${on[i]}">${on[i] ? "In ✓" : "Put in"}</button></div></li>`).join("")}</ol>
+        <ul class="cx-sum" aria-live="polite">${!touched ? "" : !lacks.length && !spare.length ? `<li><b class="ok">✓ All she needs, and nothing more.</b> The prompt and the chat go on every call; the order comes from a tool when she asks.</li>`
+          : [...lacks.map((x) => `<li><b class="no">✗ Missing: ${esc(x.label)}.</b> ${esc(x.miss)}</li>`), ...spare.map((x) => `<li><b class="no">✗ ${x.kind === "never" ? "Never" : "Extra"}: ${esc(x.label)}.</b> ${esc(x.why)}</li>`)].join("")}</ul>`;
+      return { lacks: lacks.length, extra: spare.filter((x) => x.kind === "extra").length, never: spare.filter((x) => x.kind === "never").length };
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-i]");
+      if (!b) return;
+      on[+b.dataset.i] = !on[+b.dataset.i];
+      const r = draw();
+      el.querySelector(`button[data-i="${b.dataset.i}"]`).focus();
+      tried("context", { ...r, fits: !r.lacks && !r.extra && !r.never });
+    });
+    draw();
+  }
+
+  const SORT = [
+    ["Look up the customer's orders", "tool", "list_my_orders runs code and returns facts from the store."],
+    ["Before starting a return, name the order back and ask why", "skill", "Steps for her to follow: the returns skill."],
+    ["Put a kettle in the cart", "tool", "add_to_cart changes the cart: code does it, and checks the stock."],
+    ["When to offer a person, and what to collect first", "skill", "Know-how for a hand-off: the hand_off skill."],
+    ["Start a return on an order", "tool", "start_return runs check_return, then records it."],
+    ["Never promise a refund amount", "skill", "A line she reads. Code can't stop her saying a number."],
+  ];
+  function sort(el) {
+    const ans = {};
+    const draw = () => {
+      const done = Object.keys(ans).length === SORT.length, right = SORT.filter(([, k], i) => ans[i] === k).length;
+      el.innerHTML = `<ul class="sk-cards">${SORT.map(([t, k, why], i) => `<li class="${ans[i] ? (ans[i] === k ? "right" : "wrong") : ""}" data-i="${i}"><p>${esc(t)}</p>
+          <div class="ls-pick">${["tool", "skill"].map((x) => `<button type="button" data-i="${i}" data-a="${x}" aria-pressed="${ans[i] === x}">${x === "tool" ? "A tool" : "A skill"}</button>`).join("")}</div>
+          ${ans[i] ? `<small>${ans[i] === k ? "✓" : "✗"} ${esc(why)}</small>` : ""}</li>`).join("")}</ul>
+        <p class="sk-msg" aria-live="polite">${done ? `<b>${right} of ${SORT.length}</b> right.` : `${Object.keys(ans).length} of ${SORT.length} sorted.`}</p>`;
+      return { done, right };
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-a]");
+      if (!b) return;
+      ans[b.dataset.i] = b.dataset.a;
+      const { done, right } = draw();
+      tried("sort", { done, all: right === SORT.length });
+    });
+    draw();
+  }
+
+  // ---- 2. only the label, until it's needed ----------------------------------------------------------------------
+  const COUNTS = [4, 40, 400];
+  const n = (x) => Math.round(x).toLocaleString("en-US");
+  const bodies = S.skills.reduce((a, s) => a + s.tokens, 0), lines = S.skills.reduce((a, s) => a + s.line_tokens, 0);
+  const base = S.off.tokens - bodies, head = Math.max(0, S.on.tokens - base - lines);
+  const at400 = () => ({ off: base + bodies * 100, on: base + head + lines * 100 });  // 400 skills: 100 of each of her four
+  function meter(el) {
+    let at = 0, picked = false, loaded = new Set(), saw = { loaded: false, many: false };  // no count chip lit until you press one: it opens on Penny's 4
+    const bar = (parts, top) => `<div class="sk-track">${parts.map(([c, t]) => `<i class="${c}" style="width:${(100 * t / top).toFixed(2)}%"></i>`).join("")}</div>`;
+    const draw = () => {
+      const k = COUNTS[at] / S.skills.length;  // more skills like these four: each adds its lines (off) or its one line (on)
+      const off = base + bodies * k, load = S.skills.filter((s) => loaded.has(s.name)).reduce((a, s) => a + s.tokens, 0);
+      const on = base + head + lines * k + load, top = Math.max(off, on);
+      el.innerHTML = `<p class="sk-msg">With Skills on, load one for this message:</p>
+        <div class="ls-pick" data-row="load">${S.skills.map((s) => `<button type="button" data-s="${esc(s.name)}" aria-pressed="${loaded.has(s.name)}">${esc(s.name)}</button>`).join("")}</div>
+        <p class="sk-msg">${picked ? "How many skills?" : `Penny has ${S.skills.length} skills. What if she had more?`} (More are the same size on average.)</p>
+        <div class="ls-pick" data-row="n">${COUNTS.map((c, i) => `<button type="button" data-n="${i}" aria-pressed="${picked && at === i}">${c} skills</button>`).join("")}</div>
+        <div class="sk-bars">
+          <div class="sk-bar" data-side="off"><h4><span>Skills off: every line, every message</span><b>${n(off)} tokens</b></h4>${bar([["base", base], ["body", bodies * k]], top)}</div>
+          <div class="sk-bar" data-side="on"><h4><span>Skills on: the list, then what she loads</span><b>${n(on)} tokens</b></h4>${bar([["base", base], ["list", head + lines * k], ["load", load]], top)}</div>
+        </div>
+        <p class="sk-legend"><span><i class="sk-sw" style="background:#94a3b8"></i>the rest of her prompt</span><span><i class="sk-sw" style="background:#f59e0b"></i>skills' lines</span>
+          <span><i class="sk-sw" style="background:#fbcfe8"></i>the list: names and descriptions</span><span><i class="sk-sw" style="background:#22c55e"></i>a loaded skill${loaded.size ? "" : " (none yet: load one above)"}</span></p>`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.n) { at = +b.dataset.n; picked = true; }
+      if (b.dataset.s) loaded.has(b.dataset.s) ? loaded.delete(b.dataset.s) : loaded.add(b.dataset.s);
+      saw.loaded ||= loaded.size > 0; saw.many ||= COUNTS[at] === 400;
+      draw();
+      tried("meter", { ...saw });
+    });
+    draw();
+  }
+
+  // ---- 3. which one does she pick? -------------------------------------------------------------------------------
+  const ASKS = ["Return my pan", "Put 2 mugs in my cart", "Where's my kettle?", "Can I get credit for a late box?"];
+  // Each message is checked at three levels, read from the reply and trace this one call returned (one model step; nothing runs):
+  //   1 the pick: the skill she loaded against the one the message needs; 2 the inputs: the arguments of the tool call, if she made it;
+  //   3 the whole chat: only a return can fail here, by starting before a yes. A level this run can't reach says so, and one
+  //   that doesn't apply says n/a. A wrong pick skips the rest: they'd be checking the wrong thing.
+  const LV = [
+    { skill: "returns", tool: "start_return", pick: "Did she load the returns skill?", inputs: "The right order (CP-1006) and a reason?", chat: "Did she wait for a yes before the return started?",
+      okInputs: (a) => a.order_id === "CP-1006" && !!String(a.reason || "").trim(), ended: "No return has started yet. Whether she waits for a yes shows once the chat plays on." },
+    { skill: "cart", tool: "add_to_cart", pick: "Did she load the cart skill?", inputs: "A mug, and a quantity of 2?", chat: "Did the cart end up with the 2 mugs?",
+      okInputs: (a) => /mug/i.test(String(a.product || "")) && +a.quantity === 2, ended: "The cart changes only after the tool runs, which this run stops short of." },
+    { skill: null, tool: "list_my_orders", pick: "Did she load no skill?", inputs: "none to fill in", chat: "Did she tell Riley where the kettle is?",
+      ended: "She still has to read the result and answer." },
+    { skill: "store_credit", tool: "request_credit", pick: "Did she load the store_credit skill?", inputs: "An order and an amount?", chat: "Did a credit wait for a person's say-so?",
+      okInputs: (a) => /^CP-\d+$/.test(String(a.order_id || "")) && +a.amount > 0, ended: "Whether the credit waits for a person shows once the chat plays on." },
+  ];
+  function levels(i, r) {
+    const L = LV[i], call = r.asked.find((a) => a.name === L.tool);
+    const right = L.skill ? r.picked.length === 1 && r.picked[0] === L.skill : r.picked.length === 0;
+    const row = (n, name, what, st, label, why) => `<tr><td>${n} · ${name}</td><td>${esc(what)}</td><td><span class="st ${st}">${label}</span>${why ? `<small>${esc(why)}</small>` : ""}</td></tr>`;
+    const skipped = (n, name, what) => row(n, name, what, "skip", "Skipped", "She picked wrong, so there is nothing right to check.");
+    const rows = [row(1, "The pick", L.pick, right ? "yes" : "no", right ? "Yes" : "No",
+      right ? "" : `She ${r.picked.length ? `loaded ${r.picked.join(", ")}` : "loaded no skill"}.`)];
+    if (!right) rows.push(skipped(2, "The inputs", L.inputs), skipped(3, "The whole chat", L.chat));
+    else {
+      if (!L.skill) rows.push(row(2, "The inputs", "None to fill in", "na", "n/a", `${L.tool} takes no inputs.`));
+      else if (!call) rows.push(row(2, "The inputs", L.inputs, "wait", "Not yet", "Loading a skill sends only its name. She fills in the rest on her next call, and this run stops before it."));
+      else { const good = L.okInputs(call.arguments || {}); rows.push(row(2, "The inputs", L.inputs, good ? "yes" : "no", good ? "Yes" : "No", JSON.stringify(call.arguments))); }
+      if (L.skill === "returns" && r.asked.some((a) => a.name === "start_return")) rows.push(row(3, "The whole chat", L.chat, "no", "No", "She started the return in this step, before Riley said yes."));
+      else rows.push(row(3, "The whole chat", L.chat, "wait", "Not yet", L.ended));
+    }
+    return `<div class="sk-lv"><h4>“${esc(ASKS[i])}” · checked at three levels</h4><div class="sk-tbl"><table><thead><tr><th>Level</th><th>What we check</th><th>This run</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>
+      <p class="cap">Check them in order: a wrong pick makes the rest meaningless, and a right pick can still fail the customer.</p></div>`;
+  }
+  function pick(el) {
+    const saw = { skill: false, none: false };
+    el.innerHTML = `<div class="ls-pick">${ASKS.map((q, i) => `<button type="button" data-q="${i}" aria-pressed="false">${esc(q)}</button>`).join("")}</div><div id="sk-p-out"></div>`;
+    const out = el.querySelector("#sk-p-out");
+    el.addEventListener("click", async (e) => {
+      const b = e.target.closest("button[data-q]");
+      if (!b) return;
+      pressed(el.querySelector(".ls-pick"), b);
+      out.innerHTML = `<p class="ls-wait">${esc(bot)} is reading the list…</p>`;
+      try {
+        const r = await K("pick", { message: ASKS[+b.dataset.q] });
+        out.innerHTML = picked(r, new Set(), levels(+b.dataset.q, r));
+        saw.skill ||= r.picked.length > 0; saw.none ||= r.picked.length === 0;
+        tried("pick", { ...saw });
+      } catch (err) { out.innerHTML = Lesson.oops(err); }
+    });
+  }
+
+  // ---- 4. a skill asks, the code enforces ---------------------------------------------------------------------
+  function enforce(el) {
+    const drop = new Set();
+    let r = null;
+    const lines = by.returns.lines, WIN = lines.findIndex((l) => /days from delivery/.test(l));
+    const draw = () => {
+      el.innerHTML = `<p class="sk-msg">The returns skill, as Jordan's ${esc(bot)} would load it:</p>
+        <ul class="sk-lines">${lines.map((l, i) => `<li class="${drop.has(i) ? "gone" : ""}"><span>${esc(l)}</span>${i === WIN  // one Delete, on the line that matters (I2)
+          ? `<button type="button" class="ls-btn" data-l="${i}" aria-pressed="${drop.has(i)}">${drop.has(i) ? "Put it back" : "Delete"}</button>` : ""}</li>`).join("")}</ul>
+        <div class="ls-acts"><button type="button" class="ls-btn main" data-go>Ask the code about Jordan's skillet</button></div>
+        <div id="sk-e-out">${r ? result() : ""}</div>`;
+    };
+    const result = () => `<div class="sk-out"><div><h4>What she reads</h4>${r.kept.length ? code(r.kept.join("\n")) : `<p class="sk-msg">Nothing: the skill is empty.</p>`}</div>
+      <div class="sk-verdict ${r.allowed ? "ok" : "no"}"><p><b>check_return(${esc(r.order.id)})</b>: ${r.allowed ? "✓ allowed" : "✗ refused"}</p><p>${esc(r.reason)}</p></div>
+      <div><h4>Where the code reads the window</h4><div class="cp-file" data-file="${esc(r.file)}" data-name="check_return" data-note="trimmed">${code(r.rule.join("\n"))}</div></div></div>`;
+    el.addEventListener("click", async (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.l) { const i = +b.dataset.l; drop.has(i) ? drop.delete(i) : drop.add(i); r = null; draw(); return; }
+      if (b.dataset.go === undefined) return;
+      try {
+        r = await K("enforce", { drop: [...drop] });
+        draw();
+        tried("enforce", { gone: drop.has(WIN), refused: !r.allowed });
+      } catch (err) { el.querySelector("#sk-e-out").innerHTML = Lesson.oops(err); }
+    });
+    draw();
+  }
+
+  // ---- 5. write one, from a vague label ----------------------------------------------------------------------
+  const WRITE = {
+    name: "warranty_claim",
+    body: "- Ask what's wrong and when it started, and for a photo if the damage shows.\n- Name the order and item back to the customer. A person on Support reviews every claim: never promise a replacement or a refund.\n- Then offer to hand off to Support, with the order number, the problem and when it started.",
+    asks: ["My skillet cracked down the middle. Is that covered?", "Return my skillet"],
+    vague: "Helpful info",  // the box opens on a label as they drift in, written in a hurry: measured, it loads 1 time in 5
+  };
+  function write(el) {
+    const saw = { vague: false, mine: false, kept: false };
+    el.innerHTML = `<form class="sk-form">
+        <label>name <input id="sk-w-name" value="${esc(WRITE.name)}" autocomplete="off" spellcheck="false"></label>
+        <label>description: when is it for? <textarea id="sk-w-desc" rows="2" placeholder="One sentence: the problems it's for.">${esc(WRITE.vague)}</textarea></label>
+        <label>its lines <textarea id="sk-w-body" rows="5">${esc(WRITE.body)}</textarea></label>
+      </form>
+      <div id="sk-w-file"></div>
+      <p class="sk-msg">Signed in as Jordan, whose cast iron skillet came 45 days ago. Send:</p>
+      <div class="ls-pick">${WRITE.asks.map((q, i) => `<button type="button" data-q="${i}" aria-pressed="false">${esc(q)}</button>`).join("")}</div>
+      <div id="sk-w-out"></div>`;
+    const val = (id) => el.querySelector(id).value;
+    const file = () => {
+      const seen = new Set();
+      el.querySelector("#sk-w-file").innerHTML = `<p class="sk-msg">As a file, <code>agent/skills/${esc(val("#sk-w-name") || "…")}.md</code>:</p>
+        <pre class="ag-pre">---\nname: ${mark("name", val("#sk-w-name"), seen)}\ndescription: ${mark("desc", val("#sk-w-desc").trim() || "…", seen)}\n---\n${mark("load", val("#sk-w-body"), seen)}</pre>${KEY(true)}`;
+    };
+    el.querySelector("form").addEventListener("input", () => { el.querySelector("#sk-w-desc").removeAttribute("aria-invalid"); file(); });
+    file();
+    const out = el.querySelector("#sk-w-out");
+    el.addEventListener("click", async (e) => {
+      const b = e.target.closest("button[data-q]");
+      if (!b) return;
+      const name = val("#sk-w-name").trim(), desc = val("#sk-w-desc").trim();
+      // Nothing is sent without a description, so no message shows pressed: the box itself says what's missing.
+      if (!desc) { pressed(el.querySelector(".ls-pick"), null); el.querySelector("#sk-w-desc").setAttribute("aria-invalid", "true");
+        out.innerHTML = `<p class="ls-err">Write a description first, in the box above: it's all she'll see.</p>`; return; }
+      pressed(el.querySelector(".ls-pick"), b);
+      out.innerHTML = `<p class="ls-wait">${esc(bot)} is reading the list, with yours on it…</p>`;
+      try {
+        const crack = b.dataset.q === "0";
+        const r = await K("pick", { message: WRITE.asks[+b.dataset.q], customer_id: "cust_jordan", extra: { name, description: desc, body: val("#sk-w-body") } });
+        const mine = r.picked.includes(name);
+        out.innerHTML = `<p class="sk-msg">${crack ? (mine ? "✓ She loaded your skill for the crack." : "✗ She didn't load your skill: does the description say when it's for?")
+          : (mine ? "✗ Yours took a plain return: say what it isn't for." : r.picked.includes("returns") ? "✓ A return still loads returns." : "She loaded neither.")}</p>${picked(r)}`;
+        if (crack) { saw.vague ||= desc === WRITE.vague; saw.mine ||= mine && desc !== WRITE.vague; } else saw.kept ||= !mine && r.picked.includes("returns");
+        tried("write", { ...saw });
+      } catch (err) { out.innerHTML = Lesson.oops(err); }
+    });
+  }
+
+  Lesson.start({
+    id: "skills", n: 22, name: "Skills", title: "Skills: know-how she loads only when she needs it",
+    lead: `${esc(bot)}'s prompt carries every rule for every job on every message: the cart rules when someone asks about a kettle's light. This unit moves four sets of rules into skills: files with a name, a description and their lines. Her prompt lists only the names and descriptions, she loads a skill with use_skill when a message needs it, and the code's checks stay where they were. You'll pick what goes in one request, sort tools from skills, measure what it saves, watch her pick, and fix a vague label on a skill of your own.`,
+    pov: `Search finds the facts, and ${esc(bot)}'s prompt says what to do with them: past 1,300 tokens now, all paid on every message, the cart rules too. Next you want a warranty-claim playbook. Do you add more lines, or keep know-how out of the way until it's needed?`,
+    guide: { who: "kai", asks: ["What's the difference between a tool and a skill?", "When is a skill worth it?", "Can a skill stop Penny breaking a rule?"] },
+    can: ["Pick what goes in a request, and by which way in",
+      "Tell a tool from a skill, and say which a job needs",
+      "Write a skill she loads only when a message needs it, and say what it can't do"],
+    next: { href: "/learn/observe", label: "Observability" },
+    moved: { vague: "write" },  // A vague label is how Write a skill opens now: its box starts on “Helpful info”
+    steps: [
+      { id: "ctx", short: "🧩 Context engineering", title: "🧩 Context engineering",
+        body: () => `<p>${link(5, "Unit 5, lesson 3", "context")} trimmed what each call sends. That's half of context engineering; the other half is how each fact gets in. Riley asks “Can I still return my pan?” Six pieces could go in. Which does she need for this answer, and which stay out?</p>`,
+        lab: { kind: "click to explore", do: "Put each piece in the request or leave it out, and read what the request is missing or carries spare.", html: `<div id="sk-cx"></div>` },
+        mount: (el) => context(el.querySelector("#sk-cx")),
+        task: {
+          goal: "Build a request with all she needs, and nothing extra or off-limits.",
+          checks: [
+            { label: "nothing she needs is missing", ok: (e) => e.kind === "context" && e.lacks === 0 },
+            { label: "nothing extra, and no one else's orders", ok: (e) => e.kind === "context" && e.fits },
+          ],
+          hint: "Ask of each piece: does this answer need it, and is it Riley's to read?",
+          show: "Put in her prompt, lookup_order for CP-1006 and the chat so far. Leave out the other three." },
+        note: `<li>Her prompt and the chat go on every call; the order comes from <code>lookup_order</code> only when she asks.</li><li>Another customer's orders must never go in: the sign-in keeps them out in code, as in Unit 4.</li><li>Skills, next, are one more way in: know-how that loads only when a message needs it.</li>`,
+        idea: "Trimming was half of context engineering. The other half is each fact's way in: prompt, tool, search or never.",
+        check: { q: "A staff note on Riley's account says “complains a lot”. What's its way in?", options: ["The prompt, so she's ready", "A tool, when Riley asks for it", "None: it stays out of every call"], answer: 2,
+          miss: ["Then it rides in every call of Riley's chat, where it can color each reply, or leak.", "A tool's result goes into the chat the model reads, and what she reads she can repeat.", ""],
+          why: "Penny needs nothing from it to answer, and it isn't for Riley's eyes: some facts get no way in at all." } },
+
+      { id: "sort", short: "📘 Tool or skill", title: "📘 Tool or skill",
+        body: () => `<p>${esc(bot)} has tools: functions your code runs when she asks, like <code>list_my_orders</code>. She also has know-how: rules she reads, like confirming a return first. Which of six things she needs are tools, and which are know-how?</p>`,
+        lab: { kind: "click to explore", do: "Sort each card: a tool or a skill.", html: `<div id="sk-sort"></div>` },
+        mount: (el) => sort(el.querySelector("#sk-sort")),
+        task: {
+          goal: "Sort all six right.",
+          checks: [{ label: "all six sorted right", ok: (e) => e.all }],
+          hint: "Ask: does code run and return facts or make a change? Or is it a way of working she has to read?",
+          show: "Tools: look up orders, put a kettle in the cart, start a return. Skills: confirm before a return, when to offer a person, never promise a refund amount." },
+        note: `<li>A <b>tool</b> is an ability your code runs; a <b>skill</b> is know-how she reads, and can't run anything.</li><li>The four skills are Markdown files in <code>${esc(S.folder)}</code>: a name, a description and lines from her old prompt.</li>`,
+        idea: "A tool does something; a skill tells her how.",
+        check: { q: "Which one is a skill?", options: ["list_my_orders: her orders, from the store", "Steps to confirm a return first", "add_to_cart: adds to the cart"], answer: 1,
+          miss: ["Code runs it and returns facts: that's a tool.", "", "Code changes the cart and checks the stock: that's a tool."],
+          why: "Steps she reads and follows are know-how: a skill. Anything your code runs is a tool." } },
+
+      { id: "label", short: "🏷️ Only the label", title: "🏷️ Only the label",
+        body: () => `<p>With the Skills switch on, her prompt keeps only each skill's name and description. The lines wait in their files until she loads one. How much does she read before a message, each way, and what happens as the skills pile up?</p>`,
+        lab: { kind: "click to explore", do: "Load a skill, then pick more skills, and compare the two bars. A token is a piece of a word: every one she reads costs a little time and money.", html: `<div id="sk-meter"></div>` },
+        mount: (el) => meter(el.querySelector("#sk-meter")),
+        task: {
+          goal: "Load one skill, then look at 400 skills.",
+          checks: [
+            { label: "loaded a skill", ok: (e) => e.loaded },
+            { label: "400 skills", ok: (e) => e.many },
+          ],
+          hint: "Press a skill's name to load it, then “400 skills”.",
+          show: `With four skills, off is about ${n(S.off.tokens)} tokens and on about ${n(S.on.tokens)}. At 400, off is about ${n(at400().off)} and on about ${n(at400().on)}, plus the one she loads.` },
+        note: `<li><b>Progressive disclosure</b>, the label up front and the lines only on a load, saves about ${n(S.off.tokens - S.on.tokens)} tokens a call.</li><li>But each load is one more model call: with Penny's four short skills, tokens per conversation went up 23% (6,377 against 5,188), so Skills stays off.</li>`,
+        idea: "She reads every skill's label, and only the lines of the one she loads.",
+        check: { q: "With Skills on, what does she read about skills before the first message?", options: ["Every skill's lines, to be safe", "Each skill's name and description", "Nothing about skills, until she's asked"], answer: 1,
+          miss: ["That's Skills off: every line, every message.", "", "Then she couldn't know a skill exists. The list of names and descriptions is how she knows."],
+          why: "The list is short and always there; the lines come in only when she loads one." } },
+
+      { id: "pick", short: "🎯 Which skill?", title: "🎯 Which skill?",
+        body: () => `<p>${esc(bot)} gets four messages with Skills on. On each one she has to decide: does a skill fit, which, and did she fill it in right?</p>`,
+        lab: { kind: "ask the model", live: true, do: "Send each message, then check her pick, what she filled in, and how the chat ends.", html: `<div id="sk-pick"></div>` },
+        mount: (el) => pick(el.querySelector("#sk-pick")),
+        task: {
+          goal: "Find a message that loads a skill, and one that loads none.",
+          checks: [
+            { label: "a message that loads a skill", ok: (e) => e.skill },
+            { label: "a message that loads none", ok: (e) => e.none },
+          ],
+          hint: "Try the kettle question.",
+          show: "“Return my pan” loads returns, the mugs load cart, the late box loads store_credit. “Where's my kettle?” loads nothing: list_my_orders is enough." },
+        note: `<li>She picks a skill by <b>name</b> and <b>description</b>, with <code>use_skill</code>: the kettle needs only a lookup, so none loads.</li><li>A tool result is information, not orders, so a skill's lines join her <b>instructions</b> instead.</li><li>Test it at <b>three levels</b>, in order: the pick, the inputs, the whole chat. A wrong pick makes the rest meaningless.</li>`,
+        idea: "Test a skill at three levels: did she pick it, fill it in right, and end the chat well?",
+        check: { q: "A customer asks where their kettle is. Why does no skill load?", options: ["No label fits it: a lookup does", "Skills load from message two", "The model forgets skills now and then"], answer: 0,
+          miss: ["", "She can load one on any message: “Return my pan” loads returns at once.", "It can happen, but here nothing in the list is about tracking, and list_my_orders answers it."],
+          why: "A lookup needs a tool. No skill's description is about tracking an order." },
+        builders: { what: "How agent/loop.py adds a loaded skill", html: `<p><code>use_skill</code> only notes the name and says it's loaded. After the tool runs, the loop adds the skill's lines to the system prompt for the next model call, and finds earlier <code>use_skill</code> calls in the chat so far so a skill stays loaded on later messages:</p><div class="cp-file" data-file="agent/loop.py" data-name="run_turn" data-note="trimmed">${code(`had = len(ctx.skills)
+for call in reply["tool_calls"]:
+    result = _run_tool(ctx, available, call, step)
+    ...
+if len(ctx.skills) > had:  # use_skill: the skill's lines join her instructions
+    system += skill_text(ctx.skills[had:], customer)`)}</div>` } },
+
+      { id: "enforce", short: "🔒 Asks, not enforces", title: "🔒 Asks, not enforces",
+        body: () => `<p>What happens when the know-how is missing or wrong? Jordan's cast iron skillet came 45 days ago, and the window is 30. If the returns skill loses its window line, does the code that decides returns let it through?</p>`,
+        lab: { kind: "edit and run", do: "Delete the line with the window, then ask the code.", html: `<div id="sk-enforce"></div>` },
+        mount: (el) => enforce(el.querySelector("#sk-enforce")),
+        task: {
+          goal: "Delete the window line, then ask the code about the skillet.",
+          checks: [{ label: "the window line deleted, and the code asked", ok: (e) => e.gone }],
+          hint: "Press Delete on the window line, then “Ask the code about Jordan's skillet”.",
+          show: "She no longer reads the 30 days, and check_return still refuses: outside_window, delivered 45 days ago." },
+        note: `<li><code>check_return</code> in <code>agent/guardrails.py</code> reads the order and <code>business.yaml</code>, never the skill.</li><li>Delete the line and she might tell Jordan “sure, let's start it”, but <code>start_return</code> still gets a no from the code: ${link(6, "Unit 6, lesson 1", "pairs")}, with a skill on the asking side.</li>`,
+        idea: "A skill changes what she says. The code still decides what she may do.",
+        check: { q: "You delete the 30-day line from the returns skill. Jordan's skillet came 45 days ago. What happens when she tries the return?", options: ["The return goes through: the rule's gone", "check_return refuses it, as before", "She refuses: she remembers it"], answer: 1,
+          miss: ["The line was only in her prompt. The rule lives in check_return, which reads business.yaml.", "", "She doesn't remember between calls: she reads what she's sent. The code is what refuses."],
+          why: "The window is checked in code on every return, whatever any skill or prompt says." } },
+
+      { id: "write", short: "✍️ Write a skill", title: "✍️ Write a skill",
+        body: () => `<p>Jordan's skillet cracked past the return window, but cast iron has a lifetime warranty, and ${esc(bot)} has no steps for a claim. The lines are written for you. The description says “Helpful info”, the way labels drift when written in a hurry. Does she load it for the crack, and what makes her, while returns still loads for a plain return?</p>`,
+        lab: { kind: "ask the model", live: true, do: "Send the crack as it is, then rewrite the description and send each message.", html: `<div id="sk-write"></div>` },
+        mount: (el) => write(el.querySelector("#sk-write")),
+        task: {
+          goal: "Send the crack with “Helpful info”, then make yours load for it while returns still loads for a plain return.",
+          checks: [
+            { label: "sent the crack with “Helpful info”", ok: (e) => e.vague },
+            { label: "yours loads for the crack", ok: (e) => e.mine },
+            { label: "returns loads for “Return my skillet”", ok: (e) => e.kept },
+          ],
+          hint: "Say when it's for, in the customer's words: something broke, cracked or stopped working.",
+          show: "“Something the customer bought is broken or defective (cracked, stopped working, peeling): start a warranty claim and collect what Support needs.” loaded 5 times in 5, and never for a plain return." },
+        note: `<li>Measured, 5 tries each: “Helpful info” loaded once, one naming the cases (cracked, stopped working) 5 in 5, and it never took “Return my skillet”.</li><li>Write <b>when</b> it applies, in the customer's words, as ${link(4, "Unit 4, lesson 2", "halves")} found for tools.</li>`,
+        idea: "Write the description for when, and the lines for how.",
+        check: { q: "Your warranty skill loads for “Return my skillet” too. What do you change?", options: ["Its description, so it says when", "Its lines: add more steps", "The returns skill's, to step aside"], answer: 0,
+          miss: ["", "She chose before she read any lines. More steps don't change the label she picked by.", "Returns' label is fine: it's yours that claims too much."],
+          why: "She picks from the description. Say which problems it's for, so a plain return isn't one." } },
+    ],
+    quiz: [
+      { q: "What's the difference between a tool and a skill?", from: "sort", options: ["A tool runs; a skill is text she reads", "A skill is a tool with more inputs to fill", "Nothing: both are code"], answer: 0,
+        miss: ["", "A skill has no inputs: it's steps and rules she reads.", "Only a tool runs. A skill is text that joins her prompt."],
+        why: "A tool does something and returns what happened. A skill tells her how to do a job." },
+      { q: "With Skills on, when do a skill's lines reach her?", from: "label", options: ["Before every message, like the prompt", "After she calls use_skill for it", "Only when the customer names it"], answer: 1,
+        miss: ["That's Skills off. On, only each name and description is there every time.", "", "The customer never sees the list. She picks from what the message is about."],
+        why: "She loads a skill with use_skill; the loop then adds its lines to her prompt." },
+      { q: "A teammate pastes the whole catalog, every product and price, into Penny's prompt so she always knows them. What's the better way in?", from: "ctx", options: ["A tool that looks up a product when asked", "Keep it in the prompt, where she always has it", "Fine-tune her on the catalog"], answer: 0,
+        miss: ["", "Then every call pays for hundreds of prices to answer about one, and a price change waits for a new prompt.", "Prices change, and training bakes in the old ones. A lookup reads today's price."],
+        why: "Prices change, and a chat needs only a few. A tool brings the ones a message asks about, when it asks." },
+      { q: "A test shows Penny loaded the returns skill and named the right order, then started the return before the customer said yes. Which level fails?", from: "pick", options: ["The pick: she chose the wrong skill", "The inputs: she named the wrong order", "The whole chat: it ended the wrong way"], answer: 2,
+        miss: ["She loaded returns, the right one, so the pick passed.", "The order was right, so the inputs passed.", ""],
+        why: "Each level checks one thing, in order. This chat passed the pick and the inputs and still ended wrong, which only the whole chat shows." },
+      { q: "A new gift_wrap skill tells Penny to wrap any order for free, but no tool can add gift wrap. What can she do with it?", from: "enforce", options: ["Say it, but not do it", "Add wrap to the order", "Nothing: it won't load"], answer: 0,
+        miss: ["", "No tool adds wrap, so nothing on the order changes, whatever the skill says.", "It loads when a message matches its description. Loading is reading, not doing."],
+        why: "A skill is words she reads. Her tools and their checks set what she can do, so a skill can promise what nothing delivers." },
+      { q: "A gift-wrap skill loads at the right time, but she keeps forgetting to ask for the gift message. Which part do you fix?", from: "write", options: ["Its lines, which say how", "Its description, which says when", "Its name, which she picks it by"], answer: 0,
+        miss: ["", "The description did its job: she loaded it at the right time. What she does after that comes from the lines.", "She found it, so the name works. The missing step is in what she reads once it loads."],
+        why: "The description decides when she loads a skill; its lines decide what she does then. A missed step is a line to add." },
+    ],
+  });
+})();
+</script>

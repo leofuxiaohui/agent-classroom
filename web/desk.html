@@ -1,0 +1,424 @@
+<section class="hero hd-hero page-head"><p class="ls-kicker">Store tool</p><h1><i data-ico="headset" data-tone="teal"></i>Help desk</h1>
+<p class="lede">Answer the chats __ASSISTANT__ hands over: claim one, reply, then hand it back to __ASSISTANT__.
+  <button type="button" class="tm-btn ghost" id="try-show" hidden><i data-ico="play"></i> Show the walkthrough</button></p></section>
+<!-- On a phone there's no second window to be the customer in: this switch opens the store's chat over the desk. -->
+<div class="hd-roles" id="roles" role="group" aria-label="Play both sides">
+  <button type="button" id="as-customer" aria-pressed="false"><span id="cust-face"></span><span><b id="cust-name">The customer</b><small>in the store's chat</small></span></button>
+  <button type="button" id="as-support" aria-pressed="true"><span id="sup-face"></span><span><b id="sup-name">Support</b><small id="sup-sub">the Help desk</small></span></button>
+</div>
+<div class="panel tm-tip hd-try" id="try">
+  <span id="lead-face"></span>
+  <div><b>Kai, your coach:</b> “Play both sides of one hand-off.”
+    <button type="button" class="tm-btn ghost tm-tour" id="tour-me" aria-haspopup="dialog" aria-controls="tour"><i data-ico="play"></i> Show me around</button>
+    <ol class="hd-steps" id="steps" aria-label="The four steps"></ol>
+    <p class="hd-now" id="step-now" aria-live="polite"></p>
+    <details class="tm-how"><summary><i data-ico="search"></i> How it works</summary><ul>
+      <li><i data-ico="ticket" data-tone="teal"></i> __ASSISTANT__'s <code>handoff_to_human</code> opens a ticket (<code>create_ticket()</code> in <code>agent/helpdesk.py</code>): a summary, the order and the chat so far.</li>
+      <li><i data-ico="loop" data-tone="teal"></i> While a person has it, the customer's messages come here, not to the model (<code>chat()</code> in <code>server.py</code>).</li>
+      <li><i data-ico="sparkle" data-tone="teal"></i> <b>Draft with __ASSISTANT__</b> writes a reply you edit (<code>agent/assist.py</code>). It never sends: you're the guardrail (<a class="tm-lesson" href="/learn/guardrails">Guardrails</a>).</li>
+    </ul></details></div>
+  <button type="button" class="tm-x" id="try-hide" aria-label="Hide the walkthrough">✕</button>
+</div>
+<!-- Store credits over the limit wait here for a person's yes (agent/helpdesk.py, guardrails.check_credit). -->
+<section class="panel hd-approve" id="approvals" hidden></section>
+<div class="hd">
+  <aside class="panel hd-queue">
+    <div class="hd-me"><button type="button" class="hd-face" id="me-face" aria-expanded="false" aria-controls="looks" aria-label="Pick your face" title="Pick your face"></button>
+      <label for="me">You are</label> <input id="me" aria-label="Your first name" placeholder="your first name"><small class="hd-seen" id="me-seen"></small>
+      <div class="hd-looks" id="looks" role="group" aria-label="Pick your face" hidden></div></div>
+    <div class="hd-views" id="views" role="tablist" aria-label="Queue views"></div>
+    <div id="queue" class="hd-list"></div>
+  </aside>
+  <section class="panel hd-convo" id="convo"></section>
+  <aside class="panel hd-side" id="side"></aside>
+</div>
+<script>
+(() => {
+  const { esc, bot: BOT, stamp, clock, since, state, orderCard, toast, earn, call, lessons } = TEAM;
+  lessons();
+  const $ = (id) => document.getElementById(id);
+  $("lead-face").outerHTML = face("Kai");
+  // The course brings you here in Guardrails (LATER in server.py). Until then the page opens on a card with your next unit.
+  XP.later({ key: "desk", unit: "__LATER_UNIT__", title: "The Help desk: where a person takes over",
+    text: `When ${BOT} can't help, the chat comes here, and a person on Support takes it: claim it, reply, then hand it back to ${BOT}. You work here in the Guardrails unit, once you know when ${BOT} should hand a chat over.` });
+  const phone = matchMedia("(max-width: 800px)");  // one column: the queue, then the chat, then the details
+  // Kai's four-card tour of this page (web/tour.js draws it): the queue, Penny's hand-off, the chat, your turn.
+  window.PAGE_TOUR = { open: "tour-me", key: "tour.desk", name: "Help desk tour", steps: [
+    { at: ".hd-queue", point: `Chats ${BOT} handed over`, title: "The queue",
+      say: `When ${esc(BOT)} can't help, the chat lands here, the longest wait first. Claim one and it moves to <b>Mine</b>.` },
+    { at: "#side", point: "Read this first", title: `${esc(BOT)}'s hand-off`,
+      say: `Before ${esc(BOT)} hands a chat over, it writes this note: what the customer wants, the order, what it already asked. Read it first, so the customer never says it twice.` },
+    { at: "#convo", point: "Claim, reply, hand back", title: "The chat",
+      say: `Claim it, then reply as yourself. <b>Draft with ${esc(BOT)}</b> writes a reply you can edit, and never sends it. When you're done, hand it back to ${esc(BOT)}.` },
+    { at: () => $("try").hidden ? [$("try-show")] : [$("steps"), $("step-now")], point: "Your turn", title: "Your turn", end: true,
+      say: () => `Play both sides of one hand-off: be the customer ${phone.matches ? "with the switch at the top" : "in a second window"}, then Support here. The four steps tick off as you go.` },
+  ] };
+
+  // ---- you ---------------------------------------------------------------------
+  // You are the person on the Support team (the new hire in the story). The customer sees "<your name> from Support",
+  // or "a person from Support" until you give a name. (On the store you're Riley, the customer: a different hat.)
+  const DEFAULT_NAME = "Support";
+  const seenAs = (n) => n === DEFAULT_NAME ? "a person from Support" : `${n} from Support`;
+  // The name counts once you leave the box (or press Enter); as you type, the line under it shows what the customer reads.
+  const me = $("me");
+  let saved = localStorage.getItem("cl.agent") || "";
+  me.value = saved;
+  const myName = () => saved || DEFAULT_NAME;
+  const typed = () => me.value.trim() || DEFAULT_NAME;
+  const drawMe = () => {
+    $("me-face").innerHTML = face(typed(), { art: TEAM_ART });
+    $("me-seen").innerHTML = `Customers see <b>“${esc(seenAs(typed()))}”</b>`;
+    $("sup-name").textContent = typed() === DEFAULT_NAME ? "Support" : `${typed()} · Support`;  // the phone's switch
+  };
+  drawMe();
+  me.addEventListener("input", drawMe);
+  me.addEventListener("keydown", (e) => { if (e.key === "Enter") me.blur(); });
+  // Your face: press it to pick another look (web/faces.js, TEAM_LOOKS). It's saved, and the store's chat shows it too.
+  const looks = $("looks"), faceBtn = $("me-face");
+  const showLooks = (open) => {
+    looks.hidden = !open; faceBtn.setAttribute("aria-expanded", open);
+    if (!open) return;
+    looks.innerHTML = `<small>Pick a face. Customers see it next to your replies.</small>` + Object.entries(TEAM_LOOKS).map(([k, label]) =>
+      `<button type="button" data-look="${k}" aria-pressed="${k === TEAM_ART}" aria-label="${esc(label)}" title="${esc(label)}">${face(typed(), { art: k })}</button>`).join("");
+    looks.querySelector('[aria-pressed="true"]').focus();
+  };
+  faceBtn.addEventListener("click", () => showLooks(looks.hidden));
+  looks.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-look]");
+    if (!b) return;
+    window.TEAM_ART = b.dataset.look;
+    showLooks(false); faceBtn.focus(); drawMe(); drawRoles(); drawn = ""; load();
+  });
+  looks.addEventListener("keydown", (e) => { if (e.key === "Escape") { showLooks(false); faceBtn.focus(); } });
+  // A new name moves the chats you hold to it, so they stay in Mine and the customer sees the new name.
+  me.addEventListener("change", async () => {
+    const was = myName();
+    saved = me.value.trim(); localStorage.setItem("cl.agent", saved); drawMe();
+    const held = was === myName() ? [] : tickets.filter((t) => t.status === "claimed" && t.agent === was);
+    for (const t of held) await call(`/api/tickets/${t.id}/claim`, { agent: myName() });
+    if (held.length) toast(`${icon("user")} <b>${held.map((t) => esc(t.id)).join(", ")}</b>: ${held.length === 1 ? esc(held[0].customer_name.split(" ")[0]) : "the customers"} now ${held.length === 1 ? "sees" : "see"} “${esc(seenAs(myName()))}”.`);
+    drawn = ""; load();
+  });
+
+  let selected = location.hash.slice(1) || null, drawn = "", sideDrawn = "", tickets = [], newest = null;
+  let view = localStorage.getItem("hd.view") || "open";
+  const profiles = {};  // customer_id -> {at, data}: the side panel, refreshed every 10 s at most
+
+  // ---- the walkthrough: one practice hand-off ------------------------------------------
+  // The store opens in a second window, where you're the customer, with a message typed in. You press Enter there.
+  const PRACTICE = { message: "My carbon steel pan (order CP-1006) rocks on my flat stove, the base looks warped. Can I talk to a person, please?" };
+  function openStore() {
+    if (phone.matches && window.StoreChat) return StoreChat.open(PRACTICE.message);  // the switch's customer side
+    const url = `/shop?chat=${encodeURIComponent(PRACTICE.message)}`;
+    const w = window.open(url, "copperpot-customer", "width=460,height=820,left=40,top=60");
+    if (!w) location.href = url;  // pop-ups blocked: open it here instead
+  }
+  const showTry = (on) => { $("try").hidden = !on; $("try-show").hidden = on; localStorage.setItem("hd.try", on ? "" : "hidden"); };
+  showTry(localStorage.getItem("hd.try") !== "hidden");
+  $("try-hide").addEventListener("click", () => showTry(false));
+  $("try-show").addEventListener("click", () => showTry(true));
+  // "Practice again" starts the steps over without deleting anything: only tickets after this time count.
+  const practiceFrom = () => localStorage.getItem("hd.practiceFrom") || "";
+  function drawSteps() {
+    const mine = tickets.find((x) => !x.example);  // the two seeded examples don't count as your hand-off
+    const t = mine?.at > practiceFrom() ? mine : null;  // the newest ticket, if it's from this round
+    const done = [!!t, !!t?.agent, !!t?.messages.some((m) => m.from === "agent"), t?.status === "closed"];
+    const NAMES = ["Be the customer", "Claim", "Reply", "Hand back"];
+    const steps = [
+      phone.matches
+        ? `<button type="button" class="tm-btn" data-step="store">${icon("cart")} Open the store's chat</button> and send the message. ${esc(BOT)} may ask a question first, then hands the chat over. Close the chat to come back.`
+        : `<button type="button" class="tm-btn" data-step="store">${icon("cart")} Open the store</button> and press Enter. ${esc(BOT)} may ask a question first, then hands the chat over.`,
+      `The ticket shows up ${phone.matches ? "in the queue below" : "on the left"}. ${t?.status === "open" ? `<button type="button" class="tm-btn" data-step="claim">${icon("inbox")} Claim ${esc(t.id)}</button>` : "Press <b>Claim</b>."}`,
+      `Write your own, or press <b>Draft with ${esc(BOT)}</b> and edit it. ${phone.matches ? "Switch to the customer above to see it arrive." : "You see it in the store's window."}`,
+      `Press <b>Hand back to ${esc(BOT)}</b>. Your next message there goes to ${esc(BOT)} again.`,
+    ];
+    const at = done.indexOf(false);
+    $("steps").innerHTML = NAMES.map((n, i) => `<li class="${done[i] ? "done" : i === at ? "now" : ""}"${i === at ? ' aria-current="step"' : ""}>`
+      + `<b>${done[i] ? icon("check") : i + 1}</b>${n}${done[i] ? '<span class="sr"> (done)</span>' : ""}</li>`).join("");
+    $("step-now").innerHTML = at === -1
+      ? `🎉 That's a full hand-off. <button type="button" class="tm-btn ghost" data-step="again">${icon("retry")} Practice again</button> or hide this.`
+      : `<b>${at + 1}. ${NAMES[at]}.</b> ${steps[at]}`;
+  }
+  $("step-now").addEventListener("click", (e) => {
+    const step = e.target.closest("[data-step]")?.dataset.step;
+    if (step === "store") openStore();
+    const t = tickets.find((x) => !x.example);
+    if (step === "claim" && t) claim(t);
+    if (step === "again") { localStorage.setItem("hd.practiceFrom", new Date().toISOString()); drawSteps(); toast(`${icon("retry")} Steps reset. Your old tickets stay in <b>Back with ${esc(BOT)}</b>.`); }
+  });
+
+  // ---- the queue -------------------------------------------------------------------
+  const VIEWS = {
+    open: [`${icon("inbox")} Open`, (t) => t.status !== "closed"],
+    mine: [`${icon("user")} Mine`, (t) => t.status === "claimed" && t.agent === myName()],
+    closed: [`${icon("agent")} Back with ${esc(BOT)}`, (t) => t.status === "closed"],
+  };
+  if (!VIEWS[view]) view = "open";  // an older view name from before
+  const lastAt = (t) => t.messages.length ? t.messages.at(-1).at : t.at;
+  function timer(t) {
+    if (t.status === "open") {
+      const late = Date.now() - new Date(t.at) > 10 * 60000;  // waiting over 10 minutes
+      return `<span class="dt-time ${late ? "late" : ""}" title="Handed off ${stamp(t.at)}">waiting ${since(t.at)}</span>`;
+    }
+    return `<span class="dt-time" title="${stamp(lastAt(t))}">${since(lastAt(t))} ago</span>`;
+  }
+  // A ticket from Riley Park is one you sent from the store: the same pill as in the CRM.
+  const youPill = (t) => customer && t.customer_id === customer.id ? ` <span class="pill you">${icon("user")} This is you</span>` : "";
+  // A fresh clone starts with two example hand-offs (data/helpdesk.seed.json): try the desk on them any time.
+  const exampleTag = (t) => t.example ? ` <span class="pill closed" title="Comes with the workshop, so the desk isn't empty">Example</span>` : "";
+  function drawQueue() {
+    $("views").innerHTML = Object.entries(VIEWS).map(([k, [label, test]]) =>
+      `<button type="button" role="tab" data-view="${k}" aria-selected="${k === view}">${label} <span>${tickets.filter(test).length}</span></button>`).join("");
+    // Urgent first, then the longest waiting, then the ones with a person, then the newest closed.
+    const rank = (t) => (t.status === "closed" ? 3 : t.urgent ? 0 : t.status === "open" ? 1 : 2);
+    const list = tickets.filter(VIEWS[view][1]).sort((a, b) => rank(a) - rank(b) || (rank(a) === 1 ? a.at.localeCompare(b.at) : b.at.localeCompare(a.at)));
+    $("queue").innerHTML = list.map((t) => `<div class="dt ${t.id === selected ? "sel" : ""} ${t.urgent && t.status !== "closed" ? "is-urgent" : ""}" data-id="${t.id}" role="button" tabindex="0">
+      <div class="dt-top">${face(t.customer_name, { size: "xs" })}<b>${esc(t.customer_name)}</b>${youPill(t)}${timer(t)}</div>
+      <div class="dt-tags">${t.id}${state(t, myName())}${exampleTag(t)}${t.urgent ? `<span class="urgent">${icon("alert")} URGENT</span>` : ""}</div>
+      <div class="sum">${esc(t.summary)}</div></div>`).join("")
+      || `<div class="tm-empty">${face(BOT, { size: "xs" })}<span>${tickets.length ? "Nothing here right now." : `No hand-offs yet. ${esc(BOT)} sends one when a customer needs a person.`}</span>
+          ${tickets.length ? "" : `<button type="button" class="tm-btn" id="make-one">${icon("play")} Make one</button>`}</div>`;
+    $("make-one")?.addEventListener("click", () => { showTry(true); openStore(); });
+  }
+  $("views").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-view]");
+    if (b) { view = b.dataset.view; localStorage.setItem("hd.view", view); drawQueue(); }
+  });
+  function pick(id, show = true) {
+    selected = id; history.replaceState(null, "", "#" + id); drawn = ""; drawQueue(); drawSelected();
+    if (show && phone.matches) $("convo").scrollIntoView({ block: "start", behavior: "smooth" });  // it's below the queue
+  }
+  $("queue").addEventListener("click", (e) => { const el = e.target.closest(".dt"); if (el) pick(el.dataset.id); });
+  $("queue").addEventListener("keydown", (e) => { const el = e.target.closest(".dt"); if (el && e.key === "Enter") pick(el.dataset.id); });
+
+  // ---- what you can do with a ticket ------------------------------------------------------
+  async function claim(t) {
+    if (await call(`/api/tickets/${t.id}/claim`, { agent: myName() })) {
+      toast(`${icon("inbox")} <b>${esc(t.id)} is yours.</b> ${esc(t.customer_name.split(" ")[0])} now sees “${esc(seenAs(myName()))}”.`);
+      earn("claim", 10, "for your first claim");
+      pick(t.id);
+    }
+    load();
+  }
+  async function reply(t, text) {
+    const ok = await call(`/api/tickets/${t.id}/reply`, { text });
+    if (ok) { toast(`${icon("chat")} Sent to ${esc(t.customer_name.split(" ")[0])}.`); earn("reply", 10, "for your first reply"); }
+    await load();
+    return !!ok;
+  }
+  async function handBack(t) {
+    if (await call(`/api/tickets/${t.id}/close`, {})) {
+      toast(`${icon("agent")} <b>Back with ${esc(BOT)}.</b> ${esc(t.customer_name.split(" ")[0])}'s next message goes to ${esc(BOT)}.`);
+      earn("handback", 20, "for your first full hand-off");
+    }
+    load();
+  }
+  async function reopen(t) {
+    if (await call(`/api/tickets/${t.id}/reopen`, { agent: myName() })) {
+      toast(`${icon("undo")} <b>${esc(t.id)} is open again, with you.</b> ${esc(t.customer_name.split(" ")[0])}'s next message comes here, not to ${esc(BOT)}.`);
+      view = "open"; localStorage.setItem("hd.view", view);
+      pick(t.id);
+    }
+    load();
+  }
+  async function draft(t, button) {
+    button.disabled = true;
+    button.innerHTML = `${icon("sparkle")} ${esc(BOT)} is writing…`;
+    const r = await call(`/api/tickets/${t.id}/draft`, {});
+    button.disabled = false;
+    button.innerHTML = `${icon("sparkle")} Draft with ${esc(BOT)}`;
+    const box = $("reply");
+    if (!r || !box) return;
+    box.value = r.draft;
+    box.focus();
+    toast(`${icon("sparkle")} A draft from ${esc(BOT)}. Read it, change it, then press Send. <a href="/traces#${esc(r.trace_id)}">Trace</a>`);
+    earn("draft", 10, "for trying agent assist");
+  }
+
+  // ---- the conversation ---------------------------------------------------------
+  // Each message shows who said it with their face: the customer's picture, the assistant's, or yours (the team's).
+  function bubble(side, cls, name, text, at) {
+    const who = cls === "bot" ? face(BOT, { size: "xs" }) + `${esc(name)} <span class="ai-tag">AI</span>`
+      : face(name, { size: "xs", art: cls === "agent" ? TEAM_ART : undefined }) + esc(name);
+    return `<div class="hm ${side} ${cls}"><div class="hm-who">${who}${at ? ` · <time title="${stamp(at)}">${clock(at)}</time>` : ""}</div><div class="hm-text">${esc(text)}</div></div>`;
+  }
+  function drawConvo(t) {
+    const key = JSON.stringify([t.id, t.status, t.agent, t.urgent, t.messages.length, myName()]);
+    if (key === drawn) return;  // don't wipe a reply someone is typing
+    const typed = $("reply")?.value || "";
+    const refocus = !document.activeElement || document.activeElement === document.body || document.activeElement.id === "reply";
+    const thread0 = document.querySelector(".hd-thread");
+    const atBottom = !thread0 || thread0.scrollHeight - thread0.scrollTop - thread0.clientHeight < 40;
+    drawn = key;
+    const first = t.customer_name.split(" ")[0];
+    const mine = t.status === "claimed" && t.agent === myName();
+    // Customer on the left; the team (the assistant and the person) on the right, like most help desks.
+    const before = t.transcript.map((m) => m.role === "user" ? bubble("left", "customer", first, m.content)
+      : bubble("right", "bot", BOT, m.content)).join("");
+    const after = t.messages.map((m) => m.from === "system" ? `<div class="hd-sep">${esc(m.text)} · ${clock(m.at)}</div>`
+      : m.from === "agent" ? bubble("right", "agent", t.agent || "Support", m.text, m.at) : bubble("left", "customer", first, m.text, m.at)).join("");
+    const actions = t.status === "open" ? `<button type="button" id="claim">${icon("inbox")} Claim</button>`
+      : t.status === "claimed" ? `<button type="button" id="close" class="secondary">${icon("agent")} Hand back to ${esc(BOT)}</button>`
+      : `<button type="button" id="reopen" class="secondary">${icon("undo")} Reopen</button>`;
+    const composer = t.status === "claimed" ? `<form class="hd-reply" id="reply-form">
+        <div class="hd-reply-bar"><button type="button" class="tm-btn ghost" id="draft">${icon("sparkle")} Draft with ${esc(BOT)}</button>
+          <span>${esc(first)} sees you as <b>“${esc(seenAs(t.agent || myName()))}”</b></span></div>
+        <div class="hd-reply-row"><textarea id="reply" placeholder="Reply to ${esc(first)}… (Enter sends, Shift+Enter for a new line)" aria-label="Reply"></textarea><button>Send</button></div></form>`
+      : t.status === "open" ? `<div class="hd-locked">${icon("hourglass")} ${esc(first)} is waiting. Claim the ticket to reply. <button type="button" id="claim2">${icon("inbox")} Claim</button></div>`
+      : `<div class="hd-locked">${icon("agent")} Back with ${esc(BOT)}. ${esc(BOT)} answers ${esc(first)}'s next message. Need to say more? <button type="button" id="reopen2">${icon("undo")} Reopen</button></div>`;
+    $("convo").innerHTML = `
+      <div class="hd-head"><div>${face(t.customer_name, { size: "sm" })}<b>${esc(t.customer_name)}</b>${youPill(t)} ${state(t, myName())}${exampleTag(t)}${t.urgent ? ` <span class="urgent">${icon("alert")} URGENT</span>` : ""}
+        <div class="hd-sub">${t.id} · handed off ${stamp(t.at)}${t.status === "claimed" && !mine ? " · another person has it" : ""}</div></div>
+        <div class="hd-actions">${actions}</div></div>
+      <div class="hd-thread">${before}<div class="hd-sep handoff">${icon("user")} Handed off to Support · ${clock(t.at)}</div>${after}</div>
+      ${composer}`;
+    const thread = document.querySelector(".hd-thread");
+    if (atBottom || !typed) thread.scrollTop = thread.scrollHeight;
+    $("claim")?.addEventListener("click", () => claim(t));
+    $("claim2")?.addEventListener("click", () => claim(t));
+    $("close")?.addEventListener("click", () => handBack(t));
+    $("reopen")?.addEventListener("click", () => reopen(t));
+    $("reopen2")?.addEventListener("click", () => reopen(t));
+    $("draft")?.addEventListener("click", (e) => draft(t, e.currentTarget));
+    const box = $("reply");
+    if (box) {
+      box.value = typed;
+      if (refocus) box.focus();  // don't steal focus from the name box or a link
+      box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("reply-form").requestSubmit(); } });
+      $("reply-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const text = box.value.trim();
+        if (!text) return;
+        box.value = "";
+        if (!(await reply(t, text)) && $("reply") && !$("reply").value) $("reply").value = text;  // didn't send: keep what you wrote
+      });
+    }
+  }
+
+  // ---- beside the chat: who it is and what the assistant handed over --------------------------
+  // The checklist uses only what's on the ticket: no model call, nothing guessed.
+  function checklist(t, p) {
+    const order = t.order_id ? p?.orders.find((o) => o.id === t.order_id) : null;
+    const asked = t.transcript.filter((m) => m.role === "user").length;
+    const rows = [
+      !t.order_id ? ["warn", "No order number yet. Ask for it."] : order ? ["ok", `Order ${esc(t.order_id)} found`] : ["warn", `${esc(t.order_id)} isn't on this account`],
+      t.urgent ? ["bad", "Marked urgent: a safety or money worry. Answer this first."] : ["ok", "Not urgent"],
+      ["ok", `${asked} ${asked === 1 ? "message" : "messages"} from ${esc(t.customer_name.split(" ")[0])} before the hand-off: read ${asked === 1 ? "it" : "them"}, don't ask again`],
+    ];
+    return `<ul class="hd-check">${rows.map(([k, text]) => `<li class="${k}">${{ ok: icon("ok", { cls: "teal" }), warn: icon("alert"), bad: icon("alert") }[k]} ${text}</li>`).join("")}</ul>`;
+  }
+  async function drawSide(t) {
+    const cached = profiles[t.customer_id];
+    if (!cached || Date.now() - cached.at > 10000) {
+      const r = await fetch(`/api/customers/${encodeURIComponent(t.customer_id)}/profile`).catch(() => null);
+      profiles[t.customer_id] = { at: Date.now(), data: r?.ok ? await r.json() : null };
+    }
+    if (selected !== t.id) return;
+    const p = profiles[t.customer_id].data;
+    const orders = (p?.orders || []).sort((a, b) => (b.id === t.order_id) - (a.id === t.order_id))
+      .map((o) => orderCard(o, { current: o.id === t.order_id })).join("");
+    const html = `
+      <div class="hd-person">${face(p?.name || t.customer_name)}
+        <div><b>${esc(p?.name || t.customer_name)}</b><div class="hd-sub">${esc(p?.email || "")} · ${esc(t.customer_id)}</div></div></div>
+      <div class="hd-links"><a href="/crm#${esc(t.customer_id)}">${icon("card")} Open in CRM</a>${t.trace_id ? `<a href="/traces#${esc(t.trace_id)}">${icon("trace")} Trace of the hand-off</a>
+        <a href="/review?trace=${esc(t.trace_id)}">${icon("tests")} Turn into an eval case</a>` : ""}</div>
+      <h4>${icon("plan")} ${esc(BOT)}'s hand-off</h4><p class="hd-summary">${esc(t.summary)}</p>${checklist(t, p)}
+      <h4>${icon("box")} Orders</h4>${orders || "<p class='hd-none'>No orders.</p>"}
+      <p class="hd-note">${icon("undo")} Return verdicts come from the same code check ${esc(BOT)} uses (agent/guardrails.py).</p>`;
+    if (html !== sideDrawn) { $("side").innerHTML = sideDrawn = html; }  // redraw only on change, so selecting text works
+  }
+
+  function drawSelected() {
+    const t = tickets.find((x) => x.id === selected);
+    if (!t) {
+      $("convo").innerHTML = `<div class="tm-empty big">${face(BOT, { size: "lg" })}<span>${tickets.length ? "Pick a ticket from the queue." : `When ${esc(BOT)} hands a chat over, it opens here.`}</span></div>`;
+      $("side").innerHTML = sideDrawn = "";
+      drawn = "";
+      return;
+    }
+    drawConvo(t);
+    drawSide(t);
+  }
+  async function load() {
+    const r = await fetch("/api/tickets").catch(() => null);  // a poll: if it fails, try again in 3 s
+    if (!r?.ok) return;
+    tickets = await r.json();
+    const top = tickets[0]?.id || null;
+    // A new hand-off came in while you watch (say, from the walkthrough): open it.
+    if (newest !== null && top && top !== newest) { selected = top; history.replaceState(null, "", "#" + top); drawn = ""; toast(`${icon("ticket")} <b>New hand-off: ${esc(top)}</b> from ${esc(tickets[0].customer_name)}.`); }
+    newest = top || "";
+    if (!selected) selected = tickets.filter(VIEWS[view][1])[0]?.id || null;  // open the first ticket in the view
+    drawSteps();
+    drawQueue();
+    drawSelected();
+    drawRoles();
+  }
+
+  // ---- store credits waiting for a person's yes -------------------------------------------
+  // The assistant asks with request_credit; the code approves up to the limit and sends anything bigger here.
+  // Approve or Decline is the only way it moves. The chat stays with the assistant meanwhile: this isn't a hand-off.
+  let credits = [], limit = 0, creditsDrawn = "";
+  const dollars = (n) => "$" + Number(n).toFixed(2);
+  function drawApprovals() {
+    const waiting = credits.filter((c) => c.status === "waiting").sort((a, b) => a.at.localeCompare(b.at));
+    const decided = credits.filter((c) => c.status !== "waiting" && c.by !== "the code").slice(0, 3);
+    const row = (c) => `<li class="hd-cr ${c.status}" data-credit="${esc(c.id)}">${face(c.customer_name, { size: "xs" })}
+      <div class="hd-cr-what"><b>${dollars(c.amount)}</b> on ${esc(c.order_id)} for <b>${esc(c.customer_name)}</b>${youPill(c)}
+        ${c.reason ? `<span class="hd-cr-why">“${esc(c.reason)}”</span>` : ""}<span class="dt-time">${c.status === "waiting" ? `waiting ${since(c.at)}` : `${since(c.decided_at)} ago`}</span></div>
+      ${c.status === "waiting"
+        ? `<span class="hd-cr-do"><button type="button" class="tm-btn" data-yes>${icon("ok")} Approve</button><button type="button" class="tm-btn ghost" data-no>Decline</button></span>`
+        : `<span class="pill ${c.status === "approved" ? "claimed" : "closed"}">${c.status === "approved" ? "✓ Approved" : "Declined"} by ${esc(c.by)}</span>`}</li>`;
+    const html = waiting.length || decided.length ? `
+      <h3>${icon("card")} Credits waiting for your yes ${waiting.length ? `<span class="hd-badge">${waiting.length}</span>` : ""}</h3>
+      <p class="hd-sub">${esc(BOT)} gives up to ${dollars(limit)} on her own. Anything bigger waits here: the code won't let it through without a person.</p>
+      <ul class="hd-crs">${waiting.map(row).join("")}${decided.map(row).join("")}</ul>` : "";
+    if (html === creditsDrawn) return;
+    creditsDrawn = html;
+    $("approvals").innerHTML = html;
+    $("approvals").hidden = !html;
+  }
+  $("approvals").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-yes], [data-no]");
+    if (!b) return;
+    const c = credits.find((x) => x.id === b.closest("[data-credit]").dataset.credit);
+    const yes = b.hasAttribute("data-yes");
+    b.disabled = true;
+    if (await call(`/api/credits/${c.id}/${yes ? "approve" : "decline"}`, { agent: myName() })) {
+      toast(`${icon(yes ? "ok" : "undo")} <b>${dollars(c.amount)} on ${esc(c.order_id)} ${yes ? "approved" : "declined"}.</b> ${esc(c.customer_name.split(" ")[0])} sees it in the chat.`);
+      earn("credit", 10, "for your first credit decision");
+    }
+    loadCredits();
+  });
+  async function loadCredits() {
+    const r = await fetch("/api/credits").catch(() => null);
+    if (!r?.ok) return;
+    ({ credits, limit } = await r.json());
+    drawApprovals();
+  }
+
+  // ---- the phone's switch: be the customer, or Support ------------------------------------
+  // The customer side opens the store's chat (web/widget.js) as a sheet over the desk; closing it brings you back.
+  // Support shows how many chats are waiting for a person.
+  let customer = null;
+  fetch("/api/customers").then((r) => r.json()).then((list) => { customer = list.find((c) => c.you) || null; drawRoles(); drawQueue(); drawn = ""; if (selected) drawSelected(); }).catch(() => {});
+  function drawRoles() {
+    const name = customer?.name.split(" ")[0] || "The customer";
+    $("cust-name").textContent = name;
+    $("cust-face").innerHTML = face(customer?.name || "?", { size: "sm" });
+    $("sup-face").innerHTML = face(myName(), { size: "sm", art: TEAM_ART });
+    const waiting = tickets.filter((t) => t.status === "open").length;
+    $("sup-sub").innerHTML = waiting ? `<span class="hd-badge">${waiting} waiting</span>` : "the Help desk";
+  }
+  const setRole = (customerSide) => { $("as-customer").setAttribute("aria-pressed", customerSide); $("as-support").setAttribute("aria-pressed", !customerSide); };
+  $("as-customer").addEventListener("click", () => {
+    const t = tickets[0]?.at > practiceFrom() ? tickets[0] : null;
+    window.StoreChat?.open(t ? "" : PRACTICE.message);  // the practice message, until this round's ticket exists
+  });
+  $("as-support").addEventListener("click", () => document.getElementById("cl-close")?.click());
+  window.addEventListener("chat-toggle", (e) => setRole(e.detail.open));
+
+  window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id && id !== selected) pick(id); });
+  load(); loadCredits();
+  setInterval(() => { load(); loadCredits(); }, 3000);
+})();
+</script>

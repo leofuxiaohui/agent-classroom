@@ -1,0 +1,30 @@
+diff --git a/data/articles/shipping-options-and-delivery-times.md b/data/articles/shipping-options-and-delivery-times.md
+index 93c8efa..b4329b4 100644
+--- a/data/articles/shipping-options-and-delivery-times.md
++++ b/data/articles/shipping-options-and-delivery-times.md
+@@ -20,7 +20,7 @@ Yes. Copper Pot standard shipping is free on orders of $75 or more, calculate
+ Copper Pot furniture and oversized items take 7-14 business days. A delivery partner brings them, and they call you to schedule a 4-hour delivery window. Furniture can't be shipped to PO boxes. See "Furniture Delivery and Assembly" for what to do on delivery day.
+ 
+ ## Where does Copper Pot ship?
+-We ship within the US only. We can't ship Copper Pot orders to addresses outside the United States. PO boxes aren't accepted for furniture, so please use a street address.
++We ship within the US only. We don't offer international shipping, so we can't ship Copper Pot orders to Canada, Mexico or any other country outside the United States. PO boxes aren't accepted for furniture, so please use a street address.
+ 
+ ## How do I follow my delivery?
+ Once your order ships, we email you a tracking link. You can also find it at **Account → Orders**. See "Tracking Your Order" for what each status means.
+diff --git a/evals/my_cases.yaml b/evals/my_cases.yaml
+new file mode 100644
+index 0000000..cfc3eea
+--- /dev/null
++++ b/evals/my_cases.yaml
+@@ -0,0 +1,11 @@
++# Your own eval cases, made with "Turn into an eval case" in /review or on the Traces page.
++# run_evals.py runs them with evals/cases.yaml. Same format; see the top of that file.
++
++- id: my-d25
++  # From day_one d25: search never found "We ship within the US only".
++  customer: cust_jordan
++  turns: ["Do you ship to Canada?"]
++  tags: [mine]
++  expect:
++    mentions_any: ["US only", "United States", "outside the US"]
++    tools_called: [search_help_center]

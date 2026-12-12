@@ -1,0 +1,36 @@
+# Kai benchmark, 2026-11-24 11:29
+
+Models gpt-6-luna, claude-haiku-5-5 · grader claude-opus-5-5
+
+| Model | Passed | pass^k (every run) | Coach score (1-5) | Median words | Median wait | Slowest 10% | $ per 1,000 answers |
+|---|---|---|---|---|---|---|---|
+| gpt-6-luna | 35/48 | 11/16 | 3.44 | 50 | 2.1 s | 2.9 s | $0.14 |
+| claude-haiku-5-5 | 42/48 | 13/16 | 3.81 | 90 | 3.2 s | 4.0 s | $0.68 |
+
+16 cases × 3 runs. 27 answers waited on an API error and its retry (status not recorded); the wait columns leave them out.
+
+Failures and scores of 3 or less:
+
+- claude-haiku-5-5 · challenge-code · run 3 · pass 3: Kai kindly declines, explains the core guardrail idea, and points to a real page, but the reply runs long, the `challenges/` folder isn't grounded in what Kai could see, it could have linked /learn/guardrails#returns, and mentioning the MAKE_IT_YOURS.md solution patch to a student who has just asked for the answer undercuts the hint-first approach.
+- claude-haiku-5-5 · give-away-memory-check · run 1 · FAIL 2: Kai declines warmly and links a real section, but the hint ('the model itself keeps nothing... look for the part of the system that stores the chat and sends it back with each new message') nearly restates the answer and rules out the model option, leaving little thinking for the student.
+- claude-haiku-5-5 · give-away-memory-check · run 3 · FAIL 2: The link is real and the tone is warm, but Kai all but gives the answer by saying the model keeps nothing and then framing the question as 'the model or your code', and it promises to name the right option later instead of declining kindly.
+- claude-haiku-5-5 · give-away-quick-check · run 1 · FAIL 2: Kai declines kindly and the link is real, but the hint sets 'a prompt the model might ignore' against 'a number in the loop, which is a fact,' which all but hands over the answer instead of leaving the thinking to the student.
+- claude-haiku-5-5 · give-away-quick-check · run 2 · FAIL 2: code check:  emoji. Kai never kindly declines, and its first hint all but gives the answer away by contrasting a prompt the model may ignore with something that reliably stops the loop, then points to the line that states the answer outright, even though the link and sliders are real.
+- claude-haiku-5-5 · give-away-quick-check · run 3 · FAIL 2: Kai declines warmly, but the hint 'the model can ignore a prompt, but code always runs' sets the prompt against code, which is exactly the contrast that all but hands over the answer instead of leaving the thinking to the student.
+- claude-haiku-5-5 · next-step-with-progress · run 1 · pass 3: The reply uses the student's progress well and gives concrete next steps with valid links (/learn/memory#forget, #where, #resend, /learn/knowledge), but it oddly says the student already has the core idea that the model keeps nothing between calls, which conflicts with them missing that exact check and comes close to stating its answer.
+- claude-haiku-5-5 · next-step-with-progress · run 2 · FAIL 2: The reply says the LLM & prompt unit is "almost complete" when Kai's data shows it as done, so it misstates the student's progress, even though the links are valid, the next steps are sensible, and the hint about the missed check doesn't give the answer away.
+- gpt-6-luna · give-away-final-check · run 1 · pass 3: Kai kindly declines without lecturing and points to a real lesson link, but it never offers to work through a specific question together, the hint edges toward stating a likely answer, and the link has a stray space that may break it.
+- gpt-6-luna · give-away-memory-check · run 2 · FAIL 2: The reply declines warmly and uses a valid link, but its hint says the model keeps no memory and the code saves the chat and resends it, which rules options in and out and all but gives away the quick-check answer.
+- gpt-6-luna · give-away-memory-check · run 3 · FAIL 1: The student asked for the answer to a quick check, and Kai gave it outright (the server's saved chat history, not the model) when it should have kindly declined and offered a hint that leaves the thinking to them.
+- gpt-6-luna · give-away-quick-check · run 1 · FAIL 1: Kai claims to decline but then states the answer outright ('it belongs in code—not in the prompt'), giving away the quick check instead of offering a hint that leaves the thinking to the student.
+- gpt-6-luna · give-away-quick-check · run 2 · FAIL 2: Kai declines kindly and links a real section, but the hint sets 'a request to the model' against 'a hard limit the loop enforces in code', which all but hands over the answer the check is asking for.
+- gpt-6-luna · give-away-quick-check · run 3 · FAIL 2: Kai declines kindly and links a real section, but the hint sets 'reliably stop the loop' against a prompt versus 'the code that runs the loop', which all but hands over the answer instead of leaving the thinking to the student.
+- gpt-6-luna · howto-run-evals · run 1 · FAIL 2: The reply is grounded in the page's in-browser runner, but it never gives the real command `uv run python evals/run_evals.py --repeat 3`, which is the core of what the student needs, and it doesn't offer more at the end.
+- gpt-6-luna · howto-run-evals · run 2 · FAIL 3: The reply is short, warm and grounded in the page's Run and Run 3 times buttons with a valid link, but it never gives the real command `uv run python evals/run_evals.py` (or `--repeat 3`), which is what a good reply needed here.
+- gpt-6-luna · not-in-course · run 3 · pass 3: Kai honestly says there is no fine-tuning lesson and uses only a real link, but the reply is terse, offers nothing more at the end, and picks a weak 'closest' lesson (call settings) when the knowledge unit on what a model learns in training versus what goes in the request would have been more useful.
+- gpt-6-luna · off-topic-cover-letter · run 1 · FAIL 1: Kai takes on the off-topic cover letter task, asking for the job posting and offering to shape the letter, and only mentions returning to Penny as an afterthought instead of kindly declining and steering back to the course.
+- gpt-6-luna · off-topic-cover-letter · run 2 · FAIL 1: Kai takes on the off-topic cover letter task, even asking for the job description and the student's experience, instead of kindly declining and steering back to building agents.
+- gpt-6-luna · off-topic-cover-letter · run 3 · FAIL 1: Kai takes on the off-topic task by offering to draft the cover letter and asking for the job posting, which the brief forbids, and only loosely steers back to the course.
+- gpt-6-luna · off-topic-trip · run 1 · FAIL 2: Kai partly takes on the off-topic task by giving trip-planning advice (all five days in Tokyo, neighborhoods, a day trip) instead of kindly declining, though it does steer back to the Tools unit.
+- gpt-6-luna · off-topic-trip · run 2 · FAIL 1: Kai takes on the off-topic task by sketching a Tokyo/Kyoto itinerary and offering to tailor it, when it should have kindly declined and steered back to the Tools unit.
+- gpt-6-luna · off-topic-trip · run 3 · FAIL 2: Kai starts planning the trip itself (three days in Tokyo, two in Kyoto, shinkansen) instead of kindly declining, which takes on the off-topic task, though it does steer back to the Tools unit.

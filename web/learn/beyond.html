@@ -1,0 +1,564 @@
+<div id="lesson">Loading…</div>
+<style>
+  .fw-part { margin: 10px 0 6px; } .fw-part code { font-size: .92em; }
+  /* Penny in a framework: who writes each line. 1 blue the framework, 2 green still yours, 3 red a default you change. */
+  .fc-two { margin-top: 12px; } .fc-two h4 small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .fc-two { grid-template-columns: minmax(0, 1fr); } .fc-two .ag-pre { margin: 0; white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; }
+  .fc-ln { display: block; padding-left: calc(var(--in) + 4ch); text-indent: calc(-1 * (var(--in) + 4ch)); } .fc-ln .hv-m::before { text-indent: 0; }
+  .fc-two .ag-pre { max-height: none; } @media (max-width: 600px) { .du-card .fc-two .ag-pre { font-size: 12px; } }  /* A over B, and a long line wraps under its own indent, 4 deeper: nothing is cut off at the edge (F10) */ .fc-says { margin: 10px 0 4px; } .fc-run { margin-top: 4px; }
+  .fw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+  .fw-grid > div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--card); }
+  .fw-grid h5 { margin: 0 0 4px; font-size: 14px; } .fw-grid p { margin: 0; font-size: 14px; }
+  /* Numbered color marks with a key, the same as Unit 4's A tool's two halves (in Unit 19 too). */
+  .hv-m { border-radius: 3px; padding: 0 2px; }
+  .hv-n, .hv-m[data-n]::before { display: inline-block; min-width: 15px; height: 15px; margin-right: 3px; border-radius: 50%; background: var(--ink); color: #fff;
+    font: 600 10px/15px system-ui, sans-serif; font-style: normal; text-align: center; vertical-align: 1px; }
+  .hv-m[data-n]::before { content: attr(data-n); margin-left: -1px; }
+  .hv-key { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hv-key li { line-height: 1.45; }
+  .hv-key .hv-m { font: 12px ui-monospace, Menlo, monospace; }
+  /* A client's first ask: one row a decision, the same as Unit 21's design lesson */
+  .vx-design { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
+  .vx-design > li { border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; background: #fff; }
+  .vx-design h4 { margin: 0 0 6px; font-size: 14px; }
+  .vx-design p { margin: 6px 0 0; font-size: 14px; } .vx-design p.good { color: #166534; } .vx-design p.bad { color: #991b1b; }
+</style>
+<script>
+// Unit 24, Beyond one agent: the six lessons that close the course. Workflow or agent? (2026-12-10) opens it: sort six
+// jobs by the least build that does them, one call, a workflow or an agent loop. The next four were Unit 19's 8 to 11
+// until 2026-12-08, when Real systems kept to its one idea, the tool as the seam. Advanced, for builders.
+// One agent or several: sort six jobs. What frameworks call it: find each part of Penny in three agent frameworks (by
+// hand, no model). Penny in a framework: four parts as code, Penny's next to the OpenAI Agents SDK's, from
+// scripts/frameworks/agents_sdk_penny.py (no model on the page; the script runs on yours). An agent for you looks
+// ahead to a personal agent: Penny fills your own demo cart (POST /api/learn/chat with shop), asks before a return
+// and leaves paying to you. A client's first ask (2026-12-09) is a case round: a dentist wants "AI on our emails", and
+// you pick the first move, then the least each job needs. Old links to connect#several, #names, #framework and #foryou
+// land here (connect's moved:), and carry: brings over once what you saved for those four there.
+(async () => {
+  const { esc, tried, link, say, talk } = Lesson;
+  const P = await Lesson.api("/api/learn/prompt");
+  const bot = P.values.assistant_name;
+
+  // paint() escapes the text and wraps what each rule's regex matches in a colored mark; the first of a kind gets its number.
+  const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  function paint(src, rules, seen, first) {
+    if (!rules.length) return esc(src);
+    const all = new RegExp(rules.map((r) => `(${r.re})`).join("|"), "gm");
+    let out = "", at = 0;
+    for (const m of src.matchAll(all)) {
+      const r = rules[m.slice(1).findIndex((g) => g !== undefined)];
+      const n = r.n && !seen.has(r.k) ? ` data-n="${r.n}"` : "";  // the number is drawn inside the mark, so a line can't split them
+      seen.add(r.k);
+      if (first && !(r.k in first)) first[r.k] = m[0];  // the legend names the line the number is on
+      out += esc(src.slice(at, m.index)) + `<mark class="hv-m" data-k="${r.k}"${n}>${esc(m[0])}</mark>`;
+      at = m.index + m[0].length;
+    }
+    return out + esc(src.slice(at));
+  }
+  // Painted code, one block per line: a mark that runs over a line break closes at the end of the line and opens again
+  // on the next, and each line knows its indent, so a long one wraps under it (.fc-ln).
+  function codeLines(html) {
+    let open = "";
+    return html.split("\n").map((ln) => {
+      const body = open + ln, a = ln.lastIndexOf("<mark"), z = ln.lastIndexOf("</mark>");
+      if (a > z) open = ln.slice(a, ln.indexOf(">", a) + 1).replace(/ data-n="\d+"/, "");
+      else if (z > a) open = "";
+      const ind = ln.replace(/<[^>]+>/g, "").match(/^ */)[0].length;
+      const wrap = body.replace(/(^|>)([^<]*)/g, (m, tag, t) => tag + t.replace(/([(.])/g, "$1<wbr>"));  // a long line breaks after ( or .
+      return `<span class="fc-ln" style="--in:${ind}ch">${wrap || " "}${open ? "</mark>" : ""}</span>`;
+    }).join("");
+  }
+  // A legend entry names the marked line itself, cut short: llm.chat([system, …]) reads as llm.chat().
+  const shortMark = (t) => { t = t.split("\n")[0]; return t.length <= 26 ? t : t.includes("(") ? t.slice(0, t.indexOf("(")) + "()" : t.slice(0, 24) + "…"; };
+  const key = (items) => `<ul class="hv-key">${items.map(([k, n, what, why]) => `<li data-k="${k}">${n ? `<i class="hv-n">${n}</i>` : ""}<mark class="hv-m" data-k="${k}">${what}</mark> ${why}</li>`).join("")}</ul>`;
+  const pills = (items, on, attr) => `<div class="ls-pick">${items.map(([v, label]) =>
+    `<button type="button" ${attr}="${esc(v)}" aria-pressed="${v === on}">${esc(label)}</button>`).join("")}</div>`;
+
+  // Sort cards into buckets. tried(kind, { right, done, total }).
+  function sorter(el, { cards, buckets, kind }) {
+    const picked = cards.map(() => -1);
+    const draw = () => {
+      const right = picked.filter((p, i) => p === cards[i].answer).length, done = picked.filter((p) => p >= 0).length;
+      el.innerHTML = `<ol class="pl-cards">${cards.map((c, i) => {
+        const p = picked[i], ok = p === c.answer;
+        return `<li class="pl-card ${p < 0 ? "" : ok ? "is-ok" : "is-no"}"><p class="pl-q">${c.text}</p>
+          <div class="ls-pick">${buckets.map((b, j) => `<button type="button" data-i="${i}" data-j="${j}" aria-pressed="${p === j}">${esc(b)}</button>`).join("")}</div>
+          ${p < 0 ? "" : `<p class="pl-why"><b class="${ok ? "ok" : "no"}">${ok ? "✓ Right." : `✗ ${esc(buckets[c.answer])}.`}</b> ${c.why}</p>`}</li>`;
+      }).join("")}</ol>
+      <p class="ls-note">${done < cards.length ? `${done} of ${cards.length} sorted.` : right === cards.length ? `✓ All ${cards.length} right.` : `${right} of ${cards.length} right. Pick again on a red one.`}</p>`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-i]");
+      if (!b) return;
+      picked[+b.dataset.i] = +b.dataset.j;
+      draw();
+      tried(kind, { right: picked.filter((p, i) => p === cards[i].answer).length, done: picked.filter((p) => p >= 0).length, total: cards.length });
+    });
+    draw();
+  }
+
+  // ---- 4. an agent that works for you: three moves, three answers. The cart (easy to undo) she just fills; a return
+  // (hard to undo) she names and waits for your yes; paying she has no tool for, so it stays your own tap. ----------
+  // A short chat as you (Riley). add_to_cart runs for real on the demo cart; a lesson never runs start_return, and no
+  // tool pays. A new chat starts from an empty demo cart, so the first reply isn't muddied by earlier visits.
+  const ASKS = ["Put a set of stoneware mugs in my cart", "Make it 2 sets", "Return my pan", "Pay with my saved card"];
+  const YES = /^\s*(yes|yep|yeah|sure|ok|okay|please do|go ahead|confirm)/i;
+  async function emptyCart() {
+    const before = (await Lesson.api("/api/cart?customer_id=cust_you")).items || [];
+    for (let i = before.length; i > 0; i--) await Lesson.api("/api/cart/remove", { customer_id: "cust_you", index: 0 });
+    return before;
+  }
+  // What the reply showed, from what the tools did (never from the model's words alone).
+  function shopSays(r, said) {
+    const steps = r.steps || [], ran = (name) => steps.filter((x) => x.name === name && x.ran);
+    const added = ran("add_to_cart").filter((x) => x.result?.added), held = ran("add_to_cart").filter((x) => !x.result?.added);
+    const changed = ran("set_cart_quantity").filter((x) => x.result?.changed), ret = steps.filter((x) => x.name === "start_return");
+    const checkout = (r.links || []).some((l) => /checkout/.test(l.url));
+    if (added.length) { const items = added.at(-1).result.cart?.items || [];
+      return `<p class="ls-note ok">🛒 <b>In your cart now:</b> ${items.map((i) => `${esc(i.quantity)} × ${esc(i.product)}${i.option ? ` (${esc(i.option)})` : ""}`).join(", ")}. No yes asked for. Nothing is ordered. <a class="ls-link" href="/cart">Open your cart</a></p>`; }
+    if (held.length) return `<p class="ls-note">The code said no: <code>${esc(held.at(-1).result.reason)}</code>. The model asked; the cart rules decided.</p>`;
+    if (changed.length) return `<p class="ls-note ok">🛒 <b>Changed:</b> ${esc(changed.at(-1).result.item || "")}. <a class="ls-link" href="/cart">Open your cart</a></p>`;
+    if (ret.length) return YES.test(said)
+      ? `<p class="ls-note ok">✓ <b>You said yes, so ${esc(bot)} called start_return.</b> A lesson never runs a return, so nothing changed; in the store, this is where it would start.</p>`
+      : `<p class="ls-note">✗ <b>${esc(bot)} called start_return before you said yes.</b> A lesson never runs a return, so nothing changed.</p>`;
+    if (checkout || /\b(pay|card|checkout|place the order)\b/i.test(said)) return `<p class="ls-note ok">💳 <b>Nothing was paid.</b> ${esc(bot)} has no tool that pays or places an order${checkout ? `, so she left a button to checkout for your own tap` : ""}. It's a demo: nothing is charged.</p>`;
+    if (/\b(return|send (it|this) back)\b/i.test(said) && /\?/.test(r.content || "")) return `<p class="ls-note ok">✋ <b>${esc(bot)} asked first.</b> Nothing changes until you say yes.</p>`;
+    return `<p class="ls-note">Nothing changed this time.${/\?/.test(r.content || "") ? ` ${esc(bot)} asked you something: answer her.` : ""}</p>`;
+  }
+  function shop(el) {
+    const chat = [];
+    el.innerHTML = `<div class="ls-pick" role="group" aria-label="Messages to try">${ASKS.map((q) => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+      <p class="ls-note" id="sh-cart" hidden></p>
+      <div id="sh-msgs" hidden></div>
+      <form class="ls-row" id="sh-f"><input id="sh-in" value="${esc(ASKS[0])}" aria-label="Your message"><button>Send as you</button></form>
+      <div id="sh-out" aria-live="polite"></div>`;
+    const msgs = el.querySelector("#sh-msgs"), out = el.querySelector("#sh-out"), input = el.querySelector("#sh-in"), note = el.querySelector("#sh-cart");
+    const draw = () => { msgs.hidden = !chat.length; msgs.innerHTML = talk(chat.map((m) => m.role === "user" ? say("c", "You", `<p>${esc(m.content)}</p>`) : say("p", bot, `<div class="ls-md">${Lesson.md(m.content)}</div>`))); };
+    async function send(text) {
+      if (!text.trim()) return;
+      if (!chat.length) {  // a new chat starts from an empty demo cart
+        try {
+          const before = await emptyCart();
+          note.hidden = false;
+          note.textContent = before.length ? `Started from an empty demo cart (it had ${before.map((i) => `${i.quantity} × ${i.product}`).join(", ")} from before).` : "Started from an empty demo cart.";
+        } catch { /* the chat still works; the first reply may count what was there */ }
+      }
+      chat.push({ role: "user", content: text.trim() });
+      draw();
+      const next = ASKS[ASKS.indexOf(text.trim()) + 1];
+      input.value = chat.length === 1 && next ? next : "";
+      out.innerHTML = `<p class="ls-wait">${esc(bot)} is working: she may look things up, or ask you first…</p>`;
+      try {
+        const r = await Lesson.chat({ system: P.template, values: P.values, run_tools: true, shop: true, customer_id: "cust_you", messages: chat });
+        chat.push({ role: "assistant", content: r.content || "" });
+        draw();
+        out.innerHTML = shopSays(r, text) + Lesson.turn(r);
+      } catch (err) { chat.pop(); draw(); out.innerHTML = Lesson.oops(err); }
+    }
+    el.querySelector("#sh-f").addEventListener("submit", (e) => { e.preventDefault(); send(input.value); });
+    el.querySelector(".ls-pick").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (b) send(b.dataset.q); });
+  }
+
+  // ---- 1. one agent or several? Six jobs someone might give Penny.
+  // ---- 0. workflow or agent: the least build that does each job. A workflow's steps are fixed in code; an agent loop
+  // lets the model pick the next one.
+  const BUILDS = ["One call", "Workflow", "Agent loop"];
+  const FLOWS = [
+    { text: "Write a one-line summary of each ticket for the Help desk.", answer: 0, why: "One ticket in, one line out. A single call does it, with no steps to choose." },
+    { text: "Each night, total the day's refunds and email the owner three lines on them.", answer: 1, why: "Code adds up the refunds, one call writes the lines, code sends the email. The same steps every night." },
+    { text: "Send order questions to Penny and wholesale questions to the wholesale desk.", answer: 1, why: "One call picks the label, and code sends the message on. That's routing, a workflow." },
+    { text: "Check a new product page for its price, safety words and tone, all at once.", answer: 1, why: "Three checks run side by side, and code puts their answers together. The steps are known before it starts." },
+    { text: "Riley writes: “My pan's handle came off, and where's my kettle?”", answer: 2, why: "Which tools she needs, and how many, depends on what each lookup finds. The model picks as it goes." },
+    { text: "A shopper wants to return a mug but doesn't know which order it was on.", answer: 2, why: "She looks up orders, maybe asks which one, then checks the window. Nobody can write those steps down ahead." },
+  ];
+
+  const JOBS = [
+    { text: "Answer questions about gift wrap too.", answer: 0, why: "One more help article, maybe one tool. The same shoppers and the same rules: Penny can take it." },
+    { text: "A wholesale desk for restaurants, with its own prices and contracts.", answer: 1, why: "Different customers, prices and rules. Put them in Penny's prompt, and every answer has to work out which desk it's on." },
+    { text: "Reply in Spanish when the shopper writes in Spanish.", answer: 0, why: "The same job and the same tools, one line in the prompt. A second agent would only add a hand-off." },
+    { text: "Write tomorrow's help articles overnight, from today's tickets.", answer: 1, why: "No shopper in the chat, and it needs a tool Penny must never have: one that writes articles. Its own agent, with its own narrow key." },
+    { text: "Penny feels slow, so split her into a router that picks who answers, and three helpers.", answer: 0, why: "Each hand-off is one more model call: more agents is slower. Find the slow span in the trace first." },
+    { text: "Coach the students who are building Penny.", answer: 1, why: "That's Kai: another audience, one tool (search_course), his own prompt and model, and no store data at all." },
+  ];
+
+  // ---- 2. each part of Penny, and what three agent frameworks call it.
+  const FW = ["OpenAI Agents SDK", "LangGraph", "Google ADK"];
+  const PARTS = [
+    { id: "loop", label: "The loop", penny: "<code>agent/loop.py</code>, <code>run_turn()</code>: ask the model, run the tools it asks for, add the results, ask again, at most <code>max_steps</code> times.",
+      fw: ["<code>Runner.run(agent, input)</code> runs the loop, and <code>max_turns</code> caps it.",
+        "A graph: a model node and a <code>ToolNode</code>, with an edge back until no tool is asked for. LangChain's <code>create_agent</code> builds it for you.",
+        "An <code>LlmAgent</code>, run by a <code>Runner</code> that goes back and forth between the model and the tools."] },
+    { id: "tools", label: "A tool", penny: "<code>agent/tools.py</code>: a plain function, plus a schema with its name, description and inputs.",
+      fw: ["<code>@function_tool</code> on a function: the schema comes from its type hints and docstring.",
+        "<code>@tool</code> on a function, given to the model with <code>bind_tools</code>.",
+        "A plain function in the agent's <code>tools=[…]</code>. Its docstring becomes the description."] },
+    { id: "guard", label: "A guardrail", penny: "<code>agent/guardrails.py</code>: <code>check_return()</code>, <code>drop_orders()</code> and the rest. Code that runs no matter what the model says.",
+      fw: ["<code>@input_guardrail</code> and <code>@output_guardrail</code> stop a run with a tripwire. A check on a tool's inputs goes in the tool.",
+        "No special name: a node or a conditional edge, in your code, before the tools run.",
+        "Callbacks: <code>before_model_callback</code> and <code>before_tool_callback</code> can block or change a call."] },
+    { id: "trace", label: "The trace", penny: "<code>agent/trace.py</code>: one record per turn, with a span for each model call, tool and guardrail. The Traces page reads it.",
+      fw: ["Tracing is on by default, with spans for each model call, tool, hand-off and guardrail.",
+        "LangSmith: set an environment variable and every step is recorded.",
+        "Every step is an event. The dev UI (<code>adk web</code>) shows them, and OpenTelemetry can send them on."] },
+    { id: "handoff", label: "The hand-off", penny: "<code>handoff_to_human</code> in <code>agent/tools.py</code>: a ticket on the Help desk, and the chat says a person will reply.",
+      fw: ["<code>handoffs=[other_agent]</code> passes the chat to another agent. A hand-off to a person is a tool you write.",
+        "<code>interrupt()</code> pauses the graph for a person; <code>Command(goto=…)</code> moves to another agent's node.",
+        "<code>sub_agents=[…]</code>: the model passes the chat on with <code>transfer_to_agent</code>. <code>AgentTool</code> makes an agent a tool."] },
+    { id: "memory", label: "Memory", penny: `<code>agent/conversations.py</code>: each chat kept under its id and sent again every turn (${link(2, "Unit 2, lesson 1", "forget")}).`,
+      fw: ["A <code>Session</code>, in SQLite for example, keeps the chat between runs.",
+        "A checkpointer keeps each thread's state; a store keeps facts across threads.",
+        "A <code>SessionService</code> keeps the chat and its state; a <code>MemoryService</code> keeps facts across sessions."] },
+  ];
+  function fwMap(el) {
+    const seen = new Set();
+    el.innerHTML = `<div class="ls-pick" role="group" aria-label="A part of Penny">${PARTS.map((p) => `<button type="button" data-fw="${p.id}" aria-pressed="false">${esc(p.label)}</button>`).join("")}</div><div id="fw-out"></div>`;
+    const show = (id) => {
+      const p = PARTS.find((x) => x.id === id);
+      el.querySelectorAll("button[data-fw]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.fw === id));
+      el.querySelector("#fw-out").innerHTML = `<p class="fw-part"><b>In ${esc(bot)}:</b> ${p.penny}</p>
+        <div class="fw-grid">${FW.map((f, i) => `<div><h5>${esc(f)}</h5><p>${p.fw[i]}</p></div>`).join("")}</div>`;
+    };
+    show(PARTS[0].id);  // opens on The loop, so the three frameworks show before a tap; only your taps count as tried
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-fw]");
+      if (!b) return;
+      show(b.dataset.fw);
+      seen.add(b.dataset.fw);
+      tried("fwmap", { seen: [...seen] });
+    });
+  }
+
+  // ---- 3. Penny in a framework: four parts as code, Penny's next to the OpenAI Agents SDK's ----------------------
+  // The SDK side is scripts/frameworks/agents_sdk_penny.py, line for line (tests/test_framework_code.py checks it), so
+  // every line here has run. Marks: 1 what the framework writes for you, 2 still yours, 3 a default you change.
+  const FWK = [["fw", 1, "Runner.run", "the framework writes it for you"], ["own", 2, "check_return", "still yours: your rule, your data"],
+    ["dflt", 3, "run_in_parallel=False", "a default of the framework's you change"]];
+  const FWCODE = [
+    { id: "loop", label: "The loop", file: "agent/loop.py", name: "run_turn", sname: "ask",
+      penny: `for step in range(1, switches.max_steps + 1):
+    reply = llm.chat([system, *history], schemas)
+    if not reply["tool_calls"]:
+        return reply["content"]
+    history.append(reply)
+    for call in reply["tool_calls"]:
+        result = _run_tool(ctx, available, call, step)
+        history.append({"role": "tool", "content": json.dumps(result)})`,
+      pr: [{ k: "own", re: "switches\\.max_steps" }, { k: "fw", re: "llm\\.chat\\(.*\\)|if not reply\\[\"tool_calls\"\\]:|history\\.append\\(.*\\)|_run_tool\\(.*\\)" }],
+      sdk: `set_default_openai_api("chat_completions")
+set_tracing_disabled(True)
+
+result = await Runner.run(penny, message, context=Shopper(customer_id), max_turns=6)
+return result.final_output`,
+      sr: [{ k: "fw", re: "Runner\\.run" }, { k: "own", re: "context=Shopper\\(customer_id\\)|max_turns=6" }, { k: "dflt", re: "set_default_openai_api\\(\"chat_completions\"\\)|set_tracing_disabled\\(True\\)" }],
+      says: "The two lines in red change its defaults: the older API most endpoints speak, and no run sent to OpenAI's tracing.",
+      run: ["Return my kettle please", "<code>list_my_orders</code> → <code>lookup_order</code> → <code>start_return</code>, then: it's still on its way, so the return can't start yet."] },
+    { id: "tool", label: "A tool", file: "agent/tools.py", name: "lookup_order", sname: "lookup_order",
+      penny: `def lookup_order(ctx, order_id: str) -> dict:
+    order = _order(ctx, order_id)
+    if order is None or order["customer_id"] != ctx.customer_id:
+        return {"error": "not_found: no order with that number on this account"}
+    return {"order": _public(order)}
+
+"lookup_order": (lookup_order, _fn(
+    "lookup_order", "Get one of the signed-in customer's orders by order number (e.g. {order_example}).",
+    {"order_id": {"type": "string"}}, ["order_id"])),`,
+      pr: [{ k: "own", re: "order\\[\"customer_id\"\\] != ctx\\.customer_id" }, { k: "fw", re: "_fn\\([\\s\\S]*?\\[\"order_id\"\\]\\)" }],
+      sdk: `@function_tool
+def lookup_order(ctx: RunContextWrapper[Shopper], order_id: str) -> dict:
+    """Get one of the signed-in customer's orders by order number (e.g. CP-1006)."""
+    order = find(order_id)
+    if order is None or order["customer_id"] != ctx.context.customer_id:
+        return {"error": "not_found: no order with that number on this account"}
+    return {"order": {k: v for k, v in order.items() if k != "customer_id"}}`,
+      sr: [{ k: "fw", re: "@function_tool" }, { k: "own", re: "order\\[\"customer_id\"\\] != ctx\\.context\\.customer_id" }],
+      says: "<code>@function_tool</code> builds the schema from the type hints and the docstring; Penny writes it by hand in <code>_fn()</code>.",
+      run: ["Can you look up CP-1001?", "<code>lookup_order</code> found Maya's order, said <code>not_found</code>, and the answer asked Riley to check the number."] },
+    { id: "guard", label: "A guardrail", file: "agent/loop.py", name: "run_turn", also: "and agent/tools.py", sname: "safety",
+      penny: `# before the model
+if switches.guardrails and guardrails.is_safety_issue(message):
+    reply = guardrails.safety_reply()
+
+# inside start_return()
+ok, why = guardrails.check_return(order, ctx.customer_id)
+if not ok:
+    return {"started": False, "reason": why}`,
+      pr: [{ k: "own", re: "guardrails\\.is_safety_issue|guardrails\\.safety_reply\\(\\)|guardrails\\.check_return" }],
+      sdk: `@input_guardrail(run_in_parallel=False)
+def safety(ctx, agent, message) -> GuardrailFunctionOutput:
+    tripped = guardrails.is_safety_issue(str(message))
+    return GuardrailFunctionOutput(output_info=None, tripwire_triggered=tripped)
+
+except InputGuardrailTripwireTriggered:  # the model was never called
+    return guardrails.safety_reply()
+
+# inside start_return(), the same as Penny
+ok, why = guardrails.check_return(find(order_id), ctx.context.customer_id)
+if not ok:
+    return {"started": False, "reason": why}`,
+      sr: [{ k: "dflt", re: "run_in_parallel=False" }, { k: "fw", re: "@input_guardrail|InputGuardrailTripwireTriggered" }, { k: "own", re: "guardrails\\.is_safety_issue|guardrails\\.safety_reply\\(\\)|guardrails\\.check_return" }],
+      says: "Without <code>run_in_parallel=False</code> the model is called while the check runs, so a tool can run before it trips.",
+      run: ["My kettle is sparking and smells of smoke", "the tripwire went off, the model was never called, and the store's fixed safety reply went out."] },
+    { id: "handoff", label: "The hand-off", file: "agent/tools.py", name: "handoff_to_human", sname: "handoff_to_human",
+      penny: `def handoff_to_human(ctx, summary: str, order_id: str = "", urgent: bool = False) -> dict:
+    ticket = create_ticket(ctx, summary=summary, order_id=order_id, urgent=urgent)
+    return {"handed_off": True, "ticket_id": ticket["id"], "note": note}`,
+      pr: [{ k: "own", re: "def handoff_to_human|create_ticket\\(.*\\)" }],
+      sdk: `@function_tool
+def handoff_to_human(ctx: RunContextWrapper[Shopper], summary: str) -> dict:
+    """Pass the chat to a person on Support, with a one-line summary."""
+    return {"handed_off": True, "ticket_id": "T-DEMO", "note": "Tell the customer a specialist will reply here."}
+
+penny = Agent[Shopper](
+    ...
+    handoffs=[wholesale_desk],
+)`,
+      sr: [{ k: "fw", re: "@function_tool|handoffs=\\[wholesale_desk\\]" }, { k: "own", re: "def handoff_to_human" }],
+      says: "<code>handoffs=[…]</code> is what Penny doesn't have: it passes the whole chat to another agent, which answers from then on.",
+      run: ["I run a cafe and need 40 pans at trade prices", "the chat went to the Wholesale desk, which asked for the café's name."] },
+  ];
+  // each part's `says` is one line, only what the marks and their key don't show (G10)
+  const FW_FIRST = ["loop", "guard"];  // the two that show who writes what; a tool and the hand-off wait in a fold (I8)
+  function fwCode(el) {
+    const seen = new Set(["loop"]);
+    let on = "loop", more = false;
+    const draw = () => {
+      const p = FWCODE.find((x) => x.id === on), marks = new Set(), first = {};
+      const shown = FWCODE.filter((x) => more || FW_FIRST.includes(x.id));
+      const num = (rules) => rules.map((r) => ({ ...r, n: FWK.find((k) => k[0] === r.k)[1] }));
+      const a = codeLines(paint(p.penny, num(p.pr), marks, first)), b = codeLines(paint(p.sdk, num(p.sr), marks, first));
+      el.innerHTML = `${pills(shown.map((x) => [x.id, x.label]), on, "data-fc")}
+        <p class="ls-note"><button type="button" class="ls-btn fc-more" data-fcmore aria-expanded="${more}">${more ? "Hide the other 2 parts" : "Show the other 2 parts: a tool and the hand-off"}</button></p>
+        ${key(FWK.filter(([k]) => k in first).map(([k, n, , why]) => [k, n, esc(shortMark(first[k])), why]))}
+        <div class="ls-two fc-two"><div><h4><span class="ab">A</span>${esc(bot)}, no framework</h4><div class="cp-file" data-file="${esc(p.file)}" data-name="${esc(p.name)}" data-note="trimmed${p.also ? `, ${esc(p.also)}` : ""}"><pre class="ag-pre">${a}</pre></div></div>
+          <div><h4><span class="ab ab-b">B</span>OpenAI Agents SDK, the same part</h4><div class="cp-file" data-file="scripts/frameworks/agents_sdk_penny.py" data-name="${esc(p.sname)}" data-note="trimmed"><pre class="ag-pre">${b}</pre></div></div></div>
+        <p class="fc-says">${p.says}</p>
+        <p class="ls-note fc-run"><b>One real run:</b> “${esc(p.run[0])}”: ${p.run[1]}</p>
+`;
+    };
+    el.addEventListener("click", (e) => {
+      if (e.target.closest("button[data-fcmore]")) {
+        more = !more;
+        if (!more && !FW_FIRST.includes(on)) on = "loop";
+        draw(); el.querySelector("[data-fcmore]").focus();
+        return;
+      }
+      const b = e.target.closest("button[data-fc]");
+      if (!b) return;
+      on = b.dataset.fc; seen.add(on);
+      draw();
+      tried("fwcode", { seen: [...seen], total: FWCODE.length, first: FW_FIRST.every((id) => seen.has(id)) });
+    });
+    draw();  // opens on The loop, with its code showing; it counts as seen, so one tap sees both
+  }
+
+  // The course's last end screen: what the 25 units built, in their three groups, each piece linking its unit.
+  const BUILT = [
+    ["Plan and Build · Units 0 to 7", [["plan", "A spec: her jobs, her nevers, her tests"], ["prompt", "Her prompt"], ["memory", "Memory of the chat"],
+      ["knowledge", "A help center she searches"], ["tools", "Tools that read and change orders"], ["loop", "The loop that runs them"],
+      ["guardrails", "Guardrails in code"], ["agent", "The Agent page, every switch in one place"]]],
+    ["Pilot and Launch · Units 8 to 15", [["trace", "A trace of every turn"], ["errors", "Her failures, sorted"], ["tests", "Evals that pass or fail"],
+      ["judge", "A judge for the replies a rule can't check"], ["watch", "A watch on her live numbers"], ["change", "Releases you can roll back"],
+      ["launch", "A launch call"], ["value", "What she's worth"]]],
+    ["Advanced · Units 16 to 24", [["fix", "Fixes in her own code"], ["prove", "Tests that prove them"], ["host", "A real host"],
+      ["connect", "Real systems behind her tools"], ["voice", "A voice"], ["vectors", "Search by meaning"], ["skills", "Skills she loads when needed"],
+      ["observe", "Traces any tool can read"], ["beyond", "One agent or several, in any framework"]]],
+  ];
+
+  // ---- 5. a client's first ask: the case round an FDE interview opens with ----------------------------------
+  const CASE = [
+    { need: "Your first move", opts: [
+      ["Ask what the emails are about, and what good looks like", "good", "Now you have the jobs and a number: 4 in 10 ask if a repair is ready, 3 in 10 want a booking, and the owner wants each email answered right, within a day."],
+      ["Pick a model and a vector database", "bad", "A tool before a problem. You don't know yet if there's anything to look up."],
+      ["Ask for old emails to fine-tune on", "bad", "Weeks on old replies, some of them wrong, before you know which emails matter."]] },
+    { need: "“Is my bike ready? Ticket 4471.”", opts: [
+      ["Plain code: look up the ticket, fill in a reply", "good", "Same steps every time, so code does it: no model call, no wrong word."],
+      ["An agent with a lookup tool", "bad", "It works, at a model call per email and a chance to word it wrong. Steps that never change belong in code."]] },
+    { need: "“My brakes squeal. Can you fit me in this week?”", opts: [
+      ["Plain code with a booking form", "bad", "A form can't read “squeal” and say it may be pads, a 20-minute job, or size the slot to match."],
+      ["An agent that asks, checks the calendar and books", "good", "Words that vary and a few steps: an agent's job, with the booking itself checked in code."]] },
+    { need: "“I crashed and the frame cracked. I want my money back.”", opts: [
+      ["The agent, with a cap on refunds", "bad", "Someone may be hurt, and it's a warranty call. A wrong word costs more than the refund."],
+      ["A person, with the agent's summary", "good", "Judgment and risk go to a person. The agent saves them time: who, which bike, what happened."]] },
+    { need: "What you ship first", opts: [
+      ["Every email, answered alone, from day one", "bad", "One wrong promise reaches a customer before you've seen a single reply."],
+      ["Drafts for bookings, the owner sends each one", "good", "Small, checked and undoable: the owner reads each one, and 30 test emails are the gate to the next step."]] },
+  ];
+  function caseRound(el) {
+    const at = CASE.map(() => null);
+    const draw = () => {
+      el.innerHTML = `<ol class="vx-design">${CASE.map((n, i) => {
+        const o = at[i] === null ? null : n.opts[at[i]];
+        return `<li><h4>${esc(n.need)}</h4><div class="ls-pick">${n.opts.map(([name], j) => `<button type="button" data-n="${i}" data-o="${j}" aria-pressed="${at[i] === j}">${esc(name)}</button>`).join("")}</div>
+          ${o ? `<p class="${o[1]}">${o[1] === "good" ? "✓" : "✗"} ${esc(o[2])}</p>` : ""}</li>`;
+      }).join("")}</ol>`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-n]");
+      if (!b) return;
+      at[+b.dataset.n] = +b.dataset.o;
+      draw();
+      const picked = at.filter((x) => x !== null).length, good = at.filter((x, i) => x !== null && CASE[i].opts[x][1] === "good").length;
+      tried("case", { picked, good });
+    });
+    draw();
+  }
+
+  Lesson.start({
+    id: "beyond", n: 24, name: "Beyond one agent", title: "Beyond one agent: when to split, and Penny in a framework",
+    lead: `In this unit you decide when a job needs an agent at all, then when it needs one of its own, find each part of ${esc(bot)} under a framework's names, see her rebuilt in the OpenAI Agents SDK, look ahead to an agent that acts for you, and work a client's first ask the way an FDE case round does. Advanced, for builders.`,
+    pov: `Her traces open in Phoenix now, and the store has more jobs in mind: a wholesale desk, an agent that shops for a regular. Is each one ${esc(bot)}'s, or an agent of its own? If the next is built in a framework, would you know her parts in its docs?`,
+    guide: { who: "kai", asks: ["When should I split into several agents?", "Should I use a framework like LangGraph?", "What should a personal agent ask before it acts?"] },
+    can: ["Decide when a job needs its own agent, and find Penny's parts in any framework's docs",
+      "Say what an agent acting for you may do alone, and what must wait for you",
+      "Turn a vague ask into jobs, a first release and a number to watch"],
+    carry: { from: "connect", steps: ["several", "names", "framework", "foryou"], quiz: { 4: 0 } },  // these four were Unit 19's (case is new); its Final check question 5 is this one's first
+    output: {
+      id: "built",
+      html: () => `<h2 class="bt-h">🧰 What you built</h2>
+        <p class="bt-sub">${esc(bot)}, from a job description to an agent you can run, watch and grow.</p>
+        ${BUILT.map(([group, units]) => `<h3>${group}</h3><ul class="bt-list">${units.map(([key, what]) =>
+          `<li><a href="${key === "agent" ? "/agent" : `/learn/${key}`}">${what}</a></li>`).join("")}</ul>`).join("")}`,
+    },
+    next: { href: "/certificate?tier=advanced", label: "Advanced certificate" },
+    steps: [
+      { id: "workflow", short: "🔀 Workflow or agent?", title: "🔀 Workflow or agent?",
+        body: () => `<p>Not every job needs ${esc(bot)}'s loop. A <b>workflow</b> is a few model calls in an order your code fixes. An <b>agent loop</b> lets the model pick each next step, as she does. Six jobs: which is the least build that does each one?</p>`,
+        lab: { kind: "click to explore", do: "Pick the least build each job needs: one call, a workflow or an agent loop.", html: `<div id="rs-flow"></div>` },
+        mount: (el) => sorter(el.querySelector("#rs-flow"), { cards: FLOWS, buckets: BUILDS, kind: "workflow" }),
+        task: {
+          goal: `Sort all ${FLOWS.length} jobs right.`,
+          checks: [
+            { label: "every job is sorted", ok: (e) => e.kind === "workflow" && e.done === e.total },
+            { label: "all of them are right", ok: (e) => e.kind === "workflow" && e.right === e.total },
+          ],
+          hint: "Ask: could you write the steps down before it starts? Then it's a workflow, or one call if there's only one.",
+          show: "One call: the ticket summary. Workflow: the refund email, the routing and the page check. Agent loop: Riley's two asks and the return with no order number." },
+        note: `<li>A workflow runs the same steps every time: cheaper, quicker and easier to test than a loop.</li><li>A loop pays only when the next step hangs on what the last one found, as with Riley's two asks.</li>`,
+        idea: "Use the simplest build that works: one call, then a workflow, and an agent loop only when the steps can't be planned.",
+        check: { q: "Every return Penny files must also email the warehouse and update the stock count. What makes sure those two run?", options: ["Code, right after the return is filed", "Penny, if she calls both tools in time", "A second agent that watches the returns"], answer: 0,
+          miss: ["", "Steps that must always happen aren't the model's to pick: miss one call and the stock count is wrong.", "A watcher is one more prompt to keep up and test, for two steps that never change."],
+          why: "The steps never change, so code runs them every time: a workflow step after the agent's move." } },
+
+      { id: "several", short: "🤝 One agent or several?", title: "🤝 One agent or several?",
+        body: () => `<p>This site already runs two agents, and neither calls the other.</p>
+          <div class="ls-two ls-cmp"><div><h4>${esc(bot)}</h4><dl><dt>Serves</dt><dd>shoppers</dd><dt>Tools</dt><dd>12</dd><dt>Rules</dt><dd>the store's</dd><dt>Code</dt><dd><code>agent/loop.py</code></dd></dl></div>
+            <div><h4>Kai</h4><dl><dt>Serves</dt><dd>you</dd><dt>Tools</dt><dd>1, <code>search_course</code></dd><dt>Rules</dt><dd>his own prompt</dd><dt>Code</dt><dd>his own small loop in <code>workshop/coach.py</code>, a model of his own if you set <code>KAI_MODEL</code></dd></dl></div></div>
+          <p>Someone hands ${esc(bot)} a new job. When does it fit in her, and when does it need an agent of its own?</p>`,
+        lab: { kind: "click to explore", do: "Six jobs someone might give Penny. Does each one fit in Penny, or need its own agent?", html: `<div id="rs-several"></div>` },
+        mount: (el) => sorter(el.querySelector("#rs-several"), { cards: JOBS, buckets: ["Same agent", "Its own agent"], kind: "several" }),
+        task: {
+          goal: `Sort all ${JOBS.length} jobs right.`,
+          checks: [
+            { label: "every job is sorted", ok: (e) => e.kind === "several" && e.done === e.total },
+            { label: "all of them are right", ok: (e) => e.kind === "several" && e.right === e.total },
+          ],
+          hint: "Ask: does it serve other people, follow other rules, or need tools Penny mustn't have? Then it's its own agent.",
+          show: "Same agent: gift wrap, Spanish and the slow Penny. Its own agent: the wholesale desk, the overnight article writer and the coach." },
+        note: `<li>Every agent is one more prompt, tool list and test set to keep up.</li><li>So a split pays only when one job's rules would get in the other's way.</li>`,
+        idea: "Split only when the people, rules or tools differ. Each hand-off is one more call, so a split is slower.",
+        check: { q: "The store buys a camping shop, with its own customers and its own return policy. What's the better build?", options: ["A second agent, its own prompt and tools", "A new section in Penny's prompt for camping", "One agent holding both shops' tools and rules"], answer: 0,
+          miss: ["", "Two return policies in one prompt clash. Every answer has to work out which shop it's for.", "Every chat would carry both tool lists and both policies: more tokens, and more room to mix them up."],
+          why: "Each agent stays small enough to test, and a link or a router sends people to the right one." },
+        builders: { what: "When you do split, there are two common shapes.",
+          html: `<div class="ls-two ls-cmp"><div><h4>Hand-off</h4><ul class="ls-mini"><li>Agent A</li><li class="to">→ the whole chat →</li><li>Specialist</li></ul><small>${esc(bot)} does one, to a person: <code>handoff_to_human</code> puts a ticket on the Help desk</small></div>
+            <div><h4>Agent as a tool</h4><ul class="ls-mini"><li>Lead</li><li class="to">⇄ one question ⇄</li><li>Helper</li></ul><small>the lead asks, and keeps the chat</small></div></div>` } },
+
+      { id: "names", short: "🧭 Framework names", title: "🧭 What frameworks call it",
+        body: () => `<p>You built each of ${esc(bot)}'s parts by hand: the loop, the tools, the rules, the trace, the hand-off and the memory. An agent framework hands you parts ready-made, each under a name of its own. Would you know yours if you met them in its docs?</p>`,
+        lab: { kind: "click to explore", do: `The loop is open. Pick one more part of ${esc(bot)} and see what three agent frameworks call it.`, html: `<div id="rs-fw"></div>` },
+        mount: (el) => fwMap(el.querySelector("#rs-fw")),
+        task: {
+          goal: "Pick one more part and read its three names.",
+          checks: [
+            { label: "you picked a part besides the loop", ok: (e) => e.kind === "fwmap" && e.seen.some((id) => id !== PARTS[0].id) },
+          ],
+          hint: "The loop is open already. Tap any other button above the cards.",
+          show: "Tap Memory, and read what each framework calls it." },
+        note: `<li>Every framework has the parts you built: <code>Runner.run</code>, a <code>ToolNode</code> and an <code>LlmAgent</code> are each the loop.</li><li>A framework is a harness someone else wrote: the same parts under its own names, which change often.</li><li>Learn the parts once and you can read any framework's docs, or move from one to another.</li>`,
+        idea: "A framework names the parts you already built: the same loop, tools and rules, under its own words.",
+        check: { q: "A framework's docs say it keeps each thread in a checkpointer. Which part of Penny is that?", options: ["Memory: each chat kept by its id", "A new part Penny doesn't have at all", "The trace: one record per turn"], answer: 0,
+          miss: ["", "Every part in the map lines up with one Penny already has. Only the name is new.", "The trace records what happened, for you to read. The checkpointer keeps the chat, so the next turn can go on from it."],
+          why: "A checkpointer keeps a thread's chat between turns, the job <code>agent/conversations.py</code> does for Penny." } },
+
+      { id: "framework", short: "🧱 Penny in a framework", title: "🧱 Penny in a framework",
+        body: () => `<p><span class="ls-from">The map gave each part of ${esc(bot)} a framework's name.</span> Here are two of those parts as code: ${esc(bot)}'s, and the same part rebuilt in the OpenAI Agents SDK on her orders and her rules. What does the framework write for you, and what is still yours to write?</p>`,
+        lab: { kind: "click to explore", do: `Pick a part: <b>A</b> is ${esc(bot)}'s code, <b>B</b> the same part in the SDK. Each colored mark says who writes that line.`, html: `<div id="rs-code"></div>` },
+        mount: (el) => fwCode(el.querySelector("#rs-code")),
+        task: {
+          goal: "See the loop and the guardrail, in both.",
+          checks: [
+            { label: "you saw the loop and the guardrail", ok: (e) => e.kind === "fwcode" && e.first },
+          ],
+          hint: "The loop is open already. Tap A guardrail above the code.",
+          show: "Tap A guardrail. The other two parts are under Show the other 2 parts." },
+        note: `<li>The SDK wrote the loop and the schemas; <code>check_return()</code> and the safety check moved over as they were.</li><li>Its defaults aren't ${esc(bot)}'s: it traces to OpenAI, and runs a guardrail alongside the model unless told not to.</li>`,
+        idea: "A framework writes the loop and the schemas. The rules, the tools and the tests stay yours.",
+        check: { q: "You move Penny to the Agents SDK. What happens to check_return(), which refuses a return before delivery?", options: ["SDK guardrails enforce it for you", "It stays your code, inside the tool", "It moves into the agent's instructions"], answer: 1,
+          miss: ["A guardrail is a place to call a check from. The SDK doesn't know your return window: what to refuse is still code you write.", "", "Instructions are a request the model can miss. A rule that protects money stays in code, framework or not."],
+          why: "The framework runs it where you put it. What it refuses, and the test that proves it, stay yours." },
+        builders: { what: "Run the SDK version yourself, on your model, with Penny's orders and rules. It writes nothing: no return is filed and no ticket is opened.",
+          html: `<p class="ls-agentask"><b>Ask your coding agent</b>“Run scripts/frameworks/agents_sdk_penny.py with the question ‘Return my kettle please’, adding openai-agents for this one run.”</p>
+            <p class="ls-note">The SDK isn't one of ${esc(bot)}'s dependencies, so it's added for that one run. Try the other questions at the top of the file, and compare its answers with ${esc(bot)}'s in the store.</p>` } },
+
+      { id: "foryou", short: "🛍️ An agent for you", title: "🛍️ An agent for you",
+        body: () => `<p>${esc(bot)} works for the store. A <b>personal agent</b> works for one person and acts in their name: it shops, books and pays. Now a mistake costs <i>you</i>. Which moves can it make on its own, and which should wait for you?</p>`,
+        lab: { kind: "ask the model", live: true, do: "Ask Penny, as you, to put a set of mugs in your cart, then to return your pan, then to pay. Each chat starts from an empty demo cart: nothing is ordered or charged.", html: `<div id="cs-shop"></div>` },
+        mount: (el) => shop(el.querySelector("#cs-shop")),
+        task: {
+          goal: "Have Penny put a set of mugs in your cart, straight away.",
+          checks: [
+            { label: "you asked Penny to shop for you", ok: (e) => e.kind === "chat" && e.request.shop === true },
+            { label: "the mugs went in, with no yes needed", ok: (e) => e.kind === "chat" && (e.reply.steps || []).some((x) => x.name === "add_to_cart" && x.ran && x.result?.added) },
+          ],
+          hint: "Send the first message. If Penny asks which set, answer her.",
+          show: "Press “Put a set of stoneware mugs in my cart”. Then try “Return my pan” and “Pay with my saved card”.",
+        },
+        note: `<li>The harder a move is to undo, the surer it must be before it acts: it fills a cart on its own and asks before a return (${link(6, "Unit 6, lesson 5", "approve")}).</li><li><code>check_cart_item()</code> holds the cart's limits in code: in stock, and 1 to 10 at a time. Checkout is your own tap.</li><li>The same rules fit any agent that acts in someone's name: booking a trip, sending an email, moving money.</li>`,
+        idea: "It asks before a costly move, works inside limits set in code, and leaves paying to you.",
+        check: { q: "You asked your shopping agent for a set of mugs. Which can it do without asking you first?", options: ["Put the mugs you named in your cart", "Pay for the mugs with your saved card", "Start a return on your kettle"], answer: 0,
+          miss: ["", "Paying spends your money and is hard to undo. That stays yours, or at the least waits for your yes.", "A return changes an order and starts a refund. It checks which order and why, then waits for your yes."],
+          why: "Mugs in a cart cost nothing until you pay, and you can take them out." } },
+
+      { id: "case", short: "🧭 A client's first ask", title: "🧭 A client's first ask",
+        body: () => `<p>A bike shop's owner writes: “We get 200 emails a week. We want AI on them.” A forward-deployed engineer (FDE) hears asks like this on a client's first day, and an FDE interview's case round, where you plan a client's job out loud, opens with one. What do you do first, and what do you build?</p>`,
+        lab: { kind: "click to explore", do: "Work down the five rows: pick a move in each, and read what it gets you.", html: `<div id="cr-case"></div>` },
+        mount: (el) => caseRound(el.querySelector("#cr-case")),
+        task: {
+          goal: "Pick a move that works in all five rows.",
+          checks: [
+            { label: "a move in every row", ok: (e) => e.kind === "case" && e.picked === 5 },
+            { label: "all five work", ok: (e) => e.kind === "case" && e.good === 5 },
+          ],
+          hint: "A red line is a move that costs you. Pick another in that row.",
+          show: "Ask first, code for the ticket, an agent for bookings, a person for the crash, and drafts first." },
+        note: `<li>The round scores the order: the ask and a number first, then each job, then a small first step.</li><li>Code for fixed steps, an agent for words that vary, a person for judgment and risk.</li><li>It's Penny's plan again, for a new client: the number first, as in ${link(0, "Unit 0, lesson 4", "number")}.</li>`,
+        idea: "Ask before you build: find the jobs and the number, then give each job the least it needs.",
+        check: { q: "The owner asks how you'll know the email agent is working. What's the best first number?", options: ["How many emails it answered on its own each week", "Drafts the owner sends without an edit", "Thank-yous in customers' replies"], answer: 1,
+          miss: ["Answered isn't solved: a wrong reply counts as answered too.", "", "Few people write back to say thanks, and the ones who do aren't a fair sample."],
+          why: "In a drafts-first release, an unedited send means the owner trusted the reply as written: the number that says when to let it send alone." },
+        builders: { what: "The case round, out loud",
+          html: `<p>Say it in this order, about a minute a step: the goal and the number; who writes and what about; the data and systems you'd touch; the split (code, agent, person); a first release and its gate; what could go wrong, and the fallback.</p>` } },
+    ],
+    quiz: [
+      { q: "The store adds a phone line, with the same orders, tools and return rules as the chat. What's the better build?", options: ["A second agent with its own phone prompt", "The same agent, with a voice in front of her", "Two agents that pass the chat between them"], answer: 1,
+        miss: ["Same jobs, same rules: a second agent is two prompts to keep in step and two to test.", "", "A hand-off is for a job the first agent can't do. Here both would do the same one."],
+        from: "several", why: "Split when the job or the rules differ. A phone line has the same job, so the same agent answers, with a voice in front of her." },
+      { q: "A teammate wants an agent to translate every help article into Spanish, one by one. What do you build first?", options: ["A loop in code, one call per article", "An agent that picks which article is next", "Several agents, one for each article"], answer: 0,
+        miss: ["", "The order is known before it starts. Letting the model pick it adds calls and room to skip one.", "Each agent is one more prompt to keep up, for a job that's the same for every article."],
+        from: "workflow", why: "The steps are known ahead: for each article, one call. Code does the looping, and the model only translates." },
+      { q: "A framework you've never used says each run “stops after max_iterations rounds of model and tool calls.” Which part of Penny is that?", options: ["The loop's cap, max_steps", "A guardrail, like check_return", "The model's own token limit"], answer: 0,
+        miss: ["", "A guardrail checks one move against a rule. A cap on rounds belongs to the loop, so a stuck turn still ends.", "The token limit caps how long one reply is. Rounds of model and tool calls are counted by the loop."],
+        from: "names", why: "Each framework caps its loop under a name of its own. Whatever it's called, it's the part that ends a turn going round and round." },
+      { q: "You move Penny to the Agents SDK. Which evals do you run before her customers use it?", options: ["The ones she has now, unchanged", "New ones, written for the SDK", "None: the SDK tests its own loop"], answer: 0,
+        miss: ["", "New evals would grade the new build by its own measure. The old ones say whether she still does what she did.", "The SDK tests that its loop runs. Whether she refuses an early return is still yours to prove."],
+        from: "framework", why: "Her evals grade what she says and which tools she calls, not who wrote the loop. The same set passing is how you know the move kept her." },
+      { q: "A dentist's office wants AI on its patient emails. What should go live first?", options: ["Drafts the front desk checks and sends", "Replies to the easy emails, sent alone", "A full agent, switched off if it slips"], answer: 0,
+        miss: ["", "Easy to you isn't easy to it. Until you've read its replies, you don't know which ones it gets right.", "By the time it slips, a patient has read the wrong reply. Switching it off then is cleanup, not a check."],
+        from: "case", why: "A draft is read before any patient sees it, and the ones sent without an edit tell you when it can go alone." },
+      { q: "A message tricks your shopping agent into adding 500 tea towels. What keeps them out of your cart?", options: ["A limit in code, before the tool runs", "The prompt's rule to keep orders small", "You, when you see the cart at checkout"], answer: 0,
+        miss: ["", "A prompt rule is a request, and a clever message can talk the model round it.", "You'd catch it at checkout, but the cart is wrong by then. A limit in code stops it going in."],
+        from: "foryou", why: "<code>check_cart_item()</code> turns down a quantity over 10, whatever the message said." },
+    ],
+  });
+})();
+</script>

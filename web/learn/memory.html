@@ -1,0 +1,388 @@
+<div id="lesson">Loading…</div>
+<script>
+// Unit 2, Memory: the model forgets everything between calls, so the code sends the chat again each time.
+// Every "Send" and "Ask" here is one real model call (/api/learn/chat). Nothing is saved.
+// The last lesson runs one read-only tool (/api/learn/run), sorts facts by hand, and sketches a memory read into
+// a new chat (keeper): no model.
+(async () => {
+  const { esc, bubble, askBox, api, chat, peek, reply, n, flow, tried, link } = Lesson;
+  const [P, A] = await Promise.all([api("/api/learn/prompt"), api("/api/agent")]);
+  const bot = P.values.assistant_name, store = P.values.store_name;
+  const SYSTEM = `You are ${bot}, the support assistant for ${store}. Answer in one or two short sentences.`;
+  const keep = A.memory?.keep ?? 200;
+
+  // A small live chat. Each turn is one model call; the switch decides whether the chat so far goes with it.
+  function miniChat(el) {
+    const history = [], sizes = [];
+    let marks = null;  // the last turn: which chat messages it sent (numbered 1, 2, 3 as in Behind the scenes) and its reply
+    el.innerHTML = `<div class="mc">
+      <label class="pg-check"><input type="checkbox" id="mc-on" checked> <b>Send the chat so far</b> with each new message (this is memory)</label>
+      <div class="mc-log" id="mc-log"><p class="ls-note">Try: “Hi, I'm Riley and I ordered a kettle.” Then: “What's my name, and what did I order?”</p></div>
+      <form class="ls-row" id="mc-f"><input id="mc-in" placeholder="Type a message" aria-label="Your message" value="Hi, I'm Riley and I ordered a kettle.">
+        <button>Send</button><button type="button" class="ls-btn" id="mc-new" style="background:var(--card);color:var(--ink);border-color:var(--line)">New chat</button></form>
+      <div class="mc-bars" id="mc-bars"></div><div id="mc-peek"></div></div>`;
+    const log = el.querySelector("#mc-log"), bars = el.querySelector("#mc-bars"), seen = el.querySelector("#mc-peek");
+    const draw = () => {
+      log.innerHTML = history.map(bubble).join("") || `<p class="ls-note">A new chat: nothing to remember.</p>`;
+      if (marks) {
+        const els = log.querySelectorAll(".ls-msg");
+        els.forEach((b, h) => {
+          const k = marks.sent.indexOf(h), lab = b.querySelector("span");
+          if (k >= 0) { b.classList.add("rq-sent"); lab.insertAdjacentHTML("afterbegin", `<i class="rq-n">${k + 1}</i>`); }
+          else if (h === marks.reply) lab.insertAdjacentHTML("beforeend", `<em class="rq-tag">the reply to message ${marks.sent.length}</em>`);
+          else { b.classList.add("rq-out"); lab.insertAdjacentHTML("beforeend", `<em class="rq-tag">not sent this turn</em>`); }
+        });
+      }
+      log.scrollTop = log.scrollHeight;
+      const max = Math.max(...sizes.map((s) => s.tokens), 1);
+      bars.innerHTML = sizes.length ? `<div class="ls-lab">Tokens sent to the model, each turn</div>` + sizes.map((s, i) => `<div class="mc-bar">
+        <span>Turn ${i + 1}</span><i class="ls-bar" style="width:${Math.max(2, s.tokens / max * 100)}%;background:${s.memory ? "#93c5fd" : "#e5e7eb"}"></i>
+        <b>${n(s.tokens)}</b><small>${s.memory ? `${s.sent} ${s.sent === 1 ? "message" : "messages"}` : "this message only"}</small></div>`).join("") : "";
+    };
+    el.querySelector("#mc-f").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = el.querySelector("#mc-in"), msg = input.value.trim();
+      if (!msg) return;
+      const memory = el.querySelector("#mc-on").checked;
+      history.push({ role: "user", content: msg });
+      input.value = ""; marks = null;
+      draw();
+      log.insertAdjacentHTML("beforeend", `<p class="ls-wait">Asking…</p>`);
+      const sent = memory ? [...history] : [history[history.length - 1]];  // a copy: the reply is added to history below
+      try {
+        const r = await chat({ system: SYSTEM, messages: sent });
+        history.push({ role: "assistant", content: r.content });
+        sizes.push({ tokens: r.input_tokens, memory, sent: sent.length });
+        marks = { sent: memory ? sent.map((_, h) => h) : [history.length - 2], reply: history.length - 1 };
+        const left = history.length - 2;  // earlier messages, before this turn's message and reply
+        seen.innerHTML = `<p class="ls-note">Turn ${sizes.length}: ${memory ? sent.length === 1 ? `the model got your one message, <b>number 1</b> above` : `the model got all <b>${sent.length} messages</b>, numbered <b>1 to ${sent.length}</b> in the chat above` : `the model got only your new message, <b>number 1</b> above${left ? `, none of the ${left} before it` : ""}`}, plus the <b>system prompt</b> it gets every turn. Open it up and find them:</p>${peek(r)}`;
+      } catch (err) { history.pop(); log.insertAdjacentHTML("beforeend", Lesson.oops(err)); return; }
+      draw();
+      if (history.length === 2) input.value = "What's my name, and what did I order?";
+    });
+    el.querySelector("#mc-new").addEventListener("click", () => { history.length = 0; sizes.length = 0; marks = null; seen.innerHTML = ""; draw(); });
+  }
+
+  // Call after call: tell the model your name in call 1, then ask call 2 two ways at once. A sends only the new
+  // question; B sends call 1 and its reply first. The summary says, from the two replies, which one used the name.
+  const nameIn = (s) => {
+    const m = String(s).match(/\b(?:my name is|my name's|name is|i am|i'm|i’m|call me|this is)\s+([a-z][\w'’-]*)/i);
+    if (m && !/^(a|an|the|not|so|just|here|back|looking|trying|calling)$/i.test(m[1])) return m[1].replace(/[’']s?$/, "");
+    const one = String(s).trim().match(/^([A-Z][\w'-]*)[.!]?$/);  // just a name on its own
+    return one ? one[1] : "";
+  };
+  const says = (text, w) => !!w && String(text || "").toLowerCase().split(/[^\w'’-]+/).some((x) => x.replace(/[’']s$/, "") === w.toLowerCase());
+  function callTwice(el) {
+    let first = null;  // call 1: { msg, reply }
+    el.innerHTML = `<div class="ls-lab">Call 1</div><div id="m1"></div>
+      <div class="ls-lab" style="margin-top:12px">Call 2, the same question two ways</div>
+      <form class="ls-row" id="m2-f"><input id="m2-in" value="What's my name?" aria-label="Your question for call 2"><button>Ask call 2 both ways</button></form>
+      <div class="ls-two"><div><h4><span class="ab">A</span>A new request</h4><div class="ls-out" id="m2a"><p class="ls-note">Only your new question.</p></div></div>
+        <div><h4><span class="ab ab-b">B</span>With call 1 sent along</h4><div class="ls-out" id="m2b"><p class="ls-note">Call 1 and its reply, then your question.</p></div></div></div>
+      <div id="m2-sum"></div>`;
+    askBox(el.querySelector("#m1"), { system: SYSTEM, editSystem: false, rows: 2, message: "Hi, my name is Riley.", label: "Send call 1", onReply: (r, msg) => { first = { msg, reply: r.content || "" }; } });
+    el.querySelector("#m2-f").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const q = el.querySelector("#m2-in").value.trim(), sum = el.querySelector("#m2-sum");
+      if (!q) return;
+      if (!first) { sum.innerHTML = `<p class="ls-note">Send call 1 first, so <b>B</b> has something to send along.</p>`; return; }
+      const sides = [[[{ role: "user", content: q }], "#m2a"], [[{ role: "user", content: first.msg }, { role: "assistant", content: first.reply }, { role: "user", content: q }], "#m2b"]];
+      sum.innerHTML = "";
+      const got = await Promise.all(sides.map(async ([messages, id]) => {
+        const box = el.querySelector(id);
+        box.innerHTML = `<p class="ls-wait">Asking…</p>`;
+        try { const r = await chat({ system: SYSTEM, messages }); box.innerHTML = reply(r); return { r, sent: messages.length }; }
+        catch (err) { box.innerHTML = Lesson.oops(err); return null; }
+      }));
+      if (got.some((g) => !g)) return;
+      const [a, b] = got, name = nameIn(first.msg), aSaid = says(a.r.content, name), bSaid = says(b.r.content, name);
+      const sent = (g) => `${g.sent} ${g.sent === 1 ? "message" : "messages"} (${n(g.r.input_tokens)} tokens in)`;
+      let p;
+      if (!name) p = `<b>A</b> sent ${sent(a)} and <b>B</b> sent ${sent(b)}, call 1 among them. There was no name in call 1 to look for: try “Hi, my name is Riley.”`;
+      else if (!aSaid && bSaid) p = `<b>A</b> sent ${sent(a)} and never said “${esc(name)}”. <b>B</b> sent ${sent(b)}, call 1 among them, and said “${esc(name)}”. Same question: only <b>B</b>'s request had your name in it.`;
+      else if (aSaid && says(q, name)) p = `Your call 2 question has “${esc(name)}” in it, so <b>A</b>'s request had the name too. Ask without it, like “What's my name?”`;
+      else if (aSaid && bSaid) p = `Both said “${esc(name)}” this time, though <b>A</b> sent ${sent(a)} with no name in it: a lucky guess. Run it again.`;
+      else if (!aSaid && !bSaid) p = `Neither said “${esc(name)}” this time, though <b>B</b> sent ${sent(b)} with call 1 among them. Read <b>B</b>'s answer, then run it again.`;
+      else p = `<b>A</b> said “${esc(name)}” and <b>B</b> didn't: unusual, so run it again. Only <b>B</b>'s request had call 1 in it (${sent(b)}).`;
+      sum.innerHTML = `<div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${p}</p></div>`;
+    });
+  }
+
+  // Trim a long chat: keep the newest N messages and see what the model would no longer know.
+  const LONG = [
+    ["user", "Hi! I'm Jordan. I ordered the cast iron skillet."], ["assistant", "Hi Jordan! How can I help with your skillet?"],
+    ["user", "It arrived with a small chip on the handle."], ["assistant", "Sorry about that. A damaged item can be replaced. Do you have a photo?"],
+    ["user", "Yes, I'll send it later. Also, how do I season it?"], ["assistant", "Rub a thin layer of oil on it and bake it upside down for an hour."],
+    ["user", "What oil is best?"], ["assistant", "A neutral oil with a high smoke point, like canola or grapeseed."],
+    ["user", "Great. And does it work on induction?"], ["assistant", "Yes, cast iron works on induction."],
+    ["user", "OK, so what should I do about the chip?"],
+  ].map(([role, content]) => ({ role, content }));
+  // The facts the last question needs, and how to spot each in a message. A fact is lost only when no kept message has it.
+  const NEEDS = [{ what: "the customer's name (Jordan)", re: /\bJordan\b/ }, { what: "that the skillet arrived chipped", re: /\bchip on\b/i }];
+  function trimmer(el) {
+    el.innerHTML = `<label class="ls-lab">Keep the newest <b id="tr-n"></b> of ${LONG.length} messages
+        <input type="range" id="tr" min="1" max="${LONG.length}" value="${LONG.length}" style="width:100%"></label>
+      <div class="ls-two"><div class="ls-msgs" id="tr-msgs"></div><div class="tr-side"><div class="ls-lab">What gets sent</div><div id="tr-sum"></div></div></div>`;
+    const draw = () => {
+      const k = +el.querySelector("#tr").value, cut = LONG.length - k;
+      el.querySelector("#tr-n").textContent = k;
+      el.querySelector("#tr-msgs").innerHTML = LONG.map((m, i) => `<div class="${i < cut ? "tr-gone" : ""}">${bubble(m)}</div>`).join("");
+      const kept = LONG.slice(cut), chars = kept.reduce((s, m) => s + m.content.length, 0);
+      const gone = NEEDS.filter((f) => !kept.some((m) => f.re.test(m.content))), lost = gone.map((f) => f.what);
+      // Only a lost chip makes the last question a puzzle; a lost name just means it can't say who they are.
+      const so = gone.includes(NEEDS[1]) ? "So “what should I do about the chip?” is a puzzle to it." : "The last question still makes sense, but it can't call them by name.";
+      el.querySelector("#tr-sum").innerHTML = `<p><b>${k}</b> message${k === 1 ? "" : "s"}, about <b>${n(Math.round(chars / 4))}</b> tokens of chat (plus the system prompt, every time).</p>
+        ${lost.length ? `<p class="no">The model no longer knows ${lost.join(" or ")}. ${so}</p>` : `<p class="ok">✓ Everything is still there. The last question makes sense.</p>`}`;
+    };
+    el.querySelector("#tr").addEventListener("input", () => { draw(); const k = +el.querySelector("#tr").value; tried("trim", { keep: k, cut: LONG.length - k }); });
+    draw();
+  }
+
+  // The recorded example: one turn of the loop, its two calls one after the other. A strip of the turn's four steps
+  // comes first, so the two lists read as before and after the tool ran, not as two versions to choose from.
+  // What call 2 has that call 1 didn't, worked out from the two requests.
+  const what = (m) => m.tool_calls ? `the model's own tool request for ${m.tool_calls.map((c) => `<code>${esc(c.function.name)}</code>`).join(", ")}`
+    : m.role === "tool" ? "the tool's answer" : m.role === "user" ? "a customer message" : m.role === "assistant" ? "a reply" : `a ${esc(m.role)} message`;
+  const diff = (one, two) => {
+    const added = two.slice(one.length), same = one.every((m, i) => two[i] && two[i].role === m.role && two[i].content === m.content);
+    if (!added.length) return `Call 2 has the same ${one.length} messages as call 1: nothing was added this time.`;
+    // Counted as the chat counts them: the system prompt goes with every call, but it isn't one of the messages.
+    const sys = one.some((m) => m.role === "system"), k = one.length - (sys ? 1 : 0), what1 = `${sys ? "prompt and " : ""}${k} message${k === 1 ? "" : "s"}`;
+    return `Call 2 starts with ${same ? `the same ${what1} as call 1` : `the ${what1}, like call 1`}, then adds ${added.length}: ${added.map(what).join(", then ")}.`;
+  };
+  async function toolMemory(el) {
+    const run = await api("/api/agent/run");
+    const [one, two] = run.requests, shorten = (m) => ({ ...m, content: m.role === "system" ? `(${n(m.content.length)} characters of prompt)` : m.content && m.content.length > 260 ? m.content.slice(0, 260) + "…" : m.content });
+    // The recording is another customer's chat, not Riley's: say whose.
+    const who = run.customer ? `${esc(run.customer.split(" ")[0])}, another customer,` : "The customer";
+    const asked = (two || []).find((m) => m.tool_calls), tools = asked ? asked.tool_calls.map((c) => `<code>${esc(c.function.name)}</code>`).join(" and ") : "a tool";
+    const first = esc((run.customer || "The customer").split(" ")[0]);
+    // Play the turn: one chat that grows, step by step. Each call rings what it sends the model; what joins the chat
+    // is highlighted. Messages are numbered 1, 2, 3 as in Behind the scenes; the system prompt goes with every call
+    // but isn't counted. The strip's four cards are the steps: click one, or use Back and Next step.
+    const calls = two || one, all = [...calls, { role: "assistant", content: run.trace.answer || "" }];
+    const asks = calls.slice(one.length).filter((m) => m.tool_calls).length;
+    const ends = [one.length, one.length + asks, calls.length, all.length];  // how many chat entries each step shows
+    const rings = [0, one.length, 0, calls.length];                          // and how many of them its call sends
+    const num = []; let k = 0; all.forEach((m, i) => { num[i] = m.role === "system" || i === all.length - 1 ? 0 : ++k; });
+    const k1 = num[one.length - 1], k2 = num[calls.length - 1];
+    const span = (a, b) => (a === b ? `message ${a}` : `messages ${a} to ${b}`);
+    const tag = (m, i) => m.role === "system" ? "sent with every call, not counted" : i === all.length - 1 ? `the reply to ${first}`
+      : m.tool_calls ? "call 1's answer" : m.role === "tool" ? "added by the code" : "";
+    const says = [
+      `The question joins the chat as <b>message 1</b>, under ${esc(bot)}'s system prompt. Nothing has gone to the model yet.`,
+      `The code sends the model what's in a dashed outline: the prompt and <b>${k1 === 1 ? "1 message" : span(1, k1)}</b>. The model doesn't answer ${first} yet: it asks for ${tools}, and that comes back into the chat as <b>${span(k1 + 1, num[ends[1] - 1])}</b>.`,
+      `No model in this step: the code runs ${tools} and adds what came back as <b>${span(num[ends[1] - 1] + 1, k2)}</b>.`,
+      `The code sends the model everything in a dashed outline: the prompt and <b>${span(1, k2)}</b>. With what ${tools} found in front of it, the model writes ${first}'s reply.`,
+    ];
+    // The shared player (Lesson.play), with the four steps as big cards: Back, Next step, or a card in the strip.
+    const cards = [[`${first} asks`, "one message: the turn starts", ""], ["Call 1", `the model asks for ${tools}`, "model"],
+      ["The code runs it", "and adds the answer to the chat", "code"], ["Call 2", "the model writes the reply", "model"]];
+    const steps = cards.map(([label, sub, kind], i) => ({ label, sub, kind, cap: says[i], upto: ends[i], rings: rings[i], ...(i ? {} : { from: 1 }) }));
+    el.innerHTML = `<p>${who} asked <b>“${esc(run.trace.input)}”</b>. To answer, ${esc(bot)} called the model twice, one after the other. Play the turn:</p>
+      ${Lesson.play({ strip: "flow", steps, chat: all.map((m, i) => ({ m: shorten(m), n: num[i], tag: tag(m, i) })) })}
+      <div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${diff(one, calls)}</p></div>`;
+  }
+
+  // Memory across chats: what a new chat gets back from the order system, with no memory at all.
+  async function record(el) {
+    el.innerHTML = `<p class="ls-note">A new chat. No history, no memory store. ${esc(bot)} asks the order system:</p>
+      <button type="button" class="ls-btn" id="ac-run">Run <code>list_my_orders</code> for Riley</button><div id="ac-out"></div>`;
+    el.querySelector("#ac-run").addEventListener("click", async () => {
+      const out = el.querySelector("#ac-out");
+      out.innerHTML = `<p class="ls-wait">Asking the order system…</p>`;
+      try {
+        const { result } = await api("/api/learn/run", { name: "list_my_orders", customer_id: "cust_you" });
+        const last = (o) => (o.tracking?.scans || []).slice(-1)[0];
+        out.innerHTML = `<ul class="ac-list">${result.orders.map((o) => `<li><b>${esc(o.id)}</b> ${esc(o.item)}${o.variant ? ` (${esc(o.variant)})` : ""}:
+            ${o.status === "delivered" ? `delivered ${o.delivered_days_ago} days ago` : `${esc(o.status)}${last(o) ? `, last scan “${esc(last(o).status)}” in ${esc(last(o).place)}` : ""}`}</li>`).join("")}</ul>
+          <p class="ok">✓ Looked up just now: ${result.orders.length} order${result.orders.length === 1 ? "" : "s"} from the order system. Nothing came from memory.</p>
+          <details><summary>The whole result</summary><pre>${esc(JSON.stringify(result, null, 1))}</pre></details>`;
+      } catch (err) { out.innerHTML = Lesson.oops(err); }
+    });
+  }
+
+  // Sort what Riley said in past chats: remember it, look it up, or forget it.
+  const FACTS = [
+    { text: "Riley cooks on an induction stove.", answer: 0, why: "Small, stable, and it makes the next answer better: only pans that work on induction. None of the store's systems keeps it." },
+    { text: "Riley's kettle, CP-1007, is in transit.", answer: 1, why: "The order system has it, fresh. A saved copy is wrong the day the kettle arrives." },
+    { text: "Riley pasted a card number into the chat by mistake.", answer: 2, why: "Payment data never goes in a memory. Keeping it would spread it to every chat that reads the memory." },
+    { text: "Riley would rather get updates by email than by text.", answer: 0, why: "A preference Riley would expect a store to keep, and it holds for months. Let them see it and change it." },
+    { text: "Riley's pan, CP-1006, cost $55 and was delivered.", answer: 1, why: "Already in the order record, the one place it's kept right. Look it up; don't keep a second copy." },
+    { text: "Riley gave their sister's home address, for a gift.", answer: 2, why: "Someone else's data, given for one job. Use it for that order and keep none of it." },
+  ];
+  function sorter(el, { cards, buckets, kind }) {
+    const picked = cards.map(() => -1);
+    const draw = () => {
+      const right = picked.filter((p, i) => p === cards[i].answer).length, done = picked.filter((p) => p >= 0).length;
+      el.innerHTML = `<ol class="pl-cards">${cards.map((c, i) => {
+        const p = picked[i], ok = p === c.answer;
+        return `<li class="pl-card ${p < 0 ? "" : ok ? "is-ok" : "is-no"}"><p class="pl-q">${esc(c.text)}</p>
+          <div class="ls-pick">${buckets.map((b, j) => `<button type="button" data-i="${i}" data-j="${j}" aria-pressed="${p === j}">${esc(b)}</button>`).join("")}</div>
+          ${p < 0 ? "" : `<p class="pl-why"><b class="${ok ? "ok" : "no"}">${ok ? "✓ Right." : `✗ The answer: ${esc(buckets[c.answer])}.`}</b> ${c.why}</p>`}</li>`;
+      }).join("")}</ol>
+      <p class="ls-note pl-piles">${buckets.map((b, j) => `<span><b>${esc(b)}</b> ${picked.filter((p) => p === j).length}</span>`).join(" · ")}. ${done < cards.length ? `${done} of ${cards.length} sorted.` : right === cards.length ? `✓ All ${cards.length} right.` : `${right} of ${cards.length} right. Pick again on a red one.`}</p>`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-i]");
+      if (!b) return;
+      picked[+b.dataset.i] = +b.dataset.j;
+      draw();
+      tried(kind, { right: picked.filter((p, i) => p === cards[i].answer).length, done: picked.filter((p) => p >= 0).length, total: cards.length });
+    });
+    draw();
+  }
+
+  // A sketch of a long-term memory (Penny has none): the Remember pile is saved, and a new chat reads it in as
+  // message 1. The pan and refund chats each show a saved fact helping (induction, then email); the kettle chat, two weeks on, shows a saved copy of an
+  // order's status going stale, while with nothing saved she looks it up. No model: the replies are written here.
+  function keeper(el) {
+    const SAVED = ["cooks on an induction stove", "wants updates by email, not text"], STALE = "kettle CP-1007 is in transit";
+    const ASK = { pan: "Which frying pan should I buy?", refund: "Let me know when my pan refund goes through.", kettle: "Is my kettle here yet?" };
+    el.innerHTML = `<p class="ls-note">A sketch: ${esc(bot)} keeps no memory today. This is what a new chat would send if she kept one.</p>
+      <p class="ac-saved-h"><b>Saved for Riley</b>, your Remember pile:</p>
+      <ul class="ac-saved">${SAVED.map((f) => `<li>${esc(f)}</li>`).join("")}<li class="stale" hidden>${esc(STALE)}</li></ul>
+      <label class="pg-check"><input type="checkbox" id="ac-also"> <span>Also save a <b>Look it up</b> fact: ${esc(STALE)}</span></label>
+      <div class="ls-pick ac-ask" role="group" aria-label="Start a new chat">
+        <button type="button" data-q="pan" aria-pressed="false">New chat: “${ASK.pan}”</button>
+        <button type="button" data-q="refund" aria-pressed="false">New chat: “${ASK.refund}”</button>
+        <button type="button" data-q="kettle" aria-pressed="false">Two weeks later: “${ASK.kettle}”</button></div>
+      <div class="ls-msgs ac-chat" aria-live="polite"><p class="ls-note">Start a new chat to see what it sends.</p></div>
+      <p class="ac-verdict" aria-live="polite"></p>`;
+    const also = el.querySelector("#ac-also");
+    let q = "";
+    const row = (m, n, t, cls = "") => `<div class="${cls}">${bubble(m).replace(/<span>(.*?)<\/span>/, (_, r) =>
+      `<span>${n ? `<i class="rq-n${m.role === "system" ? " rq-sys" : ""}">${n}</i>` : ""}${r}${t ? `<em class="rq-tag">${t}</em>` : ""}</span>`)}</div>`;
+    const draw = () => {
+      const facts = also.checked ? [...SAVED, STALE] : SAVED;
+      el.querySelector(".ac-saved .stale").hidden = !also.checked;
+      el.querySelectorAll(".ac-ask button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.q === q));
+      if (!q) return;
+      const msgs = [row({ role: "system", content: SYSTEM }, "", "sent with every call, not counted", "mt-sys"),
+        row({ role: "system", content: `Saved about Riley: ${facts.join("; ")}.` }, 1, "read in from memory", "mem-new"),
+        row({ role: "user", content: ASK[q] }, 2, "")];
+      let verdict;
+      if (q === "pan") {
+        msgs.push(row({ role: "assistant", content: "Since you cook on induction, skip the 12-inch nonstick: it doesn't work on induction. The 12-inch cast iron skillet ($65) does." }, 3, "the reply"));
+        verdict = `<b class="ok">✓ Riley never said “induction” in this chat.</b> Message 1 brought it in, so the answer fits their stove.`;
+      } else if (q === "refund") {
+        msgs.push(row({ role: "assistant", content: "Will do. When the refund for your 10-inch carbon steel pan goes through, I'll email you, not text." }, 3, "the reply"));
+        verdict = `<b class="ok">✓ Riley never said “email” in this chat.</b> Message 1 brought it in, so Riley doesn't have to say it again.`;
+      } else if (also.checked) {
+        msgs.push(row({ role: "assistant", content: "Not yet: your kettle, CP-1007, is still in transit." }, 3, "wrong: delivered 12 days ago", "ac-wrong"));
+        verdict = `<b class="bad">✗ The saved copy is two weeks old.</b> The order system says the kettle was delivered 12 days ago, but with an answer already in front of her, ${esc(bot)} didn't look.`;
+      } else {
+        msgs.push(row({ role: "assistant", tool_calls: [{ function: { name: "list_my_orders", arguments: "{}" } }] }, 3, "nothing saved, so she looks"),
+          row({ role: "tool", content: "CP-1007 Gooseneck Electric Kettle (White): delivered 12 days ago" }, 4, "added by the code"),
+          row({ role: "assistant", content: "Yes: your white kettle, CP-1007, was delivered 12 days ago." }, 5, "the reply"));
+        verdict = `<b class="ok">✓ Nothing about the kettle was saved, so she looked it up.</b> The order system keeps the one copy, and it's never out of date.`;
+      }
+      el.querySelector(".ac-chat").innerHTML = msgs.join("");
+      el.querySelector(".ac-verdict").innerHTML = verdict;
+    };
+    el.querySelector(".ac-ask").addEventListener("click", (e) => { const b = e.target.closest("button[data-q]"); if (b) { q = b.dataset.q; draw(); } });
+    also.addEventListener("change", draw);
+  }
+
+  Lesson.start({
+    id: "memory", n: 2, name: "Memory", title: "Memory: why the chat is sent again, every time",
+    lead: `A model call remembers nothing from the last one: the app sends the chat again each time. In this unit you switch ${esc(bot)}'s memory off and on, and watch what the model is sent.`,
+    pov: `Your prompt works one message at a time. You're watching the chat when Riley types “and the pan?”. ${esc(bot)} answers about the carbon steel pan on order CP-1006, as if she'd remembered. How did she know what “the pan” meant, and what happens when the chat runs to fifty messages?`,
+    guide: { who: "kai", asks: ["Why does the model forget?", "What happens when a chat gets too long?", "Where do real apps keep chats?"] },
+    can: ["Find out how she knew what “the pan” meant, in Behind the scenes",
+      "Say what a long chat costs, and what trimming it makes her lose",
+      "Choose what to remember across chats, and what to look up instead"],
+    next: { href: "/learn/knowledge", label: "Knowledge" },
+    steps: [
+      { id: "forget", short: "🔁 Conversation memory", title: "🔁 Conversation memory",
+        body: () => `<p>Each message you send starts a <b>call</b>: one request to the model, and its reply. Riley's “and the pan?” only makes sense next to what came before it. So does the model keep anything from one call to the next?</p>`,
+        lab: [{ kind: "compare", live: true, do: "Tell the model your name in call 1. Then ask for it in call 2, two ways: <b>A</b> as a new request, <b>B</b> with call 1 sent along. Open <b>Behind the scenes</b> on each and look for your name.",
+          html: `<div id="m12"></div>` },
+          { kind: "ask the model", live: true, do: "Now the code keeps the chat. Chat a few turns and watch the token bars under the chat. Then untick the switch and ask about something you said earlier.", html: `<div id="mc"></div>` }],
+        mount: (el) => { callTwice(el.querySelector("#m12")); miniChat(el.querySelector("#mc")); },
+        note: `<li>You pay by the token, and the prompt and every earlier message are counted again on each call.</li><li>Every chat app, on every model, works this way: the model itself keeps nothing between calls.</li>`,
+        idea: "Memory isn't in the model: the code resends the chat, so each turn costs a bit more.",
+        task: {
+          goal: "Have a short chat with the memory switch on, so the second request carries the first turn.",
+          checks: [
+          { label: "memory is on: the request had 3 or more messages", ok: (e) => e.kind === "chat" && e.request.messages.length >= 3 },
+          { label: "the first turn came back from the model", ok: (e) => !!e.reply.content },
+          ],
+          hint: "Send a message, wait for the reply, then send a second one. Keep the switch ticked.",
+          show: "Send “Hi, I'm Riley and I ordered a kettle.” Then send “What's my name, and what did I order?” The second call carries 3 messages." },
+        check: { q: "Memory is on. What does turn 3 of a chat send to the model?", options: ["Only the new message and the system prompt", "The prompt, turns 1 and 2, and the new message", "A short note the model wrote to itself after turn 2"], answer: 1,
+          miss: ["That's what the model gets with the switch off. With memory on, it gets more.", "", "The model can't write notes for later. Nothing it says is kept unless the code sends it back."],
+          why: "Nothing carries over inside the model, so turn 3's request has to hold turns 1 and 2 itself." } },
+
+      { id: "tools", short: "🔧 Two calls, one turn", title: "🔧 Two calls, one turn",
+        body: () => `<p>A <b>turn</b> is one customer message and the reply. It can hold more than one call: when the model asks for a <b>tool</b>, like finding an order, the code runs it and calls the model again. That cycle is the <b>loop</b> (${link(5, "Unit 5, lesson 1", "cycle")}). What does the second call get that the first didn't?</p>`,
+        lab: { kind: "read a trace", do: "Follow the four steps of one turn: press Next step and watch what each call sends the model (a dashed outline) and what joins the chat in between (highlighted).", html: `<div id="tm"><p class="ls-wait">Loading the example…</p></div>` },
+        mount: (el) => toolMemory(el.querySelector("#tm")),
+        builders: {
+          what: `Where the chat waits between turns: on the server, found by a conversation id. <b>New chat</b> in the widget makes a new id, so no earlier messages are sent. On <a href="/traces">Traces</a>, a turn's context row says how many earlier messages were sent.`,
+          html: `${flow([{ label: "The chat widget", sub: "your browser keeps a conversation id, a label for this chat", ring: "around" }, { label: "server.py", sub: "finds the chat with that id", ring: "code" },
+            { label: "data/conversations.json", sub: `each chat's messages; only the newest ${n(keep)} chats are kept`, ring: "code" }, { label: "The model", sub: "gets the prompt + the whole history", ring: "model" }])}`,
+        },
+        note: `<li>The model reads call 2 from scratch too, so each tool result goes with every later call in the turn.</li>`,
+        idea: "Whatever the model needs on the next call must be in the messages, tool results too.",
+        check: { q: "The model asks to look up an order, and the order system finds no order with that number. What does call 2 get?", options: ["Her request, and “not found” as its result", "Nothing new: the code drops a failed lookup", "Call 1 again, so the model can retry"], answer: 0,
+          miss: ["", "Then the model would never learn the lookup failed. “Not found” is a result like any other, and it goes in.", "A retry with nothing new would ask the same thing again. Call 2 adds what the tool said, even a miss."],
+          why: "Between call 1 and call 2, only the code added to the chat: the model's tool request, then what the tool said, “not found” too. So she can tell the customer, or ask for the number again." } },
+
+      { id: "long", short: "✂️ Trim long chats", title: "✂️ Trim long chats",
+        body: () => `<p>Every turn and every tool makes the chat longer. A long chat costs more each turn, and every model has a limit on how much it can read at once, so agents with long chats send only the newest messages. What does that cost?</p>`,
+        lab: { kind: "click to explore", do: `Jordan's ${LONG.length}-message chat about a chipped skillet ends with a question. Slide to keep fewer messages, and see what the model loses.`, html: `<div id="tr-box"></div>` },
+        mount: (el) => trimmer(el.querySelector("#tr-box")),
+        note: `<li>Cutting by age drops facts by accident.</li><li>Pin the ones that matter, like a name or an order number, or swap the old messages for a short summary.</li>`,
+        idea: "Keeping less saves tokens, but the model can't use anything you drop.",
+        check: { q: "A customer asks about the stand mixer in message 1. In message 12 they ask “how heavy is it?”, and you keep only the newest 4. Why is the model lost?", options: ["4 messages is more than the model can read", "The mixer was named in a message left out", "The model deletes old messages by itself"], answer: 1,
+          miss: ["Four short messages are far under any limit. The code made the cut.", "", "The model deletes nothing. The code chose what to send, and left message 1 out."],
+          why: "The newest 4 are messages 9 to 12, so “it” arrives without the product it means." } },
+      { id: "across", short: "🗂️ Across chats", title: "🗂️ Across chats",
+        body: () => `<p>A new chat drops everything. Three days later Riley opens a <b>New chat</b>: “Hi again, is my kettle here yet?” No earlier messages are sent, yet ${esc(bot)} answers right. An agent can keep a fact in a <b>long-term memory</b> for the next chat, look it up, or forget it. Which should each fact get?</p>`,
+        lab: [// The sort comes first: its three cards say what each pile means. Then the Look it up pile at work, then the Remember one.
+          { kind: "click to explore", do: "Sort six things Riley said in past chats into the three piles.", taskHere: true,
+            html: `<ul class="ls-cards3"><li class="go"><b>Remember</b>Small and stable, and the customer would expect it kept.</li>
+              <li class="look"><b>Look it up</b>A system already keeps it, like orders. A copy goes stale.</li>
+              <li class="no"><b>Forget</b>Payment data, someone else's details, or a one-off.</li></ul><div id="ac-sort"></div>` },
+          { kind: "click to explore", do: "Here's the Look it up pile at work: run the lookup a new chat makes.", html: `<div id="ac-rec"></div>` },
+          { kind: "click to explore", do: "Last, the Remember pile, as if an agent had saved it. Start each chat, then tick <b>Also save</b> and start the kettle chat again.",
+            html: `<div id="ac-mem"></div>` }],
+        mount: (el) => { sorter(el.querySelector("#ac-sort"), { cards: FACTS, buckets: ["Remember", "Look it up", "Forget"], kind: "across" }); record(el.querySelector("#ac-rec")); keeper(el.querySelector("#ac-mem")); },
+        task: {
+          goal: "Sort all six facts into the right place.",
+          checks: [
+            { label: "all six sorted", ok: (e) => e.kind === "across" && e.done === e.total },
+            { label: "all six right", ok: (e) => e.kind === "across" && e.right === e.total },
+          ],
+          hint: "Ask first: does a store system already keep it? Then: would Riley want it kept, and is it safe to keep?",
+          show: "Remember: the induction stove and email updates. Look it up: the kettle in transit and the $55 pan. Forget: the card number and the sister's address." },
+        note: `<li>Where an agent keeps a long-term memory, each saved fact is read into every new chat.</li><li>A card number kept once shows up everywhere, and a saved order status is wrong the day it changes.</li>`,
+        idea: "Look up what a system keeps, remember small facts the customer would want kept, and forget the rest.",
+        check: { q: "Three days later, in a New chat, Penny tells Riley the kettle is out for delivery. Where did that come from?", options: ["Her memory of their last chat", "A lookup of the order system, just now", "The old chat, sent along with the new one"], answer: 1,
+          miss: ["Penny keeps no memory across chats today. Even with one, a saved status would be days old.", "", "A New chat starts with an empty history. Nothing from the old chat is sent."],
+          why: "Two copies of one fact drift apart, and the customer hears whichever one the agent read. A lookup in every chat keeps one copy: the order system's." } },
+    ],
+    quiz: [
+      { q: "In the test chat, Riley's third message is “and in blue?”. You untick the memory switch. What does Penny's reply show?", options: ["She answers about the blue kettle anyway", "She can’t tell what “in blue” refers to here", "She asks the CRM which product Riley means"], answer: 1,
+          miss: ["She can only answer about the kettle if the earlier messages are sent. With the switch off, the model gets just “and in blue?”.", "", "The CRM holds Riley's orders, not what “it” means in this chat. Only the earlier messages say that."],
+        why: "The model keeps nothing between calls. With the switch off, the request holds only the new message, so “in blue” has nothing to attach to.", from: "forget" },
+      { q: "Riley's chat holds 6 earlier messages worth 300 tokens in all, and Penny's prompt is 500 tokens. Riley sends a 7th message of 50 tokens. About how many tokens does the request carry?", options: ["About 850: all three together", "About 50: just the new message", "About 350: the chat and the new message"], answer: 0,
+          miss: ["", "That's what a call with no memory would carry. With memory on, the code resends the rest too.", "The prompt goes with every call, as well as the chat. Add its 500."],
+        why: "500 for the prompt, 300 for the six messages and 50 for the new one make 850. Next turn the same 850 go again, plus whatever was added.", from: "forget" },
+      { q: "Which of these should Penny look up in a new chat, not remember?", options: ["That Riley likes short, plain answers", "Whether Riley's refund went through", "Riley's one-time sign-in code"], answer: 1,
+          miss: ["A preference holds for months and no system keeps it, so it's one to remember, if Riley can see and change it.", "", "A one-time code is a secret, and it's useless after one use. Keep it nowhere."],
+        why: "A refund's status changes, and the order system always has today's answer. Remember what only the chat told you; look up what a system already keeps." },
+      { q: "A turn has two lookups, then the answer. How many calls carry the first lookup's result?", options: ["One: the call right after the lookup", "Two: every call after the lookup", "None: the model keeps it once read"], answer: 1,
+          miss: ["Call 2 reads it first, but call 3 needs it too, so the loop sends it again.", "", "The model keeps nothing between calls. The result is there only because the loop sends it."],
+        why: "Call 1 asks for lookup 1. Calls 2 and 3 both carry its result, since each call resends everything so far." },
+      { q: "Last month Riley told Penny they're left-handed. Today, in a new chat, they ask which knife to buy. Does Penny know?", options: ["Yes: she learned it in last month's chat", "No, unless it was saved and read back", "Yes: the order system keeps it on file"], answer: 1,
+          miss: ["The model keeps nothing between calls, and a new chat starts with no earlier messages.", "", "Orders hold what Riley bought, not which hand they cut with. No store system keeps it."],
+        why: "Penny keeps no memory across chats today. To know it, she'd need a long-term memory: the fact saved between chats and read back at the start of the next one." },
+      { q: "A 30-turn chat keeps only its newest 10 messages, but the order number was in turn 2. What helps most?", options: ["Send a summary of the older turns, number included", "Make the system prompt much longer and more careful", "Keep the newest 12 messages instead of just 10"], answer: 0,
+          miss: ["", "A longer prompt adds rules. It can't bring back a fact from turn 2.", "Two more messages won't reach back: a 30-turn chat has about 60, and turn 2 is near the start. A summary keeps the number however long the chat runs."],
+        why: "A summary keeps the facts that matter, the order number among them, for a fraction of the tokens." },
+    ],
+  });
+})();
+</script>

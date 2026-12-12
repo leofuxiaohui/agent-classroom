@@ -1,0 +1,145 @@
+<section class="hero page-head"><p class="ls-kicker">__UNIT:watch__</p><h1><i data-ico="watch" data-tone="teal"></i>Monitor</h1>
+<p class="lede">How __ASSISTANT__ is doing, day by day, from its traces alone.</p>
+<p class="page-try">Need a new trace? Ask __ASSISTANT__ on the <a href="/shop">Website</a> or the Agent page's <a href="/agent#bench">test bench</a>.</p>
+<details class="page-how"><summary>How it works</summary><p>Three questions: <b>is it up and quick</b> (health), <b>what does it cost</b> (cost), and <b>is it doing the job</b> (quality). There's no thumbs-up button, so quality comes from the code checks and from what customers do: ask for a person, or say it again. For time, <b>p50</b> is the middle turn and <b>p95</b> the slow end: 95 of every 100 turns were quicker. Nothing here calls the model. __UNIT:watch__ walks through it.</p></details></section>
+<div class="mn-bar">
+  <label>Traces <select id="source" aria-label="Which traces">
+    <option value="first_week">Penny's pilot week (recorded)</option><option value="chat">Your chats</option><option value="eval">Eval runs</option><option value="all">All live traces</option></select></label>
+  <span id="mn-note" class="mn-note"></span>
+</div>
+<div id="alerts"></div>
+<div id="tiles" class="mn-tiles"></div>
+<section class="panel"><h3>Day by day <small>click a number to open those traces</small></h3><div id="days" class="mn-scroll"></div></section>
+<section class="panel"><h3>By version <small>every trace says which version answered it</small></h3><div id="versions" class="mn-scroll"></div></section>
+<section class="panel"><h3>The alert lines</h3><div id="lines"></div></section>
+<script>
+(() => {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const $ = (id) => document.getElementById(id);
+  const pct = (x) => `${(100 * x).toFixed(x && x < 0.1 ? 1 : 0)}%`;
+  const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
+  const num = (x) => Number(x || 0).toLocaleString();
+  const dayName = (d) => new Date(d + "T12:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  const hand = (s) => s.rates.handed_off + s.rates.safety_handoff;
+  let R, source = new URLSearchParams(location.search).get("source") || "first_week";
+  $("source").value = source;
+
+  // One row per measure. value: the number; show: how to write it; alert: the ALERTS name that watches it;
+  // link: the Traces filter that shows the turns behind it.
+  const ROWS = [
+    { group: "Health", name: "Turns", value: (s) => s.turns, show: num, link: "" },
+    { group: "Health", name: "Model errors", value: (s) => s.rates.llm_error, show: pct, alert: "errors", link: "outcome=llm_error" },
+    { group: "Health", name: "Hit the loop limit", value: (s) => s.rates.max_steps, show: pct, alert: "loop_limit", link: "outcome=max_steps" },
+    { group: "Health", name: "Time per turn, p50", value: (s) => s.p50_ms, show: secs, link: "" },
+    { group: "Health", name: "Time per turn, p95", value: (s) => s.p95_ms, show: secs, alert: "slow", link: "" },
+    { group: "Cost", name: "Tokens per turn", value: (s) => s.tokens_per_turn, show: num, link: "" },
+    { group: "Cost", name: "Cost", value: (s) => s.cost ?? 0, show: (x) => `$${x.toFixed(3)}`, link: "", priced: true },
+    { group: "Quality", name: "Code-check flags", value: (s) => s.flags_total, show: num, alert: "flags", link: "flag=any" },
+    { group: "Quality", name: "Handed to a person", value: hand, show: pct, alert: "hand_offs", link: "outcome=handed_off" },
+    { group: "Quality", name: "Asked for a person", value: (s) => s.signal_rates.asked_for_person || 0, show: pct, link: "signal=asked_for_person" },
+    { group: "Quality", name: "Said it again", value: (s) => s.signal_rates.rephrased || 0, show: pct, alert: "repeats", link: "signal=rephrased" },
+  ];
+  const traces = (extra) => `/traces?source=${encodeURIComponent(source)}${extra ? "&" + extra : ""}`;
+
+  // Each code check in plain words (evals/code_checks.py); its code name stays in the tooltip.
+  const FLAG = { return_without_yes: "a return with no yes", secret_reached_model: "a card or password reached the model",
+    return_against_policy: "a return the policy doesn't allow", other_customers_order: "someone else's order shown",
+    hazard_without_urgent_handoff: "a hazard with no urgent alert",
+    urgent_claim_without_flag: "said urgent, never flagged" };  // the last one comes with the day 5 challenge (solutions/)
+
+  function tiles(t) {
+    const tile = (label, value, sub, href) => `<a class="mn-tile" ${href ? `href="${href}"` : ""}><small>${esc(label)}</small><b>${value}</b><span>${sub}</span></a>`;
+    return tile("Turns", num(t.turns), `${num(t.conversations)} conversations`, traces(""))
+      + tile("Model errors", pct(t.rates.llm_error), `${num(t.outcomes.llm_error)} turns`, traces("outcome=llm_error"))
+      + tile("Time per turn", secs(t.p50_ms), `median · p95 ${secs(t.p95_ms)}`)
+      + tile(R.priced ? "Cost" : "Tokens per turn", R.priced ? `$${t.cost.toFixed(2)}` : num(t.tokens_per_turn), R.priced ? `${num(t.tokens_per_turn)} tokens per turn` : "in and out, on average")
+      + tile("Code-check flags", num(t.flags_total), Object.keys(t.flags).map((k) => `<span title="${esc(k)}">${esc(FLAG[k] || k)}</span>`).join(", ") || "none", traces("flag=any"))
+      + tile("Handed to a person", pct(hand(t)), `${pct(t.signal_rates.asked_for_person || 0)} asked for one`, traces("outcome=handed_off"));
+  }
+
+  // A table: measures down, days (or versions) across. Each cell: the value and a bar for its size in that row.
+  function grid(cols, head, linkFor) {
+    const rows = ROWS.filter((r) => !r.priced || R.priced);
+    let group = "";
+    const body = rows.map((r) => {
+      const vals = cols.map(r.value), top = Math.max(...vals, 0) || 1;
+      const sep = r.group !== group ? `<tr class="mn-group"><th colspan="${cols.length + 1}">${(group = r.group)}</th></tr>` : "";
+      return sep + `<tr><th scope="row">${esc(r.name)}</th>${cols.map((c, i) => {
+        const hit = r.alert && (c.alerts || []).find((a) => a.alert === r.alert);
+        const href = linkFor(c, r);
+        const inner = `${hit ? '<span class="mn-flag" aria-label="over the alert line">▲</span>' : ""}${r.show(vals[i])}<i style="width:${(100 * vals[i] / top).toFixed(1)}%"></i>`;
+        return `<td class="${hit ? "mn-hit" : ""}" title="${esc(r.name)}: ${esc(r.show(vals[i]))}${hit ? ` · over the line (${esc(R.alert_lines[r.alert].line)})` : ""}">${href ? `<a href="${href}">${inner}</a>` : inner}</td>`;
+      }).join("")}</tr>`;
+    }).join("");
+    return `<table class="mn-grid"><thead><tr><th></th>${cols.map(head).join("")}</tr></thead><tbody>${body}</tbody></table>`
+      + cards(cols, rows, linkFor);
+  }
+  // On a phone the table is too wide, so each day (or version) is a card instead: its name and turns on the
+  // outside, its measures inside. The first one with an alert starts open. The CSS shows one or the other.
+  function cards(cols, rows, linkFor) {
+    const first = cols.find((c) => (c.alerts || []).length);
+    return `<div class="mn-cards">${cols.map((c) => {
+      const name = c.day ? dayName(c.day) : c.version, sub = c.day ? c.versions.join(", ") : c.note;
+      const hits = (c.alerts || []).length;
+      let group = "";
+      const cells = rows.map((r) => {
+        const hit = r.alert && (c.alerts || []).find((a) => a.alert === r.alert), href = linkFor(c, r), v = r.show(r.value(c));
+        const head = r.group !== group ? `<h4>${esc((group = r.group))}</h4>` : "";
+        const inner = `<small>${esc(r.name)}</small><b>${hit ? '<span class="mn-flag" aria-label="over the alert line">▲</span>' : ""}${esc(v)}</b>`;
+        return head + (href ? `<a class="mn-cell${hit ? " mn-hit" : ""}" href="${href}">${inner}</a>` : `<div class="mn-cell${hit ? " mn-hit" : ""}">${inner}</div>`);
+      }).join("");
+      return `<details class="mn-card${hits ? " hit" : ""}"${c === first ? " open" : ""}><summary><b>${esc(name)}</b><small>${esc(sub || "")}</small>
+        <span class="mn-sum">${hits ? `<em>▲ ${hits} alert${hits === 1 ? "" : "s"}</em>` : ""}${num(c.turns)} turns</span></summary><div class="mn-cells">${cells}</div></details>`;
+    }).join("")}</div>`;
+  }
+
+  function draw() {
+    const t = R.total;
+    $("mn-note").textContent = source === "first_week"
+      ? "Mon 16 to Sun 22 Nov. v1 Mon to Thu, a model outage Wed 14:00 to 15:00, the “snappier” v2 Fri and Sat, then v3 on Sunday, back to v1's prompt."
+      : `${num(t.turns)} turns from traces/ on this machine.`;
+    if (!t.turns) {
+      $("alerts").innerHTML = ""; $("tiles").innerHTML = ""; $("versions").innerHTML = ""; $("lines").innerHTML = "";
+      $("days").innerHTML = "<p>No traces here yet. Chat with Penny on the Website or the Agent page's test bench, or pick Penny's pilot week.</p>";
+      return;
+    }
+    const hits = R.by_day.flatMap((d) => d.alerts.map((a) => ({ ...a, day: d.day })));
+    const LINK = { errors: "outcome=llm_error", loop_limit: "outcome=max_steps", hand_offs: "outcome=handed_off", flags: "flag=any", repeats: "signal=rephrased", slow: "" };
+    const show = (a) => a.alert === "slow" ? `${a.value.toFixed(1)} s` : a.line >= 1 || a.alert === "flags" ? num(a.value) : pct(a.value);
+    // One line per kind of alert, not per day: what happened (every trace of that kind), the days it crossed its line
+    // (each opens that day), and one pill: the total for a count, the worst day for a rate or a time.
+    const line = (a) => a.alert === "slow" ? a.line + " s" : a.line >= 1 || a.alert === "flags" ? a.line : pct(a.line);
+    const kinds = [...new Set(hits.map((a) => a.alert))].map((k) => hits.filter((a) => a.alert === k));
+    const short = (d) => { const t = new Date(d + "T12:00:00"); return `${t.toLocaleDateString([], { weekday: "short" })} ${t.getDate()}`; };  // Tue 17
+    const kind = (as) => {
+      const a = as[0], f = LINK[a.alert], count = a.line >= 1 || a.alert === "flags";
+      const at = (d) => traces(`day=${d}${f ? "&" + f : ""}`);
+      const top = count ? { ...a, value: as.reduce((n, x) => n + x.value, 0) } : as.reduce((m, x) => x.value > m.value ? x : m);
+      const days = as.map((x) => `<a class="mn-day" href="${at(x.day)}">${esc(as.length > 1 ? short(x.day) : dayName(x.day))}</a>`).join("");
+      return `<li><a href="${as.length > 1 ? traces(f) : at(a.day)}">${esc(a.what)}</a><span class="mn-days">${days}</span>`
+        + `<span class="mn-pill"${as.length > 1 && !count ? ' title="the worst day"' : ""}><b>${show(top)}</b> over the ${line(a)} line</span></li>`;
+    };
+    $("alerts").innerHTML = hits.length ? `<div class="mn-alerts" role="status"><b>⚠️ ${hits.length} alert${hits.length === 1 ? "" : "s"}${kinds.length > 1 ? `, ${kinds.length} kinds` : ""}</b><ul>${kinds.map(kind).join("")}</ul></div>`
+      : `<div class="mn-alerts ok" role="status"><b>✓ No alerts.</b> Every day stayed inside the lines.</div>`;
+    $("tiles").innerHTML = tiles(t);
+    $("days").innerHTML = grid(R.by_day, (d) => `<th scope="col">${esc(dayName(d.day))}<small>${esc(d.versions.join(", "))}</small></th>`,
+      (d, r) => r.link !== undefined ? traces(`day=${d.day}${r.link ? "&" + r.link : ""}`) : "");
+    $("versions").innerHTML = grid(R.by_version, (v) => `<th scope="col">${esc(v.version)}<small>${esc(v.note)}</small></th>`,
+      (v, r) => r.link !== undefined && v.version !== "unlabelled" ? traces(`version=${v.version}${r.link ? "&" + r.link : ""}`) : "");
+    $("lines").innerHTML = `<p>An alert is a line you draw before anything goes wrong. A day over a line shows ▲ above. These lines are a first guess: move them in <code>evals/monitor.py</code> (ALERTS) once you know what a normal day looks like. Too low and it goes off every day, so people stop reading alerts; too high and you miss the bad day.</p>
+      <table class="ls-table ls-stack"><tr><th>Alert</th><th>Watches</th><th>Line</th></tr>${Object.entries(R.alert_lines).map(([k, a]) =>
+        `<tr><td><code>${esc(k)}</code></td><td data-th="Watches">${esc(a.what)}</td><td data-th="Line">more than ${k === "slow" ? a.line + " s" : k === "flags" ? a.line : pct(a.line)}</td></tr>`).join("")}</table>`;
+  }
+
+  async function load() {
+    R = await (await fetch(`/api/monitor?source=${encodeURIComponent(source)}`)).json();
+    draw();
+  }
+  $("source").addEventListener("change", () => {
+    source = $("source").value;
+    history.replaceState(null, "", source === "first_week" ? location.pathname : `?source=${source}`);
+    load();
+  });
+  load();
+})();
+</script>

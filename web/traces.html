@@ -1,0 +1,365 @@
+<section class="hero page-head"><p class="ls-kicker">__UNIT:trace__</p><h1><i data-ico="trace" data-tone="teal"></i>Traces</h1>
+<p class="lede">Every answer __ASSISTANT__ gave, step by step.</p>
+<p class="page-try">Need a new trace? Ask __ASSISTANT__ on the <a href="/shop">Website</a> or the Agent page's <a href="/agent#bench">test bench</a>.</p>
+<details class="page-how"><summary>How it works</summary><p>Every message to __ASSISTANT__ leaves a <b>trace</b>: the record of that one turn. Each step inside it is a <b>span</b>: building the request, a model call, a tool, a guardrail. Open a trace to see the steps as a waterfall, and click a step to see what went in and what came out. Red chips are code checks that failed on that turn; blue chips are hints from what the customer did. <a href="/learn/trace">Unit 8</a> shows how to read one; <a href="/monitor">Monitor</a> adds traces up by day.</p></details></section>
+<div class="tr-banner" id="tr-banner" role="status" hidden></div>
+<div class="panel">
+  <h3 class="tr-h">Traces in <select id="source" aria-label="Which traces">
+      <optgroup label="On this machine"><option value="chat">Your chats</option><option value="bench">Test bench</option><option value="eval">Eval runs</option><option value="desk">Help desk drafts</option><option value="all">All live</option></optgroup>
+      <optgroup label="Recorded"><option value="first_week">Penny's pilot week</option><option value="day_one">Pilot day one</option><option value="hazard">Hazard replies</option></optgroup>
+    </select></h3>
+  <div class="tr-tools">
+    <input id="q" type="search" placeholder="Search traces" aria-label="Search traces">
+    <div class="tr-quick" role="group" aria-label="Quick views">
+      <button type="button" data-quick="" aria-pressed="true">All</button>
+      <button type="button" data-quick="look" aria-pressed="false">Needs a look</button>
+      <button type="button" data-quick="person" aria-pressed="false">Handed to a person</button>
+    </div>
+    <button type="button" class="tr-open" id="tr-open" aria-expanded="false" aria-controls="tr-more"><span class="tr-open-l">More filters</span><span id="tr-n"></span></button>
+    <div class="tr-more" id="tr-more" aria-label="Filters">
+    <div class="tr-sheet-head"><b>Filters</b><button type="button" id="tr-done">Done</button></div>
+    <div class="tr-g">Narrow the list</div>
+    <label class="tr-f"><span>Day</span><select id="day"></select></label>
+    <label class="tr-f"><span>Version</span><select id="version"></select></label>
+    <label class="tr-f"><span>Outcome</span><select id="outcome"></select></label>
+    <label class="tr-f"><span>Code check</span><select id="flag"></select></label>
+    <label class="tr-f"><span>Signal</span><select id="signal"></select></label>
+    <label class="tr-f"><span>Customer</span><select id="customer"></select></label>
+    <label class="tr-f"><span>Tool</span><select id="tool"></select></label>
+    <div class="tr-g">Show</div>
+    <label class="tr-f"><span>Order</span><select id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option></select></label>
+    <label class="tr-check"><input type="checkbox" id="group"> Group by conversation</label>
+    </div>
+  </div>
+  <div class="tr-on" id="tr-on"><span class="tr-on-n" id="count" aria-live="polite"></span></div>
+  <div class="tr-shade" id="tr-shade" hidden></div>
+  <div id="linked"></div>
+  <div id="traces"></div>
+</div>
+<script>
+(() => {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const $ = (id) => document.getElementById(id);
+  const LIVE = ["chat", "bench", "eval", "desk", "all"];
+  const FILTERS = ["q", "day", "version", "outcome", "flag", "signal", "customer", "tool"];
+  // The three quick views next to the search. "Needs a look": a code check failed or the customer showed a sign of trouble.
+  const QUICK = {
+    look: (t) => Object.keys(t.flags || {}).length > 0 || (t.signals || []).length > 0,
+    person: (t) => t.outcome === "handed_off" || t.outcome === "safety_handoff" || (t.signals || []).includes("handed_off"),
+  };
+  // Unit 12's words for each signal, in the menu, on the chips and on each turn.
+  const SIGNALS = {
+    asked_for_person: "Asked for a person", rephrased: "Said it again", handed_off: "Handed to a person",
+    safety: "Safety hand-off", error: "Error", loop_limit: "Loop limit",
+  };
+  const NAMES = { day: "Day", version: "Version", outcome: "Outcome", flag: "Code check", signal: "Signal", customer: "Customer", tool: "Tool" };
+
+  // A link from Monitor or a lesson says what to show: /traces?source=first_week&day=2026-11-18&outcome=llm_error
+  const url = new URLSearchParams(location.search);
+  const want = Object.fromEntries(FILTERS.map((k) => [k, url.get(k) || ""]));
+  $("source").value = url.get("source") || "chat";
+  if (!$("source").value) $("source").value = "chat";
+  $("q").value = want.q;
+  $("sort").value = localStorage.getItem("tr.sort") || "new";
+  $("group").checked = localStorage.getItem("tr.group") !== "0";  // grouped by conversation unless you turned it off
+  let quick = QUICK[url.get("show")] ? url.get("show") : "";
+  Switches.banner($("tr-banner"));
+
+  let rows = [], prevOf = {}, names = {}, open = location.hash.slice(1) || null, drawn = "";
+  // 50 at a time (blocks or rows): the pilot week is 202 turns, about 16,000 px on a laptop. A new filter starts again at 50.
+  const PAGE = 50; let limit = PAGE, paged = "";
+  const details = {};   // trace_id -> full trace, fetched once
+  const openSpan = {};  // trace_id -> index of the span whose details are showing
+  const marksOf = {};   // trace_id -> {flags, signals}, from the list
+  const when = (iso) => new Date(iso).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const who = (id) => names[id] || id;
+  const dayName = (d) => new Date(d + "T12:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  const day = (t) => (t.started_at || "").slice(0, 10);
+  const chips = (t) => Object.keys(t.flags || {}).map((f) => `<span class="mk flag" title="${esc(t.flags[f])}">⚑ ${esc(f)}</span>`).join("")
+    + (t.signals || []).filter((s) => s !== "error" && s !== "handed_off" && s !== "safety").map((s) => `<span class="mk signal">${esc(SIGNALS[s] || s)}</span>`).join("");
+
+  function fillSelect(id, label, values, fmt = (v) => v) {
+    const el = $(id), keep = el.value || want[id], sig = JSON.stringify(values);
+    if (el.dataset.sig === sig) return;  // unchanged: don't close a menu someone has open
+    el.dataset.sig = sig;
+    el.innerHTML = `<option value="">${label}</option>` + values.map((v) => `<option value="${esc(v)}">${esc(fmt(v))}</option>`).join("");
+    el.value = values.includes(keep) ? keep : "";
+    el.parentElement.hidden = values.length < 2 && !el.value && id !== "outcome";  // a filter with one choice only adds noise
+  }
+  function fillFilters() {
+    const uniq = (xs) => [...new Set(xs.filter(Boolean))].sort();
+    fillSelect("day", "Every day", uniq(rows.map(day)), dayName);
+    fillSelect("version", "Every version", uniq(rows.map((t) => t.version)));
+    fillSelect("outcome", "Every outcome", uniq(rows.map((t) => t.outcome)));
+    const flags = uniq(rows.flatMap((t) => Object.keys(t.flags || {})));
+    fillSelect("flag", "Flags: any or none", flags.length ? ["any", ...flags] : [], (f) => f === "any" ? "⚑ any flag" : `⚑ ${f}`);
+    fillSelect("signal", "Every signal", uniq(rows.flatMap((t) => t.signals || [])), (s) => SIGNALS[s] || s);
+    fillSelect("customer", "Every customer", uniq(rows.map((t) => t.customer_id)), who);
+    fillSelect("tool", "Every tool", ["(none)", ...uniq(rows.flatMap((t) => t.tools_called || []))]);
+    FILTERS.forEach((k) => { want[k] = ""; });  // the link's filters are applied once
+  }
+  const value = (id) => $(id).parentElement.hidden ? "" : $(id).value;
+  function filtered() {
+    const q = $("q").value.trim().toLowerCase(), f = Object.fromEntries(FILTERS.slice(1).map((k) => [k, value(k)]));
+    return rows.filter((t) => (!quick || QUICK[quick](t)) && (!q || `${t.input} ${t.answer}`.toLowerCase().includes(q))
+      && (!f.day || day(t) === f.day) && (!f.version || t.version === f.version) && (!f.outcome || t.outcome === f.outcome)
+      && (!f.flag || (f.flag === "any" ? Object.keys(t.flags || {}).length : f.flag in (t.flags || {})))
+      && (!f.signal || (t.signals || []).includes(f.signal)) && (!f.customer || t.customer_id === f.customer)
+      && (!f.tool || (f.tool === "(none)" ? !t.tools_called.length : t.tools_called.includes(f.tool))));
+  }
+  // Keep the address in step with the filters, so a view can be shared or bookmarked.
+  function syncUrl() {
+    const p = new URLSearchParams();
+    if ($("source").value !== "chat") p.set("source", $("source").value);
+    if (quick) p.set("show", quick);
+    for (const k of FILTERS) { const v = k === "q" ? $("q").value.trim() : value(k); if (v) p.set(k, v); }
+    history.replaceState(history.state, "", location.pathname + (p.size ? "?" + p : "") + (open ? "#" + open : ""));
+    // The filters sit behind one button, which says how many are on. The set of traces is in the title: not a filter.
+    const n = FILTERS.slice(1).filter((k) => value(k)).length;
+    $("tr-n").textContent = n || "";
+    $("tr-open").setAttribute("aria-label", n ? `More filters, ${n} on` : "More filters");
+    document.querySelectorAll("[data-quick]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.quick === quick));
+  }
+
+  // Under the search: how many turns match, one chip per filter that's on (× drops it), and Clear all once two things are on.
+  function drawOn(shown) {
+    const all = rows.length, turns = (n) => n === 1 ? "turn" : "turns";
+    const on = FILTERS.slice(1).filter((k) => value(k));  // the search box shows its own words
+    const label = (k) => $(k).selectedOptions[0]?.textContent || $(k).value;
+    $("count").innerHTML = shown === all ? `<b>${all}</b> ${turns(all)}` : `<b>${shown}</b> of ${all} ${turns(all)}`;
+    const html = on.map((k) => `<button type="button" class="tr-chip" data-off="${k}" aria-label="Remove filter: ${esc(NAMES[k])}, ${esc(label(k))}"><small>${esc(NAMES[k])}</small> ${esc(label(k))} <span class="x" aria-hidden="true">×</span></button>`).join("")
+      + (on.length + !!quick + !!$("q").value.trim() > 1 ? `<button type="button" class="tr-clear" id="clear">Clear all</button>` : "");
+    const box = $("tr-on"), sig = html;
+    if (box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+    box.querySelectorAll(".tr-chip, .tr-clear").forEach((el) => el.remove());
+    $("count").insertAdjacentHTML("afterend", html);
+  }
+  $("tr-on").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-off]"), all = e.target.closest("#clear");
+    if (!chip && !all) return;
+    if (chip) $(chip.dataset.off).value = "";
+    else { FILTERS.forEach((k) => { $(k).value = ""; }); quick = ""; }
+    drawTraces();
+    // focus stays near where it was: the next chip, or More filters (not the search, which would pop a phone's keyboard)
+    ($("tr-on").querySelector(".tr-chip, .tr-clear") || $("tr-open")).focus({ preventScroll: true });
+  });
+
+  // On a phone (web/sheet.js) the filters rise from the bottom in a sheet: Back, Done or a tap outside closes it.
+  // Wider, they open in a panel under the search, and the sheet's header is hidden.
+  const PHONE = "(max-width: 860px)", more = $("tr-more");
+  let resync = false;
+  function filters(on) {
+    if (on === more.classList.contains("open")) return;
+    more.classList.toggle("open", on); $("tr-shade").hidden = !on;
+    $("tr-open").setAttribute("aria-expanded", on);
+    if (on) { more.setAttribute("role", "dialog"); Sheet.open({ name: "filters", el: more, close: () => filters(false), media: PHONE, full: false }); $("tr-done").focus(); }
+    else { more.removeAttribute("role"); resync = true; Sheet.shut("filters"); $("tr-open").focus({ preventScroll: true }); }
+  }
+  // Wider than a phone, "More filters" opens the named menus in a panel under the search instead.
+  const tools = document.querySelector(".tr-tools");
+  function wide(on) { tools.classList.toggle("more-on", on); $("tr-open").setAttribute("aria-expanded", on); }
+  $("tr-open").addEventListener("click", () => matchMedia(PHONE).matches ? filters(true) : wide(!tools.classList.contains("more-on")));
+  document.querySelector(".tr-quick").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-quick]");
+    if (b) { quick = b.dataset.quick; drawTraces(); }
+  });
+  $("tr-done").addEventListener("click", () => filters(false));
+  $("tr-shade").addEventListener("click", () => filters(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") filters(false); });
+  matchMedia(PHONE).addEventListener("change", (e) => { if (!e.matches) filters(false); });
+  // Closing the sheet steps the history back to where it opened, and that address has the old filters: write today's.
+  addEventListener("popstate", () => { if (resync) { resync = false; syncUrl(); } });
+
+  // A turn inside a conversation's block: the block's header already has the customer and the day, so the row keeps
+  // only what tells turns apart: the time, the question, how it ended, the tools and the seconds. The rest is one
+  // click away in the trace.
+  const clock = (iso) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const OUT = { answered: "ok", handed_off: "warn", safety_handoff: "warn" };
+  function lean(t) {
+    // one chip per tool, with ×2 when the turn called it twice, so a repeat doesn't read as two tools
+    const used = t.tools_called.reduce((m, n) => m.set(n, (m.get(n) || 0) + 1), new Map());
+    const tools = used.size ? [...used].map(([n, k]) => `<code>${esc(n)}${k > 1 ? ` <small class="tr-x">×${k}</small>` : ""}</code>`).join("") : `<span class="tr-none">no tools</span>`;
+    return `<div class="tr lean ${t.trace_id === open ? "open" : ""}" data-id="${esc(t.trace_id)}">
+      <div class="tr-sum" role="button" tabindex="0" aria-expanded="${t.trace_id === open}">
+        <div class="tr-line"><time datetime="${esc(t.started_at)}">${clock(t.started_at)}</time><span class="tr-q">${t.channel === "voice" ? "🎙 " : t.channel === "phone" ? "📞 " : ""}${esc(t.input)}</span>
+          <span class="tr-out ${OUT[t.outcome] || "bad"}">${esc(t.outcome)}</span><span class="tr-tools-used">${tools}</span>
+          <span class="tr-secs">${(t.duration_ms / 1000).toFixed(1)} s</span></div>
+        ${prevOf[t.trace_id] ? `<div class="tr-ctx">${prevOf[t.trace_id]}</div>` : ""}
+        ${chips(t) ? `<div class="tr-chips">${chips(t)}</div>` : ""}</div>
+      <div class="tr-detail"></div></div>`;
+  }
+  function row(t) {
+    const recorded = !LIVE.includes($("source").value);
+    return `<div class="tr ${t.trace_id === open ? "open" : ""}" data-id="${esc(t.trace_id)}">
+      <div class="tr-sum" role="button" tabindex="0" aria-expanded="${t.trace_id === open}">
+        <div class="q"><time datetime="${esc(t.started_at)}">${when(t.started_at)}</time>${esc(t.input)}</div>
+        ${prevOf[t.trace_id] ? `<div class="tr-ctx">${prevOf[t.trace_id]}</div>` : ""}
+        <div class="s"><span class="out-${esc(t.outcome)}">${esc(t.outcome)}</span>${t.version ? ` · ${esc(t.version)}` : ""} · ${t.llm_calls} ${t.llm_calls === 1 ? "model call" : "model calls"}
+          · tools: ${esc(t.tools_called.join(", ") || "none")} · ${(t.input_tokens + t.output_tokens).toLocaleString()} tokens
+          · ${(t.duration_ms / 1000).toFixed(1)} s · ${esc(who(t.customer_id))}${t.source === "eval" && !recorded ? " · eval" : t.source === "desk" ? " · help desk" : t.source === "bench" && $("source").value !== "bench" ? " · test bench" : ""}${t.channel === "voice" ? " · 🎙 voice" : t.channel === "phone" ? " · 📞 phone" : ""}</div>
+        ${chips(t) ? `<div class="tr-chips">${chips(t)}</div>` : ""}</div>
+      <div class="tr-detail"></div></div>`;
+  }
+  function drawTraces(force) {
+    const list = filtered(), newest = $("sort").value === "new";
+    const byTime = (a, b) => (newest ? -1 : 1) * (a.started_at || "").localeCompare(b.started_at || "");
+    const asked = JSON.stringify([FILTERS.map((k) => $(k).value), $("source").value, newest, $("group").checked]);
+    if (asked !== paged) { paged = asked; limit = PAGE; }
+    syncUrl();
+    drawOn(list.length);
+    let items;  // [html, trace ids in it]
+    if ($("group").checked) {
+      // One block per conversation, turns in the order they happened; blocks sorted by their latest turn.
+      const groups = {};
+      for (const t of list) (groups[t.conversation_id || t.trace_id] ||= []).push(t);
+      const blocks = Object.values(groups).map((turns) => turns.sort((a, b) => a.started_at.localeCompare(b.started_at)));
+      blocks.sort((a, b) => byTime(a.at(-1), b.at(-1)));
+      items = blocks.map((turns) => {
+        const first = turns[0], last = turns.at(-1);
+        const outs = [...new Set(turns.map((t) => t.outcome))].map((o) => `<span class="out-${esc(o)}">${esc(o)}</span>`).join(", ");
+        // One turn: its row has the time, the outcome and the rest, so the header only says who and which day.
+        const head = turns.length === 1 ? `<b>${esc(who(first.customer_id))}</b> · ${esc(new Date(first.started_at).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }))}`
+          : `<b>${esc(who(first.customer_id))}</b> · ${turns.length} turns · ${when(first.started_at)}${clock(last.started_at) === clock(first.started_at) ? "" : ` to ${clock(last.started_at)}`} · ${outs}`;
+        return [`<div class="cv${turns.length === 1 ? " one" : ""}"><div class="cv-head">${head}</div>${turns.map(lean).join("")}</div>`, turns.map((t) => t.trace_id)];
+      });
+    } else {
+      items = [...list].sort(byTime).map((t) => [row(t), [t.trace_id]]);
+    }
+    // A trace opened from a link (/traces#tr_...) is always drawn, however far down it is.
+    const at = open ? items.findIndex(([, ids]) => ids.includes(open)) : -1;
+    if (at >= limit) limit = Math.ceil((at + 1) / PAGE) * PAGE;
+    const key = JSON.stringify([list.map((t) => t.trace_id), newest, $("group").checked, limit]);
+    if (key === drawn && !force) return;  // nothing changed: keep the open trace and the scroll position
+    drawn = key;
+    const left = items.length - limit;
+    const html = items.slice(0, limit).map(([h]) => h).join("")
+      + (left > 0 ? `<button type="button" class="ls-btn tr-page" id="tr-page">Show ${Math.min(PAGE, left)} more <small>(${left} left)</small></button>` : "");
+    $("traces").innerHTML = html || (rows.length ? "No traces match. Drop a filter above, or Clear all."
+      : `No traces here yet. Ask Penny something on the Website or the Agent page's <a href="/agent#bench">test bench</a>, or <a href="?source=first_week">open Penny's pilot week</a>.`);
+    $("tr-page")?.addEventListener("click", () => { limit += PAGE; drawTraces(); });
+    if (open) showDetail(open);
+  }
+
+  // ---- one trace: the waterfall, then the span you clicked ---------------------------------------------
+  const pre = (v) => `<pre>${esc(typeof v === "string" ? v : JSON.stringify(v, null, 2))}</pre>`;
+  const LABELS = { step: "Step", model: "Model", input_tokens: "Tokens in", output_tokens: "Tokens out", latency_ms: "Took (ms)",
+    finish_reason: "Stopped because", text: "What the model wrote", tool_requests: "Tools it asked for", arguments: "Arguments",
+    result: "Result", error: "Error", found: "Found", action: "Action", allowed: "Allowed", reason: "Why", order_id: "Order",
+    tools_offered: "Tools offered", messages: "Messages sent", history_turns: "Earlier turns sent" };
+  function spanHtml(s) {
+    const skip = new Set(["kind", "name", "at_ms", "start_ms", "ms"]);
+    const rows = Object.entries(s).filter(([k]) => !skip.has(k)).map(([k, v]) => {
+      const show = v === null || v === undefined || v === "" ? "<i>none</i>"
+        : typeof v === "object" || (typeof v === "string" && v.length > 80) ? pre(v) : esc(String(v));
+      return `<tr><th>${esc(LABELS[k] || k)}</th><td>${show}</td></tr>`;
+    }).join("");
+    const { start, ms } = Waterfall.timing(s);
+    return `<div class="tr-span ${esc(s.kind)}"><b>${esc(s.name)}</b> <small>${esc(s.kind)} · started at ${Waterfall.secs(start)} · took ${Waterfall.secs(ms)}</small>
+      ${rows ? `<table class="tr-kv">${rows}</table>` : "<p><small>Nothing else recorded for this step.</small></p>"}
+      <details><summary>Raw JSON</summary>${pre(s)}</details></div>`;
+  }
+  function detailHtml(t) {
+    const m = marksOf[t.trace_id] || { flags: {}, signals: [] };
+    const sw = Object.entries(t.switches || {}).filter(([k, v]) => v === false || ((k === "model" || k === "prompt") && v)).map(([k, v]) => k === "prompt" ? "prompt=yours" : `${k}=${v}`);
+    const i = openSpan[t.trace_id] ?? -1;
+    const flags = Object.entries(m.flags || {}).map(([k, why]) => `<li><span class="mk flag">⚑ ${esc(k)}</span> ${esc(why)}</li>`).join("");
+    return `<div class="tr-meta"><small>${when(t.started_at)}
+        · ${esc(t.model)}${t.version ? ` · ${esc(t.version)}${t.version_note ? ": " + esc(t.version_note) : ""}` : ""}
+        · ${t.input_tokens.toLocaleString()} in / ${t.output_tokens.toLocaleString()} out tokens${sw.length ? " · switches changed: " + esc(sw.join(", ")) : ""}</small>
+        <details class="tr-ids"><summary>IDs</summary><small>trace <code>${esc(t.trace_id)}</code> · conversation <code>${esc(t.conversation_id || "none")}</code></small></details>
+        <a class="rv-jump" href="/review?trace=${encodeURIComponent(t.trace_id)}">Read the whole conversation in Review, or turn it into an eval case →</a></div>
+      ${flags ? `<ul class="tr-flags">${flags}</ul>` : ""}
+      <p class="tr-hint"><small>Click a step to see what went in and what came out.</small></p>
+      ${Waterfall.html(t, { open: i })}
+      ${i >= 0 && t.spans[i] ? spanHtml(t.spans[i]) : ""}
+      <div class="span"><span class="kind">answer</span>${t.outcome === "answered" ? "" : ` <span class="out-${esc(t.outcome)}">${esc(t.outcome)}</span>`}${pre(t.answer)}</div>`;
+  }
+  // Open a trace right under its row. A trace that isn't in the list (a link from the Help desk or the chat) opens at the top.
+  async function showDetail(id) {
+    if (!details[id]) {
+      const r = await fetch("/api/traces/" + encodeURIComponent(id));
+      if (!r.ok) return;
+      details[id] = await r.json();
+    }
+    if (open !== id) return;  // closed again while loading
+    const el = document.querySelector(`.tr[data-id="${CSS.escape(id)}"] .tr-detail`);
+    $("linked").innerHTML = el ? "" : `<div class="tr open" data-id="${esc(id)}"><div class="tr-sum"><div class="q"><time>${when(details[id].started_at)}</time>${esc(details[id].input)}</div>
+      <div class="s">Linked trace (hidden by the filters above) · <a href="#" id="unlink">close</a></div></div><div class="tr-detail">${detailHtml(details[id])}</div></div>`;
+    if (el) el.innerHTML = detailHtml(details[id]);
+    else $("unlink").addEventListener("click", (e) => { e.preventDefault(); toggleTrace(id); });
+  }
+  function toggleTrace(id) {
+    const was = open;
+    open = open === id ? null : id;
+    syncUrl();
+    document.querySelectorAll(".tr.open").forEach((el) => { el.classList.remove("open"); el.querySelector(".tr-detail").innerHTML = ""; el.querySelector(".tr-sum")?.setAttribute("aria-expanded", "false"); });
+    $("linked").innerHTML = "";
+    if (!open) return;
+    if (!document.querySelector(`.tr[data-id="${CSS.escape(open)}"]`)) drawTraces();  // further down than the 50 shown: draw up to it
+    const el = document.querySelector(`.tr[data-id="${CSS.escape(open)}"]`);
+    if (el) { el.classList.add("open"); el.querySelector(".tr-sum").setAttribute("aria-expanded", "true"); }
+    showDetail(open);
+    if (was !== open && el) el.scrollIntoView({ block: "nearest" });
+  }
+  function pickSpan(rowEl) {
+    const id = rowEl.closest(".tr").dataset.id, i = +rowEl.dataset.span;
+    openSpan[id] = openSpan[id] === i ? -1 : i;
+    showDetail(id).then(() => document.querySelector(`.tr[data-id="${CSS.escape(id)}"] .wf-row[data-span="${i}"]`)?.focus());
+  }
+  for (const box of [$("traces"), $("linked")]) {
+    box.addEventListener("click", (e) => {
+      const span = e.target.closest(".wf-row");
+      if (span) return pickSpan(span);
+      const sum = e.target.closest(".tr-sum");
+      if (sum && !e.target.closest("a")) toggleTrace(sum.parentElement.dataset.id);
+    });
+    box.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const span = e.target.closest(".wf-row"), sum = e.target.closest(".tr-sum");
+      if (span || sum) e.preventDefault();
+      if (span) pickSpan(span);
+      else if (sum) toggleTrace(sum.parentElement.dataset.id);
+    });
+  }
+
+  // A short reply ("Yes.", "CP-1005") means little alone: say what it answered, from the turn before it.
+  const SHORT = /^(yes|no|yep|nope|ok|okay|sure|please|thanks|thank you|cp-\d+)\b/i;
+  const clip = (s, n = 70) => s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
+  function linkReplies() {
+    prevOf = {};
+    const turns = {};
+    for (const t of rows) if (t.conversation_id) (turns[t.conversation_id] ||= []).push(t);
+    for (const list of Object.values(turns)) {
+      list.sort((a, b) => (a.started_at || "").localeCompare(b.started_at || ""));
+      list.forEach((t, i) => {
+        const before = list[i - 1], said = (t.input || "").trim();
+        if (!before || !(SHORT.test(said) || said.split(/\s+/).length <= 2)) return;
+        const asked = (before.answer || "").match(/[^.!?\n]*\?(?=\s|$)/g)?.at(-1)?.trim();
+        prevOf[t.trace_id] = asked ? `↳ reply to __ASSISTANT__: “${esc(clip(asked))}”` : `↳ after “${esc(clip(before.input || ""))}”`;
+      });
+    }
+  }
+
+  async function loadTraces() {
+    rows = await (await fetch("/api/traces?source=" + encodeURIComponent($("source").value))).json();
+    linkReplies();
+    rows.forEach((t) => { marksOf[t.trace_id] = { flags: t.flags, signals: t.signals }; });
+    fillFilters();
+    drawTraces();
+  }
+
+  FILTERS.forEach((id) => $(id).addEventListener("input", () => drawTraces()));
+  $("sort").addEventListener("change", () => { localStorage.setItem("tr.sort", $("sort").value); drawTraces(); });
+  $("group").addEventListener("change", () => { localStorage.setItem("tr.group", $("group").checked ? "1" : "0"); drawTraces(); });
+  $("source").addEventListener("change", () => { FILTERS.forEach((k) => { $(k).value = ""; }); loadTraces(); });
+  // "Open the whole trace" on the chat's How Penny decided card links to /traces#tr_...: open that one.
+  window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id && id !== open) toggleTrace(id); });
+
+  fetch("/api/customers").then((r) => r.json()).then((list) => {
+    names = Object.fromEntries(list.map((c) => [c.id, c.name]));
+    loadTraces().then(() => { if (open) { showDetail(open); document.querySelector(`.tr[data-id="${CSS.escape(open)}"]`)?.scrollIntoView({ block: "center" }); } });
+  });
+  setInterval(() => { if (LIVE.includes($("source").value)) loadTraces(); }, 5000);  // recorded sets don't change
+})();
+</script>

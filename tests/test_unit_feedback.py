@@ -1,0 +1,163 @@
+"""The unit end screen: How was this unit? (a face, chips for that face, a line), no Worth another look box, a confetti
+shower for the big moments only, and a ✓ on Fix mistakes once every mistake is fixed (UAT rows 374 to 377,
+scripts/uat/unit_feedback.py checks them in a browser).
+"""
+import json
+import re
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+import server
+from workshop import feedback, learn
+
+ROOT = Path(__file__).resolve().parent.parent
+ENGINE = (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
+XP = (ROOT / "web" / "xp.js").read_text(encoding="utf-8")
+CSS = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
+CERT = (ROOT / "web" / "certificate.html").read_text(encoding="utf-8")
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(feedback, "FILE", tmp_path / "feedback.json")
+    return TestClient(server.app)
+
+
+def post(c, **body):
+    return c.post("/api/learn/feedback", json={"unit": "prompt", "face": 3, **body})
+
+
+def test_a_face_alone_is_an_answer(client):
+    r = post(client)
+    assert r.status_code == 200 and r.json()["face"] == 3 and r.json()["chips"] == [] and r.json()["text"] == ""
+    saved = json.loads(feedback.FILE.read_text(encoding="utf-8"))
+    assert saved["prompt"]["face"] == 3 and saved["prompt"]["at"]
+
+
+def test_the_latest_answer_wins_and_chips_keep_the_card_order(client):
+    post(client, face=3, chips=["Clear"])
+    r = post(client, face=1, chips=["Too long", "Confusing", "Too long"], text="  Lesson 3\n  lost me  ")
+    assert r.json()["chips"] == ["Confusing", "Too long"] and r.json()["text"] == "Lesson 3 lost me"
+    assert list(json.loads(feedback.FILE.read_text(encoding="utf-8"))) == ["prompt"]
+
+
+def test_chips_belong_to_their_face(client):
+    # A happy face says what worked; the other two what got in the way.
+    assert post(client, face=3, chips=["Too long"]).status_code == 400
+    assert post(client, face=2, chips=["Clear"]).status_code == 400
+    assert post(client, face=2, chips=["A typo or bug"]).status_code == 200
+
+
+@pytest.mark.parametrize("body", [{"unit": "nope"}, {"face": 0}, {"face": 4}, {"unit": "agent"}])
+def test_a_bad_answer_is_refused(client, body):
+    # Unit 7 is the Agent page, which has no end screen.
+    assert post(client, **body).status_code == 400
+    assert not feedback.FILE.exists()
+
+
+def test_text_is_capped(client):
+    assert len(post(client, text="x" * 900).json()["text"]) == feedback.MAX_TEXT
+    assert post(client, text="x" * 2001).status_code == 422
+
+
+def test_the_chip_sets():
+    assert feedback.GOOD == ["Clear", "The Try it", "The quick checks", "Ask Kai", "Right pace"]
+    assert feedback.BAD == ["Confusing", "Too long", "Too basic", "Too hard", "Try it didn't work", "A typo or bug"]
+    assert feedback.PROMPTS == {"good": "What worked? Pick any.", "bad": "What got in the way? Pick any."}
+
+
+def test_the_feedback_page_lists_answers_escaped(client):
+    assert "No answers yet" in client.get("/feedback").text
+    post(client, unit="tools", face=1, chips=["Too hard"], text="<script>alert(1)</script>")
+    post(client, unit="prompt", face=3, chips=["Clear"])
+    page = client.get("/feedback").text
+    assert "<script>alert(1)</script>" not in page and "&lt;script&gt;" in page
+    assert page.index("Unit 1 · LLM") < page.index("Unit 4 · ")  # course order
+    assert "❤️ 1 · Loved it" in page and "👎 1 · Not really" in page and "👌 0 · It was OK" in page
+    assert client.get("/api/learn/feedback").json()["units"][0]["unit"] == "prompt"
+
+
+def test_learn_links_the_page_and_the_lesson_page_gets_the_chips(client):
+    assert 'href="/feedback"' in client.get("/units").text
+    page = client.get("/learn/prompt").text
+    sets = json.loads(re.search(r"window\.UNIT_FEEDBACK = (\{.*?\});</script>", page).group(1))
+    assert sets["good"] == feedback.GOOD and sets["bad"] == feedback.BAD and sets["faces"]["2"] == "It was OK"
+    assert sets["emoji"] == {"1": "👎", "2": "👌", "3": "❤️"}
+
+
+@pytest.mark.private
+def test_one_list_of_emoji_for_the_card_the_page_and_course_next():
+    """A learner picked 👎 👌 ❤️ over the faces 😕 😐 😄 (a red heart for Loved it). They live in workshop/feedback.py;
+    lesson.js takes them from the page, and course_next.py spells the same ones."""
+    assert feedback.EMOJI == {1: "👎", 2: "👌", 3: "❤️"}
+    assert "const FACE = FB.emoji;" in ENGINE
+    # COURSE_SOP.md (section 2 and the Review log's "Feedback 👌 Too long") and UAT row 374 spell the faces too.
+    for path in ("web/learn/lesson.js", "COURSE_SOP.md", "UAT.md", "scripts/course_next.py", "scripts/uat/unit_feedback.py"):
+        text = (ROOT / path).read_text(encoding="utf-8")
+        assert not any(old in text for old in ("😕", "😐", "😄")), path
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import course_next
+    assert course_next.FACES == {n: f"{feedback.EMOJI[n]} {feedback.FACES[n]}" for n in (1, 2, 3)}
+
+
+def test_the_store_is_never_committed():
+    ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "data/feedback.json" in ignored and "data/feedback.tmp" in ignored
+
+
+def test_the_card_sits_under_the_way_on():
+    end = ENGINE[ENGINE.index("function endHtml()"):ENGINE.index("function checkWork(")]
+    assert end.index("du-next") < end.index("${feedbackHtml()}") < end.index("du-output")
+    assert end.index("du-plan") < end.index("${feedbackHtml()}")  # a miss: after the lessons to read again
+    card = ENGINE[ENGINE.index("function feedbackHtml()"):ENGINE.index("function fbPost(")]
+    for words in ("How was this unit?", "data-fb-face", "data-fb-chip", "data-fb-send", "data-fb-change", "Thanks!"):
+        assert words in card
+    assert '"Which lesson, and what happened?" : "Anything else? (optional)"' in ENGINE
+    assert 'if (b.closest("section.du-fb")) return fbAct(b);' in ENGINE  # not the answer bar's div.du-fb (row 386)
+    assert "fbPost(next)" in ENGINE  # a face saves at once
+
+
+def test_worth_another_look_is_gone_and_each_final_miss_names_its_lesson():
+    assert "du-review" not in ENGINE and "Worth another look" not in ENGINE and ".du-review" not in CSS
+    review = ENGINE[ENGINE.index("function reviewHtml()"):ENGINE.index("// Where \"Continue\" goes")]
+    assert "r.at < 0 && lessonFor(r.q) >= 0" in review and "Read ${esc(bare(" in review
+
+
+def test_fix_mistakes_wears_a_tick_once_every_mistake_is_fixed():
+    pill = ENGINE[ENGINE.index('<li class="fix '):ENGINE.index('<li class="quiz ')]
+    assert 'kind(at) !== "fix" && fixed() === F ? "✓" : window.icon("retry")' in pill
+    assert ".du-steps li.fix.done:not(.on) button { color: #0f766e;" in CSS  # teal, like a done lesson
+
+
+def test_the_shower_is_for_big_moments_only():
+    rain = XP[XP.index("function rain(into)"):XP.index("function levelUp(")]
+    assert "if (calm() ||" in rain  # never with reduce motion
+    assert "length: 160" in rain and "LIFE = 3000" in rain and "Math.min(window.devicePixelRatio || 1, 2)" in rain
+    assert "localStorage.getItem(k)) return false" in rain  # once each
+    assert ".du-rain { position: fixed; inset: 0;" in CSS and "pointer-events: none" in CSS[CSS.index(".du-rain {"):][:200]
+    assert ".lvup > .du-rain { z-index: 0; }" in CSS and ".lvup-card { position: relative; z-index: 1;" in CSS
+    assert "rainOnce(`lv.${up.n}`, box)" in XP
+    assert "if (won && quizGot() === Q) window.XP.rainOnce?.(`perfect.${L.id}`)" in ENGINE
+    assert "window.XP?.rainOnce?.(`cert.${t.key}`)" in CERT
+    # A plain pass keeps the small burst by the trophy, and nothing else rains.
+    assert ENGINE.count("rainOnce") == 1 and "burst(trophy, 36)" in ENGINE
+
+
+def test_every_unit_with_an_end_screen_takes_feedback():
+    assert {k for k, _ in learn.UNITS} == {k for k, _ in learn.UNITS if (ROOT / "web" / "learn" / f"{k}.html").exists()}
+
+
+@pytest.mark.skipif(not hasattr(time, "tzset"), reason="Windows can't switch the clock's time zone mid-run (no time.tzset)")
+def test_the_page_dates_an_answer_on_this_laptops_clock(monkeypatch):
+    monkeypatch.setenv("TZ", "America/Los_Angeles")
+    import time
+    time.tzset()
+    try:
+        assert server._local_day("2026-12-03T02:30:00+00:00") == "2026-12-02"  # 6:30 pm the evening before
+        assert server._local_day("bad") == "bad"
+    finally:
+        monkeypatch.delenv("TZ"); time.tzset()

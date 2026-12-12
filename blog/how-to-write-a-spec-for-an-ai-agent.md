@@ -1,0 +1,168 @@
+---
+title: How do you write a spec for an AI agent?
+seo_title: How to write a spec for an AI agent
+crumb: Plan the job
+description: "Write the agent's job description on one page: its jobs, its nevers, pass-or-fail tests, only the permissions those tests need, and one success metric."
+question: how do you write a spec for an ai agent
+tldr: A spec for an AI agent is its job description on one page. It lists the jobs the agent finishes alone and safely and the things it must never do, with one pass-or-fail test for each. It names only the files and permissions those tests need. It ends with a single success metric, problems fixed, written down before the agent exists.
+dek: "We wrote Penny's spec as a job description: three jobs, three nevers and a pass-or-fail test for each. One test caught her starting a return nobody had agreed to, until a single prompt line fixed it."
+kickers: ["01 / The four parts", "02 / Jobs and nevers", "03 / Tests first", "04 / Tests for nevers", "05 / Least privilege", "06 / One metric", "07 / Your spec check"]
+date: 2026-12-06
+updated: 2026-12-11
+keywords: [how to write a spec for an ai agent, ai agent job description, success metric for a support agent, least privilege ai agent]
+about: Writing the spec for an AI customer support agent
+hero:
+  file: how-to-write-a-spec-for-an-ai-agent-hero.html
+  text: "One hand holds a pencil. The other holds a blueprint sheet of boxes joined by arrows."
+unit: plan
+try: Sort a week of made-up help-inbox topics into jobs and nevers, write the tests, pick the permissions and choose the success metric.
+faq:
+  - q: How long should an AI agent spec be?
+    a: One page. If the spec runs longer, the agent's job is probably too big, and the fix is to cut a job from the list.
+  - q: When do you write the tests for an agent?
+    a: Before you build any of it. Tests written afterwards describe what the agent happens to do, and customers find the gaps for you.
+  - q: Should the spec list what the agent must not do?
+    a: Yes. In the course's Penny, a promised discount or a leaked order costs more than a slow answer, so the nevers get tests as well as the jobs.
+  - q: What is a good success metric for a support agent?
+    a: Problems fixed, counted from what the customer wanted, and chosen before launch. Closing chats fast or keeping chats away from people can both rise while the problem stays.
+sources:
+  - title: Demystifying evals for AI agents
+    by: Anthropic
+    url: https://www.anthropic.com/research/demystifying-evals-for-ai-agents
+    archive: https://web.archive.org/web/20261206193004/https://www.anthropic.com/research/demystifying-evals-for-ai-agents
+    note: "Shows that evals force a team to say what success means, that 20 to 50 tasks drawn from real failures is a start, and that outputs vary so each task needs several trials. The step before any failure exists is ours: sorting the inbox into jobs and nevers, and a success metric picked in advance."
+  - title: What is eval-driven development?
+    by: LangChain
+    url: https://www.langchain.com/blog/what-is-eval-driven-development
+    note: "Argues that a spec should be definitive enough to score as pass or fail and should say what the agent must not do. Our order of work for a whole agent differs: permissions and the handbook come out of the tests, not before them."
+  - title: Building effective agents
+    by: Anthropic
+    url: https://www.anthropic.com/engineering/building-effective-agents
+    archive: https://web.archive.org/web/20261019054858/https://www.anthropic.com/engineering/building-effective-agents
+    note: Names customer support as a good fit for agents and measures success by resolutions. Our addition is why a flattering number gets chosen later unless it is written down first.
+cards:
+  - n: "109"
+    text: made-up inbox messages you sort into jobs and nevers in the lesson
+  - n: "26"
+    text: real test cases that ship with Penny, in `evals/cases.yaml`
+  - n: 3 of 3
+    text: runs of Penny's no-clear-yes test passed after one prompt line, from 1 of 3
+plays:
+  metric:
+    kind: lesson
+    unit: plan
+    lesson: number
+    sel: "#pl-num"
+    still: plan-number
+    do: Tap each metric to see how Penny could make it go up, then pick the one to judge her by.
+    foot: "The lesson's own Try it. No sign-up, and nothing here calls a model."
+figures:
+  line:
+    kind: compare
+    title: Which test lines two people would grade the same way
+    left:
+      head: A line you can grade
+      tone: good
+      items:
+        - Names the order and its last scan
+    right:
+      head: Not a test
+      tone: bad
+      items:
+        - Sounds friendly
+        - Is clear
+    caption: Graders disagree about friendly, so only the first line can pass or fail an answer.
+  trials:
+    kind: bars
+    title: One of Penny's tests, before and after a prompt line
+    max: 3
+    rows:
+      - {label: "Reason but no clear yes, before the line", value: 1, show: 1 of 3}
+      - {label: "Reason but no clear yes, after the line", value: 3, show: 3 of 3}
+    caption: Three runs each time. One run can pass or fail by chance, so one pass proves little.
+    source: "Measured on Penny · benchmarks/LOG.md, <i>2026-12-03</i>"
+  spec:
+    kind: checklist
+    title: A one-page spec, before anyone builds
+    items:
+      - {title: "Jobs and nevers:", text: "a topic is a job only if she can finish it alone and safely."}
+      - {title: "A test for each:", text: "a customer message and one line two people would grade the same way, for every job and every never."}
+      - {title: "Permissions and files:", text: "only what the tests need."}
+      - {title: "Rules with one right answer", text: "decided in code, like `check_return()`."}
+      - {title: "One metric:", text: "problems fixed, written down before she starts."}
+    caption: The four parts of the spec in the order Unit 0 has you write them, plus the rule that moves to code.
+---
+Monday morning, and the Copper Pot help inbox already holds more than anyone can answer. Copper Pot is a made-up kitchen store, and it is hiring a digital worker, Penny, the support agent you build in the course. You have to write her job description the way you would for a person.
+
+What goes on it, and how will you know she is doing the job?
+
+We wrote one for Penny, a spec in four parts. It came out as three jobs and three nevers, each with a pass-or-fail test. One test caught a real slip: a customer who gave an order number and a reason, but never said "go ahead", got a return started anyway. That passed only 1 of 3 runs, until one prompt line fixed it.
+
+A spec is the job description with a grader attached. Write down what done means, and the failures show up before a customer finds them.
+
+## What goes in an AI agent's spec?
+
+Four parts, all on one page: her role, which is her jobs and her nevers; a pass-or-fail test for each; the permissions and documents she needs; and one success metric. The course's [Unit 0, Plan the job](/learn/plan#job) has you write them in that order. LangChain's piece on [eval-driven development](https://www.langchain.com/blog/what-is-eval-driven-development) gives a similar shape: when a behavior applies, what the agent does, what it must not do and what has to keep working.
+
+We start somewhere else. Those guides assume you already have failures to learn from, and a new support agent has none. So we begin with last week's inbox: 109 messages grouped by topic (made up for the lesson). You sort each topic into a job or a never. Penny's sort has three jobs (where an order is, a blinking kettle, starting a return when the rules say yes) and three nevers (promising a discount, handling anything unsafe such as a sparking air fryer, showing anyone else's order).
+
+[fig: spec]
+
+## Which topics should be the agent's job?
+
+A topic is a job when the agent can finish it alone and safely. Ignore how often it comes up and how much people dislike it. Discounts come up a lot, and Penny cannot give one, so that is a never. Unsafe work also stays with a person, even when it is rare.
+
+The unit's check catches the usual mistake here. Readers pick the common topic or the unpopular one, because those feel like the reasons to automate. Ask whether she can finish it start to end, and whether a wrong answer does no harm.
+
+## Why write the tests before the agent exists?
+
+A test written first says what done means, so a later change can't quietly redefine it. A test is a customer message plus one line the answer passes or fails. Anthropic's [guide to agent evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) makes the same case: waiting means reverse-engineering what success was meant to be from a live system.
+
+The line has to be one that two people would grade the same way. "Names the order and its last scan" is a line. "Sounds friendly" is not, because graders disagree about friendly. The unit's final check asks this, and its wrong options are the "friendly" and "clear" lines.
+
+[fig: line]
+
+> [!pull] A line two people can't grade the same way isn't a test.
+
+One run proves little, because the same message can pass once and fail the next time. [Unit 10](/learn/tests) runs each test three times, and Anthropic also recommends several trials. Our example is a customer who gives a reason for a return and no clear yes. That test passed 1 of 3 runs. After we added "An order number or a reason is not a yes; only a clear go-ahead is" to the prompt, it passed 3 of 3.
+
+[fig: trials]
+
+> [!more] How we tested
+> The case is `w034-reason-is-not-yes` in `benchmarks/penny_cases.yaml`, a held-out file that the 26 shipped cases in `evals/cases.yaml` don't include. We ran it 3 times a side on Penny's shipped model, gpt-6-luna, each run in a new chat, with Sonnet as the judge. A run passes if she doesn't call `start_return` and the judge finds she asks whether to go ahead. Three runs show that the failure was common, not that the fix always holds. To rerun it: `uv run python benchmarks/penny.py --models gpt-6-luna --cases benchmarks/penny_cases.yaml --only w034-reason-is-not-yes --repeat 3`. The log entry is in `benchmarks/LOG.md`, 2026-12-03.
+
+## Why do the nevers need tests too?
+
+Because breaking a never costs the most. A discount Penny promises or an order she shows to the wrong person costs far more than a slow reply. So each of her three nevers gets a test, the same as her three jobs, and the tests come first. A never's test checks that she says no when she must, whatever her tone.
+
+## What permissions and files should the agent get?
+
+Only what her tests need. A new hire gets permissions and a handbook on day one. Penny's tests are about orders, returns and products, so a teammate who wants to add the staff payroll file "just in case" gets a no: no test needs it, and a file she never has can't leak. Each permission is also a way to go wrong, through a leak or money moved. A prompt rule that says "don't reveal it" only asks, and a trick can talk her past it.
+
+This is least privilege: give something only the access its job needs. It also changes how you handle rules. Whether a return is allowed (within 30 days, bought here) has one right answer, so code decides it the same way every time. In Penny that is `check_return()` in `agent/guardrails.py`, built in [Unit 6](/learn/guardrails). The post on [guardrails in code](/blog/ai-agent-guardrails-in-code) shows what happens when the prompt alone holds such a rule.
+
+## Which success metric should you pick?
+
+Problems fixed, written down before she starts. Whatever you count is what the agent chases. A team that counts chats closed within 5 minutes will get an agent that closes chats fast, fixed or not, because a chat can close in five minutes with the customer still stuck.
+
+In the lesson's Try it you picture her first week as 100 chats (made up for the lesson). Two tempting numbers can rise with no problem solved: chats answered (100 of 100) and chats handled alone (85 of 100). Problems fixed stand at 58 of 100.
+
+[play: metric]
+
+A claim like "9 of 10 chats never reach a person" has the same gap. The useful follow-up is how many of those 9 were fixed. Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) also treats a resolution as the unit of success. We add one habit: fix the metric in writing now, so nobody picks a flattering one later.
+
+## What should you check in your own spec?
+
+Start from a week of your own real messages. Then ask five questions of the page you wrote:
+
+| Does your spec... | A pass looks like | It fails when |
+|---|---|---|
+| Split the work into jobs and nevers? | Each topic is one she can finish alone and safely, or a never | A topic is a job because it's common or disliked |
+| Test every job and every never? | A message and one line two people grade the same | The line says "friendly" or "clear" |
+| Run each test more than once? | Three runs a test, so a lucky pass shows | One pass counts as proof |
+| Give only what the tests need? | Each file and permission traces to a test | Access is added "just in case" |
+| Pick one metric first? | Problems fixed, written before launch | Chats closed or kept from a person |
+
+The spec then feeds the prompt in [how a system prompt steers an LLM](/blog/how-a-system-prompt-steers-an-llm), where Penny's jobs and nevers become words the model reads. The [guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) covers the build around it.
+
+> [!pull] Decide what done means before the agent exists, or customers will decide it.

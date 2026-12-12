@@ -1,0 +1,475 @@
+<!-- The certificates (/certificate), two levels, like a course with tiers:
+     Basic: Units 0 to 15, from planning Penny to showing she paid off. The course for everyone.
+     Advanced: all 25 units, adding the nine Advanced units (16 to 24), for the ones who want to go further.
+     The cards on top show both: earned, or how far along. Pick one to see it. Locked, you see the certificate you're
+     working toward, veiled, with a ring where its seal goes and one stamp per unit (done, up next, to do; each opens its
+     unit): the reward and your status are the same picture. You can type your name any time and it shows on it at once.
+     Earned, the veil and the ring go: you type your name, then print it or save it as a PDF. The name is saved in this
+     browser only (localStorage "learn.name"), the same key for locked and earned, and never goes in a URL. ?tier=advanced opens on Advanced. Each has its own
+     seal, date and ID (AW-… for Basic, as before; AWA-… for Advanced); the ID comes from your name and the date, so
+     the same name on the same day gives the same ID. The bosses are a bonus line on either, never a requirement.
+     It's a keepsake, not a proof: everything here is saved in this browser only. In the code the Grow units are still
+     "optional" (data-optional, learn.OPTIONAL); the pages say Advanced, for builders: not needed for Basic, needed for Advanced. -->
+<style>
+  .ct { max-width: 860px; margin: 0 auto; }
+  .ct-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin: 0 0 20px; }
+  .ct-form label { display: grid; gap: 4px; font-weight: 600; flex: 1 1 260px; }
+  .ct-form input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 2px solid #d9dee5; }
+  /* Basic is teal, Advanced gold: the same paper, its own colors and seal. */
+  .ct-paper { --c1: #e3b93c; --c2: #efd98e; --kick: #9a7a1c; --seal-a: #fde68a; --seal-b: #f59e0b; --seal-ink: #92400e; --foot: #6b5a2a;
+    position: relative; background: #fffdf6; border: 3px solid var(--c1); border-radius: 18px; padding: 48px 56px; text-align: center;
+    box-shadow: inset 0 0 0 10px #fffdf6, inset 0 0 0 12px var(--c2); }
+  .ct-paper.basic { --c1: #2a9d8f; --c2: #a7dcd3; --kick: #0f766e; --seal-a: #99f6e4; --seal-b: #14b8a6; --seal-ink: #134e4a; --foot: #35635d; background: #fbfffe; }
+  .ct-paper .ct-kick { letter-spacing: .18em; text-transform: uppercase; font-size: .8rem; color: var(--kick); margin: 0; }
+  .ct-level { display: inline-block; margin: 10px 0 0; padding: 3px 12px; border-radius: 99px; font-size: .74rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #fff; background: var(--seal-b); }
+  .ct-paper h1 { font-size: 2.1rem; margin: 10px 0 4px; }
+  .ct-paper .ct-t { font-size: 2.1rem; margin: 10px 0 4px; font-weight: 700; line-height: 1.2; }
+  .ct-paper .ct-name { font-family: Georgia, "Times New Roman", serif; font-size: 2.6rem; margin: 18px 0 6px; border-bottom: 2px solid var(--c1); display: inline-block; padding: 0 24px 6px; min-width: 50%; }
+  .ct-paper p { margin: 8px 0; }
+  .ct-list { columns: 2; text-align: left; max-width: 560px; margin: 18px auto; padding-left: 1.2em; font-size: .92rem; }
+  .ct-foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 28px; font-size: .85rem; color: var(--foot); flex-wrap: wrap; }
+  .ct-seal { position: absolute; right: 28px; top: 24px; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; color: var(--seal-ink); background: radial-gradient(circle at 35% 30%, var(--seal-a), var(--seal-b)); box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--seal-b); }
+  .ct-seal .ico { width: 34px; height: 34px; }
+  /* The course signs it: its name on a line, like a signature, with what it is under it. */
+  .ct-sign { display: grid; justify-items: center; gap: 2px; margin-top: 22px; }
+  .ct-sign b { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; font-size: 1.45rem; padding: 0 22px 3px; border-bottom: 1.5px solid var(--c1, #cbd5e1); }
+  .ct-sign small { font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; color: var(--foot, #64748b); }
+  /* The name line before you type: a faint "Your name" that takes you to the field when you click it. */
+  .ct-paper .ct-name.empty { color: #a3acb9; font-style: italic; font-size: 1.8rem; }
+  .ct-paper .ct-name[data-to-name] { cursor: text; }
+  .ct-need { flex: 1 1 100%; margin: -4px 0 0; font-size: 13px; font-weight: 600; color: #b45309; }
+  /* The two levels as cards: pick one to see it. Earned ones carry their seal in color; the others a bar. */
+  .ct-tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px; align-items: stretch; }  /* the two cards one height, side by side */
+  .ct-tier small .nw { white-space: nowrap; }  /* "16 units" never breaks; on a phone it's its own line, with no stray dot */
+  .ct-tier { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; text-align: left; font: inherit; color: var(--ink); background: var(--card);
+    border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; min-height: 44px; }
+  .ct-tier[aria-selected="true"] { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .ct-tier.adv[aria-selected="true"] { border-color: #f59e0b; box-shadow: 0 0 0 3px #fef3c7; }
+  .ct-tier .ct-mini { grid-row: span 3; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #94a3b8; background: #f1f5f9; }
+  .ct-tier .ct-mini .ico { width: 22px; height: 22px; }
+  .ct-tier.basic.got .ct-mini { color: #134e4a; background: radial-gradient(circle at 35% 30%, #99f6e4, #14b8a6); }
+  .ct-tier.adv.got .ct-mini { color: #92400e; background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b); }
+  .ct-tier b { font-size: 1rem; }
+  .ct-tier small { color: var(--muted); font-size: .8rem; }
+  .ct-tier em { font-style: normal; font-size: .8rem; font-weight: 700; color: var(--brand); }
+  .ct-tier.adv em { color: #b45309; }
+  .ct-tier .ct-bar { display: block; margin: 4px 0 0; max-width: none; height: 6px; }
+  .ct-tier > span:last-child { display: block; }
+  .ct-tier.adv .ct-bar i { background: #f59e0b; }
+  .ct-bar { max-width: 360px; margin: 14px auto 0; height: 8px; border-radius: 99px; background: #e8ecf1; overflow: hidden; }
+  .ct-bar i { display: block; height: 100%; background: var(--brand); border-radius: 99px; }
+  /* Locked: the same paper, veiled. Its words are faded and soft, your name and the stamps stay sharp: that's your part. */
+  .ct-form small { font-weight: 400; color: var(--muted); font-size: .8rem; }
+  .ct-paper.ct-ghost { border-style: dashed; box-shadow: inset 0 0 0 10px #fff, inset 0 0 0 12px #e8ecf1;
+    background: repeating-linear-gradient(-45deg, transparent 0 14px, rgba(20, 33, 61, .018) 14px 28px), #fff; }
+  .ct-ghost .ct-veil { opacity: .42; filter: blur(.7px) grayscale(.5); user-select: none; }
+  /* where the seal will go: a ring that fills as you finish units, the drawn lock in the middle */
+  .ct-ring { position: absolute; right: 22px; top: 18px; width: 96px; display: grid; justify-items: center; gap: 2px; }
+  .ct-ring > span { position: relative; width: 84px; height: 84px; display: grid; place-items: center; }
+  .ct-ring svg.ct-arc { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .ct-arc circle { fill: none; stroke-width: 6; }
+  .ct-arc .bg { stroke: #e8ecf1; } .ct-arc .fg { stroke: var(--seal-b); stroke-linecap: round; transition: stroke-dashoffset .6s ease-out; }
+  .ct-lock { width: 34px; height: 34px; color: var(--kick); }
+  .ct-ring b { font-size: .8rem; color: var(--kick); }
+  /* one stamp per unit */
+  .ct-stamps { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 4px; margin: 20px auto 12px; padding: 0; list-style: none; }
+  .ct-st { flex: 0 0 92px; }
+  .ct-st a { display: grid; justify-items: center; gap: 3px; color: var(--ink); text-decoration: none; font-size: 12.5px; line-height: 1.25; border-radius: 12px; padding: 4px 2px 6px; position: relative; }
+  .ct-st a:hover, .ct-st a:focus-visible { background: rgba(15, 118, 110, .06); }
+  .ct-st i { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; position: relative;
+    color: #a3acb9; border: 2px dashed #cfd6df; background: #fff; margin-bottom: 4px; }
+  .ct-st i .ico { width: 22px; height: 22px; }
+  .ct-st small { color: var(--muted); font-size: 11px; font-weight: 600; }
+  .ct-st.done i { border: 0; color: var(--seal-ink); background: radial-gradient(circle at 35% 30%, var(--seal-a), var(--seal-b)); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--seal-b); }
+  .ct-st.done i::after { content: "✓"; position: absolute; right: -5px; bottom: -3px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 11px; font-weight: 800; color: #fff; background: var(--ok); box-shadow: 0 0 0 2px #fff; font-style: normal; }
+  .ct-st.now i { border: 2.5px solid var(--seal-b); color: var(--kick); animation: ct-glow 2.4s ease-in-out infinite; }
+  .ct-st.now em { font-style: normal; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: var(--seal-b); border-radius: 99px; padding: 1px 7px; }
+  .ct-st.plus small::after { content: " · Advanced"; color: #b45309; }
+  @keyframes ct-glow { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--seal-b) 22%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .ct-st.now i { animation: none; } .ct-arc .fg { transition: none; } }
+  .ct-togo { color: var(--muted); max-width: 520px; margin-inline: auto !important; }
+  .ct-togo b { color: var(--kick); }
+  .ct-ghost + .ct-up { margin: 14px 0 0; display: block; text-align: center; }
+  .ct-ghost + .ct-up .ico { vertical-align: -2px; margin-right: 4px; }
+  .ct-form small { margin-left: 6px; }
+  .ct-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 860px) {
+    .ct-tier { padding: 10px; gap: 2px 8px; } .ct-tier .ct-mini { width: 32px; height: 32px; } .ct-tier small { font-size: .74rem; }
+    .ct-tier small .nw { display: block; } .ct-tier small .ct-dot { display: none; }
+    .ct-paper { padding: 32px 18px 24px; border-radius: 14px; box-shadow: inset 0 0 0 6px #fffdf6, inset 0 0 0 8px #efd98e; }
+    .ct-paper h1, .ct-paper .ct-t { font-size: 1.6rem; }
+    .ct-paper .ct-name { font-size: 1.9rem; padding: 0 12px 6px; min-width: 70%; }
+    .ct-list { columns: 2; column-gap: 10px; font-size: .84rem; padding-left: 1.9em; }  /* 24 short names: two columns, not a long scroll */
+    .ct-seal { position: static; width: 52px; height: 52px; margin: 6px 0 12px 6px; }
+    .ct-ring { position: static; margin: 0 auto 10px; } .ct-ring > span { width: 72px; height: 72px; }
+    .ct-st { flex-basis: calc((100% - 8px) / 3); }
+  }
+  @media print {
+    .side, .ct-form, .ct-note, .ct-head, .ct-tiers, .ct-up, .ct-next { display: none !important; }
+    main { padding: 0 !important; margin: 0 !important; }
+    .ct-paper { box-shadow: none; break-inside: avoid; }
+  }
+  /* Before it's earned: the form is only the name (it saves as you type), and the way on is its own card under it. */
+  .ct-saved { flex: 1 1 100%; margin: -4px 0 0; font-size: 13px; font-weight: 600; color: #15803d; }
+  .ct-next { --tone: #b45309; } .ct-next.basic { --tone: var(--brand); }
+  .ct-next { display: flex; align-items: center; gap: 12px; margin: -6px 0 22px; padding: 12px 16px; min-height: 60px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); text-decoration: none; }
+  .ct-next:hover { border-color: var(--tone); }
+  .ct-next:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+  .ct-next > span:not(.ct-pring) { display: grid; line-height: 1.3; min-width: 0; }
+  .ct-next small { color: var(--muted); font-size: 12.5px; }
+  .ct-next > i { margin-left: auto; font-style: normal; font-weight: 800; color: var(--tone); }
+  .ct-pring { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+    background: conic-gradient(var(--tone) calc(var(--p) * 1%), #e5e7eb 0); }
+  .ct-pring b { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--card); font-size: 13px; color: var(--tone); }
+  .ct-up { margin: -8px 0 18px; font-size: .9rem; color: var(--muted); }  /* one run of text: as a flex box its words split into columns */
+  .ct-up .ico { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+  /* The share pack: what you can do, in job words, and where the course is, so each certificate shared finds the next student. */
+  .ct-skills { font-size: .92rem; color: var(--foot); max-width: 46em; margin: 6px auto 4px !important; }
+  .ct-skills b { letter-spacing: .1em; text-transform: uppercase; font-size: .74rem; margin-right: 6px; }
+  .ct-course { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 14px; font-size: .86rem; color: var(--foot); }
+  .ct-course svg { width: 84px; height: 84px; flex: none; color: var(--seal-ink); }
+  .ct-course span { text-align: left; line-height: 1.4; } .ct-course b { color: var(--ink, #0f172a); overflow-wrap: anywhere; }
+  /* The ways out, small and in groups: one main button (your profile), then Post (three icons) and Save (the picture,
+     the PDF). Their own class, not .du-go: the skins make every .du-go a big 17px lesson button. */
+  .ct-share { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+  .ct-grp { display: inline-flex; align-items: center; gap: 6px; }
+  .ct-lbl { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+  .ct-b { display: inline-flex; align-items: center; justify-content: center; gap: 7px; box-sizing: border-box; height: 38px; min-width: 38px; padding: 0 12px;
+    font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; color: var(--ink); background: var(--card); border: 1.5px solid var(--line);
+    border-radius: 10px; text-decoration: none; cursor: pointer; white-space: nowrap; }
+  .ct-b:hover { border-color: var(--brand); }
+  .ct-b:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+  .ct-b.ico { width: 38px; padding: 0; font-size: 16px; }
+  .ct-b.main { padding: 0 16px; font-weight: 700; color: var(--brand-ink, #fff); background: var(--brand); border-color: var(--brand); }
+  .ct-b.main:hover { background: var(--brand-deep, var(--brand)); }
+  .ct-b svg { width: 15px; height: 15px; flex: none; }
+  .ct-in { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff; font: 800 12px/1 system-ui, sans-serif; }
+  .ct-b.main .ct-in { background: #fff; color: #0a66c2; }  /* the main button is the course's colour, in every skin; the badge says LinkedIn */
+  .ct-post { flex: 1 1 100%; margin: 0; font-size: 13px; color: var(--muted); }
+  .ct-post summary { cursor: pointer; width: max-content; max-width: 100%; }
+  .ct-post p { margin: 4px 0 0; }
+  @media (max-width: 860px) { .ct-b { height: 44px; } .ct-b.ico { width: 44px; } .ct-b.main { flex: 1 1 100%; } .ct-lbl { min-width: 3.6em; } }
+  /* the foot of the paper, as on a diploma: the date, the course's signature, the ID */
+  .ct-foot.ct-foot3 { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 16px; margin-top: 26px; }
+  .ct-foot3 > span { display: grid; gap: 3px; text-align: left; } .ct-foot3 > span:last-child { text-align: right; }
+  .ct-foot3 small { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+  .ct-foot3 .ct-sign { margin-top: 0; }
+  @media (max-width: 860px) { .ct-foot.ct-foot3 { grid-template-columns: 1fr 1fr; } .ct-foot3 .ct-sign { grid-column: 1 / -1; grid-row: 1; margin-bottom: 6px; }
+    .ct-foot3 > span { font-size: .78rem; white-space: nowrap; } }
+  @media print { .ct-course svg { color: #000; } }
+</style>
+
+<section class="ct">
+  <div class="ct-head"><h1>Your certificates</h1>
+    <p class="ct-note">Two levels. <b>Basic</b> is the course: Units 0 to 15, from planning Penny to showing she paid off.
+      <b>Advanced</b> adds the nine units for builders, Units 16 to 24. Earn one, type your name, then print it or save it as a PDF.</p></div>
+  <div class="ct-tiers" id="ct-tiers" role="tablist" aria-label="Certificate level"></div>
+  <div id="ct" role="tabpanel"></div>
+</section>
+
+<script>
+(() => {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ic = (n) => window.icon ? window.icon(n) : "";
+  const andList = (xs) => xs.length < 3 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;  // "A, B and C"
+  const all = [...document.querySelectorAll(".side [data-lesson]")].map((a) => ({ id: a.dataset.lesson, href: a.getAttribute("href"), optional: a.hasAttribute("data-optional"),
+    n: a.querySelector(".side-n")?.textContent.trim(), name: [...a.childNodes].filter((x) => !x.classList?.contains("side-n")).map((x) => x.textContent).join("").trim() }));
+  const isDone = (l) => !!localStorage.getItem(`learn.done.${l.id}`);
+  const core = all.filter((l) => !l.optional), grow = all.filter((l) => l.optional);
+  const range = (list) => `Units ${list[0]?.n} to ${list[list.length - 1]?.n}`;
+  // The two levels. Basic keeps the date key and ID it always had, so a certificate you already have stays the same.
+  // skills: what the units teach, in the words a job post uses, so whoever sees it knows what you can do. card: the
+  // eight the picture has room for. post: what the LinkedIn, X and Bluesky buttons draft (you edit it there).
+  const BASIC_SKILLS = ["system prompts", "memory", "retrieval (RAG)", "tool calling", "guardrails", "tracing", "error analysis",
+    "evals", "LLM judges", "monitoring", "safe releases"];
+  const TIERS = {
+    basic: { key: "basic", cls: "basic", label: "Basic", seal: "cap", units: core, dateKey: "learn.cert.date", pre: "AW", salt: "",
+      sub: `${range(core)} · ${core.length} units`, title: "Certificate of completion",
+      did: `built, tested and launched Penny, a service agent, and finished all ${core.length} units of the course:`,
+      skills: BASIC_SKILLS, card: BASIC_SKILLS.slice(0, 8),
+      line: `built, tested and launched Penny, a service agent: ${core.length} units, from a first prompt to a launch.`,
+      post: `I built Penny, a service agent, and earned the Basic certificate of Agent Classroom: ${core.length} units from a first prompt to a launch.` },
+    advanced: { key: "advanced", cls: "adv", label: "Advanced", seal: "trophy", units: all, dateKey: "learn.cert.adv.date", pre: "AWA", salt: "|advanced",
+      sub: `${range(grow)} · ${grow.length} more units`, title: "Advanced certificate",
+      did: `built, tested and launched Penny, then connected her to real systems and gave her a voice: all ${all.length} units:`,
+      skills: [...BASIC_SKILLS, "deployment", "API integrations", "voice agents", "embeddings", "agent skills", "OpenTelemetry"],
+      card: ["tool calling", "retrieval (RAG)", "guardrails", "evals", "API integrations", "voice agents", "deployment", "OpenTelemetry"],
+      line: `built, tested and launched Penny, then connected her to real systems and gave her a voice: all ${all.length} units.`,
+      post: `I built Penny, a service agent, and earned the Advanced certificate of Agent Classroom: all ${all.length} units, from a first prompt to real systems and a voice.` },
+  };
+  // COURSE_URL in .env (server.py course_link): the course's public start page and a QR to it. Unset, it's null and
+  // nothing points at the course, so a shared certificate never carries a dead link.
+  const course = (() => { try { return JSON.parse(document.getElementById("ct-course")?.textContent || "null"); } catch { return null; } })();
+  const qrSvg = (rows, q = 2) => {  // the QR's modules, with its quiet border, as one path in the text's colour
+    const n = rows.length + 2 * q;
+    const d = rows.flatMap((r, y) => [...r].map((m, x) => m === "1" ? `M${x + q} ${y + q}h1v1h-1z` : "")).join("");
+    return `<svg viewBox="0 0 ${n} ${n}" role="img" aria-label="QR code to the course" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="currentColor"/></svg>`;
+  };
+  const postText = (t) => course ? `${t.post} Build one too, free: ${course.url}` : t.post;
+  const left = (t) => t.units.filter((l) => !isDone(l));
+  const earned = (t) => !left(t).length;
+  const qTier = new URLSearchParams(location.search).get("tier");
+  let tier = TIERS[qTier] ? qTier : earned(TIERS.advanced) ? "advanced" : "basic";
+
+  const lv = window.XP.level();
+  let bosses = "";
+  const canShare = !!navigator.share && matchMedia("(pointer: coarse)").matches;
+  const box = document.getElementById("ct"), tabs = document.getElementById("ct-tiers");
+
+  function cards() {
+    tabs.innerHTML = Object.values(TIERS).map((t) => {
+      // Advanced counts its own units (the 9 after Basic), as its card says "9 more units"
+      const own = t.key === "advanced" ? grow : t.units, got = earned(t), done = own.filter(isDone).length;
+      const [where, count] = t.sub.split(" · ");
+      return `<button type="button" role="tab" class="ct-tier ${t.cls}${got ? " got" : ""}" data-tier="${t.key}" aria-selected="${t.key === tier}" aria-controls="ct">
+        <span class="ct-mini" aria-hidden="true">${ic(got ? t.seal : "lock")}</span><b>${t.label}</b><small>${esc(where)} <span class="nw"><span class="ct-dot">· </span>${esc(count)}</span></small>
+        ${got ? `<em>${ic("check")} Earned</em>` : `<span><em>${done} of ${own.length} done</em><span class="ct-bar"><i style="width:${Math.round(100 * done / own.length)}%"></i></span></span>`}</button>`;
+    }).join("");
+  }
+  tabs.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tier]");
+    if (!b || b.dataset.tier === tier) return;
+    tier = b.dataset.tier;
+    const u = new URL(location.href);
+    tier === "basic" ? u.searchParams.delete("tier") : u.searchParams.set("tier", tier);
+    history.replaceState(null, "", u.pathname + u.search);
+    show();
+  });
+
+  function locked(t) {
+    // One picture for the goal and where you are: the certificate you're working toward, veiled, a ring where its seal
+    // goes, and a stamp for each of its units. Your name on it is yours to type now; the date and the ID wait for the end.
+    const todo = left(t), done = t.units.length - todo.length, nxt = todo[0];
+    const R = 38, C = +(2 * Math.PI * R).toFixed(1), off = +(C * (1 - done / t.units.length)).toFixed(1);
+    const stamp = (l) => {
+      const st = isDone(l) ? "done" : l === nxt ? "now" : "todo";
+      return `<li class="ct-st ${st}${t.key === "advanced" && l.optional ? " plus" : ""}"><a href="${esc(l.href)}">
+        <i aria-hidden="true">${window.icon?.unit ? window.icon.unit(l.id) : ""}</i><small>Unit ${esc(l.n)}</small>${esc(l.name)}
+        ${st === "now" ? "<em>Up next</em>" : `<span class="ct-sr">${st === "done" ? ", done" : ", to do"}</span>`}</a></li>`;
+    };
+    const togo = `<b>${todo.length} to go, then it's yours.</b>`;
+    const why = t.key === "basic" ? togo
+      : earned(TIERS.basic) ? `${togo} You have Basic. Finish ${andList(todo.map((l) => esc(l.name)))} to add the Advanced seal.`
+      : `${togo} Advanced is every unit: the ${core.length} for Basic, plus ${andList(grow.map((l) => esc(l.name)))}.`;
+    const name = localStorage.getItem("learn.name") || "";
+    const next = t.key === "basic"
+      ? `<p class="ct-up">${ic("trophy")} Want more? <a href="?tier=advanced" data-go="advanced">Advanced</a> adds ${grow.length} more units for builders.</p>` : "";
+    box.innerHTML = `<form class="ct-form" onsubmit="return false"><label><span>Name on your certificate <small>Saved in this browser only.</small></span>
+        <input id="ct-name" maxlength="60" autocomplete="name" placeholder="Type your name" value="${esc(name)}"></label>
+      <p class="ct-saved" role="status"${name.trim() ? "" : " hidden"}>✓ Saved. It shows on the certificate below.</p></form>
+      <a class="ct-next ${t.cls}" href="${esc(nxt?.href || "/units")}" style="--p:${Math.round(100 * done / t.units.length)}">
+        <span class="ct-pring" aria-hidden="true"><b>${nxt ? esc(nxt.n) : "✓"}</b></span>
+        <span><small>${nxt ? `Next unit toward ${t.label} · ${todo.length} to go` : `${t.label} · see what's left`}</small>
+          <b>${nxt ? `Unit ${esc(nxt.n)} · ${esc(nxt.name)}` : "Your progress"}</b></span><i aria-hidden="true">→</i></a>
+      <article class="ct-paper ct-ghost ${t.cls}" aria-labelledby="ct-status">
+        <span class="ct-ring"><span><svg class="ct-arc" viewBox="0 0 84 84" aria-hidden="true"><circle class="bg" cx="42" cy="42" r="${R}"/>
+          <circle class="fg" cx="42" cy="42" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${off}"/></svg>
+          <svg class="ct-lock" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-6a9 9 0 0 1 18 0v6"/><rect x="9" y="21" width="30" height="22" rx="6" fill="currentColor" fill-opacity=".12"/><path d="M24 30v5"/></svg></span>
+          <b aria-hidden="true">${done} of ${t.units.length}</b></span>
+        <h2 class="ct-sr" id="ct-status">${t.label}: ${done} of ${t.units.length} units done</h2>
+        <div class="ct-veil" aria-hidden="true"><p class="ct-kick">Agent Classroom · Copper Pot</p>
+          <span class="ct-level">${t.label}</span>
+          <p class="ct-t">${t.title}</p>
+          <p>This is to say that</p></div>
+        <div class="ct-name${name.trim() ? "" : " empty"}" data-to-name aria-live="polite">${esc(name) || "Your name"}</div>
+        <p class="ct-veil" aria-hidden="true">${t.did}</p>
+        <ol class="ct-stamps" aria-label="Units">${t.units.map(stamp).join("")}</ol>
+        <p class="ct-togo">${why}</p>
+        <div class="ct-veil" aria-hidden="true"><p>Level ${lv.n}, <b>${esc(lv.name)}</b>, with ${ic("bolt")} ${lv.xp} XP so far.</p>
+          <div class="ct-sign"><b>Agent Classroom</b><small>Issued by the course</small></div></div>
+        <div class="ct-foot"><span>Dated the day you finish</span><span>Certificate ID comes with it</span></div></article>${next}`;
+    const nm = box.querySelector(".ct-name"), saved = box.querySelector(".ct-saved");
+    nm.addEventListener("click", () => box.querySelector("#ct-name").focus());  // the line looks like where you write
+    box.querySelector("#ct-name").addEventListener("input", (e) => {
+      localStorage.setItem("learn.name", e.target.value);
+      nm.textContent = e.target.value || "Your name";
+      nm.classList.toggle("empty", !e.target.value.trim());
+      saved.hidden = !e.target.value.trim();  // it saves as you type: say so, since there's no Save button
+    });
+    box.querySelector("[data-go]")?.addEventListener("click", (e) => { e.preventDefault(); tabs.querySelector('[data-tier="advanced"]').click(); });
+  }
+
+  function paper(t) {
+    // The day you earned it: saved the first time you open it with every unit done.
+    const day = localStorage.getItem(t.dateKey) || new Date().toISOString().slice(0, 10);
+    localStorage.setItem(t.dateKey, day);
+    const id = (name) => {
+      let h = 2166136261;
+      for (const c of `${name.trim().toLowerCase()}|${day}${t.salt}`) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+      return `${t.pre}-${day.replaceAll("-", "")}-${h.toString(36).toUpperCase().padStart(7, "0").slice(0, 7)}`;
+    };
+    const when = new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+    function draw() {
+      const name = localStorage.getItem("learn.name") || "";
+      box.querySelector(".ct-paper")?.remove();
+      box.insertAdjacentHTML("beforeend", `<article class="ct-paper ${t.cls}"><span class="ct-seal" aria-hidden="true">${ic(t.seal)}</span>
+        <p class="ct-kick">Agent Classroom · Copper Pot</p>
+        <span class="ct-level">${t.label}</span>
+        <h1>${t.title}</h1>
+        <p>This is to say that</p>
+        <div class="ct-name${name.trim() ? "" : " empty"}" data-to-name title="Type your name in the box above">${esc(name) || "Your name"}</div>
+        <p>${t.did}</p>
+        <ol class="ct-list" start="0">${t.units.map((l) => `<li>${esc(l.name)}</li>`).join("")}</ol>
+        <p class="ct-skills"><b>Skills</b>${t.skills.map(esc).join(" · ")}</p>
+        <p>Level ${lv.n}, <b>${esc(lv.name)}</b>, with ${ic("bolt")} ${lv.xp} XP.${bosses}</p>
+        <div class="ct-foot ct-foot3"><span><small>Date</small>${esc(when)}</span>
+          <div class="ct-sign"><b>Agent Classroom</b><small>Issued by the course</small></div>
+          <span><small>Certificate ID</small>${esc(id(name))}</span></div>
+        ${course ? `<div class="ct-course">${qrSvg(course.qr)}<span>Build one too, free:<br><b>${esc(course.show)}</b></span></div>` : ""}</article>`);
+      links(name);
+    }
+    // Where it goes: your LinkedIn profile first (its Licenses & certifications form, filled in), then a post on
+    // LinkedIn, X or Bluesky with the text drafted, the picture, and the print. Your name never goes in a link: the
+    // profile form names the certificate, and the posts go out as you.
+    const enc = encodeURIComponent;
+    function links(name) {
+      const [y, m] = day.split("-").map(Number), text = enc(postText(t));
+      const add = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${enc(`Agent Classroom ${t.label} certificate`)}`
+        + `&organizationName=${enc("Agent Classroom")}&issueYear=${y}&issueMonth=${m}&certId=${enc(id(name))}${course ? `&certUrl=${enc(course.url)}` : ""}`;
+      const set = (sel, href) => { const a = box.querySelector(sel); if (a) a.href = href; };
+      set("#ct-add", add);
+      set("#ct-li", `https://www.linkedin.com/feed/?shareActive=true&text=${text}`);
+      set("#ct-x", `https://x.com/intent/post?text=${text}`);
+      set("#ct-bsky", `https://bsky.app/intent/compose?text=${text}`);
+    }
+    const next = t.key === "basic" && !earned(TIERS.advanced)
+      ? `<p class="ct-up">${ic("trophy")} Want more? <a href="?tier=advanced" data-go="advanced">Advanced</a> adds ${grow.length} more units for builders.</p>` : "";
+    const out = (id, label, cls, say) => `<a class="ct-b ${cls}" id="${id}" href="#" target="_blank" rel="noopener" data-named${say ? ` aria-label="${say}" title="${say}"` : ""}>${label}</a>`;
+    const down = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>`;
+    box.innerHTML = `<form class="ct-form" onsubmit="return false"><label>Your name, as it should appear
+        <input id="ct-name" maxlength="60" autocomplete="name" placeholder="Type your name" value="${esc(localStorage.getItem("learn.name") || "")}"></label>
+      <div class="ct-share">${out("ct-add", `<span class="ct-in" aria-hidden="true">in</span> Add to LinkedIn profile`, "main")}
+        <span class="ct-grp" role="group" aria-label="Post it"><span class="ct-lbl" aria-hidden="true">Post</span>
+          ${out("ct-li", `<span class="ct-in" aria-hidden="true">in</span>`, "ico", "Post on LinkedIn")}
+          ${out("ct-x", `<b aria-hidden="true">𝕏</b>`, "ico", "Post on X")}
+          ${out("ct-bsky", `<span aria-hidden="true">🦋</span>`, "ico", "Post on Bluesky")}
+          ${canShare ? `<button type="button" class="ct-b" id="ct-share">Share</button>` : ""}</span>
+        <span class="ct-grp" role="group" aria-label="Keep it"><span class="ct-lbl" aria-hidden="true">Save</span>
+          <button type="button" class="ct-b" id="ct-png" aria-label="Download image" title="Download image, 1200 x 627">${down}Image</button>
+          <button type="button" class="ct-b" id="ct-print" aria-label="Print or save as PDF" title="Print or save as PDF">${down}PDF</button></span></div>
+      <p class="ct-need" role="status" hidden>Type your name first: it goes on the line under <i>This is to say that</i>.</p>
+      <details class="ct-post"><summary>What the post says</summary><p><i>${esc(postText(t))}</i> You can edit it before it goes.</p></details></form>${next}`;
+    const inp = box.querySelector("#ct-name"), need = box.querySelector(".ct-need");
+    const toName = () => {  // the blank line looks like where you write: send a click there to the field
+      inp.focus({ preventScroll: true });
+      inp.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    };
+    // a certificate with no name isn't worth printing or sharing: say so, and take you to the field
+    const named = () => { const has = !!inp.value.trim(); need.hidden = has; if (!has) toName(); return has; };
+    inp.addEventListener("input", (e) => { localStorage.setItem("learn.name", e.target.value); if (e.target.value.trim()) need.hidden = true; draw(); });
+    box.addEventListener("click", (e) => { if (e.target.closest("[data-to-name]")) toName(); });
+    box.querySelector("#ct-print").addEventListener("click", () => { if (named()) window.print(); });
+    box.querySelectorAll("[data-named]").forEach((a) => a.addEventListener("click", (e) => { if (!named()) e.preventDefault(); }));
+    box.querySelector("[data-go]")?.addEventListener("click", (e) => { e.preventDefault(); tabs.querySelector('[data-tier="advanced"]').click(); });
+    const file = `agent-classroom-${t.key}-certificate.png`;  // no name in it: it's a file on your disk, and it may travel
+    box.querySelector("#ct-png").addEventListener("click", async () => {
+      if (!named()) return;
+      const blob = await card(t, inp.value.trim(), when, id(inp.value));
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: file });
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    });
+    // On a phone the share sheet is how a keepsake travels: to a message, your photos, a post. It carries the picture
+    // where the phone can take a file, and the drafted text either way.
+    box.querySelector("#ct-share")?.addEventListener("click", async () => {
+      if (!named()) return;
+      const name = inp.value.trim();
+      const data = { title: `Agent Classroom ${t.label.toLowerCase()} certificate`, text: postText(t) };
+      try {
+        const f = new File([await card(t, name, when, id(name))], file, { type: "image/png" });
+        if (navigator.canShare?.({ files: [f] })) data.files = [f];
+      } catch {}
+      navigator.share(data).catch(() => {});
+    });
+    draw();
+    window.XP?.rainOnce?.(`cert.${t.key}`);  // earned: the confetti shower, the first time you open it (xp.js rain)
+    return draw;
+  }
+
+  // The picture Download image saves and the share sheet carries: 1200 x 627, the size LinkedIn shows a post's image
+  // at, so a feed shows all of it, not a strip of a tall page. Your name, the level, one line on what you built, eight
+  // skills, the date and ID, and the QR once the course has a home. Drawn here, in this browser: nothing is uploaded.
+  const PAL = {
+    basic: { c1: "#2a9d8f", c2: "#a7dcd3", kick: "#0f766e", a: "#99f6e4", b: "#14b8a6", ink: "#134e4a", foot: "#35635d", bg: "#fbfffe" },
+    advanced: { c1: "#e3b93c", c2: "#efd98e", kick: "#9a7a1c", a: "#fde68a", b: "#f59e0b", ink: "#92400e", foot: "#6b5a2a", bg: "#fffdf6" },
+  };
+  const svgImg = (svg) => new Promise((ok, no) => {
+    const im = new Image(); im.onload = () => ok(im); im.onerror = no;
+    im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  });
+  const pill = (g, x, y, w, h) => { g.beginPath(); g.roundRect(x, y, w, h, h / 2); };
+  async function card(t, name, when, cid) {
+    const W = 1200, H = 627, p = PAL[t.key], X = 64;
+    const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", SERIF = "Georgia, 'Times New Roman', serif";
+    const cv = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = cv.getContext("2d");
+    g.fillStyle = p.bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = p.c1; g.lineWidth = 14; g.strokeRect(7, 7, W - 14, H - 14);
+    g.strokeStyle = p.c2; g.lineWidth = 2; g.strokeRect(24, 24, W - 48, H - 48);
+    const spaced = (px) => { g.letterSpacing = `${px}px`; };  // where letterSpacing isn't drawn, the text just sits closer
+    g.fillStyle = p.kick; g.font = `600 19px ${SANS}`; spaced(3.4); g.fillText("AGENT CLASSROOM · CERTIFICATE", X, 92);
+    g.font = `800 15px ${SANS}`; spaced(2.2);
+    const lv = t.label.toUpperCase(), lw = g.measureText(lv).width + 34;
+    g.fillStyle = p.b; pill(g, X, 112, lw, 30); g.fill(); g.fillStyle = "#fff"; g.fillText(lv, X + 17, 133); spaced(0);
+    let size = 76;  // a long name steps down, then squeezes, so it never runs into the seal
+    do g.font = `700 ${size}px ${SERIF}`; while (g.measureText(name).width > 820 && (size -= 4) > 40);
+    g.fillStyle = "#0f172a"; g.fillText(name, X, 232, 820);
+    g.font = `25px ${SANS}`; g.fillStyle = "#334155";
+    const words = t.line.split(" "), lines = [""];
+    for (const w of words) { const s = lines.at(-1) ? `${lines.at(-1)} ${w}` : w; g.measureText(s).width > 740 ? lines.push(w) : (lines[lines.length - 1] = s); }
+    lines.forEach((l, i) => g.fillText(l, X, 282 + i * 34));
+    g.font = `600 17px ${SANS}`;
+    let cx = X, cy = 282 + lines.length * 34 + 8;
+    for (const s of t.card) {
+      const w = g.measureText(s).width + 28;
+      if (cx + w > X + 760) { cx = X; cy += 42; }
+      g.fillStyle = "#fff"; g.strokeStyle = p.c2; g.lineWidth = 1.5; pill(g, cx, cy, w, 32); g.fill(); g.stroke();
+      g.fillStyle = p.ink; g.fillText(s, cx + 14, cy + 22); cx += w + 8;
+    }
+    const sx = W - 132, sy = 120, r = 58;  // the seal, as on the paper
+    g.beginPath(); g.arc(sx, sy, r + 9, 0, 2 * Math.PI); g.fillStyle = p.b; g.fill();
+    g.beginPath(); g.arc(sx, sy, r + 6, 0, 2 * Math.PI); g.fillStyle = "#fff"; g.fill();
+    const grad = g.createRadialGradient(sx - 20, sy - 22, 4, sx, sy, r); grad.addColorStop(0, p.a); grad.addColorStop(1, p.b);
+    g.beginPath(); g.arc(sx, sy, r, 0, 2 * Math.PI); g.fillStyle = grad; g.fill();
+    const inner = (ic(t.seal).match(/<svg[^>]*>([\s\S]*)<\/svg>/) || [])[1] || "";
+    try {
+      g.drawImage(await svgImg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="${p.ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`), sx - 32, sy - 32, 64, 64);
+    } catch {}
+    // the foot, as on the paper: the course signs it, then the date and the ID, each with its label
+    const foot = 470, end = course ? W - 64 - 132 - 40 : W - 64;
+    g.strokeStyle = p.c2; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X, foot); g.lineTo(end, foot); g.stroke();
+    g.font = `italic 32px ${SERIF}`; g.fillStyle = "#0f172a"; g.fillText("Agent Classroom", X, foot + 62);
+    g.strokeStyle = p.c1; g.beginPath(); g.moveTo(X, foot + 76); g.lineTo(X + 262, foot + 76); g.stroke();
+    g.font = `700 12px ${SANS}`; spaced(2.2); g.fillStyle = p.foot; g.fillText("ISSUED BY THE COURSE", X, foot + 98);
+    [["DATE", when, X + 330], ["CERTIFICATE ID", cid, X + 560]].forEach(([k, v, x]) => {
+      g.font = `700 12px ${SANS}`; spaced(2.2); g.fillStyle = p.foot; g.fillText(k, x, foot + 36);
+      g.font = `600 19px ${SANS}`; spaced(0); g.fillStyle = "#0f172a"; g.fillText(v, x, foot + 62, end - x - 8);
+    });
+    spaced(0);
+    if (course) {
+      const q = 132, qx = W - 64 - q, qy = H - 56 - q - 28;
+      try {
+        g.drawImage(await svgImg(qrSvg(course.qr).replace("<svg ", `<svg xmlns="http://www.w3.org/2000/svg" width="${q}" height="${q}" `).replace('fill="currentColor"', `fill="${p.ink}"`)), qx, qy, q, q);
+      } catch {}
+      // set flush with the QR's right edge, inside the frame: a long link squeezes to fit instead of running over it
+      g.textAlign = "right"; g.font = `600 16px ${SANS}`; g.fillStyle = p.foot;
+      g.fillText("Build one too, free", qx + q, qy + q + 22, 420);
+      g.font = `700 16px ${SANS}`; g.fillStyle = "#0f172a"; g.fillText(course.show, qx + q, qy + q + 44, 420); g.textAlign = "left";
+    }
+    return new Promise((ok) => cv.toBlob(ok, "image/png"));
+  }
+
+  let redraw = null;
+  function show() {
+    cards();
+    const t = TIERS[tier];
+    redraw = earned(t) ? paper(t) : (locked(t), null);
+  }
+  show();
+  // Launch day: a line for the bosses you beat, if any. A bonus on either level, never needed.
+  fetch("/api/progress").then((r) => r.ok ? r.json() : Promise.reject(r)).then((p) => {
+    const list = p.bosses || [], beat = list.filter((b) => b.done);
+    // in plain words: whoever reads the certificate doesn't know The Slow Burn, so it says what a boss is, not its name
+    if (beat.length) { bosses = ` Before launch, Penny passed ${beat.length === list.length ? `all ${list.length}` : `${beat.length} of ${list.length}`} stress tests with hard customers.`; redraw?.(); }
+  }).catch(() => {});
+})();
+</script>

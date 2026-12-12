@@ -1,0 +1,101 @@
+"""COURSE_SOP F18, 2026-12-07 (UAT.md rows 480 to 486): the five bigger ideas of the e2e course review, as built.
+A phone gets shorter Try-its, a second Try it waits for the first, one look for every on/off control, chunks that
+alternate two greys, and no words under 13px on the units hub. The browser side is scripts/uat/course_big_ideas.py."""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+LEARN = ROOT / "web" / "learn"
+ENGINE = (LEARN / "lesson.js").read_text(encoding="utf-8")
+CSS = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
+
+
+def page(name):
+    return (LEARN / name).read_text(encoding="utf-8")
+
+
+def test_observe_runs_folds_the_rest_on_a_phone():
+    """Row 480: Skills A/B listed 14 cases, about 3 screens on a phone. The changed cases go first and five show."""
+    o = page("observe.html")
+    assert "@media (max-width: 600px) { .ob-grid tr.ob-rest { display: none; } .ob-more { display: block;" in o
+    assert ".sort((a, b) => changed(b) - changed(a)), SHOW = 5" in o
+    assert "data-all>Show the other ${rows.length - SHOW} ▾" in o
+
+
+def test_judge_break_is_one_table_on_a_phone():
+    """Row 481: two 2x2 grids were a screen each. A phone gets one A/B table, the struck rule a tap away, one case open."""
+    j = page("judge.html")
+    assert ".jj-abt { display: table; margin: 0 0 12px; } .jj-ab { display: none; }" in j
+    assert ".jj-cutb:not(.open) > .jj-cuttxt { display: none; }" in j and 'class="ls-btn jj-showrule" data-rule' in j
+    assert 'const top = matchMedia("(max-width: 600px)").matches ? 1 : 2;' in j
+
+
+def test_watch_monitor_keeps_a_cards_buttons_on_one_row():
+    """Row 482: What to watch's three buttons per card wrapped to two rows on a phone."""
+    assert "@media (max-width: 600px) { #wl-watch .ls-pick { flex-wrap: nowrap; gap: 4px; }" in CSS
+
+
+def test_a_second_try_it_waits_for_the_task():
+    """Row 483: Guardrails' A person steps in had two Try-its open at once. The second waits, with Open it now."""
+    assert 'lb.waits && s.task && !taskState(L, s).done' in ENGINE
+    assert '<button type="button" class="du-unshut" data-unwait>Open it now</button>' in ENGINE
+    assert "It opens once the Try it above is done." in ENGINE
+    tried = ENGINE.split("    state.done = true;", 1)[1].split("\n  }\n", 1)[0]
+    assert "unwait();" in tried, "finishing the task opens the waiting Try it"
+    assert '.du-try.du-wait > :not(.du-lbl, .du-do, .du-wait-bar) { display: none; }' in CSS
+    g = page("guardrails.html")
+    approve = g.split('{ id: "approve"', 1)[1].split('{ id: "', 1)[0]
+    assert approve.count("waits: true") == 1 and '{ kind: "on the site", waits: true' in approve
+    # opening it isn't trying it: Open it now doesn't count as touching the Try it
+    assert 'e.target.closest?.("[data-unwait]")) return;' in ENGINE
+
+
+def test_beyond_splits_the_framework_map_into_its_own_lesson():
+    """Row 168: One agent or several? held two Try-its (a sort and the framework map). The map is its own lesson.
+    Row 518: those four lessons left Unit 19 for Unit 24, Beyond one agent, so Unit 19 keeps one arc.
+    Rows 535, 536: Unit 19 gains Retry without doubling, and Unit 24 closes on A client's first ask."""
+    assert re.findall(r'\{ id: "(\w+)", short:', page("connect.html")) == ["seam", "inputs", "api", "access", "fails", "retry", "mcp", "trust"]
+    c = page("beyond.html")
+    ids = re.findall(r'\{ id: "(\w+)", short:', c)
+    assert ids == ["workflow", "several", "names", "framework", "foryou", "case"]  # Workflow or agent? opens it (2026-12-10)
+    several = c.split('{ id: "several"', 1)[1].split('{ id: "names"', 1)[0]
+    assert "fwMap(" not in several and 'id="rs-fw"' not in several
+    names = c.split('{ id: "names"', 1)[1].split('{ id: "framework"', 1)[0]
+    assert 'short: "🧭 Framework names", title: "🧭 What frameworks call it"' in names
+    assert "fwMap(el.querySelector(\"#rs-fw\"))" in names and "agent/conversations.py" in names
+    # Loop's builders fold names it by the title it opens under (row 314)
+    assert '<a href="/learn/beyond#names">Unit 24, lesson 3: What frameworks call it</a>' in page("loop.html")
+
+
+def test_every_on_off_control_is_a_pill():
+    """Row 484: Golden tests, Read a trace (and Errors, which shares it) and Search had three looks for one control."""
+    assert '<div class="gd-tabs ls-pick" role="group"' in page("tests.html")
+    for name in ("trace.html", "errors.html"):
+        assert '<div class="rt-tabs ls-pick" role="group" aria-label="A message">' in page(name), name
+    assert '<div class="sr-tabs ls-pick" role="tablist">' in page("vectors.html")
+    assert '.ls-pick button[aria-pressed="true"], .ls-pick button[aria-selected="true"] {' in CSS
+    # a tab's ✓ has its room before you open it, so pressing a tab moves nothing
+    assert '.rt-ok:empty::before { content: "✓"; visibility: hidden; }' in CSS
+    # the underline styles are gone
+    assert "border-bottom: 2px solid transparent" not in CSS.split(".sr-tabs", 1)[1].split("\n", 1)[0]
+    assert ".rt-tab[aria-selected" not in CSS and ".gd-tab[" not in page("tests.html")
+
+
+def test_knowledge_chunks_alternate_two_greys():
+    """Row 485: five chunk colours read as five meanings. Chunks alternate two greys; the label stays dark."""
+    k = page("knowledge.html")
+    assert 'const TONES = ["#57534e", "#a8a29e"];' in k and "--c:${TONES[k % 2]}" in k
+    assert ".kn-doc .kn-cut { color: #57534e; }" in k
+
+
+def test_the_units_hub_has_no_words_under_13px():
+    """Row 486: 123 bits of text on the laptop hub (66 on a phone) were 11 to 12.8px. Scoped to the hub; the check covers
+    the whole page, as the first one, six regions, missed How to learn's strip and the cast (8 left)."""
+    u = (ROOT / "web" / "units.html").read_text(encoding="utf-8")
+    rule = u.split("/* No words under 13px on the hub", 1)[1].split("}", 1)[0]
+    for sel in (".un-next small", ".un-row .mn", "#me .me-tile small", "#shelf .sc-badge small", "#bosses .sc-detail small",
+                "section.ww .ww-tag", ".un-guide .un-flow", "#cast figure"):
+        assert sel in rule, sel
+    assert "font-size: 13px;" in rule
+    # at 13px How to learn's strip wraps on a laptop: each arrow goes with the step it points to, never left at a line's end
+    assert '<i>→<span class="q">Quick check</span></i>' in u and ".un-flow i { display: inline-flex;" in u

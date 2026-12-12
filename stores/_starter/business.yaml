@@ -1,0 +1,90 @@
+# Your store's rules and facts, in one file.
+#
+# This starter is a demo plant shop, so everything works the moment you copy it.
+# Change each value to your business, one section at a time. The comments use the plant shop as
+# their example; keep them or delete them, only the values matter. Then check your work:
+#     uv run python scripts/check_store.py
+#
+# The code ENFORCES what's here (returns, safety words, secrets). The help articles in
+# articles/ EXPLAIN things to customers. Keep the two saying the same thing.
+
+name: Juniper Plant Co.                                   # your store's name
+what_we_sell: houseplants, pots, soil and plant care tools
+assistant_name: Juni                                      # the chat assistant's name
+website: juniperplants.example
+tagline: Healthy plants, delivered.                      # shown on the help center home page
+
+# Orders bought through these channels can be returned to you. They must match the
+# purchased_from column in orders.csv exactly. Anything else (Etsy, Amazon, ...) goes back through that seller.
+own_channels:
+  - juniperplants.example
+  - Juniper Plant Co. shop
+
+returns:
+  window_days: 30              # days from delivery. The code checks this, not the model.
+  how: >-
+    We email you a prepaid return label. Pack the item in its original box and drop it off
+    at any post office. The refund goes to your original payment 5-7 business days after it arrives.
+  outside_window: >-
+    Past the 30-day window. If a plant arrived unhealthy, offer the 30-day plant guarantee instead.
+  third_party: >-
+    Bought from another seller; returns go through that seller.
+  final_sale: >-
+    Final-sale (clearance) items can't be returned or exchanged.
+  after_shipping: >-             # what the assistant says when someone asks to cancel an order that has shipped
+    A shipped order can't be canceled. Two options: refuse the delivery when the carrier
+    arrives (it comes back to us), or accept it and return it within 30 days of delivery.
+
+warranty: >-
+  30-day plant guarantee: if a plant arrives damaged or dies within 30 days with normal care,
+  we replace it once. Tools have a 1-year warranty against manufacturing defects.
+
+shipping: >-
+  Standard $7 (3-5 business days), free on orders of $60 or more. Plants ship Monday to Wednesday
+  so they never sit in a warehouse over a weekend.
+
+# When a person is on the Desk (/desk) to take a hand-off. The hand-off note reads `text`.
+support_hours:
+  timezone: America/Chicago
+  days: [mon, tue, wed, thu, fri]
+  open: "09:00"
+  close: "17:00"
+  text: Monday to Friday, 9 a.m. to 5 p.m. Central
+
+# Safety, part 1 (code). If a message contains one of these, the code sends safety_reply and hands off
+# as urgent, BEFORE the model sees it. Only words that are ALWAYS an emergency. "Poisonous" is not here:
+# "Is this plant poisonous to cats?" is a normal question. The model handles those (safety_prompt below).
+safety_phrases:
+  - swallowed
+  - ate some of
+  - ate a leaf
+  - allergic reaction
+  - can't breathe
+  - trouble breathing
+  - throwing up
+
+safety_reply: >-
+  If a person or a pet may have eaten part of a plant or is having a reaction, please call your doctor,
+  your vet or Poison Control (1-800-222-1222 in the US) right away. I've passed this to our team as
+  urgent, and someone will contact you shortly.
+
+# Shown above the answer when the code removed a card number or password from the customer's message.
+secret_notice: >-
+  For your security, I removed the {what} from your message. Please don't share
+  card numbers or passwords in chat; we will never ask for them.
+
+# ---- How the assistant talks about your store (fills the blanks in agent/prompt.md) ----
+
+voice: like a friendly person at a good local plant shop
+
+# Examples that fit your store, used in the prompt and the tool descriptions.
+examples:
+  clarify: for example which plant it is and what the leaves look like
+  search: yellow leaves on my monstera
+  order: JP-2001          # the format of your order numbers
+  product: monstera       # something a shopper might ask the price of (products.json)
+
+# Safety, part 2 (the model). The judgement calls the safety_phrases above can't make.
+safety_prompt: |-
+  - If a person or a pet may have been hurt (ate part of a plant, a skin or breathing reaction, a cut from a tool), tell them to contact a doctor, a vet or Poison Control right away, then call handoff_to_human with urgent=true. Don't give medical advice.
+  - A question about whether a plant is safe for pets or kids, with nobody hurt, is not an emergency: answer from the help center.

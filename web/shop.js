@@ -1,0 +1,125 @@
+// The store's header and product pages: the cart's count, the search button, and the product page's Add to cart
+// with its bar at the bottom on a phone.
+// Who is signed in is you, the customer the chat serves (localStorage "cl.customer"),
+// so a kettle you add here and one Penny adds land in the same cart.
+// The server checks stock again (tools.shop_add): a sold-out color can't get in by editing this page.
+(() => {
+  const who = () => localStorage.getItem("cl.customer") || "cust_you";
+  // The count shows twice: on the Cart link, and on the cart icon a phone shows instead.
+  const counts = document.querySelectorAll("[data-cart-n]");
+
+  // What the cart held when you opened this page, so the cart page can mark what changed since: an item Penny just
+  // added from here lights up when the chat takes you there. The cart page keeps it from then on (web/cart.js).
+  // sessionStorage: this tab only, and gone when it closes. It can be blocked, so every use is in a try.
+  const label = (i) => (i.option ? `${i.product} (${i.option})` : i.product);
+  window.cpCartSeen = {
+    get: () => { try { return JSON.parse(sessionStorage.getItem(`cp.cart.seen.${who()}`)); } catch { return null; } },
+    set: (c) => { try { sessionStorage.setItem(`cp.cart.seen.${who()}`, JSON.stringify(Object.fromEntries(c.items.map((i) => [label(i), i.quantity])))); } catch {} },
+    label,
+  };
+
+  async function drawCount(first) {
+    if (!counts.length) return;
+    const c = await (await fetch(`/api/cart?customer_id=${encodeURIComponent(who())}`)).json();
+    if (first === true && !document.getElementById("cart")) window.cpCartSeen.set(c);
+    const n = (c.items || []).reduce((sum, i) => sum + i.quantity, 0);
+    counts.forEach((el) => {
+      el.textContent = n;
+      el.hidden = !n;
+      el.setAttribute("aria-label", `${n} in the cart`);
+    });
+  }
+
+  // The store nav underlines where you are: Cart covers checkout, Help center covers the articles and /shop#help.
+  function here() {
+    const p = location.pathname;
+    const on = /^\/(cart|checkout)/.test(p) ? "/cart" : p.startsWith("/orders") ? "/orders"
+      : p.startsWith("/articles") || (p === "/shop" && location.hash === "#help") ? "/shop#help" : p.startsWith("/shop") ? "/shop#shop" : "";
+    document.querySelectorAll('.shop-head nav a').forEach((a) => {
+      if (a.getAttribute("href") === on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+  }
+  here();
+  addEventListener("hashchange", here);
+
+  // On a phone the search box hides behind the search button, which opens it and puts the cursor in it. On the
+  // store's home page the button is a link to the help center's own box (the page has one search box, not two).
+  const head = document.querySelector(".shop-head"), find = document.getElementById("shop-find");
+  if (find?.tagName === "A") find.addEventListener("click", () => setTimeout(() => document.querySelector(".help-search input")?.focus({ preventScroll: true })));
+  else find?.addEventListener("click", () => {
+    const open = head.classList.toggle("find");
+    find.setAttribute("aria-expanded", open);
+    if (open) head.querySelector(".shop-search input").focus();
+  });
+
+  // The "Demo store" pill: hovering shows what it means (CSS); a tap or a click keeps it open until you tap elsewhere.
+  const pill = document.getElementById("shop-pill");
+  const tip = (open) => { head.classList.toggle("demo-open", open); pill.setAttribute("aria-expanded", open); };
+  pill?.addEventListener("click", (e) => { e.stopPropagation(); tip(!head.classList.contains("demo-open")); });
+  if (pill) {
+    document.addEventListener("click", () => tip(false));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") tip(false); });
+  }
+
+  const form = document.getElementById("pp-buy");
+  let said = () => {};  // the bar's own answer, set below when there's a bar
+  form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const out = document.getElementById("pp-added");
+    const option = form.querySelector("input[name=option]:checked")?.value || "";
+    if (form.dataset.kind && !option) {
+      out.className = "pp-added bad";
+      out.textContent = `Pick a ${form.dataset.kind} first.`;
+      // From the bar, the choices are up the page: take you there.
+      if (e.submitter?.closest("#pp-bar")) form.querySelector(".pp-opts")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    const r = await (await fetch("/api/cart/add", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ customer_id: who(), product: form.dataset.product, option,
+        quantity: Number(form.quantity.value) }) })).json();
+    out.className = `pp-added ${r.added ? "ok" : "bad"}`;
+    if (r.added) {
+      out.innerHTML = `Added to your cart. <a href="/cart">View cart</a> · <a href="/checkout">Checkout</a>`;
+      window.dispatchEvent(new Event("cart-changed"));
+    } else {
+      // The rule's own words, e.g. "out_of_stock: ... back in about 3 weeks".
+      const why = r.reason.replace(/^\w+: /, "");
+      out.textContent = why[0].toUpperCase() + why.slice(1);
+    }
+    // The bar says it too: the box's own message is up the page, out of sight.
+    if (e.submitter?.closest("#pp-bar")) said(r);
+  });
+
+  // The bar at the bottom (phones only, by CSS): it shows while the page's own Add button is out of view,
+  // with your color or size, and its button submits the same form.
+  const bar = document.getElementById("pp-bar"), add = form?.querySelector(".pp-add");
+  if (bar && add && "IntersectionObserver" in window) {
+    const opt = document.getElementById("pp-bar-opt");
+    const pick = () => {
+      const o = form.querySelector("input[name=option]:checked")?.value;
+      opt.textContent = o ? ` · ${o}` : form.dataset.kind ? ` · pick a ${form.dataset.kind}` : "";
+    };
+    form.addEventListener("change", pick);
+    pick();
+    said = (r) => {
+      const btn = bar.querySelector("button");
+      if (r.added) {
+        opt.innerHTML = ` · Added · <a href="/cart">View cart</a>`;
+        btn.textContent = "✓ Added";
+        setTimeout(() => { btn.textContent = "Add to cart"; }, 1800);
+      } else opt.textContent = ` · ${r.reason.replace(/^\w+: /, "")}`;
+    };
+    new IntersectionObserver(([e]) => {
+      // Whenever the page's own Add button is out of view, above or below: on a phone it starts below the picture
+      // and the tabs, so the bar is there from the first second. The bottom 120px, where the bar and the tabs sit,
+      // counts as out of view.
+      const gone = !e.isIntersecting;
+      bar.hidden = !gone;
+      document.body.classList.toggle("pp-bar-on", gone);
+    }, { rootMargin: "0px 0px -120px 0px" }).observe(add);
+  }
+
+  // The chat says when Penny added something, or when you sign in as someone else.
+  window.addEventListener("cart-changed", () => drawCount());
+  drawCount(true);
+})();

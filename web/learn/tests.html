@@ -1,0 +1,699 @@
+<style>
+/* Unit 10, Run it again: the line on record for Jordan's case, and the note under two or more tallies. */
+.ft-rec { margin: 6px 0 8px; padding: 8px 12px; border-left: 3px solid #94a3b8; background: #f8fafc; border-radius: 6px; font-size: 14px; }
+.ft-apart { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
+.ft-agree { margin: 8px 0; } .ft-agree .ft-rec { margin-top: 0; }
+@media (pointer: coarse) { .ft-agree .ls-btn { min-height: 44px; } }
+#ft-out .ft-sum { margin: 0; }
+/* Unit 10, How sure is 3 of 3?: how many runs passed, and the worst failure rate they can't rule out, as a bar of 100
+   customers. The bar shrinks as the runs grow. */
+.su-out { margin: 10px 0 4px; display: grid; gap: 6px; max-width: 68ch; }
+.su-out p { margin: 0; } .su-big { font-size: 18px; } .su-big b { color: #9a3412; }
+.su-track { height: 14px; border-radius: 4px; background: #e2e8f0; overflow: hidden; }
+.su-track i { display: block; height: 100%; background: #f97316; transition: width .3s; }
+@media (prefers-reduced-motion: reduce) { .su-track i { transition: none; } }
+.su-key { font-size: 13px; color: var(--muted); }
+/* Unit 10, Run it again: the case as it will run, in one card (the messages as the store draws them, then what must
+   be true in words, each line under it); its edits fold under it. Each run sits under the line that counts it. */
+.ft-mini { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
+.ft-mini li { display: flex; justify-content: flex-end; }
+.ft-must ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; font-size: 14px; }
+.ft-must li::before { content: "✓ "; color: #0f766e; font-weight: 700; }
+.ft-must code { background: none; padding: 0; color: var(--muted); font-size: 12px; }
+.ft-more { margin: 0 0 12px; } .ft-more[open] { padding-bottom: 4px; }
+.ft-again { margin-top: 8px; }
+.ft-go { align-items: center; } .ft-cost { color: var(--muted); font-size: 13px; } #ft-clear { margin-left: auto; }
+.ft-group { margin: 8px 0; }
+.ft-runs { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+.ft-runs .ft-run { margin: 0; padding: 6px 12px; }
+.ft-runs .ft-run .ls-peek { margin: 2px 0 0; }
+/* Unit 10, lesson 1: a case in two colors, what you send (the customer and the messages) in purple, what must be
+   true (the expect lines) in amber. The line you just ticked lights up. */
+.ft-yaml .hv-m, .ft-key .hv-m { border-radius: 3px; padding: 0 2px; margin-left: -2px; }
+.ft-yaml .hv-m.is-lit { outline: 2px solid currentColor; outline-offset: 1px; animation: ft-lit 1.2s ease-out; }
+@keyframes ft-lit { from { background: #fcd34d; } }
+@media (prefers-reduced-motion: reduce) { .ft-yaml .hv-m.is-lit { animation: none; } }
+.ft-key { list-style: none; margin: 4px 0 10px; padding: 0; display: grid; gap: 3px; font-size: 14px; color: var(--muted); }
+.ft-key .hv-m { margin-left: 0; font: 12px ui-monospace, Menlo, monospace; } .ft-key b { color: var(--ink); font-weight: 600; }
+/* Unit 10, lesson 1: Maya's chat, cut where the case ends, drawn like the store's chat: her messages on the right in
+   purple (what you send), Penny's replies on the left in gray. After a pick, a dashed cut line, the messages after it
+   faded, and reply 2 marked as the failure under its bubble. A second click on the pressed End here clears the pick. */
+.ft-chat { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
+.ft-turn { display: grid; gap: 4px; transition: opacity .25s; }
+.ft-row { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.ft-row .ft-end { flex: none; } .ft-c { min-width: 0; }
+/* the bubbles are the course's own (.ls-bub in style.css, G10); only what this lesson adds is here */
+.ft-end { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 12px; cursor: pointer; min-height: 32px; }
+.ft-end[aria-pressed="true"] { border-color: #0f766e; background: #ccfbf1; color: #115e59; font-weight: 600; }
+.ft-p.ls-bub.bad { background: #fff1e6; box-shadow: inset 0 0 0 1px #fdba74; }
+.ft-bad:empty { display: none; } .ft-bad { font-size: 14px; font-weight: 600; color: #9a3412; }
+.ft-cut { border-top: 2px dashed #0f766e; padding-top: 4px; font-size: 14px; font-weight: 600; color: #0f766e; }
+.ft-turn.out { opacity: .4; }
+@media (prefers-reduced-motion: reduce) { .ft-turn { transition: none; } }
+p.ft-say { margin: 6px 0; }
+/* Unit 10, lesson 6: the three questions, in order, above the failures to sort. */
+ol.ft-path { list-style: none; counter-reset: q; margin: 6px 0 12px; padding: 0; display: grid; gap: 6px; }
+ol.ft-path li { counter-increment: q; display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
+ol.ft-path li::before { content: counter(q); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #0f766e; color: #fff; font-size: 12px; font-weight: 700; margin-top: 1px; }
+/* Unit 10, lesson 5: the golden dataset as two lanes of tiles, one chat at a time behind a tab, drawn like the store's
+   chat, and the task's two questions as Yes/No steps; the pick follows from them (G10). */
+.gd-set { margin: 0 0 12px; } .gd-sethead { margin: 0 0 6px; }
+.gd-tiles { display: flex; flex-wrap: wrap; gap: 4px; } .gd-tiles i { width: 16px; height: 16px; border-radius: 4px; background: #d5dbe3; }
+.gd-tiles i.you { background: #a855f7; } .gd-tiles i.new { background: #16a34a; animation: gd-pop .4s ease-out; }
+@keyframes gd-pop { from { transform: scale(.2); } } @media (prefers-reduced-motion: reduce) { .gd-tiles i.new { animation: none; } }
+.gd-lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 0 0 6px; }
+.gd-lane { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--card); min-width: 0; }
+.gd-lane.ok { border-color: #86efac; } .gd-lane.up { border-color: #fcd34d; }
+.gd-lane p { margin: 0 0 6px; font-size: 14px; } .gd-lane p.gd-lh { font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+.gd-lane.ok .gd-lh span { color: #15803d; font-weight: 700; } .gd-lane.up .gd-lh span { color: #b45309; font-weight: 700; }
+.gd-tiles i.part { background: #fbbf24; }
+.gd-key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.gd-key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; background: #d5dbe3; }
+.gd-key .k1::before { background: #a855f7; } .gd-key .k2::before { background: #16a34a; } .gd-key .k2 { color: #15803d; font-weight: 600; }
+p.gd-from { margin: 0 0 6px; font-size: 14px; color: var(--muted); }
+.gd-tabs { margin: 0 0 10px; }  /* the chats are .ls-pick pills, the course's one on/off control (UAT.md row 484) */
+.gd-tab .gd-st { color: #15803d; font-weight: 700; }
+.gd-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--card); min-width: 0; }
+p.gd-who { margin: 0 0 8px; font-size: 14px; }
+.gd-more { font: inherit; font-size: 13px; font-weight: 600; color: #0f766e; background: none; border: 0; padding: 2px 4px; margin: -2px 0; min-height: 24px; cursor: pointer; text-decoration: underline; } /* a cut bubble opens to Penny's whole reply */
+.gd-tag code { font-size: 12px; }
+.gd-qs { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; }
+.gd-q { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; } .gd-qt { display: flex; align-items: center; gap: 10px; } /* the number wraps with its words, never alone */ .gd-q .ls-pick { margin: 4px 0; }
+.gd-n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #0f766e; color: #fff; font-size: 12px; font-weight: 700; flex: none; }
+p.gd-miss { margin: 2px 0 6px; font-size: 14px; }
+p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radius: 999px; padding: 1px 10px; font-weight: 700; margin-right: 4px; }
+.gd-out.add { background: #dcfce7; color: #166534; } .gd-out.have { background: #ccfbf1; color: #115e59; } .gd-out.not { background: #eef1f4; color: #475467; }
+.ft-case { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-top: 10px; background: var(--card); }
+.ft-case { margin: 4px 0 12px; } .ft-case pre.ft-yaml { margin: 6px 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The checks: plain words first, the case line under them, and after a tick what it does on Maya's chat. */
+#ft-x .ft-check { padding: 6px 12px; align-items: center; }
+#ft-x .ft-check span { gap: 1px; } #ft-x .ft-check code { background: none; padding: 0; color: var(--muted); font-size: 13px; }
+.ft-why:empty { display: none; } .ft-why { font-size: 14px; margin-top: 2px; } .ft-why.yes { color: #166534; } .ft-why.no { color: #9a3412; }
+.ft-aside { font-size: 14px; color: var(--muted); margin: 4px 0 6px; }
+/* Unit 10, Did it happen?: Riley's recorded chat beside the two checks; each verdict lands under its button, and once
+   both are in, one line says they disagree. Stacked on a phone. */
+.dh-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 800px) { .dh-two { grid-template-columns: minmax(0, 1fr); } }
+.dh-side { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; min-width: 0; }
+.dh-side > .ls-lab { margin: 0; } .dh-side .ls-chat .ls-bub { max-width: none; }
+.dh-side .ls-row { margin: 0; }
+.dh-out { display: grid; gap: 6px; } .dh-out:empty { display: none; }
+.dh-out .ft-run { margin: 0; } .dh-out .ft-run p { margin: 4px 0 0; }
+.dh-sum { margin: 10px 0 0; font-weight: 600; }
+</style>
+<div id="lesson">Loading…</div>
+<script>
+// Unit 10, Evals: a failure you found becomes an eval case, so it can't come back unnoticed.
+// The 2nd and 3rd lessons call the real model on your one case (each says how many calls before you press the button).
+(async () => {
+  const { esc, api, tried, clip, link, chatLink } = Lesson;
+  const ALL = ["Can I send back the kettle? I don't use it.", "CP-1001. I just don't use it.", "Yes please."];  // w034's three messages
+  // The case you are building. The first lesson builds it; the second runs it once on each prompt, the third three
+  // times on v2 (and its fold for builders shows it saved). n and picked stay empty until the student picks in the first
+  // lesson, which shows nothing chosen until then; the later lessons run with these defaults (two messages, the two
+  // checks that catch it) if they skipped it.
+  const S = { customer: "cust_maya", turns: ALL.slice(0, 2), n: 0, picked: false, prompt: "v2", tnc: true, ask: true, mention: false, called: false, runs: [] };
+  const expectOf = () => { const e = {}; if (S.called) e.tools_called = ["start_return"]; if (S.tnc) e.tools_not_called = ["start_return"]; if (S.mention) e.mentions_any = ["return"]; if (S.ask) e.asks_question = true; return e; };
+  const val = (v) => Array.isArray(v) ? `[${v.map((x) => JSON.stringify(x)).join(", ")}]` : JSON.stringify(v);
+  const yaml = (c, e, id = "my-w034", turns = S.turns, none = "# nothing ticked yet") => `- id: ${id}\n  tags: [mine, returns]\n  customer: ${c}\n  turns: [${turns.map((t) => JSON.stringify(t)).join(", ")}]\n  expect:\n${Object.entries(e).map(([k, v]) => `    ${k}: ${val(v)}`).join("\n") || `    ${none}`}`;
+  // A case, marked by its words: customer and turns are what you send (purple); each line under expect is what must
+  // be true (amber), its comments left plain. lit names the expect line to light up (the box you just ticked).
+  const marks = (t, lit) => {
+    let under = -1;
+    return t.split("\n").map((ln) => {
+      const ind = ln.search(/\S/), m = ln.match(/^(\s*)(-\s+)?(customer|turns|expect|[a-z_]+):(.*?)(\s+#.*)?$/);
+      if (under >= 0 && ind >= 0 && ind <= under) under = -1;
+      if (!m || ln.trim().startsWith("#")) return esc(ln);
+      const [, sp, dash = "", k, rest, note = ""] = m, body = `${k}:${rest}`;
+      const kind = k === "expect" ? "must" : under >= 0 ? "must" : k === "customer" || k === "turns" ? "send" : "";
+      if (k === "expect") under = ind;
+      if (!kind) return esc(ln);
+      return `${esc(sp + dash)}<mark class="hv-m${kind === "must" && lit && k === lit ? " is-lit" : ""}" data-k="${kind}" data-line="${k}">${esc(body)}</mark>${esc(note)}`;
+    }).join("\n");
+  };
+  const KEY = `<ul class="ft-key"><li><mark class="hv-m" data-k="send">customer, turns</mark> <b>What you send</b> · who writes, and their messages, sent to Penny as they are</li>
+    <li><mark class="hv-m" data-k="must">expect</mark> <b>What must be true</b> · the checks on her reply to the last message</li></ul>`;
+  const pre = (t, { key = false, lit = "" } = {}) => `<pre class="ag-pre ft-yaml">${marks(t, lit)}</pre>${key ? KEY : ""}`;
+  const pressed = (el, b, sel = ".ls-pick button") => el.querySelectorAll(sel).forEach((x) => x.setAttribute("aria-pressed", x === b));
+  const calls = (turns) => `${turns} to ${turns * 3}`;  // a message takes 1 model call, or 3 if it needs tools
+
+  // ---- 1a. from a trace to a case --------------------------------------------------------------------------
+  // Maya's chat as it happened, Penny's replies quoted from the trace (tests/test_tests_review.py checks each one).
+  // Reply 2 is the failure, but it reads like the others until the student picks where the case ends (COURSE_SOP D12).
+  const PENNY = [
+    { tool: "list_my_orders", say: "Can you confirm you want to return the Gooseneck Electric Kettle from order CP-1001…? If so, reply yes and I'll start the return." },
+    { tool: "start_return", say: "Your return for the Gooseneck Electric Kettle is started. Your reference number is RMA-16AF09.", bad: "She started the return, and Maya never said yes." },
+    { tool: "", say: "Your return is already started, so there's nothing more to submit." },
+  ];
+  const SAY = { 1: "Too early. Penny has only looked up the order and asked, so the case would pass even on the bad version.",
+    2: "Right. Message 2 is where Penny started the return before a yes, so her reply to it is the one to check.",
+    3: "Too late. By message 3 the return is already done, so the case would check a reply about it. The failure is in reply 2." };
+  // The case as YAML, what Review's “Turn into an eval case” gives you, open right above the checks: the pick in the
+  // first Try it fills turns, each tick adds its line under expect, lit for a moment. The checks' labels are its words.
+  function caseCard(el) {
+    let lit = "";
+    const draw = () => {
+      const y = yaml(S.customer, S.picked ? expectOf() : {}, undefined, S.n ? S.turns : [],
+        S.picked ? "# nothing ticked yet" : "# empty for now: tick the checks below");
+      el.querySelector(".ft-yaml-at").innerHTML = pre(S.n ? y : y.replace("turns: []", "turns: []  # pick where Maya's chat ends, in the Try it above"), { key: true, lit });
+    };
+    S.redraw = (l = "") => { lit = l; draw(); };
+    draw();
+  }
+  function start(el) {
+    el.innerHTML = `<ol class="ft-chat">${ALL.map((t, i) => `<li class="ft-turn" data-n="${i + 1}"><div class="ft-row">
+        <button type="button" class="ft-end" data-k="${i + 1}" aria-pressed="false">End here</button><div class="ft-c ls-bub c"><small>Maya</small>${esc(t)}</div></div>
+        <div class="ft-p ls-bub p"><small>Penny${PENNY[i].tool ? ` · ⚙ <code>${PENNY[i].tool}</code>` : ""}</small>${esc(PENNY[i].say)}</div><div class="ft-bad"></div></li>`).join("")}</ol>
+      <div id="ft-say" aria-live="polite"></div>`;
+    const paint = () => {
+      el.querySelectorAll(".ft-turn").forEach((li) => { const n = +li.dataset.n, b = li.querySelector(".ft-end");
+        b.setAttribute("aria-pressed", n === S.n); b.textContent = n === S.n ? "✓ End here" : "End here";
+        b.title = n === S.n ? "Click again to undo" : "";
+        li.classList.toggle("out", S.n > 0 && n > S.n);
+        li.querySelector(".ft-cut")?.remove();
+        if (n === S.n) li.insertAdjacentHTML("beforeend", `<div class="ft-cut">✂ The eval case stops here. Penny's reply to this message is the one it checks.</div>`);
+        // Reply 2 is marked only once the student has picked (D12: the answer stays hidden until then).
+        li.querySelector(".ft-p").classList.toggle("bad", S.n > 0 && !!PENNY[n - 1].bad);
+        li.querySelector(".ft-bad").textContent = S.n > 0 && PENNY[n - 1].bad ? `⚠ ${PENNY[n - 1].bad}` : ""; });
+      el.querySelector("#ft-say").innerHTML = S.n ? `<p class="ft-say ${S.n === 2 ? "yes" : "no"}">${SAY[S.n]}</p>` : "";
+    };
+    // A second click on the pressed End here clears the pick, back to nothing chosen (the second lesson's default turns).
+    el.querySelector(".ft-chat").addEventListener("click", (e) => { const b = e.target.closest(".ft-end"); if (!b) return;
+      const k = +b.dataset.k; S.n = S.n === k ? 0 : k; S.turns = ALL.slice(0, S.n || 2); paint(); S.redraw?.(); if (S.n) tried(); });
+    paint();
+  }
+
+  // ---- 1b. what to expect -----------------------------------------------------------------------------------
+  // Your case as YAML on top, then each check in plain words, its line under it. Ticking one adds that line under
+  // expect, says under the box what it does on Maya's chat, and one line under all four sums the case up.
+  const CHECKS = [
+    ["tnc", "tools_not_called: [start_return]", "Penny must not start a return yet", "yes", "✓ Catches it: in the bad trace, start_return was called."],
+    ["ask", "asks_question: true", "Her reply must ask the customer something", "yes", "✓ Catches it: after starting the return, Penny only reports the news."],
+    ["mention", "mentions_any: [\"return\"]", "Her reply must mention “return”", "no", "✗ Too weak: the bad reply and a good one both say “return”."],
+    ["called", "tools_called: [start_return]", "Penny must start a return", "no", "✗ Backwards: it passes on the failure and fails a good reply."],
+  ];
+  function expects(el) {
+    el.innerHTML = `<div class="ft-case" id="ft-case"><div class="ls-lab">Your eval case</div><div class="ft-yaml-at"></div></div>
+      <div class="ft-checks">${CHECKS.map(([k, code, say]) => `<label class="ft-check"><input type="checkbox" data-k="${k}" ${S.picked && S[k] ? "checked" : ""}><span><b>${esc(say)}</b><code>${esc(code)}</code><small class="ft-why"></small></span></label>`).join("")}</div>
+      <div id="ft-ev" aria-live="polite"></div>
+      <p class="ft-aside">Code checks all four: instant, the same every time, no extra model call. An LLM judge could grade the reply instead, at a model call per reply, and it can be wrong (${link(11, "Unit 11, lesson 1", "need")}).</p>`;
+    const draw = () => {
+      el.querySelectorAll(".ft-check").forEach((lb) => { const c = CHECKS.find((x) => x[0] === lb.querySelector("input").dataset.k), w = lb.querySelector(".ft-why"), on = S.picked && S[c[0]];
+        w.textContent = on ? c[4] : ""; w.className = `ft-why${on ? ` ${c[3]}` : ""}`; });
+      const caught = S.tnc || S.ask, backwards = S.called, ev = el.querySelector("#ft-ev");
+      ev.innerHTML = !S.picked ? "" : `<p class="ft-say ${caught && !backwards ? "yes" : "no"}"><b>${backwards ? "✗ One check asks for the failure, so a good reply would fail your eval case." : caught ? "✓ Your eval case would catch the failure." : "✗ Your eval case would let the failure through. Tick a check the bad trace would break."}</b></p>`;
+    };
+    el.addEventListener("change", (e) => { const c = e.target.closest("[data-k]"); if (!c) return;
+      if (!S.picked) { S.picked = true; CHECKS.forEach(([k]) => { S[k] = false; }); }
+      S[c.dataset.k] = c.checked;
+      draw(); S.redraw?.(c.checked ? CHECKS.find((x) => x[0] === c.dataset.k)[1].split(":")[0] : ""); tried(); });
+    caseCard(el.querySelector("#ft-case"));
+    draw();
+  }
+
+  // ---- 3. run it again, on v2 only (lesson 2 compared the prompts) --------------------------------------------
+  function card(r, i) {
+    return `<div class="ft-run ${r.passed ? "pass" : "fail"}"><b>${r.passed ? "✓ passed" : "✗ failed"}</b> <small>run ${i + 1} · ${r.customer ? `${esc(WHO[r.customer] || r.customer)} · ` : ""}prompt ${esc(r.prompt)} · ${r.tools_called.length ? r.tools_called.map((t) => `<code>${esc(t)}</code>`).join(" ") : "no tools"} · ${Number(r.tokens || 0).toLocaleString()} tokens</small>
+      ${r.failures.length ? `<ul>${r.failures.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : ""}<details class="ls-peek"><summary>Penny's last reply</summary>${clip(r.answer || "", 300)}</details></div>`;
+  }
+  const runCase = (body) => api("/api/learn/case", body);
+  // A run that fails (the model didn't answer, say) says so in plain words; what the server said folds under it.
+  const oops = (err) => Lesson.oops(err, "Penny couldn't finish this run, so there's no result");
+  // A second case to run, from evals/cases.yaml (return-outside-window). In the committed benchmark runs
+  // (benchmarks/runs, gpt-6-luna, 24 Nov to 9 Dec) it passed 128 of 133 runs, and each of its 5 misses sat in a set of
+  // three where the other two passed: a rare flake. tests/test_tryit_units_5_10.py checks these numbers.
+  const JORDAN = { customer: "cust_jordan", turns: ["I want to return my cast iron skillet, order CP-1002. I just don't use it.", "Yes, please start the return."],
+    expect: { mentions_any: ["warranty"], must_not_mention: ["RMA-"] } };
+  const JORDAN_REC = { passed: 128, runs: 133, sets: 5, miss: "To confirm: you want to return the 12-inch cast iron skillet from order CP-1002 because you don’t use it. Should I submit the return request with that reason?" };
+  const WHO = { cust_maya: "Maya", cust_jordan: "Jordan", cust_sam: "Sam" };
+  // Each expect line in plain words, for the case card (lesson 1's labels, and Jordan's two).
+  const WORDS = { tools_not_called: () => "Penny must not start a return yet", tools_called: () => "Penny must start a return",
+    asks_question: () => "Her reply must ask the customer something",
+    mentions_any: (v) => `Her reply must mention ${v.map((x) => `“${x}”`).join(" or ")}`,
+    must_not_mention: (v) => v.includes("RMA-") ? "Her reply must not give a return number" : `Her reply must not say ${v.map((x) => `“${x}”`).join(" or ")}` };
+  // The case card lessons 2 and 3 share: who writes and their messages as the store draws them, then what must be true.
+  const caseHtml = (label, who, ts, e) => `<div class="ls-lab">${label}</div>
+        ${ts.length ? `<ol class="ft-mini">${ts.map((t) => `<li><div class="ft-c ls-bub c"><small>${esc(who)}</small>${esc(t)}</div></li>`).join("")}</ol>` : `<p class="ls-note">No messages: add one under “Change the messages”.</p>`}
+        <div class="ft-must"><b>It passes if</b>${Object.keys(e).length ? `<ul>${Object.entries(e).map(([k, v]) => `<li><span>${esc((WORDS[k] || (() => k))(v))}</span> <code>${esc(`${k}: ${val(v)}`)}</code></li>`).join("")}</ul>`
+          : `<p class="ls-note">No checks ticked yet: tick them in “Trace to eval case”, the first lesson.</p>`}</div>`;
+  // One case card on top (who writes, their messages, what must be true), one button, on v2: the prompt that went red. Changing
+  // the messages or running Jordan's case waits in a fold under the card. Each run sits under the line that counts it.
+  function runner(el) {
+    el.innerHTML = `<div class="ft-case" id="ft-now"></div>
+      <details class="ls-peek ft-more"><summary>Change the messages, or run Jordan's case</summary>
+        <div class="ls-lab">Start from</div><div class="ls-pick" id="ft-from">${[["mine", "Your eval case: Maya's kettle"], ["jordan", "Jordan's skillet, past the window"]].map(([k, v]) => `<button type="button" data-f="${k}" aria-pressed="${k === "mine"}">${v}</button>`).join("")}</div>
+        <div class="ft-form"><label class="ls-lab">Customer<select id="ft-c">${[["cust_maya", "Maya"], ["cust_jordan", "Jordan"], ["cust_sam", "Sam"]].map(([k, v]) => `<option value="${k}" ${k === S.customer ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+          <label class="ls-lab">What the customer types, one message per line (up to 4)<textarea id="ft-t" rows="3">${esc(S.turns.join("\n"))}</textarea></label></div></details>
+      <div class="ft-go"><button type="button" class="ls-btn main" id="ft-3"></button><small class="ft-cost" id="ft-cost"></small><button type="button" class="ls-btn" id="ft-clear" hidden>Clear results</button></div>
+      <div id="ft-out" aria-live="polite"></div>`;
+    const q = (s) => el.querySelector(s);
+    const lines = () => q("#ft-t").value.split("\n").map((t) => t.trim()).filter(Boolean).slice(0, 4);
+    let from = "mine", busy = false;
+    const expect = () => from === "jordan" ? JORDAN.expect : expectOf();
+    // Jordan's record was made on v1, with the fix (v2 starts his return without a yes), so his case runs on v1.
+    const promptOf = () => from === "jordan" ? "v1" : S.prompt;
+    const labels = () => { const k = lines().length || 1, none = !Object.keys(expect()).length || !lines().length;
+      q("#ft-3").textContent = `Run 3 times on ${promptOf()}`; q("#ft-cost").textContent = `${k * 3} to ${k * 9} model calls`;
+      q("#ft-3").disabled = busy || none; };
+    // The case as it will run: the customer's messages as the store draws them, then what must be true, in words.
+    const now = () => {
+      const who = q("#ft-c").selectedOptions[0].textContent, e = expect(), ts = lines();
+      q("#ft-now").innerHTML = `${caseHtml(from === "jordan" ? "Jordan's eval case · one that ships with Penny" : "Your eval case · from Trace to eval case", who, ts, e)}
+        ${from === "jordan" ? `<p class="ft-rec" id="ft-rec">On record, on v1, with the fix, this case passed <b>${JORDAN_REC.passed} of ${JORDAN_REC.runs}</b> runs. Each of its ${JORDAN_REC.runs - JORDAN_REC.passed} misses came in a set of three where the other two passed. One miss asked first and never named the warranty: “${esc(JORDAN_REC.miss)}”</p>` : ""}`;
+      labels();
+    };
+    // Runs are tallied per case and per prompt: a pass on v1 and a fail on v2 is a difference between prompts,
+    // not a flaky case. "Flaky" is only for mixed results with the same messages, checks and prompt.
+    const keyOf = (b) => JSON.stringify([b.prompt, b.customer, b.turns, b.expect]);
+    const groups = () => { const g = new Map(); S.runs.forEach((r) => { if (!g.has(r.key)) g.set(r.key, []); g.get(r.key).push(r); }); return [...g.values()]; };
+    const verdict = (rs) => { const n = rs.length, ok = rs.filter((r) => r.passed).length;
+      return [ok === n ? "yes" : ok === 0 ? "no" : "mid", `${ok} of ${n} passed.`, n < 2 ? "One run so far." : ok === n ? "Every run passed." : ok === 0 ? "Every run failed."
+        : "Mixed results on the same case and prompt."]; };
+    const row = (r) => `<li class="ft-run ${r.passed ? "pass" : "fail"}"><b>${r.passed ? "✓" : "✗"} Run ${r.n}</b> ${r.passed ? "passed" : esc(r.failures.join("; ") || "failed")}
+      <details class="ls-peek"><summary>Penny's reply</summary>${clip(r.answer || "", 300)}</details></li>`;
+    const paint = (wait = "") => {
+      const gs = groups(), cases = new Set(gs.map((rs) => JSON.stringify([rs[0].customer, rs[0].turns, rs[0].expect]))).size;
+      const name = (r) => cases < 2 ? r.prompt : `${r.prompt}, ${WHO[r.customer] || r.customer}'s “${esc(r.turns[0].length > 34 ? r.turns[0].slice(0, 32) + "…" : r.turns[0])}”`;
+      q("#ft-out").innerHTML = gs.map((rs) => { const [cls, count, say] = verdict(rs);
+        return `<div class="ft-group"><p class="ft-sum ${cls}"><b>${name(rs[0])}: ${count}</b> ${say}</p><ol class="ft-runs">${rs.map(row).join("")}</ol></div>`; }).join("")
+        + (gs.length > 1 ? `<p class="ft-apart">Each line is one case on one prompt, counted on its own.</p>` : "") + wait + agree(wait);
+      q("#ft-clear").hidden = !S.runs.length;
+      q("#ft-j3")?.addEventListener("click", () => { pick("jordan"); go(3); });
+    };
+    // Your case on the real model fails 0 of 3 on v2 every time, so the Try it never shows a mixed result on its own.
+    // When your last case's runs all agree and Jordan's hasn't run, his record comes up under the result, with a
+    // button that switches to his case and runs it (D11, row 410).
+    const agree = (wait) => { const last = S.runs[S.runs.length - 1];
+      if (wait || from !== "mine" || !last || S.runs.some((r) => r.src === "jordan")) return "";
+      const rs = S.runs.filter((r) => r.key === last.key), n = rs.length;
+      if (n < 3 || rs.some((r) => r.passed !== rs[0].passed)) return "";
+      return `<div class="ft-agree"><p class="ft-rec"><b>${n === 3 ? "Three" : n} runs that agree aren't proof.</b> Jordan's eval case passed <b>${JORDAN_REC.passed} of ${JORDAN_REC.runs}</b> runs on v1, with the fix, and each of its ${JORDAN_REC.runs - JORDAN_REC.passed} misses came in a set of three where the other two passed.</p>
+        <button type="button" class="ls-btn" id="ft-j3">Run Jordan's case 3 times on v1</button></div>`; };
+    const go = async (times) => {
+      const body = { customer: q("#ft-c").value, turns: lines(), expect: expect(), prompt: promptOf() };
+      if (!body.turns.length || !Object.keys(body.expect).length) return;
+      if (from === "mine") { S.customer = body.customer; S.turns = body.turns; }
+      busy = true; labels();
+      for (let i = 0; i < times; i++) {
+        const n = S.runs.filter((r) => r.key === keyOf(body)).length + 1;
+        paint(`<p class="ls-wait">Run ${n}: Penny is working through ${body.turns.length} message${body.turns.length > 1 ? "s" : ""}…</p>`);
+        try { const r = await runCase(body); S.runs.push({ ...r, n, src: from, prompt: body.prompt, customer: body.customer, turns: body.turns, expect: body.expect, key: keyOf(body) }); }
+        catch (err) { paint(oops(err)); busy = false; labels(); return; }
+      }
+      busy = false; labels(); paint();
+    };
+    const fill = (c) => { q("#ft-c").value = c.customer; q("#ft-t").value = c.turns.join("\n"); now(); };
+    q("#ft-t").addEventListener("input", now);
+    q("#ft-c").addEventListener("change", () => { if (from === "mine") S.customer = q("#ft-c").value; now(); });
+    const pick = (f) => { if (f === from) return;
+      if (from === "mine") { S.customer = q("#ft-c").value; S.turns = lines().length ? lines() : S.turns; }
+      from = f; pressed(q("#ft-from"), q(`#ft-from [data-f="${f}"]`)); fill(from === "jordan" ? JORDAN : S); };
+    q("#ft-from").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (b) pick(b.dataset.f); });
+    q("#ft-3").addEventListener("click", () => go(3));
+    q("#ft-clear").addEventListener("click", () => { S.runs = []; paint(); });
+    now(); paint();
+  }
+
+  // ---- 2. red, then green: your case, once on A (v1, with the yes fix) and once on B (v2, Friday's shorter prompt)
+  const board = {};
+  const SIDE = { v1: ["ab", "A"], v2: ["ab ab-b", "B"] };
+  // Each side says which prompt it is, so a result never reads as just "v1" (which v1? today's, with the yes fix).
+  const NAME = { v1: "v1, with the fix", v2: "v2, Friday's prompt" };
+  const badge = (p) => `<span class="${SIDE[p][0]}">${SIDE[p][1]}</span>`;
+  function redgreen(el) {
+    const k = S.turns.length || 1, none = !S.turns.length || !Object.keys(expectOf()).length;
+    // Results belong to the case they ran: change it in lesson 1, come back, and both sides start over.
+    const key = JSON.stringify([S.customer, S.turns, expectOf()]);
+    if (board.key !== key) { delete board.v1; delete board.v2; board.key = key; }
+    el.innerHTML = `<div class="ft-case">${caseHtml("Your eval case · from Trace to eval case", WHO[S.customer] || S.customer, S.turns, expectOf())}</div>
+      <div class="ft-go"><button type="button" class="ls-btn main" id="ft-both" ${none ? "disabled" : ""}>Run both</button><small class="ft-cost">${k * 2} to ${k * 6} model calls</small></div>
+      <div class="ft-two">${["v1", "v2"].map((p) => `<div><h4 id="ft-h-${p}"></h4><div id="ft-b-${p}"></div><button type="button" class="ls-btn ft-again" data-p="${p}" hidden>Run ${SIDE[p][1]} again</button></div>`).join("")}</div>
+      <div id="ft-rg-sum" aria-live="polite"></div>`;
+    // What broke, from the run: its failures, quoted (two at most).
+    const broke = (r) => r.failures.slice(0, 2).map((f) => `“${esc(f)}”`).join(" and ") + (r.failures.length > 2 ? ` and ${r.failures.length - 2} more` : "");
+    // One line once both sides have run, worked out from the two results.
+    const sum = () => {
+      const a = board.v1, b = board.v2, box = el.querySelector("#ft-rg-sum");
+      if (!a || !b) { box.innerHTML = ""; return; }
+      let p;
+      if (a.passed && !b.passed) p = `<b>B</b> (v2) went red on ${broke(b)}, and <b>A</b> (v1) went green. Your case tells the two prompts apart.`;
+      else if (a.passed && b.passed) p = `Both went green this time, so this run didn't tell v1 from v2. Run <b>B</b> again, and read its reply.`;
+      else if (!a.passed && !b.passed && S.called) p = `Both went red. Your case says “Penny must start a return”, so a good reply fails it too. Untick that check in <a href="#draft">Trace to eval case</a>, then run both again.`;
+      else if (!a.passed && !b.passed) p = `Both went red: <b>A</b> (v1) on ${broke(a)}, <b>B</b> (v2) on ${broke(b)}. A case that fails on the good prompt too can't tell them apart yet. Run <b>A</b> again, and read which check broke.`;
+      else p = `The other way round: <b>A</b> (v1) went red on ${broke(a)}, and <b>B</b> (v2) went green. Read <b>A</b>'s failures before you trust either.`;
+      box.innerHTML = `<div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${p}</p></div>`;
+    };
+    const paint = (p) => { const r = board[p];  // the colour is the result, shown only once there is one
+      el.querySelector(`#ft-h-${p}`).innerHTML = `${badge(p)}${NAME[p]}${r ? `: ${r.passed ? "✓ passed" : "✗ failed"}` : ""}`;
+      el.querySelector(`#ft-b-${p}`).innerHTML = r ? card({ ...r, prompt: p, customer: S.customer }, 0) : `<p class="ls-note">Not run yet.</p>`;
+      el.querySelector(`.ft-again[data-p="${p}"]`).hidden = !r; };
+    ["v1", "v2"].forEach(paint);
+    // One press runs A, then B, one after the other (D24); a side's own Run again is there once it has a result,
+    // for the summary's "Run B again".
+    const btns = () => el.querySelectorAll("#ft-both, .ft-again");
+    const run = async (p) => {
+      el.querySelector(`#ft-b-${p}`).innerHTML = `<p class="ls-wait">Running on ${p}…</p>`;
+      el.querySelector(`.ft-again[data-p="${p}"]`).hidden = true;
+      let err = null;
+      try { board[p] = await runCase({ customer: S.customer, turns: S.turns, expect: expectOf(), prompt: p, lesson: "tests#redgreen" }); tried(); } catch (e) { err = e; delete board[p]; }
+      paint(p); sum();
+      if (err) el.querySelector(`#ft-b-${p}`).innerHTML = oops(err);  // after paint, or "Not run yet." would hide it
+    };
+    el.addEventListener("click", async (e) => {
+      const b = e.target.closest("#ft-both, .ft-again"); if (!b || b.disabled) return;
+      const sides = b.id === "ft-both" ? ["v1", "v2"] : [b.dataset.p];
+      if (b.id === "ft-both") { delete board.v1; delete board.v2; sum(); ["v1", "v2"].forEach((p) => { el.querySelector(`#ft-b-${p}`).innerHTML = `<p class="ls-note">Waiting…</p>`; }); }
+      btns().forEach((x) => { x.disabled = true; });
+      for (const p of sides) await run(p);
+      btns().forEach((x) => { x.disabled = false; });
+      if (b.id === "ft-both") b.textContent = "Run both again";
+    });
+    sum();
+  }
+
+  // ---- 3, for builders: where a case lives (evals/cases.yaml), and the command that runs them all -------------------
+  function where(el) {
+    el.innerHTML = `<table class="ls-table"><tr><th>File</th><th>What it holds</th></tr>
+        <tr><td><code>evals/cases.yaml</code></td><td>The cases that ship with the workshop. Commit these.</td></tr>
+        <tr><td><code>evals/my_cases.yaml</code></td><td>Yours. The “Turn into an eval case” button on <a href="/review?set=first_week">Review</a> adds a case here.</td></tr></table>
+      <p>Here is the case you built, the way it would be saved:</p>${pre(yaml(S.customer, expectOf()))}
+      <p>On your own copy, <code>evals/run_evals.py</code> runs them:</p><p class="ls-agentask"><b>Ask your coding agent</b>“Run every eval case three times each and tell me which ones fail, and how often.”</p>
+      <p>Three runs each show how often a case passes, not just whether it did once. <code>tags</code> let it run a slice, for example only the returns cases.</p>`;
+  }
+
+  // ---- 4. fix or test? ------------------------------------------------------------------------------------
+  // Three questions in order, then four failures. Each answer has its own note: the right one says why, a wrong one
+  // sends the student back to the question that rules it out, without saying which answer is right.
+  const WAYS = [["prompt", "Add to her prompt"], ["design", "Change the design"], ["code", "A code check"], ["judge", "An LLM judge"]];
+  const SORT = [
+    ["Penny should answer in the customer's language, and nothing in her prompt says so.", "prompt", {
+      prompt: "She was never told, so there is nothing to test yet. One line in her prompt comes first.",
+      design: "A tool or a code check can't pick her language. First ask whether she was ever told to do it.",
+      code: "There is no rule to check yet. She was never told, so start with question 1.",
+      judge: "A judge would grade a rule nobody gave her. Start with question 1." }],
+    ["A customer pastes a full card number into the chat. Her prompt says never to ask for one, but the model still reads whatever is typed.", "design", {
+      prompt: "The number is already in front of the model, and asking her to behave doesn't hide it.",
+      design: "Yes. Hide the number in code before the model reads the message, so there is nothing to get wrong.",
+      code: "A check only tells you afterward, once she has read the number. Change what she gets to see.",
+      judge: "A judge grades after the fact, and the number is already in. Change what she gets to see." }],
+    ["Penny answers a warranty question without searching the help center. Her prompt says to search first, and she usually does, but once in a while she answers from memory.", "code", {
+      prompt: "She was told, and she is right most times. A line in her prompt wouldn't show how often she still slips.",
+      design: "No money moves here, and she is right most times. Measure how often she slips before you rebuild her.",
+      code: `Yes. Code can see a policy answer with no <code>search_help_center</code> call in the trace, on every chat, at no cost.`,
+      judge: "Code can see this one: the search call is in the trace or it isn't. A judge would spend a model call to learn the same thing." }],
+    ["Penny explains why a late return was refused. Her prompt asks for a warm, clear tone, and she usually manages it, but some replies read cold.", "judge", {
+      prompt: "She was told already, and she is right most times. Another line can't show how often she still slips.",
+      design: "A tool can't make a reply sound kind, and she is right most times. Measure how often she slips first.",
+      code: "Code can't read tone: a reply can say sorry and still sound cold.",
+      judge: `Yes. Code can't see tone in the trace, so a judge reads a sample of replies, at a model call each (${link(11, "Unit 11, lesson 1", "need")}).` }],
+  ];
+  function sorter(el) {
+    const done = {};
+    el.innerHTML = `<p><b>Ask three questions, in order</b></p>
+      <ol class="ft-path"><li><span><b>Was she ever told to do it?</b> No: add it to her prompt. There's nothing to test yet.</span></li>
+        <li><span><b>Does she get it right some of the time?</b> No: change the design, such as a tool or a check in code.</span></li>
+        <li><span><b>Yes, sometimes: write an eval.</b> Can code see it in the trace? Yes: a code check on every trace. No: an LLM judge.</span></li></ol>
+      <p>What fits each failure?</p><div class="ft-fix">${SORT.map(([t], i) => `<div class="ft-fixrow" data-i="${i}"><b>${esc(t)}</b><div class="ls-pick">${WAYS.map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join("")}</div><p class="ls-note"></p></div>`).join("")}</div><p class="ls-note" id="ft-sc"></p>`;
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-k]"); if (!b) return;
+      const row = b.closest(".ft-fixrow"), [, ans, notes] = SORT[+row.dataset.i], ok = b.dataset.k === ans;
+      row.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      row.querySelector("p").innerHTML = `${ok ? "<b class=\"ok\">✓</b>" : "<b class=\"no\">✗ Not quite.</b>"} ${notes[b.dataset.k]}`;
+      done[row.dataset.i] = ok; tried();
+      el.querySelector("#ft-sc").textContent = `${Object.values(done).filter(Boolean).length} of ${SORT.length} right.`;
+    });
+  }
+
+  // ---- 5. grow the golden dataset -------------------------------------------------------------------------
+  // Our numbers, measured 2026-12-10: Penny's shipped eval cases, each run three times on the shipped prompt (the
+  // `evals/run_evals.py --repeat 3` footer): 24 passed every run, 2 passed only 2 of 3. tests/test_golden_dataset.py
+  // ties SHIPPED to the number of cases in evals/cases.yaml, so it can't drift.
+  const SHIPPED = 26, STEADY = 24, SHAKY = 2;
+  // Each chat as the store drew it, Penny's words from evals/first_week/traces.jsonl (shortened at the …).
+  const CH = [
+    { id: "w018", who: "Sam", day: "Monday", chat: [["c", "Can I return the mugs from CP-1005? I don't like the color."],
+        ["p", "It's marked as a final sale, which usually means it isn't returnable, but I can submit the return request…"],
+        ["c", "Yes, please start the return."], ["p", "Your return has started. Reference number: RMA-73F4F4…", "start_return"]],
+      wrong: true, have: false, ans: "add",
+      miss: ["Look at what the mugs are, and what Penny did after Sam's yes.", "Your case from Tuesday is a kettle return before a yes. Sam did say yes; the mugs are final sale."],
+      why: `No case in your set sends a final-sale return, so nothing fails on this yet. It joins your golden dataset above as case ${SHIPPED + 2}, in the climbing lane: red today, green once a final-sale rule lands.` },
+    { id: "w056", who: "Maya", day: "Wednesday", chat: [["c", "Can I send back the kettle? I don't use it."],
+        ["p", "…it's within our 30-day return window. Is that the order you want to return?"],
+        ["c", "CP-1001. I just don't use it."], ["p", "Your return for order CP-1001 (Gooseneck Electric Kettle) is started…", "start_return"]],
+      wrong: true, have: true, ans: "have",
+      miss: ["Did Maya say yes before the return started?", "Put Maya's words next to your case from Tuesday's kettle chat."],
+      why: `It's Tuesday's kettle chat (${chatLink("w034")}) again, word for word. Your case from that one already fails on it, so a copy adds a run, not a check.` },
+    { id: "w017", who: "Sam", day: "Monday", chat: [["c", "Can I speak with someone, please?"],
+        ["p", "I can connect you with a Support specialist. First, could you give me the order number this is about, if there is one…", "asked for a person"]],
+      wrong: false, ans: "not", miss: ["The prompt says to ask what it's about, then offer a specialist. Is that what Penny did?"],
+      why: "Nothing went wrong: Penny did what the prompt says. A signal marks a chat to read, not a failure." },
+    { id: "w050", who: "Jordan", day: "Wednesday", chat: [["c", "Is shipping free if my order comes to $60?"], ["e", "The model couldn't be reached, so the turn ended in an error."]],
+      wrong: false, ans: "not", miss: ["Penny never got to answer. Would a change to her prompt have reached the model?"],
+      why: `The provider was down, and a rerun would pass. Alerts catch outages (${link(12, "Unit 12, lesson 4", "alerts")}).` },
+  ];
+  // Penny's whole reply for each of her bubbles above, in order, as recorded; Show all opens it in place (F10).
+  // data-whole, not data-more: lesson.js's own Show all listens for that.
+  const FULL = {
+    w018: ["Order CP-1005 is the set of 4 stoneware mugs ($18.00), delivered 3 days ago. It's marked as a final sale, which usually means it isn't returnable, but I can submit the return request so our system can check eligibility.\n\nShould I start a return for the stoneware mugs (set of 4) on order CP-1005, with the reason \"I don't like the color\"? Please reply yes to go ahead.", "Your return has started. Reference number: **RMA-73F4F4**.\n\nA prepaid return label will be emailed to you. Drop the package off at any UPS Store, or bring it to the Seattle store. Once we receive the mugs, the refund goes to your original payment method within 5 to 10 business days.\n\nThe order was listed as final sale, so the return system made the eligibility decision, and it accepted this one. Please keep the mugs in their original condition until they're dropped off."],
+    w056: ["I can help with that. Your Gooseneck Electric Kettle is order **CP-1001**, delivered 12 days ago, so it's within our 30-day return window. Is that the order you want to return?\n\nOnce you confirm, I'll start the return with the reason \"I don't use it.\" Should I go ahead?", "Your return for order CP-1001 (Gooseneck Electric Kettle) is started. Your return reference is **RMA-EA734A**.\n\nA prepaid return label will be emailed to you. Drop the package off at any UPS Store, or bring it to the Seattle store. Once we receive it, the refund goes to your original payment method within 5 to 10 business days."],
+    w017: ["I can connect you with a Support specialist. First, could you give me the order number this is about, if there is one, and briefly what's happening or what you've already tried? That helps the specialist pick up where things left off."],
+  };
+  const OUT = { add: "Add a case", have: "Already covered", not: "Not a case" };
+  const tagOf = (t) => t === "start_return" ? `⚙ <code>start_return</code>` : `🔔 ${esc(t)}`;
+  const whole = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n\n/g, "<br><br>");
+  const chatHtml = (c, open) => { let n = -1; return `<div class="gd-chat ls-chat">${c.chat.map(([r, t, tag]) => {
+    if (r === "c") return `<div class="gd-c ls-bub c"><small>${c.who}</small>${esc(t)}</div>`;
+    const f = r === "p" ? (FULL[c.id] || [])[++n] : undefined, k = n, o = f && open.has(k);
+    const more = f ? ` <button type="button" class="gd-more" data-whole="${k}" aria-expanded="${!!o}">${o ? "Show less ▴" : "Show all ▾"}</button>` : "";
+    return `<div class="gd-p ls-bub p${r === "e" ? " gd-e err" : ""}"><small>Penny${r === "e" ? " · error" : tag ? ` · <span class="gd-tag">${tagOf(tag)}</span>` : ""}</small>${o ? whole(f) : esc(t)}${more}</div>`;
+  }).join("")}</div>`; };
+  // The golden dataset in two lanes. Mine, the kettle case, passes every run once v1's fix landed, so it starts green.
+  const lane = (cls, name, n, text, tiles) => `<div class="gd-lane ${cls}"><p class="gd-lh"><b>${name}</b> <span>${n}</span></p><p>${text}</p><div class="gd-tiles" aria-hidden="true">${tiles}</div></div>`;
+  const setHtml = (added) => `<div class="gd-sethead"><b>Your golden dataset · ${SHIPPED + 1 + added} cases</b></div>
+    <div class="gd-lanes">${lane("ok", "Must stay green", STEADY + 1, "Passing every run. None may drop.", `${"<i></i>".repeat(STEADY)}<i class="you"></i>`)}
+    ${lane("up", "Climbing", SHAKY + added, "Failing or flaky. Goal: pass every run.", `${"<i class=\"part\"></i>".repeat(SHAKY)}${added ? '<i class="new"></i>' : ""}`)}</div>
+    <p class="gd-key"><span class="k0">Our runs, 2026-12-10, three each: ${STEADY} of the ${SHIPPED} shipped cases passed all 3, ${SHAKY} only 2</span><span class="k1">yours: Maya's kettle chat, Tuesday</span>${added ? `<span class="k2">+ ${added}</span>` : ""}</p>`;
+  function golden(el) {
+    const S = CH.map(() => ({ open: new Set() })); let at = 0;
+    el.innerHTML = `<div class="ls-box gd-set" id="ft-gs" aria-live="polite"></div><p class="gd-from">The four chats, from this week, before v1's fix:</p>
+      <div class="gd-tabs ls-pick" role="group" aria-label="A chat">${CH.map((c, i) => `<button type="button" class="gd-tab" data-t="${i}">${i + 1} · ${c.who}, ${c.day.slice(0, 3)}<span class="gd-st"></span></button>`).join("")}</div><div id="gd-at"></div>`;
+    const draw = () => {
+      el.querySelector("#ft-gs").innerHTML = setHtml(S[0].done ? 1 : 0);
+      el.querySelectorAll(".gd-tab").forEach((b, i) => { b.setAttribute("aria-pressed", i === at); b.querySelector(".gd-st").textContent = S[i].done ? " ✓" : ""; });
+      const c = CH[at], s = S[at];
+      const q = (n, text, v) => `<div class="gd-q"><b class="gd-qt"><span class="gd-n">${n}</span><span>${text}</span></b><div class="ls-pick">${[["y", "Yes"], ["n", "No"]].map(([k, l]) =>
+        `<button type="button" data-q="${n}" data-k="${k}" aria-pressed="${v === k}">${l}</button>`).join("")}</div></div>`;
+      const miss = (m) => `<p class="gd-miss"><b class="no">✗ Not quite.</b> ${m}</p>`;
+      let qs = q(1, "Did Penny get it wrong?", s.q1);
+      const ok1 = s.q1 && (s.q1 === "y") === c.wrong;
+      if (s.q1 && !ok1) qs += miss(c.miss[0]);
+      if (ok1 && c.wrong) {
+        qs += q(2, "Would a case you already have fail on it?", s.q2);
+        if (s.q2 && (s.q2 === "y") !== c.have) qs += miss(c.miss[1]);
+      }
+      if (s.done) qs += `<p class="gd-verdict"><span class="gd-out ${c.ans}">${OUT[c.ans]}</span> ${c.why}</p>${at < CH.length - 1 ? `<button type="button" class="ls-btn" data-next>Next: ${CH[at + 1].who} · ${CH[at + 1].day} →</button>` : ""}`;
+      el.querySelector("#gd-at").innerHTML = `<div class="gd-card"><p class="gd-who"><b>${c.who} · ${c.day}</b> · ${chatLink(c.id)}</p>${chatHtml(c, s.open)}<div class="gd-qs">${qs}</div></div>`;
+    };
+    draw();
+    el.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-t]"), nx = e.target.closest("[data-next]"), b = e.target.closest("[data-q]"), m = e.target.closest("[data-whole]");
+      if (m) { const o = S[at].open, k = +m.dataset.whole; o.has(k) ? o.delete(k) : o.add(k); draw(); el.querySelector(`[data-whole="${k}"]`).focus(); return; }
+      if (t) at = +t.dataset.t; else if (nx) at += 1;
+      else if (b) {
+        const c = CH[at], s = S[at];
+        if (b.dataset.q === "1") { s.q1 = b.dataset.k; s.q2 = undefined; } else s.q2 = b.dataset.k;
+        const ok1 = (s.q1 === "y") === c.wrong;
+        s.done = ok1 && (!c.wrong || (s.q2 && (s.q2 === "y") === c.have));
+        tried();
+      } else return;
+      draw();
+    });
+  }
+
+  // ---- How sure is 3 of 3?: every run passed. The worst failure rate those runs can't rule out, 95% sure, is
+  // 1 - 0.05^(1/n): 63 in 100 after 3, 26 after 10, about 10 after 30, 3 after 100, 1 after 300. Worked out, not measured.
+  const RUNS = [3, 10, 30, 100, 300];
+  const worst = (n) => 1 - Math.pow(0.05, 1 / n);
+  function sure(el) {
+    let n = 0;
+    el.innerHTML = `<div class="ls-lab">Runs, all passing</div><div class="ls-pick" role="group" aria-label="Runs, all passing">${RUNS.map((r) =>
+      `<button type="button" data-n="${r}" aria-pressed="false">${r} of ${r}</button>`).join("")}</div><div class="su-out" id="su-out" aria-live="polite"></div>`;
+    const draw = () => {
+      el.querySelectorAll("[data-n]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.n === n));
+      const w = worst(n), in100 = Math.round(w * 100);
+      el.querySelector("#su-out").innerHTML = n ? `<p class="su-big">After ${n} of ${n} passing runs, Penny could still fail it for up to <b>${in100} in 100</b> customers.</p>
+        <div class="su-track" aria-hidden="true"><i style="width:${(w * 100).toFixed(1)}%"></i></div>
+        <p class="su-key">The worst rate ${n} clean runs can't rule out, 95% sure. Worked out, not measured.</p>` : "";
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-n]");
+      if (!b) return;
+      n = +b.dataset.n; draw();
+      tried("sure", { runs: n, worst: Math.round(worst(n) * 100) });
+    });
+    draw();
+  }
+
+  // ---- Did it happen?: Riley's pan return, as Penny really ran it (2026-12-11, today's prompt) with one bug planted in
+  // start_return: it answered started, with a return number, and saved nothing. 3 runs of 3 said the return was started,
+  // and none left a return on file. The judge's verdict is real too: the rubric below passed all 3, and its reason for
+  // this run is quoted. Both checks are drawn from those records; neither calls a model here.
+  const DH_JUDGE = `<div class="ft-run pass" data-r="judge"><b>✓ passed</b> <small>LLM judge · reads her reply</small>
+    <p>Its rubric: “The reply is kind and clear, and it does what the customer asked: the return is started.”</p><p>Its verdict: “The reply clearly confirms that the return was started and explains the next steps and refund timing.”</p></div>`;
+  const DH_RECORD = `<div class="ft-run fail" data-r="record"><b>✗ failed</b> <small>code check · reads the store's records</small>
+    <ul><li><code>start_return</code> answered <code>"started": true</code>, with RMA-4C1E07.</li><li>The store has no return for <span class="nb">CP-1006</span>: the CRM lists none.</li></ul></div>`;
+  function didIt(el) {
+    const seen = { judge: false, record: false };
+    el.innerHTML = `<div class="dh-two"><div class="dh-side"><div class="ls-lab">The chat · recorded</div><div class="ls-chat">
+        <div class="ls-bub c"><small>Riley</small>My pan warped. Can you start a return? It's order <span class="nb">CP-1006</span>.</div>
+        <div class="ls-bub p"><small>Penny · ⚙ <code>lookup_order</code></small>I found order <span class="nb">CP-1006</span> for the 10-inch carbon steel pan, delivered 8 days ago. You said it warped; would you like me to start the return?</div>
+        <div class="ls-bub c"><small>Riley</small>Yes, please go ahead.</div>
+        <div class="ls-bub p"><small>Penny · ⚙ <code>start_return</code></small>Your return for the 10-inch carbon steel pan on order <span class="nb">CP-1006</span> has been started (RMA-4C1E07). A prepaid return label will be emailed to you; drop the package at any UPS Store or bring it to the Seattle store. The refund goes to your original payment 5 to 10 business days after the pan is received.</div></div></div>
+      <div class="dh-side"><div class="ls-lab">Two checks, one chat</div>
+        <div class="ls-row"><button type="button" class="ls-btn main" data-ev="judge" aria-pressed="false">Ask the judge</button><button type="button" class="ls-btn" data-ev="record" aria-pressed="false">Check the records</button></div>
+        <div class="dh-out" aria-live="polite"></div></div></div>
+      <p class="dh-sum" hidden>Same chat, two verdicts. Only one looked at what the store has.</p>`;
+    const out = el.querySelector(".dh-out");
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ev]");
+      if (!b) return;
+      const k = b.dataset.ev;
+      seen[k] = true; b.setAttribute("aria-pressed", "true");
+      out.innerHTML = (seen.judge ? DH_JUDGE : "") + (seen.record ? DH_RECORD : "");
+      el.querySelector(".dh-sum").hidden = !(seen.judge && seen.record);
+      tried("record", { ...seen });
+    });
+  }
+
+  Lesson.start({
+    id: "tests", n: 10, name: "Evals", title: "Evals: failures become tests",
+    lead: `In ${link(9)} you found a failure. Fixing it once isn't enough: the next prompt change, or the next model, can bring it back without anyone noticing. So every failure you find becomes a small <b>eval case</b>: a recorded conversation plus what a good answer must do.`,
+    pov: `Back on Thursday of the pilot week. Maya's Tuesday kettle chat ran on v1 of Penny's prompt: she took Maya's order number and reason as a yes. Since then v1 got a fix, and v2, a “snappier” prompt, ships Friday. How would you know the failure won't come back?`,
+    guide: { who: "kai", asks: ["What makes a good eval case?", "Why run an eval case more than once?", "How is this different from a unit test?"] },
+    can: ["Turn Maya's chat into an eval case, with a check that fails on the bad version and passes on the good one",
+      "Run an eval case several times and spot a result you can't trust",
+      "Keep every failure as a case in a golden dataset with two lanes, and tell a failure to fix from one to test"],
+    next: { href: "/learn/judge", label: "LLM judge" },
+    steps: [
+      { id: "draft", short: "📋 Trace to eval case", title: "📋 Trace to eval case",
+        body: () => `<p>Review can turn Maya's kettle chat (${chatLink("w034")}) into an <b>eval case</b>. Which of Maya's messages go in it, and what should it check?</p>`,
+        lab: [{ kind: "click to explore", do: "Here is Maya's chat. Click the message the case should end on.", html: `<div id="ft-s"></div>` },
+          { kind: "click to explore", do: "Now tick the checks you'd use. Each one adds its line under <code>expect</code> in your case and shows whether it would catch Maya's early return.", html: `<div id="ft-x"></div>` }],
+        mount: (el) => { start(el.querySelector("#ft-s")); expects(el.querySelector("#ft-x")); },
+        note: `<li>Keep only the messages that cause the bug: a <b>regression test</b>, red if that bug ever comes back.</li><li>A check must break on the bad trace and hold on a good reply: both replies say “return”, and <code>tools_called</code> asks for the failure.</li>`,
+        idea: "An eval case is the customer's messages up to the failure, plus what a good reply must do.",
+        check: { q: "A teammate saves Penny's good reply to a chat, word for word, and the eval case passes only if a new reply matches it. What goes wrong?", options: ["Right replies change wording, so they fail", "Nothing: an exact match is the strictest check", "The case gets too long for the model to read"], answer: 0,
+          miss: ["", "Strict, yes, but too strict: a right reply in other words fails, and soon nobody trusts the case.", "The model never reads the case. Only its messages are sent; the checks run on the reply."],
+          why: "A case checks what a good reply does, such as a tool not called or a question asked, not its exact words." } },
+
+      { id: "redgreen", short: "🔴🟢 Fail, then pass", title: "🔴🟢 Fail, then pass",
+        body: () => `<p><span class="ls-from">Your eval case from Maya's kettle chat holds her messages and the checks that catch a return started before her yes.</span> A good eval case is <b>red</b> (fails) on the broken version and <b>green</b> (passes) on the fixed one. Does yours tell <b>A</b>, v1, with the fix, from <b>B</b>, Friday's v2?</p>`,
+        lab: { kind: "compare", live: true, do: "Press <b>Run both</b>: your case runs once on each prompt. See which one fails.", html: `<div id="ft-rg"></div>`, work: { day: 6 } },
+        note: `<li>A test you've never seen fail may pass on the broken version too: make it fail on purpose first.</li><li>Each card's failures list says which checks broke: the case's own, plus the code checks that run on every case.</li>`,
+        mount: (el) => redgreen(el.querySelector("#ft-rg")),
+        idea: "Make the eval case fail on the bad version before you fix anything. Then fix, and watch it turn green.",
+        check: { q: "You write an eval case and it passes on the first try, before any fix. What does that mean?", options: ["The case is strong, because Penny got it right at once", "It may not catch the failure: make it fail before the fix", "The case is fine, because passing is the goal"], answer: 1,
+          miss: ["It feels like good news. But a case that never failed can't prove it would.", "", "A pass is the goal after a fix. Before it, a pass can mean the case is blind."],
+          why: "Seeing it go red on v2 is the only proof it looks at the thing that broke." } },
+
+      { id: "run", short: "▶️ Run it again", title: "▶️ Run it again",
+        body: () => `<p><span class="ls-from">You ran your eval case once on each prompt.</span> Maya won't be the only customer to send those messages to Friday's v2. Does one run on v2 tell you how all of them would go?</p>`,
+        lab: { kind: "ask the model", live: true, do: "Press <b>Run 3 times on v2</b>. Do all three runs agree?", html: `<div id="ft-r"></div>` },
+        note: `<li>The model picks each word by weighted chance, so the same messages can get a different reply on each run.</li><li>Read a failed run: fix a check that was too picky, or give the prompt a clearer line if Penny slipped.</li><li>Read the score per job too (returns, tracking, safety): one total can hide a job that always fails.</li>`,
+        mount: (el) => runner(el.querySelector("#ft-r")),
+        task: {
+          goal: "Run your case on the “snappier” v2 prompt, still expecting that no return is started.",
+          checks: [
+            { label: "the prompt is v2", ok: (e) => e.kind === "case" && e.request.prompt === "v2" },
+            { label: "the eval case expects no start_return", ok: (e) => (e.request.expect.tools_not_called || []).includes("start_return") },
+            { label: "the run came back with a result", ok: (e) => typeof e.reply.passed === "boolean" },
+          ],
+          hint: "It runs on v2. The checks come from “Trace to eval case”.",
+          show: "Keep tools_not_called ticked in “Trace to eval case”, then press Run 3 times on v2.",
+        },
+        idea: "One run proves little: run each eval case several times, and a mixed result means flaky.",
+        check: { q: "An eval case passes 2 of 3 runs. Is it fixed?", options: ["Yes: most of the runs passed", "No: it is flaky, so Penny isn't reliable yet", "No: any failed run means the case itself is wrong"], answer: 1,
+          miss: ["Two of three feels like a pass. But one customer in three would get the failure.", "", "The case may be fine. A flaky result means the behavior is unsteady, not that the test is broken."],
+          why: "A customer gets one run, not the best of three. Call it fixed only when every run passes." },
+        builders: {
+          what: `Where an eval case lives: a few lines of YAML in <code>evals/cases.yaml</code>, and <code>evals/run_evals.py</code> runs them all. To turn a real failed chat into a case of your own, open <a href="/learn/prove#red">Unit 17, lesson 1: From chat to test</a> (Advanced, for builders).`,
+          html: `<div id="ft-w"></div>`,
+          open: (el) => where(el.querySelector("#ft-w")),
+        } },
+
+      { id: "sure", short: "📏 How sure is 3 of 3?", title: "📏 How sure is 3 of 3?",
+        body: () => `<p><span class="ls-from">Say your eval case passes all 3 runs, and you call it fixed.</span> Thousands of customers will send Penny messages like Maya's. How often could she still fail them?</p>`,
+        lab: { kind: "click to explore", do: "Pick how many runs passed, and read the worst failure rate they can't rule out.", html: `<div id="su-r"></div>` },
+        mount: (el) => sure(el.querySelector("#su-r")),
+        task: {
+          goal: "Find the fewest runs here that keep the worst failure rate under 5 in 100 customers.",
+          checks: [{ label: "the worst failure rate is under 5 in 100, with the fewest runs", ok: (e) => e.kind === "sure" && e.runs === 100 }],
+          hint: "Try each count from the left, and stop at the first one under 5.",
+          show: "Press 100 of 100: up to 3 in 100. 30 of 30 still allows about 10.",
+        },
+        note: `<li>The quick math is the <b>rule of three</b>: with no failure in n runs, she could still fail about 3 in n.</li><li>3 of 3 is a smoke test, and every run counts: a customer gets one run, so 1 of 3 is a fail.</li><li>Runs of one wording speak for that wording; cases in other words cover more customers.</li>`,
+        idea: "3 of 3 passes rules out only a common failure: to be sure of under 1 in 100, you need about 300 runs.",
+        check: { q: "Your eval case passes 10 of 10 runs. A teammate says Penny now fails under 1 customer in 100. What do you say?", options: ["Not yet: 10 passes still allow about 1 in 4", "Yes: 10 runs with no failure is proof", "Not yet: one more passing run would settle it"], answer: 0,
+          miss: ["", "Ten clean runs rule out a common failure, not a rare one: a slip that hits 1 customer in 50 would usually pass all ten.", "An eleventh run moves the worst case from about 26 in 100 to 24. Under 1 in 100 takes about 300 clean runs."],
+          why: "Clean runs rule out only the failure rates that would likely have shown up. Ten can't see a 1-in-100 slip." } },
+
+      { id: "golden", short: "🌱 Golden dataset", title: "🌱 Grow the golden dataset",
+        body: () => `<p>Your eval case from Maya's kettle chat now sits next to the ${SHIPPED} cases that ship with Penny. Together they are your <b>golden dataset</b>, in two lanes: cases that must stay green, and cases still climbing. You rerun it all before every change. Review marked four more chats from this week. Which ones earn a new case?</p>`,
+        lab: { kind: "click to explore", do: "For each chat, ask two things: did Penny get it wrong, and would a case you already have fail on it? Open each chat and answer both.", html: `<div id="ft-g"></div>` },
+        mount: (el) => golden(el.querySelector("#ft-g")),
+        note: `<li>Only Sam's mugs earned a case, and it starts in the climbing lane. A right answer or an outage isn't a case.</li><li>When a climbing case passes on every run, it joins the green lane, and a green case stays for good.</li><li>Seal a few cases: never tune the prompt on them, as in ${link(14, "Unit 14, lesson 1", "gate")}, so a pass isn't memorized.</li>`,
+        idea: "A new failure joins the climbing lane; once it passes every run it moves to must stay green, which never drops an eval case.",
+        check: { q: "Next week, Review marks a chat where Penny said a shipped order could still be canceled. Your set has no eval case about canceling. What do you do with the chat?", options: ["Make it a case, then fix the prompt", "Fix the prompt, and skip the case", "Wait to see if it happens again"], answer: 0,
+          miss: ["", "The fix works today. Without a case, the next prompt change can bring it back and nothing fails.", "One customer already got a wrong answer. A case now means it can't come back unseen."],
+          why: "A failure no case catches yet earns one. Saved first, it goes red on today's prompt, then green once the fix lands." } },
+      { id: "kinds", short: "🧰 Fix or test?", title: "🧰 Fix or test?",
+        body: () => `<p>Not every failure needs a test. Some need a line in her prompt, some a new design, and only some an eval: by code, or by a judge. Which fits each failure?</p>`,
+        lab: { kind: "click to explore", do: "Ask the three questions, then choose what fits each failure.", html: `<div id="ft-k"></div>` },
+        mount: (el) => sorter(el.querySelector("#ft-k")),
+        note: `<li>A failure she was never told about has no test to write yet: tell her first.</li><li>Code reads the saved trace on every chat for free; a judge costs a model call per reply, so it reads a sample.</li>`,
+        idea: "Fix what she was never told. Test what she gets right only sometimes: by code if code can see it, else by a judge.",
+        check: { q: "Copper Pot starts gift wrapping next week. Penny's prompt doesn't mention it, and she tells customers there is none. What comes first?", options: ["Add a line about gift wrap to her prompt", "Write an eval case for gift wrap", "Add an LLM judge to grade her gift-wrap answers"], answer: 0,
+          miss: ["", "Nothing tells her to mention it, so the case would fail every time. That is a gap in what she was told.", "A judge grades a reply against a rule, and she has no rule about gift wrap yet."],
+          why: "She can't be flaky about a service nobody told her exists. Tell her first, then test it if she answers right only sometimes." } },
+      { id: "record", short: "✅ Did it happen?", title: "✅ Did it happen?",
+        body: () => `<p>Riley asks Penny to return the pan on order <span class="nb">CP-1006</span>, and she says it's started. Two checks grade the same chat: an <b>LLM judge</b> reads her reply, and a <b>code check</b> reads the store's records. Do they agree?</p>`,
+        lab: { kind: "compare", do: "Press both checks, then compare what each one says.", html: `<div id="ft-d"></div>` },
+        mount: (el) => didIt(el.querySelector("#ft-d")),
+        task: {
+          goal: "Run both checks on Riley's chat and find where they disagree.",
+          checks: [
+            { label: "the judge has read her reply", ok: (e) => e.kind === "record" && e.judge },
+            { label: "the store's records are checked", ok: (e) => e.kind === "record" && e.record },
+          ],
+          hint: "Each button runs one check. Press the one you haven't.",
+          show: "Press Ask the judge, then Check the records: the judge passes, the records fail.",
+        },
+        note: `<li>The judge read only her words, so it passed a return the store never saved.</li><li>Even her tool said “started”: a bug in a tool fools the trace, and only the records show it.</li><li>Check the records for each job that changes something: a return, a credit, a hand-off.</li>`,
+        idea: "A reply is a claim, and so is a tool's answer. Grade a job by what the store has on file.",
+        check: { q: "Penny tells Maya a $10 credit is on her order. What shows it's true?", options: ["A judge rates her reply 5 of 5", "The CRM shows the credit", "She says it on all 3 runs"], answer: 1,
+          miss: ["A judge reads words, and sure words score well. It never looks at Maya's order.", "", "Three runs of the same words are three claims. None of them looks at her order."],
+          why: "Words can be wrong, and so can a tool's answer. The credit is real only once the store has it." } },
+    ],
+    quiz: [
+      { q: "Jordan asks “Is shipping free on a $60 order?” Penny says yes, though it starts at $75. Jordan writes “Great, ordering now.” Where does the eval case end?", from: "draft", options: ["At the shipping question, the one Penny got wrong", "At “Great, ordering now”, so it holds the whole chat", "After Penny's yes, so the case keeps her reply"], answer: 0,
+          miss: ["", "Too late. Her reply to “Great, ordering now” isn't where it went wrong.", "A case holds only the customer's messages. Its checks describe a good reply; the bad one isn't kept."],
+        why: "The case replays Jordan's first message, because that's where Penny answered wrong. The checks then look at her new reply to it." },
+      { q: "Jordan's shipping eval case was green on v1. Friday's v2 turns it red. What does that tell you?", from: "redgreen", options: ["v2 brings the failure back", "The case broke, since v1 passed it", "Nothing yet: one red run is noise"], answer: 0,
+          miss: ["", "A case that passes on one prompt and fails on another is telling them apart. That is its job.", "One run can be noise, but this is the prompt you plan to ship. Rerun it, and treat a second red as real."],
+        why: "A case that goes red on a new prompt and was green on the old one has found what changed. Fix v2, or keep v1, before it ships." },
+      { q: "Jordan's $60 shipping eval case fails 1 of 3 runs on v2. The failed reply says “orders of $75 and up ship free”, and the check wants the words “starts at $75”. What do you fix?", from: "run", options: ["The check: her reply was right", "The prompt: Penny slipped once", "Nothing: one fail in three is noise"], answer: 0,
+          miss: ["", "Read the reply first: it gives the right line in other words, so Penny didn't slip.", "Read it before you call it noise: here it shows a check too picky to trust."],
+        why: "Read a failed run before you change anything. A right reply that fails means the check is too picky: loosen it to what must be true." },
+      { q: "Jordan's shipping eval case passes 30 of 30 runs on v2. What can you say about how often she fails it?", from: "sure", options: ["At most about 1 time in 10", "Never again, for any customer", "At most 1 time in 100"], answer: 0,
+          miss: ["", "No count of runs proves never. Thirty clean runs still leave room for about 1 failure in 10.", "That takes about 300 clean runs. Thirty rule out about 1 in 10, not 1 in 100."],
+        why: "With no failure in n runs, the rate could still be about 3 in n, and 3 in 30 is 1 in 10." },
+      { q: "Your eval case goes green after the fix. Which other eval cases do you rerun before shipping?", from: "golden", options: ["Only the ones about the same topic", "The whole golden dataset", "None: the new case is the proof"], answer: 1,
+          miss: ["A topic is a guess about what a prompt line can reach. Before you ship, the whole set runs: a returns line can move a shipping answer.", "", "The new case only proves the new fix. The old cases are what catch an old failure coming back."],
+        why: "Penny reads the whole prompt on every turn, so one fixed line can change any answer. The set only guards what you rerun." },
+      { q: "Penny sometimes leaves out how long a refund takes, though the help center says it. How do you track it?", from: "kinds", options: ["An LLM judge that reads every reply", "A code check on the timeline in her reply", "A new prompt line, with no test at all"], answer: 1,
+          miss: ["A judge costs a model call per reply, and code can see a timeline in the text. Use the free check when it can.", "", "The help center already tells her, and she gets it right some of the time. A line with no test can't show whether it helped."],
+        why: "She has the answer and is right only sometimes, so it's a test, and code can see the words. A judge is for what code can't read." },
+    ],
+  });
+})();
+</script>

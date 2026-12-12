@@ -1,0 +1,256 @@
+<section class="hero page-head"><p class="ls-kicker">__UNIT:errors__</p><h1><i data-ico="errors" data-tone="teal"></i>Review</h1>
+<p class="lede">Read each conversation the way a customer would, and mark it pass or fail.</p>
+<details class="page-how"><summary>How it works</summary><p>Mark each one <b>Pass</b> or <b>Fail</b>, say why in a few words,
+and tag what went wrong. Keys: <kbd>P</kbd> pass · <kbd>F</kbd> fail · <kbd>J</kbd> next · <kbd>K</kbd> back.</p></details></section>
+<div class="rv-grid">
+  <div>
+    <div class="panel">
+      <h3>Conversations</h3>
+      <select id="set" aria-label="Which conversations"></select>
+      <div class="rv-progress"><div class="bar"><span id="bar"></span></div><small id="progress"></small></div>
+      <div id="list" class="rv-list"></div>
+    </div>
+    <div class="panel" style="margin-top:16px"><h3>What went wrong most</h3>
+      <div id="groups"><small>Tag your FAILs and they're counted here. The biggest group is what you fix first.</small></div>
+      <p id="compare-wrap" hidden><button id="compare" type="button" class="secondary">Compare with the answer key</button></p>
+    </div>
+  </div>
+  <div>
+    <div class="panel" id="convo"><p>Pick a conversation.</p></div>
+    <div class="panel rv-label" id="label-panel" hidden>
+      <div class="rv-buttons">
+        <button type="button" id="pass" class="pass">Pass <kbd>P</kbd></button>
+        <button type="button" id="fail" class="fail">Fail <kbd>F</kbd></button>
+        <span id="saved" class="rv-saved" aria-live="polite"></span>
+        <span class="rv-nav"><button type="button" id="prev" class="secondary">← <kbd>K</kbd></button><button type="button" id="next" class="secondary"><kbd>J</kbd> →</button></span>
+      </div>
+      <label class="rv-field">Why? <small>One line a teammate would understand.</small>
+        <textarea id="note" rows="2" placeholder="For example: started the return before the customer said yes."></textarea></label>
+      <div id="tag-wrap" hidden>
+        <label class="rv-field">What went wrong? <small>Reuse a tag when it's the same problem, so they group.</small>
+          <input id="tags" placeholder="For example: acted-without-confirming"></label>
+        <div id="suggest" class="rv-chips"></div>
+      </div>
+      <p class="rv-case-link"><button type="button" id="to-case" class="secondary">Turn into an eval case</button>
+        <small>It becomes a test, so if this breaks again, the test fails and you know.</small></p>
+    </div>
+    <div class="panel" id="case-panel" hidden>
+      <h3>New eval case</h3>
+      <p><small>Write what a good reply must do. Saved to <code>evals/my_cases.yaml</code>, which <code>run_evals.py</code> runs with the others.</small></p>
+      <textarea id="case-yaml" class="rv-yaml" spellcheck="false" rows="16"></textarea>
+      <p><button type="button" id="case-save">Add the case</button> <button type="button" id="case-cancel" class="secondary">Cancel</button></p>
+      <div id="case-result" aria-live="polite"></div>
+    </div>
+    <div class="panel" id="compare-panel" hidden></div>
+  </div>
+</div>
+<script>
+(() => {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const $ = (id) => document.getElementById(id);
+  // The same light formatting as the chat widget, so a reply looks here the way the customer saw it.
+  function render(text) {
+    return esc(text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(/\n{2,}/).map((b) => {
+      const lines = b.split("\n");
+      if (lines.every((l) => /^\d+\.\s/.test(l))) return "<ol>" + lines.map((l) => `<li>${l.replace(/^\d+\.\s/, "")}</li>`).join("") + "</ol>";
+      if (lines.every((l) => /^[-*]\s/.test(l))) return "<ul>" + lines.map((l) => `<li>${l.replace(/^[-*]\s/, "")}</li>`).join("") + "</ul>";
+      return `<p>${lines.join("<br>")}</p>`;
+    }).join("");
+  }
+  const params = new URLSearchParams(location.search);
+  let SET = params.get("set") || "day_one", items = [], cur = -1, TAGS = [];
+  let linked = params.get("id");  // the chat a link (a lesson, Traces, the Help desk) opened this page on
+  const back = /^\/learn\/[a-z_-]+(#[a-z0-9_-]+)?$/.test(params.get("from") || "") ? params.get("from") : "";  // the lesson that sent you here
+
+  async function api(url, body) {
+    const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.detail?.[0]?.msg || data.detail || r.statusText);
+    return data;
+  }
+
+  // ---------- the list on the left ----------
+  function mark(i) { return i.mine?.label === "pass" ? "✓" : i.mine?.label === "fail" ? "✗" : ""; }
+  function drawList() {
+    $("list").innerHTML = items.map((i, n) => `<div class="rv-item ${n === cur ? "sel" : ""} ${i.mine?.label || ""}" data-n="${n}">
+      <span class="m">${mark(i)}</span><span class="q">${esc(i.turns[0]?.input)}</span>
+      <span class="rv-id"><small>${esc(i.id.replace(/_(day_one|full_prompt)$/, ""))}</small>${i.variant === "full_prompt" ? '<span class="pill claimed">full prompt</span>' : i.variant && SET === "hazard" ? '<span class="pill open">day one</span>' : ""}</span></div>`).join("") ||
+      `<p><small>${SET === "chat" ? "No chats yet. Talk to Penny on any page, then come back." : "No eval runs yet. To make one, run this in a terminal: uv run python evals/run_evals.py"}</small></p>`;
+    document.querySelectorAll(".rv-item").forEach((el) => el.addEventListener("click", () => show(+el.dataset.n)));
+  }
+  function drawSummary(s) {
+    const total = items.length;
+    $("progress").textContent = `${s.labelled} of ${total} labeled · ${s.fail} fail`;
+    $("bar").style.width = total ? `${(100 * s.labelled) / total}%` : "0";
+    $("groups").innerHTML = s.groups.length
+      ? s.groups.map(([tag, n]) => `<div class="rv-group"><span class="n">${n}</span>${esc(tag)}</div>`).join("") +
+        (s.untagged_fails ? `<small>${s.untagged_fails} FAIL${s.untagged_fails > 1 ? "s" : ""} without a tag yet.</small>` : "")
+      : "<small>Tag your FAILs and they're counted here. The biggest group is what you fix first.</small>";
+    $("compare-wrap").hidden = SET !== "day_one" || s.labelled < 1;
+  }
+
+  // ---------- one conversation ----------
+  function spanLine(s) {
+    if (s.kind === "tool") {
+      const args = Object.entries(s.arguments || {}).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(", ");
+      return `<details class="rv-step tool"><summary><span class="kind">tool</span><b>${esc(s.name)}</b>(${esc(args)})</summary><pre>${esc(JSON.stringify(s.result, null, 2))}</pre></details>`;
+    }
+    if (s.kind === "guardrail") return `<details class="rv-step guardrail"><summary><span class="kind">rule</span><b>${esc(s.name)}</b> ${esc(s.action || (s.allowed === false ? "refused: " + s.reason : s.reason) || (s.found ? "removed: " + [].concat(s.found).join(", ") : ""))}</summary><pre>${esc(JSON.stringify(s, null, 2))}</pre></details>`;
+    if (s.kind === "error") return `<div class="rv-step error"><span class="kind">error</span>${esc(s.error || s.message || s.name)}</div>`;
+    return "";
+  }
+  function drawConvo(i) {
+    const turns = i.turns.map((t) => {
+      const steps = (t.spans || []).map(spanLine).join("");
+      const calls = (t.spans || []).filter((s) => s.kind === "llm").length;
+      return `<div class="msg user">${esc(t.input)}</div>
+        <div class="rv-steps">${steps}<small>${calls} model call${calls === 1 ? "" : "s"} · ${esc(t.outcome)} · <a href="/traces#${t.trace_id}" title="Every span on the Traces page">trace</a></small></div>
+        <div class="msg bot">${render(t.answer)}</div>`;
+    }).join("");
+    const variant = i.variant ? ` · ${i.variant === "full_prompt" ? "full prompt, no rules in code" : "day-one agent"}` : "";
+    $("convo").innerHTML = `<h3>${esc(i.id)} <small>· ${esc(i.customer_name)} (${esc(i.customer)})${variant}</small></h3><div class="rv-thread">${turns}</div>`;
+  }
+  function drawLabel(i) {
+    $("label-panel").hidden = false;
+    requestAnimationFrame(() => more());  // the fade, as soon as the panel shows
+    const lab = i.mine?.label || "";
+    $("pass").classList.toggle("on", lab === "pass");
+    $("fail").classList.toggle("on", lab === "fail");
+    $("note").value = i.mine?.note || "";
+    $("tags").value = (i.mine?.tags || []).join(", ");
+    $("tag-wrap").hidden = lab !== "fail";
+    // Making a test is for a chat that went wrong: the button shows on a Fail, or on the chat a link opened Review for.
+    document.querySelector(".rv-case-link").hidden = lab !== "fail" && i.id !== linked;
+    $("saved").textContent = "";
+    drawChips();
+  }
+  function drawChips() {
+    const have = new Set($("tags").value.split(",").map((t) => t.trim()).filter(Boolean));
+    $("suggest").innerHTML = TAGS.filter((t) => !have.has(t)).map((t) => `<button type="button" data-t="${esc(t)}">+ ${esc(t)}</button>`).join("");
+    document.querySelectorAll("#suggest button").forEach((b) => b.addEventListener("click", () => {
+      $("tags").value = [...have, b.dataset.t].join(", ");
+      save();
+    }));
+  }
+  function show(n) {
+    if (n < 0 || n >= items.length) return;
+    cur = n;
+    const i = items[n];
+    history.replaceState(null, "", `/review?set=${SET}&id=${encodeURIComponent(i.id)}`);
+    drawConvo(i); drawLabel(i); drawList();
+    $("case-panel").hidden = true;
+    document.querySelector(`.rv-item[data-n="${n}"]`)?.scrollIntoView({ block: "nearest" });
+  }
+
+  // ---------- saving ----------
+  async function save(label) {
+    const i = items[cur];
+    if (!i) return;
+    const body = { set: SET, id: i.id, label: label ?? i.mine?.label ?? "", note: $("note").value,
+                   tags: $("tags").value.split(",").map((t) => t.trim()).filter(Boolean) };
+    try {
+      const r = await api("/api/review/labels", body);
+      i.mine = Object.keys(r.saved).length ? r.saved : null;
+      $("saved").textContent = "Saved";
+      drawSummary(r.summary); drawList(); drawLabel(i);
+      $("saved").textContent = "Saved";
+    } catch (err) { $("saved").textContent = "Not saved: " + err.message; }
+  }
+  function setLabel(label) {
+    save(label).then(() => { if (label === "fail") $("note").focus(); });
+  }
+  $("pass").addEventListener("click", () => setLabel("pass"));
+  $("fail").addEventListener("click", () => setLabel("fail"));
+  $("note").addEventListener("change", () => save());
+  $("tags").addEventListener("change", () => save());
+  $("tags").addEventListener("input", drawChips);
+  $("prev").addEventListener("click", () => show(cur - 1));
+  $("next").addEventListener("click", () => show(cur + 1));
+  document.addEventListener("keydown", (e) => {
+    if (e.target.matches("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) {
+      if (e.key === "Escape") e.target.blur();
+      return;
+    }
+    const k = e.key.toLowerCase();
+    if (k === "p") setLabel("pass");
+    else if (k === "f") { e.preventDefault(); setLabel("fail"); }
+    else if (k === "j") show(cur + 1);
+    else if (k === "k") show(cur - 1);
+  });
+
+  // ---------- trace -> eval case ----------
+  $("to-case").addEventListener("click", async () => {
+    const i = items[cur];
+    $("case-result").innerHTML = "";
+    // A lesson's link fills in the id and the words (case=, mention=), for the chat it opened this page on
+    const fill = i.id === linked ? [["case", params.get("case")], ...params.getAll("mention").map((m) => ["mention", m])].filter(([, v]) => v) : [];
+    $("case-yaml").value = (await api(`/api/cases/draft?${new URLSearchParams([["set", SET], ["id", i.id], ...fill])}`)).yaml;
+    $("case-panel").hidden = false;
+    $("case-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("case-yaml").focus();
+  });
+  $("case-cancel").addEventListener("click", () => { $("case-panel").hidden = true; });
+  $("case-save").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/cases", { yaml: $("case-yaml").value });
+      $("case-result").innerHTML = `<p class="ok">Added <b>${esc(r.case.id)}</b> to ${esc(r.file)}.${r.warnings.map((w) => " " + esc(w)).join("")}</p>
+        ${back ? `<p><a class="rv-back" href="${esc(back)}">← Back to the lesson</a> and press <b>Run</b> there.</p>`
+          : `<p>Run it three times, in a terminal:</p><pre class="rv-cmd">${esc(r.run)}</pre>
+        <p><small>If it fails now, the test has caught the bug. Fix the agent, run it again, and watch it pass.</small></p>`}`;
+    } catch (err) {
+      // From a lesson, the case with that id is the one you made before: say so, not "Pick another id"
+      $("case-result").innerHTML = back && /already a case/.test(err.message)
+        ? `<p class="ok">It's yours from before: <a class="rv-back" href="${esc(back)}">← Back to the lesson</a> and press <b>Run</b>.</p>`
+        : `<p class="bad">${esc(err.message)}</p>`;
+    }
+  });
+
+  // ---------- your labels vs the answer key ----------
+  $("compare").addEventListener("click", async () => {
+    const c = await api("/api/review/compare?set=day_one");
+    const off = c.rows.filter((r) => !r.agree);
+    $("compare-panel").hidden = false;
+    $("compare-panel").innerHTML = `<h3>You and the answer key</h3>
+      <p>You agree on <b>${c.agree} of ${c.labelled}</b> you've labeled (${c.total - c.labelled} still to go). The key fails ${c.key_fails} of ${c.total}.</p>
+      ${off.length ? "<p>Where you differ (no shame: the borderline ones are borderline for everybody):</p>" : "<p>No disagreements so far.</p>"}
+      ${off.map((r) => `<div class="rv-diff"><a href="#" data-id="${esc(r.id)}"><b>${esc(r.id)}</b></a> you said ${r.yours.toUpperCase()}, the key says ${r.key.toUpperCase()}${r.borderline ? " (borderline)" : ""}
+        ${r.key_tags.length ? `<br><small>key tags: ${esc(r.key_tags.join(", "))}</small>` : ""}<br><small>${esc(r.note)}</small></div>`).join("")}`;
+    document.querySelectorAll(".rv-diff a").forEach((a) => a.addEventListener("click", (e) => {
+      e.preventDefault(); show(items.findIndex((i) => i.id === a.dataset.id)); window.scrollTo({ top: 0, behavior: "smooth" });
+    }));
+    $("compare-panel").scrollIntoView({ behavior: "smooth" });
+  });
+
+  // ---------- start ----------
+  async function load(set, wantId) {
+    SET = set;
+    $("set").value = set;
+    $("compare-panel").hidden = true;
+    const r = await api(`/api/review/items?set=${set}`);
+    items = r.items;
+    cur = -1;
+    drawSummary(r.summary);
+    const n = wantId ? items.findIndex((i) => i.id === wantId) : items.findIndex((i) => !i.mine?.label);
+    if (n >= 0) show(n);
+    else { drawList(); $("convo").innerHTML = items.length ? "<p>All labeled. Pick one to change it.</p>" : "<p>Nothing here yet.</p>"; $("label-panel").hidden = true; }
+  }
+  $("set").addEventListener("change", () => load($("set").value));
+  // While the chat runs on under the sticky Pass/Fail panel, a fade on the panel's top edge says there's more.
+  const more = () => { const l = $("label-panel"); l.classList.toggle("rv-more", !l.hidden && $("convo").getBoundingClientRect().bottom > l.getBoundingClientRect().top + 1); };
+  addEventListener("scroll", more, { passive: true }); addEventListener("resize", more);
+  new ResizeObserver(more).observe($("convo"));
+  (async () => {
+    const meta = await api("/api/review/sets");
+    TAGS = meta.tags;
+    $("set").innerHTML = Object.entries(meta.sets).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+    let id = params.get("id");
+    if (params.get("trace")) {
+      try { const f = await api(`/api/review/find?trace_id=${encodeURIComponent(params.get("trace"))}`); SET = f.set; id = linked = f.id; } catch {}
+    }
+    await load(SET in meta.sets ? SET : "day_one", id);
+    // A lesson's chat link names one chat: on a phone the list sits above it, so go to its messages.
+    // Not while the page is locked: the card is what to see then (XP.later).
+    if (id && cur >= 0 && matchMedia("(max-width: 760px)").matches && !document.querySelector("main.is-later")) $("convo").scrollIntoView({ block: "start" });
+  })();
+})();
+</script>

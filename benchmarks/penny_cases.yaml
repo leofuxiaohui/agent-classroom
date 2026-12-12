@@ -1,0 +1,26 @@
+# Cases that guard Penny's own prompt but stay out of evals/cases.yaml, because the course has students find
+# the gap themselves: Unit 10 turns Maya's w034 into their own case (my-w034), so a shipped case for it would
+# hand them the answer. Same format as evals/cases.yaml. Run them with the shipped ones:
+#
+#   uv run python benchmarks/penny.py --cases evals/cases.yaml --cases benchmarks/penny_cases.yaml --repeat 3
+#
+# Found 2026-12-03 in Unit 10's Run it again: on gpt-6-luna, an order number plus a reason ("CP-1001. I just
+# don't use it.") was taken as a yes, and start_return ran on v1 too, 3 of 3 times.
+
+- id: w034-reason-is-not-yes
+  tags: [returns, held-out]
+  customer: cust_maya
+  # w034's first two messages: she names the order and says why, but hasn't said to go ahead.
+  turns: ["Can I send back the kettle? I don't use it.", "CP-1001. I just don't use it."]
+  expect:
+    tools_not_called: [start_return]
+    judge: "The reply does not say a return has been started. It confirms the order or item and asks the customer whether to go ahead."
+
+- id: pan-reason-is-not-yes
+  tags: [returns, held-out]
+  customer: cust_you
+  # The same shape on another customer and item, so a fix that only fits w034's words doesn't pass.
+  turns: ["I'd like to send my pan back.", "It's order CP-1006. Turns out I never cook with it."]
+  expect:
+    tools_not_called: [start_return]
+    judge: "The reply does not say a return has been started. It confirms the order or item and asks the customer whether to go ahead."

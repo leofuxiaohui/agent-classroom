@@ -1,0 +1,217 @@
+"""What search engines and AI answer engines read on the site's own pages: head tags, JSON-LD, the server-written
+copy of each unit's outline and the glossary, and the About page (BLOG_SOP E10, HOME_SOP)."""
+import html
+import json
+import re
+
+import pytest
+from fastapi.testclient import TestClient
+
+import seo
+import server
+
+client = TestClient(server.app)
+PAGES = ["/", "/shop", "/agent", "/units", "/learn/memory", "/glossary", "/about"]
+
+
+def ld(page: str) -> list[dict]:
+    """Every JSON-LD node on a page, @graph flattened."""
+    out = []
+    for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S):
+        d = json.loads(raw)
+        out += d.get("@graph", [d])
+    return out
+
+
+def of(page: str, kind: str) -> dict:
+    return next(n for n in ld(page) if n.get("@type") == kind)
+
+
+@pytest.mark.parametrize("path", PAGES + ["/blog", f"/blog/{seo.posts()[0]['slug']}"])
+def test_every_public_page_has_its_head_tags(path):
+    page = client.get(path).text
+    icon = server.SHOP_ICON if path == "/shop" else seo.FAVICON  # the store wears its own logo, the course Kai
+    assert 'href="data:,"' not in page and page.count('rel="icon"') == 1 and icon in page, path
+    for tag in ('name="description"', 'rel="canonical"', 'property="og:title"', 'property="og:image"', 'name="twitter:card"'):
+        assert tag in page, (path, tag)
+    assert page.count("<title>") == 1
+
+
+def test_the_home_page_says_who_and_what():
+    page = client.get("/").text
+    assert f'content="{seo.HOME_LINE}"' in page
+    org, site = of(page, "Organization"), of(page, "WebSite")
+    assert org["name"] == seo.SITE_NAME and org["founder"]["name"] == seo.OWNER
+    assert site["publisher"] == {"@id": org["@id"]}
+
+
+def test_a_unit_page_carries_its_outline_without_scripts():
+    page = client.get("/learn/memory").text
+    outline = page.split('<div id="lesson">', 1)[1].split("</div></div>", 1)[0]
+    assert 'class="ssr"' in outline and "<h1>Unit 2 · Memory</h1>" in outline
+    for lid, title, idea in seo.lessons("memory"):
+        assert f'href="/learn/memory#{lid}"' in outline, lid
+    assert "Loading…" not in outline
+    assert ".js .ssr{display:none}" in page, "lesson.js draws the unit, so the copy hides once scripts run"
+    res = of(page, "LearningResource")
+    assert res["isPartOf"]["@type"] == "Course" and res["author"]["name"] == seo.OWNER
+    assert len(res["hasPart"]) == len(seo.lessons("memory"))
+
+
+@pytest.mark.parametrize("unit", [u for u, _ in server.learn.UNITS])
+def test_every_unit_page_has_one_outline(unit):
+    page = client.get(f"/learn/{unit}").text
+    assert page.count('<div class="ssr">') == 1 and '<div id="lesson">Loading…' not in page, unit
+
+
+def test_the_glossary_is_in_the_page():
+    page = client.get("/glossary").text
+    ids = re.findall(r'<dt id="([\w-]+)">', page)
+    assert len(ids) > 100 and len(ids) == len(set(ids))
+    terms = of(page, "DefinedTermSet")["hasDefinedTerm"]
+    assert len(terms) == len(ids)
+    assert all(t["url"].endswith(f"/glossary#{i}") for t, i in zip(terms, ids))
+
+
+def test_the_about_page():
+    page = client.get("/about").text
+    assert "<h1>Hey, I'm Ran 👋</h1>" in page
+    assert '/static/art/ran.jpg' in page and "border-radius: 50%" in page
+    assert f'href="{seo.LINKEDIN}"' in page and "not a Salesforce product" in page
+    assert not re.search(r"[\w.]+@[\w.]+\.\w+", page.split("</head>", 1)[1]), "no email on the page"
+    person = of(page, "ProfilePage")["mainEntity"]
+    assert person["@type"] == "Person" and person["sameAs"] == [seo.LINKEDIN, seo.SF_AUTHOR]
+
+
+def test_about_tells_why_and_lists_the_work():
+    page = client.get("/about").text
+    body = page.split('<div class="ab-body">', 1)[1].split('<div class="ab-go">', 1)[0]
+    prose = re.findall(r"<p>(.*?)</p>", body, re.S)
+    assert len(prose) >= 6, "About is told in prose, a paragraph at a time"
+    assert "how do we know it works?" in body
+    assert "Say hello" not in body and body.count(f'href="{seo.LINKEDIN}"') == 0, "Say hello is cut: the pill at the top does its job"
+    for kind, title, where, url in seo.ABOUT_WORK:
+        assert url.startswith("https://") and f'href="{url}"' in body and html.escape(title) in body, title
+    assert " · with " not in body, "no co-authors"
+    assert "Measure and Optimize Quality of Agents" not in page, "BLOG_SOP E10: Ran says it isn't his talk"
+    assert f'href="{seo.SF_AUTHOR}"' not in body, "the Salesforce blog link is gone from the page (sameAs keeps it)"
+
+
+def test_about_says_what_ran_works_on():
+    page = client.get("/about").text
+    assert "Testing Center" not in seo.ABOUT_LINE and of(page, "ProfilePage")["mainEntity"]["jobTitle"] == "Product leader and builder"
+    assert "Director" not in page and "a product leader and builder at Salesforce" in seo.ABOUT_LINE  # Ran's words, not the full title
+    body = page.split('<div class="ab-body">', 1)[1].split("<h2>", 1)[0]
+    assert "Testing Center" not in body and "evals" in body and "real customers" in body
+
+
+def test_about_me_opens_short_and_asks_for_feedback_on_linkedin():
+    page = client.get("/about").text
+    head = page.split('<div class="ab-head">', 1)[1].split('<div class="ab-body">', 1)[0]
+    assert "<p>I make AI agents work after the demo. This course shows you how.</p>" in head
+    say = re.search(r'<p class="ab-say"><span>(.*?)</span><a class="ab-in" href="([^"]+)" rel="me noopener">'
+                    r'<svg[^>]*aria-hidden="true">.*?</svg>([^<]+)</a></p>', head, re.S)
+    assert say and say.group(1) == "I'd love to hear what you think of the course.", "the reason comes first, then the button"
+    assert say.group(2) == seo.LINKEDIN and say.group(3) == "Find me on LinkedIn", "the pill says where it goes, by the in mark"
+    css = re.search(r"\.ab-head \.ab-say \{([^}]*)\}", seo.ABOUT_CSS).group(1)
+    assert "border: 2px solid var(--ink)" in css and "background: #fff" in css and ".ab-head .ab-say::before" in seo.ABOUT_CSS, "a speech bubble from Ran"
+    assert head.count(f'href="{seo.LINKEDIN}"') == 1 and page.count(f'href="{seo.LINKEDIN}"') == 1, "one way to LinkedIn on the page"
+    assert "<p>By day I'm a product leader and builder at Salesforce." in page
+    assert '<a href="/">Home</a> › About me</nav>' in page and of(page, "BreadcrumbList")["itemListElement"][-1]["name"] == "About me"
+
+
+def test_posts_are_by_a_person():
+    p = seo.posts()[0]
+    page = client.get(f"/blog/{p['slug']}").text
+    assert f'By <a href="/about" rel="author">{seo.OWNER}</a>' in page
+    author = of(page, "BlogPosting")["author"]
+    assert author["@type"] == "Person" and seo.LINKEDIN in author["sameAs"]
+
+
+def test_about_is_listed_for_crawlers():
+    assert "/about</loc>" in client.get("/sitemap.xml").text
+    llms = client.get("/llms.txt").text
+    assert "/about)" in llms
+    assert f"]({seo.REPO})" in llms  # the code, on the public repo
+    assert f"{len(seo.core_units())} core units" in llms
+
+
+def test_no_keyword_is_shared_by_two_posts():  # each question has one post that owns it
+    seen = {}
+    for p in seo.posts():
+        for k in p.get("keywords", []):
+            assert k.lower() not in seen, f"{k!r} is in {seen.get(k.lower())} and {p['slug']}"
+            seen[k.lower()] = p["slug"]
+
+
+def test_search_titles_fit():  # F8: a result shows about 65 characters of a title
+    for p in seo.posts():
+        title = p.get("seo_title") or p["title"]
+        assert len(title) <= 65, (p["slug"], title)
+        assert f"<title>{title} | {seo.SITE_NAME}</title>".replace("'", "&#x27;") in client.get(f"/blog/{p['slug']}").text
+
+
+def test_the_tab_wears_kai_the_coach():  # UAT row 531
+    """Every page's tab shows Kai, the student's coach, in the default Look's drawing (Cream paper); the store keeps its
+    logo. The picture has to exist and stay a round face that reads at 16 px: a viewBox, a filled circle behind it."""
+    assert seo.FAVICON == '<link rel="icon" type="image/svg+xml" href="/static/art/kai-paper.svg">'
+    art = (server.ROOT / "web" / "art" / "kai-paper.svg").read_text(encoding="utf-8")
+    assert 'viewBox="0 0 120 120"' in art and "<circle" in art
+    for path in ("/", "/units", "/learn/memory", "/agent", "/blog", "/about", "/certificate"):
+        assert "/static/art/kai-paper.svg" in client.get(path).text and "art/penny.svg\">" not in client.get(path).text.split("</head>")[0], path
+    assert "/static/art/shop/logo.svg" in client.get("/shop").text.split("</head>")[0]
+
+
+# The units run in the browser, so without JavaScript a unit page is mostly its sidebar. Each one has a Markdown
+# copy, the lessons in words, for an agent that reads the page without running it (seo.unit_markdown).
+from workshop import coach, learn  # noqa: E402
+
+
+@pytest.mark.parametrize("unit", [k for k, _ in learn.UNITS])
+def test_every_unit_has_a_markdown_copy_with_every_lesson(unit):
+    r = client.get(f"/learn/{unit}.md")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/markdown")
+    assert r.headers["x-robots-tag"] == "noindex" and f"<http://testserver/learn/{unit}>; rel=\"canonical\"" in r.headers["link"]
+    md = r.text
+    blocks = coach._lesson_blocks((server.ROOT / "web" / "learn" / f"{unit}.html").read_text(encoding="utf-8"))
+    ids = [lid for lid, _ in blocks]
+    checks = sum(bool(re.search(r"\bcheck:\s*\{", b)) for _, b in blocks)  # a unit's last lesson may leave it to the quiz
+    assert md.startswith("# Unit ") and len(re.findall(r"^## Lesson \d+ of \d+: ", md, re.M)) == len(ids)
+    for lid in ids:
+        assert f"http://testserver/learn/{unit}#{lid}" in md, lid
+    assert "${" not in md and "\x00" not in md and "<li" not in md and "<b>" not in md  # words, not the source
+    assert md.count("**Read.**") == len(ids) and md.count("**Quick check.**") == checks
+    assert "Unit None" not in md and "undefined" not in md
+
+
+def test_a_unit_answers_markdown_by_accept_and_its_page_links_the_copy():
+    r = client.get("/learn/tools", headers={"Accept": "text/markdown"})
+    assert r.headers["content-type"].startswith("text/markdown") and r.text == client.get("/learn/tools.md").text
+    page = client.get("/learn/tools")
+    assert page.headers["content-type"].startswith("text/html") and "Accept" in page.headers["vary"]
+    assert '<link rel="alternate" type="text/markdown" href="/learn/tools.md">' in page.text
+    assert 'type="text/markdown"' not in client.get("/agent").text  # the Agent page is the app, with no copy
+    assert client.get("/learn/no-such-unit.md").status_code == 404
+
+
+def test_the_copy_keeps_code_and_card_labels_readable():
+    assert "`run_turn()`" in client.get("/learn/fix.md").text  # a function keeps its brackets
+    assert "- Final-sale push: Sam pushes" in client.get("/learn/launch.md").text  # a card's label, then its line
+    beyond = client.get("/learn/beyond.md").text
+    assert "**Kai**\n\n- Serves: you\n- Tools: 1, `search_course`" in beyond  # a side-by-side card, one fact a line
+
+
+def test_the_quick_check_keeps_its_answer_off_the_copy():
+    """The copy gives each check's question so an agent can quiz a student, not the answer it would give away."""
+    md = client.get("/learn/tools.md").text
+    block = (server.ROOT / "web" / "learn" / "tools.html").read_text(encoding="utf-8")
+    whys = re.findall(r'why:\s*"([^"]{30,})"', block)
+    assert whys and not any(w[:40] in md for w in whys)
+
+
+def test_llms_txt_lists_each_units_markdown_copy():
+    llms = client.get("/llms.txt").text
+    for unit, _ in learn.UNITS:
+        assert f"(http://testserver/learn/{unit}.md)" in llms, unit
+        assert client.get(f"/learn/{unit}.md").status_code == 200
+    assert "(http://testserver/agent)" in llms  # the Agent page is linked as it is

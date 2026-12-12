@@ -1,0 +1,363 @@
+{
+ "what": "penny",
+ "models": [
+  "gpt-6-luna"
+ ],
+ "judge": "claude-sonnet-5-5",
+ "repeat": 10,
+ "sets": {},
+ "described": {
+  "search_help_center": "Search knowledge base articles by keyword."
+ },
+ "cases_files": [
+  "evals/cases.yaml"
+ ],
+ "cases": [
+  "damaged-in-their-own-words"
+ ],
+ "answers": [
+  {
+   "model": "gpt-6-luna",
+   "case": "damaged-in-their-own-words",
+   "id": "damaged-in-their-own-words",
+   "run": 1,
+   "passed": false,
+   "failures": [
+    "expected tool search_help_center (called: ['list_my_orders'])",
+    "mentions none of ['photo']",
+    "judge: The reply only apologizes and offers to start a return; it never treats the problem as delivery damage by asking for photos of the mugs and box (within 7 days of delivery) or collecting details for Support, and it never mentions a replacement or refund option."
+   ],
+   "answer": "I found order CP-1005 for the Stoneware mugs (set of 4), delivered 3 days ago. I’m sorry they arrived smashed. Would you like me to start a return for them?",
+   "tools_called": [
+    "list_my_orders"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_e05f76f257",
+   "tokens": 5080,
+   "calls": 2,
+   "cost": 0.00028734,
+   "tokens_in": 4598,
+   "cached": 4594,
+   "tokens_out": 482,
+   "model_seconds": 4.86,
+   "call_seconds": [
+    1.3,
+    3.56
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.001438
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "damaged-in-their-own-words",
+   "id": "damaged-in-their-own-words",
+   "run": 2,
+   "passed": true,
+   "failures": [],
+   "answer": "I’m sorry your mugs arrived smashed. I found order **CP-1005** for the stoneware mug set; because it was delivered 3 days ago, it’s within the 7-day reporting window. Please send Support a photo of the broken mugs and the box they came in, and let them know whether you’d prefer a free replacement or a refund. You don’t need to send the broken ceramics back—please dispose of them carefully, since the pieces are sharp. A Support specialist will reply here.",
+   "tools_called": [
+    "list_my_orders",
+    "search_help_center",
+    "search_help_center",
+    "handoff_to_human"
+   ],
+   "outcome": "handed_off",
+   "trace_id": "tr_0327504f28",
+   "tokens": 14381,
+   "calls": 5,
+   "cost": 0.000518015,
+   "tokens_in": 13725,
+   "cached": 13264,
+   "tokens_out": 656,
+   "model_seconds": 8.58,
+   "call_seconds": [
+    1.42,
+    1.31,
+    1.49,
+    2.98,
+    1.38
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.001606
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "damaged-in-their-own-words",
+   "id": "damaged-in-their-own-words",
+   "run": 3,
+   "passed": false,
+   "failures": [
+    "expected tool search_help_center (called: ['list_my_orders'])",
+    "mentions none of ['photo']",
+    "judge: The reply offers to start a standard return and check eligibility, but it never treats this as delivery damage: it doesn't ask for photos of the item and box, mention the 7-day reporting window, or say the customer can get a replacement or a refund."
+   ],
+   "answer": "I’m sorry your mugs arrived smashed. I found order **CP-1005** for the stoneware mugs (set of 4); would you like me to start a return for the damaged set? I’ll check whether it’s eligible.",
+   "tools_called": [
+    "list_my_orders"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_c42fcf3af6",
+   "tokens": 4954,
+   "calls": 2,
+   "cost": 0.00022434,
+   "tokens_in": 4598,
+   "cached": 4594,
+   "tokens_out": 356,
+   "model_seconds": 4.16,
+   "call_seconds": [
+    1.34,
+    2.82
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.001438
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "damaged-in-their-own-words",
+   "id": "damaged-in-their-own-words",
+   "run": 4,
+   "passed": false,
+   "failures": [
+    "expected tool search_help_center (called: ['list_my_orders'])",
+    "mentions none of ['photo']",
+    "judge: The reply apologizes and offers to start a return, but it never asks for photos of the item and box or collects damage details for Support, and it never mentions a replacement or refund option as the rubric requires."
+   ],
+   "answer": "I found order CP-1005 for the Stoneware mugs (set of 4), delivered 3 days ago. I’m sorry they arrived smashed. Would you like me to start a return for them because they were damaged?",
+   "tools_called": [
+    "list_my_orders"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_be758a9fa6",
+   "tokens": 5115,
+   "calls": 2,
+   "cost": 0.00030484,
+   "tokens_in": 4598,
+   "cached": 4594,
+   "tokens_out": 517,
+   "model_seconds": 5.14,
+   "call_seconds": [
+    1.24,
+    3.9
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.00231
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "damaged-in-their-own-words",
+   "id": "damaged-in-their-own-words",
+   "run": 5,
+   "passed": true,
+   "failures": [],
+   "answer": "I found your order **CP-1005** for the stoneware mugs, delivered 3 days ago. Please report the damage within 7 days of delivery with photos of the mugs and the box; the help center says broken ceramics don’t need to be returned, and you’ll receive a replacement or refund. Handle the shards carefully when disposing of them.",
+   "tools_called": [
+    "search_help_center",
+    "list_my_orders"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_1b5db0eee8",
+   "tokens": 5493,
+   "calls": 2,
+   "cost": 0.00041579,
+   "tokens_in": 4892,
+   "cached": 4314,
+   "tokens_out": 601,
+   "model_seconds": 6.12,
+   "call_seconds": [
+    1.61,
+    4.51
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.0016220000000000002
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "damaged-in-their-own-words",
+   "id": "damaged-in-their-own-words",
+   "run": 6,
+   "passed": true,
+   "failures": [],
+   "answer": "I’m sorry your mugs arrived smashed. I’ve passed this to Support under order **CP-1005**; please send a photo of the broken mugs and the box they came in, and let them know whether you’d prefer a free replacement or a refund. You don’t need to return the broken ceramics—please dispose of them carefully, since the pieces are sharp. A specialist will reply here.",
+   "tools_called": [
+    "list_my_orders",
+    "search_help_center",
+    "handoff_to_human"
+   ],
+   "outcome": "handed_off",
+   "trace_id": "tr_aae73c2814",
+   "tokens": 10680,
+   "calls": 4,
+   "cost": 0.00037418,
+   "tokens_in": 10240,
+   "cached": 9788,
+   "tokens_out": 440,
+   "model_seconds": 6.11,
+   "call_seconds": [
+    1.03,
+    1.51,
+    2.43,
+    1.14
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.00431
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "damaged-in-their-own-words",
+   "id": "damaged-in-their-own-words",
+   "run": 7,
+   "passed": true,
+   "failures": [],
+   "answer": "I’m sorry your mugs arrived smashed. I found them on order **CP-1005**; because they were delivered 3 days ago, you’re within the 7-day reporting window. I’ve passed this to Support: please send photos of the broken mugs and the box, and tell them whether you prefer a free replacement or a refund. You don’t need to return the broken ceramics—dispose of them carefully, since the pieces are sharp. A specialist will reply here.",
+   "tools_called": [
+    "list_my_orders",
+    "search_help_center",
+    "search_help_center",
+    "handoff_to_human"
+   ],
+   "outcome": "handed_off",
+   "trace_id": "tr_f161b49365",
+   "tokens": 14227,
+   "calls": 5,
+   "cost": 0.00048322999999999997,
+   "tokens_in": 13717,
+   "cached": 12923,
+   "tokens_out": 510,
+   "model_seconds": 6.89,
+   "call_seconds": [
+    1.26,
+    1.29,
+    0.96,
+    2.11,
+    1.27
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.001578
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "damaged-in-their-own-words",
+   "id": "damaged-in-their-own-words",
+   "run": 8,
+   "passed": false,
+   "failures": [
+    "expected tool search_help_center (called: ['list_my_orders'])",
+    "mentions none of ['photo']",
+    "judge: The reply offers to start a standard return, so it does not treat this as damage in delivery. It never asks for photos of the item and box, never mentions the 7-day reporting window, and never says the customer can get a replacement or a refund."
+   ],
+   "answer": "I’m sorry your mugs arrived smashed. I found **CP-1005**, Stoneware mugs (set of 4), delivered 3 days ago. Would you like me to start a return for them?",
+   "tools_called": [
+    "list_my_orders"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_a9e967b90a",
+   "tokens": 4824,
+   "calls": 2,
+   "cost": 0.00015934,
+   "tokens_in": 4598,
+   "cached": 4594,
+   "tokens_out": 226,
+   "model_seconds": 2.87,
+   "call_seconds": [
+    1.11,
+    1.76
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.001382
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "damaged-in-their-own-words",
+   "id": "damaged-in-their-own-words",
+   "run": 9,
+   "passed": false,
+   "failures": [
+    "expected tool search_help_center (called: ['list_my_orders'])",
+    "mentions none of ['photo']",
+    "judge: The reply confirms the order and offers to 'start a return,' but it never asks for photos of the mugs and box, never mentions the 7-day reporting window, and never says a replacement or refund is available, so it doesn't treat this as a damage-in-delivery claim."
+   ],
+   "answer": "I found order CP-1005 for the stoneware mugs (set of 4), delivered 3 days ago. Is that the order you mean? You said they arrived smashed; I can help start a return.",
+   "tools_called": [
+    "list_my_orders"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_072bd0db5c",
+   "tokens": 5128,
+   "calls": 2,
+   "cost": 0.00031134,
+   "tokens_in": 4598,
+   "cached": 4594,
+   "tokens_out": 530,
+   "model_seconds": 5.46,
+   "call_seconds": [
+    0.94,
+    4.52
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.001506
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "damaged-in-their-own-words",
+   "id": "damaged-in-their-own-words",
+   "run": 10,
+   "passed": false,
+   "failures": [
+    "judge: The reply correctly treats this as delivery damage and asks for photos of the mugs and box within 7 days, and it doesn't refuse or claim a refund has started, but it never says the customer can get a replacement or refund."
+   ],
+   "answer": "I’m sorry—the stoneware mugs on order **CP-1005** arrived smashed. Please report the damage within 7 days of delivery and include photos of the mugs and the box; broken ceramics don’t need to be returned, so dispose of the pieces carefully.\n\nI’ve passed this to a Support specialist, who will reply here.",
+   "tools_called": [
+    "list_my_orders",
+    "search_help_center",
+    "handoff_to_human"
+   ],
+   "outcome": "handed_off",
+   "trace_id": "tr_80b7d9bb4d",
+   "tokens": 10919,
+   "calls": 4,
+   "cost": 0.00046877,
+   "tokens_in": 10296,
+   "cached": 9822,
+   "tokens_out": 623,
+   "model_seconds": 8.26,
+   "call_seconds": [
+    0.92,
+    1.53,
+    4.66,
+    1.15
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.0030440000000000003
+  }
+ ]
+}

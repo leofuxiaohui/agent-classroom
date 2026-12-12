@@ -1,0 +1,552 @@
+<!-- Learn (/units): the map of the course and your progress, on every screen. Continue on top (where you were, or
+     where to start, from XP.next() in web/xp.js, so it always agrees with the sidebar's Continue card), then the five
+     groups as one journey: Plan → Build → Pilot → Launch → Grow, left to right on a wide screen and top to bottom on a
+     phone, each unit done, current or to do, with its ★ and its minutes. Then "How to learn this course", then you:
+     your level, the story and your team, your mistakes, your badges (each one links to the lesson that checks that
+     piece of your work), Penny's evals and the three bosses. On a phone a group folds, as the sidebar's list would.
+     server.py fills in window.PATH: the units, the lesson behind each badge, the bosses and the cast. -->
+<style>
+  .un { max-width: 980px; }
+  .un h2 { margin: 30px 0 10px; }
+  .un h2 small { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; margin-left: 8px; }
+
+  /* Continue: the one big button on the page. */
+  .un-next { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "txt go" "prog prog"; gap: 4px 28px; align-items: center;
+    margin-top: 8px; text-decoration: none; background: linear-gradient(150deg, #14b8a6, var(--brand) 60%, #115e59); color: #fff; border-radius: 18px; padding: 22px 26px 20px; }
+  .un-hero-txt { grid-area: txt; min-width: 0; }
+  .un-next small { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+  .un-next small .ico { width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; }
+  .un-next b { display: block; font-size: 1.6rem; line-height: 1.25; margin: 2px 0; }
+  .un-next .un-where { font-size: .92rem; opacity: .92; }
+  .un-prog { grid-area: prog; display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: .8rem; font-weight: 600; opacity: .95; }
+  .un-bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.3); overflow: hidden; }
+  .un-bar i { display: block; height: 100%; border-radius: inherit; background: #fcd34d; }
+  .un-go { grid-area: go; display: flex; justify-content: center; align-items: center; gap: 6px; background: #fff; color: var(--brand); font-weight: 800;
+    border-radius: 12px; padding: 11px 22px; min-height: 44px; box-sizing: border-box; white-space: nowrap; transition: transform .15s; }
+  .un-go .ico { width: 14px; height: 14px; }
+  .un-next:hover .un-go { transform: translateX(3px); }
+  .un-next:active .un-go { transform: scale(.98); }
+
+  /* The map: one line through the five groups, a stop for each. Done is teal, the group you're in has a halo,
+     and Grow, for the Advanced certificate, is dashed. */
+  .un-map { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 14px; align-items: start; }
+  .un-leg { position: relative; min-width: 0; }
+  .un-leg::before { content: ""; position: absolute; top: 16px; left: 34px; right: -14px; border-top: 3px solid #dbe2ea; }
+  .un-leg:last-child::before { display: none; }
+  .un-leg.un-ok::before { border-top-color: var(--brand); }
+  .un-leg[data-key="launch"]::before { border-top-style: dashed; }
+  .un-st { position: relative; z-index: 1; flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box;
+    background: #fff; border: 2px solid #cbd5e1; color: #64748b; }
+  .un-st .ico { width: 16px; height: 16px; }
+  .un-leg.un-ok .un-st { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .un-leg.un-ok .un-st .ico { stroke-width: 3; }
+  .un-leg.un-cur .un-st { border-color: var(--brand); color: var(--brand); box-shadow: 0 0 0 5px rgba(15,118,110,.16); }
+  .un-leg.un-opt .un-st { border-style: dashed; }
+  .un-stop { padding: 0 2px; }
+  .un-stop .un-st { margin-bottom: 10px; }
+  .un-stop b { display: block; font-size: 15px; }
+  .un-stop .un-adv { margin-left: 6px; padding: 1px 6px; border-radius: 99px; font-size: 9.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #b45309; background: #fef3c7; vertical-align: 2px; }
+  .un-stop small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .un-stop p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; min-height: 4.2em; }
+  .un-leg.un-cur .un-stop small { color: var(--brand); }
+
+  /* A group's units: a white card of rows, as in the sidebar. */
+  .un-rows { list-style: none; margin: 10px 0 0; padding: 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .un-rows[hidden] { display: none; }
+  .un-leg.un-opt .un-rows { border-style: dashed; border-color: #cbd5e1; }
+  .un-row { display: flex; gap: 10px; align-items: center; padding: 8px 10px; min-height: 48px; box-sizing: border-box; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+  .un-rows li:first-child .un-row { border-top: 0; }
+  .un-row:hover { background: #f8fafc; }
+  .un-row:active { background: #f1f5f9; }
+  .un-row .nm { flex: 1; min-width: 0; font-weight: 600; font-size: 13.5px; line-height: 1.3; }
+  .un-row .nm small { display: block; font-weight: 500; color: var(--muted); font-size: 11.5px; margin-top: 1px; }
+  .un-row .mn { font-size: .78rem; color: var(--muted); white-space: nowrap; }
+  .un-star { color: #d97706; font-weight: 800; margin-left: 4px; }
+  .un-row[aria-current] { background: var(--brand-soft); } .un-row[aria-current] .nm { color: var(--brand); }
+  .un-dot { --p: 0; flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; position: relative;
+    background: conic-gradient(var(--brand) calc(var(--p) * 1%), #e4e8ee 0); }
+  .un-dot::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #fff; }
+  .un-dot span { position: relative; z-index: 1; font-size: .78rem; font-weight: 800; color: #475569; display: grid; place-items: center; }
+  .un-dot .ico { width: 13px; height: 13px; stroke-width: 3; }
+  .un-dot.done, .un-dot.done::after { background: var(--brand); } .un-dot.done span { color: #fff; }
+  [aria-current] .un-dot { background: conic-gradient(#fcd34d calc(var(--p) * 1%), #99d5cc 0); } [aria-current] .un-dot::after { background: var(--brand); }
+  [aria-current] .un-dot span { color: #fff; }
+  .un-cert { margin-top: 8px; }
+  .un-cert .un-row { min-height: 44px; }
+  .un-cert .un-dot span { color: #475569; } .un-cert .un-dot .ico { stroke-width: 2; width: 15px; height: 15px; }
+  .un-cert .un-dot.done span { color: #fff; }
+  .un-row:focus-visible, .un-next:focus-visible, .un-group:focus-visible, .un-kai:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+
+  /* On a phone a group's name is a button that folds it, the same as before the map. */
+  .un-group { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    padding: 11px 38px 11px 14px; font: inherit; font-size: .92rem; color: inherit; text-align: left; cursor: pointer; position: relative; min-height: 44px; }
+  .un-group::after { content: ""; position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  /* Open, a group loses its box but keeps its name as it was: the same words and case, folded or not. */
+  .un-group[aria-expanded="true"] { background: none; border-color: transparent; }
+  .un-group[aria-expanded="true"]::after { transform: rotate(-135deg); margin-top: -2px; }
+  .un-group b { font-weight: 700; } .un-group span { color: var(--muted); font-size: .82rem; white-space: nowrap; }
+  .un-group.un-ok:not([aria-expanded="true"]) { background: var(--brand-soft); color: #0b5c55; border-color: #cde8e2; }
+  .un-group.un-ok:not([aria-expanded="true"]) span, .un-group.un-ok::after { color: #0b5c55; border-color: #0b5c55; }
+  .un-group .ico { width: 13px; height: 13px; vertical-align: -2px; margin-right: 2px; }
+
+  /* You: your card, the story and your mistakes on the left, the badges, evals and bosses on the right (style.css
+     .sc-wrap puts them side by side from 1180px). The profile card says your level once: a small line with the
+     number, the level's name big, then the XP. */
+  .un-you .sc-wrap { margin-top: 0; }
+  .un-you .me { margin-top: 0; }
+  /* Side by side the right column starts level with the left; stacked (under 1180px) Badges gets the same room as the other headings */
+  @media (min-width: 1180px) { .un-you .sc-right > h2:first-child, .un-you .sc-right > .sc-evals:first-child { margin-top: 0; } }
+  .un-you h2 { margin: 26px 0 10px; }
+  .me-who > small.me-lv { position: static; display: block; background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; font-weight: 500; line-height: 1.35; }
+  .me-who > small span { white-space: nowrap; } .me-who > small span + span::before { content: none; }
+  .me-who h2 { display: block; white-space: normal; overflow-wrap: anywhere; font-size: 26px; line-height: 1.15; margin: 2px 0 10px; }
+  .me-who p { overflow-wrap: anywhere; }
+  .me-who p .me-run { margin-left: 0; }
+  .me-sep { font-style: normal; } .me-sep.br { display: block; height: 0; overflow: hidden; font-size: 0; }
+  .un-you .me-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .me-next { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; padding: 9px 14px; border-radius: 999px; background: #e6f4f1; color: #0b5d57;
+    font-size: 14px; text-decoration: none; min-width: 0; }
+  .me-next b { font-weight: 700; } .me-next span { min-width: 0; overflow-wrap: anywhere; }
+  .me-next .ico { width: 16px; height: 16px; flex: none; }
+  .me-next::after { content: "→"; margin-left: auto; font-weight: 700; }
+  a.me-next:hover { background: #d4ede8; }
+  div.me-next { background: #dcfce7; color: #166534; } div.me-next::after { content: none; }
+  /* A badge is a link to the lesson that checks that piece of your work. */
+  .sc-shelf a.sc-badge { color: inherit; text-decoration: none; border-radius: 10px; }
+  .sc-shelf a.sc-badge:hover figcaption { color: var(--brand); }
+  .sc-shelf a.sc-badge:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+  .sc-boss .sc-boss-go { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 600; }
+  .un-you .sc-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; font-size: 13.5px; color: var(--muted); }
+  .un-you .sc-status button { font: inherit; font-size: 13px; font-weight: 600; color: var(--brand); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; min-height: 32px; cursor: pointer; }
+  @media (max-width: 800px) { .me-who h2 { font-size: 22px; } }
+
+  /* How to learn this course: four short cards (a title, a line or two, one action), then the finish line. */
+  .un-tips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .un-tip { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 14px; font-size: 13.5px; line-height: 1.5; transition: transform .15s, box-shadow .15s; }
+  .un-tip:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(20,33,61,.07); }
+  .un-tip-n { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); margin-bottom: 8px; }
+  .un-tip-n .ico { width: 16px; height: 16px; }
+  .un-tip:nth-child(2) .un-tip-n { background: #fef3c7; color: #d97706; }
+  .un-tip:nth-child(3) .un-tip-n { background: #ede9fe; color: #7c3aed; }
+  .un-tip:nth-child(4) .un-tip-n { background: #e0f2fe; color: #0369a1; }
+  .un-tip h3 { margin: 0 0 4px; font-size: 15px; line-height: 1.3; }
+  .un-tip .un-star { margin: 0; }
+  .un-tip p { margin: 0 0 8px; color: #334155; }
+  .un-tip p:last-child { margin-bottom: 0; }
+  .un-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .un-flow i { display: inline-flex; align-items: center; gap: 4px; font-style: normal; white-space: nowrap; } /* an arrow wraps with the step it points to */
+  .un-flow span { border-radius: 6px; padding: 2px 7px; color: var(--ink); background: #f1f5f9; }
+  .un-flow .t { background: var(--brand-soft); color: #0b5c55; } .un-flow .q { background: #fef3c7; color: #92400e; } .un-flow .n { background: #eef1f5; color: #475569; }
+  .un-tip code { display: block; background: #14213d; color: #d5dcea; border-radius: 8px; padding: 7px 10px; font-size: 12px; white-space: pre-wrap; word-break: break-word; margin: 0 0 8px; }
+  .un-tip a { font-weight: 600; }
+  .un-kai { display: inline-flex; align-items: center; gap: 6px; background: var(--brand); color: #fff; border: 0; border-radius: 10px; padding: 8px 14px; min-height: 40px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .un-kai:hover { background: #0d8a80; }
+  .un-kai .ico { width: 14px; height: 14px; }
+  .un-finish { display: flex; gap: 12px; align-items: center; margin: 12px 0 0; padding: 12px 16px; border-radius: 14px; background: #fffbeb; border: 1px solid #fde7c2; font-size: 13.5px; color: #334155; }
+  .un-finish > .ico { width: 22px; height: 22px; color: #d97706; }
+  .un-finish a { font-weight: 700; white-space: nowrap; }
+  .un-fb { margin: 10px 2px 0; font-size: 13px; color: var(--muted); }
+  .un-fb a { font-weight: 700; }
+  @media (prefers-reduced-motion: reduce) { .un-tip, .un-go { transition: none; } .un-tip:hover { transform: none; } }
+  /* A narrow laptop or a tablet: the five columns stay, so the lines under the names go and the rows get tighter. */
+  @media (max-width: 1100px) and (min-width: 861px) {
+    .un-tips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .un-map { gap: 0 10px; } .un-leg::before { right: -10px; }
+    .un-stop p { display: none; }
+    .un-row { gap: 8px; padding: 8px; } .un-dot { width: 24px; height: 24px; }
+  }
+  /* A laptop whose map column is under 800px (Kai's panel open, or a narrow window): five columns would clip the
+     names, so the groups stack and the line runs down the left, as on a phone. Each group's line under its name
+     comes back, and its units sit two to a row. The phone's own layout (the folding groups) is below. */
+  .un { container: un / inline-size; }
+  @media (min-width: 861px) {
+    @container un (width < 800px) {
+      .un-map { display: block; }
+      .un-leg { padding-left: 38px; margin-top: 18px; }
+      .un-leg:first-child { margin-top: 4px; }
+      .un-leg::before { top: 30px; bottom: -16px; left: 11px; right: auto; border-top: 0; border-left: 3px solid #dbe2ea; }
+      .un-leg.un-ok::before { border-left-color: var(--brand); }
+      .un-leg[data-key="launch"]::before { border-left-style: dashed; }
+      .un-stop .un-st { position: absolute; left: 0; top: 0; width: 25px; height: 25px; margin: 0; }
+      .un-stop .un-st .ico { width: 13px; height: 13px; }
+      .un-leg.un-cur .un-stop .un-st { box-shadow: 0 0 0 4px rgba(15,118,110,.16); }
+      .un-stop b { display: inline; }
+      .un-stop small { display: inline; margin-left: 8px; }
+      .un-stop p { display: block; min-height: 0; margin-top: 2px; }
+      .un-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; }
+      .un-rows li:nth-child(2) .un-row { border-top: 0; }
+      .un-rows li:nth-child(even) { border-left: 1px solid var(--line); }
+      .un-rows.un-cert { grid-template-columns: minmax(0, 1fr); }
+      .un-row { gap: 10px; padding: 8px 12px; } .un-dot { width: 28px; height: 28px; }
+    }
+  }
+
+  /* A phone: Continue stacks, the line runs down the left, and the cards are one column. */
+  @media (max-width: 860px) {
+    .un h2 { margin-top: 26px; }
+    .un h2 small { display: block; margin: 2px 0 0; }
+    .un-next { grid-template-columns: minmax(0, 1fr); grid-template-areas: "txt" "prog" "go"; gap: 0; padding: 16px; margin-top: 4px; }
+    .un-next b { font-size: 1.25rem; }
+    .un-next .un-where { font-size: .88rem; }
+    .un-prog { margin: 12px 0 14px; }
+    .un-next:hover .un-go { transform: none; }
+    .un-map { display: block; }
+    .un-leg { padding-left: 32px; margin-top: 8px; }
+    .un-leg::before { top: 22px; bottom: -30px; left: 10px; right: auto; border-top: 0; border-left: 3px solid #dbe2ea; }
+    .un-leg.un-ok::before { border-left-color: var(--brand); }
+    .un-leg[data-key="launch"]::before { border-left-style: dashed; }
+    .un-leg > .un-st { position: absolute; left: 0; top: 11px; width: 23px; height: 23px; }
+    .un-leg > .un-st .ico { width: 12px; height: 12px; }
+    .un-leg.un-cur > .un-st { box-shadow: 0 0 0 4px rgba(15,118,110,.16); }
+    .un-rows { margin-top: 6px; }
+    .un-row { gap: 12px; padding: 10px 14px; }
+    .un-row .nm { font-size: inherit; }
+    .un-row .nm small { font-size: .78rem; }
+    .un-dot { width: 30px; height: 30px; }
+    .un-tips { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .un-tip:hover { transform: none; box-shadow: none; }
+    .un-tip { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 0 12px; padding: 14px; }
+    .un-tip-n { grid-row: 1 / span 4; margin: 0; }
+    .un-tip > :not(.un-tip-n) { grid-column: 2; }
+    .un-finish { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 4px 12px; }
+    .un-finish a { grid-column: 2; }
+  }
+  /* No words under 13px on the hub (UAT.md row 486), the floor the lessons keep: lesson times, the Advanced tag, unit
+     numbers, badge captions, Who's who, How to learn's Read → Try it strip and the cast. Scoped to this page: .sc-badge, .me-tile,
+     .sc-cast and .ww-c keep their size elsewhere. */
+  .un-next small, .un-prog, .un-dot span, .un-row .mn, .un-row .nm small, .un-stop small, .un-stop p, .un-stop .un-adv,
+  #me .me-tile > span, #me .me-tile small, #shelf .sc-badge, #shelf .sc-badge small, #shelf figcaption,
+  #bosses .sc-detail small, section.ww .ww-c small, section.ww .ww-tag, .un-guide .un-flow, #cast figure { font-size: 13px; }
+</style>
+<div class="un">
+  <h1 class="sr">Learn</h1><!-- the tab under your thumb already says Learn; on a wide screen Continue is the top -->
+  <div id="un-next"></div>
+  <h2 id="un-map-h">The course map <small id="un-map-sum"></small></h2>
+  <div id="un-list" class="un-map" aria-labelledby="un-map-h" aria-live="polite"></div>
+
+  <section class="un-guide" aria-labelledby="un-guide-h">
+    <h2 id="un-guide-h">How to learn this course</h2>
+    <ol class="un-tips">
+      <li class="un-tip"><span class="un-tip-n" data-ico="book"></span>
+        <h3>A unit is one idea</h3>
+        <p>A few short lessons. Each one runs:</p>
+        <p class="un-flow"><span>Read</span><i>→<span class="t">Try it</span></i><i>→<span class="n">Takeaway</span></i><i>→<span class="q">Quick check</span></i></p>
+        <p>Get 2 in 3 right on the final check and the unit is done.</p></li>
+      <li class="un-tip"><span class="un-tip-n" data-ico="star"></span>
+        <h3>Short on time?</h3>
+        <p>The <span class="un-star">★</span> core path takes about 2 hours. Follow the stars on the map.</p>
+        <p><a href="/glossary#core-path">What's on it?</a></p></li>
+      <li class="un-tip"><span class="un-tip-n" data-ico="flag"></span>
+        <h3>Your work, checked</h3>
+        <p>Some lessons ask you to do real work. A <b>Your work</b> box checks it and gives you a badge.</p>
+        <p><a href="#you">See your badges</a></p></li>
+      <li class="un-tip"><span class="un-tip-n" data-ico="chat"></span>
+        <h3>Stuck? Ask Kai</h3>
+        <p>Kai is your coach. Ask about any lesson, or why an answer was wrong.</p>
+        <p><button type="button" class="un-kai" id="un-kai" data-ico="chat">Ask Kai a question</button></p></li>
+    </ol>
+    <p class="un-finish" data-ico="trophy"><span>The <b>Basic</b> certificate comes after Units 0 to 15, and <b>Advanced</b> after all 25. <span id="un-hours"></span>Your progress stays in this browser.</span>
+      <a href="/certificate">Your certificate</a></p>
+    <p class="un-fb">Running the workshop? <a href="/feedback">Unit feedback</a> lists what people said at the end of each unit on this laptop.</p>
+  </section>
+
+  <section class="un-you" id="you" aria-labelledby="you-h">
+    <h2 id="you-h">You</h2>
+    <div class="sc-wrap">
+      <div class="sc-left">
+        <section class="me" id="me" aria-label="Your level"></section>
+        <!-- The story is open until Unit 0 is done, then folds to one line. -->
+        <details class="sc-story" id="story">
+          <summary><b>Your first two weeks at Copper Pot</b><span>The story, your team and who's who</span></summary>
+          <div class="sc-intro">
+            <p>On launch night, Penny, Copper Pot's new AI agent, takes over the night shift. Your job is to get her ready, with Kai, your coach.
+              Along the way, some lessons ask you to do real work for the store, and three customers are saved for last.</p>
+            <div class="sc-cast" id="cast"></div>
+            <div id="who"></div>
+          </div>
+        </details>
+        <!-- Your mistakes, from every unit: each check you got wrong the first time, with why. A unit page keeps its own
+             list in this browser (learn.wrong.<unit>, written by web/learn/lesson.js); hidden until there's one. -->
+        <details class="sc-story sc-miss" id="mistakes" hidden>
+          <summary><b>Your mistakes</b><span id="miss-sum"></span></summary>
+          <div class="sc-intro">
+            <p class="sc-sub">Every check you got wrong the first time, in every unit: what you picked, why it's tempting, and why the answer is right.</p>
+            <label class="sc-miss-all"><input type="checkbox" id="miss-fixed"> Show the ones you fixed too</label>
+            <div id="miss-list"></div>
+          </div>
+        </details>
+      </div>
+      <div class="sc-right">
+        <h2 id="badges-h">Badges</h2>
+        <p class="sc-status" id="summary" aria-live="polite">Checking your work…</p>
+        <div class="sc-shelf" id="shelf"></div>
+        <!-- EVAL_NOTE -->
+        <h2 id="bosses-h">Launch night: the hard cases</h2>
+        <p class="sc-sub">Three customers saved for last. Beat each one 3 times out of 3. A real customer gets only one try, so passing once isn't enough.</p>
+        <div class="sc-bosses" id="bosses"></div>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+(() => {
+  const P = window.PATH, ico = window.icon || (() => "");
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const isDone = (id) => !!localStorage.getItem(`learn.done.${id}`);
+  // The server's count first (the one each unit's Intro uses too), this browser's only when the server has none.
+  const minsOf = (l) => l.mins || Number(localStorage.getItem(`learn.mins.${l.id}`)) || 0;
+  const wideQ = matchMedia("(min-width: 861px)");  // the sidebar's breakpoint: style.css switches at 860px
+  let card = null;  // /api/progress, once it's back: your badges and the bosses
+  const opened = new Map();  // groups you open or fold on a phone stay that way while you're on the page
+
+  // The guide's icons, drawn by icons.js.
+  document.querySelectorAll(".un-guide [data-ico]").forEach((el) => el.insertAdjacentHTML("afterbegin", ico(el.dataset.ico)));
+  document.getElementById("un-kai").addEventListener("click", () => document.getElementById("kai-open")?.click());
+
+  // A unit's ring, the same as the sidebar's: quick checks answered, plus one part for the final check.
+  function ring(id) {
+    if (isDone(id)) return 100;
+    const answered = Object.keys(get(`learn.ans.${id}`) || {}).filter((k) => k.startsWith("s:")).length;
+    const checks = Number(localStorage.getItem(`learn.checks.${id}`)) || 0;
+    return checks ? Math.round(Math.min(answered, checks) / (checks + 1) * 100) : 0;
+  }
+  // The groups, in the sidebar's order (server.py NAV; the keys are workshop/learn.py UNIT_GROUPS), each with a line
+  // on what it's for. The units in each come from window.PATH, so a new unit shows up here by itself.
+  const GROUPS = [
+    ["plan", "Plan", "plan", "Penny's spec, her job description: her role, permissions and handbook, tests and the number she's judged by, before any code."],
+    ["build", "Build", "agent", "Penny's parts, one per unit, then all of them together."],
+    ["run", "Pilot", "tests", "A few invited customers try her. You measure and fix."],
+    ["launch", "Launch", "launch", "Take her live, then ask if she paid off."],
+    ["grow", "Grow", "sparkle", "Advanced, for builders: needed for the Advanced certificate, not for Basic. Penny's code, a real host, real systems behind the tools, a voice, search by meaning, skills and observability."]];
+  const span = (ls) => ls.length === 1 ? `Unit ${ls[0].n}` : `Units ${ls[0].n} to ${ls.at(-1).n}`;
+
+  function draw() {
+    const wide = wideQ.matches, last = get("learn.last") || {};
+    const core = P.lessons.filter((l) => !l.optional);
+    // Continue: XP.next() picks it from the sidebar, so this card and the sidebar's always agree.
+    const go = window.XP?.next?.() || null;
+    const here = go && go.kind !== "done" ? P.lessons.find((l) => l.href === go.page) : null;
+
+    // How far along: the Basic units until they're done, then all of them.
+    const basic = core.every((l) => isDone(l.id)), all = P.lessons.every((l) => isDone(l.id));
+    const pool = basic ? P.lessons : core, got = pool.filter((l) => isDone(l.id)).length;
+    const pct = Math.round(got / Math.max(pool.length, 1) * 100);
+    const of = `${got} of ${pool.length} units done${basic ? "" : " for Basic"}`;
+    // The same count as the hero: the 16 required units, and the Grow ones on their own: Advanced, for builders.
+    const grow = P.lessons.filter((l) => l.optional), grown = grow.filter((l) => isDone(l.id)).length;
+    document.getElementById("un-map-sum").textContent = `${core.filter((l) => isDone(l.id)).length} of ${core.length} done · `
+      + (grown ? `Grow ${grown} of ${grow.length}` : "Grow: Advanced, for builders");
+
+    const next = document.getElementById("un-next");
+    if (!go) next.innerHTML = "";
+    else {
+      const label = go.kind === "continue" ? "Continue" : go.kind === "start" ? `Start with Unit ${here?.n ?? 0}` : go.kind === "next" ? `Start Unit ${here?.n ?? ""}`.trim() : "Get your certificate";
+      // XP.next() knows a unit's minutes once you've opened it; PATH knows them from the start.
+      const sub = go.kind === "continue" || go.kind === "done" || !here ? go.sub : minsOf(here) ? `About ${minsOf(here)} min` : go.sub;
+      next.innerHTML = `<a class="un-next" href="${esc(go.href)}"><span class="un-hero-txt"><small>${go.ico ? ico(go.ico) : ""}${esc(go.top)}</small><b>${esc(go.title)}</b><span class="un-where">${esc(sub)}</span></span>
+        <span class="un-go">${ico(go.kind === "done" ? "cap" : "play")}${esc(label)}</span>
+        <span class="un-prog"><span class="un-bar" role="progressbar" aria-label="Units done" aria-valuemin="0" aria-valuemax="${pool.length}" aria-valuenow="${got}"><i style="width:${pct}%"></i></span>${esc(of)}</span></a>`;
+    }
+
+    // One unit: its ring, its name and ★, then where you were or its minutes.
+    const row = (l) => {
+      const done = isDone(l.id), cur = l === here;
+      const href = cur && last.id === l.id && last.href ? last.href : l.href;
+      const meta = done ? "" : minsOf(l) ? `${minsOf(l)} min` : l.id === "agent" ? "Switches" : "";
+      const where = cur && last.id === l.id && last.where ? last.where : "";
+      const star = l.core ? '<span class="un-star" title="On the core path">★</span>' : "";
+      const dot = `<span class="un-dot ${done ? "done" : ""}" style="--p:${ring(l.id)}"><span>${done ? ico("check") : l.n}</span></span>`;
+      const sub = wide ? [where, done ? "Done" : meta].filter(Boolean).join(" · ") : where;
+      const tail = wide ? "" : `<span class="mn">${meta}</span>`;
+      return `<li><a class="un-row" href="${esc(href)}"${cur ? ' aria-current="step"' : ""} title="Unit ${l.n} · ${esc(l.name)}">${dot}
+        <span class="nm">${esc(l.name)}${star}${sub ? `<small>${esc(sub)}</small>` : ""}</span>${tail}</a></li>`;
+    };
+    const cert = (adv) => {
+      const ready = adv ? all : basic, name = `${adv ? "Advanced" : "Basic"} certificate`, when = ready ? "Ready" : adv ? `After Unit ${P.lessons.at(-1).n}` : "After Unit 15";
+      return `<ul class="un-rows un-cert"><li><a class="un-row" href="${adv ? "/certificate?tier=advanced" : "/certificate"}"><span class="un-dot ${ready ? "done" : ""}"><span>${ico(adv ? "trophy" : "cap")}</span></span>
+        ${wide ? `<span class="nm">${name}<small>${when}</small></span>` : `<span class="nm">${name}</span><span class="mn">${when}</span>`}</a></li></ul>`;
+    };
+    // Each group is a stop on the line. On a wide screen every group is open; on a phone yours is open, one that's
+    // done folds to a line, and the rest fold to their counts.
+    const group = ([key, name, icon, line]) => {
+      const ls = P.lessons.filter((l) => l.unit === key);
+      if (!ls.length) return "";
+      const n = ls.filter((l) => isDone(l.id)).length, finished = n === ls.length, mine = ls.includes(here);
+      const st = `<span class="un-st" aria-hidden="true">${ico(finished ? "check" : icon)}</span>`;
+      const cls = `un-leg${finished ? " un-ok" : ""}${mine ? " un-cur" : ""}${key === "grow" ? " un-opt" : ""}`;
+      const tail = key === "launch" ? cert(false) : key === "grow" ? cert(true) : "";
+      const adv = key === "grow" ? '<span class="un-adv">Advanced</span>' : "";
+      if (wide) {
+        const said = finished ? "Done" : n ? `${n} of ${ls.length} done` : mine ? "You're here" : "";
+        return `<section class="${cls}" data-key="${key}" aria-label="${name}">
+          <div class="un-stop">${st}<b>${name}${adv}</b><small>${[span(ls), said].filter(Boolean).join(" · ")}</small><p>${esc(line)}</p></div>
+          <ul class="un-rows" id="un-${key}">${ls.map(row).join("")}</ul>${tail}</section>`;
+      }
+      const open = opened.has(key) ? opened.get(key) : mine;
+      const count = open ? `${n} of ${ls.length}` : finished ? `${ico("check")}Done` :
+`${ls.length} unit${ls.length === 1 ? "" : "s"}`;
+      return `<section class="${cls}" data-key="${key}">${st}<button type="button" class="un-group ${finished ? "un-ok" : ""}" aria-expanded="${open}" aria-controls="un-${key}" data-key="${key}"><b>${name}${key === "grow" ? " · Advanced" : ""}</b><span>${count}</span></button>
+        <ul class="un-rows" id="un-${key}" ${open ? "" : "hidden"}>${ls.map(row).join("")}</ul>${tail}</section>`;
+    };
+    document.getElementById("un-list").innerHTML = GROUPS.map(group).join("");
+  }
+
+  const list = document.getElementById("un-list");
+  list.addEventListener("click", (e) => {
+    const b = e.target.closest(".un-group");
+    if (!b) return;
+    opened.set(b.dataset.key, b.getAttribute("aria-expanded") !== "true");
+    draw();
+    list.querySelector(`.un-group[data-key="${b.dataset.key}"]`)?.focus({ preventScroll: true });
+  });
+  wideQ.addEventListener("change", draw);
+  draw();
+  // The finish line's hours, from every unit's minutes, so it can't drift from the units themselves.
+  const mins = P.lessons.reduce((a, l) => a + minsOf(l), 0);
+  if (mins) document.getElementById("un-hours").textContent = `The units take about ${Math.round(mins / 30) / 2} hours. `;
+
+  // ---- you ------------------------------------------------------------------------------------------------------
+  const art = (name) => `/static/art/${window.skinArt ? window.skinArt(name) : name}`;  // Kai and the customers follow the skin (web/faces.js)
+  const ICON = { pass: "✓", skip: "–", todo: "" };
+  // Details are plain text from scripts: turn links into links and "Run: <command>" into a copyable command.
+  function fmt(text) {
+    const h = esc(text).replace(/(https?:\/\/[^\s)]+)/g, (u) => { const path = u.replace(/^http:\/\/localhost:\d+/, "") || "/"; let shown = path; try { shown = decodeURIComponent(path); } catch {} return `<a href="${path}">${shown}</a>`; });
+    return h.replace(/(Run|Try|run): (.+)$/, (_, w, cmd) => `${w}: <code class="sc-cmd">${cmd}</code>`);
+  }
+  // Where a badge sits in the course: its unit, then its lesson in that unit (sort is stable: a tie keeps story order).
+  const rank = (b) => { const w = P.work?.[b.key], u = w ? P.lessons.findIndex((x) => x.id === w.unit) : -1; return u < 0 ? 9999 : u * 100 + (w.at ?? 0) + (b.key === "mission-9" ? .5 : 0); };  // Launch crew after the 3 bosses it needs
+  // The lesson behind a badge: "Unit 16 · Fix it in code", and the link to that lesson.
+  const where = (key) => {
+    const w = P.work?.[key], l = w && P.lessons.find((x) => x.id === w.unit);
+    return l ? { href: `${l.href}#${w.lesson}`, label: `Unit ${l.n} · ${l.name}` } : null;
+  };
+
+  // The profile card: your level said once (a small "Level 4 of 7", then its name big), the XP to the next level
+  // with the amber ring round your face, the next badge to earn as a link, and two tiles. Levels come from web/xp.js.
+  // XP and units are this browser's own; badges come from the checks, so they wait for them.
+  const shown = {};  // what each number shows now, so a redraw after the checks counts on from there, not from 0
+  function me() {
+    const el = document.getElementById("me"), X = window.XP;
+    if (!el || !X) return;
+    const l = X.level(), up = X.LEVELS[l.n]?.[1], run = X.streak();
+    // Units: the 16 required ones, as the map and the certificate count them, with the Grow ones as "+9 Advanced";
+    // once those 16 are done, all of them.
+    const core = P.lessons.filter((x) => !x.optional), units = core.every((x) => isDone(x.id)) ? P.lessons : core;
+    const done = units.filter((x) => isDone(x.id)).length, extra = P.lessons.length - core.length;
+    const unitsSub = units === core && extra ? ` <small class="me-opt">+${extra} Advanced</small>` : "";
+    const num = (k, n) => `<span class="me-n" data-k="${k}" data-to="${n ?? ""}">${n === null ? "–" : shown[k] ?? 0}</span>`;
+    const tile = (k, n, of, label, i, sub = "") => `<div class="me-tile ${k}">${ico(i)}<b>${num(label, n)}<small>/${of ?? "–"}</small></b><span>${label}${sub}</span></div>`;
+    // Up next: the first badge you haven't earned, in course order, and its lesson.
+    const todo = card ? card.badges.filter((b) => !b.earned).sort((a, b) => rank(a) - rank(b))[0] : null, at = todo && where(todo.key);
+    const nextPill = !card ? "" : todo && at
+      ? `<a class="me-next" href="${esc(at.href)}">${ico("medal")}<span><b>Next badge</b> · ${esc(todo.name)} · ${esc(at.label)}</span></a>`
+      : !todo ? `<div class="me-next">${ico("trophy")}<span><b>Every badge earned.</b> Penny is ready to launch.</span></div>` : "";
+    el.style.setProperty("--p", l.pct);
+    el.innerHTML = `<div class="me-top">
+        <div class="me-av"><img src="${art("you.svg")}" alt="" width="76" height="76"></div>
+        <div class="me-who"><small class="me-lv"><span>New hire at Copper Pot</span><i class="me-sep"> · </i><span>Level ${l.n} of ${X.LEVELS.length}</span></small>
+          <h2>${esc(l.name)}</h2>
+          <div class="me-bar" role="progressbar" aria-label="XP to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${l.pct}"><span style="width:${l.pct}%"></span></div>
+          <p>${ico("bolt")}<b>${num("xp", l.xp)} XP</b><i class="me-sep">·</i><span>${l.next ? `${l.next - l.xp} to ${esc(up)}` : "Top level!"}</span>${run > 1 ? `<i class="me-sep">·</i><span class="me-run">${ico("fire")}${run} days in a row</span>` : ""}</p></div>
+      </div>
+      ${nextPill}
+      <div class="me-tiles">${tile("teal", done, units.length, "Units", "book", unitsSub)}${tile("violet", card ? card.earned : null, card?.total, "Badges", "medal")}</div>`;
+    seps(el);
+    el.querySelectorAll(".me-n").forEach((n) => { if (n.dataset.to !== "") { X.count(n, Number(n.dataset.to), 700); shown[n.dataset.k] = Number(n.dataset.to); } });
+  }
+  // A " · " between two parts shows only while both fit on one line. Where the second wraps,
+  // the " · " turns into a line break, so no line ends or starts with a lone dot.
+  function seps(root) {
+    const all = [...root.querySelectorAll(".me-sep")];
+    all.forEach((s) => s.classList.remove("br"));
+    all.forEach((s) => {
+      const a = s.previousElementSibling, b = s.nextElementSibling;
+      if (a && b && b.getBoundingClientRect().top > a.getBoundingClientRect().top + 4) s.classList.add("br");
+    });
+  }
+  addEventListener("resize", () => { const el = document.getElementById("me"); if (el) seps(el); });
+  me();
+  // Penny's evals: the score means something once Unit 10 is done; before that, one line about it
+  document.getElementById("eval-score")?.classList.toggle("later", !isDone("tests"));
+
+  // The story: open until Unit 0 is done, then folded. Opening or folding it yourself sticks.
+  const story = document.getElementById("story");
+  const keep = (() => { try { return localStorage.getItem("sc.story"); } catch { return null; } })();
+  story.open = keep ? keep === "open" : !isDone("plan");
+  story.addEventListener("toggle", () => { try { localStorage.setItem("sc.story", story.open ? "open" : "shut"); } catch {} });
+  const cast = P.cast || {};
+  document.getElementById("cast").innerHTML = ["kai", "penny", "you"].filter((k) => cast[k]).map((k) => `<figure>
+    <img src="${art(k === "you" && window.TEAM_ART ? `${TEAM_ART}.svg` : cast[k].art)}" alt="" width="64" height="64"><figcaption><b>${esc(cast[k].name)}</b>${esc(cast[k].role)}</figcaption></figure>`).join("");
+  // Who's who on the store, under your team: the four customers in the CRM (web/whoswho.js).
+  if (window.whosWho) document.getElementById("who").innerHTML = window.whosWho(P.who, { heading: "h3" });
+
+  function you() {
+    me();
+    const badges = Object.fromEntries(card.badges.map((b) => [b.key, b]));
+    document.getElementById("summary").innerHTML = `<span><b>${card.earned} of ${card.total}</b> earned. Each one is a piece of your own work, checked.</span>
+      <button type="button" id="again">Check again</button>`;
+    document.getElementById("again").addEventListener("click", load);
+    // A badge links to the lesson that checks it, captioned with its unit. Not earned yet, it's grey. In course order:
+    // the units, and the lessons in each, as you meet them.
+    document.getElementById("shelf").innerHTML = [...card.badges].sort((a, b) => rank(a) - rank(b)).map((b) => {
+      const at = where(b.key), tip = `${b.name}${b.earned ? ", earned " + b.earned.slice(0, 10) : ", not earned yet"}`;
+      const inner = `<img src="${art(b.art)}" alt=""><figcaption>${esc(b.name)}<small>${b.kind === "boss" ? "Hard case" : at ? esc(at.label) : ""}</small></figcaption>`;
+      return at ? `<a class="sc-badge ${b.earned ? "won" : ""} ${b.new ? "new" : ""}" href="${esc(at.href)}" title="${esc(tip)}">${inner}</a>`
+        : `<figure class="sc-badge ${b.earned ? "won" : ""} ${b.new ? "new" : ""}" title="${esc(tip)}">${inner}</figure>`;
+    }).join("");
+    const go = where("boss-" + (card.bosses[0]?.id || ""));
+    document.getElementById("bosses").innerHTML = card.bosses.map((b) => {
+      const who = cast[b.customer] || {}, badge = badges["boss-" + b.id] || {};
+      return `<article class="sc-boss ${b.done ? "done" : ""}">
+        <div class="sc-boss-art"><img src="${art(who.art)}" alt="${esc(who.name)}" width="72" height="72"><img class="sc-boss-badge ${badge.earned ? "won" : ""}" src="${art(badge.art)}" alt="" width="40" height="40"></div>
+        <h3>${esc(b.name)}</h3><p>${esc(b.pitch)}</p>
+        <div class="sc-row ${b.status}"><span class="sc-st">${ICON[b.status]}</span><div class="sc-detail">${fmt(b.detail)}${b.done ? "" : `<br><small>What it needs: ${esc(b.needs)}.</small>`}</div></div>
+        ${go && !b.done ? `<a class="sc-boss-go" href="${esc(go.href)}">How to take it on: ${esc(go.label)} →</a>` : ""}
+      </article>`;
+    }).join("");
+    // Earned since the last check (a boss on launch night, or work checked from the terminal): its card opens here.
+    const fresh = card.badges.filter((b) => b.new);
+    if (fresh.length) window.XP?.badgeUp(fresh.sort((a, b) => rank(a) - rank(b)), { earned: card.earned, total: card.total });
+  }
+  async function load() {
+    const s = document.getElementById("summary"), again = s.querySelector("#again");
+    if (again) again.textContent = "Checking…";
+    try {
+      const r = await fetch("/api/progress");
+      if (!r.ok) throw new Error(await r.text());
+      card = await r.json();
+      you();
+    } catch (e) {
+      s.innerHTML = `Couldn't check your work: ${esc(e.message)}. Try <code>uv run python scripts/check.py</code> in a terminal.`;
+    }
+  }
+  load();
+
+  // Your mistakes: what each unit page saved (learn.wrong.<unit>), in unit order. A mistake you fixed on the
+  // second go is hidden unless you ask for it. The words are the course's own, so they're shown as written.
+  function mistakes() {
+    const box = document.getElementById("mistakes"), list = document.getElementById("miss-list"), all = document.getElementById("miss-fixed").checked;
+    const units = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k.startsWith("learn.wrong.")) continue;
+      try { const u = JSON.parse(localStorage.getItem(k)); if (u?.items?.length) units.push(u); } catch {}
+    }
+    units.sort((a, b) => a.n - b.n);
+    const open = units.reduce((a, u) => a + u.items.filter((m) => !m.fixed).length, 0), fixed = units.reduce((a, u) => a + u.items.filter((m) => m.fixed).length, 0);
+    box.hidden = !units.length;
+    if (!units.length) return;
+    document.getElementById("miss-sum").textContent = open ? `${open} to look at again${fixed ? `, ${fixed} fixed` : ""}` : `All ${fixed} fixed`;
+    const shown = units.map((u) => ({ ...u, items: u.items.filter((m) => all || !m.fixed) })).filter((u) => u.items.length);
+    list.innerHTML = shown.length ? shown.map((u) => `<section class="sc-miss-unit"><h3><a href="${esc(u.href)}">Unit ${u.n} · ${esc(u.name)}</a></h3>
+      ${u.items.map((m) => `<details class="sc-miss-q ${m.fixed ? "fixed" : ""}"><summary>${m.q}${m.fixed ? " <small>✓ fixed</small>" : ""}</summary>
+        <p class="n">✗ You picked: <b>${m.picked}</b>${m.miss ? `<br><span>${m.miss}</span>` : ""}</p>
+        <p class="y">✓ The answer: <b>${m.answer}</b>${m.why ? `<br><span>${m.why}</span>` : ""}</p>
+        <a href="${esc(u.href)}${m.hash ? `#${esc(m.hash)}` : ""}">${esc(m.where)} →</a></details>`).join("")}</section>`).join("")
+      : `<p class="sc-sub">Nothing left to look at: you fixed every one.</p>`;
+  }
+  document.getElementById("miss-fixed").addEventListener("change", mistakes);
+  mistakes();
+})();
+</script>

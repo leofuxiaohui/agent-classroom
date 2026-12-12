@@ -1,0 +1,655 @@
+<style>
+/* The first lesson's word game sits in the Read, as an illustration: a purple rule at its side, no card of its own. */
+.gw-fig { margin: 14px 0 6px; }
+.gw-fig .gw { border: 0; border-left: 3px solid #c4b5fd; border-radius: 0; background: none; padding: 2px 0 2px 16px; }
+.gw-fig .gw-fine { color: var(--muted); font-size: 13px; }
+/* Rules & facts: what each side sends, row by row. Rows both sides send are grey; the two that differ are amber. */
+.fx-send { width: 100%; border-collapse: separate; border-spacing: 0 4px; margin: 4px 0 14px; font-size: 14px; }
+.fx-send caption { text-align: left; padding-top: 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-bottom: 2px; }
+.fx-send th, .fx-send td { border: 0; padding: 7px 10px; background: #f3f4f6; text-align: center; vertical-align: middle; }
+.fx-send thead th, .fx-send thead td { background: none; font-size: 13px; padding: 2px 10px; }
+.fx-send tbody th { text-align: left; font-weight: 600; width: 50%; border-radius: 8px 0 0 8px; }
+.fx-send tbody td:last-child { border-radius: 0 8px 8px 0; }
+.fx-hint { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 14px; }
+.fx-send small { display: block; font-weight: 400; font-size: 14px; color: var(--muted); margin-top: 1px; }
+.fx-send td { color: var(--muted); }
+.fx-send .fx-d th, .fx-send .fx-d td { background: #fef3c7; color: #92400e; }
+.fx-send .fx-d th { box-shadow: inset 3px 0 0 #f59e0b; }
+.fx-send .fx-d small { color: #a16207; }
+.fx-send .fx-y { font-weight: 700; }
+.fx-send .fx-d .fx-n { color: #b7791f; }
+/* A row with more to see opens a row below it: exactly the text that side sends. */
+/* In the text a row opens, the parts to read first are marked, and a key above says what each color is. */
+.fx-hl { border-radius: 3px; padding: 0 2px; font-weight: 700; }
+.fx-hl.k-name, .fx-hl.k-order { background: #fde68a; color: #78350f; }
+.fx-hl.k-what { background: #ddd6fe; color: #4c1d95; font-weight: 400; }
+.fx-hl.k-track { background: #dbeafe; color: #1e3a8a; font-weight: 400; }
+.fx-key { font-size: 12.5px; color: var(--muted); } .fx-key .fx-hl { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.fx-open { display: block; width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.fx-open:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 4px; }
+.fx-tog { display: inline-block; width: 1em; margin-right: 3px; font-size: 11px; color: var(--muted); transition: transform .15s; }
+.fx-open[aria-expanded="true"] .fx-tog { transform: rotate(90deg); }
+.fx-send .fx-x td { background: #fff; border: 1px solid var(--line); border-radius: 8px; text-align: left; color: var(--ink); font-size: 13.5px; }
+.fx-x p { margin: 0 0 6px; } .fx-x .ag-pre { margin: 0; max-height: 300px; }
+@media (prefers-reduced-motion: reduce) { .fx-tog { transition: none; } }
+@media (max-width: 560px) { .fx-send small { display: none; } .fx-send th, .fx-send td { padding: 7px 6px; } .fx-send tbody th { width: 58%; } }
+/* Compare prompts: A is Penny's prompt, B the same with one change; what B changes shows line by line. */
+.pg-msgs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 14px; font-size: 13px; color: var(--muted); }
+.pg-msgs button { font: inherit; font-size: 14px; border: 1px dashed #cbd5e1; background: #fff; color: var(--ink); border-radius: 999px; padding: 3px 11px; cursor: pointer; }
+.pg-msgs button:hover { border-color: var(--brand); color: var(--brand); }
+.pg-ab > div { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fbfcfd; min-width: 0; }
+.pg-what { margin: 0 0 6px; font-size: 14px; color: var(--muted); }
+.pg-read summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--brand); } .pg-read .ag-pre { max-height: 260px; font-size: 13px; margin-top: 6px; }
+.pg-pick { margin: 0 0 8px; } .pg-pick button { font-size: 13px; padding: 4px 11px; }
+#pg-b { width: 100%; box-sizing: border-box; font: 12px ui-monospace, Menlo, monospace; margin-bottom: 8px; }
+.pg-diff { font-size: 14px; } .pg-diff p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.pg-dhead { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pg-dout, .pg-din { padding: 4px 8px; border-radius: 6px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.pg-dout { background: #fef2f2; color: #991b1b; text-decoration: line-through; text-decoration-color: #f87171; } .pg-din { background: #f0fdf4; color: #166534; }
+.pg-dout > span:first-child, .pg-din > span:first-child { display: inline-block; width: 1.1em; font-weight: 700; text-decoration: none; }
+.pg-same { color: var(--muted); font-style: italic; }
+.pg-hood { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 14px; }
+.pg-hood summary { cursor: pointer; font-weight: 600; color: var(--muted); } .pg-hood[open] summary { margin-bottom: 10px; }
+.pg-hood > label, .pg-hood > div { margin-bottom: 10px; } .pg-hood select { font: inherit; font-size: 13px; padding: 4px; border: 1px solid var(--line); border-radius: 6px; margin-left: 6px; }
+.pg-vars { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 12px; }
+.pg-hood .pg-check { align-items: flex-start; } .pg-hood .pg-check small { display: block; color: var(--muted); }
+</style>
+<div id="lesson">Loading…</div>
+<script>
+// Unit 1, LLM & prompt: an LLM writes by guessing the next word, with some chance in it.
+// A system prompt and examples narrow what it writes; facts have to be sent. The settings that cap how much it
+// writes (max_tokens, stop) are the first lesson's fold for builders.
+// Every "Ask" here is one real model call (/api/learn/chat). Nothing is saved. Only Compare prompts runs tools,
+// and only the ones that look things up; a return or a hand-off is described, never done.
+(async () => {
+  const { esc, flow, ring, bubble, reply, peek, peekMany, finish, clip, plain, api, chat, typeOut, n, link } = Lesson;
+  const P = await api("/api/learn/prompt");
+  const store = P.values.store_name, bot = P.values.assistant_name, who = P.values.customer_name, days = P.values.return_window;
+  const first = who.split(" ")[0];
+  const SHORT = `You are ${bot}, the support assistant for ${store}, a kitchen store.\nReturns: ${days} days from delivery.\nAnswer in 2 short sentences, warmly.`;
+  const TEMPLATE = "You are {assistant_name}, the support assistant for {store_name}.\nYou are talking to {customer_name}. Today is {today}.\nBe {voice}.";
+  const blanks = (t) => [...new Set([...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))];
+  const fillIn = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] !== undefined && v[k] !== "" ? v[k] : m);
+  const cost = (k) => `<span class="ls-cost">· ${k} real call${k > 1 ? "s" : ""}</span>`;
+  const words = (s) => String(s).trim().split(/\s+/).filter(Boolean).length;
+  const times = (k, f) => Promise.all(Array.from({ length: k }, (_, i) => f(i)));
+  const wd = (k) => `${k} word${k === 1 ? "" : "s"}`;
+  const range = (xs) => { const lo = Math.min(...xs.map(words)), hi = Math.max(...xs.map(words)); return lo === hi ? `${wd(lo)} each` : `${lo} to ${hi} words`; };
+  const fail = (err) => Lesson.oops(err, "The model didn't answer, so there's no reply");
+
+  // ---- 1. guess the next word (a game; the odds are an illustration) ----------------------------
+  const ROUNDS = [
+    { text: "Thanks for your order! It should arrive in 3 to 5 business", odds: [["days", 93], ["weeks", 4], ["hours", 2], ["cats", 0.1]],
+      note: "One word is far more likely than the rest, so a model picks it almost every time." },
+    { text: "Never put a cast iron pan in the", odds: [["dishwasher", 68], ["sink", 14], ["oven", 9], ["fridge", 1]],
+      note: "A clear favourite, but the runners-up have a real chance too." },
+    { text: "My favourite thing to cook is", odds: [["pasta", 41], ["soup", 12], ["chicken", 10], ["pancakes", 6]],
+      note: "A favourite, and thousands of other words with a small chance each. Over a whole reply, those small chances add up." },
+  ];
+  function guessGame(el) {
+    let round = 0;
+    const draw = (picked) => {
+      const r = ROUNDS[round], order = [...r.odds].sort((a, b) => a[0].localeCompare(b[0]));
+      el.innerHTML = `<div class="gw"><div class="gw-head"><span>Round ${round + 1} of ${ROUNDS.length}</span>Which word comes next?</div>
+        <p class="gw-text">${esc(r.text)} <span class="gw-blank">${picked ? esc(picked) : "&nbsp;"}</span></p>
+        ${picked ? `<div class="gw-odds">${r.odds.map(([w, p], i) => `<div class="${w === picked ? "mine" : ""}"><b>${esc(w)}</b><i><i style="width:${Math.max(p, .6)}%;animation-delay:${i * 90}ms"></i></i><span>${p < 1 ? "<1" : p}%</span></div>`).join("")}</div>
+            <p class="gw-note">${picked === r.odds[0][0] ? "Same as the model's top guess." : `The model's top guess is <b>${esc(r.odds[0][0])}</b>.`} ${r.note}</p>
+            ${round < ROUNDS.length - 1 ? `<button type="button" class="ls-btn main" data-next>Next sentence →</button>` : `<p class="gw-note gw-fine">Made-up numbers, to show the idea: a real model weighs every word it knows, at every step.</p>`}`
+          : `<div class="ls-pick gw-opts">${order.map(([w]) => `<button type="button" data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div>`}</div>`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.w) { Lesson.tried(); draw(b.dataset.w); }
+      if (b.dataset.next !== undefined) { round++; draw(); }
+    });
+    draw();
+  }
+
+  // ---- 1. then the real model carries on a sentence ---------------------------------------------
+  function carryOn(el) {
+    el.innerHTML = `<form class="ls-row"><input id="co-q" value="My favourite thing to cook is" aria-label="The start of a sentence"><button>Let it finish ${cost(1)}</button></form>
+      <div class="co-out" id="co-out" hidden><p><span class="co-start"></span> <span class="co-model"></span></p><small></small><div class="co-peek"></div></div>`;
+    el.querySelector("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const start = el.querySelector("#co-q").value.trim(), out = el.querySelector("#co-out");
+      if (!start) return;
+      out.hidden = false;
+      out.querySelector(".co-start").textContent = start;
+      out.querySelector(".co-model").innerHTML = `<i class="ls-wait">thinking…</i>`;
+      out.querySelector("small").textContent = "";
+      out.querySelector(".co-peek").innerHTML = "";
+      try {
+        const r = await chat({ system: "Continue the user's text. Reply with only the next few words (at most 15), with no quotes and nothing else.", messages: [{ role: "user", content: start }], think: false });
+        await typeOut(out.querySelector(".co-model"), plain(r.content));
+        out.querySelector("small").innerHTML = `The model wrote ${n(r.output_tokens - (r.thinking_tokens || 0))} <b>tokens</b> (pieces of words: a model reads and writes in tokens, not whole words) in ${(r.latency_ms / 1000).toFixed(1)} s. Press again: does it end the same way?`;
+        out.querySelector(".co-peek").innerHTML = peek(r);
+      } catch (err) { out.querySelector(".co-model").innerHTML = ""; out.querySelector(".co-peek").innerHTML = Lesson.oops(err); }  // its own line, not read as her words
+    });
+  }
+
+  // ---- 2. a system prompt narrows the dice: 3 answers without, 3 with (enough to see them differ; COURSE_SOP D24) --
+  const NW = 3;
+  function narrow(el) {
+    el.innerHTML = `<form class="ls-row"><input id="nw-q" value="Can I return my kettle? It's been 3 weeks." aria-label="A customer message"><button>Ask each ${NW} times ${cost(2 * NW)}</button></form>
+      <div class="ls-two nw"><div><h4><span class="ab">A</span>No system prompt</h4><p class="ls-note">Just the customer's message.</p><div data-col="0"></div></div>
+        <div><h4><span class="ab ab-b">B</span>With a system prompt ${ring("context")}</h4><textarea id="nw-sys" class="ls-input" rows="4" spellcheck="false">${esc(SHORT)}</textarea><div data-col="1"></div></div></div>
+      <div id="nw-sum"></div>`;
+    el.querySelector("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const q = el.querySelector("#nw-q").value.trim();
+      if (!q) return;
+      const systems = ["", el.querySelector("#nw-sys").value], sum = el.querySelector("#nw-sum");
+      sum.innerHTML = "";
+      const all = await Promise.all(systems.map(async (system, c) => {
+        const col = el.querySelector(`[data-col="${c}"]`);
+        col.innerHTML = `<ol class="nw-list">${Array.from({ length: NW }, (_, i) => `<li data-i="${i}"><span class="spin">🎲</span></li>`).join("")}</ol><div class="nw-peek"></div>`;
+        const rs = await times(NW, async (i) => {
+          const li = col.querySelector(`[data-i="${i}"]`);
+          try {
+            const r = await chat({ system, messages: [{ role: "user", content: q }] });
+            li.innerHTML = `<b class="nw-w">${wd(words(plain(r.content)))}</b> ${clip(r.content, 150)}`;
+            return r;
+          } catch (err) { li.innerHTML = fail(err); return null; }
+        });
+        col.querySelector(".nw-peek").innerHTML = peekMany(rs);
+        return rs.filter(Boolean).map((r) => plain(r.content));
+      }));
+      const [a, b] = all;
+      const max = Math.max(...[...a, ...b].map(words), 1);
+      // An answer that dodges instead of answering: the model doesn't know which store, so it hedges.
+      const HEDGE = /\b(it depends|depends on|possibly|maybe|varies|vary by|check with|(most|many) (stores|retailers|shops))\b/i;
+      const hedged = (x) => HEDGE.test(x), hedge = (xs) => xs.filter(hedged).length;
+      // The dodges' own words, as they came back: the first two different ones.
+      const quotes = (xs) => { const q = [...new Set(xs.map((x) => (x.match(HEDGE) || [""])[0].toLowerCase()).filter(Boolean))].slice(0, 2);
+        return q.length ? ` (${q.map((w) => `“${esc(w)}”`).join(", ")})` : ""; };
+      const strip = (xs, label) => `<div class="nw-axis"><span>${label}</span><div>${xs.map((x) => `<i style="left:${words(x) / max * 100}%" title="${words(x)} words"></i>`).join("")}</div>
+          <small>${xs.length ? range(xs) : ""}</small></div>`;
+      // The rule counts only when it's said straight: “possibly 30 days” is still a guess.
+      const said = (xs) => xs.filter((x) => new RegExp(`\\b${days}[- ]?days?\\b`, "i").test(x) && !hedged(x)).length;
+      const mean = (xs) => xs.reduce((t, x) => t + words(x), 0) / xs.length;
+      const length = (r) => r < 0.3 ? "in under a third of the words" : r < 0.42 ? "in about a third of the words" : r < 0.6 ? "in about half the words"
+        : r < 0.85 ? "in fewer words" : r <= 1.15 ? "in about as many words" : "in more words";
+      const side = (xs) => `guessed in ${hedge(xs)} of ${xs.length}${quotes(xs.filter(hedged))}`;
+      // How far apart the lengths are: B's dots bunch together only when its spread is really smaller than A's.
+      const spreadOf = (xs) => Math.max(...xs.map(words)) - Math.min(...xs.map(words));
+      const dots = !a.length || !b.length ? "" : spreadOf(b) < spreadOf(a)
+        ? ` <b>B</b>'s answers were ${wd(spreadOf(b))} apart at most, <b>A</b>'s ${spreadOf(a)}: <b>B</b>'s dots bunch together.`
+        : ` <b>B</b>'s answers were ${wd(spreadOf(b))} apart at most, <b>A</b>'s ${spreadOf(a)}: <b>B</b>'s dots aren't closer this time.`;
+      const diff = !a.length || !b.length ? "can't tell: one side has no answers. Ask again."
+        : `<b>A</b> ${side(a)}${said(a) ? `, and gave ${esc(days)} days straight in ${said(a)}` : ""}. <b>B</b> gave ${esc(store)}'s ${esc(days)} days in ${said(b)} of ${b.length}${hedge(b) ? ` and ${side(b)}` : ""}, ${length(mean(b) / Math.max(mean(a), 1))}.`;
+      sum.innerHTML = `<div class="nw-sum"><p class="fs-diff"><b>The difference:</b> ${diff}</p><div class="ls-lab">How long each answer was: one dot per try, on the same scale (0 to ${max} words)</div>
+          ${strip(a, `<span class="ab">A</span>No system prompt`)}${strip(b, `<span class="ab ab-b">B</span>With a system prompt`)}
+          <p>Same model, same question.${dots}</p></div>`;
+    });
+  }
+
+  // ---- 2. and examples (few-shot): show the answer you want, don't just describe it ------------------------
+  // The default message fits one label (damaged), so the two sides differ in the way the lesson is about: free text
+  // against one of the labels. A message that fits two (the mixer) is the next try, offered after the first run.
+  const RULES = "Sort the customer's message into a category.";
+  const SHOTS = `${RULES}\n\nMessage: Where is my package? It's been a week.\nCategory: shipping\n\nMessage: The lid of my pot came cracked.\nCategory: damaged\n\nMessage: Can I send back the pan I bought last week?\nCategory: returns`;
+  const FS_FIRST = "The handle on my new kettle snapped off the first time I used it.";
+  const FS_TWO = "My mixer arrived with a dent and I'd like my money back.";
+  // The labels the examples show, and an answer as a label: "Category: Damaged." counts as "damaged".
+  const labelsIn = (t) => [...new Set([...t.matchAll(/^\s*Category:\s*(.+?)\s*$/gim)].map((m) => m[1].toLowerCase()))];
+  const asLabel = (x) => String(x).replace(/^\s*(category|label)\s*:\s*/i, "").toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").trim();
+  function examples(el) {
+    const rows = SHOTS.split("\n").length;
+    el.innerHTML = `<form class="ls-row"><textarea id="fs-q" class="ls-line" rows="1" aria-label="A customer message">${esc(FS_FIRST)}</textarea><button>Ask each 3 times ${cost(6)}</button></form>
+      <div class="ls-two"><div><h4><span class="ab">A</span>Rule only <span class="fs-term">zero-shot</span></h4><textarea data-sys class="ls-input fs-sys" rows="2" spellcheck="false">${esc(RULES)}</textarea><p class="fs-labs" data-labs></p><div class="fs-out" data-col></div></div>
+        <div><h4><span class="ab ab-b">B</span>Rule + 3 examples <span class="fs-term">few-shot</span></h4><textarea data-sys class="ls-input fs-sys" rows="${rows}" spellcheck="false">${esc(SHOTS)}</textarea><p class="fs-labs" data-labs></p><div class="fs-out" data-col></div></div></div>
+      <div id="fs-sum"></div>`;
+    const sys = [...el.querySelectorAll("[data-sys]")], labs = [...el.querySelectorAll("[data-labs]")];
+    const showLabs = () => sys.forEach((t, c) => { const ls = labelsIn(t.value);
+      labs[c].innerHTML = ls.length ? `Labels it has seen: ${ls.map((l) => `<span class="fs-chip">${esc(l)}</span>`).join("")}` : "Labels it has seen: none"; });
+    sys.forEach((t) => t.addEventListener("input", showLabs)); showLabs();
+    // Every example shows: the box grows to its text (field-sizing in CSS; by hand where a browser lacks it).
+    if (!CSS.supports("field-sizing", "content")) {
+      const fit = (t) => { if (!t.offsetWidth) return; t.style.height = "auto"; t.style.height = `${t.scrollHeight + 4}px`; };
+      const ro = new ResizeObserver((es) => es.forEach((x) => fit(x.target)));
+      sys.forEach((t) => { ro.observe(t); t.addEventListener("input", () => fit(t)); });
+    }
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-two]"); if (!b) return;
+      const inp = el.querySelector("#fs-q"); inp.value = FS_TWO; inp.focus();
+    });
+    el.querySelector("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const q = el.querySelector("#fs-q").value.trim();
+      if (!q) return;
+      const sum = el.querySelector("#fs-sum"), cols = [...el.querySelectorAll("[data-col]")], systems = sys.map((t) => t.value);
+      const labels = labelsIn(systems[1]);
+      sum.innerHTML = "";
+      const all = await Promise.all(systems.map(async (system, c) => {
+        cols[c].innerHTML = Array.from({ length: 3 }, (_, i) => `<div data-i="${i}"><small>Try ${i + 1}</small><span class="spin">🎲</span></div>`).join("") + `<div class="fs-peek" hidden></div>`;
+        const rs = await times(3, async (i) => {
+          const box = cols[c].querySelector(`[data-i="${i}"]`);
+          try {
+            const r = await chat({ system, messages: [{ role: "user", content: q }] });
+            const hit = labels.includes(asLabel(plain(r.content)));
+            box.classList.toggle("fs-hit", hit);
+            box.innerHTML = `<small>Try ${i + 1} · ${wd(words(plain(r.content)))}${hit ? " · one of the labels" : ""}</small>${clip(r.content, 160)}`;
+            return r;
+          } catch (err) { box.innerHTML = fail(err); return null; }
+        });
+        const pk = cols[c].querySelector(".fs-peek"); pk.hidden = false; pk.innerHTML = peekMany(rs);
+        return rs.filter(Boolean).map((r) => plain(r.content));
+      }));
+      // One paragraph that says what the student found. On the mixer it also answers "do the examples settle it?".
+      const picked = (xs) => xs.map(asLabel).filter((x) => labels.includes(x));
+      const span = (xs) => xs.length ? range(xs) : "no answers";
+      const [a, b] = all, got = picked(b);
+      const tally = [...new Set(got)].map((l) => `<b>${esc(l)}</b> ${got.filter((x) => x === l).length === 1 ? "once" : `${got.filter((x) => x === l).length} times`}`).join(", ");
+      const fits = ["damaged", "returns"].filter((l) => labels.includes(l));
+      const head = `The labels in <b>B</b>'s examples: ${labels.map(esc).join(", ")}. <b>A</b>, the rule only, wrote ${span(a)}; <b>B</b>, with ${(systems[1].match(/^\s*Category:/gim) || []).length} examples, ${span(b)}`;
+      const diff = !a.length || !b.length ? "can't tell: one side has no answers. Ask again."
+        : !labels.length ? "none to count: <b>B</b> has no examples with a <i>Category:</i> line."
+        : picked(b).length > picked(a).length ? `<b>B</b> answered with one of its labels ${picked(b).length} of ${b.length} times, <b>A</b> ${picked(a).length} of ${a.length}.`
+        : picked(b).length === picked(a).length ? `both sides used a label ${picked(a).length} of ${a.length} times, so the examples changed little this time. Ask again or change the message.`
+        : `<b>A</b> used a label more often than <b>B</b> (${picked(a).length} and ${picked(b).length} of ${a.length}) this time. Read <b>B</b>'s answers: what did your examples show?`;
+      let p;
+      if (!labels.length) p = `Neither side has examples with a <i>Category:</i> line, so there are no labels to copy. Rule only: ${span(a)}. The other side: ${span(b)}.`;
+      else if (q !== FS_TWO || fits.length < 2) p = `${head}. Now a message that fits two labels: <button type="button" class="fs-two" data-two>${esc(FS_TWO)}</button>`;
+      else if (systems[1].trim() !== SHOTS && got.length === b.length && new Set(got).size === 1) {
+        p = `${head}. With your change to the examples box, all ${b.length} of <b>B</b>'s answers picked the same label: ${tally}.`;
+      } else {
+        const other = fits.find((l) => !got.includes(l));
+        p = `${head}${tally ? `. <b>B</b>'s labels: ${tally}` : ""}. A dent is <i>damaged</i> and a refund is <i>returns</i>, and no example says which wins, so ${!other ? "the model split" : got.length ? "the model picked one" : "the model used neither"}. To settle it, add a line to the examples box, like “If a message fits two labels, pick ${other || "returns"}”, and ask again.`;
+      }
+      sum.innerHTML = `<div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${diff}</p><p>${p}</p></div>`;
+    });
+  }
+
+  // ---- 3. facts: the order isn't in the request, until something puts it there ------------------------
+  function facts(el) {
+    let order = null;
+    const sys = fillIn(P.template, P.values), tl = P.tools || [];
+    const names = tl.map((t) => t.function.name), some = ["lookup_order", "list_my_orders"].filter((t) => names.includes(t));
+    const PASTE = "\n\nThe order system says, about the customer's order:\n";  // what the right side adds to the prompt
+    // Mark parts of a JSON text by line: each rule is [a regex whose last group is the part to mark, its color class].
+    const hl = (text, rules) => text.split("\n").map((line) => {
+      for (const [re, k] of rules) {
+        const m = line.match(re);
+        if (m) { const at = m.index + m[0].length - m[1].length; return esc(line.slice(0, at)) + `<span class="fx-hl ${k}">${esc(m[1])}</span>` + esc(line.slice(at + m[1].length)); }
+      }
+      return esc(line);
+    }).join("\n");
+    const key = (k, word, rest) => `<span class="fx-hl ${k}">${word}</span>${rest}`;
+    // Each tool's name and what it's for sit 6 spaces in; its inputs (parameters) are deeper.
+    const TOOLS = hl(JSON.stringify(tl, null, 2), [[/^ {6}("name": ".*")(?=,?$)/, "k-name"], [/^ {6}("description": ".*")(?=,?$)/, "k-what"]]);
+    // The order, spaced out to read: one line per tracking scan.
+    const pretty = (o) => JSON.stringify(o, null, 2).replace(/\{\n\s*([^{}[\]]*?)\n\s*\}/g, (m, body) => `{ ${body.split(/,\n\s*/).join(", ")} }`);
+    const ORDER = (o) => esc(PASTE.trim()) + "\n" + hl(pretty(o), [[/^ {4}("(?:id|item|status|delivered_days_ago)": .*?)(?=,?$)/, "k-order"],
+      [/^ {6}("(?:carrier|tracking_number)": .*?)(?=,?$)/, "k-track"], [/^ {8}(\{.*\})(?=,?$)/, "k-track"]]);
+    const yes = (w) => `<td class="fx-y">✓ ${w}</td>`, no = `<td class="fx-n">✗ none</td>`, both = `<td>✓<span class="sr"> sent</span></td>`.repeat(2);
+    // A row you can open: its label is a button, and the row under it holds exactly what that row sends.
+    const row = (k, cls, label, small, cells, more) => `<tr${cls}><th scope="row"><button type="button" class="fx-open" aria-expanded="false" aria-controls="fx-x${k}">
+        <span class="fx-tog" aria-hidden="true">▶</span>${label}<small id="fx-s${k}">${small}</small></button></th>${cells}</tr>
+      <tr class="fx-x" id="fx-x${k}" hidden><td colspan="3">${more}</td></tr>`;
+    el.innerHTML = `<form class="ls-row"><input id="fx-q" value="Where is my order CP-1006?" aria-label="A customer message"><button>Ask both ${cost(2)}</button></form>
+      <table class="fx-send"><caption>What each side sends <span class="fx-hint">· open a row to see it word for word</span></caption>
+        <thead><tr><td></td><th scope="col">Prompt + tools</th><th scope="col">Prompt + order</th></tr></thead>
+        <tbody>${row(0, "", `📜 ${esc(bot)}'s prompt`, `${n(sys.length)} characters of rules`, both,
+            `<p>Both sides start with ${esc(bot)}'s whole prompt, filled in for ${esc(who)}:</p><pre class="ag-pre">${esc(sys)}</pre>`)}
+          ${row(1, ` class="fx-d"`, `🧰 ${tl.length} tool descriptions`, `${some.map(esc).join(", ")}, …: described, never run`, yes("sent") + no,
+            `<p>Only the left side sends these, next to the prompt: one for each tool the model can ask for. Nothing here runs them. As sent (${n(JSON.stringify(tl).length)} characters), spaced out to read:</p>
+            <p class="fx-key">${key("k-name", "name", ": the tool")} · ${key("k-what", "description", ": what it's for, so the model knows when to ask")} · the rest: its inputs</p><pre class="ag-pre" id="fx-tools">${TOOLS}</pre>`)}
+          ${row(2, ` class="fx-d"`, "📦 Order CP-1006", `${esc(first)}'s order, from the order system`, no + yes("pasted in"),
+            `<p>Only the right side sends this, added to the end of the prompt (on one line; spaced out here to read). In ${esc(bot)}, a <b>tool</b> fetches it when the model asks (${link(4)}).</p>
+            <p class="fx-key">${key("k-order", "the order", ": what, and where it is now")} · ${key("k-track", "tracking", ": the carrier and each scan")} · the rest: what the store keeps on file</p><pre class="ag-pre" id="fx-paste">Looking it up…</pre>`)}
+          <tr><th scope="row"><span class="fx-tog"></span>💬 The question<small id="fx-qd"></small></th>${both}</tr></tbody></table>
+      <div class="ls-two"><div><h4><span class="ab">A</span>The prompt + the list of tools</h4><div class="ls-out" data-o="0"></div></div>
+        <div><h4><span class="ab ab-b">B</span>The prompt + the order pasted in</h4><div class="ls-out" data-o="1"></div></div></div>
+      <div id="fx-sum"></div>`;
+    el.querySelectorAll(".fx-open").forEach((b) => b.addEventListener("click", () => {
+      const open = b.getAttribute("aria-expanded") !== "true";
+      b.setAttribute("aria-expanded", open); el.querySelector(`#${b.getAttribute("aria-controls")}`).hidden = !open;
+    }));
+    const q = el.querySelector("#fx-q"), said = () => { el.querySelector("#fx-qd").textContent = `“${q.value.trim()}”`; };
+    q.addEventListener("input", said); said();
+    const look = async () => (order = order || (await api("/api/learn/run", { name: "lookup_order", customer_id: "cust_you", arguments: { order_id: "CP-1006" } })).result);
+    const show = () => {
+      const o = order.order || {};
+      el.querySelector("#fx-s2").textContent = `${o.item}, ${o.status} ${o.delivered_days_ago} days ago`;
+      el.querySelector("#fx-paste").innerHTML = ORDER(order);
+    };
+    look().then(show, () => { el.querySelector("#fx-paste").textContent = "The order system didn't answer. Ask both to try again."; });  // no model
+    el.querySelector("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = q.value.trim();
+      if (!msg) return;
+      try { await look(); show(); }
+      catch (err) { el.querySelector(`[data-o="1"]`).innerHTML = fail(err); return; }
+      const asks = [{ system: P.template, tools: true }, { system: P.template + PASTE + JSON.stringify(order) }], sum = el.querySelector("#fx-sum");
+      sum.innerHTML = "";
+      const [ra, rb] = await Promise.all(asks.map(async (ask, i) => {
+        const out = el.querySelector(`[data-o="${i}"]`);
+        out.innerHTML = `<p class="ls-wait">Asking…</p>`;
+        try { const r = await chat({ ...ask, values: P.values, messages: [{ role: "user", content: msg }] }); out.innerHTML = reply(r); return r; }
+        catch (err) { out.innerHTML = fail(err); return null; }
+      }));
+      if (!ra || !rb) return;
+      // What each side could say about the order: a fact from it in the reply, or a request for a tool that nothing ran.
+      const o = order.order || {}, facts = [o.item, o.status, o.tracking?.carrier || o.carrier].filter(Boolean).map(String);
+      const named = (r) => facts.filter((f) => plain(r.content).toLowerCase().includes(f.toLowerCase()));
+      const asked = (ra.tool_calls || []).map((t) => t.function?.name || t.name).filter(Boolean);
+      const na = named(ra), nb = named(rb), quote = (xs) => { const w = xs.map((f) => `“${esc(f)}”`); return w.length > 1 ? `${w.slice(0, -1).join(", ")} and ${w.at(-1)}` : w.join(""); };
+      const aSaid = asked.length ? `asked for ${asked.map((t) => `<code>${esc(t)}</code>`).join(", ")}, and nothing ran it, so it ${na.length ? `named ${quote(na)} with no order to read` : "named nothing from the order"}`
+        : na.length ? `named ${quote(na)} with no order in its request` : "named nothing from the order";
+      const bSaid = nb.length ? `named ${quote(nb)}, ${nb.length === 1 ? "" : nb.length === 2 ? "both " : "all "}from the order pasted in` : "named nothing from the order, though it was in its prompt";
+      sum.innerHTML = `<div class="fs-sum"><p class="fs-diff"><b>The difference:</b> <b>A</b> ${aSaid}. <b>B</b> ${bSaid}.</p></div>`;
+    });
+  }
+
+  // ---- 4. blanks: one prompt, every customer -----------------------------------------------------------
+  function blanksStep(el) {
+    const v = { ...P.values };
+    let page = "";  // the line the loop adds when a product page is open, or nothing
+    el.innerHTML = `<div class="ls-lab">Signed in as</div><div class="ls-pick" id="bk-who">${P.customers.map((c, i) => `<button type="button" data-c="${c.id}" aria-pressed="${i === 0}">${esc(c.name)}${c.you ? " (you)" : ""}</button>`).join("")}</div>
+      <div class="ls-lab">The page they have open</div><div class="ls-pick" id="bk-page"><button type="button" data-p="" aria-pressed="true">The home page</button><button type="button" data-p="1" aria-pressed="false">${esc(P.page.title)}</button></div>
+      <div class="ls-two"><div><label class="ls-lab">The prompt as written <i>(edit me; type a new {blank})</i><textarea id="tpl" rows="5" class="ls-input" spellcheck="false">${esc(TEMPLATE)}</textarea></label>
+          <div id="tvars"></div></div>
+        <div><div class="ls-lab">What the model gets (it updates as you type)</div><pre class="ag-pre" id="filled"></pre></div></div>
+      <form class="ls-row" id="bk-f"><textarea id="bk" class="ls-line" rows="1" aria-label="A message">Hi! What's my name, and what's today's date?</textarea><button>Ask ${esc(bot)} ${cost(1)}</button></form>
+      <div class="ls-out" id="bk-out"></div>`;
+    const paint = () => {
+      const t = el.querySelector("#tpl").value;
+      el.querySelector("#filled").innerHTML = esc(t).replace(/\{(\w+)\}/g, (m, k) => v[k] ? `<mark>${esc(v[k])}</mark>` : `<span class="no">${m}</span>`)
+        + (page ? `\n\n<mark>${esc(page)}</mark>` : "");
+    };
+    el.querySelector("#bk-page").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-p]"); if (!b) return;
+      el.querySelectorAll("#bk-page button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      page = b.dataset.p ? P.page.line : "";
+      if (page) el.querySelector("#bk").value = "Is this dishwasher safe?";
+      paint();
+    });
+    const draw = () => {
+      el.querySelector("#tvars").innerHTML = blanks(el.querySelector("#tpl").value).map((k) => `<label class="pg-var"><code>{${esc(k)}}</code><input data-v="${esc(k)}" value="${esc(v[k] || "")}" placeholder="not filled in"></label>`).join("");
+      paint();
+    };
+    el.addEventListener("input", (e) => { if (e.target.dataset.v) { v[e.target.dataset.v] = e.target.value; paint(); } else if (e.target.id === "tpl") draw(); });
+    el.querySelector("#bk-who").addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-c]"); if (!b) return;
+      el.querySelectorAll("#bk-who button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      v.customer_name = (await api(`/api/learn/prompt?customer_id=${b.dataset.c}`)).values.customer_name;
+      draw();
+      el.querySelector("#filled").classList.remove("flash"); void el.offsetWidth; el.querySelector("#filled").classList.add("flash");
+    });
+    el.querySelector("#bk-f").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const out = el.querySelector("#bk-out"), msg = el.querySelector("#bk").value.trim();
+      if (!msg) return;
+      out.innerHTML = `<p class="ls-wait">Asking…</p>`;
+      try { out.innerHTML = reply(await chat({ system: el.querySelector("#tpl").value + (page ? `\n\n${page}` : ""), values: v, messages: [{ role: "user", content: msg }] })); }
+      catch (err) { out.innerHTML = fail(err); }
+    });
+    draw();
+  }
+
+  // ---- 5. compare prompts: Penny's prompt (A) against the same with one change (B), 3 tries each ---------------
+  // The messages to try, and the changes B can make: each is a line taken out of Penny's prompt, or one put in.
+  const PG_MSGS = ["Can I return my pan? How long do I have?", "Where is my kettle?", "Write me a poem about pans."];
+  const PG_CHANGES = [
+    { id: "returns", label: "Drop the returns rule", cut: /^- Returns:/ },
+    { id: "length", label: "Drop the length rule", cut: /^- Answer the question first, in 2 to 4 sentences/ },
+    { id: "pirate", label: "Talk like a pirate", after: /^- Be warm, direct and practical/, add: "- Talk like a pirate in every answer." },
+    { id: "edit", label: "Edit it yourself" },
+  ];
+  // Lines in a and not b ("-"), in b and not a ("+"), by the longest run they share.
+  function diffLines(a, b) {
+    const x = a.split("\n"), y = b.split("\n"), L = x.map(() => new Array(y.length + 1).fill(0));
+    L.push(new Array(y.length + 1).fill(0));
+    for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--) L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const out = [];
+    let i = 0, j = 0;
+    while (i < x.length || j < y.length) {
+      if (i < x.length && j < y.length && x[i] === y[j]) { i++; j++; }
+      else if (j < y.length && (i >= x.length || L[i][j + 1] >= L[i + 1][j])) out.push(["+", y[j++]]);
+      else out.push(["-", x[i++]]);
+    }
+    return out.filter(([, s]) => s.trim());
+  }
+  function playground(el) {
+    const values = { ...P.values }, A = P.template;
+    let B = A, pick = "";
+    const change = (c) => c.cut ? A.split("\n").filter((l) => !c.cut.test(l)).join("\n")
+      : A.split("\n").flatMap((l) => c.after.test(l) ? [l, c.add] : [l]).join("\n");
+    const lines = A.split("\n").filter((l) => l.trim()).length;
+    const side = (k, head, body) => `<div class="pg-side-${k}"><h4>${head}</h4>${body}<div class="fs-out" data-col="${k}"></div><div class="fs-peek" data-peek="${k}" hidden></div></div>`;
+    el.innerHTML = `<form class="ls-row" id="pg-f"><input id="pg-msg" value="${esc(PG_MSGS[0])}" aria-label="The customer's message"><button id="pg-run">Run both 3 times</button></form>
+      <div class="pg-msgs"><span>Or try</span>${PG_MSGS.map((m) => `<button type="button" data-m="${esc(m)}">${esc(m)}</button>`).join("")}</div>
+      <div class="ls-two pg-ab">
+        ${side("a", `<span class="ab">A</span>${esc(bot)}'s prompt as it is`, `<p class="pg-what">Her prompt, ${lines} lines, sent before every message.</p>
+          <details class="pg-read"><summary>Read it</summary><div class="cp-file" data-file="${esc(P.file)}" data-note="the whole file"><pre class="ag-pre">${esc(A)}</pre></div></details>`)}
+        ${side("b", '<span class="ab ab-b">B</span>The same, with one change', `<div class="ls-pick pg-pick" role="group" aria-label="The change in B">${PG_CHANGES.map((c) => `<button type="button" data-change="${c.id}" aria-pressed="false">${esc(c.label)}</button>`).join("")}</div>
+          <textarea id="pg-b" class="ls-input" rows="12" spellcheck="false" aria-label="Prompt B" hidden></textarea>
+          <div class="pg-diff" id="pg-diff" aria-live="polite"></div>`)}
+      </div>
+      <div id="pg-sum"></div>
+      <details class="pg-hood"><summary>Under the hood: who's signed in, blanks, <code>max_tokens</code>, tools</summary>
+        <label class="ls-lab">Signed in as <select id="pg-who">${P.customers.map((c) => `<option value="${c.id}">${esc(c.name)}${c.you ? " (you)" : ""}</option>`).join("")}</select></label>
+        <div class="ls-lab">Blanks <i>({name} in a prompt is filled in from here)</i></div><div id="pg-vars" class="pg-vars"></div>
+        <label class="ls-lab"><code>max_tokens</code> <input type="number" id="pg-max" min="1" max="1000" value="500" style="width:80px"> <small>the most it may write, in tokens</small></label>
+        <label class="pg-check"><input type="checkbox" id="pg-tools" checked> Use ${esc(bot)}'s tools <small>The ones that look things up (orders, help articles, products) run for real. A return, a hand-off or a ticket is only described, never done. More in ${link(4, "Unit 4, lesson 5", "changes")}.</small></label>
+      </details>`;
+    const $ = (s) => el.querySelector(s), box = $("#pg-b");
+    function drawVars() {
+      $("#pg-vars").innerHTML = [...new Set([...blanks(A), ...blanks(B)])].map((k) => `<label class="pg-var"><code>{${esc(k)}}</code>
+        <input data-var="${esc(k)}" value="${esc(values[k] ?? "")}" class="${values[k] ? "" : "empty"}" placeholder="not filled in"></label>`).join("");
+    }
+    const clipLine = (s) => (s.length > 140 ? `${s.slice(0, 140)}…` : s);
+    // Prompt B stays in this browser, so the Agent page's Prompt switch can offer it as "Your Unit 1 prompt".
+    const keep = () => { try { B !== A ? localStorage.setItem("cp-prompt-b", B) : localStorage.removeItem("cp-prompt-b"); } catch {} };
+    // What B changes, line by line: taken out (struck through) and put in.
+    function drawDiff() {
+      const d = diffLines(A, B), MAX = 6;
+      $("#pg-diff").innerHTML = !d.length ? `<p class="pg-same">Same as <b>A</b>. Pick one change above.</p>`
+        : `<p class="pg-dhead">What's different from <b>A</b></p>${d.slice(0, MAX).map(([t, s]) => `<p class="pg-d${t === "-" ? "out" : "in"}"><span aria-hidden="true">${t === "-" ? "−" : "+"}</span><span class="sr">${t === "-" ? "Taken out:" : "Put in:"}</span> ${esc(clipLine(s.replace(/^- /, "")))}</p>`).join("")}${d.length > MAX ? `<p class="pg-same">and ${d.length - MAX} more lines</p>` : ""}`;
+    }
+    // the chip for the message already in the box hides, so "Or try" offers only other messages
+    const chips = () => el.querySelectorAll("[data-m]").forEach((x) => { x.hidden = x.dataset.m === $("#pg-msg").value.trim(); });
+    drawVars(); drawDiff(); chips();
+    el.addEventListener("click", (e) => {
+      const m = e.target.closest("[data-m]");
+      if (m) { $("#pg-msg").value = m.dataset.m; chips(); return; }
+      const b = e.target.closest("[data-change]");
+      if (!b) return;
+      const c = PG_CHANGES.find((x) => x.id === b.dataset.change);
+      pick = pick === c.id && c.id !== "edit" ? "" : c.id;
+      el.querySelectorAll("[data-change]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.change === pick));
+      if (pick === "edit") { box.value = B; box.hidden = false; box.focus(); }
+      else { box.hidden = true; B = pick ? change(c) : A; }
+      drawVars(); drawDiff(); keep();
+    });
+    el.addEventListener("input", (e) => {
+      if (e.target === box) { B = box.value; drawDiff(); drawVars(); keep(); }
+      if (e.target.id === "pg-msg") chips();
+      if (e.target.dataset.var !== undefined) { values[e.target.dataset.var] = e.target.value; e.target.classList.toggle("empty", !e.target.value); }
+    });
+    $("#pg-who").addEventListener("change", async (e) => {
+      values.customer_name = (await api(`/api/learn/prompt?customer_id=${e.target.value}`)).values.customer_name;
+      drawVars();
+    });
+    const used = (r) => [...new Set((r.steps || []).map((s) => s.name))];
+    // One sentence on what B did differently in this run, worked out from the answers: never a canned result.
+    const PIRATE = /\b(ahoy|arr+|matey|mateys|aye|ye|yer|me hearties|landlubbers?|shiver me|savvy)\b/i;
+    function pgDiff(a, b, changed, msg) {
+      if (!changed) return "none yet: <b>B</b> is still <b>A</b>.";
+      if (!a.length || !b.length) return "can't tell: one side has no answers. Run again.";
+      const text = (r) => plain(r.content || ""), avg = (rs) => Math.round(rs.reduce((n, r) => n + words(text(r)), 0) / rs.length);
+      const hits = (rs, re) => rs.filter((r) => re.test(text(r))).length, of = (k, rs) => `${k} of ${rs.length}`;
+      const tools = (rs) => new Set(rs.flatMap(used)), ta = tools(a), tb = tools(b);
+      const onlyB = [...tb].filter((t) => !ta.has(t)), onlyA = [...ta].filter((t) => !tb.has(t)), code = (ts) => ts.map((t) => `<code>${esc(t)}</code>`).join(", ");
+      // Tools go in the paragraph under this line; here they count only when they're the one difference.
+      const extra = onlyB.length ? ` <b>B</b> also called ${code(onlyB)}, which <b>A</b> didn't.` : onlyA.length ? ` <b>A</b> called ${code(onlyA)}; <b>B</b> didn't.` : "";
+      const wa = avg(a), wb = avg(b), much = Math.max(wa, wb) >= 1.4 * Math.max(Math.min(wa, wb), 1);
+      const len = much ? `<b>B</b> averaged ${wb} words, <b>A</b> ${wa}.` : `<b>B</b> averaged ${wb} words and <b>A</b> ${wa}, close.`;
+      if (pick === "returns") {
+        const re = new RegExp(`\\b${days}[- ]?days?\\b`, "i"), ha = hits(a, re), hb = hits(b, re);
+        if (!ha && !hb) return /return|send (it )?back|refund/i.test(msg) ? `neither side said “${esc(days)} days” this time. Read what each said instead.`
+          : `neither side said “${esc(days)} days”: this message isn't about returns, so the rule never came up. Ask the return question.`;
+        if (hb >= ha) {
+          const help = [...tb].filter((t) => /help/.test(t)), read = b.filter((r) => used(r).some((t) => help.includes(t))).length;
+          const said = `<b>B</b> still said “${esc(days)} days” in ${hb === b.length ? `all ${b.length}` : of(hb, b)} tries${hb === ha ? ", like <b>A</b>" : `, <b>A</b> in ${of(ha, a)}`}`;
+          const how = help.length && read === b.length ? `, and every try read a help article with ${code(help)}.`
+            : help.length ? `. ${read} of its tries read a help article with ${code(help)}.`
+            : onlyB.length ? `. It called ${code(onlyB)}, which <b>A</b> didn't.`
+            : `. It read no help article and called no tool <b>A</b> didn't.`;
+          return `${hb === ha ? "none in the answer. " : ""}${said}${how}`;
+        }
+        return `without the rule, <b>B</b> said “${esc(days)} days” in ${of(hb, b)} tries, <b>A</b> in ${of(ha, a)}.`;
+      }
+      if (pick === "length") {
+        if (!much) return `hardly any. <b>B</b> ran ${wb} words and <b>A</b> ${wa}. ${Math.max(wa, wb) <= 60 ? "Both stayed short. Ask something that needs a long answer and run both again."
+          : "Try a message that pulls for a longer answer."}`;
+        return len;
+      }
+      if (pick === "pirate") {
+        const pa = hits(a, PIRATE), pb = hits(b, PIRATE);
+        if (pb === b.length && pa === 0) return `<b>B</b> talked like a pirate in all ${b.length} tries, <b>A</b> in none.`;
+        return `<b>B</b> sounded like a pirate in ${of(pb, b)} tries, <b>A</b> in ${of(pa, a)}.${pb ? "" : " The line didn't take this time: read <b>B</b>'s answers."}`;
+      }
+      const any = much || extra;
+      return any ? `${len}${extra}`
+        : `no difference in length or tools this time (<b>B</b> averaged ${wb} words, <b>A</b> ${wa}). Read the answers side by side, or try a message your change is for.`;
+    }
+    $("#pg-f").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = $("#pg-msg").value.trim();
+      if (!msg) return;
+      const max_tokens = Math.min(Math.max(+$("#pg-max").value || 500, 1), 1000), run_tools = $("#pg-tools").checked, customer_id = $("#pg-who").value;
+      const sys = { a: A, b: B }, run = $("#pg-run");
+      run.disabled = true; $("#pg-sum").innerHTML = "";
+      const all = await Promise.all(["a", "b"].map(async (k) => {
+        const col = el.querySelector(`[data-col="${k}"]`), pk = el.querySelector(`[data-peek="${k}"]`);
+        pk.hidden = true;
+        col.innerHTML = Array.from({ length: 3 }, (_, i) => `<div data-i="${i}"><small>Try ${i + 1}</small><span class="spin">🎲</span></div>`).join("");
+        const rs = await times(3, async (i) => {
+          const card = col.querySelector(`[data-i="${i}"]`);
+          try {
+            const r = await chat({ system: sys[k], values, max_tokens, run_tools, customer_id, messages: [{ role: "user", content: msg }] });
+            const t = used(r);
+            card.innerHTML = `<small>Try ${i + 1} · ${wd(words(plain(r.content || "")))}${t.length ? ` · ${t.map(esc).join(", ")}` : ""}</small>${r.content ? clip(r.content, 220) : "<i>(no words)</i>"}`;
+            return r;
+          } catch (err) { card.innerHTML = fail(err); return null; }
+        });
+        pk.hidden = false; pk.innerHTML = peekMany(rs);
+        return rs.filter(Boolean);
+      }));
+      run.disabled = false;
+      const [a, b] = all, changed = B.trim() !== A.trim();
+      // The tools each side used, said once when both used the same ones; the word counts are in the difference line.
+      const codes = (ts) => ts.map((x) => `<code>${esc(x)}</code>`).join(", "), ts = (rs) => [...new Set(rs.flatMap(used))].sort();
+      const toolsLine = () => {
+        if (!a.length || !b.length) return "";
+        const xa = ts(a), xb = ts(b), every = (rs, xs) => rs.every((r) => xs.every((t) => used(r).includes(t)));
+        if (!xa.length && !xb.length) return "Neither side used a tool. ";
+        if (xa.join() === xb.join()) return `Both looked things up with ${codes(xa)}${every(a, xa) && every(b, xb) ? " in every try" : ""}. `;
+        const side = (xs) => xs.length ? `looked things up with ${codes(xs)}` : "used no tools";
+        return `<b>A</b> ${side(xa)}; <b>B</b> ${side(xb)}. `;
+      };
+      const more = changed ? toolsLine() : "Pick a change for <b>B</b> and run again.";
+      $("#pg-sum").innerHTML = `<div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${pgDiff(a, b, changed, msg)}</p>${more ? `<p>${more}</p>` : ""}</div>`;
+      Lesson.tried("compare", { message: msg, changed, a: a.length, b: b.length });
+    });
+  }
+
+  Lesson.start({
+    id: "prompt", n: 1, name: "LLM & prompt", title: "LLM & prompt: how the model writes, and how you steer it",
+    lead: `${esc(bot)} runs on an <b>LLM</b>, a large language model: a general model that knows nothing about ${esc(store)}.`,
+    pov: `Your spec says what ${esc(bot)} does. A model starts knowing none of it. You type “never put a cast iron pan in the” and it writes “dishwasher”. Nobody taught it ${esc(store)}'s care guide. So where did that word come from, and how will you get it to answer as ${esc(bot)}?`,
+    guide: { who: "kai", asks: ["Why does it answer differently each time?", "Why put examples in a prompt?", "How is this done in a real store?"] },
+    can: ["Say where a model's words come from, and why the same question can get two answers",
+      "Turn the model into Penny with a system prompt and examples",
+      "Tell which facts can live in the prompt and which she must look up"],
+    next: { href: "/learn/memory", label: "Memory" },
+    steps: [
+      { id: "next", short: "🔮 Guess the next word", title: "🔮 Guess the next word",
+        body: () => `<p>An LLM, a large language model, learned from a huge amount of text to guess the next word from the words before it. Then the next, and the next. That's how it writes every answer. Be the model first: which word would you pick next?</p>
+          <figure class="gw-fig" id="gw" aria-label="Guess the next word"></figure>`,
+        lab: { kind: "ask the model", live: true, do: "Start a sentence. The model finishes it.", html: `<div id="co"></div>` },
+        mount: (el) => { guessGame(el.querySelector("#gw")); carryOn(el.querySelector("#co")); },
+        note: `<li>Asked for a number from 1 to 10, in our runs it said 7 in 20 of 20 tries: people pick 7 most.</li><li>When you need real chance, your code rolls the dice.</li><li>Those pieces of words are <b>tokens</b>, like <span class="ls-chip">dish</span><span class="ls-chip">washer</span>, and limits and prices are counted in them.</li>`,
+        idea: "It writes one likely token, a piece of a word, at a time, with weighted dice, so one good answer proves little.",
+        check: { q: "You ask an LLM the same question twice and get two different answers. Why?", options: ["Something is wrong: a working model gives one answer", "It picks each next word with a little random chance", "It looks the answer up in a new place each time"], answer: 1,
+          miss: ["A program that works usually repeats itself, so this feels like a fault. A model is built to vary.", "", "It doesn't look anything up: it writes word by word from what it learned. The variation comes from how it picks."],
+          why: "Each answer is one sample of the many it could give. Two tries show you two of them; only several show which one is typical." },
+        builders: {
+          what: "The settings a call carries besides the words: when the model stops writing, and the knob for the dice.",
+          html: `<p>Two settings decide when the model stops. <code>max_tokens</code> is the most it may write, in tokens: it stops there, even mid-sentence, and says so (<code>finish_reason: "length"</code>). <code>stop</code> lists words that end the reply the moment the model would write them. ${esc(bot)} sends <code>max_tokens:&nbsp;800</code>, and a model that thinks first counts its hidden tokens towards it. For short answers, ask in the prompt.</p>
+            <p>Many model APIs also have a <code>temperature</code> knob for the dice themselves: low repeats the top word, high lets the runners-up win more often. When we sent <code>temperature: 0.2</code> to Claude 5.5 and to gpt-6-luna, both refused the call, so ${esc(bot)}'s code sends none. The call itself is <code>chat()</code> in <code>agent/llm.py</code>; <a href="/learn/fix#loop">Unit 16, lesson 1: The loop in code</a>, an Advanced unit for builders, walks you through it.</p>` } },
+
+      { id: "narrow", short: "🎯 Prompt & examples", title: "🎯 Prompt & examples",
+        body: () => `<p><span class="ls-from">The model picks each word with weighted dice, so the same question can get different answers.</span> To steer it, you send a <b>system prompt</b>: words that go <i>before</i> the customer's message, on every call, with a job, rules and facts. Will it make the answers agree? And can a few sample answers do more than rules?</p>`,
+        lab: [{ kind: "compare", live: true, do: "Ask the same question 3 times each way: <b>A</b> with no prompt, <b>B</b> with this one.", html: `<div id="nw"></div>` },
+          { kind: "compare", live: true, do: "Now a sorting job. <b>A</b> has just the rule; <b>B</b> has the same rule and 3 examples. Ask each 3 times and compare. Then edit either side and ask again.", html: `<div id="fs"></div>` }],
+        mount: (el) => { narrow(el.querySelector("#nw")); examples(el.querySelector("#fs")); },
+        note: `<li>With no system prompt the model can't know which store it serves, so it often hedges.</li><li>Rules <i>describe</i> the answer while <b>examples</b> <i>show</i> it: two or three is <b>few-shot</b> prompting, the rule alone <b>zero-shot</b>.</li><li>When a message fits two labels, the model picks; only a rule or example for that case settles it.</li>`,
+        idea: `A prompt weights the dice; examples set the format better than rules. Rules that must always hold go in code too (${link(6, "Unit 6, lesson 1", "pairs")}).`,
+        check: { q: "How does a system prompt make the answers more alike?", options: ["It turns the randomness off, so each answer is fixed", "It makes a few answers likely, and the rest rare", "It stores the last answer and repeats it on every call"], answer: 1,
+          miss: ["It would be nice if a prompt did that, but the dice are still rolled. They are only weighted.", "", "The model keeps nothing between calls. Each answer is written fresh from the prompt."],
+          why: "Nothing is stored and the roll still happens: the prompt only moves which answers are likely, so off-script ones get rarer, never impossible." } },
+
+      { id: "facts", short: "📦 Rules & facts", title: "📦 Rules & facts",
+        body: () => `<p>${esc(bot)}'s real prompt is ${n(fillIn(P.template, P.values).length)} characters of rules. ${esc(first)} asks where their order is. In <b>A</b> we send that prompt and the <b>list</b> of her tools, lookups the code runs when the model asks, but nothing here runs them. In <b>B</b> we paste the order in. Which one can answer ${esc(first)}?</p>`,
+        lab: { kind: "compare", live: true, do: "Ask both, and watch what the model does in <b>A</b>, with only the prompt and the tool list.", html: `<div id="fx"></div>` },
+        note: `<li>What the model learned in <b>training</b> was fixed before it shipped. On each call it reads the <b>request</b>: the prompt, the chat, anything pasted in.</li><li>A tool's description says only what it can fetch: the order shows up once code runs the tool (${link(4, "Unit 4, lesson 1", "doer")}).</li>`,
+        mount: (el) => facts(el.querySelector("#fx")),
+        idea: "The model knows the world from training, but your store's facts only from the request: rules in the prompt, an order from a tool.",
+        check: { q: `${esc(bot)}'s prompt has the store's return rules. ${esc(first)} asks “Can I still return my order?” From the prompt alone, can she say yes?`, options: ["Yes: the prompt has every rule on returns", "No: it has the rule, not the order's date", "Yes: she remembers it from an earlier chat"], answer: 1,
+          miss: ["The rule says 30 days from delivery. When this order came is a fact about one customer, and it isn't in the prompt.", "", `It keeps nothing between calls (${link(2, "Unit 2, lesson 1", "forget")}). Even Penny looks the order up each time.`],
+          why: `An order changes every day and differs per customer, so code fetches it when the customer asks (${link(4, "Unit 4, lesson 1", "doer")}).` } },
+
+      { id: "blanks", short: "📝 Prompt templates", title: "📝 Prompt templates",
+        body: () => `<p>Some facts belong in every call, like who is signed in. So ${esc(bot)}'s prompt has <b>blanks</b> like <code>{customer_name}</code>, which the code fills in before each call. What does the model get for each customer?</p>`,
+        lab: { kind: "edit and run", live: true, do: "Switch customers and watch “What the model gets” change, then ask. Then pick the kettle under <b>The page they have open</b> and ask “Is this dishwasher safe?”.", html: `<div id="bk-lab"></div>` },
+        note: `<li>The code fills the blanks from <code>business.yaml</code> and the customer (<code>prompt_values()</code> in <code>agent/loop.py</code>).</li><li>Change the return window in one file and every customer's next call has it.</li><li>On a product page a line names it; without it, in our runs, the model asked which product (3 of 3).</li>`,
+        mount: (el) => blanksStep(el.querySelector("#bk-lab")),
+        idea: "A prompt is a template: code fills in this store and this customer just before each call.",
+        check: { q: `On the stand mixer's page, ${esc(first)} asks “Does it come in red?” The added line names the mixer, but nothing in the request lists its colors. What should ${esc(bot)} do?`, options: ["Say yes, since most mixers come in red", "Say she isn't sure, and offer to check", "Say no, to be on the safe side"], answer: 1,
+          miss: ["Other mixers are a guess, not this mixer's facts. A wrong yes sends the customer looking for a color the store may not sell.", "", "A made-up no is still made up. It can cost a sale, and the customer can't trust the next answer."],
+          why: "The code fills in which product, not what's true about it. A fact that isn't in the request would be a guess, so she says so and offers to check. The real Penny looks it up with search_products." } },
+
+      { id: "playground", short: "🧪 Compare prompts", title: "🧪 Compare prompts",
+        body: () => `<p>Say you change ${esc(bot)}'s prompt. Nothing here changes <code>${esc(P.file)}</code>. How do you know the change made her better, not just different?</p>`,
+        lab: { kind: "compare", live: true, do: "Pick one change for <b>B</b>, then run both 3 times on the same message.", html: `<div id="pg"></div>` },
+        mount: (el) => playground(el.querySelector("#pg")),
+        note: `<li>That's an <b>A/B test</b>. Tries differ because each token is sampled, the dice of lesson 1 (<b>temperature</b> sets how much).</li><li>What <b>B</b> does in all 3 is likely your change: a hint, not proof.</li><li>Saved messages with a pass line make it an <b>eval</b> (${link(10, "Unit 10, lesson 1", "draft")}).</li>`,
+        idea: "Change one thing, then run both prompts on the same messages and compare.",
+        task: {
+          goal: "Give B one change from Penny's prompt, then run both 3 times on the same message.",
+          checks: [
+            { label: "B differs from A", ok: (e) => e.kind === "compare" && e.changed === true },
+            { label: "both ran 3 times", ok: (e) => e.a === 3 && e.b === 3 },
+          ],
+          hint: "Which one thing would you change in Penny's prompt? Pick it under B.",
+          show: "Under <b>B</b>, press “Talk like a pirate” (or another change), keep the message, and press Run both 3 times." },
+        check: { q: "You make two changes in <b>B</b> at once, run both 3 times, and <b>B</b> does better every time. What do you know?", options: ["Both changes helped, so keep them both", "Something helped, but not which change", "Neither helped: two changes cancel out"], answer: 1,
+          miss: ["One may have done it all while the other did nothing, or harm. The runs can't tell them apart.", "", "<b>B</b> did better every time, so something in it helped. You just can't say which."],
+          why: "Change one thing at a time, and the difference between <b>A</b> and <b>B</b> is that change. With two, you'd run each on its own to know." } },
+    ],
+    quiz: [
+      { q: `How does the model know ${esc(store)}'s return window?`, options: ["It learned it in training", "Its system prompt, filled in from business.yaml", "It remembers it from earlier customers' chats"], answer: 1,
+          miss: ["Training came before Copper Pot's rules existed, and every store's return window is different.", "", "It keeps nothing between calls, and one customer's chat never reaches another's."],
+        why: `The model knows nothing about ${esc(store)}. The return window reaches it in the system prompt, filled in from business.yaml, on every call.` },
+      { q: "You ask a model to “name a fruit” 20 times, and it says “apple” 15 times. Why?", options: ["The dice are weighted towards apple", "It remembers what it said last time", "It picks at random, and apple came up by luck"], answer: 0,
+          miss: ["", "It keeps nothing between calls. Each of these is a fresh roll.", "15 apples in 20 rolls isn't luck. The dice are weighted, not even."],
+        why: "People name apple more than any other fruit, so the model learned it as the likeliest answer, and the top pick wins most rolls. Other questions spread out more." },
+      { q: "You call a model with no system prompt and ask about your store. What does it know about your store?", options: ["Everything on your website", "Only what you put in that message", "Your store's name, from your account"], answer: 1,
+          miss: ["A model alone has no link to your site. It would have to be sent the pages.", "", "The call has no idea whose account sent it. It only sees the words in the request."],
+        why: "It only sees the request. Nothing from earlier calls, and nothing from your website, unless you send it." },
+      { q: "You want every reply to end with the order number in brackets, like [CP-1006]. Which prompt gets that format most often?", options: ["One with 2 or 3 sample replies ending that way", "One that explains why the Help desk needs it", "One that asks for it in capitals at the top"], answer: 0,
+          miss: ["", "Reasons don't show the format. The model needs to see it, not why it matters.", "Capitals feel louder, but they show nothing to copy. Examples show the exact form."],
+        why: "Examples show the exact format and the set of labels. The model copies what it sees." },
+      { q: "The prompt says “Only discuss the signed-in customer's own orders.” Is that enough to protect other customers?", from: "narrow", options: ["Yes, the model always follows its prompt", "No: a prompt can't promise, so code checks too", "No: the model ignores any rule about customers' data"], answer: 1,
+        miss: ["It follows it most of the time. “Most” isn't enough when another customer's data is at risk.", "", "It doesn't ignore the rule. It follows it often, just not every time."],
+        why: "Models follow instructions most of the time. For data, money and safety, code checks too." },
+      { q: "You run <b>A</b> on “Where's my order?” and <b>B</b> on “Can I return this pan?”. <b>B</b>'s replies come out shorter. What did <b>B</b>'s prompt change do?", options: ["It made her replies shorter, in all 3 tries", "You can't tell: they got different messages", "Nothing: a prompt can't change reply length"], answer: 1,
+          miss: ["Shorter, but to another question. A return may just take fewer words than an order lookup.", "", "A prompt can ask for short replies, and the model mostly does it. Here you just can't tell either way."],
+        why: "Only the prompt may differ between <b>A</b> and <b>B</b>. Run both on the same message, and what changes is the prompt's doing.", from: "playground" },
+    ],
+  });
+})();
+</script>

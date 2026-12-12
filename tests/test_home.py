@@ -1,0 +1,520 @@
+"""The home page's machine checks (HOME_SOP.md). The home page is `/`, web/landing.html. Each test names the rule it
+guards. A finding a review makes that the owner hasn't OK'd yet is an xfail(strict=True) with the SOP rule in its
+reason: it passes while the gap is there, and fails the day the copy is fixed, so the xfail comes off with the fix.
+Run: uv run pytest -q tests/test_home.py
+"""
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from test_ai_tells import PATTERN
+
+ROOT = Path(__file__).resolve().parents[1]
+HTML = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
+# The words a visitor can read: no CSS, no comments. Script strings stay in (Kai's chips, the closing card's lines).
+WORDS = re.sub(r"<!--.*?-->", " ", re.sub(r"<style.*?</style>", " ", HTML, flags=re.S), flags=re.S)
+TEXT = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", WORDS))
+# Prose only: no scripts either (JS has its own -- and comments).
+PROSE = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>", " ", WORDS, flags=re.S)))
+
+
+def section(id_):
+    """One section's markup, by its id."""
+    return re.search(rf'<section class="[^"]*" id="{id_}">(.*?)</section>', HTML, re.S).group(1)
+
+
+def test_no_em_dash_and_en_dash_only_in_ranges():  # E2
+    assert "—" not in PROSE and " -- " not in PROSE, "HOME_SOP E2: no dashes as connectors"
+    loose = [PROSE[max(0, m.start() - 20):m.end() + 20] for m in re.finditer("–", PROSE) if not re.match(r"\d–\d", PROSE[m.start() - 1:m.end() + 1])]
+    assert not loose, f"HOME_SOP E2: an en dash only joins two numbers (1–7): {loose}"
+
+
+def test_no_ai_tells():  # E1, the same list the course and the blog use
+    hits = [TEXT[max(0, m.start() - 30):m.end() + 30] for m in PATTERN.finditer(TEXT)]
+    assert not hits, f"HOME_SOP E1: rewrite in plain words: {hits}"
+
+
+def test_hero_has_at_most_two_buttons():  # A2
+    ctas = re.search(r'<p class="ld-ctas"[^>]*>(.*?)</p>', HTML, re.S)
+    assert ctas, "the hero's buttons live in .ld-ctas"
+    assert 1 <= ctas.group(1).count("<a ") <= 2, "HOME_SOP A2: one main button and at most one other in the hero"
+
+
+def test_the_market_numbers_and_the_table_stay_cut():  # B2, F2: the owner cut both on 2026-12-10
+    for gone in ("ld-tbl", "PwC", "Jobs Barometer", "69%", 'id="why-here"'):
+        assert gone not in HTML, f"HOME_SOP B2: {gone} was cut with the redesign; ask before bringing it back"
+
+
+def test_the_cast_is_current():  # C1
+    assert "rosa" not in TEXT.lower(), "HOME_SOP C1: Rosa is gone"
+    for name in ("Penny", "Kai", "Copper Pot"):  # Riley comes from the store's data at load time (C1, by eye)
+        assert name in PROSE, f"HOME_SOP C1: {name} is on the page"
+
+
+def test_penny_wears_her_own_art():  # G1, the skins never touch Penny
+    srcs = re.findall(r'(?:src="|ART = ")(/static/art/[^"]*penny[^"]*)', HTML)
+    assert srcs and all(s.startswith("/static/art/penny/") and "paper" not in s for s in srcs), f"HOME_SOP G1: {srcs}"
+
+
+def test_course_words():  # C3: unit and lesson, never "Day N", and "step" only for the agent's loop or this page's own map
+    assert not re.search(r"\bDay \d", TEXT), "HOME_SOP C3: no 'Day N'"
+    assert not re.search(r"\b(Step|Lesson) \d+\b(?! of)", TEXT), "HOME_SOP C3: a unit is 'Unit N'; a lesson is 'Lesson N of M'"
+
+
+def test_internal_links_resolve():  # D1
+    import server
+    client = TestClient(server.app)
+    paths = sorted({p for p in re.findall(r'href="(/[^"#?]*)', WORDS)})
+    assert paths, "the page links into the site"
+    bad = [p for p in paths if client.get(p).status_code != 200]
+    assert not bad, f"HOME_SOP D1: these links don't open: {bad}"
+
+
+def test_anchor_links_have_a_target():  # D1
+    ids = set(re.findall(r'\bid="([^"]+)"', HTML))
+    missing = sorted({a for a in re.findall(r'href="#([^"$]+)"', HTML)} - ids)
+    assert not missing, f"HOME_SOP D1: these #links go nowhere: {missing}"
+
+
+
+def test_the_hero_stands_straight():  # G3: the heading's lines, no tilt and no step in, at any width
+    css = re.search(r"<style.*?</style>", HTML, re.S).group(0)
+    rules = re.findall(r"(\.ld-hero h1[^{]*)\{([^}]*)\}", css)
+    assert rules, "the hero's heading rules are in the page's style"
+    bent = [sel.strip() for sel, body in rules if re.search(r"rotate|margin-left|translate", body)]
+    assert not bent, f"HOME_SOP G3: the hero's lines stand straight on one left edge: {bent}"
+
+
+OWNER_CUTS = [  # what the owner cut on 2026-12-08 to keep the page on its one message (HOME_SOP D5)
+    r"VLOOKUP", r"spreadsheet formula", r"\b56%", r"outside IT", r"bosses to beat", r"is a demo store", r"three bosses",
+    # and again later that day: the kicker over the heading, the second hero button, the stats strip, the older pay figure
+    r"a course in AI agents", r"Ask Penny first", r"agent, built by you", r"short units", r"18,000", r"Lightcast",
+]
+
+
+def test_the_hero_is_the_heading_the_line_and_one_button():  # D5, A2: no kicker over it and no stats strip under it
+    hero = re.search(r'<section class="ld-hero[^"]*">(.*?)<div class="ld-try"', HTML, re.S).group(1)
+    assert hero.count('class="ld-btn') == 1 and 'id="ld-go"' in hero, "HOME_SOP D5: one button, Start the free course"
+    for gone in ("ld-kicker", "ld-facts", "ld-try-link", "ld-eye"):
+        assert gone not in hero, f"HOME_SOP D5: {gone} was cut by the owner"
+    lede = re.search(r'<p class="ld-lede" id="ld-lede">([^<]+)</p>', hero).group(1)
+    assert lede == "Learn AI by building it. Follow one working agent from its first prompt to tools, memory, evals and launch.", \
+        "HOME_SOP D5: the owner's line, word for word (2026-12-10; evals for testing, 2026-12-11)"
+    assert '<p class="ld-promise">No coding to start.</p>' in hero, "HOME_SOP A1: the owner cut Go as deep as the source code (2026-12-10)"
+
+
+def test_the_skills_line_does_not_name_penny():  # A1: the owner's line under What you'll learn (2026-12-10)
+    head = re.search(r'<section class="ld-sec white" id="outcomes">(.*?)<ul class="ld-skills">', HTML, re.S).group(1)
+    assert "<p>Each skill carries over to other agents, businesses, models and platforms.</p>" in head
+    assert "Penny" not in head, "HOME_SOP A1: the skills line is about what carries over, not the practice project"
+
+
+def test_the_bar_button_has_no_underline():  # D7: the bar sits outside main.ld, so .ld a's rule never reaches its button
+    assert HTML.index('<div class="ld-bar"') < HTML.index('<main class="ld"'), "the bar is outside main.ld"
+    assert ".ld-top a.ld-btn { text-decoration: none; }" in HTML
+
+
+def test_penny_is_a_service_agent():  # V1: the owner's word for her job, wherever the site says what she is
+    assert "A service agent like Penny:" in HTML
+    assert "const idle = `Service agent at ${shop}`;" in HTML and "the service agent at ${esc(shop)}" in HTML
+    for name in ("landing.html", "tour.js", "certificate.html"):
+        assert "support agent" not in (ROOT / "web" / name).read_text(encoding="utf-8").lower(), f"{name}: Penny is a service agent"
+
+
+def test_numbers_name_their_year():  # B2: "this year" goes stale the day the year turns; a real year never does
+    stale = re.findall(r"\b(?:this|last|next) year\b|\byear before\b|\bprevious year\b", HTML, re.I)
+    assert not stale, f"HOME_SOP B2: name the year, not {stale}"
+
+
+def test_the_line_under_continue_shows_every_unit():  # A5: a block per unit, the count, and Up next with its label
+    assert '<p class="ld-prog" id="ld-prog" hidden><span class="ld-track" aria-hidden="true"></span><span class="ld-prog-t"></span></p>' in HTML
+    assert ".ld-prog-t { text-wrap: pretty; }" in HTML  # no last word alone on a phone's second line
+    js = HTML.split("const prog = $(\"#ld-prog\")", 1)[1].split("prog.hidden = false", 1)[0]
+    assert "${req.map(block).join(\"\")}<em></em>${adv.map(block).join(\"\")}" in js  # 16 core, a gap, 9 Advanced
+    # Basic done: each half of the track says its own count under it, and Up next has a line of its own (2026-12-11)
+    assert 'half(req, "<b>Basic ✓</b>") + half(adv, `Advanced <b>${adv.filter(isDone).length} of ${adv.length}</b>`)' in js
+    assert "line.innerHTML = next; line.hidden = !next;" in js and "certificate" not in js, "A6: no link and no empty line under the halves"
+    assert "of ${req.length}</b> units done${next ? ` · ${next}` : \"\"}" in js and "`Up next: ${esc(last.where)}${left}`" in js
+    assert "about\\u00a0${esc(last.left)}\\u00a0min\\u00a0left" in js  # the time never splits
+    assert ".ld-half { flex: 16 1 0; } .ld-half + .ld-half { flex: 9 1 0; }" in HTML, "on a phone the halves keep the blocks one width"
+    assert ".ld-track i.at {" in HTML and "animation: ld-at 1.6s ease-in-out 3" in HTML
+    assert ".ld-msg.in, .ld-track i.at { animation: none !important; }" in HTML  # less motion: yours doesn't nod
+
+
+def test_the_closing_card_greets_a_returning_student():  # A6: says it in the heading; a new visitor's card is unchanged
+    assert '<h2 id="ld-end-h">Ready to become an AI builder?</h2>' in HTML
+    back = HTML.split("if (back) {", 1)[1].split("// ---- the bar's button", 1)[0]
+    assert "You're on Unit" in back and 'querySelector("details").open = true' in back, "A6: the journey opens the stage you're in"
+    assert '$("#ld-end-h").textContent = "Pick up where you left off"' in back
+    assert "Pick up where you left off:" not in HTML  # said once, in the heading, not again in the line under it
+
+
+def test_the_bar_marks_the_section_you_are_reading():  # D7: one link per section, the one on screen is underlined
+    nav = re.search(r'<nav class="ld-nav"[^>]*>(.*?)</nav>', HTML, re.S).group(1)
+    hashes = re.findall(r'<a href="#([^"]+)"', nav)  # links, not the GitHub mark's <use href="#i-github">
+    owners = []  # the section each link lands in: the last section opened before its target
+    for h in hashes:
+        at = HTML.index(f'id="{h}"')
+        owners.append(re.findall(r'<section class="ld-[^"]*" id="([^"]+)"', HTML[:at + len(h) + 5])[-1])
+    assert len(set(owners)) == len(owners), f"HOME_SOP D7: two links land on one section: {owners}"
+    assert owners == ["how-it-works", "curriculum", "paths", "coach"], f"HOME_SOP D7: each link has its section, in the page's order: {owners}"
+    assert re.findall(r'href="#[^"]+">([^<]+)</a>', nav) == ["How it works", "Curriculum", "Your path", "Meet Kai"], "HOME_SOP D7: the owner's labels (2026-12-11)"
+    css = re.search(r"<style.*?</style>", HTML, re.S).group(0)
+    assert '.ld-nav a[aria-current="location"] { color: var(--ink); text-decoration-color: var(--brand); }' in css, \
+        "HOME_SOP D7: the section you're reading is ink with a teal underline, not a pill (the owner, 2026-12-11)"
+    links = "\n".join(l for l in css.splitlines() if ".ld-nav a" in l)
+    assert "background" not in links and "border-radius" not in links, "HOME_SOP D7: only the button is filled; a link never wears a pill"
+    assert "padding: 5px 6px; margin: -5px -6px;" in css, "the links' padding is paid back in margin, so the bar keeps its width"
+    assert 'setAttribute("aria-current", "location")' in HTML
+
+
+def test_what_the_owner_cut_stays_cut():  # D5
+    hits = [t for t in OWNER_CUTS if re.search(t, TEXT, re.I)]
+    assert not hits, f"HOME_SOP D5: the owner cut these; ask before bringing one back: {hits}"
+
+def test_each_tab_shows_how_it_works():  # D6: four things you do, as tabs beside one clip of the real screen
+    tabs = re.findall(r'<button type="button" class="ld-tab" role="tab" aria-controls="ld-vpic" aria-selected="(true|false)" tabindex="(0|-1)" data-k="(\d)">.*?<strong>([^<]+)</strong>', section("how-it-works"))
+    assert [(k, t) for _, _, k, t in tabs] == [("0", "Build it."), ("1", "Break it."), ("2", "Prove it."), ("3", "Make it yours.")], tabs
+    assert [(a, b) for a, b, _, _ in tabs] == [("true", "0")] + [("false", "-1")] * 3, "one tab selected and in the tab order (roving tabindex)"
+    clips = tile_clips()
+    assert [c["k"] for c in clips] == [k for _, _, k, _ in tabs] and all(len(c["label"]) > 20 for c in clips), clips
+    assert sum(c["hidden"] for c in clips) == 3, "one clip shows at a time"
+    assert 'role="tablist"' in HTML and 'role="tabpanel"' in HTML and '"ArrowDown"' not in HTML and "ArrowDown: 1" in HTML, "the arrow keys move between tabs"
+    phone = re.search(r"@media \(max-width: 760px\) \{(.*?)\n  \}", HTML, re.S).group(1)
+    assert ".ld-tabs { display: grid; grid-template-columns: 1fr 1fr;" in phone, "on a phone the four tabs are two by two, above the clip"
+
+
+def webp_width(path):
+    """A .webp's width from its header (no Pillow in the test deps)."""
+    b = path.read_bytes()
+    kind = b[12:16]
+    if kind == b"VP8X":
+        return 1 + int.from_bytes(b[24:27], "little")
+    if kind == b"VP8L":
+        return 1 + (int.from_bytes(b[21:25], "little") & 0x3FFF)
+    return int.from_bytes(b[26:28], "little") & 0x3FFF  # VP8, lossy
+
+
+def test_the_tile_pictures_are_sharp():  # D6: each clip's end frame is cut wide enough that its words read at ~12 px
+    widths = {}
+    for c in tile_clips():
+        for name, need in ((f"tile-{c['clip']}", 1200), (f"tile-{c['clip']}-phone", 700)):
+            widths[name] = (webp_width(ROOT / "web" / "art" / "landing" / f"{name}.webp"), need)
+    assert len(widths) == 8 and all(w >= need for w, need in widths.values()), f"HOME_SOP D6: laptop end frames 1200 px, phone 700 px: {widths}"
+
+
+def tile_clips():
+    """The four tile clips in #ld-vpic, in page order, with what a test needs from each tag."""
+    pic = re.search(r'<div class="ld-window ld-vpic" id="ld-vpic"[^>]*>(.*?)</video></div>', HTML, re.S).group(1)
+    out = []
+    for tag in re.findall(r"<video [^>]*>", pic):
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', tag))
+        out.append({"src": a.get("src", ""), "poster": a.get("poster", ""), "clip": a.get("data-clip", ""), "k": a.get("data-k"),
+                    "label": a.get("aria-label", ""), "flags": set(re.findall(r"\s(muted|playsinline|hidden)(?=[\s>])", tag)),
+                    "preload": a.get("preload"), "hidden": bool(re.search(r"\shidden(?=[\s>])", tag))})
+    return out
+
+
+def test_the_tile_clips_play_as_a_tour():  # D6: a muted clip per tile, end frame as poster, a tour with a lesson link, 4:3 on a phone
+    clips = tile_clips()
+    assert [c["clip"] for c in clips] == ["build", "break", "prove", "yours"], clips
+    art = ROOT / "web" / "art" / "landing"
+    for c in clips:
+        assert c["src"] == f"/static/art/landing/tile-{c['clip']}.mp4" and c["poster"] == f"/static/art/landing/tile-{c['clip']}.webp", c
+        assert {"muted", "playsinline"} <= c["flags"] and c["preload"] == "none", f"HOME_SOP D6: muted, inline, nothing loads until shown: {c}"
+        for f in (f"tile-{c['clip']}.mp4", f"tile-{c['clip']}.webp", f"tile-{c['clip']}-phone.mp4", f"tile-{c['clip']}-phone.webp"):
+            assert (art / f).exists(), f
+    size = sum((art / f).stat().st_size for c in clips for f in (f"tile-{c['clip']}.mp4", f"tile-{c['clip']}-phone.mp4"))
+    assert size < 3_000_000, f"HOME_SOP D6: the eight clips stay under 3 MB together: {size:,} bytes"
+    assert "ld-replay" not in HTML and ">Replay<" not in HTML, "the lesson link takes Replay's place"
+    # Each clip names the lesson it comes from, and the window bar links there (it works with no script: Unit 7's).
+    want = {"build": ("Agent page", "/agent", "Unit 7 · The whole agent"), "break": ("Traces", "/learn/trace#one", "Unit 8 · Inside a trace"),
+            "prove": ("Evals", "/learn/tests#redgreen", "Unit 10 · Fail, then pass"), "yours": ("Your own store", "/learn/beyond#foryou", "Unit 24 · An agent for you")}
+    pic = re.search(r'<div class="ld-window ld-vpic" id="ld-vpic"[^>]*>(.*?)</video></div>', HTML, re.S).group(1)
+    for tag in re.findall(r"<video [^>]*>", pic):
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', tag))
+        assert (a["data-label"], a["data-href"], a["data-unit"]) == want[a["data-clip"]], a
+    assert '<strong>Agent page</strong><a class="ld-open" href="/agent">Unit 7 · The whole agent →</a>' in pic, "the first clip's label and link, before any script"
+    assert re.search(r'<button type="button" class="ld-pp" aria-label="Pause the tour" hidden>', pic), "the pause button shows only when the tour runs"
+    assert '"Play the tour"' in HTML and '"Pause the tour"' in HTML
+    # A mouse pins a tile by moving onto it: a wheel scroll fires mouseenter on tiles it carries under a still pointer.
+    assert '["pointermove", "click", "focus"]' in HTML and 'e.pointerType !== "mouse"' in HTML, "HOME_SOP D6: pin on a real pointer move"
+    start = HTML.index("// ---- how it works: a tour.")
+    tour_js = HTML[start:HTML.index("// ---- Kai, live", start)]
+    assert not re.search(r"[\"'](mouseenter|mouseover|pointerenter|pointerover)[\"']", tour_js), "HOME_SOP D6: a scroll must not pin the tour"
+    # Less motion: no tour (no autoplay, no pause button, no progress bar), only the end frame until a tile is chosen.
+    assert "prefers-reduced-motion: reduce" in HTML and 'tour = !lessMotion && "IntersectionObserver" in window' in HTML
+    assert "pp.hidden = !tour" in HTML and 'classList.add("ld-auto")' in HTML
+    assert '.ld-work:not(.ld-auto) .ld-tprog' in HTML, "the tab's progress bar shows only in the tour"
+    assert HTML.count('<span class="ld-tprog" aria-hidden="true"><i></i></span>') == 4
+    phone = re.search(r"@media \(max-width: 760px\) \{(.*?)\n  \}", HTML, re.S).group(1)
+    assert ".ld-vpic video { aspect-ratio: 4 / 3; }" in phone, "a phone shows its own 4:3 clips"
+    assert ".ld-wbar strong { display: none; }" in phone, "HOME_SOP D6: on a phone the lesson link alone names the clip"
+    assert 'matchMedia("(max-width: 760px)")' in HTML, "the phone clips swap in where the phone layout starts"
+    assert "tile-${v.dataset.clip}-phone.mp4" in HTML, "a phone swaps in its own clips before the first paint"
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node to parse the page's scripts")
+def test_every_inline_script_parses(tmp_path):  # G5: one bad line (a name declared twice) stops the whole script
+    scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", HTML, re.S)
+    assert scripts
+    for i, js in enumerate(scripts):
+        f = tmp_path / f"s{i}.js"
+        f.write_text(js, encoding="utf-8")
+        r = subprocess.run(["node", "--check", str(f)], capture_output=True, encoding="utf-8")
+        assert r.returncode == 0, f"HOME_SOP G5: inline script {i} doesn't parse: {r.stderr.strip()[:400]}"
+
+
+def test_the_tiles_have_no_extras():  # D6: the four tiles stand alone; Kai and the badges are neither tiles nor a chip line under them
+    assert "ld-xtra" not in HTML and "Badges and a certificate" not in TEXT
+    assert "ld-parts-foot" not in HTML and "Then make it yours:" not in TEXT, "Make it yours is the fourth tile, said once"
+
+
+def test_the_journey_lists_every_unit_by_stage():  # D6: five stages, each opens to its units, each unit a link to its page
+    import server
+    cur = section("curriculum")
+    stages = re.findall(r'<li class="ld-stage" data-g="(\w+)"><span class="ld-num \w+" aria-hidden="true">(\d\d)</span><details( open)?><summary>'
+                        r'<span class="ld-st"><span class="ld-meta">([^<]+)</span><h3>([^<]+)</h3>', cur)
+    assert [(g, n, o, h) for g, n, o, _, h in stages] == [("plan", "01", "", "Plan"), ("build", "02", " open", "Build"), ("run", "03", "", "Pilot"),
+                                                          ("launch", "04", "", "Launch"), ("grow", "05", "", "Grow")], stages
+    units = server._units()
+    for g, _, _, meta, _ in stages:  # each stage's range is the units the sidebar has in that group
+        ns = [i for i, (group, _, _) in enumerate(units) if group == g]
+        want = f"UNIT {ns[0]}" if len(ns) == 1 else f"UNITS {ns[0]} TO {ns[-1]}"
+        assert meta.startswith(want), f"{g}: says {meta!r}, the sidebar has {want}"
+    data = TestClient(server.app).get("/").text
+    sent = re.search(r"window.LANDING = (\{.*?\});</script>", data).group(1)
+    import json
+    got = [(u["n"], u["href"], u["group"]) for u in json.loads(sent)["units"]]
+    assert got == [(i, h, g) for i, (g, h, _) in enumerate(units)], "the page gets every unit with its link and its stage"
+    assert "`<li><a href=\"${esc(u.href)}\"><b>${u.n}</b>${esc(u.name)}</a></li>`" in HTML, "each unit is a link to its page"
+    certs = re.findall(r'data-g="(\w+)">(?:(?!data-g=).)*?<span class="ld-cert">([^<]+)</span>', cur, re.S)
+    assert certs == [("launch", "Basic certificate"), ("grow", "Advanced certificate")], certs
+
+
+def test_the_journey_counts_the_lessons():  # B3: the lesson count is the course's, worked out, never copied from a mockup
+    from workshop import coach, learn
+    n = sum(len(coach.lesson_minutes(k)) for k, _ in learn.UNITS)
+    assert f"{n} lessons" in TEXT, f"HOME_SOP B3: the course has {n} lessons"
+    assert "Open all ${L.units.length} units" in HTML and "Open all 25 units" in HTML
+
+
+def test_the_page_draws_its_own_look():  # G2: the borrowed look, fixed (no skin): dots, ink edges, hard shadows, pill buttons
+    css = re.search(r"<style.*?</style>", HTML, re.S).group(0)
+    assert "radial-gradient(#b7ab8f52 .85px, transparent .85px)" in css and "border-radius: 100px" in css
+    assert "box-shadow: 2px 3px 0 var(--ink)" in css, "the main button sits on a hard ink shadow"
+    assert "body.landing main.ld { max-width: none; margin: 0; padding: 0; }" in css, "style.css boxes main into 1040 px: the bands run edge to edge"
+    assert re.search(r"\.ld-hero h1 span \{[^}]*white-space: nowrap", css), "HOME_SOP G4: each line of the heading stays whole"
+    hover = re.search(r"@media \(hover: hover\) \{ \.ld-btn:hover \{([^}]*)\}", css).group(1)
+    assert "translateY(-2px)" in hover, "it lifts only where there is hover"
+    calm = re.search(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n  \}", HTML, re.S).group(1)
+    assert ".ld-btn:hover, .ld-btn:active { transform: none !important; }" in calm
+
+
+def test_kai_answers_live_on_the_page():  # D8: Kai, the course's coach, on the real model for any question about the course
+    js = HTML.split("// ---- Kai, live", 1)[1]
+    assert 'fetch("/api/kai"' in js and 'page: "/"' in js and "progress: progress()" in js
+    assert "r.status === 429 && d.detail" in js, "a rate limit shows Kai's own words"
+    assert "Kai can't reach the model right now. Try again in a minute." in js
+    assert '<img class="ld-coach-art" src="/static/art/kai-paper.svg"' in HTML
+    from workshop import coach
+    assert "home page" in coach.PAGES["/"] and "path" in coach.PAGES["/"], "Kai is told what the home page is for"
+
+
+
+def test_kais_questions_stay_and_the_answer_opens_at_the_question():  # D8 (2026-12-10): Try asking on the left, all four kept
+    coach = re.search(r'<section class="ld-coach-sec[^"]*" id="coach">(.*?)</section>', HTML, re.S).group(1)
+    left = re.search(r'<div class="ld-coach-t">(.*?)<div class="ld-kai"', coach, re.S).group(1)
+    assert '<p class="ld-k-try" id="ld-k-try">Try asking</p>' in left and 'id="ld-k-chips"' in left, "the questions sit under Try asking, beside the chat"
+    assert left.index("ld-coach-art") < left.index("<h2>Meet Kai.</h2>"), "Kai's drawing sits beside the heading"
+    js = HTML.split("// ---- Kai, live", 1)[1]
+    draw = re.search(r"const kDraw = .*?\};\n", js, re.S).group(0)
+    assert "K_ASK.map(" in draw and "slice(" not in draw and 'class="asked"' in draw, "all four stay after an answer, the asked ones ticked"
+    assert 'kChips.innerHTML = ""' not in js, "the questions are held while Kai answers, not wiped"
+    assert "reveal(kLog, q);" in js, "an answer opens at the question, so no message is cut halfway"
+
+
+def test_the_faq_points_to_kai():  # D8: the FAQ's left column, empty before, sends you to Meet Kai
+    faq = re.search(r'<section class="ld-sec white" id="faq">(.*?)<div class="ld-qs">', HTML, re.S).group(1)
+    assert '<span>Not in the list? <a class="ld-link" href="#coach">Ask Kai ↑</a></span>' in faq
+
+# --- Times, and the known gap waiting for the owner's OK on the copy (HOME_SOP.md Review log) -----------------------
+
+PATHS = re.findall(r'<span class="ld-time">([^<]+)</span></div>\s*<h3>([^<]+)</h3>', HTML)
+
+
+def test_every_path_time_is_in_hours():  # B4
+    assert [n for _, n in PATHS] == ["AI Explorer", "AI Product Builder", "AI Engineer"], PATHS
+    assert all(re.match(r"About [\d½]+( to [\d½]+)? hours?$", t) for t, _ in PATHS), f"HOME_SOP B4: every path says its time in hours: {PATHS}"
+
+
+def test_the_path_hours_add_up():  # B4: each path's time is worked out from the units' own minutes, not guessed
+    from test_core_path import core_minutes
+    from workshop import coach, learn
+    core = core_minutes()
+    units = [k for k, _ in learn.UNITS]
+    basic = sum(coach.unit_minutes(k) for k in units if k not in learn.OPTIONAL)  # Units 0 to 15, the Basic certificate
+    path = {"AI Explorer": (core, core), "AI Product Builder": (basic, basic), "AI Engineer": (sum(coach.unit_minutes(k) for k in units),) * 2}
+    hours = lambda x: float(x.replace("½", ".5"))
+    for said, name in PATHS:
+        lo, hi = (re.match(r"About ([\d½]+)(?: to ([\d½]+))?", said).groups())
+        lo, hi = hours(lo), hours(hi or lo)
+        want = path[name]
+        assert abs(lo - want[0] / 60) <= 0.5 and abs(hi - want[1] / 60) <= 0.5, \
+            f"HOME_SOP B4: {name} says {said!r}; the units add up to {want[0] / 60:.1f} to {want[1] / 60:.1f} h"
+    times = {re.sub(r"<[^>]+>", "", t): h for t, h in re.findall(r"<div><dt>(.*?)</dt><dd>([^<]+)</dd></div>", section("curriculum"))}
+    assert times == {"★ Core path": "About 2 hours", "Basic certificate · Units 0 to 15": "About 5½ hours",
+                     "Advanced certificate · all 25 units": "About 11 hours"}, times
+    assert abs(basic / 60 - 5.5) <= 0.5 and abs(core / 60 - 2) <= 0.5
+    assert [t for t, _ in PATHS] == list(times.values()), "HOME_SOP B4: each path's time is one of the journey's three (2026-12-11)"
+
+
+def test_the_docs_give_the_whole_course_one_time():  # B4: README and WORKSHOP give all 25 units one time
+    for doc in ("README.md", "WORKSHOP.md"):
+        assert "about 11 hours" in (ROOT / doc).read_text(encoding="utf-8"), f"HOME_SOP B4: {doc} says about 11 hours"
+
+
+def test_the_page_gives_the_docs_times():  # B4: the page says what README and WORKSHOP say
+    assert "about 5½ hours" in TEXT and "about 11 hours" in TEXT, "the FAQ gives Basic and the whole course in the docs' times"
+
+
+def test_the_core_time_is_said_at_most_twice():  # B1: the journey's times and the Explorer card, nowhere else
+    said = re.findall(r"~2 h\b|about (?:2|two) hours", TEXT, re.I)
+    assert len(said) <= 2, said
+
+
+def test_the_page_says_what_it_costs():  # A4: the owner OK'd "Start the free course" on 2026-12-11
+    hero = re.search(r'<section class="ld-hero[^"]*">(.*?)<div class="ld-try"', HTML, re.S).group(1)
+    assert re.search(r'id="ld-go">Start the free course<', hero), "HOME_SOP A4: the hero's button says the course is free"
+    assert 'class="ld-btn small" href="/units" data-go><span>Start the <span class="ld-free">free </span>course</span><' in HTML, \
+        "the bar's button says it too (and drops free only where the menu wouldn't fit beside it, D7)"
+
+
+HOME_TELLS = [  # lines the 2026-12-07 humanizer pass and cold reader called machine-made, rewritten the same day (HOME_SOP E3)
+    r"the way (pros|professional teams) do", r"became everyone's skill", r"A complete agent, inside a working business",
+    r"\bday one\b",
+]
+TILE_TELLS = [r"don't just watch", r"Learn what lasts", r"Never stuck for long", r"like a game"]  # the six tiles' slogans, cut 2026-12-08
+
+
+def test_no_home_tells():  # E3
+    hits = [t for t in HOME_TELLS if re.search(t, TEXT, re.I)]
+    assert not hits, f"HOME_SOP E3: lines a cold reader called machine-made are back: {hits}"
+
+
+def test_no_tile_tells():  # E3
+    hits = [t for t in TILE_TELLS if re.search(t, TEXT, re.I)]
+    assert not hits, hits
+
+
+def test_headings_and_stat_labels_break_evenly():  # G4
+    css = re.search(r"<style.*?</style>", HTML, re.S).group(0)
+    assert re.search(r"\.ld h2 \{[^}]*text-wrap: balance", css), "HOME_SOP G4: a heading never ends on one word"
+    assert re.search(r"\.ld-end p \{[^}]*text-wrap: balance", css), "HOME_SOP G4: the closing line never ends on one word"
+
+
+def test_headings_share_one_edge():  # G7
+    css = re.search(r"<style.*?</style>", HTML, re.S).group(0)
+    centered = [sel.strip() for sel, body in re.findall(r"([^{}]+)\{([^}]*)\}", css)
+                if "text-align: center" in body and re.search(r"h2|ld-head|ld-sec\b", sel)]
+    assert "ld-center" not in HTML and not centered, f"HOME_SOP G7: every section heading starts at the page's left edge: {centered}"
+
+
+def test_the_top_bar_links_the_site_pages():  # D7: four section links, then Blog, About me and the GitHub mark; the rest in the menu and the footer
+    import seo
+    site = re.search(r'<span class="ld-site">(.*?)</span>', HTML, re.S).group(1)
+    assert re.findall(r'<a [^>]*href="([^"]+)"', site) == ["/blog", "/about", seo.REPO], "HOME_SOP D7: Blog, About me, then the course's code"
+    assert '<a href="/about">About me</a>' in site, "HOME_SOP D7: the link says About me (the owner's words)"
+    gh = re.search(r'<a class="ld-gh"[^>]*>(.*?)</a>', site, re.S)
+    assert gh and 'aria-label="The course\'s code on GitHub"' in gh.group(0) and '<use href="#i-github"/>' in gh.group(1), \
+        "HOME_SOP D7: the GitHub mark alone, with a name a screen reader says (the owner, 2026-12-11)"
+    assert '<symbol id="i-github" viewBox="0 0 16 16">' in HTML and ".ld-ghi { width: 20px; height: 20px; fill: currentColor; stroke: none; }" in HTML
+    menu = re.search(r'<details class="ld-menu"[^>]*>(.*?)</details>', HTML, re.S).group(1)
+    assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/units", "/blog", "/glossary", "/about"], "the phone menu"
+    foot = re.search(r'<footer class="ld-foot">(.*?)</footer>', HTML, re.S).group(1)
+    assert all(f'href="{h}"' in foot for h in ("/units", "/blog", "/glossary", "/about")), "the footer links the site pages"
+    # the phone menu and the footer say it in words, as the blog's foot does; the footer puts the mark before them
+    assert f'<a href="{seo.REPO}" rel="noopener">Code on GitHub</a></nav>' in menu, "HOME_SOP D7: Code on GitHub, last"
+    assert (f'<a class="ld-ghl" href="{seo.REPO}" rel="noopener"><svg class="ld-ico ld-ghi" aria-hidden="true">'
+            '<use href="#i-github"/></svg>Code on GitHub</a></nav>') in foot, "HOME_SOP D7: the mark, then Code on GitHub, last (the owner, 2026-12-11)"
+    assert ".ld-foot .ld-ghi { width: 16px; height: 16px; }" in HTML
+
+
+def test_the_ui_review_fixes_hold():  # Known traps, D2: a p's own class outranks .ld p and the line under a heading
+    css = re.search(r"<style.*?</style>", HTML, re.S).group(0)
+    assert "main.ld p.ld-eye {" in css.replace(".ld-eye, main.ld p.ld-eye {", "main.ld p.ld-eye {") and "font-size: 13px; color: var(--brand)" in css, \
+        "the section labels: .ld .ld-head p made five 17 px and grey"
+    assert ".ld .ld-ctas { display: flex;" in css, "the hero button's gap: .ld p { margin: 0 } beat .ld-ctas"
+    assert ".ld-pp svg[hidden] { display: none; }" in css.replace(".ld-pp[hidden], .ld-pp svg[hidden]", ".ld-pp svg[hidden]"), \
+        "the tour button showed its play icon beside its pause"
+    assert ".ld-stages::before" not in css and ".ld-stage:not(:last-child)::before" in css, "the journey's line ran past 05"
+    phone = css[css.index("@media (max-width: 760px)"):]
+    assert ".ld-chips button, .ld-chips.more button { min-height: 44px; }" in phone and ".ld .ld-units a { min-height: 44px; }" in phone, "taps of 44 px on a phone"
+    assert "min-height: 44px; padding: 0 12px; font-size: 15px" in css, "the menu's links are 44 px"
+    assert '<span class="ld-nw">hands-on</span>' in HTML and "text-wrap: balance; } .ld-nw { white-space: nowrap; }" in css
+
+
+def test_the_papercut_review_fixes_hold():  # G8, G9, D2, D6, D8, D9: the second UI review (2026-12-11)
+    css = re.search(r"<style.*?</style>", HTML, re.S).group(0)
+    sizes = [float(x) for x in re.findall(r"font-size: ([\d.]+)px", css)]
+    assert min(sizes) >= 12, f"HOME_SOP G8: no words under 12 px, labels included: {sorted(sizes)[:5]}"
+    for rule in (".ld-micro { font-size: 14px;", ".ld-tab small { display: block; font-size: 14px;", ".ld .ld-path .ld-for { font-size: 14px;",
+                 ".ld .ld-stage summary p { font-size: 14px;", ".ld-kai .ld-msg { font-size: 14px; }", ".ld .ld-princ p { font-size: 14px;"):
+        assert rule in css, f"HOME_SOP G8: reading text is 14 px or more: {rule}"
+    phone = css[css.index("@media (max-width: 760px)"):]
+    assert ".ld-tab strong { font-size: 15px; } .ld-tab small { font-size: 14px; }" in phone and ".ld .ld-skills p { font-size: 14px; }" in phone, \
+        "HOME_SOP G8: a phone's words are never smaller than a laptop's"
+    wrap = re.search(r"\.ld-wrap \{ max-width: (\d+)px; margin: 0 auto; padding: 0 (\d+)px; \}", css).groups()
+    assert f".ld-top {{ gap: 18px; max-width: {wrap[0]}px; padding: 0 {wrap[1]}px;" in css, "HOME_SOP D9: the bar's edges are the page's own"
+    assert ".ld-window { margin-right: 5px; order: -1; }" in phone, "HOME_SOP D6: on a phone the window sits above the tabs"
+    assert ".ld-link { min-height: 44px; }" in phone and ".ld-foot nav a { min-height: 44px; }" in css and "inset: -7px -3px" in phone, \
+        "HOME_SOP D2: Open all 25 units, Ask Kai, the window's link and the footer's links are 44 px taps on a phone"
+    assert ".ld .ld-jend { margin-top: 20px;" in css, "Known traps: .ld p { margin: 0 } beat .ld-jend, so the link touched the last stage"
+    paths = section("paths")
+    assert "ld-btn" not in paths and ".ld-path:nth-child(2)" not in css and "grid-row: span 4;" in css, \
+        "HOME_SOP G9: the three paths look alike, with no button (the owner, 2026-12-11)"
+    assert "grid-template-rows: subgrid" in css, "HOME_SOP G9: the paths' rows line up across the cards"
+    assert "align-items: stretch; border: 1.5px solid var(--ink); border-radius: 18px;" in css and ".ld-kai .ld-log { flex: 1 1 0; height: auto; min-height: 0;" in css, \
+        "HOME_SOP D8: Kai's chat runs from Kai's top to the last question"
+    assert ".ld-kai.on .ld-log { flex: none; height: 420px; }" in css and '$("#ld-kai").classList.add("on")' in HTML, "HOME_SOP D8: it grows to 420 once you ask"
+    assert ".ld-kai .ld-log, .ld-kai.on .ld-log { flex: none; height: auto; min-height: 150px; max-height: 380px; }" in phone, "a phone's chat is short until there's an answer"
+
+
+def test_the_copy_cuts_and_papercuts_hold():  # A1, D6, G8, G9 (the owner, 2026-12-11: "Ship all seven")
+    css = HTML[HTML.index("<style>"):HTML.index("</style>")]
+    phone = css[css.index("@media (max-width: 760px)"):]
+    assert "Ask her something" not in HTML and "<h3>Meet Penny. You'll build her.</h3></div>" in HTML, "the heading stands alone"
+    assert 'data-label="Evals"' in HTML and 'data-label="Tests"' not in HTML, "HOME_SOP D6: the third clip's window says Evals, Unit 10's name"
+    assert "<h2>Your own learning path.</h2>" in section("paths") and "Your ambition" not in HTML
+    assert "ld-pfoot" not in HTML and "Times are estimates" not in HTML, "HOME_SOP G9: no line under the paths"
+    assert "min-height: 210px" not in css, "Penny's chat fits her welcome: no blank under it"
+    assert ".ld-try-head .ld-who { display: contents; }" in phone and ".ld-try-head .ld-live { grid-column: 3; grid-row: 1;" in phone, \
+        "HOME_SOP G8: on a phone Penny's pill sits on her name's line"
+    assert section("paths").count('<div class="ld-what"><p class="ld-for">') == 3, "HOME_SOP G9: who it's for and what you do share a row, so no hole"
+
+
+def test_the_bar_button_fits_itself():  # D7: measured, so a long unit name or another link can't push it out
+    assert ".ld-top.fit0 .ld-free, .ld-top.fit1 .ld-more, .ld-top.fit2 .ld-unit { display: none; }" in HTML
+    assert 'addEventListener("resize", fit)' in HTML and "document.fonts.ready.then(fit)" in HTML, \
+        "HOME_SOP D7: the bar's button shortens itself when the bar is full, again on resize and once fonts load"
+    assert 'fitBar(["fit1", "fit2"])' in HTML and 'fitBar(["fit0", "tight"])' in HTML, \
+        "a returning learner's Continue drops the unit's name, then its number; a new visitor's button drops free (320 wide)"
+
+
+def test_the_corner_names_the_site_and_the_page_the_course():  # C4
+    """prek ai is the domain and may hold more than one course; Agent Classroom is this one. The corner says the first;
+    the footer says the second, under the same name (the comparison table that named it was cut, 2026-12-10)."""
+    import seo
+    import server
+    corner = re.search(r'<a class="ld-brand" href="/">(?:<img [^>]*alt=""[^>]*>)?([^<]+)</a>', HTML)  # Kai's face, then the name
+    assert corner and corner.group(1) == seo.SITE_NAME, "HOME_SOP C4: the corner names the site"
+    foot = re.search(r'<footer class="ld-foot">(.*?)</footer>', HTML, re.S).group(1)
+    line = re.search(r'<footer class="bl-foot">.*?<p>(.*?)</p>', TestClient(server.app).get("/blog").text, re.S).group(1)
+    # the blog foot's own words, but Penny is a service agent on this page (V1)
+    assert f"<p>{line.replace('customer support agent', 'service agent')}</p>" in foot, \
+        "HOME_SOP C4: the footer names the course, in the blog foot's words (the owner, 2026-12-11)"
+    assert line.startswith(f"{seo.SITE_NAME} is the home of {seo.COURSE_NAME}, a free")

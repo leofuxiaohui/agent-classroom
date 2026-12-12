@@ -1,0 +1,66 @@
+import os
+import types
+import sys
+from pathlib import Path
+
+# The tests are about Copper Pot, so they ignore STORE in your .env (a real env var wins over .env).
+# Your own store has its own check: uv run python scripts/check_store.py
+os.environ["STORE"] = ""
+# Nor do they send traces to the tracing tool your .env names (agent/otel.py): tests/test_otel.py turns it on itself.
+os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = ""
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+# `from tests.test_agent import ...` must mean this folder. textstat (the blog's reading-level test) installs a stray
+# top-level `tests` package, and a real package wins over this folder, which has no __init__.py on purpose (some tests
+# import a sibling by its bare name, like `from test_lesson_content import ...`).
+_ours = types.ModuleType("tests")
+_ours.__path__ = [str(Path(__file__).resolve().parent)]
+sys.modules["tests"] = _ours
+
+import pytest
+
+# The maintainer's playbooks and UAT scripts (COURSE_SOP.md, scripts/uat/, ...) aren't in the public copy of the course
+# (scripts/publish.py). A test marked private reads one of them, so it runs only where they are.
+MAINTAINER = (Path(__file__).resolve().parent.parent / "COURSE_SOP.md").exists()
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "private: reads a maintainer-only file; skipped in the public copy")
+
+
+def pytest_collection_modifyitems(config, items):
+    if not MAINTAINER:
+        skip = pytest.mark.skip(reason="reads a maintainer-only file (not in the public copy)")
+        for item in items:
+            if "private" in item.keywords:
+                item.add_marker(skip)
+
+
+@pytest.fixture(autouse=True)
+def _traces_to_tmp(tmp_path, monkeypatch):
+    """Keep test traces out of the real traces/ folder (the /traces page reads it)."""
+    from agent import trace
+    monkeypatch.setattr(trace, "TRACE_DIR", tmp_path / "traces")
+
+
+@pytest.fixture(autouse=True)
+def _desk_to_tmp(tmp_path, monkeypatch):
+    """Keep test tickets and chats out of the real data/ folder (the Help desk and the widget read it)."""
+    from agent import conversations, helpdesk, tools
+    monkeypatch.setattr(conversations, "DEFAULT_DIR", tmp_path)
+    monkeypatch.setattr(helpdesk, "DEFAULT_DIR", tmp_path)
+    monkeypatch.setattr(tools, "DATA_DIR", tmp_path)
+
+
+@pytest.fixture(autouse=True)
+def _shipped_articles_only(tmp_path, monkeypatch):
+    """Tests read the articles as they ship: your copy of one (data/mine/, saved from a lesson page) is left out."""
+    from agent import knowledge
+    monkeypatch.setattr(knowledge, "MINE_DIR", tmp_path / "mine" / "articles")
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limit():
+    """Each test starts with no messages counted against the chat's rate limit (agent/guardrails.py)."""
+    yield
+    if "server" in sys.modules:
+        sys.modules["server"].SENT.clear()

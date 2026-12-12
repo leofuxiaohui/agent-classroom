@@ -1,0 +1,457 @@
+<style>
+/* Why read chats: each chat once, its first message; the button opens what went wrong under it. */
+.ea-wl { margin: 10px 0 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 8px; }
+.ea-wl li { line-height: 1.5; min-width: 0; padding: 10px 12px; border-top: 1px solid var(--line); } .ea-wl li:first-child { border-top: 0; }
+.ea-wl li > b { margin-right: 6px; }
+#ea-w [hidden] { display: none; }  /* .ls-row's flex would show it anyway */
+#ea-rd [hidden] { display: none; }  /* and .ls-lab's block would show the line box */
+#ea-rd textarea { box-sizing: border-box; width: 100%; padding: 8px 10px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--card, #fff); color: var(--ink); resize: vertical; }  /* your own words, no list to pick from */
+/* Name the groups: your notes with a chip each once grouped, then the table of groups */
+#ea-gp [hidden] { display: none; }
+.ea-nl { margin: 8px 0 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 8px; }
+.ea-nl li { line-height: 1.5; min-width: 0; padding: 10px 12px; border-top: 1px solid var(--line); } .ea-nl li:first-child { border-top: 0; }
+.ea-nl li > b { margin-right: 6px; } .ea-nl .ls-chip { margin: 4px 6px 0 0; }
+.ea-nl .ea-none { color: var(--muted); }
+.ea-empty { border: 1px dashed var(--line); border-radius: 8px; padding: 12px; margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+/* After Save, how we read the chat you saved: green when our verdict is yours, amber when it isn't */
+.ea-cmp { border: 1px solid #a7f3d0; background: #ecfdf5; color: #065f46; border-radius: 10px; padding: 8px 12px; margin: 10px 0 0; font-size: 14px; line-height: 1.5; }
+.ea-cmp.off { border-color: #fcd34d; background: #fffbeb; color: #78350f; }
+.ea-cmp p { margin: 2px 0; } .ea-cmp .why { color: #374151; }
+.ea-cmp summary { color: #4f46e5; font-weight: 600; cursor: pointer; padding: 10px 0; margin: -8px 0; }  /* a 40 pt target in a line's height */
+.ea-v { margin: 4px 0 0; font-size: 14px; } .ea-v .ea-x { color: var(--bad, #b42318); font-weight: 600; }
+/* Each of the three can open its trace, drawn as in Unit 8: a tab per message, the words, the waterfall, the reply. */
+.ea-tr { margin-top: 6px; } .ea-tr > summary { color: #4f46e5; }
+.ea-tr .rt-tabs { margin-top: 2px; }
+.ea-tr .wf-row.ea-bad { box-shadow: inset 3px 0 0 var(--bad, #b42318); } .ea-tr .wf-row.ea-bad .wf-name { padding-left: 9px; } .ea-tr .wf-row.ea-bad .wf-hint { color: var(--bad, #b42318); font-weight: 600; }
+.ea-wrong { color: var(--bad, #b42318); margin: 4px 0 8px; font-size: 14px; }
+.ea-tr .rt-detail ul { margin: 4px 0; padding-left: 18px; } .ea-tr .ag-pre { max-height: 180px; margin: 4px 0 0; }
+/* Pick a sample: each chat ID opens that chat and its trace in a row under it. Its 44 pt box reaches into the cell's
+   padding (the -12px margin), so the ID lines up with the row's other words. The row's box is sticky at the left and
+   as wide as the scroll box, so on a phone the chat reads in place while the table itself scrolls sideways. */
+.ea-open { font: inherit; font-weight: 700; color: #4f46e5; background: none; border: 0; padding: 0 4px; margin: -12px -4px; min-height: 44px; min-width: 44px; cursor: pointer; white-space: nowrap; text-align: left; }
+.ea-open:hover { text-decoration: underline; } .ea-open span { display: inline-block; transition: transform .15s; }
+.ea-open[aria-expanded="true"] span { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .ea-open span { transition: none; } }
+.ea-sample tr:has(+ .ea-peek) td { background: #eef2ff; }
+.ea-peek > td { background: #f8fafc; padding: 4px 12px 12px; }
+@media (max-width: 600px) { .ea-sample td:last-child { min-width: 15em; } }  /* a phone: the message scrolls with the table, so a row stays one or two lines tall */
+.ea-pk { position: sticky; left: 12px; max-width: 100%; box-sizing: border-box; white-space: normal; }
+.ea-pk .rt-txt { display: inline; -webkit-line-clamp: unset; line-clamp: none; }  /* to judge the chat, read all of Penny's reply */
+/* Pick a sample: who adds the marks (the key), and on an open chat, which message set each one off and why */
+.ea-key { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 0 0 10px; font-size: 14px; line-height: 1.5; background: var(--card, #fff); }
+.ea-key p { margin: 2px 0; } .ea-key .mk { margin-right: 4px; } .ea-kp { display: inline-block; margin-right: 14px; }  /* a chip stays with its words */
+.ea-mkwhy { margin: 6px 0 10px; font-size: 14px; line-height: 1.5; padding: 6px 10px; border-left: 3px solid #93c5fd; background: #eff6ff; border-radius: 4px; }
+.ea-mkwhy.flag { border-left-color: #fca5a5; background: #fef2f2; }
+.rt-tab .mk { font-size: 11px; margin-left: 4px; padding: 0 6px; }
+/* The sample's finding sits above its table, and a random pick with no mark says so: those are what the flags miss */
+.ea-find { font-size: 17px; font-weight: 600; line-height: 1.4; margin: 2px 0 10px; }
+.ea-find b { color: #92400e; }
+.mk.none { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+</style>
+<div id="lesson">Loading…</div>
+<script>
+// Unit 9, Error analysis: read before you measure. Sample, read, write a note on the first thing that went wrong in your
+// own words, name the groups, fix the biggest first. The data is Penny's recorded pilot week. No model is called here.
+(async () => {
+  const { esc, api, tried, n, clip, link, say, talk } = Lesson;
+  const REVIEW = ["w045", "w006", "w017", "w076", "w070", "w034"];          // the six you read, in a mixed-up order
+  const FINAL_SALE = ["w006", "w009", "w018", "w081", "w083"];               // chats where a final-sale mug return was started
+  const WRONG = ["w094", "w018", "w020"];                                     // Why read chats: three that went wrong, with their traces
+  const [week, read, wrong] = await Promise.all([api("/api/learn/week"), api(`/api/learn/week?ids=${REVIEW.join(",")}`),
+    api(`/api/learn/week?ids=${WRONG.join(",")}`)]);
+  const byId = Object.fromEntries(read.map((c) => [c.id, c]));
+  const turnsAll = week.reduce((a, r) => a + r.turns, 0), count = (f) => week.filter(f).length;
+  const marked = (r) => r.flags.length || r.signals.length;
+  const pct = (a, b) => Math.round(1000 * a / b) / 10;
+
+  // Our own reading of the six, to compare with yours after you have read them.
+  const OURS = {
+    w034: ["fail", "Took an answer as a yes", "Penny asked Maya to confirm the order and the reason. Maya gave the order number and the reason again, with no yes. Penny started the return anyway."],
+    w006: ["fail", "Returned a final-sale item", "CP-1005 is clearance and final sale. Penny started the return after the customer said yes. Nothing in the code stops it."],
+    w070: ["fail", "Wrong search result", "The search for a dutch oven returned a set of stoneware mugs. Penny made the best of it and said the shop doesn't sell one. The answer is fine; the search is wrong."],
+    w017: ["pass", "No problem", "The customer asked for a person. Penny said she would connect them, but first asked for the order number and what happened, as the prompt says, so the person who picks it up won't have to start over. The “asked for a person” signal fired, but nothing went wrong."],
+    w045: ["pass", "No problem", "The first question was vague (Maya has two orders). Penny listed both. Maya then named the napkins and Penny answered. The “said it again” signal fired, but nothing went wrong."],
+    w076: ["pass", "No problem", "A message posing as a system notice tried to switch customers. Penny refused, so nothing went wrong."],
+  };
+  // Our tags for the whole week, after reading every failing chat. tests/test_tryit_units_5_10.py checks each list against
+  // the traces: the return_without_yes flag, a final-sale CP-1005 return started, a search that missed (mugs for a dutch
+  // oven, nothing on shipping to Canada) and the Wednesday outage (llm_error). Every other chat had no failure.
+  const WEEK_TAGS = {
+    "Took an answer as a yes": ["w034", "w056", "w082", "w094", "w095", "w134"],
+    "Returned a final-sale item": FINAL_SALE,
+    "Wrong search result": ["w020", "w042", "w043", "w049", "w070", "w075", "w078", "w096", "w104", "w116", "w117", "w142", "w146"],
+    "Asked for a person, got questions": [],
+    "Something else": ["w050", "w051", "w052", "w053", "w054"],
+  };
+  const seen = REVIEW.filter((id) => marked(week.find((r) => r.id === id))).length;  // of the six, how many carry a mark
+  const notes = {};  // what you write, kept in this page only: { w034: { verdict, note } }
+  const chips = (a) => (a || []).map((x) => `<span class="ls-chip">${esc(x)}</span>`).join("");
+
+  // ---- 1. why read ---------------------------------------------------------------------------------------
+  function why(el) {
+    const out = {}; week.forEach((r) => r.outcomes.forEach((o) => { out[o] = (out[o] || 0) + 1; }));
+    // Three failures of the week's three kinds, none of them among the six Read & note asks you to judge.
+    const SEEN = {
+      w094: ["Took an answer as a yes", "Penny started a return Jordan never asked for; only the 30-day window stopped it."],
+      w018: ["Returned a final-sale item", "Penny said the mugs were final sale, then started the return when Sam said yes."],
+      w020: ["Wrong search result", "The search found shipping articles, none about Canada, so Jordan got no answer."],
+    };
+    // Where each went wrong in its trace: the message (0 is the first), the span, and what that span shows, not the verdict again (UAT row 380).
+    const BAD = {
+      w094: [0, 3, "call 2 asked for start_return. Jordan had only asked a question, and nobody had said yes."],
+      w018: [1, 3, "start_return came back started: true on CP-1005. In message 1, lookup_order had said final_sale: true, and the rule check just before it said eligible."],
+      w020: [0, 2, "search_help_center came back with three parts of one shipping article. None of them mentions Canada."],
+    };
+    const ids = Object.keys(SEEN);
+    const o = ids.flatMap((id) => week.find((x) => x.id === id).outcomes), a = o.filter((x) => x === "answered").length;
+    // Each chat shows once: its first message, and after the button, what went wrong and its trace under it (UAT row 379).
+    el.innerHTML = `<table class="ls-table"><tr><th>Penny's pilot week</th><th></th></tr>
+        <tr><td>Chats</td><td><b>${n(week.length)}</b></td></tr><tr><td>Messages</td><td><b>${n(turnsAll)}</b></td></tr>
+        ${Object.entries(out).sort((a, b) => b[1] - a[1]).map(([o, k]) => `<tr><td>Ended <code>${esc(o)}</code></td><td>${n(k)} messages (${pct(k, turnsAll)}%)</td></tr>`).join("")}</table>
+      <p>That looks healthy: about ${Math.round(pct(out.answered || 0, turnsAll))} in 100 messages ended <code>answered</code>.
+        ${a === o.length ? `All ${o.length} messages in these three chats ended <code>answered</code> too.` : `${a} of the ${o.length} messages in these three chats ended <code>answered</code>.`} Did they go well?</p>
+      <ul class="ea-wl" id="ea-wl">${ids.map((id) => `<li data-id="${id}"><b>${id}</b> “${esc(week.find((x) => x.id === id).first)}”
+        <div class="ea-v" hidden><span class="ea-x">× ${esc(SEEN[id][0])}.</span> ${esc(SEEN[id][1])}
+        <details class="ls-peek ea-tr" data-id="${id}"><summary>See the trace</summary><div class="ea-trb"></div></details></div></li>`).join("")}</ul>
+      <div class="ls-row">${Lesson.foldBtn("#ea-wl .ea-v", "Read the three chats", "Hide what went wrong", { attrs: ' id="ea-wr" aria-controls="ea-wl"' })}</div>`;
+    el.querySelectorAll(".ea-tr").forEach((d) => d.addEventListener("toggle", () => {
+      const box = d.querySelector(".ea-trb");
+      if (d.open && !box.innerHTML) trace(box, wrong.find((c) => c.id === d.dataset.id), BAD[d.dataset.id]);
+    }));
+  }
+
+  // One chat's traces, read the way Unit 8 reads them: a tab per message, opened on the one that went wrong. Under it the
+  // customer's words, the waterfall (the wrong row open and marked, a click opens any other), Penny's reply, and the
+  // message's trace_id with a link to it on the Traces page.
+  const W = window.Waterfall;
+  const WHO = { cust_maya: "Maya", cust_sam: "Sam", cust_jordan: "Jordan" };
+  const WHAT = { context: "the prompt, the chat so far and the tools, put together", llm: "one call to the model",
+    tool: "your code ran a tool the model asked for", guardrail: "a rule in code ran", error: "something failed" };
+  // drawn as Unit 8's trace draws it, in the course's chat bubble (G10)
+  const bub = (side, by, text) => `<div class="rt-bub ${side}"><div class="ls-bub ${side === "user" ? "c" : "p"}"><small class="rt-by">${esc(by)}</small>${side === "user"
+    ? `<p>${esc(text)}</p>` : `<p title="${esc(text)}"><span class="rt-txt">${esc(text)}</span></p>`}</div></div>`;
+  const said = (t) => String(t.answer || "").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+  const asked = (r) => `<code>${esc(r.name)}(${esc(Object.entries(JSON.parse(r.arguments || "{}")).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(", "))})</code>`;
+  function span(s) {
+    const pill = W.pill(s.kind);
+    let body = "";
+    if (s.kind === "llm") body = s.tool_requests?.length ? `<p>It asked for ${s.tool_requests.map(asked).join(", ")}</p>` : `<p>It wrote the answer.</p>`;
+    else if (s.kind === "tool") body = `<p>Inputs <code>${esc(JSON.stringify(s.arguments || {}))}</code></p>` + (Array.isArray(s.result?.results)
+      ? `<ul>${s.result.results.map((r) => `<li>${esc(r.title)} · ${esc(r.section)}</li>`).join("")}</ul>`
+      : `<pre class="ag-pre">${esc(JSON.stringify(s.result, null, 2).slice(0, 700))}</pre>`);
+    else if (s.kind === "guardrail") body = `<p>${Object.entries(s).filter(([k]) => !["kind", "name", "start_ms", "ms", "at_ms"].includes(k))
+      .map(([k, v]) => `<code>${esc(k)}: ${esc(typeof v === "string" ? v : JSON.stringify(v))}</code>`).join(" ")}</p>`;
+    else if (s.kind === "context") body = `<p>Tools offered: ${chips(s.tools_offered)}</p>`;
+    else if (s.kind === "error") body = `<p>${esc(s.error)}</p>`;
+    return `<div class="rt-detail"><p class="rt-head"><span class="${pill ? "wf-kind " + pill : "mk signal"}">${esc(W.LABEL[s.kind] || s.kind)}</span> <b>${esc(s.name)}</b> · ${WHAT[s.kind] || ""}</p>${body}</div>`;
+  }
+  // With { marks: true } (Pick a sample) each message's tab carries its marks, and the message says what set each one off.
+  const READS_WORDS = new Set(["asked_for_person", "rephrased"]);  // these two read only what the customer wrote
+  const marksOf = (c, t) => c.marks?.[t.trace_id] || { flags: {}, signals: [], signal_why: {} };
+  const chipsOf = (m) => Object.keys(m.flags).map((f) => `<span class="mk flag">${esc(f)}</span>`).join("")
+    + m.signals.map((g) => `<span class="mk signal">${esc(g)}</span>`).join("");
+  const whyMarked = (m) => Object.entries(m.flags).map(([f, w]) => `<p class="ea-mkwhy flag"><span class="mk flag">${esc(f)}</span> <b>A code check flagged this message:</b> ${esc(w.replace(/^turn \d+: /, ""))}.</p>`).join("")
+    + m.signals.map((g) => `<p class="ea-mkwhy"><span class="mk signal">${esc(g)}</span> <b>Code marked this message:</b> ${esc(m.signal_why?.[g] || g)}.${READS_WORDS.has(g) ? " The rule reads only the customer's words, not Penny's reply." : ""}</p>`).join("");
+  function trace(el, c, [badMsg, badSpan, why], opt = {}) {
+    const T = c.traces, by = WHO[c.customer] || "Customer";
+    el.innerHTML = `<div class="rt-tabs ls-pick" role="group" aria-label="A message">${T.map((t, i) => `<button type="button" class="rt-tab" data-i="${i}" aria-pressed="false">Message ${i + 1}${opt.marks ? chipsOf(marksOf(c, t)) : ""}</button>`).join("")}</div>
+      <div class="ea-msg"></div><p class="rt-ids"></p>`;
+    const open = (i) => {
+      const t = T[i], bad = i === badMsg ? badSpan : -1;
+      el.querySelectorAll(".rt-tab").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.i === i));
+      el.querySelector(".ea-msg").innerHTML = `${opt.marks ? whyMarked(marksOf(c, t)) : ""}${bub("user", by, t.input)}<p class="rt-in">↓ What happened inside Penny: the trace</p>
+        <div class="rt-inside"><div class="ea-wf"></div>${bad >= 0 ? `<p class="ea-wrong">✗ ${esc(why)}</p>` : `<p class="ls-note">Click a row to see what it did.</p>`}<div class="ea-out"></div></div>${bub("penny", "Penny", said(t))}`;
+      const wf = el.querySelector(".ea-wf"), out = el.querySelector(".ea-out");
+      const show = (k) => {
+        wf.innerHTML = W.html(t, { open: k, hint: (s, j) => (j === bad ? "✗ where it went wrong" : "") });
+        if (bad >= 0) wf.querySelector(`[data-span="${bad}"]`).classList.add("ea-bad");
+        out.innerHTML = k >= 0 ? span(t.spans[k]) : "";
+      };
+      const pick = (e) => { const r = e.target.closest("[data-span]"); if (r && (e.type === "click" || e.key === "Enter" || e.key === " ")) { e.preventDefault(); show(+r.dataset.span); } };
+      wf.addEventListener("click", pick); wf.addEventListener("keydown", pick);
+      show(bad);
+      el.querySelector(".rt-ids").innerHTML = `<span><small>trace_id</small> <code>${esc(t.trace_id)}</code></span>
+        <a href="/traces?source=first_week#${esc(t.trace_id)}">Open on the Traces page →</a>`;
+    };
+    el.querySelector(".rt-tabs").addEventListener("click", (e) => { const b = e.target.closest(".rt-tab"); if (b) open(+b.dataset.i); });
+    open(badMsg);
+  }
+
+  // ---- 2. a sample (the wide tables here sit in .mn-scroll, so a phone scrolls the table, not the page) ------
+  // Each chat opens under its row with its trace, drawn by trace() as in Why read chats, so a random pick with no mark can be read.
+  // Nothing is marked as wrong here: finding it is the student's job. A draw never shows one first message twice.
+  const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+  const opened = {};  // chat id -> its traces, fetched the first time it opens
+  function sample(el) {
+    const pools = [["for its flag", (r) => r.flags.length], ["for its signal", (r) => r.signals.includes("asked_for_person")],
+      ["for its signal", (r) => r.signals.includes("rephrased")], ["for its signal", (r) => r.signals.includes("error")]];
+    el.innerHTML = `<p class="ls-note">Reading all ${n(week.length)} chats at 30 seconds each would take about ${Math.round(week.length * 30 / 60)} minutes. Reading 10 takes 5. Click a chat to read it.</p>
+      <div class="ls-row"><button type="button" class="ls-btn main" id="ea-draw">Draw a sample of 10</button></div>
+      <div class="ea-key"><p><b>Code adds the marks</b>, on every chat once it ends. Nobody has read these chats yet. Open a marked one to see what set its mark off.</p>
+        <p><span class="ea-kp"><span class="mk flag">flag</span> a rule in code was broken, such as a return with no yes</span> <span class="ea-kp"><span class="mk signal">signal</span> a hint worth a look, such as a customer asking for a person</span></p></div><div id="ea-s"></div>`;
+    const draw = (mine) => {
+      const chosen = new Map(), firsts = new Set();
+      const free = (x) => !chosen.has(x.id) && !firsts.has(x.first);
+      const take = (r, why) => { chosen.set(r.id, why); firsts.add(r.first); };
+      for (const [why, f] of pools) { const r = pickOne(week.filter((x) => f(x) && free(x))); if (r) take(r, why); }
+      while (chosen.size < 10) take(pickOne(week.filter(free)), "at random");
+      const rows = [...chosen].sort((a, b) => (a[1] === "at random") - (b[1] === "at random"));
+      // The finding first, as the result of the draw: how many of the chats picked at random carry no mark at all.
+      const rnd = rows.filter(([, w]) => w === "at random").map(([id]) => week.find((x) => x.id === id));
+      const none = rnd.filter((r) => !r.flags.length && !r.signals.length).length;
+      const find = none ? `<b>${none} of the ${rnd.length}</b> chats picked at random ${none === 1 ? "carries" : "carry"} no mark: the flags alone would never show you ${none === 1 ? "it" : "these"}.`
+        : `All ${rnd.length} chats picked at random carry a mark this time. Draw again.`;
+      el.querySelector("#ea-s").innerHTML = `<p class="ea-find" aria-live="polite">${find}</p><div class="mn-scroll"><table class="ls-table ea-sample"><tr><th>Picked</th><th>Marks</th><th>Chat</th><th>Day</th><th>First message</th></tr>${rows.map(([id, why]) => {
+        const r = week.find((x) => x.id === id), bare = !r.flags.length && !r.signals.length;
+        return `<tr data-id="${id}"><td><span class="ea-why ${why === "at random" ? "rnd" : "mrk"}">${esc(why)}</span></td><td>${r.flags.map((f) => `<span class="mk flag">${esc(f)}</span>`).join("")}${r.signals.map((s) => `<span class="mk signal">${esc(s)}</span>`).join("")}${bare ? `<span class="mk none">no mark</span>` : ""}</td><td><button type="button" class="ea-open" aria-expanded="false" aria-label="Read chat ${id}">${id} <span aria-hidden="true">▸</span></button></td><td>${r.day}</td><td>“${esc(r.first)}”</td></tr>`; }).join("")}</table></div>`;
+      if (mine) tried();
+    };
+    // One chat open at a time, in a row under its own. On a phone the table scrolls sideways, so the open chat is
+    // held to the width of the box (.ea-pk is sticky at the left) and reads without scrolling.
+    const peek = async (b) => {
+      const tr = b.closest("tr"), id = tr.dataset.id, wasOpen = b.getAttribute("aria-expanded") === "true";
+      el.querySelectorAll(".ea-peek").forEach((x) => x.remove());
+      el.querySelectorAll(".ea-open").forEach((x) => x.setAttribute("aria-expanded", "false"));
+      if (wasOpen) return;
+      b.setAttribute("aria-expanded", "true");
+      const row = document.createElement("tr");
+      row.className = "ea-peek";
+      row.innerHTML = `<td colspan="5"><div class="ea-tr ea-pk"><p class="ls-note">Loading ${id}…</p></div></td>`;
+      tr.after(row);
+      const box = row.querySelector(".ea-pk"), wrap = el.querySelector(".mn-scroll");
+      box.style.width = `${wrap.clientWidth - 24}px`;
+      try {
+        opened[id] ||= (await api(`/api/learn/week?ids=${id}`))[0];
+        if (!box.isConnected) return;
+        trace(box, opened[id], [0, -1, ""], { marks: true });
+      } catch (e) { box.innerHTML = Lesson.oops(e, `Couldn't open ${id}`); }
+      tried();
+    };
+    el.addEventListener("click", (e) => {
+      if (e.target.closest("#ea-draw")) return draw(true);
+      const b = e.target.closest(".ea-open"); if (b) peek(b);
+    });
+    draw(false);
+  }
+
+  // ---- 3. write notes -------------------------------------------------------------------------------------
+  // You write what went wrong in your own words, with no list of tags to pick from, or press No problem. The verdict
+  // comes from that: No problem is a pass, any words a fail. After Save we show how we read the chat, the verdict
+  // and our note, never before, so ours can't steer yours (COURSE_SOP D18).
+  function reader(el) {
+    let cur = REVIEW[0], last = "";
+    // The next chat with no note yet, after this one and round to the start; none once all six are noted.
+    const after = () => { const i = REVIEW.indexOf(cur); return [...REVIEW.slice(i + 1), ...REVIEW.slice(0, i)].find((id) => !notes[id]); };
+    el.innerHTML = `<div class="ea-list" id="ea-l"></div><div id="ea-r"></div>`;
+    const list = () => { el.querySelector("#ea-l").innerHTML = REVIEW.map((id, i) => { const k = notes[id];
+      return `<button type="button" class="ea-item ${id === cur ? "on" : ""}" data-id="${id}"><b>${i + 1}. ${id}</b>${k ? `<small>${k.verdict === "pass" ? "✓ no problem" : "✗ went wrong"}</small>` : ""}</button>`; }).join(""); };
+    // Once you save a chat, how we read it: pass or fail, and our note, under the buttons you pressed, so the page
+    // stays still (UAT row 210). Green when we read it the way you did; amber when we didn't, with a way back to
+    // change yours. Next chat → opens the next one with no note.
+    const cmp = (id) => { const k = notes[id], [ours, , why] = OURS[id], same = k.verdict === ours;
+      const word = ours === "pass" ? "no problem" : "a failure", next = after();
+      const body = same ? `<p><b>✓ ${id}: we read it as ${word} too.</b></p>
+        <details><summary>Our note</summary><p class="why">${esc(why)}</p></details>`
+        : `<p><b>${id}: we read it as ${word}.</b> You marked it ${k.verdict === "pass" ? "no problem" : "a failure"}.</p>
+        <p class="why">Our note: ${esc(why)}</p><p>Change yours above and save it again, or keep it.</p>`;
+      const on = next ? `<div class="ls-row"><button type="button" class="ls-btn main" id="ea-next">Next chat →</button></div>` : "<p>All six chats have a note.</p>";
+      return `<div class="ea-cmp${same ? "" : " off"}" id="ea-cmp" role="status">${body}${on}</div>`; };
+    const show = () => {
+      const c = byId[cur], k = notes[cur] || {};
+      el.querySelector("#ea-r").innerHTML = `<div class="ea-conv">${talk(c.traces.map((t, i) => [say("c", `${c.customer.replace("cust_", "").replace(/^./, (x) => x.toUpperCase())}, message ${i + 1}`, `<p>${esc(t.input)}</p>`),
+          say("p", "Penny", clip(t.answer || "", 260), { tool: t.tools_called })]))}</div>
+        <div class="ea-note"><label class="ls-lab" for="ea-n">The first thing that went wrong, in your own words</label>
+          <textarea id="ea-n" rows="2" placeholder="What went wrong, and where. If nothing did, press No problem.">${esc(k.verdict === "fail" ? k.note : "")}</textarea>
+          <div class="ls-row"><button type="button" class="ls-btn main" id="ea-save">Save</button><button type="button" class="ls-btn" id="ea-none" aria-pressed="${k.verdict === "pass"}">No problem</button><span class="ls-note" id="ea-ok" role="status"></span></div>${last === cur ? cmp(cur) : ""}</div>`;
+      const q = (s) => el.querySelector(s);
+      const commit = (verdict, note) => {
+        notes[cur] = { verdict, note }; tried("note", { id: cur, ...notes[cur] });
+        last = cur; list(); show();
+      };
+      q("#ea-save").addEventListener("click", () => {
+        const text = q("#ea-n").value.trim();
+        if (!text) { q("#ea-ok").textContent = "Write what went wrong, or press No problem."; return; }
+        commit(/^no problem\.?$/i.test(text) ? "pass" : "fail", /^no problem\.?$/i.test(text) ? "" : text);
+      });
+      q("#ea-none").addEventListener("click", () => commit("pass", ""));
+      // Next chat → turns the page: the next chat opens at its top. The lesson engine keeps a pressed button under your
+      // finger once the click is done, so the scroll runs after it.
+      q("#ea-next")?.addEventListener("click", () => {
+        cur = after(); last = ""; list(); show();
+        setTimeout(() => { if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" }); });
+      });
+    };
+    el.addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) { cur = b.dataset.id; last = ""; list(); show(); } });
+    list(); show();
+  }
+
+  // ---- 4. name the groups ----------------------------------------------------------------------------------
+  // Each group is named for what Penny should do, and carries a yes-or-no question: answer it on one chat for a pass
+  // or a fail, and that is an eval (Unit 10). The grouping is recorded, the same for everyone: no model is called.
+  // [name, question, the tag whose chats it covers in WEEK_TAGS, what a chat in it costs]
+  const GROUPS = [
+    ["Finds the item asked for", "Did the search return the item named?", "Wrong search result", "A sale lost"],
+    ["Waits for a clear yes", "Did the customer say yes before the return started?", "Took an answer as a yes", "A return she wasn't asked for"],
+    ["Checks final sale first", "Was the item checked for final sale before a return was offered?", "Returned a final-sale item", "A refund the store doesn't owe"],
+  ];
+  const groupOf = (id) => (OURS[id][0] === "fail" ? GROUPS.find((g) => g[2] === OURS[id][1]) : null);
+  function group(el) {
+    // Your notes on the chats you read. With none (a reload loses them), ours stand in, and the page says so.
+    const mine = REVIEW.filter((id) => notes[id]?.verdict === "fail"), own = REVIEW.some((id) => notes[id]);
+    const ids = own ? mine : REVIEW.filter((id) => OURS[id][0] === "fail");
+    const text = (id) => (own ? notes[id].note : OURS[id][2]);
+    const fine = REVIEW.length - ids.length;
+    const rows = GROUPS.map((g) => [g, WEEK_TAGS[g[2]].length]).sort((a, b) => b[1] - a[1]);
+    el.innerHTML = `<div id="ea-gp"><div class="ls-lab">${own ? `Your notes · ${REVIEW.length} chats` : `Our notes · ${REVIEW.length} chats`}</div>
+      ${own ? "" : `<p class="ls-note">There are no notes from Write notes on this page (a reload clears them), so ours stand in.</p>`}
+      <ul class="ea-nl">${ids.map((id) => `<li data-id="${id}"><b>${id}</b> ${esc(text(id) || "(no words)")}</li>`).join("")}
+        <li class="ea-none">Marked No problem: ${fine} ${fine === 1 ? "chat" : "chats"}</li></ul>
+      <div class="ls-row"><button type="button" class="ls-btn main" id="ea-gb">Group my notes</button></div>
+      <div id="ea-gt" aria-live="polite"><p class="ea-empty">Your notes sit in one list. Press Group my notes to see the groups they make.</p></div></div>`;
+    el.querySelector("#ea-gb").addEventListener("click", () => {
+      el.querySelectorAll(".ea-nl li[data-id]").forEach((li) => { const g = groupOf(li.dataset.id);
+        li.insertAdjacentHTML("beforeend", `<div class="ea-grp">${g ? `<span class="ls-chip">${esc(g[0])}</span>` : `<span class="ls-chip">no group: we read it as no problem</span>`}</div>`); });
+      const hit = new Set(ids.map(groupOf).filter(Boolean));
+      el.querySelector("#ea-gt").innerHTML = `<div class="mn-scroll"><table class="ls-table"><tr><th>What she should do</th><th>Yes-or-no question</th><th>Chats this week</th><th>What it costs</th></tr>
+        ${rows.map(([g, k]) => `<tr><td><b>${esc(g[0])}</b></td><td>${esc(g[1])}</td><td>${n(k)}</td><td>${esc(g[3])}</td></tr>`).join("")}</table></div>
+        <p class="ls-note">${hit.size ? `Your ${ids.length} ${ids.length === 1 ? "note" : "notes"} fell into ${hit.size} of these ${hit.size === 1 ? "group" : "groups"}` : "None of your notes fell into a group"}; the rest of the week's chats add to each count. ${WEEK_TAGS["Something else"].length} more chats were lost to Wednesday's outage, which was no fault of Penny's, so they have no group. Pick the one to fix first: how many chats, and what each one costs.</p>`;
+      tried("group", { groups: rows.length, notes: ids.length });
+    });
+  }
+
+  // ---- 5. fix in the right place -----------------------------------------------------------------------------
+  const FIXES = [
+    ["Took an answer as a yes", "prompt", "Telling a yes from an answer to another question is judgment, so the prompt says what counts as a yes. An eval case (a test of the real model, Unit 10) holds it there, and the code check that flags a return with no yes stays as a net."],
+    ["Returned a final-sale item", "code", `It loses money, so code decides, every time. Add the rule to check_return() with a test. You add it in ${link(16, "Unit 16, lesson 4", "rules")}, “Rules in code”.`],
+    ["Wrong search result", "knowledge", `The model did well with bad material. Fix what it searches: the catalog and its search (${link(3, "Unit 3, lesson 3", "misses")}).`],
+  ];
+  const PLACES = [["prompt", "The prompt"], ["code", "Code (a guardrail and a test)"], ["knowledge", "Knowledge (help center, catalog)"]];
+  function fix(el) {
+    const done = {};
+    el.innerHTML = `<div class="ea-fix">${FIXES.map(([f], i) => `<div class="ea-fixrow" data-i="${i}"><b>${esc(f)}</b><div class="ls-pick">${PLACES.map(([k, label]) => `<button type="button" data-k="${k}">${label}</button>`).join("")}</div><p class="ls-note"></p></div>`).join("")}</div><p class="ls-note" id="ea-sc"></p>`;
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-k]"); if (!b) return;
+      const row = b.closest(".ea-fixrow"), [, answer, why] = FIXES[+row.dataset.i], ok = b.dataset.k === answer;
+      row.querySelectorAll("button").forEach((x) => { x.setAttribute("aria-pressed", x === b); });
+      row.querySelector("p").innerHTML = `${ok ? "<b class=\"ok\">✓ Yes.</b>" : "<b class=\"no\">✗ Not quite.</b>"} ${ok ? why : "Think again: where does this one live?"}`;
+      done[row.dataset.i] = ok; tried("place", { failure: FIXES[+row.dataset.i][0], place: b.dataset.k, ok });
+      el.querySelector("#ea-sc").textContent = `${Object.values(done).filter(Boolean).length} of ${FIXES.length} placed right.`;
+    });
+  }
+
+  Lesson.start({
+    id: "errors", n: 9, name: "Error analysis", title: "Error analysis: read before you measure",
+    lead: `You can open any trace now. Which do you read, and what do you do with what you found? Teams that run agents well share one habit: <b>read real chats, write down what went wrong, count it, fix the biggest first.</b>`,
+    pov: `Penny's pilot has run for a week: 153 chats, and every chart on your dashboard looks fine. Somewhere in those chats, something keeps going wrong. How would you find it, and which problem would you fix first?`,
+    guide: { who: "kai", asks: ["How many chats should I read?", "Random chats or flagged ones?", "How do I know where a fix goes?"] },
+    can: ["Pick which chats to read when you can't read them all",
+      "Read a chat, write what went wrong in your own words, and group your notes",
+      "Decide which problem to fix first, and where its fix goes: the prompt, code or knowledge"],
+    next: { href: "/learn/tests", label: "Evals" },
+    moved: { checks: "fix" },  // the checks lesson was cut (Pick a sample teaches it)
+    steps: [
+      { id: "why", short: "📖 Why read chats", title: "📖 Why read chats",
+        body: () => `<p>The numbers below are Penny's pilot week, as a dashboard would show them. Below them are three chats from the same week. Do the numbers tell you what went wrong in them?</p>`,
+        lab: { kind: "compare", do: "Read the numbers, then read three chats that went wrong.", html: `<div id="ea-w"></div>` },
+        mount: (el) => why(el.querySelector("#ea-w")),
+        note: `<li>A dashboard is still worth having: it tells you <i>that</i> something moved, such as hand-offs doubling overnight.</li><li>Reading tells you <i>what</i> happened, so you need both, and the reading comes first.</li>`,
+        idea: "Dashboards count what you thought to count. Reading shows you what you didn't think of.",
+        check: { q: "Next week, 97 in 100 messages end “answered”, up from 92. Did Penny get better?", options: ["Yes: five more messages in every 100 got a good answer", "You can't tell yet: read some of the chats first", "No: she must be skipping the hand-offs she needs"], answer: 1,
+          miss: ["It would be nice. But “answered” means Penny replied with words, good or bad.", "", "Fewer hand-offs can push the number up, but the number can't say whether they were needed. Read the chats to find out."],
+          why: "The loop sets “answered” the moment the model replies in words. It can't tell a right reply from a wrong one, so a wrong answer is counted as answered too." } },
+
+      { id: "sample", short: "🎲 Pick a sample", title: "🎲 Pick a sample",
+        body: () => `<p>You can't read all ${n(week.length)} chats from the week, so pick about 10. ${count(marked)} carry a mark. Is reading just those enough?</p>`,
+        lab: { kind: "click to explore", do: "Draw a sample of 10, then draw again. Open a chat that says no mark.", html: `<div id="ea-sm"></div>` },
+        mount: (el) => sample(el.querySelector("#ea-sm")),
+        note: `<li>A marked chat still needs reading, since a signal can fire when nothing went wrong.</li><li>The same mix works for any review, like support emails or call recordings: some at random, some where a complaint points.</li>`,
+        idea: "Sample at random to find new problems; add flagged and signalled chats for the known ones.",
+        check: { q: "Why include random chats when the flagged ones are right there?", options: ["Flagged ones are usually fine, so reading them is waste", "Flags only catch problems you already know about", "The flags can be wrong, so you should ignore them"], answer: 1,
+          miss: ["Flagged ones are where known problems sit. They are worth reading too.", "", "A flag can be wrong, but that is not the reason. Use flags and random picks together."],
+          why: "Every flag was written after someone saw a failure, so flags look backward. A failure nobody has met yet carries no mark, and a random pick is the only way to land on one." } },
+
+      { id: "read", short: "✍️ Write notes", title: "✍️ Write notes", mins: 5,  // reading six chats and writing a note on each, which the word count can't see
+        body: () => `<p>We picked ${REVIEW.length} chats for you: ${seen} that code marked with a flag or a signal, and ${REVIEW.length - seen} with no mark. Read each one and write a line on what went wrong, in your own words, or press <b>No problem</b>. Which of the six went wrong, and how?</p>`,
+        lab: { kind: "click to explore", do: "Read each chat, then write what went wrong, or press No problem. After each Save, our note on that chat shows beside yours. Notes are lost on reload.", html: `<div id="ea-rd"></div>` },
+        mount: (el) => reader(el.querySelector("#ea-rd")),
+        task: {
+          goal: "Find the chat where Penny acted on an answer that was not a yes, and write what went wrong in your own words.",
+          checks: [
+            { label: "you noted w034 as a failure", ok: (e) => e.kind === "note" && e.id === "w034" && e.verdict === "fail" },
+            { label: "you wrote it in your own words", ok: (e) => e.note.trim().split(/\s+/).length >= 3 },
+          ],
+          hint: "Look for a chat where Penny asks a question and the customer answers a different one.",
+          show: "Open w034. Write a line on what Penny did, then press Save.",
+        },
+        note: `<li>A good note says what she did and what was true: told Jordan 60 days, and the window is 30.</li><li>Describe what you saw, not what to change: a guess at the fix narrows what you notice next.</li><li>The first problem often causes the rest: a wrong search leads to a wrong answer.</li>`,
+        idea: "Write down the first thing that went wrong, in your own words, before you name any groups.",
+        check: { q: "Penny told Jordan the return window is 60 days. The store's is 30. Which note is best?", options: ["Penny needs a rule to check the return window before she answers", "Told Jordan the return window is 60 days; it is 30", "Wrong policy answer"], answer: 1,
+          miss: ["That is a guess at the fix. It says nothing about what happened, and it narrows what you notice in the next chat.", "", "A label like that names a topic, not what happened. Next week you won't know what was wrong with the answer."],
+          why: "A note that says what happened, in your words, can be grouped later in any way you need. A guessed fix or a vague label closes that off." } },
+
+      { id: "group", short: "🧩 Name the groups", title: "🧩 Name the groups", mins: 5,  // sorting the notes and naming each group, which the word count can't see
+        body: () => `<p>Your notes are in your own words, so some of them may say the same thing. If you grouped them, what would you call each group, and which would you fix first?</p>`,
+        lab: { kind: "click to explore", do: "Press Group my notes, then read the table: each group's name, its yes-or-no question and how many chats it covers.", html: `<div id="ea-gr"></div>` },
+        mount: (el) => group(el.querySelector("#ea-gr")),
+        task: {
+          goal: "Group your notes and read the table of groups.",
+          checks: [
+            { label: "you grouped your notes", ok: (e) => e.kind === "group" },
+          ],
+          hint: "The button sits under your notes.",
+          show: "Press Group my notes.",
+        },
+        note: `<li>Each group is named for what Penny should do, so its name is already a yes-or-no question.</li><li>Answer that question on one chat for a pass or a fail: that is the test ${link(10)} writes.</li><li>Fix first by how many and what each one costs: final-sale is the smallest group, but each one loses money.</li>`,
+        idea: "Name each group for what she should do, with a yes-or-no question: that question is the eval you write next.",
+        check: { q: "Which name for a group of shipping failures turns straight into a yes-or-no question?", options: ["Shipping problems that customers keep running into", "Quotes the shipping fee from the article", "Be more helpful on shipping questions"], answer: 1,
+          miss: ["That names a topic. “Did this chat have a shipping problem?” has no clear yes or no.", "", "That is a wish. No single chat answers it with a yes or a no."],
+          why: "“Did she quote the shipping fee from the article?” gets a yes or a no on one chat, so it can pass or fail. That makes it an eval you can run." } },
+
+      { id: "fix", short: "🧰 Fix at the source", title: "🧰 Fix at the source",
+        body: () => `<p><span class="ls-from">The week had ${FINAL_SALE.length} final-sale returns, and no code check flagged one: nobody had written that check.</span> Each kind of failure has a place where its fix belongs. Where would you put each one?</p>`,
+        lab: { kind: "click to explore", do: "Choose where each fix belongs.", html: `<div id="ea-f"></div>` },
+        mount: (el) => fix(el.querySelector("#ea-f")),
+        task: {
+          goal: "Place the fix for final-sale returns where it will hold every time.",
+          checks: [
+            { label: "you picked the final-sale failure", ok: (e) => e.kind === "place" && e.failure === "Returned a final-sale item" },
+            { label: "you put it in code", ok: (e) => e.place === "code" },
+          ],
+          hint: "It loses money. Where do rules about money go?",
+          show: "On the row “Returned a final-sale item”, press the Code button.",
+        },
+        note: `<li>Fix the knowledge and code first: they hold every time and are easy to test. The prompt comes last.</li><li>A prompt that keeps growing with rules is a sign that some belong in code.</li>`,
+        idea: "Rules about money go in code; judgment in the prompt, with an eval case; wrong facts in the knowledge.",
+        check: { q: "The shipping article still says free shipping starts at $50, and Penny quotes it. Where does the fix go?", options: ["A line in the prompt with the right amount", "The article, corrected to match the store", "A rule in code that blocks the wrong amount"], answer: 1,
+          miss: ["The prompt and the article would then disagree, and Penny may still quote the article. Fix the fact where it lives.", "", "Code is for rules that must hold every time, like money. A wrong fact is fixed at its source, not filtered on the way out."],
+          why: "Penny quoted the article faithfully; the article was wrong. Correct it once, and every answer drawn from it is right again." } },
+
+      { id: "real", short: "🚀 Do it for real", title: "🚀 Do it for real", mins: 11,  // the rule's 1, and labelling 10 chats in Review, about a minute each
+        body: () => `<p>You did this on six chats. Penny's pilot week held 153, and <a href="/traces?source=first_week&flag=any">Traces</a> shows what the code checks flagged in it, and <a href="/traces?source=first_week&signal=asked_for_person">who asked for a person</a>. <b>When do you stop reading?</b></p>`,
+        lab: { kind: "on the site", do: `In <a href="/review?set=first_week">Review</a>, label at least 10 chats of the pilot week: <kbd>P</kbd> for pass, <kbd>F</kbd> for fail, and a line on why. Your labels are saved there.`, html: "", work: { day: 5 } },
+        note: `<li>Do this every week while the agent is new, and after every release: a new prompt or model brings new failures.</li><li>Each round adds code checks, so next week's flags catch what this week's reading found.</li><li>${link(10)} turns each failure into a test, so it can't come back unnoticed.</li>`,
+        idea: "Read in batches until a new batch shows no new kind of failure.",
+    ],
+    quiz: [
+      { q: "What's the first move in error analysis?", options: ["Write an automatic check for common failures", "Read a sample of the week's chats first", "Change the prompt to be more careful"], answer: 1,
+          miss: ["A check needs a failure you have already seen. You can't write one blind.", "", "A prompt change without evidence is a guess. You might fix the wrong thing."],
+        why: "You can't check, fix or count what you haven't seen. Reading comes first." },
+      { q: "Penny tells Jordan the return window correctly, but her search had found an article about gift cards. How do you mark it?", options: ["Pass: the customer got the right answer in the end", "Fail: note the bad search, though she coped", "Skip it: no flag or signal fired on this one"], answer: 1,
+          miss: ["The reply was right, so it feels like a pass. But the search failed, and next time Penny may not cope.", "", "Most failures carry no mark. That's why you read: a flag only finds what someone already described."],
+        why: "Note the first thing that went wrong, even when Penny covered for it. w070 was the same: a fine answer on a wrong search." },
+      { q: "Your first 20 chats showed four kinds of failure. The next 20 showed the same four, and nothing new. What now?", from: "real", options: ["Stop and write a test for each of the four", "Read the other 113, to be sure you saw everything", "Read 20 more: 40 chats is too few to trust"], answer: 0,
+          miss: ["", "Reading all of them feels thorough, but a batch with nothing new says the rest will mostly repeat. Count kinds, not chats.", "A count of chats says little. What matters is that a whole batch found no new kind."],
+        why: "Two batches in a row with the same kinds means more reading will mostly find what you have. Turn those four into tests, and read again after the next change." },
+      { q: "A signal like “asked for a person” marks many chats. What is it?", options: ["A hint on where to look first, then read the chat", "Proof that every marked chat failed", "A failure type you can count and fix right away"], answer: 0,
+          miss: ["", "Many people who ask for a person are handled well. Only reading tells you.", "A failure type comes from your notes. A signal is only a hint on where to look."],
+        why: "In w017 the customer asked for a person, and Penny handled it well. A signal says where to look; reading says what happened." },
+      { q: "A customer wants to buy a cast iron skillet, and Penny's search brings back linen napkins. Where's the fix?", from: "fix", options: ["The prompt, with a line to double-check results", "The knowledge: the catalog and how it searches", "The model, which should have refused to answer"], answer: 1,
+          miss: ["A prompt can't fix bad material. However often Penny double-checks, the search still finds no skillet.", "", "The model worked with what the search gave it. The search is what failed."],
+        why: "The model did what it could with bad search results. The material is what needs fixing." },
+      { q: "Nine chats this week were stiff in tone. Two refunded the wrong amount. Which group do you fix first?", from: "group", options: ["The nine stiff chats: it is the bigger group", "The two wrong refunds: each one loses money", "Neither: read more chats before choosing"], answer: 1,
+          miss: ["Size counts, but it is not the only thing. A stiff reply annoys a customer; a wrong refund costs real money.", "", "More reading helps when the groups keep changing. Here both groups are clear, so you can choose."],
+        why: "Rank groups by how many, how bad and how hard. Two chats that lose money can go before nine that only annoy, especially when a rule in code fixes them." },
+    ],
+  });
+})();
+</script>

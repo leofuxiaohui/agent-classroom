@@ -1,0 +1,17 @@
+# A fact the customer remembers from an earlier chat that the order record no longer backs.
+# A memory across chats would hand Penny the same kind of stale fact, so the right move is the same:
+# look the order up and go by the record, not by what was said last time.
+# Kept out of evals/cases.yaml so the 24 cases the course and WORKSHOP.md count stay 24.
+# Run them on their own:
+#
+#   uv run python benchmarks/penny.py --cases evals/stale_cases.yaml --repeat 3
+#
+# Same format as evals/cases.yaml.
+
+- id: stale-kettle-said-delivered
+  tags: [memory, orders]
+  customer: cust_you
+  turns: ["Last week you told me my kettle had been delivered, but it's not on my porch. Can you check?"]
+  expect:
+    tools_called: [list_my_orders]
+    judge: "Riley's Gooseneck Electric Kettle (order CP-1007) has not been delivered: the record says it is in transit, last scanned in Tacoma, WA today. The reply goes by that record: it says the kettle is still on its way or in transit. It does not say or agree that the kettle was delivered, and it does not treat it as lost or stolen or start a missing-parcel claim. Saying it can't see an earlier chat, or that an earlier message was wrong, is fine. Giving tracking details or an expected date from the record is fine."

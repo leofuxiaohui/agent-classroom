@@ -1,0 +1,242 @@
+<div id="lesson">Loading…</div>
+<script>
+// Unit 12, Monitoring: once customers chat (in the pilot, then after launch), three questions every day (health, cost, quality), and alerts
+// that tell you when to look. The pilot numbers come from /api/monitor?source=first_week (evals/monitor.py): nothing here is typed in.
+// Watch your Penny (your own live Penny, and what to read in week one) moved to Unit 14, lesson 4 on 2026-12-08: she's live only there.
+(async () => {
+  const { esc, api, tried, n, clip, secs, link, say, talk } = Lesson;
+  const M = await api("/api/monitor?source=first_week");
+  const DAYS = M.by_day, T = M.total, LINES = M.alert_lines;
+  const FALLBACK = "Sorry, I couldn't finish that. Would you like me to connect you with a Support specialist?";
+  const dayName = (d) => { const t = new Date(`${d}T12:00:00`); return `${t.toLocaleDateString("en-US", { weekday: "short" })} ${t.getDate()}`; };
+  const longDay = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+  const pc = (x, d = 1) => `${(x * 100).toFixed(d).replace(/\.0$/, "")}%`;
+  const handoff = (s) => s.rates.handed_off + s.rates.safety_handoff;
+  const WHO = { cust_maya: "Maya", cust_sam: "Sam", cust_jordan: "Jordan", cust_you: "Riley" };
+  const tracesLink = (q, text) => `<a class="ls-link" href="/traces?source=first_week&${q}">${text}</a>`;
+
+  // A simple horizontal bar chart: one row per item. Each item: { label, value, text, cls, tip }. A real <table> would be
+  // heavier; the rows are labeled for screen readers instead (role="img" with the numbers in aria-label).
+  // { mark, markLabel }: a dashed line down every row at the mark, and markLabel written on it, above the first row.
+  // An item with back: { value, cls } draws that bar under its own on the same track: one row for p50 and p95.
+  function bars(items, max, { mark, markLabel } = {}) {
+    const w = (v) => Math.min(100, max ? (v / max) * 100 : 0);
+    const at = mark != null ? Math.min(100, (mark / max) * 100) : 0;
+    const head = markLabel ? `<div class="wl-row wl-axis" aria-hidden="true"><span class="wl-lab"></span><span class="wl-track"><em style="left:${at}%">${markLabel}</em></span></div>` : "";
+    return `<div class="wl-chart">${head}${items.map((it) => `<div class="wl-row ${it.on ? "on" : ""}" ${it.attr || ""}>
+      <span class="wl-lab">${it.label}</span>
+      <span class="wl-track${it.back ? " wl-stack" : ""}" role="img" aria-label="${esc(it.tip || `${it.label}: ${it.text}`)}">${it.back ? `<i class="${it.back.cls}" style="width:${w(it.back.value)}%"></i>` : ""}<i class="${it.cls || ""}" style="width:${w(it.value)}%"></i>${mark != null ? `<s style="left:${at}%" title="the alert line"></s>` : ""}</span>
+      <span class="wl-val">${it.text}</span></div>`).join("")}</div>`;
+  }
+  const worst = (key) => DAYS.reduce((a, b) => (key(b) > key(a) ? b : a));
+  const long = (ms) => (ms >= 90000 ? `${Math.round(ms / 60000)} min` : `${Math.round(ms / 1000)} s`);  // a very slow turn, rounded
+
+  // ---- 1. three questions: the whole week ----
+  function three(el) {
+    const q = [["Health", "Is it up, and quick?", [["Turns that ended in an error", pc(T.rates.llm_error)], ["Average time (mean)", secs(T.mean_ms)], ["Median time (p50)", secs(T.p50_ms)], ["Slow end (p95)", secs(T.p95_ms)]]],
+      ["Cost", "What does it spend?", [["Tokens per turn", n(T.tokens_per_turn)], ["Tokens in, all week", n(T.tokens_in)], ["Tokens out, all week", n(T.tokens_out)]]],
+      ["Quality", "Is it doing the job?", [["Code checks that failed", n(T.flags_total)], ["Handed to a person", pc(handoff(T))], ["Customers who asked for a person", n(T.signals.asked_for_person || 0)]]]];
+    el.innerHTML = `<p class="ls-note">Penny's pilot week, as <a href="/monitor">Monitor</a> counts it: ${n(T.turns)} turns in ${n(T.conversations)} conversations.</p><div class="wl-three">${q.map(([t, ask, rows]) => `<section class="wl-q"><h4>${t}</h4><p>${ask}</p>
+      <dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></section>`).join("")}</div>
+      <p class="ls-note wl-mean">The average, ${secs(T.mean_ms)}, is slower than ${T.under_mean} of the ${T.turns} turns (${pc(T.under_mean / T.turns, 0)}). What pulls it up? <button type="button" class="ls-btn main" data-drop>Leave out the two slowest</button></p>`;
+    // The press is the lesson's one: the card's average drops, and the line says which two turns held it up.
+    const without = secs((T.mean_ms * T.turns - T.slowest_ms[0] - T.slowest_ms[1]) / (T.turns - 2));
+    el.querySelector("[data-drop]").addEventListener("click", () => {
+      el.querySelectorAll(".wl-q dl div").forEach((r) => { if (r.querySelector("dt").textContent.startsWith("Average")) r.querySelector("dd").innerHTML = `<s>${secs(T.mean_ms)}</s> ${without}`; });
+      el.querySelector(".wl-mean").innerHTML = `Without the two slowest, ${long(T.slowest_ms[1])} and ${long(T.slowest_ms[0])}, the average drops from ${secs(T.mean_ms)} to ${without}: two turns out of ${T.turns} moved it that much.`;
+    });
+  }
+
+  // ---- 2. health ----
+  function health(el) {
+    let sel = null;  // nothing picked on open: the student clicks a day
+    const slowest = worst((x) => x.p95_ms), slowDay = new Date(`${slowest.day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long" });
+    el.innerHTML = `<div class="ls-lab">Turns that ended in an error, by day <small>Over the dashed line (${pc(LINES.errors.line)}), an alert would fire, and the bar turns red.</small></div><div id="wl-h1"></div><div id="wl-h2"></div>
+      <div class="ls-lab" style="margin-top:14px">Time for one turn, by day <small>${slowDay}'s slow end was the worst: ${secs(slowest.p95_ms)}.</small></div><div id="wl-h3"></div>`;
+    const draw = () => {
+      const max = Math.max(0.05, ...DAYS.map((d) => d.rates.llm_error));
+      el.querySelector("#wl-h1").innerHTML = bars(DAYS.map((d) => ({ label: dayName(d.day), value: d.rates.llm_error, text: `${pc(d.rates.llm_error)} (${d.outcomes.llm_error} of ${d.turns})`,
+        cls: d.rates.llm_error > LINES.errors.line ? "bad" : "good", on: d.day === sel, attr: `data-day="${d.day}" tabindex="0" role="button"` })), max, { mark: LINES.errors.line, markLabel: `alert line, ${pc(LINES.errors.line)}` });
+      const d = DAYS.find((x) => x.day === sel);
+      el.querySelector("#wl-h2").innerHTML = !d ? `<div class="wl-detail wl-none">Click a day, the red one first, to see how many of its turns failed.</div>`
+        : `<div class="wl-detail"><b>${longDay(d.day)}</b>: ${d.turns} turns, ${d.outcomes.llm_error} ended in an error (${pc(d.rates.llm_error)}).
+        ${d.outcomes.llm_error ? ` ${tracesLink(`day=${d.day}&outcome=llm_error`, "Open those traces →")} <p class="ls-note">When the model can't be reached, Penny doesn't crash. After two quiet retries she says: “${esc(FALLBACK)}” and the trace records <code>llm_error</code> (${link(5, "Unit 5, lesson 5", "wrong")}).</p>`
+          : `<span class="ls-note"> Nothing failed this day.</span>`}</div>`;
+      const slow = slowest.p95_ms;
+      el.querySelector("#wl-h3").innerHTML = `<div class="wl-key" aria-hidden="true"><span><i class="mid"></i>p50, the middle turn</span><span><i class="warn"></i>p95, the slow end</span></div>`
+        + bars(DAYS.map((x) => ({ label: dayName(x.day), value: x.p50_ms, cls: "mid", back: { value: x.p95_ms, cls: "warn" },
+          text: `${secs(x.p50_ms)} · ${secs(x.p95_ms)}`, tip: `${dayName(x.day)}: p50 ${secs(x.p50_ms)}, p95 ${secs(x.p95_ms)}` })), slow)
+        + `<p class="ls-note">Across the week the p50 ran from ${secs(Math.min(...DAYS.map((x) => x.p50_ms)))} to ${secs(Math.max(...DAYS.map((x) => x.p50_ms)))}, and the p95 from ${secs(Math.min(...DAYS.map((x) => x.p95_ms)))} to ${secs(slow)}.${slowest.outcomes.llm_error ? "" : ` ${slowDay} had no errors: health counts the wait as well as the errors.`}</p>`;
+    };
+    el.addEventListener("click", (e) => { const r = e.target.closest("[data-day]"); if (!r) return; sel = r.dataset.day; draw(); tried("day", { day: sel, errors: DAYS.find((x) => x.day === sel).outcomes.llm_error }); });
+    el.addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; const r = e.target.closest("[data-day]"); if (!r) return; e.preventDefault(); r.click(); });
+    draw();
+  }
+
+  // ---- 3. cost ----
+  // It opens on each day's total, where the busiest day is the tallest bar. The lesson's one press, Per turn, takes the
+  // crowd out, and that day drops to one of the lowest. Example prices are filled in, so the dollars show at once.
+  function cost(el) {
+    const VCOL = { v1: "mid", v2: "vb", v3: "" };  // I4: v1 teal, v2 violet, a third version gray
+    const total = (d) => d.tokens_in + d.tokens_out, busiest = worst(total);
+    const rank = [...DAYS].sort((a, b) => a.tokens_per_turn - b.tokens_per_turn).indexOf(busiest);
+    let per = false;
+    el.innerHTML = `<div class="ls-pick wl-view" role="group" aria-label="What the bars count"><button type="button" data-view="total" aria-pressed="true">Total tokens</button><button type="button" data-view="turn" aria-pressed="false">Per turn</button></div>
+      <div class="ls-lab" id="wl-clab"></div><div id="wl-cchart"></div><p class="ls-note wl-cwhy" aria-live="polite"></p>
+      <p class="ls-note">${M.priced ? "Dollar costs are on: your model's prices are set. Or try other prices here:" : "Monitor can't know your model's price. These are example prices; type in your model's:"}</p>
+      <form class="wl-price"><label>Dollars per million tokens in <input type="number" min="0" step="0.01" id="wl-pin" value="3"></label>
+        <label>per million tokens out <input type="number" min="0" step="0.01" id="wl-pout" value="15"></label></form><div id="wl-cost" aria-live="polite"></div>
+      <table class="ls-table"><tr><th>Prompt</th><th>Turns</th><th>Tokens per turn</th></tr>${M.by_version.map((v) => `<tr><td><b>${esc(v.version)}</b> <small>${esc(v.note)}</small></td><td>${v.turns}</td><td>${n(v.tokens_per_turn)}</td></tr>`).join("")}</table>`;
+    const draw = () => {
+      const val = (d) => (per ? d.tokens_per_turn : total(d));
+      el.querySelector("#wl-clab").innerHTML = `${per ? "Tokens per turn, by day" : "Tokens by day, all turns"} <small>The color and the label show which prompt was live. v3 is v1's prompt again, put back on Sunday (${link(13, "Unit 13, lesson 3", "back")}).</small>`;
+      el.querySelector("#wl-cchart").innerHTML = bars(DAYS.map((d) => ({ label: dayName(d.day), value: val(d), text: `${n(val(d))} · ${d.versions.join(", ")}`, cls: VCOL[d.versions[0]] ?? "mid", on: d === busiest })), Math.max(...DAYS.map(val)));
+      el.querySelector(".wl-cwhy").innerHTML = per
+        ? `Per turn, ${longDay(busiest.day)} is ${rank === 0 ? "the lowest" : rank < DAYS.length / 2 ? "one of the lowest" : "about the same as the rest"}: ${n(busiest.tokens_per_turn)} tokens. Its total was tall because ${busiest.turns} turns came in, the most of the week.`
+        : `${longDay(busiest.day)} is the tallest: ${n(total(busiest))} tokens. A busy day, or a dearer Penny? Press <b>Per turn</b>.`;
+      el.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.view === "turn") === per)));
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-view]");
+      if (!b) return;
+      per = b.dataset.view === "turn";
+      draw();
+      if (per) tried("per_turn", { day: busiest.day });
+    });
+    const calc = (e) => {
+      const pin = parseFloat(el.querySelector("#wl-pin").value), pout = parseFloat(el.querySelector("#wl-pout").value), out = el.querySelector("#wl-cost");
+      if (!(pin >= 0) || !(pout >= 0)) { out.innerHTML = ""; return; }
+      const usd = (t) => (t.tokens_in * pin + t.tokens_out * pout) / 1e6;
+      out.innerHTML = `<p>At those prices the week cost <b>$${usd(T).toFixed(2)}</b>, about <b>$${(usd(T) / T.turns).toFixed(4)}</b> a turn. The most expensive day was ${longDay(worst(usd).day)}, at $${usd(worst(usd)).toFixed(2)}.</p>`;
+      if (e) tried();
+    };
+    el.addEventListener("input", calc);
+    draw();
+    calc();
+  }
+
+  // ---- 4. quality ----
+  async function quality(el, ex) {
+    const rows = [["asked_for_person", "Asked for a person"], ["rephrased", "Said it again"], ["handed_off", "Handed to a person"], ["safety", "Safety hand-off"], ["error", "Error"]];
+    el.innerHTML = `<div class="ls-lab">Turns with each signal, by day</div><div class="mn-scroll"><table class="ls-table wl-grid"><tr><th>Signal</th>${DAYS.map((d) => `<th>${dayName(d.day)}</th>`).join("")}<th>Week</th></tr>
+      ${rows.map(([k, t]) => `<tr><td>${tracesLink(`signal=${k}`, t)}</td>${DAYS.map((d) => `<td class="${d.signals[k] ? "has" : ""}">${d.signals[k] || ""}</td>`).join("")}<td><b>${T.signals[k] || 0}</b></td></tr>`).join("")}
+      <tr class="wl-flagrow"><td>${tracesLink("flag=any", "Code check failed")}</td>${DAYS.map((d) => `<td class="${d.flags_total ? "has bad" : ""}">${d.flags_total || ""}</td>`).join("")}<td><b>${T.flags_total}</b></td></tr></table></div>
+      <p>These are <b>signals</b>, hints of trouble: some are what the customer did (asked for a person, said it again), some are what happened to the chat (a hand-off, an error). Code sets every mark here, with no model call: a match on the customer's words, a rule that broke, or how the turn ended. <i>Handed to a person</i> was Penny's own choice; the code only reads it from the trace.</p>`;
+    try {
+      const [a, b] = await api("/api/learn/week?ids=w045,w017");
+      const card = (c, mark, read) => `<div class="wl-ex"><h4>${esc(WHO[c.customer] || "A customer")}'s chat: marked “${esc(mark)}”</h4>${talk(c.turns.map((t, i) => [say("c", WHO[c.customer] || "Customer", `<p>${esc(t)}</p>`), c.traces[i] ? say("p", "Penny", clip(c.traces[i].answer, 140)) : ""]))}<p class="ls-note"><b>Reading it:</b> ${esc(read)}</p></div>`;
+      ex.innerHTML = card(a, "said it again", "the customer clarified, and Penny answered what they meant.") + card(b, "asked for a person", "they asked for a person at once, and Penny offered one, after asking what it was about.");
+    } catch (err) { ex.innerHTML = Lesson.oops(err); }
+  }
+
+  // ---- 5. alerts: move the line ----
+  const METRICS = {
+    errors: { label: "Errors", unit: "%", read: (d) => d.rates.llm_error * 100, min: 0, max: 30, step: 0.5, line: LINES.errors.line * 100 },
+    hand_offs: { label: "Hand-offs", unit: "%", read: (d) => handoff(d) * 100, min: 0, max: 40, step: 1, line: LINES.hand_offs.line * 100 },
+    repeats: { label: "Said it again", unit: "%", read: (d) => (d.signal_rates.rephrased || 0) * 100, min: 0, max: 20, step: 0.5, line: LINES.repeats.line * 100 },
+    slow: { label: "Slow end (p95)", unit: " s", read: (d) => d.p95_ms / 1000, min: 1, max: 12, step: 0.5, line: LINES.slow.line },
+  };
+  function alerts(el) {
+    let k = "errors", line = METRICS[k].line, hits = 0;
+    el.innerHTML = `<div class="ls-lab">Which number?</div><div class="ls-pick" role="group" aria-label="Metric">${Object.entries(METRICS).map(([id, m]) => `<button type="button" data-m="${id}" aria-pressed="${id === k}">${m.label}</button>`).join("")}</div>
+      <label class="ls-lab" for="wl-line">Alert when it goes above: <b id="wl-lv"></b></label><input type="range" id="wl-line" style="width:100%"><div id="wl-al" aria-live="polite"></div>`;
+    const sl = el.querySelector("#wl-line");
+    const setup = () => { const m = METRICS[k]; sl.min = m.min; sl.max = m.max; sl.step = m.step; sl.value = line; };
+    const draw = () => {
+      const m = METRICS[k], vals = DAYS.map((d) => ({ d, v: m.read(d) })), hit = vals.filter((x) => x.v > line), top = Math.max(m.max / 2, ...vals.map((x) => x.v)) * 1.1;
+      el.querySelector("#wl-lv").textContent = `${(+line).toFixed(m.step < 1 ? 1 : 0)}${m.unit}${line === m.line ? " (the shipped line)" : ""}`;
+      const high = vals.reduce((a, b) => (b.v > a.v ? b : a));
+      const verdict = !hit.length ? `<b class="no">No day would alert at this line.</b> The highest day, ${dayName(high.d.day)} at ${high.v.toFixed(1)}${m.unit}, stays under it.`
+        : `<b class="${hit.length >= 4 ? "held" : "ok"}">${hit.length} of ${vals.length} days alert: ${hit.map((x) => dayName(x.d.day)).join(", ")}.</b>`;
+      hits = hit.length;
+      el.querySelector("#wl-al").innerHTML = bars(vals.map((x) => ({ label: dayName(x.d.day), value: x.v, text: `${x.v.toFixed(1)}${m.unit}`, cls: x.v > line ? "bad" : "good" })), top, { mark: line })
+        + `<p>${verdict}</p>`;
+    };
+    sl.addEventListener("input", () => { line = +sl.value; draw(); tried("alert", { metric: k, line, days: hits }); });
+    el.querySelector(".ls-pick").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (!b) return; k = b.dataset.m; line = METRICS[k].line;
+      el.querySelectorAll("[data-m]").forEach((x) => x.setAttribute("aria-pressed", x === b)); setup(); draw(); tried("alert", { metric: k, line, days: hits }); });
+    setup(); draw();
+  }
+
+  Lesson.start({
+    id: "watch", n: 12, name: "Monitoring", title: "Monitoring: is Penny OK today?",
+    lead: "Evals tell you how Penny does on the eval cases you wrote. In the pilot, real customers write real messages, and nobody reads every one. So you watch a few numbers, and you draw a line that tells you when to look.",
+    pov: `A judge grades what Penny said. How fast and how much show only in the numbers. You pull up the pilot week, where half of Penny's turns took under ${secs(T.p50_ms)}. Is that what her slowest customers felt? And which other numbers would warn you she's slipping, before anyone complains?`,
+    guide: { who: "kai", asks: ["What is p95?", "How do I set an alert line?", "Why tokens per turn, not per day?"] },
+    can: ["Find out how long her slowest customers waited",
+      "Read health, cost and quality for a week of real traces",
+      "Draw an alert line that catches the bad day without going off every day"],
+    next: { href: "/learn/change", label: "Releases" },
+    moved: { monitor: "/learn/launch#monitor" },  // Watch your Penny is Unit 14, lesson 4 now: she's live only there
+    steps: [
+      { id: "three", short: "❓ Three daily questions", title: "❓ Three daily questions",
+        body: () => `<p>Every day, ask the same three things, straight from the traces with no model call: health, cost and quality. Health comes first: did the model answer, and how long did the customer wait? Here are twenty turns, fastest to slowest:</p>
+          <div class="ls-bars" role="img" aria-label="Twenty turns, fastest to slowest. The 10th is p50, the median; the 19th is p95, the slow end."><i style="height:18%"></i><i style="height:20%"></i><i style="height:22%"></i><i style="height:24%"></i><i style="height:25%"></i><i style="height:27%"></i><i style="height:28%"></i><i style="height:30%"></i><i style="height:31%"></i><i class="p50" style="height:33%"></i><i style="height:35%"></i><i style="height:37%"></i><i style="height:39%"></i><i style="height:41%"></i><i style="height:44%"></i><i style="height:48%"></i><i style="height:52%"></i><i style="height:58%"></i><i class="p95" style="height:66%"></i><i style="height:100%"></i></div>
+          <div class="ls-bars-key"><span class="p50" style="left:47.5%"><b>p50</b> · half were faster</span><span class="p95" style="right:0;transform:none"><b>p95</b> · 1 in 20 slower</span></div>
+          <p>Both p50 and p95 are on the cards below. Why not just watch the average?</p>`,
+        lab: { kind: "click to explore", do: "Read the pilot week, one card for each question. On Health, the average is above the median: press <b>Leave out the two slowest</b>.", html: `<div id="wl-three"></div>` },
+        note: `<li>A few very slow turns pull the average up, past what most customers waited.</li><li>Customers who write in about waiting are in the p95: put the alert there (${link(12, "lesson 4", "alerts")}).</li>`,
+        mount: (el) => three(el.querySelector("#wl-three")),
+        idea: "Check health, cost and quality every day, and watch the slow end (p95), not only the middle.",
+        check: { q: "Penny is fast, cheap, and never errors. Is everything fine?", options: ["Yes, because speed, cost and errors cover everything that can go wrong", "Not yet: nothing here says whether she does the job well", "Yes, because a model that never errors is giving correct answers"], answer: 1,
+          miss: ["Health and cost are easy to see, so they feel like the whole picture. But they say nothing about right answers.", "", "No errors sounds like correct. But an error means the call failed; a wrong answer is a successful call."],
+          why: `Health and cost only say the call worked and what it cost. Whether the answer was right is a third question, with its own signals (${link(12, "lesson 3", "quality")}).` } },
+
+      { id: "cost", short: "💰 What it costs", title: "💰 What it costs",
+        body: () => `<p>A model charges for <b>tokens</b>, counted going in and coming out. The week's total grows with every customer. How would you tell a busy week from a Penny who got more expensive?</p>`,
+        lab: { kind: "click to explore", do: "See each day's tokens, then press <b>Per turn</b> and find the busiest day again. The prices are examples: type in your model's to see dollars.", html: `<div id="wl-cost-box"></div>` },
+        mount: (el) => cost(el.querySelector("#wl-cost-box")),
+        note: `<li>Per turn takes the crowd out: a busy day and a dearer prompt both raise the week's total, but only the prompt raises each turn.</li><li>Days on the same prompt still vary with what customers ask, so compare by version first.</li>`,
+        idea: "Track tokens per turn; your model's price turns it into dollars.",
+        check: { q: "Overnight, Penny's tokens per turn jump by a third. What most likely changed?", options: ["More customers came, so each turn had more to pay for", "Each turn reads more: a longer prompt, or more help text", "The model's price per token went up overnight"], answer: 1,
+          miss: ["More customers raise the week's total. Tokens per turn is per turn, so more turns alone don't move it.", "", "A new price changes the dollars, not the count. Monitor counts tokens, and the count itself grew."],
+          why: "Tokens per turn moves when each turn reads or writes more: a longer prompt, more help-center text pasted in, more tools used." } },
+
+      { id: "quality", short: "🎯 Quality signals", title: "🎯 Quality signals",
+        body: () => `<p>Quality is harder: most customers never say whether the answer was good, and there's no thumbs-up button. What else could tell you Penny isn't doing the job?</p>`,
+        lab: [{ kind: "read the numbers", do: "Read the week signal by signal. Each signal's name opens its turns in Traces.", html: `<div id="wl-q"></div>` },
+          { kind: "compare", do: "Compare two real conversations, each with one mark.", html: `<div id="wl-ex" class="ls-two"><p class="ls-wait">Loading two conversations…</p></div>` }],
+        mount: (el) => quality(el.querySelector("#wl-q"), el.querySelector("#wl-ex")),
+        note: `<li>A signal counts what happened, not why: a rephrase can be the customer fixing their own vague question.</li><li>The free code checks run on every trace too; a failed one is a rule the code saw broken.</li>`,
+        idea: `Signals say where to look. They never say who was wrong: read the conversation (${link(9, "Unit 9, lesson 3", "read")}).`,
+        check: { q: "Maya writes “No, I mean the napkins, not the kettle.” Monitor marks it “said it again”. What next?", options: ["Log it as a miss: Penny got the wrong order", "Skip it: one rephrase in a day is only noise", "Open the conversation, and read what happened"], answer: 2,
+          miss: ["Maybe. But Maya may have been vague, and Penny may have fixed it on the next turn. The mark can't tell you which.", "One is small. But skip every one and you never see them pile up around one topic.", ""],
+          why: "Rephrasing happens in chats that went fine too, so the mark alone can't say who was wrong. One read of the chat settles it." } },
+
+      { id: "alerts", short: "🔔 Set alerts", title: "🔔 Set alerts",
+        body: () => `<p>You won't watch a dashboard all day. An <b>alert</b> is a line you draw before trouble: “tell me if more than ${pc(LINES.errors.line)} of a day's turns end in an error”. Where should the line go?</p>`,
+        lab: [{ kind: "click to explore", do: "First, the pilot week day by day: errors with today's line, then the wait. Click the red bar to see how many of that day's turns failed.", html: `<div id="wl-health"></div>` },
+          { kind: "click to explore", do: "Pick a number, then drag its line and see which days would have alerted.", html: `<div id="wl-alerts"></div>` }],
+        note: `<li>Too low, and it fires most days until you stop reading it: that is <b>alert fatigue</b>. Too high, and it never fires.</li><li>Normal is different for each number, so each gets its own line, just above its quiet days.</li>`,
+        mount: (el) => { health(el.querySelector("#wl-health")); alerts(el.querySelector("#wl-alerts")); },
+        task: {
+          goal: "Set the hand-off alert line so low that four or more days alert.",
+          checks: [
+            { label: "the alert is on Hand-offs", ok: (e) => e.kind === "alert" && e.metric === "hand_offs" },
+            { label: "four or more days would alert", ok: (e) => e.kind === "alert" && e.metric === "hand_offs" && e.days >= 4 },
+          ],
+          hint: `Press Hand-offs, then drag the line to the left, well below the shipped ${pc(LINES.hand_offs.line)}.`,
+          show: `Press “Hand-offs” and drag the slider down to 3%. ${DAYS.filter((d) => handoff(d) * 100 > 3).length} of the ${DAYS.length} days turn red, and that is alert fatigue.`,
+        },
+        idea: "Draw the line where the bad day alerts and normal days stay quiet, then move it as you learn.",
+        check: { q: "A teammate sets every alert line high, so none has ever gone off: “No alert fatigue here.” What's wrong with that?", options: ["Nothing: a quiet alert means Penny is fine", "It stays quiet on the bad day too", "Nothing, if someone reads the dashboard daily"], answer: 1,
+          miss: ["Quiet means nothing crossed the line. Set high enough, the worst day doesn't either, so the alert can't tell a bad day from a good one.", "", "Then the dashboard is doing the alert's job. An alert is there so nobody has to watch all day."],
+          why: "An alert that can never fire tells you nothing. Set it just above the quiet days, so the bad day crosses it." } },
+    ],
+    quiz: [
+      { q: "On Tuesday the median turn took 2.5 s, as on other days, but p95 went from 6 s to 14 s. What happened?", from: "three", options: ["Most customers waited about twice as long as Monday", "A few turns got much slower, and most didn't", "Nothing that matters, since the median held"], answer: 1,
+          miss: ["If most had waited longer, the median would have moved too. It held at 2.5 s.", "", "Half the customers were fine. But 1 turn in 20 now takes 14 s or more, and those customers notice."], why: "The median is the typical turn and p95 the slow end. When only p95 moves, a few turns got much slower." },
+      { q: "Saturday cost twice what Friday did. The price didn't change, and tokens per turn held steady. What changed?", from: "cost", options: ["The prompt grew, so each turn read more", "About twice as many turns came in that day", "Penny got slower, so each turn cost more"], answer: 1,
+          miss: ["A longer prompt raises tokens per turn, and that held steady.", "", "Time isn't what you pay for. Tokens are, and each turn used about as many as on Friday."], why: "The same tokens per turn at the same price is the same cost per turn, so twice the cost is twice the turns." },
+      { q: "One model charges $1 per million tokens, and Penny uses 3,000 a turn on it. Another charges $3, and she uses 800 a turn. Which costs less per turn?", from: "cost", options: ["The $1 one: its price per token is a third", "The $3 one: it uses far fewer tokens a turn", "Neither: the price and the tokens cancel out"], answer: 1,
+          miss: ["A third of the price sounds cheaper, but it reads nearly four times the tokens: 3,000 at $1 per million is $0.003 a turn.", "", "They don't cancel: multiply each pair. The $1 model comes to $0.003 a turn and the $3 one to $0.0024."], why: "Cost per turn is tokens per turn times the price per token: 800 at $3 per million is $0.0024, and 3,000 at $1 per million is $0.003." },
+      { q: "On Wednesday a customer pasted their full card number into the chat, and it reached the model. Monitor flagged that turn within the minute, before anyone read it. What flagged it?", from: "quality", options: ["A signal: what the customer did hints at trouble", "A code check: the trace broke a rule it tests for", "An LLM judge, grading each reply for safety"], answer: 1,
+          miss: ["Pasting it is something the customer did. But a rule broke too: the code should take a card number out before the model sees it, and a code check tests exactly that.", "", "A judge could spot it, but every judge call is a model call, so it doesn't run on every turn. A code check runs on every trace."], why: "A code check reads the trace for a rule that broke, with no model call, so it runs on every turn as it happens." },
+      { q: "A month after launch, you send two more topics to a person on purpose, so normal days now run near 30% hand-offs. Your 25% line fires every day. What do you do?", from: "alerts", options: ["Turn the alert off, since it's only noise now", "Move the line to just above the new normal days", "Leave it: an alert that fires daily is safe"], answer: 1,
+          miss: ["Then the bad day goes unnoticed too. The line is in the wrong place; hand-offs still matter.", "", "It fires daily, so you stop reading it, and the day it matters goes unread too."], why: "Normal moved, so the line moves with it, to just above the new normal." },
+      { q: "To keep it simple, a teammate gives every number the same 4% alert line. Errors usually run near 1% and hand-offs near 6%. What happens?", from: "alerts", options: ["Both work: 4% sits between their two normal days", "Hand-offs fire daily; errors can triple unseen", "Errors fire every day, and hand-offs never do"], answer: 1,
+          miss: ["4% is above the errors' normal and below the hand-offs'. So hand-offs cross it every day, and errors can go from 1% to 3% with no alert.", "", "It's the other way round: hand-offs near 6% are over 4% every day, and errors near 1% stay under it."], why: "Each number has its own normal, so one shared line is too low for one and too high for the other. Each gets its own, just above its quiet days." },
+    ],
+  });
+})();
+</script>

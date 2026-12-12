@@ -1,0 +1,508 @@
+<div id="lesson">Loading…</div>
+<style>
+  /* Unit 23's own pictures: a turn as spans (the root above Unit 8's waterfall, and a step's fields beside the span's
+     attributes), the Phoenix and live-send status boxes, the wait bars, the run grid, the .env builder and the three
+     content levels side by side. */
+  .ob-root { display: flex; gap: 8px; align-items: center; width: 100%; box-sizing: border-box; margin: 8px 0 4px; padding: 7px 10px; border: 2px solid var(--line);
+    border-radius: 10px; background: #fff; font: inherit; font-size: 14px; text-align: left; cursor: pointer; color: var(--ink); }
+  .ob-root[aria-pressed="true"] { border-color: var(--brand); background: #f0fdfa; }
+  .ob-root b { font-family: ui-monospace, Menlo, monospace; } .ob-root small { color: var(--muted); margin-left: auto; white-space: nowrap; }
+  .ob-tag { font: 600 12px/1 system-ui, sans-serif; letter-spacing: .04em; padding: 3px 6px; border-radius: 6px; background: #ede9fe; color: #5b21b6; }
+  .ob-kids { border-left: 3px solid #ddd6fe; margin-left: 12px; padding-left: 8px; }
+  .ob-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+  .ob-two h4 { margin: 0 0 4px; font-size: 14px; }
+  .ob-kv { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  .ob-kv td { border-top: 1px solid var(--line); padding: 4px 6px; vertical-align: top; overflow-wrap: anywhere; }
+  .ob-kv td:first-child { font-family: ui-monospace, Menlo, monospace; width: 42%; color: var(--ink); overflow-wrap: break-word; }
+  .ob-kv td small { display: block; color: #5b21b6; font-family: ui-monospace, Menlo, monospace; }
+  .ob-kv tr.oi td:first-child { color: #5b21b6; font-weight: 600; }
+  .ob-wrap { overflow-x: auto; }
+  .ob-msg { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+  .ob-box { margin-top: 8px; padding: 8px 12px; border: 2px solid var(--line); border-left-width: 5px; border-radius: 12px; background: #fff; font-size: 14px; }
+  .ob-box.ok { border-left-color: var(--ok); } .ob-box.no { border-left-color: var(--bad); } .ob-box p { margin: 0 0 4px; } .ob-box p:last-child { margin: 0; }
+  .ob-qs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+  .ob-qs li { border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; background: #fff; display: grid; gap: 6px; }
+  .ob-qs li.right { border-color: #86efac; background: #f0fdf4; } .ob-qs li.wrong { border-color: #fca5a5; background: #fef2f2; }
+  .ob-qs p { margin: 0; font-size: 14px; } .ob-qs small { color: var(--muted); font-size: 13px; } .ob-qs .ls-pick { margin: 0; }
+  .ob-num { display: flex; gap: 6px; } .ob-num input { width: 6em; font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 10px; }
+  .ob-bars { display: grid; gap: 10px; margin-top: 10px; }
+  .ob-bar h4 { margin: 0 0 4px; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .ob-bar h4 b { font-variant-numeric: tabular-nums; }
+  .ob-track { display: flex; height: 18px; border-radius: 6px; overflow: hidden; background: #eef2f6; }
+  .ob-track i { display: block; height: 100%; } .ob-track .ans { background: #94a3b8; } .ob-track .send { background: #ef4444; }
+  .ob-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+  .ob-sw { display: inline-block; width: .85em; height: .85em; border-radius: 3px; vertical-align: -.1em; margin-right: .3em; }
+  .ob-grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ob-grid th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 6px; }
+  .ob-grid td { border-top: 1px solid var(--line); padding: 0; }
+  .ob-grid td button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 5px 6px; cursor: pointer; }
+  .ob-grid tr:hover td, .ob-grid tr.open td { background: #f0fdfa; } .ob-grid tr.flip td { font-weight: 600; }
+  .ob-grid td:first-child button { font-family: ui-monospace, Menlo, monospace; font-size: 13px; overflow-wrap: anywhere; }
+  .ob-grid .tok { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); }
+  /* a phone: the cases that changed go first, five show and the rest fold under one button (UAT.md row 480) */
+  .ob-more { display: none; }
+  @media (max-width: 600px) { .ob-grid tr.ob-rest { display: none; } .ob-more { display: block; margin: 8px 0 0; } }
+  .ob-dots { white-space: nowrap; letter-spacing: 1px; } .ob-dots .y { color: var(--ok); } .ob-dots .n { color: var(--bad); }
+  .ob-runs { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+  .ob-runs li { border-left: 3px solid var(--line); padding: 2px 8px; } .ob-runs li.n { border-left-color: var(--bad); } .ob-runs li.y { border-left-color: var(--ok); }
+  .ob-form { display: grid; gap: 8px; margin-top: 8px; }
+  .ob-form label { display: grid; gap: 3px; font-size: 14px; color: var(--muted); }
+  .ob-form input, .ob-form textarea { font: inherit; font-size: 14px; min-width: 0; width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; color: var(--ink); }
+  .ob-form textarea { resize: vertical; }
+  .ob-env { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+  .ob-lv { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 10px; }
+  .ob-lv > div { border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; background: #fff; font-size: 14px; }
+  .ob-lv > div.on { border-color: var(--brand); }
+  .ob-lv h4 { margin: 0 0 4px; font-size: 14px; font-family: ui-monospace, Menlo, monospace; }
+  .ob-lv p { margin: 0 0 4px; overflow-wrap: anywhere; } .ob-lv small { display: block; color: var(--muted); font-size: 12px; }
+  .ob-lv mark { background: #fef3c7; color: #92400e; border-radius: 3px; padding: 0 2px; }
+  @media (prefers-reduced-motion: no-preference) { .ob-track i { transition: width .3s ease-out; } }
+</style>
+<script>
+// Unit 23, Observability (Advanced, for builders): Penny's traces in a tool made to read many at once. agent/otel.py
+// turns each trace into OpenTelemetry spans and sends them to Phoenix, Langfuse, LangSmith or any OTLP tool. The lessons
+// call /api/learn/observe... (workshop/observe_lab.py). No lesson calls the model. The second, third and fifth lessons use
+// Phoenix on your laptop (uvx --from arize-phoenix phoenix serve); the rest work without it.
+(async () => {
+  const { esc, tried, link } = Lesson;
+  const P = await Lesson.api("/api/learn/prompt");
+  const bot = P.values.assistant_name;
+  const O = (path, body) => Lesson.api(`/api/learn/observe/${path}`, body);
+  const W = window.Waterfall;
+  const pressed = (box, b) => box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  const short = (v, n = 160) => { const s = typeof v === "string" ? v : JSON.stringify(v); return s.length > n ? s.slice(0, n) + "…" : s; };
+  const nf = (x) => Math.round(x).toLocaleString("en-US");
+  const secs = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms < 10 ? ms.toFixed(1) : Math.round(ms)} ms`);
+
+  // ---- 1. a trace as spans -------------------------------------------------------------------------------------
+  // Where each field of Penny's own trace goes in the span: OpenInference's names, which every one of these tools reads.
+  const ROOT_MAP = { input: "input.value", answer: "output.value", conversation_id: "session.id", customer_id: "user.id",
+    input_tokens: "llm.token_count.prompt", output_tokens: "llm.token_count.completion", duration_ms: "the span's end time",
+    started_at: "the span's start time", outcome: "metadata", version: "metadata", source: "metadata", channel: "metadata", trace_id: "metadata" };
+  const STEP_MAP = {
+    llm: { model: "llm.model_name", input_tokens: "llm.token_count.prompt", output_tokens: "llm.token_count.completion", text: "output.value", tool_requests: "output.value" },
+    tool: { name: "tool.name", arguments: "input.value", result: "output.value" },
+    error: { error: "output.value" },
+  };
+  const ROOT_KEYS = ["trace_id", "started_at", "conversation_id", "customer_id", "input", "answer", "outcome", "version", "duration_ms", "input_tokens", "output_tokens"];
+  const brk = (k) => esc(k).replace(/([._])/g, "$1<wbr>");  // long names break at a dot or _, not mid-word
+  const tr = ([k, v, to, oi]) => `<tr class="${oi ? "oi" : ""}"><td>${brk(k)}${to ? `<small>→ ${brk(to)}</small>` : ""}</td><td>${esc(short(v, 80))}</td></tr>`;
+  // The fields a reader looks for first lead each side; the rest fold, so a turn's two tables fit a phone (I8).
+  const PRI = ["openinference.span.kind", "input.value", "output.value", "session.id", "user.id", "tool.name", "llm.model_name", "llm.token_count.prompt", "llm.token_count.completion"];
+  const rank = (name) => { const i = PRI.indexOf(name); return i < 0 ? PRI.length : i; };
+  const kv = (rows, by, keep = 5) => {
+    const sorted = by ? [...rows].sort((x, y) => (x[0] === "name" ? -1 : y[0] === "name" ? 1 : rank(by(x)) - rank(by(y)))) : rows;
+    const top = sorted.length > keep + 1 ? sorted.slice(0, keep) : sorted, rest = sorted.slice(top.length);
+    return `<table class="ob-kv"><tbody>${top.map(tr).join("")}</tbody></table>${rest.length ? `<details class="ls-peek ob-more"><summary>Show the other ${rest.length}</summary>
+      <table class="ob-kv"><tbody>${rest.map(tr).join("")}</tbody></table></details>` : ""}`;
+  };
+  function spans(el) {
+    let D = null, open = null;
+    const saw = { root: false, llm: false, tool: false };
+    const detail = () => {
+      if (open === null) return `<p class="ob-msg">Press the turn, or any step under it, to see what it sends.</p>`;
+      const t = D.trace, sp = D.spans[open === "root" ? 0 : open + 1];
+      const left = open === "root" ? ROOT_KEYS.filter((k) => k in t).map((k) => [k, t[k], ROOT_MAP[k]])
+        : Object.entries(D.trace.spans[open]).map(([k, v]) => [k, v, k === "kind" ? "openinference.span.kind" : k === "start_ms" || k === "ms" ? "the span's start and end"
+          : k === "at_ms" ? "" : (STEP_MAP[D.trace.spans[open].kind] || {})[k] || (["guardrail", "context"].includes(D.trace.spans[open].kind) ? "output.value" : "")]);
+      const right = [["name", sp.name], ["parent", sp.parent === null ? "none: this is the root" : "penny.turn"], ["status", sp.status],
+        ...Object.entries(sp.attributes).map(([k, v]) => [k, v, "", true])];
+      return `<div class="ob-two"><div><h4>In ${esc(bot)}'s trace</h4>${kv(left, (r) => r[2])}</div><div><h4>The span a tracing tool gets</h4>${kv(right, (r) => r[0])}</div></div>`;
+    };
+    const draw = () => {
+      const t = D.trace, root = D.spans[0];
+      el.innerHTML = `<div class="ls-pick" data-row="pick">${D.picks.map((p) => `<button type="button" data-t="${esc(p.trace_id)}" aria-pressed="${p.trace_id === t.trace_id}">${esc(p.label)}</button>`).join("")}</div>
+        <p class="ob-msg">“${esc(short(t.input, 90))}” becomes <b>${D.spans.length} spans</b>: the turn, and one for each step under it.</p>
+        <button type="button" class="ob-root" data-root aria-pressed="${open === "root"}"><span class="ob-tag">AGENT</span><b>${esc(root.name)}</b><small>${W.secs(t.duration_ms || 0)} · ${esc(t.outcome)}</small></button>
+        <div class="ob-kids">${W.html(t, { open: typeof open === "number" ? open : -1 })}</div>
+        <div aria-live="polite">${detail()}</div>`;
+    };
+    const go = (i) => {
+      open = i;
+      const kind = i === "root" ? "root" : D.trace.spans[i].kind;
+      if (kind in saw) saw[kind] = true;
+      draw();
+      tried("spans", { ...saw });
+    };
+    const load = async (id) => { D = await O(`spans?trace_id=${encodeURIComponent(id)}`); open = null; draw(); };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-t]");
+      if (b) return load(b.dataset.t);
+      if (e.target.closest("[data-root]")) return go("root");
+      const r = e.target.closest(".wf-row");
+      if (r) go(+r.dataset.span);
+    });
+    el.addEventListener("keydown", (e) => {
+      const r = e.target.closest(".wf-row");
+      if (r && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(+r.dataset.span); }
+    });
+    load("tr_772cd99bae").catch((err) => { el.innerHTML = Lesson.oops(err); });
+  }
+
+  // ---- 2. Phoenix: up, and how many of her traces it holds -----------------------------------------------------
+  function phoenix(el) {
+    el.innerHTML = `<div class="ls-acts"><button type="button" class="ls-btn main" data-go>Check Phoenix</button></div><div id="ob-ph-out" aria-live="polite"></div>`;
+    const out = el.querySelector("#ob-ph-out");
+    const check = async () => {
+      out.innerHTML = `<p class="ls-wait">Asking Phoenix…</p>`;
+      try {
+        const r = await O("phoenix");
+        tried("phoenix", { up: r.up, traces: r.traces || 0 });
+        if (!r.up) { out.innerHTML = `<div class="ob-box no"><p><b>Phoenix isn't answering</b> at <code>${esc(r.url)}</code>.</p><p>Run the first command, and leave that terminal open while you work.</p></div>`; return; }
+        const all = r.traces >= r.pilot;
+        out.innerHTML = `<div class="ob-box ${all ? "ok" : "no"}"><p><b>${all ? "✓ Phoenix holds the pilot week" : r.traces ? "Phoenix holds some of her traces" : "Phoenix is up, with none of her traces yet"}</b></p>
+          <dl class="ls-facts"><div><dt>Phoenix</dt><dd>up, version ${esc(r.version)}</dd></div><div><dt>Project</dt><dd>${esc(r.project)}</dd></div>
+          <div><dt>Traces</dt><dd>${nf(r.traces)} <small>(the week is ${nf(r.pilot)})</small></dd></div></dl>
+          <p>${all ? `<a href="${esc(r.url)}/projects" target="phoenix">Open Phoenix ↗</a>, then the <b>${esc(r.project)}</b> project.` : "Run the second command, then check again."}</p></div>`;
+      } catch (err) { out.innerHTML = Lesson.oops(err); }
+    };
+    el.querySelector("[data-go]").addEventListener("click", check);
+    check();
+  }
+
+  // ---- 3. find it: questions about the whole week -----------------------------------------------------------------
+  function find(el) {
+    const got = {};
+    let Q = [];
+    const draw = () => {
+      const right = Object.values(got).filter((g) => g.right).length;
+      el.innerHTML = `<ul class="ob-qs">${Q.map((q) => { const g = got[q.id]; return `<li class="${g ? (g.right ? "right" : "wrong") : ""}" data-q="${q.id}"><p>${esc(q.q)}</p>
+          ${q.kind === "number" ? `<form class="ob-num" data-q="${q.id}"><input type="number" min="0" inputmode="numeric" aria-label="Your answer" value="${esc(g?.pick ?? "")}"><button type="submit" class="ls-btn">Check</button></form>`
+          : `<div class="ls-pick">${q.options.map((o) => `<button type="button" data-q="${q.id}" data-o="${esc(o)}" aria-pressed="${g?.pick === o}">${esc(o)}</button>`).join("")}</div>`}
+          ${g ? `<small>${g.right ? "✓ Right." : `✗ Not that one. ${esc(g.hint)}`}</small>` : ""}</li>`; }).join("")}</ul>
+        <p class="ob-msg" aria-live="polite"><b>${right} of ${Q.length}</b> found.</p>`;
+      return right;
+    };
+    const check = async (id, pick) => {
+      const r = await O("find", { id, pick });
+      got[id] = { pick, ...r };
+      const right = draw();
+      tried("find", { right });
+    };
+    el.addEventListener("click", (e) => { const b = e.target.closest("button[data-o]"); if (b) check(b.dataset.q, b.dataset.o); });
+    el.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target.closest("form[data-q]"); check(f.dataset.q, f.querySelector("input").value); });
+    O("find").then((r) => { Q = r.questions; draw(); }).catch((err) => { el.innerHTML = Lesson.oops(err); });
+  }
+
+  // ---- 4. live: is it on, and what a down tool costs ---------------------------------------------------------------
+  function status(el) {
+    el.innerHTML = `<div class="ls-acts"><button type="button" class="ls-btn" data-go>Refresh</button></div><div id="ob-st-out" aria-live="polite"></div>`;
+    const out = el.querySelector("#ob-st-out");
+    // A Refresh that changed nothing looked broken, so a press always says it ran (rule I10, as Check again does).
+    let last = null;
+    const check = async (press) => {
+      try {
+        const s = await O("status");
+        const now = JSON.stringify(s), btn = el.querySelector("[data-go]");
+        if (press) {
+          let note = el.querySelector(".du-checked");
+          if (!note) { note = document.createElement("small"); note.className = "du-checked"; note.setAttribute("aria-live", "polite"); btn.after(note); }
+          const at = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          note.textContent = now === last ? `Checked at ${at}: nothing new since the last check.` : `Checked at ${at}: updated.`;
+        }
+        last = now;
+        out.innerHTML = `<div class="ob-box ${s.on && s.installed && !s.dropped ? "ok" : "no"}">
+          <p><b>${!s.on ? "Off: no endpoint in .env" : !s.installed ? "On, but the otel extra isn't installed" : s.sent ? `✓ On: ${nf(s.sent)} spans sent` : "On: nothing sent yet"}</b></p>
+          <dl class="ls-facts"><div><dt>Sends to</dt><dd>${esc(s.endpoint || "nowhere")}</dd></div><div><dt>Words</dt><dd>${esc(s.content)}</dd></div>
+          <div><dt>Sent</dt><dd>${nf(s.sent)} spans</dd></div><div><dt>Dropped</dt><dd>${nf(s.dropped)} spans</dd></div></dl>
+          ${s.last_error ? `<p class="ob-msg">Last problem: ${esc(s.last_error)}</p>` : ""}
+          ${!s.installed ? `<p class="ob-msg">Start the site with the last command above.</p>` : ""}</div>`;
+      } catch (err) { out.innerHTML = Lesson.oops(err); }
+    };
+    el.querySelector("[data-go]").addEventListener("click", () => check(true));
+    check(false);
+  }
+  const STATES = [["up", "Phoenix is up"], ["refused", "Phoenix is off"], ["hung", "Phoenix hangs"]];
+  const ANSWER_MS = 2727;  // Maya's descale question, start to answer
+  function wait(el, M) {
+    let at = "up";
+    const saw = { refused: false, hung: false };
+    const draw = () => {
+      const m = M.measured[at], top = ANSWER_MS + Math.max(m.inline, m.background);
+      const bar = (send) => `<div class="ob-track"><i class="ans" style="width:${(100 * ANSWER_MS / top).toFixed(2)}%"></i><i class="send" style="width:${(100 * send / top).toFixed(2)}%"></i></div>`;
+      el.innerHTML = `<div class="ls-pick">${STATES.map(([k, label]) => `<button type="button" data-s="${k}" aria-pressed="${at === k}">${label}</button>`).join("")}</div>
+        <div class="ob-bars">
+          <div class="ob-bar" data-side="inline"><h4><span><span class="ab">A</span>Inline: the turn waits for the send</span><b>${secs(ANSWER_MS + m.inline)}</b></h4>${bar(m.inline)}</div>
+          <div class="ob-bar" data-side="background"><h4><span><span class="ab ab-b">B</span>Background: the turn only queues it</span><b>${secs(ANSWER_MS + m.background)}</b></h4>${bar(m.background)}</div>
+        </div>
+        <p class="ob-legend"><span><i class="ob-sw" style="background:#94a3b8"></i>${esc(bot)}'s answer, ${secs(ANSWER_MS)}</span><span><i class="ob-sw" style="background:#ef4444"></i>waiting on the send</span></p>
+        <p class="ob-msg">Measured on a laptop: one ${M.spans}-span turn, with the exporter's ${M.timeout_s} s timeout and its retries.</p>`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-s]");
+      if (!b) return;
+      at = b.dataset.s;
+      if (at in saw) saw[at] = true;
+      draw();
+      tried("wait", { ...saw });
+    });
+    draw();
+  }
+
+  // ---- 5. two runs, case by case -------------------------------------------------------------------------------
+  function runs(el, X) {
+    let only = false, open = null, all = false;
+    const saw = { only: false, flip: false };
+    const passed = (a) => a.filter(Boolean).length;
+    const changed = (c) => passed(c.off) !== passed(c.on);
+    const dots = (a) => `<span class="ob-dots" aria-label="${passed(a)} of ${a.length} passed">${a.map((x) => `<span class="${x ? "y" : "n"}">${x ? "●" : "○"}</span>`).join("")}</span>`;
+    const T = X.totals, more = Math.round(100 * (T.on.tokens - T.off.tokens) / T.off.tokens);
+    const runList = (c, side) => `<ul class="ob-runs">${c[side + "_runs"].map((r, i) => `<li class="${c[side][i] ? "y" : "n"}">Run ${i + 1}: ${c[side][i] ? "✓ passed" : `✗ ${esc(r.failures.join("; "))}`}<br><small>“${esc(short(r.answer.replace(/\*\*/g, ""), 140))}”</small></li>`).join("")}</ul>`;
+    const draw = () => {
+      // the cases that changed go first (sort keeps the rest in order); on a phone the 6th on fold away
+      const rows = X.cases.filter((c) => !only || changed(c)).sort((a, b) => changed(b) - changed(a)), SHOW = 5;
+      const rest = (k) => (!all && k >= SHOW ? " ob-rest" : "");
+      el.innerHTML = `<dl class="ls-facts"><div><dt><span class="ab">A</span>Skills off</dt><dd>${T.off.passed} of ${T.off.runs} passed · ${nf(T.off.tokens)} tokens</dd></div>
+          <div><dt><span class="ab ab-b">B</span>Skills on</dt><dd>${T.on.passed} of ${T.on.runs} passed · ${nf(T.on.tokens)} tokens (${more > 0 ? "+" : ""}${more}%)</dd></div>
+          <div class="ob-sum"><dt>Changed</dt><dd>${X.cases.filter(changed).length} of ${X.cases.length} cases</dd></div></dl>
+        <div class="ls-pick"><button type="button" data-only aria-pressed="${only}">Only the cases that changed</button></div>
+        <div class="ob-wrap"><table class="ob-grid"><thead><tr><th>Case</th><th><span class="ab">A</span>Off</th><th><span class="ab ab-b">B</span>On</th><th>Tokens off → on</th></tr></thead><tbody>
+          ${rows.map((c, k) => `<tr class="${open === c.case ? "open" : ""} ${changed(c) ? "flip" : ""}${rest(k)}"><td><button type="button" data-c="${esc(c.case)}" aria-expanded="${open === c.case}">${esc(c.case)}</button></td>
+            <td>${dots(c.off)}</td><td>${dots(c.on)}</td><td class="tok">${nf(c.off_tokens)} → ${nf(c.on_tokens)}</td></tr>
+            ${open === c.case ? `<tr class="open${rest(k)}"><td colspan="4"><div class="ob-two" style="margin:4px 6px 8px"><div><h4><span class="ab">A</span>Off</h4>${runList(c, "off")}</div><div><h4><span class="ab ab-b">B</span>On</h4>${runList(c, "on")}</div></div></td></tr>` : ""}`).join("")}
+        </tbody></table></div>
+        ${!all && rows.length > SHOW ? `<p class="ob-more"><button type="button" class="ls-btn" data-all>Show the other ${rows.length - SHOW} ▾</button></p>` : ""}
+        <p class="ob-msg">${rows.length} of ${X.cases.length} cases. Press a case to read its runs.</p>`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.only !== undefined) { only = !only; saw.only ||= only; }
+      if (b.dataset.all !== undefined) all = true;
+      if (b.dataset.c) { open = open === b.dataset.c ? null : b.dataset.c; const c = X.cases.find((x) => x.case === open); saw.flip ||= !!c && changed(c); }
+      draw();
+      tried("runs", { ...saw });
+    });
+    draw();
+  }
+
+  // ---- 2b. another tool: the .env lines, built here, in Send the week's fold ---------------------------------------------------------------
+  // Each tool's OTLP address. Langfuse takes its two keys as HTTP Basic auth; LangSmith takes one key. The page builds
+  // the lines in your browser: the keys you type aren't sent or saved anywhere.
+  const TOOLS = [
+    { id: "phoenix", label: "Phoenix, on this laptop", endpoint: "http://localhost:6006", keys: [] },
+    { id: "langfuse-eu", label: "Langfuse Cloud, EU", endpoint: "https://cloud.langfuse.com/api/public/otel", keys: ["Public key", "Secret key"], where: "Langfuse: Settings, then API Keys" },
+    { id: "langfuse-us", label: "Langfuse Cloud, US", endpoint: "https://us.cloud.langfuse.com/api/public/otel", keys: ["Public key", "Secret key"], where: "Langfuse: Settings, then API Keys" },
+    { id: "langsmith-us", label: "LangSmith, US", endpoint: "https://api.smith.langchain.com/otel", keys: ["API key"], where: "LangSmith: Settings, then API Keys" },
+    { id: "langsmith-eu", label: "LangSmith, EU", endpoint: "https://eu.api.smith.langchain.com/otel", keys: ["API key"], where: "LangSmith: Settings, then API Keys" },
+  ];
+  const b64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+  function swap(el) {
+    let at = TOOLS[0];
+    const draw = () => {
+      el.innerHTML = `<div class="ls-pick">${TOOLS.map((t) => `<button type="button" data-t="${t.id}" aria-pressed="${t === at}">${esc(t.label)}</button>`).join("")}</div>
+        ${at.keys.length ? `<form class="ob-form" autocomplete="off">${at.keys.map((k, i) => `<label>${esc(k)} <input data-k="${i}" type="${/secret|api/i.test(k) ? "password" : "text"}" autocomplete="off" spellcheck="false" placeholder="from ${esc(at.where)}"></label>`).join("")}</form>
+          <p class="ob-msg">Built here, in your browser. The keys aren't sent or saved.</p>` : `<p class="ob-msg">Phoenix on your laptop needs no key.</p>`}
+        <p class="ob-msg">Your <code>.env</code> lines:</p><pre class="ag-pre ob-env" id="ob-env"></pre>
+        <div class="ls-acts"><button type="button" class="ls-btn" data-copy>Copy the lines</button></div>`;
+      env();
+    };
+    const vals = () => [...el.querySelectorAll("input[data-k]")].map((i) => i.value.trim());
+    const env = () => {
+      const v = vals(), filled = v.length > 0 && v.every(Boolean);
+      const head = at.id.startsWith("langfuse") ? `Authorization=Basic%20${v[0] && v[1] ? b64(`${v[0]}:${v[1]}`) : "<base64 of public:secret>"}`
+        : at.id.startsWith("langsmith") ? `x-api-key=${v[0] || "<your API key>"}` : "";
+      el.querySelector("#ob-env").textContent = [`OTEL_EXPORTER_OTLP_ENDPOINT=${at.endpoint}`, ...(head ? [`OTEL_EXPORTER_OTLP_HEADERS=${head}`] : []), "TRACE_CONTENT=redacted"].join("\n");
+      return filled;
+    };
+    el.addEventListener("click", async (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.dataset.t) { at = TOOLS.find((t) => t.id === b.dataset.t); draw(); return; }
+      if (b.dataset.copy !== undefined) {
+        const text = el.querySelector("#ob-env").textContent;
+        try { await navigator.clipboard.writeText(text); b.textContent = "Copied ✓"; } catch { b.textContent = "Select the lines to copy them"; }
+        setTimeout(() => { b.textContent = "Copy the lines"; }, 2200);
+      }
+    });
+    el.addEventListener("input", () => env());
+    draw();
+  }
+
+  // ---- 6. what words leave the laptop ------------------------------------------------------------------------------
+  const SAMPLES = [
+    ["Email and phone", "Email me at sam.lee@example.com or call 415-555-0134 about my refund."],
+    ["Name and address", "Please send the return label to Sam Lee, 12 Elm Street, Portland."],
+    ["A card number", "Refund it to my card 4111 1111 1111 1111 please."],
+  ];
+  const LEVEL_SAYS = { full: "every word, as typed", redacted: "emails and phone numbers masked", none: "no words: names, times and counts" };
+  function redact(el) {
+    const saw = { masked: false, same: false };
+    el.innerHTML = `<p class="ob-msg">Put words in Sam's message, then see what the turn's span would send at each level. Nothing is sent.</p>
+      <div class="ls-pick">${SAMPLES.map(([label], i) => `<button type="button" data-s="${i}" aria-pressed="false">${esc(label)}</button>`).join("")}</div>
+      <form class="ob-form"><label>Sam's message <textarea id="ob-r-text" rows="2" maxlength="1000"></textarea></label>
+        <div class="ls-acts"><button type="submit" class="ls-btn main">Show what it sends</button></div></form>
+      <div id="ob-r-out" aria-live="polite"></div>`;
+    const box = el.querySelector("#ob-r-text"), out = el.querySelector("#ob-r-out");
+    const mask = (s) => esc(s).replace(/\[(EMAIL|PHONE|REDACTED [A-Z ]+)\]/g, "<mark>[$1]</mark>");
+    const show = async () => {
+      const text = box.value.trim();
+      if (!text) { out.innerHTML = `<p class="ls-err">Type a message, or pick one above.</p>`; return; }
+      try {
+        const r = await O("redact", { text });
+        out.innerHTML = `<div class="ob-lv">${["full", "redacted", "none"].map((lv) => { const a = r[lv]; return `<div class="${lv === "redacted" ? "on" : ""}" data-lv="${lv}"><h4>${lv}${lv === "redacted" ? " <small style=\"display:inline\">(the default)</small>" : ""}</h4>
+            <small>${LEVEL_SAYS[lv]}</small><p>${a["input.value"] !== undefined ? `“${mask(a["input.value"])}”` : "<i>no message text</i>"}</p>
+            <small>user.id ${esc(a["user.id"])} · ${nf(a["llm.token_count.total"])} tokens</small></div>`; }).join("")}</div>`;
+        const diff = r.full["input.value"] !== r.redacted["input.value"];
+        saw.masked ||= diff; saw.same ||= !diff;
+        tried("redact", { ...saw });
+      } catch (err) { out.innerHTML = Lesson.oops(err); }
+    };
+    el.addEventListener("click", (e) => { const b = e.target.closest("button[data-s]"); if (!b) return; pressed(el.querySelector(".ls-pick"), b); box.value = SAMPLES[+b.dataset.s][1]; show(); });
+    el.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); show(); });
+    box.addEventListener("input", () => el.querySelectorAll("button[data-s]").forEach((b) => b.setAttribute("aria-pressed", box.value === SAMPLES[+b.dataset.s][1])));
+    // The box opens on the first sample, so the first press of Show sends something (cold read, 2026-12-06).
+    box.value = SAMPLES[0][1]; box.dispatchEvent(new Event("input"));
+  }
+
+  Lesson.start({
+    id: "observe", n: 23, name: "Observability", title: "Observability: her traces in a tool made for many",
+    lead: `${esc(bot)}'s traces live in her own files, and /traces opens them one turn at a time. This unit sends them to Phoenix, a free tool that runs on your laptop, over OpenTelemetry: the format Phoenix, Langfuse and LangSmith all read. You'll read a turn as spans, send the pilot week, find its worst turns, send live without slowing a customer, compare two eval runs, and choose which words leave the laptop.`,
+    pov: `Skills, a voice, real systems: more to watch. The pilot week's 153 chats left 202 traces in ${esc(bot)}'s own files, and /traces opens them one at a time. You want the slowest turn, the failures and v1 against v3. Build that, or send them to a tool made for it?`,
+    needs: "2 lessons need a terminal",
+    guide: { who: "kai", asks: ["What is OpenTelemetry?", "Phoenix, Langfuse or LangSmith: which should I use?", "Does sending traces slow Penny down?"] },
+    can: ["Read a turn as spans, the shape every tracing tool reads",
+      "Send her traces to Phoenix or Langfuse, and find a week's worst turns",
+      "Send live without slowing a turn, and keep customers' details out"],
+    next: { href: "/learn/beyond", label: "Beyond one agent" },
+    moved: { swap: "send" },  // Switch tools is a Note line in Send the week now, and its .env builder sits in that fold
+    steps: [
+      { id: "spans", short: "🧩 A turn as spans", title: "🧩 A turn as spans",
+        body: () => `<p>${link(8, "Unit 8, lesson 1", "one")} showed what one of her turns holds. Tracing tools don't read ${esc(bot)}'s JSON, though. They read OpenTelemetry: timed pieces of work called spans, each with a parent. Where does each of her fields end up?</p>`,
+        lab: { kind: "read a trace", do: "Pick a turn, then press the turn and a step under it, and compare the two sides.", html: `<div id="ob-spans"></div>` },
+        mount: (el) => spans(el.querySelector("#ob-spans")),
+        task: {
+          goal: "Open the turn, a model call and a tool.",
+          checks: [
+            { label: "the turn", ok: (e) => e.root },
+            { label: "a model call", ok: (e) => e.llm },
+            { label: "a tool", ok: (e) => e.tool },
+          ],
+          hint: "Press the purple AGENT row, then a model call row, then a tool row. The help question has all three.",
+          show: "The turn's span carries her message, her answer and the token totals; each step is a span under it, its tokens in llm.token_count.*, a tool's name in tool.name." },
+        note: `<li>One turn is a tree: the <b>root</b> is the turn, and each step hangs under it as a <b>child</b>, as on the waterfall in ${link(8, "Unit 8, lesson 1", "one")}.</li><li>The attribute names, like <code>llm.token_count.prompt</code> and <code>tool.name</code>, come from <b>OpenInference</b>, a shared list on top of OpenTelemetry, so they read the same in Phoenix, Langfuse and LangSmith.</li>`,
+        idea: "A turn is a tree: the turn on top, its steps under it, in names every tool reads.",
+        check: { q: "Sam's return has five steps: building context, two model calls, a guardrail and a tool. How many spans reach the tracing tool?", options: ["Five, one per step", "Six, with the turn on top", "Two, one per model call"], answer: 1,
+          miss: ["The turn is a span too: the root, with the steps under it.", "", "Every step is a span: the model, the guardrail and the tool."],
+          why: "The turn is the root, and each of its five steps sits under it: six in all." } },
+
+      { id: "send", short: "📤 Send the week", title: "📤 Send the week", mins: 10,  // two terminals, and a 540 MB download the first time
+        body: () => `<p>Phoenix is free and runs on your laptop, so no account and nothing leaves it. The pilot week goes in: the same 202 traces as Units 8 and 9, moved so the week ends today. What does it take to get them there?</p>`,
+        lab: { kind: "in your code", do: "Run each command in a terminal in the repo folder, then check Phoenix.",
+          say: { items: [
+            { step: "Start Phoenix, and leave this terminal open. The first time downloads about 540 MB.", text: "uvx --from arize-phoenix phoenix serve" },
+            { step: "In a second terminal, send the week.", text: "uv run --extra otel python scripts/send_traces.py" }] },
+          html: `<div id="ob-phoenix"></div>` },
+        mount: (el) => phoenix(el.querySelector("#ob-phoenix")),
+        task: {
+          goal: "Phoenix is up and holds the pilot week.",
+          checks: [
+            { label: "Phoenix is up", ok: (e) => e.up },
+            { label: "it holds the 202 traces", ok: (e) => e.traces >= 202 },
+          ],
+          hint: "Both terminals in the repo folder. The second command says how many it sent; then press Check Phoenix.",
+          show: "send_traces.py prints “202 traces, 803 spans” and “sent 803, dropped 0”, and Phoenix's penny project lists the 202 traces." },
+        note: `<li><code>agent/otel.py</code> turns each saved trace into spans and sends them over <b>OTLP</b>, OpenTelemetry's wire format.</li><li>Phoenix only shows the past week, so the script moves her week to end now.</li><li>Langfuse and LangSmith read OTLP too: another tool is two lines of <code>.env</code>, its address and key.</li>`,
+        idea: "Send her traces once, and a tool can read the whole week together.",
+        check: { q: "Why does the script move the pilot week to end today?", options: ["Phoenix opens on the last 7 days", "Old spans get refused by OTLP", "Penny's dates are in another format"], answer: 0,
+          miss: ["", "OTLP takes spans from any date. Sent as recorded, they'd sit outside the 7 days Phoenix opens on.", "They're ordinary ISO dates; the script reads them as they are."],
+          why: "Phoenix opens on the last 7 days. The real week is older, so the script moves it, gaps and order kept." },
+        builders: { what: "The .env lines for Langfuse or LangSmith",
+          html: `<p>Pick a tool and fill in its keys to build the lines. <code>agent/otel.py</code>, the spans and their names stay as they are; restart the site after you edit <code>.env</code>. Your own store chats go the same way: <code>--source chat</code>.</p><div id="ob-swap"></div>`, open: (fb) => swap(fb.querySelector("#ob-swap")) } },
+
+      { id: "find", short: "🔎 Find the worst", title: "🔎 Find the worst", mins: 8,  // three answers to find in Phoenix, off this page
+        body: () => `<p><span class="ls-from">Phoenix now holds the pilot week.</span> On /traces you'd open the turns one by one. Phoenix's Traces tab sorts by any column, and its Spans tab takes a filter like <code>metadata['version'] == 'v2'</code> in place of the one it opens with. How fast do they answer three questions about the whole week?</p>`,
+        lab: { kind: "read a trace", do: "Open the penny project in Phoenix, find each answer, and check it here.", html: `<div id="ob-find"></div>` },
+        mount: (el) => find(el.querySelector("#ob-find")),
+        task: {
+          goal: "Answer all three.",
+          checks: [{ label: "all three right", ok: (e) => e.right >= 3 }],
+          hint: "Sort the Traces tab by latency, then by total tokens. For the count, replace the Spans tab's filter with one on metadata['outcome'].",
+          show: "7 turns ended in llm_error. The slowest asked about free shipping, at 122.6 s. The most tokens went on the kettle lid that won't stay closed." },
+        note: `<li>The slowest turn waited <b>121.6 s</b> on its first model call. No tool that week took over 4 ms: the wait is the model's.</li><li>Each turn's outcome and version sit in its root span's <b>metadata</b>, so one filter splits the week by release.</li>`,
+        idea: "One filter or sort answers a question about the whole week.",
+        check: { q: "Where does Phoenix find a turn's outcome, like llm_error?", options: ["A span of its own, named outcome", "Phoenix works it out from the times", "The root span's metadata"], answer: 2,
+          miss: ["There's no outcome span. The outcome rides on the turn's own span.", "Phoenix only knows what it's sent; agent/otel.py puts the outcome in the root's metadata.", ""],
+          why: "agent/otel.py writes outcome, version, source and channel into the root span's metadata, which Phoenix can filter on." } },
+
+      { id: "live", short: "🔴 Send it live", title: "🔴 Send it live",
+        body: () => `<p><span class="ls-from">The week is in; new turns should follow on their own.</span> One line in <code>.env</code> sends every turn as it finishes. But what if the tool is off, or hangs, while a customer is waiting for ${esc(bot)}?</p>`,
+        lab: { kind: "compare", do: "Pick each state of Phoenix, and compare how long the customer waits each way: <b>A</b> inline, <b>B</b> in the background.", html: `<div id="ob-wait"></div>` },
+        mount: async (el) => wait(el.querySelector("#ob-wait"), await O("live")),
+        task: {
+          goal: "See what an off tool and a hung tool cost, each way.",
+          checks: [
+            { label: "Phoenix is off", ok: (e) => e.refused },
+            { label: "Phoenix hangs", ok: (e) => e.hung },
+          ],
+          hint: "Press “Phoenix is off”, then “Phoenix hangs”, and read both bars each time.",
+          show: "Off: inline waits 33.5 s more, background 0.9 ms. Hung: inline waits 50.0 s more, background 0.2 ms." },
+        note: `<li>Sent <b>inline</b>, every turn waits out the exporter's timeout and retries: 50 s when the tool hangs.</li><li>${esc(bot)} sends in the <b>background</b>: the turn only queues its spans, and a thread sends them. What the tool refuses is dropped and counted; her trace file still has every turn.</li>`,
+        idea: "Send in the background, so a down tool never makes a customer wait.",
+        check: { q: "Phoenix hangs for an hour while the store is busy. What do customers notice?", options: ["Each answer waits on Phoenix", "Nothing: those spans are dropped", "An error in place of the answer"], answer: 1,
+          miss: ["Only if it sent inline. In the background a turn just queues its spans and answers.", "", "A send never breaks a turn: export() catches everything, and the trace is saved first."],
+          why: "Putting spans in a queue takes no time. The thread that sends them drops what Phoenix won't take, and counts it." },
+        builders: { what: "Send your own turns live, and background or inline in agent/otel.py", html: `<p>To send your own turns as they finish, the site needs <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> in <code>.env</code> and the otel extra installed:</p><p class="ls-agentask"><b>Ask your coding agent</b>“Add OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:6006 to my .env and restart the site with the otel extra.”</p><p>Then send her a message:</p><div id="ob-status"></div><p>Background or inline: one line picks it. <code>BatchSpanProcessor</code> queues spans and sends them from its own thread; <code>SimpleSpanProcessor</code> sends each span as it ends, in the caller's thread, so the turn waits:</p><div class="cp-file" data-file="agent/otel.py" data-name="provider" data-note="one line"><pre class="ag-pre">p.add_span_processor(BatchSpanProcessor(exporter) if background
+                     else SimpleSpanProcessor(exporter))</pre></div><p><code>scripts/measure_export.py</code> measures both against a tool that's up, off and hung.</p>`, open: (fb) => status(fb.querySelector("#ob-status")) } },
+
+      { id: "runs", short: "🧪 Compare two runs", title: "🧪 Compare two runs",
+        body: () => `<p>Traces show what happened. An eval asks whether it was right. Unit 22 ran the same 23 eval cases 3 times each, with Skills off and on, and the saved runs ship with the course: you open them, not rerun them. Lined up case by case, what changed?</p>`,
+        lab: { kind: "compare", do: "Show only the cases that changed, <b>A</b> Skills off against <b>B</b> Skills on, then open each one and read its runs.", html: `<div id="ob-runs"></div>` },
+        builders: { what: "The same two runs in Phoenix", html: `<p class="ls-agentask"><b>Ask your coding agent</b>“Run scripts/send_experiment.py to put both runs in Phoenix.”</p><p>Then open Datasets, then penny-eval-cases, and compare the two experiments.</p>` },
+        mount: async (el) => runs(el.querySelector("#ob-runs"), await O("experiment")),
+        task: {
+          goal: "Find the case that changed, and read why.",
+          checks: [
+            { label: "only the eval cases that changed", ok: (e) => e.only },
+            { label: "opened one that changed", ok: (e) => e.flip },
+          ],
+          hint: "Press “Only the cases that changed”, then press the case's name.",
+          show: "Only return-outside-window changed: with Skills off, run 1 asked to confirm and never named the warranty. On, all 3 runs named it." },
+        note: `<li>A <b>dataset</b> is the fixed list of eval cases; an <b>experiment</b> is one run of all of them, scored. Phoenix, Langfuse and LangSmith all line experiments up the same way.</li><li>1 case in 23 moved, by 1 run, while tokens went up 18%: the gain is small, and the cost is real, as in ${link(17, "Unit 17, lesson 4", "model")}.</li>`,
+        idea: "Run the same eval cases both ways, and compare them case by case.",
+        check: { q: "Why compare two runs on the same dataset?", options: ["A tool won't take two datasets", "So each case lines up with itself", "So the model answers the same"], answer: 1,
+          miss: ["Tools hold as many datasets as you like. With different cases, a change in score could just be different questions.", "", "It won't: answers vary run to run, which is why each case runs 3 times."],
+          why: "With the same cases, a change in a case's score comes from the change you made." } },
+
+      { id: "redact", short: "🔐 What leaves the laptop", title: "🔐 What leaves the laptop",
+        body: () => `<p><span class="ls-from">A hosted tool keeps her traces on someone else's server.</span> Customers write emails, phone numbers and addresses into the chat. <code>TRACE_CONTENT</code> in <code>.env</code> says which words a span carries: <code>full</code>, <code>redacted</code> or <code>none</code>. What reaches the tool at each?</p>`,
+        lab: { kind: "edit and run", do: "Pick a sample or write your own, then compare the three levels.", html: `<div id="ob-redact"></div>` },
+        mount: (el) => redact(el.querySelector("#ob-redact")),
+        task: {
+          goal: "Find a message redacted masks, and one it sends as typed.",
+          checks: [
+            { label: "a message it masks", ok: (e) => e.masked },
+            { label: "a message it sends as typed", ok: (e) => e.same },
+          ],
+          hint: "Try “Email and phone”, then “Name and address”.",
+          show: "The email and the phone number come out as [EMAIL] and [PHONE]. Sam Lee and 12 Elm Street go through: no pattern can tell a name from other words." },
+        builders: { what: "The model provider sees every word too",
+          html: `<p><code>TRACE_CONTENT</code> covers the trace tool. Every word of the chat also goes to the model's provider, on every call. Read its terms on how long it keeps inputs and whether it trains on them: business API terms often say inputs aren't used for training, many still keep them for a set time to check for abuse, and some offer zero data retention on request. When nothing may leave, an open-weights model you host can sit behind the same loop, and the evals tell you what that costs.</p>` },
+        note: `<li><code>redacted</code>, the default, masks what a pattern can spot, like an email or a phone number. Names and addresses get through.</li><li>A card number is masked before the trace is saved (${link(6, "Unit 6, lesson 2", "secrets")}). <code>none</code> sends only step names, times and counts.</li>`,
+        idea: "Choose what leaves: redacted masks patterns, and only none sends no words.",
+        check: { q: "With TRACE_CONTENT=redacted, what can still reach the tool?", options: ["An email the customer typed", "A name, like Sam Lee", "Nothing the customer typed"], answer: 1,
+          miss: ["Emails are masked as [EMAIL] at redacted.", "", "That's none. Redacted sends the words, with emails and phone numbers masked."],
+          why: "Emails and phone numbers have a shape to match; a name is just words, so it goes through. Use none to send no words." } },
+    ],
+    quiz: [
+      { q: "A turn made two model calls and one tool call. Which span's length is the customer's whole wait?", options: ["The last model call's", "The turn's, the root", "The slowest of the three"], answer: 1,
+        miss: ["That call is one child. The wait began when the turn did, before the first call.", "", "The slowest child is the biggest part of the wait, not all of it."],
+        why: "The root span runs from the message coming in to the answer going out, with every child inside it." },
+      { q: "Your team moves from Phoenix to Langfuse. What changes in Penny?", options: ["agent/otel.py, rewritten for it", "The address and key in .env", "The name of every span"], answer: 1,
+        miss: ["One exporter serves them all, because both tools read OpenTelemetry.", "", "The names come from OpenInference, which both tools read."],
+        why: "Both read the same spans over OTLP, so the only thing to change is where they're sent." },
+      { q: "Which question is a tool like Phoenix faster at than /traces?", options: ["Which turn that week was slowest?", "What did this one turn send?", "Which tools did this turn call?"], answer: 0,
+        miss: ["", "/traces shows one turn in full: that's what it's for.", "One turn's tools are right on its /traces waterfall."],
+        why: "/traces reads one turn at a time. A tool sorts and filters the whole week at once." },
+      { q: "Phoenix was down for an hour on Saturday, and the store ran fine. Where is that hour's record now?", options: ["In Penny's own saved traces", "In Phoenix, sent once it woke up", "Nowhere: it was dropped"], answer: 0,
+        miss: ["", "The sender doesn't hold spans for an hour: what Phoenix won't take is dropped and counted.", "Only the copy for Phoenix was dropped. Each trace is saved on Penny's side before any send."],
+        why: "A turn saves its trace first and sends spans after, so /traces still has every turn of that hour." },
+      { q: "With Skills on, Penny passes 21 of 24 eval cases; with them off, 20. What do you read before you call it a win?", options: ["Which cases changed", "Both totals, once more", "The 21 that passed"], answer: 0,
+        miss: ["", "The totals can't show one case going from pass to fail while two go the other way.", "Most of those passed in both runs. The news is in the cases whose result moved."],
+        why: "Line the two runs up case by case: a score of 21 can hide a hazard case that newly fails." },
+      { q: "Your tracing tool is a vendor's, and the store's lawyer says no customer words may leave. What do you set?", options: ["TRACE_CONTENT=redacted", "TRACE_CONTENT=none", "Nothing: OTLP is encrypted"], answer: 1,
+        miss: ["Redacted masks emails and phone numbers. Names and addresses still go.", "", "Encryption covers the trip. The vendor still stores every word that arrives."],
+        why: "None still sends each span's times, tools and outcome, with no words from the chat." },
+    ],
+  });
+})();
+</script>

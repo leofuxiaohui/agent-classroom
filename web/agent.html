@@ -1,0 +1,411 @@
+<div class="ag-cols"><div class="ag-grid"><div class="ag-main">
+<section class="hero page-head"><p class="ls-kicker" id="ag-kicker">__UNIT_OF__</p><h1><i data-ico="agent" data-tone="teal"></i>Agent</h1>
+<p class="lede" id="ag-intro">An agent is a model in a loop, with tools it may call and rules in code around it.</p></section>
+<div id="agent">Loading…</div>
+<section class="panel ag-switches" id="switches"><h3>Switches: take a part away</h3>
+  <p class="ag-sub"><b>Try it:</b> switch Tools off, ask “Where's my kettle?” on the <a href="#bench">test bench</a>, then open both traces on <a href="/traces">Traces</a> and compare. The chat shows a note while a switch is changed. The switches change only your chats here: evals always test the full agent.</p>
+  <div id="switch-list">Loading…</div></section>
+</div>
+<!-- The test bench: Penny, the agent you're building, in the page (web/widget.js docks her chat here). On the store
+     she's the store's helper in a bubble; here she's the thing under test, with Test as and the switches strip. -->
+<aside class="ag-bench" id="bench" aria-labelledby="bench-h">
+  <!-- What test mode is lives in the badge's tip (hover, or tap; Esc or a tap elsewhere closes it), not a line of its own. -->
+  <header class="bench-h"><p class="bench-lab" id="bench-h">Test bench <button type="button" class="bench-mode" id="bench-mode"
+      aria-expanded="false" aria-controls="bench-tip" aria-describedby="bench-tip">Test mode</button></p>
+    <p class="bench-tip" id="bench-tip" role="tooltip">__ASSISTANT__ as you built her, on a copy of the store: returns, carts and tickets made here stay here. Each answer links to its trace.</p>
+    <p class="bench-copy" id="bench-copy">🧺 Your first message copies the store</p>
+    <button type="button" class="tm-btn bench-go" id="bench-go">Test __ASSISTANT__</button></header>
+</aside></div></div>
+<script>Switches.panel(document.getElementById("switch-list"));
+(() => {  // the Test mode badge opens and closes its tip, like the store's Demo store pill (web/shop.js)
+  const head = document.querySelector(".bench-h"), b = document.getElementById("bench-mode");
+  const tip = (open) => { head.classList.toggle("tip-open", open); b.setAttribute("aria-expanded", open); };
+  b.addEventListener("click", (e) => { e.stopPropagation(); tip(!head.classList.contains("tip-open")); });
+  document.addEventListener("click", () => tip(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") tip(false); });
+})();</script>
+<script>
+// Unit 7, the Agent page: the parts from lessons 1 to 6, put back together. Where each part lives (four rings),
+// your own messages from the test bench followed step by step (/api/agent/run?trace_id=), and a quiz. Each part's deep dive is its own lesson.
+(() => {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const code = (s) => `<code>${esc(s)}</code>`;
+  const pre = (s, cls = "") => `<pre class="ag-pre ${cls}">${esc(s)}</pre>`;
+  const json = (x) => pre(JSON.stringify(x, null, 2));
+  const n = (x) => Number(x || 0).toLocaleString();
+  const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
+  const plural = (k, one, many = one + "s") => `${k} ${k === 1 ? one : many}`;
+  const done = (id) => !!localStorage.getItem(`learn.done.${id}`);
+
+  // ---- the four rings ---------------------------------------------------------------------------
+  const RINGS = {
+    model: { name: "The model", sub: "an LLM from a provider, paid per call", meaning: "Your code calls it through the provider's API. It reads the request, writes words or a tool request, and keeps nothing between calls." },
+    context: { name: "Sent to the model", sub: "the context", meaning: "Words the model reads on every call. The harness builds them each time. They cost tokens and steer the model, but they can't force it." },
+    code: { name: "Runs in your code", sub: "the harness", meaning: "Ordinary Python. It runs the same way every time, so this is where rules are enforced." },
+    around: { name: "Around the agent", sub: "people and checks", meaning: "Outside the run: the person who takes over, and how you check the agent works." },
+  };
+  const ringTag = (r) => `<span class="ag-ring ${r}">${RINGS[r].name}</span>`;
+
+  // ---- the parts: one line each, and where to learn it --------------------------------------------
+  // `lesson` is the lesson that goes deep on it; parts without one link to the page where you use them. `go` names the link.
+  // `tick` is the unit whose ✓ a part without a lesson of its own shows (Business rules is taught in Unit 1); it isn't counted as a unit.
+  const PARTS = [
+    { id: "model", go: "Unit 1 · LLM & prompt", name: "Model", rings: ["model"], lesson: "prompt", href: "/learn/prompt", line: "Reads the request and writes words or a tool request." },
+    { id: "prompt", go: "Unit 1 · LLM & prompt", name: "System prompt", rings: ["context"], lesson: "prompt", href: "/learn/prompt", line: "agent/prompt.md: standing instructions, sent first on every call.", sw: "instructions" },
+    { id: "memory", go: "Unit 2 · Memory", name: "Memory", rings: ["context", "code"], lesson: "memory", href: "/learn/memory", line: "The chat so far, kept by the code and sent again each time." },
+    { id: "knowledge", go: "Unit 3 · Knowledge", name: "Knowledge", rings: ["context", "code"], lesson: "knowledge", href: "/learn/knowledge", line: "A keyword search over the help articles; the best-matching chunks (short passages) go in the request.", sw: "knowledge" },
+    { id: "tools", go: "Unit 4 · Tools", name: "Tools", rings: ["context", "code"], lesson: "tools", href: "/learn/tools", line: "A description the model reads, and a Python function the code runs.", sw: "tools" },
+    { id: "loop", go: "Unit 5 · Loop", name: "Loop", rings: ["code"], lesson: "loop", href: "/learn/loop", line: "Ask the model, run what it asks for, add the result, ask again." },
+    { id: "guardrails", go: "Unit 6 · Guardrails", name: "Guardrails", rings: ["code"], lesson: "guardrails", href: "/learn/guardrails", line: "Rules in code for money, data and safety, each with a test.", sw: "guardrails" },
+    { id: "rules", go: "Unit 1 · Prompt templates", name: "Business rules", rings: ["context", "code"], tick: "prompt", href: "/learn/prompt#blanks", line: "business.yaml: fills the prompt's blanks, and sets the numbers the code checks." },
+    { id: "handoff", go: "The Help desk", name: "Hand-off", rings: ["around"], href: "/desk", line: "A ticket for a person, who takes over the same chat on the Help desk." },
+    { id: "traces", go: "Traces", name: "Traces", rings: ["around"], href: "/traces", line: "Every step of every message, written down." },
+    { id: "evals", go: "Review", name: "Evals", rings: ["around"], href: "/review", line: "Saved conversations run against the real model, and scored." },
+  ];
+  const LESSONS = ["prompt", "memory", "knowledge", "tools", "loop", "guardrails"];  // Build, in order
+  const part = (id) => PARTS.find((p) => p.id === id);
+  const chip = (id) => { const p = part(id); return p ? `<a class="ag-chip ${p.rings[0]}" href="${p.href}">${esc(p.name)}</a>` : ""; };
+
+  let A = null, RUN = null, step = 0;  // the parts, the run being followed, its step
+  const revealed = new Set();          // predictions already revealed (by step)
+
+  // ---- one message, step by step: built from the trace's spans -----------------------------------
+  const GUARD = {
+    redact_secrets: "A card number or password was in the message. Code replaced it with [REDACTED] before the model or the trace could see it.",
+    safety: "The message had a safety word or a hazard, so code sent a fixed safety reply and an urgent hand-off. The model's wording isn't used.",
+    redact_output: "The answer had a card number or password in it. Code removed it before the customer saw it.",
+    max_steps: "The loop hit its limit of model calls, so code stopped it and sent a polite fallback.",
+    tool_text_is_data: "A review tried to give __ASSISTANT__ orders. Code held it back, so the model never read it: tool text is data.",
+    cart_item: "Code checked the catalog's stock and the quantity before anything went in the cart. The model can't add what we can't sell.",
+    return_eligibility: "Before a return could start, code checked the order system's facts: whose order it is, that it was delivered, bought from us, and inside the return window. The model asks; check_return() decides.",
+    credit_limit: "Code checked the store credit: the customer's own order, no more than it cost, one credit per order. A credit up to the limit in business.yaml goes through at once; a bigger one waits on the Help desk for a person's yes.",
+  };
+  const partsOfTool = (name) => ["tools", ...(name.startsWith("search_") ? ["knowledge"] : []),
+    ...(["lookup_order", "start_return", "request_credit", "list_my_orders", "add_to_cart"].includes(name) ? ["guardrails"] : []), ...(name === "handoff_to_human" ? ["handoff"] : [])];
+  const short = (r) => r?.orders ? plural(r.orders.length, "order") : r?.results ? plural(r.results.length, "section") : r?.products ? plural(r.products.length, "product")
+    : r?.error ? "error" : r?.ticket_id ? `ticket ${r.ticket_id}` : r?.return_reference ? "return started" : "a result";
+
+  function stepsOf(run) {
+    const t = run.trace, sw = t.switches || {}, first = run.customer.split(" ")[0], out = [];
+    const calls = t.spans.filter((s) => s.kind === "llm");
+    out.push({ title: "The message arrives", short: `from ${first}, signed in`, parts: sw.guardrails ? ["guardrails"] : [],
+      body: `<p><b>${esc(run.customer)}</b> types <q>${esc(t.input)}</q> into ${t.source === "bench" ? "the test bench" : "the chat on the Website"}. The server knows who is signed in
+        (${code(t.customer_id)}) from the chat itself, not from anything the model says.</p>
+        <p>${sw.guardrails ? "Before anything else, code checks the message: card numbers and passwords are removed, and safety words get a fixed reply. Nothing needs the model yet."
+          : "Guardrails were off, so nothing checked the message."}</p>` });
+    t.spans.forEach((s, i) => {
+      if (s.kind === "guardrail") {
+        out.push({ title: `Guardrail: ${s.name.replaceAll("_", " ")}`, short: "code", parts: ["guardrails"], body: `<p>${esc(GUARD[s.name] || "A rule in code fired.")}</p>${json(s)}` });
+      } else if (s.kind === "context") {
+        const names = s.tools_offered || [];
+        out.push({ title: "Code builds the request", short: `${n(s.system_prompt_chars)} characters + ${plural(names.length, "tool")}`, parts: ["prompt", "memory", "tools", "rules"], request: 0,
+          body: `<p>Before the model sees anything, the code puts together everything it will read on this call:</p><ul class="ag-list">
+            <li><a href="/learn/prompt">The prompt</a>: ${n(s.system_prompt_chars)} characters, with ${esc(first)}'s name and today's date filled in.</li>
+            <li><a href="/learn/memory">The chat so far</a>: ${s.history_messages ? plural(s.history_messages, "earlier message") : "nothing yet, because this is a new chat"}, then the new message.</li>
+            <li><a href="/learn/tools">Tool descriptions</a>: ${names.map(code).join(", ") || "none"}. Only their names, descriptions and inputs: the model never sees the code behind them.</li>
+            ${s.page ? `<li>The shop page ${esc(first)} has open: ${code(s.page)}, one line at the end of the prompt (the <a href="#switches">Page</a> switch).</li>` : ""}</ul>
+            <p>Not sent: the help articles, the catalog and the orders. If the model needs them, it has to ask.${calls[0] ? ` All of this comes to about <b>${n(calls[0].input_tokens)} tokens</b>.` : ""}</p>` });
+      } else if (s.kind === "llm") {
+        const asked = s.tool_requests || [], prev = calls[calls.indexOf(s) - 1];
+        const did = asked.length
+          ? `<p>Instead of answering, it asks the code to run ${asked.map((r) => code(`${r.name}(${r.arguments === "{}" ? "" : r.arguments})`)).join(" and ")}.
+              It can't run anything itself: the request is just text in a set format.</p>`
+          : `<p>It writes the answer. No more tools needed:</p><blockquote>${esc(s.text)}</blockquote>`;
+        out.push({ title: `Model call ${s.step}`, short: asked.length ? `asks for ${asked.map((r) => r.name).join(", ")}` : "writes the answer", parts: ["model", "loop"], request: s.step - 1,
+          predict: s.step === 1 ? "Before you look: will the model answer straight away, or ask for a tool first? If a tool, which one?" : "Before you look: now that it has the result, will it answer, or ask for another tool?",
+          body: `<p>The model reads the whole request (<b>${n(s.input_tokens)} tokens</b>) and writes ${n(s.output_tokens)} tokens in ${secs(s.latency_ms)}.
+              ${prev ? `It's the same request as last time, plus the tool request and its result: ${n(prev.input_tokens)} → ${n(s.input_tokens)} tokens.` : ""}</p>`, reveal: did });
+      } else if (s.kind === "tool") {
+        const more = t.spans.slice(i + 1).some((x) => x.kind === "llm");
+        out.push({ title: `Code runs ${s.name}`, short: short(s.result), parts: partsOfTool(s.name),
+          body: `<p>The code checks that ${code(s.name)} is one of the tools it offered, then runs the Python function${Object.keys(s.arguments || {}).length ? ` with ${code(JSON.stringify(s.arguments))}` : ""}.
+              The function acts for the signed-in customer (${code(t.customer_id)}), whatever the model asked for.</p>${pre(JSON.stringify(s.result, null, 2).slice(0, 2500))}
+              ${more ? "<p>The loop adds the model's tool request and this result to the chat, and calls the model again.</p>" : ""}` });
+      } else if (s.kind === "error") {
+        out.push({ title: "The model errored", short: "fallback", parts: ["model", "loop"], body: `<p>The call failed, so code answered with a polite fallback.</p>${pre(s.error)}` });
+      }
+    });
+    out.push({ title: "The answer, and the trace", short: t.outcome, parts: ["traces", ...(sw.guardrails ? ["guardrails"] : []), ...(t.outcome === "handed_off" ? ["handoff"] : [])],
+      body: `<blockquote>${esc(t.answer)}</blockquote>
+        <p>${sw.guardrails ? "Before it was sent, code checked the answer for card numbers and passwords. " : ""}Every step above was saved as trace
+        <a href="${traceHref(t)}">${esc(t.trace_id)}</a>. The Traces page shows the same steps, with every detail.</p>` });
+    return out;
+  }
+
+  // The request exactly as the loop sends it: readable first, raw JSON on request.
+  function request(i) {
+    const msgs = RUN.requests[i];
+    if (!msgs) return "";
+    const [system, ...rest] = msgs, names = RUN.tools.map((x) => x.function.name);
+    const was = (RUN.trace.spans.find((s) => s.kind === "context") || {}).system_prompt_chars;
+    const changed = was && was !== system.content.length ? ` (this run had ${n(was)}: the prompt has changed since)` : "";
+    const body = { model: RUN.trace.model, messages: msgs, tools: RUN.tools };
+    return `<details class="ag-req"><summary>Show the request sent to the model (call ${i + 1})</summary>
+      <div class="ag-req-part context"><b>messages[0], role “system”: the prompt</b> · ${n(system.content.length)} characters${changed} ${pre(system.content)}</div>
+      <div class="ag-req-part context"><b>${rest.length > 1 ? `messages[1] to messages[${rest.length}]` : "messages[1]"}: the chat so far</b>${rest.length > 1 ? ", with each tool request and its result" : ""} ${json(rest)}</div>
+      <div class="ag-req-part context"><b>tools: ${names.length} descriptions</b>, ${names.map(code).join(" ")} ${json(RUN.tools)}</div>
+      <details><summary>The whole request as raw JSON</summary>${json(body)}</details>
+      <p class="ag-sub">A trace keeps only the prompt's length, so this is rebuilt from the trace and today's ${code(A.prompt.file)}.${RUN.earlier_kept ? "" : " The earlier messages of this chat are no longer saved, so they're missing here."}</p></details>`;
+  }
+
+  // ---- section 2 is live: the runs you sent on the test bench -----------------------------------------
+  // web/widget.js tells this page whenever the bench chat changes ("bench-chat"). Each answer there with a trace is one
+  // run: a pill to go back to it, and the newest opens by itself. ?trace=<id> opens any trace (Review links here).
+  const EXAMPLES = [["Where's my order?", "tools"], ["How do I season my pan?", "knowledge"], ["My card is 4111 1111 1111 1111", "guardrails"], ["Can I talk to a person?", "handoff"]];
+  const OUTLINE = ["The message arrives", "Code builds the request", "Model call 1", "Code runs the tool", "Model call 2", "The answer, and the trace"];
+  const wanted = new URLSearchParams(location.search).get("trace") || "";
+  let BENCH = null, seen = null, loading = 0, failed = "";  // the bench chat once widget.js sends it, the runs already known
+  const traceHref = (t) => `/traces${t.source === "bench" ? "?source=bench" : ""}#${encodeURIComponent(t.trace_id)}`;
+  const clip = (q, k = 30) => (q.length > k ? q.slice(0, k - 1).trimEnd() + "…" : q);
+  function benchRuns() {  // the bench chat's runs, oldest first, and a question still waiting for its answer
+    const runs = [];
+    let q = "", pending = "";
+    for (const e of BENCH?.entries || []) {
+      if (e.kind === "user") { q = pending = e.text; continue; }
+      pending = "";  // answered, or a note (rate limit, left the page) closed it
+      if (e.kind === "bot" && e.trace_id) runs.push({ id: e.trace_id, q, ms: e.ms });
+    }
+    return { runs, pending };
+  }
+  const examples = () => `<div class="ag-ex">${EXAMPLES.map(([q, p]) => `<button type="button" data-ask="${esc(q)}">${esc(q)} <small>${esc(part(p).name)}</small></button>`).join("")}</div>`;
+  function pills(runs, pending) {
+    if (!runs.length && !pending) return "";
+    const on = RUN?.trace.trace_id;
+    return `<div class="ag-runs" role="group" aria-label="Your runs on the test bench"><span>Your runs as ${esc((BENCH?.name || "you").split(" ")[0])}:</span>
+      ${runs.map((r, i) => `<button type="button" data-run="${esc(r.id)}" aria-pressed="${r.id === on}" title="${esc(r.q)}"><b>${i + 1}</b>${esc(clip(r.q))}${r.ms ? ` · ${secs(r.ms)}` : ""}</button>`).join("")}
+      ${pending ? `<span class="ag-run-wait"><b>${runs.length + 1}</b>${esc(clip(pending))} · answering…</span>` : ""}</div>`;
+  }
+  function drawEmpty() {
+    const { pending } = benchRuns(), bot = esc(A.assistant);
+    document.getElementById("ag-run").innerHTML = `<h3>Send ${bot} a message, then follow it</h3>
+      <div class="ag-send"><p>${pending ? `${bot} is answering <q>${esc(clip(pending, 60))}</q> on the test bench…`
+        : `Tap one, or type your own on the <a href="#bench">test bench</a>. ${bot} answers there, and the run shows here, step by step. Each is a real model call (a few seconds).`}</p>${examples()}</div>
+      ${failed ? `<p class="ag-sub no" role="alert">${esc(failed)}</p>` : ""}
+      <div class="ag-empty">Your runs show up here, one pill each. Nothing sent yet.
+        <ol>${OUTLINE.map((x, i) => `<li><span>${i + 1}</span>${x}</li>`).join("")}</ol></div>`;
+  }
+  // Called on every bench-chat event and once the page is drawn: open a new run, else redraw the pills, else the empty state.
+  function sync() {
+    if (!A) return;
+    const { runs } = benchRuns(), ids = runs.map((r) => r.id);
+    const fresh = seen ? runs.filter((r) => !seen.has(r.id)).at(-1) : null;  // new since the chat was first restored
+    if (BENCH) seen = new Set(ids);
+    if (fresh) { failed = ""; return loadRun(fresh.id); }
+    if (RUN && (ids.includes(RUN.trace.trace_id) || RUN.trace.trace_id === wanted)) return drawRun();
+    if (!RUN && wanted && !failed) return loadRun(wanted);
+    if (runs.length) return loadRun(runs.at(-1).id);
+    RUN = null;
+    drawEmpty();
+  }
+  window.addEventListener("bench-chat", (e) => { BENCH = e.detail; sync(); });
+
+  function drawRun() {
+    const t = RUN.trace, steps = stepsOf(RUN), s = steps[Math.min(step, steps.length - 1)];
+    const total = (t.input_tokens || 0) + (t.output_tokens || 0);
+    const parts = [...new Set(s.parts)].map(chip).join("");
+    const shown = !s.predict || revealed.has(step);
+    const { runs, pending } = benchRuns(), k = runs.findIndex((r) => r.id === t.trace_id);
+    document.getElementById("ag-run").innerHTML = `${failed ? `<p class="ag-sub no" role="alert">${esc(failed)}</p>` : ""}
+      <div class="ag-run-head"><div><h3>${esc(RUN.customer.split(" ")[0])} asks: <q>${esc(t.input)}</q></h3>
+        <div class="ag-sub">${k >= 0 ? `Run ${k + 1}` : "A trace"} · ${esc(new Date(t.started_at).toLocaleString())} · ${esc(t.model)} ·
+          ${plural(t.llm_calls, "model call")} · ${plural((t.tools_called || []).length, "tool call")} · ${n(total)} tokens · ${secs(t.duration_ms)} ·
+          <a href="${traceHref(t)}">Open trace</a></div></div></div>
+      ${pills(runs, pending)}
+      <div class="ag-run-body"><ol class="ag-steps">${steps.map((x, i) => `<li><button type="button" data-step="${i}" aria-current="${i === step}">
+          <span class="ag-n">${i + 1}</span><span><b>${esc(x.title)}</b><small>${esc(x.short)}</small></span></button></li>`).join("")}</ol>
+        <div class="ag-step"><h4>Step ${step + 1} of ${steps.length} · ${esc(s.title)}</h4>${s.body}
+          ${s.predict ? (shown ? s.reveal : `<div class="ag-guess"><b>Predict.</b> ${esc(s.predict)} <button type="button" data-reveal>Show what it did</button></div>`) : ""}
+          ${s.request !== undefined && shown ? request(s.request) : ""}
+          ${parts ? `<p class="ag-uses">Parts used: ${parts}</p>` : ""}
+          <div class="ag-step-nav"><button type="button" data-go="-1" ${step ? "" : "disabled"}>← Back</button>
+            <button type="button" data-go="1" ${step < steps.length - 1 ? "" : "disabled"}>Next →</button></div></div></div>
+      <div class="ag-send ag-more"><p>${runs.length ? `Send another, and it becomes run ${runs.length + 1}:` : "Send one of your own on the test bench:"}</p>${examples()}</div>`;
+    // Keep the open run's pill in view in its row (it scrolls sideways on a phone), without scrolling the page.
+    const row = document.querySelector(".ag-runs"), on = row?.querySelector("[aria-pressed=true]");
+    if (on) { const a = row.getBoundingClientRect(), b = on.getBoundingClientRect(); row.scrollLeft += b.right > a.right ? b.right - a.right + 8 : b.left < a.left ? b.left - a.left - 8 : 0; }
+  }
+
+  async function loadRun(id) {
+    const mine = ++loading;  // only the newest request draws: a quick tap on another pill wins
+    const r = await fetch(`/api/agent/run?trace_id=${encodeURIComponent(id)}`);
+    if (mine !== loading) return;
+    if (!r.ok) {  // a trace that's gone (traces/ was cleared): say so in place, then show your newest run, or the examples
+      failed = `Couldn't open trace ${id}: ${(await r.json().catch(() => ({}))).detail || `HTTP ${r.status}`}.`;
+      const last = benchRuns().runs.at(-1);
+      if (RUN) drawRun();
+      else if (last && last.id !== id) loadRun(last.id);
+      else drawEmpty();
+      return;
+    }
+    RUN = await r.json();
+    step = 0;
+    revealed.clear();
+    drawRun();
+  }
+
+  // ---- the parts, in their rings: one map, and the part you tapped -------------------------------------
+  let picked = "";
+  const offOf = (p) => p.sw && !(A.switches[p.sw] || (p.sw === "tools" && A.switches.knowledge));
+  const partBtn = (p) => `<button type="button" class="ag-part${p.rings.length > 1 ? " split" : ""}" data-part="${p.id}" aria-pressed="${p.id === picked}">${esc(p.name)}${
+    (p.lesson || p.tick) && done(p.lesson || p.tick) ? ' <span class="ls-done" aria-label="done">✓</span>' : ""}${offOf(p) ? ' <small class="no">off</small>' : ""}</button>`;
+  const only = (r) => `<div class="ag-chips">${PARTS.filter((p) => p.rings.length === 1 && p.rings[0] === r).map(partBtn).join("")}</div>`;
+  const ringHd = (r) => `<p class="ag-ring-hd"><b>${RINGS[r].name}</b> <i>${RINGS[r].sub}</i><span>${RINGS[r].meaning}</span></p>`;
+  function ringMap() {
+    return `<p class="ag-sub ag-hint">Tap a part to see what it does and where you learn it.</p>
+      <div class="ag-map" id="ag-map"><div class="r around">${ringHd("around")}${only("around")}
+        <div class="r code">${ringHd("code")}${only("code")}
+          <div class="r context">${ringHd("context")}${only("context")}
+            <div class="r model">${ringHd("model")}${only("model")}</div></div>
+          <div class="ag-both"><p><b class="context">Sent to the model</b> and <b class="code">runs in your code</b>: the model reads one half, your code keeps or runs the other.</p>
+            <div class="ag-chips">${PARTS.filter((p) => p.rings.length > 1).map(partBtn).join("")}</div></div></div></div></div>
+      <div class="ag-pick" id="ag-pick" aria-live="polite" hidden></div>`;
+  }
+  function pickedLine() {
+    const p = part(picked);
+    if (!p) return "";
+    const mine = p.id === "prompt" && A.switches.prompt ? ` <a class="ag-on" href="/learn/prompt#playground">yours, from the playground</a>` : "";
+    // Its rings, unless the ring's name only repeats the part's ("Model · the model").
+    const rings = p.rings.map((r) => RINGS[r].name.toLowerCase()).filter((r) => r.replace(/^the /, "") !== p.name.toLowerCase());
+    return `<b>${esc(p.name)}</b>${rings.length ? ` · ${rings.join(" and ")}` : ""}${offOf(p) ? ` <a class="ag-off" href="#switches">switched off</a>` : ""}${mine}
+      <br>${esc(p.line).replace(/^([\w/]+\.(?:md|yaml)):/, "<code>$1</code>:")} <a href="${p.href}">${esc(p.go)} →</a>`;
+  }
+
+  // ---- the final check, "where does it live?": the same question for changes this agent doesn't have ----------
+  // Each item: the change, where it lives, why, and the lesson that teaches it (its "Learn it" link, as on a switch).
+  const QUIZ = [
+    ["Switching Penny to a bigger model", "model", "Only the model changes. The prompt, the tools and your code stay the same.", "/learn/prompt#next", "Unit 1 · Guess the next word"],
+    ["A rule that blocks refunds over $500, checked before the money moves", "code", "It protects money, so it's code: it runs every time, whatever the model says.", "/learn/guardrails#pairs", "Unit 6 · Prompts vs. guardrails"],
+    ["A short summary of a long chat, sent instead of the whole thing", "context", "It's text the model reads. Agents do this (it's called compaction) to keep the request small.", "/learn/memory#long", "Unit 2 · Trim long chats"],
+    ["A person approves every credit, even a $5 one, before it goes through", "around", "The person works around the agent, as with a hand-off: code holds the credit on the Help desk until they say yes. Today only credits over $15 wait.", "/learn/guardrails#approve", "Unit 6 · A person steps in"],
+    ["The description of a new tool, check_gift_card", "context", "The model reads the description. The function itself would run in your code.", "/learn/tools#halves", "Unit 4 · A tool's two halves"],
+    ["Stopping after 3 model calls for one message", "code", "The loop counts the calls, so it holds even when the model is confused. Today the limit is 6.", "/learn/loop#limit", "Unit 5 · Loop limit"],
+  ];
+  // Your pick on each question, which you can change: the score counts the first one (right first time, as the
+  // units' final checks do), so the green ring after a miss can't turn a miss into a pass.
+  const answers = {}, firsts = {};
+  const quiz = () => `<section class="panel ag-quiz" id="quiz"><h3>Final check: where does it live?</h3><p class="ag-sub">Changes ${esc(A.assistant)} doesn't have yet. Where would each one live? Get ${Math.ceil(QUIZ.length * 2 / 3)} of ${QUIZ.length} to finish the unit.</p>
+    <ol>${QUIZ.map(([q], i) => `<li data-q="${i}"><span>${esc(q)}</span><div>${Object.keys(RINGS).map((r) => `<button type="button" class="ag-ring ${r}" data-answer="${r}" aria-pressed="false">${RINGS[r].name}</button>`).join("")}</div><p class="ag-sub" hidden></p></li>`).join("")}</ol>
+    <p class="ls-score" id="ag-score"></p></section>`;
+  function score() {
+    const asked = Object.keys(firsts).length, got = Object.entries(firsts).filter(([i, r]) => QUIZ[i][1] === r).length, pass = Math.ceil(QUIZ.length * 2 / 3);
+    const el = document.getElementById("ag-score");
+    if (asked < QUIZ.length) { el.textContent = `${asked} of ${QUIZ.length} answered.`; return; }
+    if (got >= pass) localStorage.setItem("learn.done.agent", JSON.stringify({ got, of: QUIZ.length }));
+    document.querySelector('[data-lesson="agent"]')?.classList.toggle("done", done("agent"));
+    // Try again after every round, pass or fail: a pass stays saved. Where next says what comes after.
+    el.innerHTML = got >= pass
+      ? `<b class="ok">${got} of ${QUIZ.length} right first time. Unit done ✓</b> ${LESSONS.every(done) ? "That's Units 1 to 7 done: you know how an agent is built." : `Units left: ${LESSONS.filter((l) => !done(l)).map((l) => `<a href="/learn/${l}">${esc(part(l).name)}</a>`).join(", ")}.`}
+         <button type="button" data-retry>Try again</button>`
+      : `<b class="no">${got} of ${QUIZ.length} right first time.</b> Read the explanations, then <button type="button" data-retry>try again</button>.`;
+  }
+
+  // ---- her stack: one tile per piece, each opening the unit that teaches it --------------
+  // The unit numbers are the sidebar's (tests/test_built_with.py checks them against server._units()).
+  const STACK = [
+    { icon: "brain", role: "Brain", what: "Any model, OpenAI-style API", why: "Swap it in one setting, with no code change.", go: "Unit 1 · LLM & prompt", href: "/learn/prompt" },
+    { icon: "loop", role: "Loop", what: "Python, no agent framework", why: "One function, <code>run_turn()</code>, you can read top to bottom.", go: "Unit 5 · Loop", href: "/learn/loop" },
+    { icon: "search", role: "Search", what: "Keyword search, by hand", why: "BM25 (a score for shared words) in one file. Search by meaning is optional.", go: "Unit 3 · Knowledge", href: "/learn/knowledge" },
+    { icon: "data", role: "Data", what: "Files, not a database", why: "Orders, chats and traces are JSON you can open.", go: "Unit 19 · Real systems", href: "/learn/connect" },
+    { icon: "site", role: "Site", what: "FastAPI and plain JavaScript", why: "No build step: edit, reload, see it.", go: "Unit 16 · Fix it in code", href: "/learn/fix" },
+    { icon: "checks", role: "Checks", what: "Tests and evals", why: "pytest for the rules, an LLM judge for the words.", go: "Unit 10 · Evals", href: "/learn/tests" },
+  ];
+  // A drawn sticker per piece, not an emoji: an emoji looks different on every phone. Each is one 48-wide drawing.
+  // style.css colors its lines (.o an outlined shape, .t a thick tube, .d a detail, .f a brain fold), and skins.css
+  // gives Cream paper Kai's ink outline. Soft flat and Classic keep the color shapes with no outline.
+  const tube = (c, d) => `<path class="t" style="--c:${c}" d="${d}"/><path class="ti" stroke="${c}" d="${d}"/>`;
+  const STICKER = {
+    brain: `<path class="o" fill="#ff8fa3" d="M23 9C17 8 12 12 12 17C8 18 6 22 7 26C5 30 6 35 10 37C11 41 16 43 20 41C21 42 22 42 23 42Z"/>
+      <path class="o" fill="#ff8fa3" d="M25 9C31 8 36 12 36 17C40 18 42 22 41 26C43 30 42 35 38 37C37 41 32 43 28 41C27 42 26 42 25 42Z"/>
+      <path class="d f" d="M17 13C15 17 19 19 16 24M10 31C14 30 16 33 19 32M33 15C30 19 33 22 31 27M27 37C29 35 33 36 36 33"/>`,
+    loop: `${tube("#ffd23f", "M37 21A14 14 0 0 0 13 17")}${tube("#ffd23f", "M11 27A14 14 0 0 0 35 31")}
+      <path class="o" fill="#ffd23f" d="M7 11L13 22L19 13Z"/><path class="o" fill="#ffd23f" d="M41 37L35 26L29 35Z"/>`,
+    search: `${tube("#8fd3ff", "M29 29L40 40")}<circle class="o" fill="#8fd3ff" cx="20" cy="20" r="12"/>
+      <path class="d" d="M13 18A7.5 7.5 0 0 1 18 12.5"/>`,
+    data: `<rect class="o" fill="#ffd3a1" x="15" y="6" width="23" height="29" rx="3"/><path class="o" fill="#ffb35c" d="M10 12H27L33 18V42H10Z"/>
+      <path class="d" d="M27 12V18H33M15 25H27M15 30H24M15 35H21"/>`,
+    site: `<rect class="o" fill="#b9b0ff" x="5" y="9" width="38" height="30" rx="4"/><path class="d" d="M5 16H43"/>
+      <circle class="dot" cx="9.5" cy="12.5" r="1.4"/><circle class="dot" cx="14" cy="12.5" r="1.4"/><circle class="dot" cx="18.5" cy="12.5" r="1.4"/>
+      <path class="d" d="M18 23L13 27.5L18 32M30 23L35 27.5L30 32M26.5 21.5L21.5 33.5"/>`,
+    checks: `<rect class="o" fill="#7df0a8" x="10" y="9" width="28" height="34" rx="4"/><rect class="o" fill="#fff" x="17" y="5" width="14" height="8" rx="2.5"/>
+      <path class="d b" d="M17 27L22.5 32.5L32 21"/>`,
+    piece: `<path class="o" fill="#ff8fa3" d="M6 17H15C14 13 16 10 20 10C24 10 26 13 25 17H34V26C38 25 41 27 41 31C41 35 38 37 34 36V43H6Z"/>`,
+  };
+  const sticker = (k) => `<span class="bw-ico" aria-hidden="true"><svg viewBox="0 0 48 48">${STICKER[k]}</svg></span>`;
+  const built = (bot) => `<section class="panel ag-built" id="built"><h3>3. ${bot}'s stack</h3>
+      <ul class="bw-grid">${STACK.map((s) => `<li><a class="bw-tile" href="${s.href}">
+        ${sticker(s.icon)}
+        <span class="bw-body"><small class="bw-role">${s.role}</small><b>${s.what}</b><span class="bw-why">${s.why}</span>
+          <span class="bw-go">${s.go} →</span></span></a></li>`).join("")}</ul>
+      <p class="bw-fw">${sticker("piece")}<span><b>Why no agent framework?</b> So every step is code you can read.
+        <a href="/learn/beyond#names">Unit 24 · Beyond one agent</a> maps each part to the OpenAI Agents SDK, LangGraph and Google ADK.</span></p></section>`;
+
+  function draw(a) {
+    A = a;
+    const bot = esc(a.assistant), learned = PARTS.filter((p) => p.lesson && p.id !== "model").filter((p) => done(p.lesson)).length;
+    if (done("agent")) document.getElementById("ag-kicker").innerHTML = '__UNIT_OF__ · <span class="ls-done">✓ done</span>';
+    document.getElementById("ag-intro").innerHTML = `Units 1 to 6 took ${bot} apart, one piece at a time. This unit puts her back together:
+      <b>code builds a request → the model replies with words or a tool request → code runs the tool and adds the result → repeat</b>.
+      ${learned < 6 ? `<span class="ag-sub">(You've finished ${learned} of the 6. Tap a part below for its unit.)</span>` : ""}`;
+    const rings = `<section class="panel ag-rings-wrap"><h3>1. Where does each part live?</h3>${ringMap()}</section>`;
+    document.getElementById("agent").innerHTML = rings
+      + `<section class="panel ag-run" id="walk"><h3>2. Follow one message through every part</h3><div id="ag-run">Loading…</div></section>`
+      + quiz()
+      + built(bot)
+      + `<section class="panel ag-next"><h3>Where next</h3><ul class="ag-list">
+          <li><a href="/learn/trace">Units 8 to 13, Pilot</a>: before launch, a small group of invited customers chat with ${bot}. Read the traces, find what went wrong, turn it into tests, and watch her on Monitor.</li>
+          <li><a href="/learn/launch">Units 14 and 15, Launch and Value</a>: open her to every customer with limits that hold, then show what she's worth.</li>
+          <li><a href="/learn/fix">Units 16 to 24</a>, Advanced: change this code yourself, prove it with tests, then put ${bot} on a host, on real systems and on the phone.</li></ul></section>`;
+    // The Switches sit before the final check: try them first, then check yourself. If they drew first and a lesson's
+    // #sw-<switch> link already scrolled to its row, scroll there again now that it has moved.
+    document.getElementById("quiz").before(document.getElementById("switches"));
+    if (/^#sw-\w+$/.test(location.hash)) {
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+      // The walk above loads its run a moment later and grows: keep the row in view while it does, for 2 seconds.
+      const row = document.getElementById(location.hash.slice(1)), walk = new ResizeObserver(() => {
+        if (row && !row.closest(".is-later")) row.scrollIntoView({ block: "center" });
+      });
+      walk.observe(document.getElementById("walk"));
+      setTimeout(() => walk.disconnect(), 2000);
+    }
+    sync();
+    if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  }
+
+  // ---- clicks ----------------------------------------------------------------------------------
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("button");
+    if (!t || !t.closest("#agent")) return;
+    if (t.dataset.step) { step = +t.dataset.step; drawRun(); }
+    else if (t.dataset.go) { step += +t.dataset.go; drawRun(); }
+    else if (t.dataset.reveal !== undefined) { revealed.add(step); drawRun(); }
+    else if (t.dataset.run) { failed = ""; loadRun(t.dataset.run); }
+    else if (t.dataset.retry !== undefined) {
+      [answers, firsts].forEach((o) => Object.keys(o).forEach((k) => delete o[k]));
+      document.getElementById("quiz").outerHTML = quiz();
+    } else if (t.dataset.answer) {
+      const li = t.closest("[data-q]"), [, right, why, href, go] = QUIZ[+li.dataset.q], ok = t.dataset.answer === right;
+      if (answers[li.dataset.q] === t.dataset.answer) return;
+      answers[li.dataset.q] = t.dataset.answer;  // tap another place to change your pick
+      firsts[li.dataset.q] ??= t.dataset.answer;
+      li.querySelectorAll("button").forEach((b) => {
+        b.classList.toggle("picked", b === t); b.setAttribute("aria-pressed", b === t); b.classList.toggle("right", !ok && b.dataset.answer === right);
+      });
+      const p = li.querySelector("p");
+      p.hidden = false;
+      const fixed = ok && firsts[li.dataset.q] !== right;  // as the units say it: right now, but the score keeps the miss
+      p.innerHTML = `<b class="${ok ? "ok" : "no"}">${ok ? (fixed ? "Yes, fixed on the second go." : "Yes.") : `Not quite: ${RINGS[right].name}.`}</b> ${esc(why)}
+        <a class="ag-learn" href="${href}">Learn it: ${esc(go)} <span aria-hidden="true">→</span></a>`;
+      score();
+    } else if (t.dataset.part) {  // show one part's line right under its row of parts, so a phone sees it; tap it again to close
+      picked = picked === t.dataset.part ? "" : t.dataset.part;
+      document.querySelectorAll("#ag-map [data-part]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.part === picked));
+      const card = document.getElementById("ag-pick");
+      if (picked) t.closest(".ag-chips").after(card);
+      card.innerHTML = pickedLine();
+      card.hidden = !picked;
+    }
+  });
+
+  fetch("/api/agent").then((r) => r.json()).then(draw);
+})();
+</script>

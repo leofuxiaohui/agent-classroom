@@ -1,0 +1,58 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    # Deterministic tests (no model, no key, ~1 s), plus setup and doctor.
+    # On in the public repo, where Actions are free: every release and pull request. The maintainer's
+    # private working copy keeps it off (gh workflow disable ci) to spend $0; .githooks/pre-push runs
+    # these same checks there. Linux only: a private repo's free minutes count macOS 10x and Windows 2x.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - run: uv run pytest -q
+      - name: Setup writes .env from typed answers (Ollama, so no key or network needed)
+        run: printf '3\nqwen2.5:7b\n' | uv run python scripts/setup.py --no-check && grep -q '^LLM_MODEL=qwen2.5:7b$' .env
+      - name: Doctor passes everything that doesn't need a model
+        run: uv run python scripts/doctor.py --offline
+
+  evals:
+    # Behavior tests against a real model. Runs only when the repo has the LLM_API_KEY secret
+    # and the LLM_BASE_URL + LLM_MODEL variables (any OpenAI-compatible provider).
+    # Fails the build if any case fails.
+    needs: tests
+    runs-on: ubuntu-latest
+    env:
+      LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+      LLM_MODEL: ${{ vars.LLM_MODEL }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+    steps:
+      - name: Skip when no model is configured
+        if: env.LLM_API_KEY == '' || env.LLM_BASE_URL == '' || env.LLM_MODEL == ''
+        run: echo "No LLM_API_KEY secret or LLM_BASE_URL/LLM_MODEL variables; skipping evals."
+      - uses: actions/checkout@v4
+        if: env.LLM_API_KEY != '' && env.LLM_BASE_URL != '' && env.LLM_MODEL != ''
+      - uses: astral-sh/setup-uv@v5
+        if: env.LLM_API_KEY != '' && env.LLM_BASE_URL != '' && env.LLM_MODEL != ''
+      - run: uv sync
+        if: env.LLM_API_KEY != '' && env.LLM_BASE_URL != '' && env.LLM_MODEL != ''
+      - run: uv run python evals/run_evals.py --repeat 2
+        if: env.LLM_API_KEY != '' && env.LLM_BASE_URL != '' && env.LLM_MODEL != ''
+      - uses: actions/upload-artifact@v4
+        if: always() && env.LLM_API_KEY != '' && env.LLM_BASE_URL != '' && env.LLM_MODEL != ''
+        with:
+          name: eval-results
+          path: |
+            evals/results/
+            traces/

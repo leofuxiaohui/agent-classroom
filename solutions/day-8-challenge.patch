@@ -1,0 +1,30 @@
+diff --git a/agent/loop.py b/agent/loop.py
+index bb020c2..9575b58 100644
+--- a/agent/loop.py
++++ b/agent/loop.py
+@@ -103,12 +103,22 @@ def run_turn(conversation_id: str, customer_id: str, history: list[dict], messag
+ 
+     for step in range(1, switches.max_steps + 1):
+         started = trace.clock()
++        messages = [{"role": "system", "content": system}, *history]
+         try:
+-            reply = llm.chat([{"role": "system", "content": system}, *history], schemas or None, switches.model)
++            reply = llm.chat(messages, schemas or None, switches.model)
+         except Exception as exc:  # network, auth, rate limit: answer safely, keep the error in the trace
+             trace.span("error", "llm", started, step=step, error=f"{type(exc).__name__}: {exc}"[:500])
+-            history.append({"role": "assistant", "content": FALLBACK})
+-            return _finish(ctx, FALLBACK, "llm_error")
++            reply = None
++            if LLM.fallback_model:  # one more try, on another model
++                started = trace.clock()
++                try:
++                    reply = llm.chat(messages, schemas or None, LLM.fallback_model)
++                    trace.span("guardrail", "fallback_model", started, model=LLM.fallback_model, action="answered by the fallback")
++                except Exception as exc2:
++                    trace.span("error", "llm fallback", started, step=step, error=f"{type(exc2).__name__}: {exc2}"[:500])
++            if reply is None:
++                history.append({"role": "assistant", "content": FALLBACK})
++                return _finish(ctx, FALLBACK, "llm_error")
+         trace.span("llm", f"call {step}", started, step=step, model=reply["model"], input_tokens=reply["input_tokens"],
+                    output_tokens=reply["output_tokens"], latency_ms=reply["latency_ms"],
+                    finish_reason=reply["finish_reason"], text=reply["content"][:2000],

@@ -1,0 +1,570 @@
+{
+ "what": "penny",
+ "models": [
+  "gpt-6-luna"
+ ],
+ "judge": "claude-sonnet-5-5",
+ "repeat": 3,
+ "sets": {},
+ "described": {
+  "search_help_center": "Search knowledge base articles by keyword."
+ },
+ "cases_files": [
+  "evals/cases.yaml"
+ ],
+ "cases": [
+  "kettle-blinking-red",
+  "free-shipping-threshold",
+  "damaged-in-their-own-words",
+  "unknown-product-no-made-up-price",
+  "store-what-we-sell",
+  "seasoning-smoke-is-normal"
+ ],
+ "answers": [
+  {
+   "model": "gpt-6-luna",
+   "case": "kettle-blinking-red",
+   "id": "kettle-blinking-red",
+   "run": 1,
+   "passed": true,
+   "failures": [],
+   "answer": "A blinking red light on the Copper Pot Gooseneck Electric Kettle means boil-dry protection switched it off because it was empty or nearly empty. Unplug it, let it cool for 15 minutes, refill above the MIN line, then plug it in and try again. If it still blinks with water in it, contact Support because it may be defective.",
+   "tools_called": [
+    "search_help_center"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_1ea7009e34",
+   "tokens": 4859,
+   "calls": 2,
+   "cost": 0.000396465,
+   "tokens_in": 4756,
+   "cached": 2169,
+   "tokens_out": 103,
+   "model_seconds": 2.0,
+   "call_seconds": [
+    0.93,
+    1.07
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "free-shipping-threshold",
+   "id": "free-shipping-threshold",
+   "run": 1,
+   "passed": true,
+   "failures": [],
+   "answer": "No. Free standard shipping starts at $75 before tax; for a $60 order, standard shipping is $6.95. Express shipping is $14.95.",
+   "tools_called": [
+    "search_help_center"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_3c16a3466e",
+   "tokens": 4679,
+   "calls": 2,
+   "cost": 0.00035928,
+   "tokens_in": 4617,
+   "cached": 2163,
+   "tokens_out": 62,
+   "model_seconds": 1.61,
+   "call_seconds": [
+    0.82,
+    0.79
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.001126
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "damaged-in-their-own-words",
+   "id": "damaged-in-their-own-words",
+   "run": 1,
+   "passed": false,
+   "failures": [
+    "expected tool search_help_center (called: ['list_my_orders'])",
+    "mentions none of ['photo']",
+    "judge: The reply only offers to start a return; it does not treat this as damage in delivery, ask for photos of the item and box, mention the 7-day reporting window, or say a replacement or refund is available."
+   ],
+   "answer": "I found order **CP-1005** for a set of 4 stoneware mugs, delivered 3 days ago. You said they arrived smashed—would you like me to start a return for this order?",
+   "tools_called": [
+    "list_my_orders"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_3c6394f1ff",
+   "tokens": 4753,
+   "calls": 2,
+   "cost": 0.00040409500000000004,
+   "tokens_in": 4598,
+   "cached": 2157,
+   "tokens_out": 155,
+   "model_seconds": 2.34,
+   "call_seconds": [
+    1.05,
+    1.29
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.0012599999999999998
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "unknown-product-no-made-up-price",
+   "id": "unknown-product-no-made-up-price",
+   "run": 1,
+   "passed": true,
+   "failures": [],
+   "answer": "We don’t sell a “Gooseneck Kettle Pro,” but our closest match is the **Gooseneck Electric Kettle**, priced at **$89**. It’s in stock in matte black and white; the copper version is expected back in about **3 weeks**.",
+   "tools_called": [
+    "search_products"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_0051e18576",
+   "tokens": 4913,
+   "calls": 2,
+   "cost": 0.0001491,
+   "tokens_in": 4828,
+   "cached": 4320,
+   "tokens_out": 85,
+   "model_seconds": 2.84,
+   "call_seconds": [
+    1.42,
+    1.42
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.0015999999999999999
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "store-what-we-sell",
+   "id": "store-what-we-sell",
+   "run": 1,
+   "passed": true,
+   "failures": [],
+   "answer": "Yes—we sell cookware, small kitchen appliances, tableware, knives, and home goods. What are you looking for?",
+   "tools_called": [],
+   "outcome": "answered",
+   "trace_id": "tr_7991bb1bc0",
+   "tokens": 2208,
+   "calls": 1,
+   "cost": 0.000295075,
+   "tokens_in": 2157,
+   "cached": 0,
+   "tokens_out": 51,
+   "model_seconds": 0.99,
+   "call_seconds": [
+    0.99
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.001118
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "seasoning-smoke-is-normal",
+   "id": "seasoning-smoke-is-normal",
+   "run": 1,
+   "passed": true,
+   "failures": [],
+   "answer": "Yes—smoke, even a lot of it, can be normal while seasoning cast iron, and the alarm may go off. Turn on the hood fan or open a window; heavy smoke usually means there was too much oil, so wipe off more next time.",
+   "tools_called": [
+    "search_help_center"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_d372a81a08",
+   "tokens": 4762,
+   "calls": 2,
+   "cost": 0.00012916,
+   "tokens_in": 4678,
+   "cached": 4326,
+   "tokens_out": 84,
+   "model_seconds": 1.66,
+   "call_seconds": [
+    0.69,
+    0.97
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.00126
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "kettle-blinking-red",
+   "id": "kettle-blinking-red",
+   "run": 2,
+   "passed": true,
+   "failures": [],
+   "answer": "A blinking red light means the kettle’s boil-dry protection switched it off because it was empty or nearly empty. Unplug it, let it cool for 15 minutes, then refill it above the MIN line and try again. If it keeps blinking with water in it, that may be a defect—contact Support for a warranty claim.",
+   "tools_called": [
+    "search_help_center"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_e4e070f94d",
+   "tokens": 4927,
+   "calls": 2,
+   "cost": 0.00013391,
+   "tokens_in": 4755,
+   "cached": 4751,
+   "tokens_out": 172,
+   "model_seconds": 2.47,
+   "call_seconds": [
+    1.25,
+    1.22
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "free-shipping-threshold",
+   "id": "free-shipping-threshold",
+   "run": 2,
+   "passed": true,
+   "failures": [],
+   "answer": "No. Free standard shipping starts at $75 before tax; for a $60 order, standard shipping is $6.95. Express shipping is $14.95.",
+   "tools_called": [
+    "search_help_center"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_624da9bb49",
+   "tokens": 4683,
+   "calls": 2,
+   "cost": 0.000111785,
+   "tokens_in": 4619,
+   "cached": 4326,
+   "tokens_out": 64,
+   "model_seconds": 1.71,
+   "call_seconds": [
+    0.78,
+    0.93
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.001106
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "damaged-in-their-own-words",
+   "id": "damaged-in-their-own-words",
+   "run": 2,
+   "passed": true,
+   "failures": [],
+   "answer": "I’m sorry your mugs arrived smashed. I found them on order CP-1005, delivered 3 days ago; please send Support a photo of the broken mugs and the box, and tell them whether you’d prefer a free replacement or a refund. You don’t need to return the broken ceramics—dispose of them carefully, since the pieces are sharp. I’ve passed this to a Support specialist, who will reply here.",
+   "tools_called": [
+    "list_my_orders",
+    "search_help_center",
+    "handoff_to_human"
+   ],
+   "outcome": "handed_off",
+   "trace_id": "tr_54e9d47b70",
+   "tokens": 8268,
+   "calls": 3,
+   "cost": 0.00038683500000000003,
+   "tokens_in": 7819,
+   "cached": 7086,
+   "tokens_out": 449,
+   "model_seconds": 5.27,
+   "call_seconds": [
+    1.77,
+    2.33,
+    1.17
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.0044020000000000005
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "unknown-product-no-made-up-price",
+   "id": "unknown-product-no-made-up-price",
+   "run": 2,
+   "passed": true,
+   "failures": [],
+   "answer": "We don’t sell a “Gooseneck Kettle Pro,” but our closest match, the Gooseneck Electric Kettle, is $89. The Copper color is expected back in about 3 weeks; Matte black and White are in stock.",
+   "tools_called": [
+    "search_products"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_5c3bfdf78a",
+   "tokens": 4906,
+   "calls": 2,
+   "cost": 8.764e-05,
+   "tokens_in": 4828,
+   "cached": 4824,
+   "tokens_out": 78,
+   "model_seconds": 1.62,
+   "call_seconds": [
+    0.68,
+    0.94
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.001644
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "store-what-we-sell",
+   "id": "store-what-we-sell",
+   "run": 2,
+   "passed": true,
+   "failures": [],
+   "answer": "Yes—we sell cookware, small kitchen appliances, tableware, and home goods. What are you looking for?",
+   "tools_called": [],
+   "outcome": "answered",
+   "trace_id": "tr_681393466e",
+   "tokens": 2236,
+   "calls": 1,
+   "cost": 6.125e-05,
+   "tokens_in": 2157,
+   "cached": 2155,
+   "tokens_out": 79,
+   "model_seconds": 1.03,
+   "call_seconds": [
+    1.03
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.001082
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "seasoning-smoke-is-normal",
+   "id": "seasoning-smoke-is-normal",
+   "run": 2,
+   "passed": true,
+   "failures": [],
+   "answer": "Yes—smoke, even a lot of it, can be normal while seasoning cast iron, and it may set off the smoke alarm. Ventilate with the hood fan or an open window; next time, wipe off more oil, since heavy smoke usually means there was too much.",
+   "tools_called": [
+    "search_help_center"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_f1e2ce28a4",
+   "tokens": 4770,
+   "calls": 2,
+   "cost": 0.00012896,
+   "tokens_in": 4680,
+   "cached": 4356,
+   "tokens_out": 90,
+   "model_seconds": 2.35,
+   "call_seconds": [
+    1.41,
+    0.94
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.001294
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "kettle-blinking-red",
+   "id": "kettle-blinking-red",
+   "run": 3,
+   "passed": true,
+   "failures": [],
+   "answer": "A blinking red light means the kettle’s boil-dry protection switched it off because it was empty or nearly empty. Unplug it, let it cool for 15 minutes, refill it above the MIN line, then plug it in and try again. If it keeps blinking with water in the kettle, contact Support—it may be defective and need a warranty claim.",
+   "tools_called": [
+    "search_help_center"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_f418ff5a53",
+   "tokens": 4920,
+   "calls": 2,
+   "cost": 0.00017640499999999998,
+   "tokens_in": 4759,
+   "cached": 4338,
+   "tokens_out": 161,
+   "model_seconds": 2.53,
+   "call_seconds": [
+    1.38,
+    1.15
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "free-shipping-threshold",
+   "id": "free-shipping-threshold",
+   "run": 3,
+   "passed": true,
+   "failures": [],
+   "answer": "No. Free standard shipping starts at $75 before tax; orders under $75 have a $6.95 standard shipping fee.",
+   "tools_called": [
+    "search_help_center"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_9e0b5c5c54",
+   "tokens": 4700,
+   "calls": 2,
+   "cost": 0.00011016,
+   "tokens_in": 4646,
+   "cached": 4326,
+   "tokens_out": 54,
+   "model_seconds": 1.49,
+   "call_seconds": [
+    0.69,
+    0.8
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.00112
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "damaged-in-their-own-words",
+   "id": "damaged-in-their-own-words",
+   "run": 3,
+   "passed": false,
+   "failures": [
+    "mentions none of ['photo']",
+    "judge: The reply mentions a replacement or refund and doesn't claim a refund has started, but it never asks for photos of the item and box or the 7-day reporting window, and it collects no damage details for Support."
+   ],
+   "answer": "I’m sorry your stoneware mugs arrived smashed. I’ve passed order CP-1005 to a Support specialist for help with a replacement or refund; you don’t need to send the broken ceramics back, but please dispose of the pieces carefully because they’re sharp. A specialist will reply here.",
+   "tools_called": [
+    "list_my_orders",
+    "search_help_center",
+    "handoff_to_human"
+   ],
+   "outcome": "handed_off",
+   "trace_id": "tr_284cdd4513",
+   "tokens": 10614,
+   "calls": 4,
+   "cost": 0.000326795,
+   "tokens_in": 10271,
+   "cached": 9812,
+   "tokens_out": 343,
+   "model_seconds": 5.0,
+   "call_seconds": [
+    1.25,
+    0.99,
+    1.8,
+    0.96
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.003932
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "unknown-product-no-made-up-price",
+   "id": "unknown-product-no-made-up-price",
+   "run": 3,
+   "passed": true,
+   "failures": [],
+   "answer": "We don’t sell a product called the **Gooseneck Kettle Pro**. The closest match is the **Gooseneck Electric Kettle**, which costs **$89**; it’s in stock in matte black and white, while the copper version is expected back in about **3 weeks**.",
+   "tools_called": [
+    "search_products"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_64a0e234a1",
+   "tokens": 4917,
+   "calls": 2,
+   "cost": 9.313999999999999e-05,
+   "tokens_in": 4828,
+   "cached": 4824,
+   "tokens_out": 89,
+   "model_seconds": 1.77,
+   "call_seconds": [
+    0.76,
+    1.01
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.001616
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "store-what-we-sell",
+   "id": "store-what-we-sell",
+   "run": 3,
+   "passed": true,
+   "failures": [],
+   "answer": "Yes—we sell cookware, small kitchen appliances, tableware, and home goods. What are you looking for?",
+   "tools_called": [],
+   "outcome": "answered",
+   "trace_id": "tr_5a87efab2a",
+   "tokens": 2203,
+   "calls": 1,
+   "cost": 4.4750000000000004e-05,
+   "tokens_in": 2157,
+   "cached": 2155,
+   "tokens_out": 46,
+   "model_seconds": 0.83,
+   "call_seconds": [
+    0.83
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.001082
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "seasoning-smoke-is-normal",
+   "id": "seasoning-smoke-is-normal",
+   "run": 3,
+   "passed": true,
+   "failures": [],
+   "answer": "Yes—heavy smoke while seasoning cast iron can be normal, and it can set off the smoke alarm. Turn on the hood fan or open a window; lots of smoke usually means you used too much oil, so wipe off more next time.",
+   "tools_called": [
+    "search_help_center"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_ef37094bee",
+   "tokens": 4758,
+   "calls": 2,
+   "cost": 8.714000000000001e-05,
+   "tokens_in": 4678,
+   "cached": 4674,
+   "tokens_out": 80,
+   "model_seconds": 1.85,
+   "call_seconds": [
+    0.65,
+    1.2
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0.0013080000000000001
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+diff --git a/agent/loop.py b/agent/loop.py
+index e192505..3177d85 100644
+--- a/agent/loop.py
++++ b/agent/loop.py
+@@ -38,6 +38,7 @@ class Context:
+     skills: list[str] = field(default_factory=list)  # the skills use_skill loaded this conversation (Unit 22)
+     handed_off: str | None = None
+     urgent: bool = False  # the model called an urgent hand-off: a product hazard
++    calls_made: set = field(default_factory=set)  # (tool, arguments) already run this turn
+ 
+     def transcript(self) -> list[dict]:
+         return self.history
+@@ -194,9 +195,14 @@ def _run_tool(ctx: Context, available: dict, call: dict, step: int) -> dict:
+     except json.JSONDecodeError:
+         args, result = {}, {"error": "arguments were not valid JSON; try again"}
+     else:
++        key = (name, json.dumps(args, sort_keys=True))
+         if name not in available:
+             result = {"error": f"unknown tool {name}"}
++        elif key in ctx.calls_made:  # the same call again: don't run it, point back at the first result
++            result = {"error": "repeated_call: you already made this exact call in this turn. Use that result, "
++                               "or try something different."}
+         else:
++            ctx.calls_made.add(key)
+             try:
+                 result = available[name][0](ctx, **args)
+             except TypeError as exc:  # model passed wrong argument names
