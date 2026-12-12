@@ -51,7 +51,7 @@ def test_beyond_one_agent_is_the_last_unit():
 
 def test_real_systems_keeps_one_arc_and_beyond_takes_the_rest():
     connect, beyond = src("connect"), src("beyond")
-    assert step_ids(connect) == ["seam", "inputs", "api", "access", "fails", "retry", "mcp", "trust"], "a retry that can't double a write follows When it's down"
+    assert step_ids(connect) == ["seam", "inputs", "api", "fails", "retry", "mcp", "trust"], "a retry that can't double a write follows When it's down"
     assert step_ids(beyond) == ["workflow", "several", "names", "framework", "foryou", "case"], "the case round, a client's first ask, ends the course"
     for k in ("several", "names", "framework", "foryou"):
         assert f'{k}: "/learn/beyond#{k}"' in connect, f"an old connect#{k} link lands on Unit 24"
@@ -82,7 +82,8 @@ def test_the_advanced_units_end_in_order():
 
 def test_unit_5_ends_on_when_it_breaks():
     loop = src("loop")
-    assert step_ids(loop) == ["cycle", "walk", "context", "limit", "wrong"]
+    assert step_ids(loop) == ["cycle", "calls", "walk", "context", "limit", "wrong"]  # Two calls, one turn came from Unit 2 (2026-12-11)
+    assert step_ids(src("memory")) == ["forget", "long", "across"] and 'moved: { tools: "/learn/loop#calls" }' in src("memory")
     assert "Besides the limit" in lesson(loop, "wrong")
     assert 'ends: "wrong"' in loop, "the old #ends anchor still lands on When it breaks"
     assert "Your code already decides how a turn ends." in src("guardrails")
@@ -92,8 +93,9 @@ def test_unit_11_opens_on_what_unit_10_left_to_a_model():
     judge = src("judge")
     need = lesson(judge, "need")
     body = need[need.index("body:"):need.index("lab:")]
-    assert '${link(10, "Unit 10, lesson 6", "kinds")}' in body
-    assert step_ids(src("tests"))[5] == "kinds", "Unit 10, lesson 6 is Kinds of check"
+    # 2026-12-11: Fix or test? moved from Unit 10 to open this unit, so the Read picks up from the lesson before.
+    assert '<span class="ls-from">Fix or test? left one kind of check to a judge' in body
+    assert step_ids(judge)[:2] == ["kinds", "need"] and "kinds" not in step_ids(src("tests"))
     assert "Is that enough to grade it?" in body and "four rules" not in body
     check = need[need.index("check:"):]
     assert "Why can't a code check that searches for “unplug” grade them?" in check

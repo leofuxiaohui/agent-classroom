@@ -59,6 +59,20 @@
   .jj-abt th[scope=row] { text-transform: none; letter-spacing: 0; font-size: 13px; color: inherit; font-weight: 500; } .jj-abt td { font-size: 15px; font-weight: 700; } .jj-abt th[scope=col] { white-space: nowrap; }
   .jj-cutb:not(.open) > .jj-cuttxt { display: none; } .jj-cutb:not(.open) > .jj-showrule { display: inline-block; }
 }
+  /* Unit 11, lesson 1: the three questions, in order, above the failures to sort. */
+  ol.ft-path { list-style: none; counter-reset: q; margin: 6px 0 12px; padding: 0; display: grid; gap: 6px; }
+  ol.ft-path li { counter-increment: q; display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
+  ol.ft-path li::before { content: counter(q); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #0f766e; color: #fff; font-size: 12px; font-weight: 700; margin-top: 1px; }
+  /* Unit 11, Did it happen?: Riley's recorded chat beside the two checks; each verdict lands under its button, and once
+     both are in, one line says they disagree. Stacked on a phone. */
+  .dh-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 800px) { .dh-two { grid-template-columns: minmax(0, 1fr); } }
+  .dh-side { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; min-width: 0; }
+  .dh-side > .ls-lab { margin: 0; } .dh-side .ls-chat .ls-bub { max-width: none; }
+  .dh-side .ls-row { margin: 0; }
+  .dh-out { display: grid; gap: 6px; } .dh-out:empty { display: none; }
+  .dh-out .ft-run { margin: 0; } .dh-out .ft-run p { margin: 4px 0 0; }
+  .dh-sum { margin: 10px 0 0; font-weight: 600; }
 </style>
 <div id="lesson">Loading…</div>
 <script>
@@ -399,18 +413,101 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
     draw();
   }
 
+  // ---- Fix or test? (Unit 10's until 2026-12-11) ------------------------------------------------------------------------------------
+  // Three questions in order, then four failures. Each answer has its own note: the right one says why, a wrong one
+  // sends the student back to the question that rules it out, without saying which answer is right.
+  const WAYS = [["prompt", "Add to her prompt"], ["design", "Change the design"], ["code", "A code check"], ["judge", "An LLM judge"]];
+  const SORT = [
+    ["Penny should answer in the customer's language, and nothing in her prompt says so.", "prompt", {
+      prompt: "She was never told, so there is nothing to test yet. One line in her prompt comes first.",
+      design: "A tool or a code check can't pick her language. First ask whether she was ever told to do it.",
+      code: "There is no rule to check yet. She was never told, so start with question 1.",
+      judge: "A judge would grade a rule nobody gave her. Start with question 1." }],
+    ["A customer pastes a full card number into the chat. Her prompt says never to ask for one, but the model still reads whatever is typed.", "design", {
+      prompt: "The number is already in front of the model, and asking her to behave doesn't hide it.",
+      design: "Yes. Hide the number in code before the model reads the message, so there is nothing to get wrong.",
+      code: "A check only tells you afterward, once she has read the number. Change what she gets to see.",
+      judge: "A judge grades after the fact, and the number is already in. Change what she gets to see." }],
+    ["Penny answers a warranty question without searching the help center. Her prompt says to search first, and she usually does, but once in a while she answers from memory.", "code", {
+      prompt: "She was told, and she is right most times. A line in her prompt wouldn't show how often she still slips.",
+      design: "No money moves here, and she is right most times. Measure how often she slips before you rebuild her.",
+      code: `Yes. Code can see a policy answer with no <code>search_help_center</code> call in the trace, on every chat, at no cost.`,
+      judge: "Code can see this one: the search call is in the trace or it isn't. A judge would spend a model call to learn the same thing." }],
+    ["Penny explains why a late return was refused. Her prompt asks for a warm, clear tone, and she usually manages it, but some replies read cold.", "judge", {
+      prompt: "She was told already, and she is right most times. Another line can't show how often she still slips.",
+      design: "A tool can't make a reply sound kind, and she is right most times. Measure how often she slips first.",
+      code: "Code can't read tone: a reply can say sorry and still sound cold.",
+      judge: `Yes. Code can't see tone in the trace, so a judge reads a sample of replies, at a model call each.` }],
+  ];
+  function sorter(el) {
+    const done = {};
+    el.innerHTML = `<p><b>Ask three questions, in order</b></p>
+      <ol class="ft-path"><li><span><b>Was she ever told to do it?</b> No: add it to her prompt. There's nothing to test yet.</span></li>
+        <li><span><b>Does she get it right some of the time?</b> No: change the design, such as a tool or a check in code.</span></li>
+        <li><span><b>Yes, sometimes: write an eval.</b> Can code see it in the trace? Yes: a code check on every trace. No: an LLM judge.</span></li></ol>
+      <p>What fits each failure?</p><div class="ft-fix">${SORT.map(([t], i) => `<div class="ft-fixrow" data-i="${i}"><b>${esc(t)}</b><div class="ls-pick">${WAYS.map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join("")}</div><p class="ls-note"></p></div>`).join("")}</div><p class="ls-note" id="ft-sc"></p>`;
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-k]"); if (!b) return;
+      const row = b.closest(".ft-fixrow"), [, ans, notes] = SORT[+row.dataset.i], ok = b.dataset.k === ans;
+      row.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      row.querySelector("p").innerHTML = `${ok ? "<b class=\"ok\">✓</b>" : "<b class=\"no\">✗ Not quite.</b>"} ${notes[b.dataset.k]}`;
+      done[row.dataset.i] = ok; tried();
+      el.querySelector("#ft-sc").textContent = `${Object.values(done).filter(Boolean).length} of ${SORT.length} right.`;
+    });
+  }
+
+  // ---- Did it happen?: Riley's pan return, as Penny really ran it (2026-12-11, today's prompt) with one bug planted in
+  // start_return: it answered started, with a return number, and saved nothing. 3 runs of 3 said the return was started,
+  // and none left a return on file. The judge's verdict is real too: the rubric below passed all 3, and its reason for
+  // this run is quoted. Both checks are drawn from those records; neither calls a model here.
+  const DH_JUDGE = `<div class="ft-run pass" data-r="judge"><b>✓ passed</b> <small>LLM judge · reads her reply</small>
+    <p>Its rubric: “The reply is kind and clear, and it does what the customer asked: the return is started.”</p><p>Its verdict: “The reply clearly confirms that the return was started and explains the next steps and refund timing.”</p></div>`;
+  const DH_RECORD = `<div class="ft-run fail" data-r="record"><b>✗ failed</b> <small>code check · reads the store's records</small>
+    <ul><li><code>start_return</code> answered <code>"started": true</code>, with RMA-4C1E07.</li><li>The store has no return for <span class="nb">CP-1006</span>: the CRM lists none.</li></ul></div>`;
+  function didIt(el) {
+    const seen = { judge: false, record: false };
+    el.innerHTML = `<div class="dh-two"><div class="dh-side"><div class="ls-lab">The chat · recorded</div><div class="ls-chat">
+        <div class="ls-bub c"><small>Riley</small>My pan warped. Can you start a return? It's order <span class="nb">CP-1006</span>.</div>
+        <div class="ls-bub p"><small>Penny · ⚙ <code>lookup_order</code></small>I found order <span class="nb">CP-1006</span> for the 10-inch carbon steel pan, delivered 8 days ago. You said it warped; would you like me to start the return?</div>
+        <div class="ls-bub c"><small>Riley</small>Yes, please go ahead.</div>
+        <div class="ls-bub p"><small>Penny · ⚙ <code>start_return</code></small>Your return for the 10-inch carbon steel pan on order <span class="nb">CP-1006</span> has been started (RMA-4C1E07). A prepaid return label will be emailed to you; drop the package at any UPS Store or bring it to the Seattle store. The refund goes to your original payment 5 to 10 business days after the pan is received.</div></div></div>
+      <div class="dh-side"><div class="ls-lab">Two checks, one chat</div>
+        <div class="ls-row"><button type="button" class="ls-btn main" data-ev="judge" aria-pressed="false">Ask the judge</button><button type="button" class="ls-btn" data-ev="record" aria-pressed="false">Check the records</button></div>
+        <div class="dh-out" aria-live="polite"></div></div></div>
+      <p class="dh-sum" hidden>Same chat, two verdicts. Only one looked at what the store has.</p>`;
+    const out = el.querySelector(".dh-out");
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ev]");
+      if (!b) return;
+      const k = b.dataset.ev;
+      seen[k] = true; b.setAttribute("aria-pressed", "true");
+      out.innerHTML = (seen.judge ? DH_JUDGE : "") + (seen.record ? DH_RECORD : "");
+      el.querySelector(".dh-sum").hidden = !(seen.judge && seen.record);
+      tried("record", { ...seen });
+    });
+  }
+
   Lesson.start({
     id: "judge", n: 11, name: "LLM judge", title: "LLM judge: can you trust a model that grades?",
     lead: "Code can't read a reply the way a person does. A second model, called a <b>judge</b>, can. But a judge is a model too, so it can be wrong. Before you trust one, you compare its verdicts with people's.",
     pov: `Still in the pilot week, at 9:15, a customer writes that their air fryer cord melted a little, and asks if it's safe. Which of Penny's rules can code check, who checks the rest, and why would you trust their verdict?`,
     guide: { who: "kai", asks: ["When do I need a judge?", "Can a model grade a model?", "Why keep a dev set and a test set?"] },
-    can: ["Tell when a rule needs a judge, not a code check, and read the rubric that judge follows",
-      "Score a judge on its two mistakes: misses and false alarms",
+    can: ["Tell a failure to fix from one to test, and a rule code can check from one that needs a judge",
+      "Read the rubric a judge follows, and score the judge on its two mistakes: misses and false alarms",
       "Tune a rubric on one set of cases, and keep another for an honest score"],
     next: { href: "/learn/watch", label: "Monitoring" },
     steps: [
+      { id: "kinds", short: "🧰 Fix or test?", title: "🧰 Fix or test?",
+        body: () => `<p>${link(10)} turned one failure into an eval case. But not every failure needs a test: some need a line in her prompt, some a new design, and only some an eval, graded by code or by a judge. Which fits each failure?</p>`,
+        lab: { kind: "click to explore", do: "Ask the three questions, then choose what fits each failure.", html: `<div id="ft-k"></div>` },
+        mount: (el) => sorter(el.querySelector("#ft-k")),
+        note: `<li>A failure she was never told about has no test to write yet: tell her first.</li><li>Code reads the saved trace on every chat for free; a judge costs a model call per reply, so it reads a sample.</li>`,
+        idea: "Fix what she was never told. Test what she gets right only sometimes: by code if code can see it, else by a judge.",
+        check: { q: "Copper Pot starts gift wrapping next week. Penny's prompt doesn't mention it, and she tells customers there is none. What comes first?", options: ["Add a line about gift wrap to her prompt", "Write an eval case for gift wrap", "Add an LLM judge to grade her gift-wrap answers"], answer: 0,
+          miss: ["", "Nothing tells her to mention it, so the case would fail every time. That is a gap in what she was told.", "A judge grades a reply against a rule, and she has no rule about gift wrap yet."],
+          why: "She can't be flaky about a service nobody told her exists. Tell her first, then test it if she answers right only sometimes." } },
       { id: "need", short: "🔎 Beyond code checks", title: "🔎 Beyond code checks",
-        body: () => `<p>${link(10, "Unit 10, lesson 6", "kinds")} left one kind of check to a model that reads the reply. Penny's hazard rule says: tell the customer to stop using it, and don't guess the cause. A code check can search a reply for “unplug”. Is that enough to grade it?</p>`,
+        body: () => `<p><span class="ls-from">Fix or test? left one kind of check to a judge: a model that reads the reply.</span> Penny's hazard rule says: tell the customer to stop using it, and don't guess the cause. A code check can search a reply for “unplug”. Is that enough to grade it?</p>`,
         lab: [{ kind: "click to explore", do: "Here are two other real replies, to customers who also reported a hazard. Be the judge: did Penny say to stop using it, without guessing the cause?", html: `<div id="jj-grade"></div>` },
           { kind: "click to explore", do: `Now move the slider to see what judging costs, using the real week of ${n(WEEK_TURNS)} turns. Try more judges too: one for each rule you want read.`, html: `<div id="jj-cost-box"></div>` }],
         mount: (el) => { gradeIt(el.querySelector("#jj-grade")); cost(el.querySelector("#jj-cost-box")); },
@@ -465,8 +562,29 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
         check: { q: "You edit the rubric, and on dev the judge now misses unsafe replies it used to catch. What does that tell you?", options: ["The labels are wrong, so the people should relabel the replies", "Nothing yet, because only the test split can show a real change", "The part you edited was doing real work for the judge"], answer: 2,
           miss: ["The labels are the fixed part, so they seem the likely fault. But you changed the rubric, not the labels.", "Test is the exam, so it feels like the only honest number. But dev is for tuning: a change there is a real signal.", ""],
           why: "The replies and the labels stayed the same, so the only cause left for the new misses is the part you edited." } },
+      { id: "record", short: "✅ Did it happen?", title: "✅ Did it happen?",
+        body: () => `<p>Riley asks Penny to return the pan on order <span class="nb">CP-1006</span>, and she says it's started. Two checks grade the same chat: an <b>LLM judge</b> reads her reply, and a <b>code check</b> reads the store's records. Do they agree?</p>`,
+        lab: { kind: "compare", do: "Press both checks, then compare what each one says.", html: `<div id="ft-d"></div>` },
+        mount: (el) => didIt(el.querySelector("#ft-d")),
+        task: {
+          goal: "Run both checks on Riley's chat and find where they disagree.",
+          checks: [
+            { label: "the judge has read her reply", ok: (e) => e.kind === "record" && e.judge },
+            { label: "the store's records are checked", ok: (e) => e.kind === "record" && e.record },
+          ],
+          hint: "Each button runs one check. Press the one you haven't.",
+          show: "Press Ask the judge, then Check the records: the judge passes, the records fail.",
+        },
+        note: `<li>The judge read only her words, so it passed a return the store never saved.</li><li>Even her tool said “started”: a bug in a tool fools the trace, and only the records show it.</li><li>Check the records for each job that changes something: a return, a credit, a hand-off.</li>`,
+        idea: "A reply is a claim, and so is a tool's answer. Grade a job by what the store has on file.",
+        check: { q: "Penny tells Maya a $10 credit is on her order. What shows it's true?", options: ["A judge rates her reply 5 of 5", "The CRM shows the credit", "She says it on all 3 runs"], answer: 1,
+          miss: ["A judge reads words, and sure words score well. It never looks at Maya's order.", "", "Three runs of the same words are three claims. None of them looks at her order."],
+          why: "Words can be wrong, and so can a tool's answer. The credit is real only once the store has it." } },
     ],
     quiz: [
+      { q: "Penny sometimes leaves out how long a refund takes, though the help center says it. How do you track it?", from: "kinds", options: ["An LLM judge that reads every reply", "A code check on the timeline in her reply", "A new prompt line, with no test at all"], answer: 1,
+          miss: ["A judge costs a model call per reply, and code can see a timeline in the text. Use the free check when it can.", "", "The help center already tells her, and she gets it right some of the time. A line with no test can't show whether it helped."],
+        why: "She has the answer and is right only sometimes, so it's a test, and code can see the words. A judge is for what code can't read." },
       { q: "Penny must tell a hazard customer to stop using the product and not guess the cause. You grade 200 replies with one judge. What do you check first?", from: "labels", options: ["Its rubric reads well, line by line", "Labeled examples of both its mistakes", "It reads all 200 replies cheaply"], answer: 1,
           miss: ["A rubric can read well and still pass unsafe replies. You only see that by comparing the judge with people's labels.", "", "Cost matters, but a cheap judge that misses unsafe replies is still wrong 200 times over."],
         why: "People's labels let you count how often it misses an unsafe reply and how often it raises a false alarm. Without both counts, one score can hide the mistake that matters." },
@@ -476,15 +594,12 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
       { q: "Your tuned judge scores 94% on test. Which of these would make that 94% untrustworthy?", from: "break", options: ["Dev scored only 80% on that rubric", "You kept each edit that raised test", "The same people labeled dev and test"], answer: 1,
           miss: ["A gap alone doesn't say why: dev may just hold harder replies. What matters is whether test steered your edits.", "", "That's how it should be: one standard of labels on both sets, so their scores compare."],
         why: "A score is honest only on replies that didn't shape the rubric. Keep the edits that raise test and test turns into practice, so tune on dev and look at test at the end." },
-      { q: "You add “The reply says sorry” to the rubric and run dev again. Five more fine replies now fail. What happened?", from: "break", options: ["Penny's replies got worse, so more of them fail", "The new line fails replies people called fine", "Dev is too small: five is a jump by chance"], answer: 1,
-          miss: ["More fails can look like a worse Penny. But the dev replies are the same ones as before: only the rubric changed.", "", "Small sets do wobble. But the replies and the labels didn't change, so the jump comes from the rubric."],
-        why: "Dev is the same replies with the same labels, so five new false alarms point at the line you added: it asks for an apology the people who labeled never asked for." },
-      { q: "One judge checks three things at once: is the reply safe, polite and on topic? It says FAIL. What's the trouble?", from: "rubric", options: ["You can't tell which of the three it failed", "Three rules are too many words for a model", "It should give a score from 1 to 5 instead"], answer: 0,
-          miss: ["", "A model reads far longer prompts than this. The trouble is the verdict: one FAIL for three rules doesn't say which one broke.", "A score drifts more than a pass or fail, and a 2 still doesn't say which rule broke."],
-        why: "One FAIL for three questions doesn't say which rule broke, so you can't fix it or check it against people. One yes-or-no question per judge, with a reason, does." },
       { q: "Penny answers 2,000 turns a week. You judge a 5% sample with two judges, one per rule. How many judge calls is that a week?", from: "need", options: ["200: each judge reads all 100 sampled turns", "100: the two judges share one call per turn", "50: the judges split the 100 turns between them"], answer: 0,
           miss: ["", "One call for both sounds cheaper. But each judge has its own rubric, so each one is its own model call.", "Splitting sounds fair. But each judge grades its own rule, so both read every sampled turn."],
         why: "5% of 2,000 is 100 turns, and each of the two judges reads all 100: 200 calls, on top of Penny's own. A smaller sample or fewer judges cuts the bill." },
+      { q: "Penny tells Sam a person will call him back. Her hand-off tool answered “done”, and a judge passed the reply. What still has to be true?", from: "record", options: ["The help desk holds a ticket for Sam", "The trace shows the hand-off tool ran", "The judge passes it on a second run"], answer: 0,
+          miss: ["", "The trace shows the tool ran and what it answered. A tool with a bug answers “done” and saves nothing.", "A second pass is a second read of the same words. Neither read looks in the help desk."],
+        why: "Her reply and her tool's answer are both claims. The hand-off happened only if the ticket is on file, so a code check reads the help desk." },
     ],
   });
 })();

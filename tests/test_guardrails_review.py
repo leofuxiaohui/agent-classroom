@@ -43,8 +43,9 @@ def test_a_word_the_read_defines_is_not_on_the_key_words_card():
     # A link in brackets after a word isn't a definition: “the <b>loop</b> (Unit 5, lesson 1)” keeps it.
     assert card_words('the <b>loop</b> (<a href="/learn/loop">Unit 5</a>)') == ["loop"]
     assert card_words("<b>CSAT</b> (customer satisfaction) and <b>BM25</b>, a formula") == []
-    # An example isn't a definition: memory's “a <b>tool</b>, like finding an order” keeps its card.
-    assert card_words(body("memory", "tools")) == ["turn", "tool", "loop"]
+    # An example isn't a definition: “a <b>tool</b>, like finding an order” keeps its card.
+    assert card_words("A <b>turn</b> is one message. The model asks for a <b>tool</b>, like finding an order.") == ["turn", "tool"]
+    assert card_words(body("loop", "calls")) == ["turn"]
 
 
 def test_the_glossary_meanings_fit_the_card_and_say_instructions():

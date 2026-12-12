@@ -39,7 +39,7 @@ def test_each_lesson_is_real():
 def test_the_config_says_where_each_switch_is_taught():
     got = API.get("/api/config").json()["learn"]
     assert set(got) == set(learn.SWITCH_LESSONS)
-    assert got["max_steps"] == {"href": "/learn/loop#limit", "unit": 5, "lesson": 4, "title": coach.lesson_title("loop", "limit")}
+    assert got["max_steps"] == {"href": "/learn/loop#limit", "unit": 5, "lesson": 5, "title": coach.lesson_title("loop", "limit")}
     assert got["instructions"]["href"] == "/learn/prompt#facts" and got["instructions"]["unit"] == 1
     assert got["page_context"]["href"] == "/learn/prompt#blanks"
     units = [h for _, h, _ in server._units()]

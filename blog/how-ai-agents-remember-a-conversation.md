@@ -126,7 +126,7 @@ Penny's system prompt alone is 1,323 tokens, about 1,000 words, before the first
 
 ## What does a tool call do to the chat?
 
-It adds to it, and the addition travels with every later call in the turn. A turn is one customer message and the reply, and it can hold more than one call. When the model asks for a tool, like finding an order, the code runs it and calls the model again. The [Two calls, one turn lesson](/learn/memory#tools) has you follow four steps and watch what each call sends.
+It adds to it, and the addition travels with every later call in the turn. A turn is one customer message and the reply, and it can hold more than one call. When the model asks for a tool, like finding an order, the code runs it and calls the model again. The [Two calls, one turn lesson](/learn/loop#calls) has you follow four steps and watch what each call sends.
 
 [fig: resend]
 

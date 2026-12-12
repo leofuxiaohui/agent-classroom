@@ -28,7 +28,8 @@ def test_final_check_reaches_break_the_judge_and_repeats_no_idea():
     for old in ("A good judge prompt...", "Why keep a test split you never tune on?"):
         assert old not in J
     froms = {f for _, f, _, _ in qs if f}
-    assert {"need", "rubric", "labels", "break"} == froms and all(f for _, f, _, _ in qs), "every question says its lesson"
+    # 2026-12-11: six lessons since Fix or test? and Did it happen? came from Unit 10, so each lesson gets one question.
+    assert {"kinds", "need", "rubric", "labels", "break", "record"} == froms and all(f for _, f, _, _ in qs), "every question says its lesson"
     need = next(q for q, f, _, _ in qs if f == "need")
     assert need.startswith("Penny answers 2,000 turns a week") and "smoking air fryer" not in need
     # 2026-12-08 (review round 2): Q1 to Q3 became the labels, no-pass-line and tuned-on-test questions.
@@ -40,11 +41,10 @@ def test_final_check_reaches_break_the_judge_and_repeats_no_idea():
     assert "What happened?" not in tuned and "untrustworthy" in tuned
     i = J.index("Your tuned judge scores 94% on test")
     assert '"Dev scored only 80% on that rubric", "You kept each edit that raised test"' in J[i:i + 400] and "answer: 1" in J[i:i + 400]
-    brk = " ".join(q for q, f, _, _ in qs if f == "break")
-    assert "says sorry" in brk, "a new scene: an added line that raises false alarms, not the lesson's check (a drop)"
     assert "now misses unsafe replies it used to catch" in step("break"), "the lesson's own check stays the new misses"
-    rub = " ".join(q for q, f, _, _ in qs if f == "rubric")
-    assert "polite" in rub and "kettle" not in rub, "a judge splitting on a reply, in a scene the Try it didn't use"
+    assert "says sorry" not in J and "safe, polite and on topic" not in J, "the second break and rubric questions made room"
+    rec = next(q for q, f, _, _ in qs if f == "record")
+    assert "hand-off tool" in rec and "return" not in rec, "a new scene: not Riley's return and not the check's credit"
 
 
 def test_new_answers_dont_give_themselves_away():

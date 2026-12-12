@@ -19,6 +19,7 @@ from pathlib import Path
 LEARN = Path(__file__).resolve().parent.parent / "web" / "learn"
 LOOP = (LEARN / "loop.html").read_text(encoding="utf-8")
 TESTS = (LEARN / "tests.html").read_text(encoding="utf-8")
+JUDGE = (LEARN / "judge.html").read_text(encoding="utf-8")
 PLAN = (LEARN / "plan.html").read_text(encoding="utf-8")
 PROMPT = (LEARN / "prompt.html").read_text(encoding="utf-8")
 ERRORS = (LEARN / "errors.html").read_text(encoding="utf-8")
@@ -72,7 +73,7 @@ def test_nothing_links_the_cut_step_through():
 
 
 def test_fix_or_test_names_the_cost_and_drops_the_judge_bullet():
-    kinds = step(TESTS, "kinds")  # Kinds of check became Fix or test? (2026-12-10); the cost line moved to its Note
+    kinds = step(JUDGE, "kinds")  # Unit 11's first lesson since 2026-12-11. Kinds of check became Fix or test? (2026-12-10); the cost line moved to its Note
     assert "a judge costs a model call per reply" in kinds and "Code reads the saved trace on every chat for free" in kinds
     assert "Use a judge only" not in kinds
     assert "sorter(el.querySelector(\"#ft-k\"))" in kinds, "the sort stays"

@@ -31,8 +31,9 @@ def core_minutes() -> int:
 def test_the_core_path_is_about_two_hours_and_the_course_about_ten():
     assert 90 <= core_minutes() <= 150, f"the docs say about 2 hours; it's {core_minutes()} min"
     units = sum(coach.unit_minutes(k) for k, _ in learn.UNITS)
-    # "about 11 hours" is the nearest half hour: 656 min since six lessons came in on 2026-12-10 (625 after the 2026-12-09 audit)
-    assert 10.75 * 60 <= units < 11.25 * 60, f"README and WORKSHOP say the units take about 11 hours; they take {units} min"
+    # "about 11 hours" is the nearest hour: 638 min since the 2026-12-11 review folded three lessons into their neighbors
+    # (656 after six lessons came in on 2026-12-10, 625 after the 2026-12-09 audit)
+    assert 10.5 * 60 <= units < 11.5 * 60, f"README and WORKSHOP say the units take about 11 hours; they take {units} min"
     basic = sum(coach.unit_minutes(k) for k, _ in learn.UNITS if k not in learn.OPTIONAL)
     assert 5.25 * 60 <= basic <= 5.75 * 60, f"WORKSHOP says about 5½ hours for Units 0 to 15; it's {basic} min"
     for doc in ("README.md", "WORKSHOP.md"):

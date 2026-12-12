@@ -341,9 +341,9 @@ def test_each_unit_21_task_reads_what_the_lab_has_carried_so_far():
     (e.best, e.q === ...) could never pass beside its partner."""
     page = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
     oks = re.findall(r'ok: \(e\) => ([^}]+) \}', page)
-    assert len(oks) == 20  # Prompt, RAG or fine-tune? sorts all its cards at once, so e.done and e.right carry
+    assert len(oks) == 18
     carried = ("e.best", "e.worst", "e.carsStopped", "e.clean", "e.seen", "e.ways", "e.ran", "e.other",
-               "e.fixed", "e.broke", "e.all", "e.riley", "e.jordan", "e.picked", "e.good", "e.done", "e.right")
+               "e.fixed", "e.broke", "e.all", "e.riley", "e.jordan", "e.picked", "e.good")
     assert all(any(c in ok for c in carried) for ok in oks), oks
     assert "saw.best ||=" in page and "dropped.add(q)" in page
     assert "other: seen.size > 1" in page and "fixed.size > 0" in page and 'seen.has("cust_jordan")' in page

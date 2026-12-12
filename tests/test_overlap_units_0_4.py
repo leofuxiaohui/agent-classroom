@@ -126,7 +126,6 @@ def test_across_chats_links_its_try_its():
     ("prompt", "facts", "note", "B could answer because the facts were in the request"),
     ("prompt", "playground", "why", "The dice again"),
     ("memory", "forget", "note", "In A your name was nowhere in the request"),
-    ("memory", "tools", "note", "isn't memory either"),
     ("memory", "long", "note", "of Jordan's"),
     ("memory", "across", "note", "She didn't remember"),
     ("knowledge", "unread", "why", "A model only knows its training plus the request"),

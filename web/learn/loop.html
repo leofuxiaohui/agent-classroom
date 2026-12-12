@@ -36,6 +36,8 @@
 .wr-from { font-size: 14px; color: var(--muted); margin: 8px 0 6px; }
 /* What one call reads, one piece at a time: three numbers, a bar of tokens per piece (the recorded call is 100%), a step per
    piece you can trim (what's in it, struck through where your pick cuts it), and one line for what goes on every call. */
+/* Two calls, one turn: the difference line answers the Read's question, so it waits for the last step (call 2). */
+#tm .mt-play:not([data-at="3"]) ~ .fs-sum { display: none; }
 .cx-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
 .cx-nums > div { border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; background: var(--card); font-size: 13.5px; color: var(--muted); }
 .cx-nums b { display: block; color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; }
@@ -116,7 +118,7 @@
 
   // ---- the cycle, drawn: ask → tool? → run the tool, add the result → ask … or → send the reply ---------------
   // Three things to see: the model only writes words; everything else is your code (the dashed box); it goes round
-  // until the model replies. Each says it in its own box, so no label floats on an arrow. No limit on the picture: that's lesson 4's.
+  // until the model replies. Each says it in its own box, so no label floats on an arrow. No limit on the picture: that's lesson 5's.
   // The turn starts at the customer (WHO, top right) and the reply goes back to them. Each node has its number, 1 to 4,
   // in NODES order, the same as the builders' pseudocode. Every box in the dashed harness is your code's teal.
   const NODES = { ask: [395, 40, "Ask the model", "model", 320, "it only writes words: a tool request, or a reply"], check: [395, 172, "Did it ask for a tool?", "code", 184],
@@ -180,7 +182,7 @@
     { text: "Fills in which customer is signed in", answer: 1, why: `The tool has no field for it, so the model can't pick one. Your code passes in whoever is signed in (${link(4, "Unit 4, lesson 4", "who")}).` },
     { text: "Holds a $40 store credit for a person's yes", answer: 1, why: `The prompt asks the model to wait, and a guardrail makes sure it does (${link(6, "Unit 6, lesson 5", "approve")}).` },
     { text: "Writes the reply in words", answer: 0, why: "The words are the model's. Your code sends them on to the customer." },
-    { text: `Stops after ${maxSteps} model calls`, answer: 1, why: `The model can't count its own calls. Your code counts them and stops at the limit (${link(5, "lesson 4", "limit")}).` },
+    { text: `Stops after ${maxSteps} model calls`, answer: 1, why: `The model can't count its own calls. Your code counts them and stops at the limit (${link(5, "lesson 5", "limit")}).` },
   ];
 
   // ---- for builders, lesson 1: the loop as pseudocode, marked 1 to 4 like the picture's nodes (NODES) ----------------
@@ -198,7 +200,7 @@
     chat.append(reply)  # its request
     for each tool request in reply:
         chat.append(${m("code", 3, "run_the_tool(it)")})
-# out of steps: the limit, lesson 4
+# out of steps: the limit, lesson 5
 return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
   };
 
@@ -336,7 +338,7 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
   // ---- a live loop: watch the calls add up -----------------------------------------------------------------
   const ASKS = ["Where's my kettle, and can I still return the pan?", "Is my kettle on its way? And do you sell a mug to go with it?", "Hi! What can you help me with?"];
   function live(el) {
-    const limit = maxSteps;  // the shipped limit: lesson 4 is where you change it
+    const limit = maxSteps;  // the shipped limit: lesson 5 is where you change it
     const done = [];  // the latest run of each question, so the next run can be compared with another question
     const calls = (x) => `${x.calls} call${x.calls > 1 ? "s" : ""}`, fate = (x) => x.stopped ? "the limit stopped it before it answered" : "it answered";
     // What this run showed, worked out from its calls, and how it differs from the last run of another question.
@@ -483,6 +485,53 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
     draw();
   }
 
+  // The recorded example: one turn of the loop, its two calls one after the other. A strip of the turn's four steps
+  // comes first, so the two lists read as before and after the tool ran, not as two versions to choose from.
+  // What call 2 has that call 1 didn't, worked out from the two requests.
+  const what = (m) => m.tool_calls ? `the model's own tool request for ${m.tool_calls.map((c) => `<code>${esc(c.function.name)}</code>`).join(", ")}`
+    : m.role === "tool" ? "the tool's answer" : m.role === "user" ? "a customer message" : m.role === "assistant" ? "a reply" : `a ${esc(m.role)} message`;
+  const diff = (one, two) => {
+    const added = two.slice(one.length), same = one.every((m, i) => two[i] && two[i].role === m.role && two[i].content === m.content);
+    if (!added.length) return `Call 2 has the same ${one.length} messages as call 1: nothing was added this time.`;
+    // Counted as the chat counts them: the system prompt goes with every call, but it isn't one of the messages.
+    const sys = one.some((m) => m.role === "system"), k = one.length - (sys ? 1 : 0), what1 = `${sys ? "prompt and " : ""}${k} message${k === 1 ? "" : "s"}`;
+    return `Call 2 starts with ${same ? `the same ${what1} as call 1` : `the ${what1}, like call 1`}, then adds ${added.length}: ${added.map(what).join(", then ")}.`;
+  };
+  async function toolMemory(el) {
+    const run = R;
+    const [one, two] = run.requests, shorten = (m) => ({ ...m, content: m.role === "system" ? `(${n(m.content.length)} characters of prompt)` : m.content && m.content.length > 260 ? m.content.slice(0, 260) + "…" : m.content });
+    // The recording is another customer's chat, not Riley's: say whose.
+    const who = run.customer ? `${esc(run.customer.split(" ")[0])}, another customer,` : "The customer";
+    const asked = (two || []).find((m) => m.tool_calls), tools = asked ? asked.tool_calls.map((c) => `<code>${esc(c.function.name)}</code>`).join(" and ") : "a tool";
+    const first = esc((run.customer || "The customer").split(" ")[0]);
+    // Play the turn: one chat that grows, step by step. Each call rings what it sends the model; what joins the chat
+    // is highlighted. Messages are numbered 1, 2, 3 as in Behind the scenes; the system prompt goes with every call
+    // but isn't counted. The strip's four cards are the steps: click one, or use Back and Next step.
+    const calls = two || one, all = [...calls, { role: "assistant", content: run.trace.answer || "" }];
+    const asks = calls.slice(one.length).filter((m) => m.tool_calls).length;
+    const ends = [one.length, one.length + asks, calls.length, all.length];  // how many chat entries each step shows
+    const rings = [0, one.length, 0, calls.length];                          // and how many of them its call sends
+    const num = []; let k = 0; all.forEach((m, i) => { num[i] = m.role === "system" || i === all.length - 1 ? 0 : ++k; });
+    const k1 = num[one.length - 1], k2 = num[calls.length - 1];
+    const span = (a, b) => (a === b ? `message ${a}` : `messages ${a} to ${b}`);
+    const tag = (m, i) => m.role === "system" ? "sent with every call, not counted" : i === all.length - 1 ? `the reply to ${first}`
+      : m.tool_calls ? "call 1's answer" : m.role === "tool" ? "added by the code" : "";
+    const says = [
+      `The question joins the chat as <b>message 1</b>, under ${esc(bot)}'s system prompt. Nothing has gone to the model yet.`,
+      `The code sends the model what's in a dashed outline: the prompt and <b>${k1 === 1 ? "1 message" : span(1, k1)}</b>. The model doesn't answer ${first} yet: it asks for ${tools}, and that comes back into the chat as <b>${span(k1 + 1, num[ends[1] - 1])}</b>.`,
+      `No model in this step: the code runs ${tools} and adds what came back as <b>${span(num[ends[1] - 1] + 1, k2)}</b>.`,
+      `The code sends the model everything in a dashed outline: the prompt and <b>${span(1, k2)}</b>. With what ${tools} found in front of it, the model writes ${first}'s reply.`,
+    ];
+    // The shared player (Lesson.play), with the four steps as big cards: Back, Next step, or a card in the strip.
+    const cards = [[`${first} asks`, "one message: the turn starts", ""], ["Call 1", `the model asks for ${tools}`, "model"],
+      ["The code runs it", "and adds the answer to the chat", "code"], ["Call 2", "the model writes the reply", "model"]];
+    const steps = cards.map(([label, sub, kind], i) => ({ label, sub, kind, cap: says[i], upto: ends[i], rings: rings[i], ...(i ? {} : { from: 1 }) }));
+    el.innerHTML = `<p>${who} asked <b>“${esc(run.trace.input)}”</b>. To answer, ${esc(bot)} called the model twice, one after the other. Play the turn:</p>
+      ${Lesson.play({ strip: "flow", steps, chat: all.map((m, i) => ({ m: shorten(m), n: num[i], tag: tag(m, i) })) })}
+      <div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${diff(one, calls)}</p></div>`;
+  }
+
+
   Lesson.start({
     id: "loop", n: 5, name: "Loop", title: "Loop: what makes it an agent",
     moved: { ends: "wrong" },  // How turns end is part of When it breaks now
@@ -510,11 +559,21 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
         idea: "An agent is a model plus a harness: the model decides, and your code runs the tools and everything else.",
         check: { q: "Riley's chat is 20 messages long. Who decides which of them go in the next call to the model?", options: ["The model: it rereads only what it needs", "Your code, as it builds the request", "Riley, by scrolling back in the chat"], answer: 1,
           miss: ["The model sees only what it's sent. It can't reach back for a message that isn't in the request.", "", "Riley sees the chat, but the model never sees Riley's screen. Only what your code sends reaches it."],
-          why: `Building the request is a harness job: your code picks what goes in, all 20 messages or a trimmed few (${link(2, "Unit 2, lesson 3", "long")}).` },
+          why: `Building the request is a harness job: your code picks what goes in, all 20 messages or a trimmed few (${link(2, "Unit 2, lesson 2", "long")}).` },
         builders: {
           what: `The whole loop as pseudocode: ask the model, run what it asks for, stop on an answer or the limit. To read and change the real one, <code>run_turn()</code> in <code>agent/loop.py</code>, open <a href="/learn/fix#loop">Unit 16, lesson 1: The loop in code</a>. Agent frameworks give you this same loop ready-made, and <a href="/learn/beyond#names">Unit 24, lesson 3: What frameworks call it</a> maps each part of ${esc(bot)} to three of them. Both are Advanced units, for builders.`,
           html: loopCode(),
         } },
+
+      { id: "calls", short: "🔧 Two calls, one turn", title: "🔧 Two calls, one turn",
+        body: () => `<p>A <b>turn</b> is one customer message and the reply. When the model asks for a tool, the harness runs it and calls the model again, so one turn can hold two calls. What does the second call get that the first didn't?</p>`,
+        lab: { kind: "read a trace", do: "Follow the four steps of one turn: press Next step and watch what each call sends the model (a dashed outline) and what joins the chat in between (highlighted).", html: `<div id="tm"><p class="ls-wait">Loading the example…</p></div>` },
+        mount: (el) => toolMemory(el.querySelector("#tm")),
+        note: `<li>The model reads call 2 from scratch too, so each tool result goes with every later call in the turn.</li>`,
+        idea: "Whatever the model needs on the next call must be in the messages, tool results too.",
+        check: { q: "The model asks to look up an order, and the order system finds no order with that number. What does call 2 get?", options: ["Her request, and “not found” as its result", "Nothing new: the code drops a failed lookup", "Call 1 again, so the model can retry"], answer: 0,
+          miss: ["", "Then the model would never learn the lookup failed. “Not found” is a result like any other, and it goes in.", "A retry with nothing new would ask the same thing again. Call 2 adds what the tool said, even a miss."],
+          why: "Between call 1 and call 2, only the code added to the chat: the model's tool request, then what the tool said, “not found” too. So she can tell the customer, or ask for the number again." } },
 
       { id: "walk", short: "🔢 Calls per message", title: "🔢 Calls per message",
         body: () => `<p>Riley asks three questions. How many model calls does each one take?</p>`,
@@ -539,7 +598,7 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
           hint: "The big savings are in the tool results. Each pick in red has lost something she needs.",
           show: "Pick Words only for the earlier turn, Just the facts for the order record, and Top 1 for the help results.",
         },
-        note: `<li>Extra text costs money, slows the reply and buries the fact that matters, and the <b>context window</b>, the most one call can hold, has an end.</li><li>Each trim is a bet she won't miss what's cut: run her evals (saved test chats, Unit 10) before and after.</li><li>${esc(bot)} sends everything today; offering only the tools a chat needs is a trim too.</li>`,
+        note: `<li>Extra text costs money, slows the reply and buries the fact that matters.</li><li>Each trim is a bet she won't miss what's cut: run her evals (saved test chats, Unit 10) before and after.</li><li>One call holds only so much, its <b>context window</b>; offering only the tools a chat needs is a trim too.</li>`,
         idea: "Context engineering: give the model what it needs on each call, and trim the rest.",
         check: { q: `Call 3 sends Jordan's whole order history again, 2,000 tokens, and ${esc(bot)} needed only one order's date. Which trim keeps what she needs?`, options: ["Keep the date, drop the rest of the result", "Drop the prompt's rules after the first call", "Send only the newest 4 messages"], answer: 0,
           miss: ["", "The model keeps nothing between calls, so call 4 would run with no rules at all. And the prompt is the cheap part: the cache bills it at a fraction.", "That cuts older words she may need, and the 2,000-token result can still be one of the four. The bulk is in the result itself."],

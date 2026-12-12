@@ -169,6 +169,8 @@ def test_every_course_mark_still_has_its_chip():
         page = (LEARN / f"{unit}.html").read_text(encoding="utf-8")
         # a challenge's brief sits in its lesson's For builders fold too (workshop/challenges.py)
         page += "".join(str(challenges.for_page(d)) for d, at in learn.CHALLENGE.items() if at == (unit, lesson))
-        assert f"<code>{file}</code>" in page, f"{unit}#{lesson}: no <code>{file}</code> left for its mark"
+        # web/learn/code.js makes a chip of the file's name, or of module.name (guardrails.drop_orders, Unit 19's last lesson)
+        dotted = bool(name) and f"<code>{file.rsplit('/', 1)[-1].removesuffix('.py')}.{name}" in page
+        assert f"<code>{file}</code>" in page or dotted, f"{unit}#{lesson}: no <code>{file}</code> left for its mark"
         if name:
             assert re.search(rf"<code>[\w.]*{re.escape(name)}(\(\))?</code>", page), f"{unit}#{lesson}: no <code>{name}</code> left for its mark"

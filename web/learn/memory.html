@@ -138,52 +138,6 @@
     draw();
   }
 
-  // The recorded example: one turn of the loop, its two calls one after the other. A strip of the turn's four steps
-  // comes first, so the two lists read as before and after the tool ran, not as two versions to choose from.
-  // What call 2 has that call 1 didn't, worked out from the two requests.
-  const what = (m) => m.tool_calls ? `the model's own tool request for ${m.tool_calls.map((c) => `<code>${esc(c.function.name)}</code>`).join(", ")}`
-    : m.role === "tool" ? "the tool's answer" : m.role === "user" ? "a customer message" : m.role === "assistant" ? "a reply" : `a ${esc(m.role)} message`;
-  const diff = (one, two) => {
-    const added = two.slice(one.length), same = one.every((m, i) => two[i] && two[i].role === m.role && two[i].content === m.content);
-    if (!added.length) return `Call 2 has the same ${one.length} messages as call 1: nothing was added this time.`;
-    // Counted as the chat counts them: the system prompt goes with every call, but it isn't one of the messages.
-    const sys = one.some((m) => m.role === "system"), k = one.length - (sys ? 1 : 0), what1 = `${sys ? "prompt and " : ""}${k} message${k === 1 ? "" : "s"}`;
-    return `Call 2 starts with ${same ? `the same ${what1} as call 1` : `the ${what1}, like call 1`}, then adds ${added.length}: ${added.map(what).join(", then ")}.`;
-  };
-  async function toolMemory(el) {
-    const run = await api("/api/agent/run");
-    const [one, two] = run.requests, shorten = (m) => ({ ...m, content: m.role === "system" ? `(${n(m.content.length)} characters of prompt)` : m.content && m.content.length > 260 ? m.content.slice(0, 260) + "…" : m.content });
-    // The recording is another customer's chat, not Riley's: say whose.
-    const who = run.customer ? `${esc(run.customer.split(" ")[0])}, another customer,` : "The customer";
-    const asked = (two || []).find((m) => m.tool_calls), tools = asked ? asked.tool_calls.map((c) => `<code>${esc(c.function.name)}</code>`).join(" and ") : "a tool";
-    const first = esc((run.customer || "The customer").split(" ")[0]);
-    // Play the turn: one chat that grows, step by step. Each call rings what it sends the model; what joins the chat
-    // is highlighted. Messages are numbered 1, 2, 3 as in Behind the scenes; the system prompt goes with every call
-    // but isn't counted. The strip's four cards are the steps: click one, or use Back and Next step.
-    const calls = two || one, all = [...calls, { role: "assistant", content: run.trace.answer || "" }];
-    const asks = calls.slice(one.length).filter((m) => m.tool_calls).length;
-    const ends = [one.length, one.length + asks, calls.length, all.length];  // how many chat entries each step shows
-    const rings = [0, one.length, 0, calls.length];                          // and how many of them its call sends
-    const num = []; let k = 0; all.forEach((m, i) => { num[i] = m.role === "system" || i === all.length - 1 ? 0 : ++k; });
-    const k1 = num[one.length - 1], k2 = num[calls.length - 1];
-    const span = (a, b) => (a === b ? `message ${a}` : `messages ${a} to ${b}`);
-    const tag = (m, i) => m.role === "system" ? "sent with every call, not counted" : i === all.length - 1 ? `the reply to ${first}`
-      : m.tool_calls ? "call 1's answer" : m.role === "tool" ? "added by the code" : "";
-    const says = [
-      `The question joins the chat as <b>message 1</b>, under ${esc(bot)}'s system prompt. Nothing has gone to the model yet.`,
-      `The code sends the model what's in a dashed outline: the prompt and <b>${k1 === 1 ? "1 message" : span(1, k1)}</b>. The model doesn't answer ${first} yet: it asks for ${tools}, and that comes back into the chat as <b>${span(k1 + 1, num[ends[1] - 1])}</b>.`,
-      `No model in this step: the code runs ${tools} and adds what came back as <b>${span(num[ends[1] - 1] + 1, k2)}</b>.`,
-      `The code sends the model everything in a dashed outline: the prompt and <b>${span(1, k2)}</b>. With what ${tools} found in front of it, the model writes ${first}'s reply.`,
-    ];
-    // The shared player (Lesson.play), with the four steps as big cards: Back, Next step, or a card in the strip.
-    const cards = [[`${first} asks`, "one message: the turn starts", ""], ["Call 1", `the model asks for ${tools}`, "model"],
-      ["The code runs it", "and adds the answer to the chat", "code"], ["Call 2", "the model writes the reply", "model"]];
-    const steps = cards.map(([label, sub, kind], i) => ({ label, sub, kind, cap: says[i], upto: ends[i], rings: rings[i], ...(i ? {} : { from: 1 }) }));
-    el.innerHTML = `<p>${who} asked <b>“${esc(run.trace.input)}”</b>. To answer, ${esc(bot)} called the model twice, one after the other. Play the turn:</p>
-      ${Lesson.play({ strip: "flow", steps, chat: all.map((m, i) => ({ m: shorten(m), n: num[i], tag: tag(m, i) })) })}
-      <div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${diff(one, calls)}</p></div>`;
-  }
-
   // Memory across chats: what a new chat gets back from the order system, with no memory at all.
   async function record(el) {
     el.innerHTML = `<p class="ls-note">A new chat. No history, no memory store. ${esc(bot)} asks the order system:</p>
@@ -286,6 +240,7 @@
 
   Lesson.start({
     id: "memory", n: 2, name: "Memory", title: "Memory: why the chat is sent again, every time",
+    moved: { tools: "/learn/loop#calls" },  // Two calls, one turn is Unit 5, lesson 2 now: it needs tools and the loop first
     lead: `A model call remembers nothing from the last one: the app sends the chat again each time. In this unit you switch ${esc(bot)}'s memory off and on, and watch what the model is sent.`,
     pov: `Your prompt works one message at a time. You're watching the chat when Riley types “and the pan?”. ${esc(bot)} answers about the carbon steel pan on order CP-1006, as if she'd remembered. How did she know what “the pan” meant, and what happens when the chat runs to fifty messages?`,
     guide: { who: "kai", asks: ["Why does the model forget?", "What happens when a chat gets too long?", "Where do real apps keep chats?"] },
@@ -300,6 +255,11 @@
           html: `<div id="m12"></div>` },
           { kind: "ask the model", live: true, do: "Now the code keeps the chat. Chat a few turns and watch the token bars under the chat. Then untick the switch and ask about something you said earlier.", html: `<div id="mc"></div>` }],
         mount: (el) => { callTwice(el.querySelector("#m12")); miniChat(el.querySelector("#mc")); },
+        builders: {
+          what: `Where the chat waits between turns: on the server, found by a conversation id. <b>New chat</b> in the widget makes a new id, so no earlier messages are sent. On <a href="/traces">Traces</a>, a turn's context row says how many earlier messages were sent.`,
+          html: `${flow([{ label: "The chat widget", sub: "your browser keeps a conversation id, a label for this chat", ring: "around" }, { label: "server.py", sub: "finds the chat with that id", ring: "code" },
+            { label: "data/conversations.json", sub: `each chat's messages; only the newest ${n(keep)} chats are kept`, ring: "code" }, { label: "The model", sub: "gets the prompt + the whole history", ring: "model" }])}`,
+        },
         note: `<li>You pay by the token, and the prompt and every earlier message are counted again on each call.</li><li>Every chat app, on every model, works this way: the model itself keeps nothing between calls.</li>`,
         idea: "Memory isn't in the model: the code resends the chat, so each turn costs a bit more.",
         task: {
@@ -314,23 +274,8 @@
           miss: ["That's what the model gets with the switch off. With memory on, it gets more.", "", "The model can't write notes for later. Nothing it says is kept unless the code sends it back."],
           why: "Nothing carries over inside the model, so turn 3's request has to hold turns 1 and 2 itself." } },
 
-      { id: "tools", short: "🔧 Two calls, one turn", title: "🔧 Two calls, one turn",
-        body: () => `<p>A <b>turn</b> is one customer message and the reply. It can hold more than one call: when the model asks for a <b>tool</b>, like finding an order, the code runs it and calls the model again. That cycle is the <b>loop</b> (${link(5, "Unit 5, lesson 1", "cycle")}). What does the second call get that the first didn't?</p>`,
-        lab: { kind: "read a trace", do: "Follow the four steps of one turn: press Next step and watch what each call sends the model (a dashed outline) and what joins the chat in between (highlighted).", html: `<div id="tm"><p class="ls-wait">Loading the example…</p></div>` },
-        mount: (el) => toolMemory(el.querySelector("#tm")),
-        builders: {
-          what: `Where the chat waits between turns: on the server, found by a conversation id. <b>New chat</b> in the widget makes a new id, so no earlier messages are sent. On <a href="/traces">Traces</a>, a turn's context row says how many earlier messages were sent.`,
-          html: `${flow([{ label: "The chat widget", sub: "your browser keeps a conversation id, a label for this chat", ring: "around" }, { label: "server.py", sub: "finds the chat with that id", ring: "code" },
-            { label: "data/conversations.json", sub: `each chat's messages; only the newest ${n(keep)} chats are kept`, ring: "code" }, { label: "The model", sub: "gets the prompt + the whole history", ring: "model" }])}`,
-        },
-        note: `<li>The model reads call 2 from scratch too, so each tool result goes with every later call in the turn.</li>`,
-        idea: "Whatever the model needs on the next call must be in the messages, tool results too.",
-        check: { q: "The model asks to look up an order, and the order system finds no order with that number. What does call 2 get?", options: ["Her request, and “not found” as its result", "Nothing new: the code drops a failed lookup", "Call 1 again, so the model can retry"], answer: 0,
-          miss: ["", "Then the model would never learn the lookup failed. “Not found” is a result like any other, and it goes in.", "A retry with nothing new would ask the same thing again. Call 2 adds what the tool said, even a miss."],
-          why: "Between call 1 and call 2, only the code added to the chat: the model's tool request, then what the tool said, “not found” too. So she can tell the customer, or ask for the number again." } },
-
       { id: "long", short: "✂️ Trim long chats", title: "✂️ Trim long chats",
-        body: () => `<p>Every turn and every tool makes the chat longer. A long chat costs more each turn, and every model has a limit on how much it can read at once, so agents with long chats send only the newest messages. What does that cost?</p>`,
+        body: () => `<p>Every turn makes the chat longer. A long chat costs more each turn, and every model has a limit on how much it can read at once, so agents with long chats send only the newest messages. What does that cost?</p>`,
         lab: { kind: "click to explore", do: `Jordan's ${LONG.length}-message chat about a chipped skillet ends with a question. Slide to keep fewer messages, and see what the model loses.`, html: `<div id="tr-box"></div>` },
         mount: (el) => trimmer(el.querySelector("#tr-box")),
         note: `<li>Cutting by age drops facts by accident.</li><li>Pin the ones that matter, like a name or an order number, or swap the old messages for a short summary.</li>`,
@@ -373,9 +318,9 @@
       { q: "Which of these should Penny look up in a new chat, not remember?", options: ["That Riley likes short, plain answers", "Whether Riley's refund went through", "Riley's one-time sign-in code"], answer: 1,
           miss: ["A preference holds for months and no system keeps it, so it's one to remember, if Riley can see and change it.", "", "A one-time code is a secret, and it's useless after one use. Keep it nowhere."],
         why: "A refund's status changes, and the order system always has today's answer. Remember what only the chat told you; look up what a system already keeps." },
-      { q: "A turn has two lookups, then the answer. How many calls carry the first lookup's result?", options: ["One: the call right after the lookup", "Two: every call after the lookup", "None: the model keeps it once read"], answer: 1,
-          miss: ["Call 2 reads it first, but call 3 needs it too, so the loop sends it again.", "", "The model keeps nothing between calls. The result is there only because the loop sends it."],
-        why: "Call 1 asks for lookup 1. Calls 2 and 3 both carry its result, since each call resends everything so far." },
+      { q: "Mid-chat, Riley presses New chat and types “and the pan?”. What does the model get?", options: ["The old chat, found by Riley's account", "The prompt and that one message", "A summary of the chat before it"], answer: 1,
+          miss: ["The chat is found by its conversation id, not by who is typing. A new chat has a new id, with nothing under it.", "", "Nobody wrote one. A summary exists only if your code makes it and sends it."],
+        why: "A new chat starts a new history. The old messages are still saved, but the code sends only this chat's, so “the pan” has nothing to point at.", from: "forget" },
       { q: "Last month Riley told Penny they're left-handed. Today, in a new chat, they ask which knife to buy. Does Penny know?", options: ["Yes: she learned it in last month's chat", "No, unless it was saved and read back", "Yes: the order system keeps it on file"], answer: 1,
           miss: ["The model keeps nothing between calls, and a new chat starts with no earlier messages.", "", "Orders hold what Riley bought, not which hand they cut with. No store system keeps it."],
         why: "Penny keeps no memory across chats today. To know it, she'd need a long-term memory: the fact saved between chats and read back at the start of the next one." },

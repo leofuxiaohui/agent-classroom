@@ -366,7 +366,7 @@ def test_the_words_match_what_the_screen_draws():
         assert "ringed" not in body, f"{name}: the screen draws a dashed outline, so say that"
         assert "in altogether" not in body, f"{name}: say tokens in all"
     assert "Chats never passed to a person" not in pages["plan.html"] and "Chats Penny handled alone" in pages["plan.html"]
-    assert "a dashed outline" in pages["memory.html"]
+    assert "a dashed outline" in pages["loop.html"]
 
 
 def test_a_number_the_course_picks_says_it_is_a_pick():

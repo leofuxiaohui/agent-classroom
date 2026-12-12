@@ -12,8 +12,8 @@ def read(name: str) -> str:
 
 
 def tool_memory() -> str:
-    html = read("memory.html")
-    return html[html.index("async function toolMemory(el)"):html.index("// Memory across chats")]
+    html = read("loop.html")  # Two calls, one turn is Unit 5, lesson 2 since 2026-12-11
+    return html[html.index("async function toolMemory(el)"):html.index("Lesson.start({")]
 
 
 def test_the_two_calls_are_steps_of_one_turn_not_a_and_b():
@@ -31,7 +31,7 @@ def test_the_two_calls_are_steps_of_one_turn_not_a_and_b():
 
 
 def test_the_difference_line_says_call_1_and_call_2():
-    html = read("memory.html")
+    html = read("loop.html")
     diff = html[html.index("const diff = (one, two)"):html.index("async function toolMemory(el)")]
     assert "<b>A</b>" not in diff and "<b>B</b>" not in diff
     assert "Call 2 starts with" in diff and "as call 1" in diff and "prompt and " in diff
@@ -45,7 +45,7 @@ def test_a_wrapped_bubble_keeps_its_side():
 
 
 def test_a_message_starts_a_call():
-    # A message can start more than one call (the tools lesson right after shows two), so it isn't "one call".
+    # A message can start more than one call (Unit 5's Two calls, one turn shows two), so it isn't "one call".
     html = read("memory.html")
     assert "Each message you send starts a <b>call</b>" in html and "is one <b>call</b>" not in html
 
@@ -71,4 +71,4 @@ def test_lesson_openings_dont_lean_on_what_only_the_last_lesson_showed():
         html = read(name)
         for s in old:
             assert s not in html, (name, s)
-    assert "A <b>turn</b> is one customer message and the reply." in read("memory.html")
+    assert "A <b>turn</b> is one customer message and the reply." in read("loop.html")

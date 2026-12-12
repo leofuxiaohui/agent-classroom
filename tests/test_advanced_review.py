@@ -67,7 +67,9 @@ def test_orders_only_keeps_five():  # Unit 16, I8
 def test_connect_one_lead_press_each():  # Unit 19, I1 and I2
     c = page("connect")
     seam = c.split("function seam(el)", 1)[1].split("\n  }\n", 1)[0]
-    assert seam.count('data-order="') == 1 and 'class="ls-btn${ran ? "" : " main"}" data-order="CP-1007"' in seam
+    assert "data-order" not in seam and "data-b" in seam, "The tool is a seam has one thing to press: the three backends (2026-12-11)"
+    whose = c.split("function whose(el)", 1)[1].split("\n  }\n", 1)[0]
+    assert whose.count("<button") == 1 and 'class="ls-btn${ran ? "" : " main"}" data-maya' in whose, "A real order API has one filled button"
 
 
 def test_beyond_one_lead_press_each():  # Unit 24 (Unit 19's last four lessons until 2026-12-08), I1 and I2

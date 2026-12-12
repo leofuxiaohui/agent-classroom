@@ -138,13 +138,15 @@ def test_connect_inputs_missing_number_has_its_own_line():
     assert "can call again with" not in shown, "a call with no number can't be retried with one"
 
 
-def test_connect_api_sketch_has_the_timeout_its_idea_names():
+def test_connect_api_sketch_has_the_key_and_the_filter_its_idea_names():
     sketch = between(page("connect"), "const SKETCH = `", "`;")
-    assert "timeout=5" in sketch and "a timeout" in parts(lesson("connect", "api"))["idea"]
+    idea = parts(lesson("connect", "api"))["idea"]
+    assert "ORDERS_KEY" in sketch and "key" in idea
+    assert '"customer": ctx.customer_id' in sketch and "your code still filters" in idea
 
 
-def test_connect_access_note_points_at_a_real_test():
-    note = parts(lesson("connect", "access"))["note"]
+def test_connect_api_note_points_at_a_real_test():  # Whose orders, which key is part of A real order API since 2026-12-11
+    note = parts(lesson("connect", "api"))["note"]
     name = re.search(r"(test_\w+) in tests/test_agent\.py", note).group(1)
     assert f"def {name}(" in (ROOT / "tests" / "test_agent.py").read_text(encoding="utf-8")
 

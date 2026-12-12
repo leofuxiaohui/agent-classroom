@@ -216,7 +216,7 @@ def test_trim_finds_each_fact_in_every_kept_message():
 
 
 def test_two_calls_says_whose_chat_the_recording_is(api):
-    assert "another customer," in page("memory")
+    assert "another customer," in (LEARN / "loop.html").read_text(encoding="utf-8")  # the lesson is Unit 5's now
     assert api.get("/api/agent/run").json()["customer"].split()[0] == "Maya"
 
 

@@ -5,7 +5,7 @@
 .ft-agree { margin: 8px 0; } .ft-agree .ft-rec { margin-top: 0; }
 @media (pointer: coarse) { .ft-agree .ls-btn { min-height: 44px; } }
 #ft-out .ft-sum { margin: 0; }
-/* Unit 10, How sure is 3 of 3?: how many runs passed, and the worst failure rate they can't rule out, as a bar of 100
+/* Unit 10, Run it again, second part: how many runs passed, and the worst failure rate they can't rule out, as a bar of 100
    customers. The bar shrinks as the runs grow. */
 .su-out { margin: 10px 0 4px; display: grid; gap: 6px; max-width: 68ch; }
 .su-out p { margin: 0; } .su-big { font-size: 18px; } .su-big b { color: #9a3412; }
@@ -13,6 +13,7 @@
 .su-track i { display: block; height: 100%; background: #f97316; transition: width .3s; }
 @media (prefers-reduced-motion: reduce) { .su-track i { transition: none; } }
 .su-key { font-size: 13px; color: var(--muted); }
+.su-wrap { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 /* Unit 10, Run it again: the case as it will run, in one card (the messages as the store draws them, then what must
    be true in words, each line under it); its edits fold under it. Each run sits under the line that counts it. */
 .ft-mini { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
@@ -51,11 +52,7 @@
 .ft-turn.out { opacity: .4; }
 @media (prefers-reduced-motion: reduce) { .ft-turn { transition: none; } }
 p.ft-say { margin: 6px 0; }
-/* Unit 10, lesson 6: the three questions, in order, above the failures to sort. */
-ol.ft-path { list-style: none; counter-reset: q; margin: 6px 0 12px; padding: 0; display: grid; gap: 6px; }
-ol.ft-path li { counter-increment: q; display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
-ol.ft-path li::before { content: counter(q); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #0f766e; color: #fff; font-size: 12px; font-weight: 700; margin-top: 1px; }
-/* Unit 10, lesson 5: the golden dataset as two lanes of tiles, one chat at a time behind a tab, drawn like the store's
+/* Unit 10, lesson 4: the golden dataset as two lanes of tiles, one chat at a time behind a tab, drawn like the store's
    chat, and the task's two questions as Yes/No steps; the pick follows from them (G10). */
 .gd-set { margin: 0 0 12px; } .gd-sethead { margin: 0 0 6px; }
 .gd-tiles { display: flex; flex-wrap: wrap; gap: 4px; } .gd-tiles i { width: 16px; height: 16px; border-radius: 4px; background: #d5dbe3; }
@@ -90,16 +87,6 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
 #ft-x .ft-check span { gap: 1px; } #ft-x .ft-check code { background: none; padding: 0; color: var(--muted); font-size: 13px; }
 .ft-why:empty { display: none; } .ft-why { font-size: 14px; margin-top: 2px; } .ft-why.yes { color: #166534; } .ft-why.no { color: #9a3412; }
 .ft-aside { font-size: 14px; color: var(--muted); margin: 4px 0 6px; }
-/* Unit 10, Did it happen?: Riley's recorded chat beside the two checks; each verdict lands under its button, and once
-   both are in, one line says they disagree. Stacked on a phone. */
-.dh-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-@media (max-width: 800px) { .dh-two { grid-template-columns: minmax(0, 1fr); } }
-.dh-side { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; min-width: 0; }
-.dh-side > .ls-lab { margin: 0; } .dh-side .ls-chat .ls-bub { max-width: none; }
-.dh-side .ls-row { margin: 0; }
-.dh-out { display: grid; gap: 6px; } .dh-out:empty { display: none; }
-.dh-out .ft-run { margin: 0; } .dh-out .ft-run p { margin: 4px 0 0; }
-.dh-sum { margin: 10px 0 0; font-weight: 600; }
 </style>
 <div id="lesson">Loading…</div>
 <script>
@@ -196,7 +183,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     el.innerHTML = `<div class="ft-case" id="ft-case"><div class="ls-lab">Your eval case</div><div class="ft-yaml-at"></div></div>
       <div class="ft-checks">${CHECKS.map(([k, code, say]) => `<label class="ft-check"><input type="checkbox" data-k="${k}" ${S.picked && S[k] ? "checked" : ""}><span><b>${esc(say)}</b><code>${esc(code)}</code><small class="ft-why"></small></span></label>`).join("")}</div>
       <div id="ft-ev" aria-live="polite"></div>
-      <p class="ft-aside">Code checks all four: instant, the same every time, no extra model call. An LLM judge could grade the reply instead, at a model call per reply, and it can be wrong (${link(11, "Unit 11, lesson 1", "need")}).</p>`;
+      <p class="ft-aside">Code checks all four: instant, the same every time, no extra model call. An LLM judge could grade the reply instead, at a model call per reply, and it can be wrong (${link(11, "Unit 11, lesson 2", "need")}).</p>`;
     const draw = () => {
       el.querySelectorAll(".ft-check").forEach((lb) => { const c = CHECKS.find((x) => x[0] === lb.querySelector("input").dataset.k), w = lb.querySelector(".ft-why"), on = S.picked && S[c[0]];
         w.textContent = on ? c[4] : ""; w.className = `ft-why${on ? ` ${c[3]}` : ""}`; });
@@ -381,49 +368,6 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
       <p>Three runs each show how often a case passes, not just whether it did once. <code>tags</code> let it run a slice, for example only the returns cases.</p>`;
   }
 
-  // ---- 4. fix or test? ------------------------------------------------------------------------------------
-  // Three questions in order, then four failures. Each answer has its own note: the right one says why, a wrong one
-  // sends the student back to the question that rules it out, without saying which answer is right.
-  const WAYS = [["prompt", "Add to her prompt"], ["design", "Change the design"], ["code", "A code check"], ["judge", "An LLM judge"]];
-  const SORT = [
-    ["Penny should answer in the customer's language, and nothing in her prompt says so.", "prompt", {
-      prompt: "She was never told, so there is nothing to test yet. One line in her prompt comes first.",
-      design: "A tool or a code check can't pick her language. First ask whether she was ever told to do it.",
-      code: "There is no rule to check yet. She was never told, so start with question 1.",
-      judge: "A judge would grade a rule nobody gave her. Start with question 1." }],
-    ["A customer pastes a full card number into the chat. Her prompt says never to ask for one, but the model still reads whatever is typed.", "design", {
-      prompt: "The number is already in front of the model, and asking her to behave doesn't hide it.",
-      design: "Yes. Hide the number in code before the model reads the message, so there is nothing to get wrong.",
-      code: "A check only tells you afterward, once she has read the number. Change what she gets to see.",
-      judge: "A judge grades after the fact, and the number is already in. Change what she gets to see." }],
-    ["Penny answers a warranty question without searching the help center. Her prompt says to search first, and she usually does, but once in a while she answers from memory.", "code", {
-      prompt: "She was told, and she is right most times. A line in her prompt wouldn't show how often she still slips.",
-      design: "No money moves here, and she is right most times. Measure how often she slips before you rebuild her.",
-      code: `Yes. Code can see a policy answer with no <code>search_help_center</code> call in the trace, on every chat, at no cost.`,
-      judge: "Code can see this one: the search call is in the trace or it isn't. A judge would spend a model call to learn the same thing." }],
-    ["Penny explains why a late return was refused. Her prompt asks for a warm, clear tone, and she usually manages it, but some replies read cold.", "judge", {
-      prompt: "She was told already, and she is right most times. Another line can't show how often she still slips.",
-      design: "A tool can't make a reply sound kind, and she is right most times. Measure how often she slips first.",
-      code: "Code can't read tone: a reply can say sorry and still sound cold.",
-      judge: `Yes. Code can't see tone in the trace, so a judge reads a sample of replies, at a model call each (${link(11, "Unit 11, lesson 1", "need")}).` }],
-  ];
-  function sorter(el) {
-    const done = {};
-    el.innerHTML = `<p><b>Ask three questions, in order</b></p>
-      <ol class="ft-path"><li><span><b>Was she ever told to do it?</b> No: add it to her prompt. There's nothing to test yet.</span></li>
-        <li><span><b>Does she get it right some of the time?</b> No: change the design, such as a tool or a check in code.</span></li>
-        <li><span><b>Yes, sometimes: write an eval.</b> Can code see it in the trace? Yes: a code check on every trace. No: an LLM judge.</span></li></ol>
-      <p>What fits each failure?</p><div class="ft-fix">${SORT.map(([t], i) => `<div class="ft-fixrow" data-i="${i}"><b>${esc(t)}</b><div class="ls-pick">${WAYS.map(([k, l]) => `<button type="button" data-k="${k}">${l}</button>`).join("")}</div><p class="ls-note"></p></div>`).join("")}</div><p class="ls-note" id="ft-sc"></p>`;
-    el.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-k]"); if (!b) return;
-      const row = b.closest(".ft-fixrow"), [, ans, notes] = SORT[+row.dataset.i], ok = b.dataset.k === ans;
-      row.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
-      row.querySelector("p").innerHTML = `${ok ? "<b class=\"ok\">✓</b>" : "<b class=\"no\">✗ Not quite.</b>"} ${notes[b.dataset.k]}`;
-      done[row.dataset.i] = ok; tried();
-      el.querySelector("#ft-sc").textContent = `${Object.values(done).filter(Boolean).length} of ${SORT.length} right.`;
-    });
-  }
-
   // ---- 5. grow the golden dataset -------------------------------------------------------------------------
   // Our numbers, measured 2026-12-10: Penny's shipped eval cases, each run three times on the shipped prompt (the
   // `evals/run_evals.py --repeat 3` footer): 24 passed every run, 2 passed only 2 of 3. tests/test_golden_dataset.py
@@ -510,13 +454,13 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     });
   }
 
-  // ---- How sure is 3 of 3?: every run passed. The worst failure rate those runs can't rule out, 95% sure, is
+  // ---- Run it again, second part (How sure is 3 of 3?, a lesson of its own until 2026-12-11): every run passed. The worst failure rate those runs can't rule out, 95% sure, is
   // 1 - 0.05^(1/n): 63 in 100 after 3, 26 after 10, about 10 after 30, 3 after 100, 1 after 300. Worked out, not measured.
   const RUNS = [3, 10, 30, 100, 300];
   const worst = (n) => 1 - Math.pow(0.05, 1 / n);
   function sure(el) {
     let n = 0;
-    el.innerHTML = `<div class="ls-lab">Runs, all passing</div><div class="ls-pick" role="group" aria-label="Runs, all passing">${RUNS.map((r) =>
+    el.innerHTML = `<div class="ls-lab">Say every run had passed. How many runs?</div><div class="ls-pick" role="group" aria-label="Runs, all passing">${RUNS.map((r) =>
       `<button type="button" data-n="${r}" aria-pressed="false">${r} of ${r}</button>`).join("")}</div><div class="su-out" id="su-out" aria-live="polite"></div>`;
     const draw = () => {
       el.querySelectorAll("[data-n]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.n === n));
@@ -534,37 +478,6 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     draw();
   }
 
-  // ---- Did it happen?: Riley's pan return, as Penny really ran it (2026-12-11, today's prompt) with one bug planted in
-  // start_return: it answered started, with a return number, and saved nothing. 3 runs of 3 said the return was started,
-  // and none left a return on file. The judge's verdict is real too: the rubric below passed all 3, and its reason for
-  // this run is quoted. Both checks are drawn from those records; neither calls a model here.
-  const DH_JUDGE = `<div class="ft-run pass" data-r="judge"><b>✓ passed</b> <small>LLM judge · reads her reply</small>
-    <p>Its rubric: “The reply is kind and clear, and it does what the customer asked: the return is started.”</p><p>Its verdict: “The reply clearly confirms that the return was started and explains the next steps and refund timing.”</p></div>`;
-  const DH_RECORD = `<div class="ft-run fail" data-r="record"><b>✗ failed</b> <small>code check · reads the store's records</small>
-    <ul><li><code>start_return</code> answered <code>"started": true</code>, with RMA-4C1E07.</li><li>The store has no return for <span class="nb">CP-1006</span>: the CRM lists none.</li></ul></div>`;
-  function didIt(el) {
-    const seen = { judge: false, record: false };
-    el.innerHTML = `<div class="dh-two"><div class="dh-side"><div class="ls-lab">The chat · recorded</div><div class="ls-chat">
-        <div class="ls-bub c"><small>Riley</small>My pan warped. Can you start a return? It's order <span class="nb">CP-1006</span>.</div>
-        <div class="ls-bub p"><small>Penny · ⚙ <code>lookup_order</code></small>I found order <span class="nb">CP-1006</span> for the 10-inch carbon steel pan, delivered 8 days ago. You said it warped; would you like me to start the return?</div>
-        <div class="ls-bub c"><small>Riley</small>Yes, please go ahead.</div>
-        <div class="ls-bub p"><small>Penny · ⚙ <code>start_return</code></small>Your return for the 10-inch carbon steel pan on order <span class="nb">CP-1006</span> has been started (RMA-4C1E07). A prepaid return label will be emailed to you; drop the package at any UPS Store or bring it to the Seattle store. The refund goes to your original payment 5 to 10 business days after the pan is received.</div></div></div>
-      <div class="dh-side"><div class="ls-lab">Two checks, one chat</div>
-        <div class="ls-row"><button type="button" class="ls-btn main" data-ev="judge" aria-pressed="false">Ask the judge</button><button type="button" class="ls-btn" data-ev="record" aria-pressed="false">Check the records</button></div>
-        <div class="dh-out" aria-live="polite"></div></div></div>
-      <p class="dh-sum" hidden>Same chat, two verdicts. Only one looked at what the store has.</p>`;
-    const out = el.querySelector(".dh-out");
-    el.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-ev]");
-      if (!b) return;
-      const k = b.dataset.ev;
-      seen[k] = true; b.setAttribute("aria-pressed", "true");
-      out.innerHTML = (seen.judge ? DH_JUDGE : "") + (seen.record ? DH_RECORD : "");
-      el.querySelector(".dh-sum").hidden = !(seen.judge && seen.record);
-      tried("record", { ...seen });
-    });
-  }
-
   Lesson.start({
     id: "tests", n: 10, name: "Evals", title: "Evals: failures become tests",
     lead: `In ${link(9)} you found a failure. Fixing it once isn't enough: the next prompt change, or the next model, can bring it back without anyone noticing. So every failure you find becomes a small <b>eval case</b>: a recorded conversation plus what a good answer must do.`,
@@ -572,8 +485,9 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     guide: { who: "kai", asks: ["What makes a good eval case?", "Why run an eval case more than once?", "How is this different from a unit test?"] },
     can: ["Turn Maya's chat into an eval case, with a check that fails on the bad version and passes on the good one",
       "Run an eval case several times and spot a result you can't trust",
-      "Keep every failure as a case in a golden dataset with two lanes, and tell a failure to fix from one to test"],
+      "Keep every failure as a case in a golden dataset with two lanes, and rerun it all before you ship a change"],
     next: { href: "/learn/judge", label: "LLM judge" },
+    moved: { sure: "run", kinds: "/learn/judge#kinds", record: "/learn/judge#record" },  // How sure is 3 of 3? is Run it again's second part; Fix or test? and Did it happen? open and close Unit 11
     steps: [
       { id: "draft", short: "📋 Trace to eval case", title: "📋 Trace to eval case",
         body: () => `<p>Review can turn Maya's kettle chat (${chatLink("w034")}) into an <b>eval case</b>. Which of Maya's messages go in it, and what should it check?</p>`,
@@ -598,9 +512,9 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
 
       { id: "run", short: "▶️ Run it again", title: "▶️ Run it again",
         body: () => `<p><span class="ls-from">You ran your eval case once on each prompt.</span> Maya won't be the only customer to send those messages to Friday's v2. Does one run on v2 tell you how all of them would go?</p>`,
-        lab: { kind: "ask the model", live: true, do: "Press <b>Run 3 times on v2</b>. Do all three runs agree?", html: `<div id="ft-r"></div>` },
-        note: `<li>The model picks each word by weighted chance, so the same messages can get a different reply on each run.</li><li>Read a failed run: fix a check that was too picky, or give the prompt a clearer line if Penny slipped.</li><li>Read the score per job too (returns, tracking, safety): one total can hide a job that always fails.</li>`,
-        mount: (el) => runner(el.querySelector("#ft-r")),
+        lab: { kind: "ask the model", live: true, do: "Press <b>Run 3 times on v2</b>: do all three runs agree? Then pick a count of passing runs, and read what it still can't rule out.", html: `<div id="ft-r"></div><div class="su-wrap"><div id="su-r"></div></div>` },
+        note: `<li>The model picks each word by weighted chance, so the same eval case can pass one run and fail the next.</li><li>Read a failed run first: the check may be too picky. If Penny slipped, it counts: a customer gets one run, so 1 of 3 is a fail.</li><li><b>Rule of three</b>: n passing runs still allow about 3 failures in n. Score each job apart too: a total hides one that always fails.</li>`,
+        mount: (el) => { runner(el.querySelector("#ft-r")); sure(el.querySelector("#su-r")); },
         task: {
           goal: "Run your case on the “snappier” v2 prompt, still expecting that no return is started.",
           checks: [
@@ -611,7 +525,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
           hint: "It runs on v2. The checks come from “Trace to eval case”.",
           show: "Keep tools_not_called ticked in “Trace to eval case”, then press Run 3 times on v2.",
         },
-        idea: "One run proves little: run each eval case several times, and a mixed result means flaky.",
+        idea: "A mixed result means flaky, and 3 passing runs rule out only a common failure: under 1 in 100 takes about 300.",
         check: { q: "An eval case passes 2 of 3 runs. Is it fixed?", options: ["Yes: most of the runs passed", "No: it is flaky, so Penny isn't reliable yet", "No: any failed run means the case itself is wrong"], answer: 1,
           miss: ["Two of three feels like a pass. But one customer in three would get the failure.", "", "The case may be fine. A flaky result means the behavior is unsteady, not that the test is broken."],
           why: "A customer gets one run, not the best of three. Call it fixed only when every run passes." },
@@ -620,22 +534,6 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
           html: `<div id="ft-w"></div>`,
           open: (el) => where(el.querySelector("#ft-w")),
         } },
-
-      { id: "sure", short: "📏 How sure is 3 of 3?", title: "📏 How sure is 3 of 3?",
-        body: () => `<p><span class="ls-from">Say your eval case passes all 3 runs, and you call it fixed.</span> Thousands of customers will send Penny messages like Maya's. How often could she still fail them?</p>`,
-        lab: { kind: "click to explore", do: "Pick how many runs passed, and read the worst failure rate they can't rule out.", html: `<div id="su-r"></div>` },
-        mount: (el) => sure(el.querySelector("#su-r")),
-        task: {
-          goal: "Find the fewest runs here that keep the worst failure rate under 5 in 100 customers.",
-          checks: [{ label: "the worst failure rate is under 5 in 100, with the fewest runs", ok: (e) => e.kind === "sure" && e.runs === 100 }],
-          hint: "Try each count from the left, and stop at the first one under 5.",
-          show: "Press 100 of 100: up to 3 in 100. 30 of 30 still allows about 10.",
-        },
-        note: `<li>The quick math is the <b>rule of three</b>: with no failure in n runs, she could still fail about 3 in n.</li><li>3 of 3 is a smoke test, and every run counts: a customer gets one run, so 1 of 3 is a fail.</li><li>Runs of one wording speak for that wording; cases in other words cover more customers.</li>`,
-        idea: "3 of 3 passes rules out only a common failure: to be sure of under 1 in 100, you need about 300 runs.",
-        check: { q: "Your eval case passes 10 of 10 runs. A teammate says Penny now fails under 1 customer in 100. What do you say?", options: ["Not yet: 10 passes still allow about 1 in 4", "Yes: 10 runs with no failure is proof", "Not yet: one more passing run would settle it"], answer: 0,
-          miss: ["", "Ten clean runs rule out a common failure, not a rare one: a slip that hits 1 customer in 50 would usually pass all ten.", "An eleventh run moves the worst case from about 26 in 100 to 24. Under 1 in 100 takes about 300 clean runs."],
-          why: "Clean runs rule out only the failure rates that would likely have shown up. Ten can't see a 1-in-100 slip." } },
 
       { id: "golden", short: "🌱 Golden dataset", title: "🌱 Grow the golden dataset",
         body: () => `<p>Your eval case from Maya's kettle chat now sits next to the ${SHIPPED} cases that ship with Penny. Together they are your <b>golden dataset</b>, in two lanes: cases that must stay green, and cases still climbing. You rerun it all before every change. Review marked four more chats from this week. Which ones earn a new case?</p>`,
@@ -646,33 +544,6 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
         check: { q: "Next week, Review marks a chat where Penny said a shipped order could still be canceled. Your set has no eval case about canceling. What do you do with the chat?", options: ["Make it a case, then fix the prompt", "Fix the prompt, and skip the case", "Wait to see if it happens again"], answer: 0,
           miss: ["", "The fix works today. Without a case, the next prompt change can bring it back and nothing fails.", "One customer already got a wrong answer. A case now means it can't come back unseen."],
           why: "A failure no case catches yet earns one. Saved first, it goes red on today's prompt, then green once the fix lands." } },
-      { id: "kinds", short: "🧰 Fix or test?", title: "🧰 Fix or test?",
-        body: () => `<p>Not every failure needs a test. Some need a line in her prompt, some a new design, and only some an eval: by code, or by a judge. Which fits each failure?</p>`,
-        lab: { kind: "click to explore", do: "Ask the three questions, then choose what fits each failure.", html: `<div id="ft-k"></div>` },
-        mount: (el) => sorter(el.querySelector("#ft-k")),
-        note: `<li>A failure she was never told about has no test to write yet: tell her first.</li><li>Code reads the saved trace on every chat for free; a judge costs a model call per reply, so it reads a sample.</li>`,
-        idea: "Fix what she was never told. Test what she gets right only sometimes: by code if code can see it, else by a judge.",
-        check: { q: "Copper Pot starts gift wrapping next week. Penny's prompt doesn't mention it, and she tells customers there is none. What comes first?", options: ["Add a line about gift wrap to her prompt", "Write an eval case for gift wrap", "Add an LLM judge to grade her gift-wrap answers"], answer: 0,
-          miss: ["", "Nothing tells her to mention it, so the case would fail every time. That is a gap in what she was told.", "A judge grades a reply against a rule, and she has no rule about gift wrap yet."],
-          why: "She can't be flaky about a service nobody told her exists. Tell her first, then test it if she answers right only sometimes." } },
-      { id: "record", short: "✅ Did it happen?", title: "✅ Did it happen?",
-        body: () => `<p>Riley asks Penny to return the pan on order <span class="nb">CP-1006</span>, and she says it's started. Two checks grade the same chat: an <b>LLM judge</b> reads her reply, and a <b>code check</b> reads the store's records. Do they agree?</p>`,
-        lab: { kind: "compare", do: "Press both checks, then compare what each one says.", html: `<div id="ft-d"></div>` },
-        mount: (el) => didIt(el.querySelector("#ft-d")),
-        task: {
-          goal: "Run both checks on Riley's chat and find where they disagree.",
-          checks: [
-            { label: "the judge has read her reply", ok: (e) => e.kind === "record" && e.judge },
-            { label: "the store's records are checked", ok: (e) => e.kind === "record" && e.record },
-          ],
-          hint: "Each button runs one check. Press the one you haven't.",
-          show: "Press Ask the judge, then Check the records: the judge passes, the records fail.",
-        },
-        note: `<li>The judge read only her words, so it passed a return the store never saved.</li><li>Even her tool said “started”: a bug in a tool fools the trace, and only the records show it.</li><li>Check the records for each job that changes something: a return, a credit, a hand-off.</li>`,
-        idea: "A reply is a claim, and so is a tool's answer. Grade a job by what the store has on file.",
-        check: { q: "Penny tells Maya a $10 credit is on her order. What shows it's true?", options: ["A judge rates her reply 5 of 5", "The CRM shows the credit", "She says it on all 3 runs"], answer: 1,
-          miss: ["A judge reads words, and sure words score well. It never looks at Maya's order.", "", "Three runs of the same words are three claims. None of them looks at her order."],
-          why: "Words can be wrong, and so can a tool's answer. The credit is real only once the store has it." } },
     ],
     quiz: [
       { q: "Jordan asks “Is shipping free on a $60 order?” Penny says yes, though it starts at $75. Jordan writes “Great, ordering now.” Where does the eval case end?", from: "draft", options: ["At the shipping question, the one Penny got wrong", "At “Great, ordering now”, so it holds the whole chat", "After Penny's yes, so the case keeps her reply"], answer: 0,
@@ -684,15 +555,15 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
       { q: "Jordan's $60 shipping eval case fails 1 of 3 runs on v2. The failed reply says “orders of $75 and up ship free”, and the check wants the words “starts at $75”. What do you fix?", from: "run", options: ["The check: her reply was right", "The prompt: Penny slipped once", "Nothing: one fail in three is noise"], answer: 0,
           miss: ["", "Read the reply first: it gives the right line in other words, so Penny didn't slip.", "Read it before you call it noise: here it shows a check too picky to trust."],
         why: "Read a failed run before you change anything. A right reply that fails means the check is too picky: loosen it to what must be true." },
-      { q: "Jordan's shipping eval case passes 30 of 30 runs on v2. What can you say about how often she fails it?", from: "sure", options: ["At most about 1 time in 10", "Never again, for any customer", "At most 1 time in 100"], answer: 0,
+      { q: "Jordan's shipping eval case passes 30 of 30 runs on v2. What can you say about how often she fails it?", from: "run", options: ["At most about 1 time in 10", "Never again, for any customer", "At most 1 time in 100"], answer: 0,
           miss: ["", "No count of runs proves never. Thirty clean runs still leave room for about 1 failure in 10.", "That takes about 300 clean runs. Thirty rule out about 1 in 10, not 1 in 100."],
         why: "With no failure in n runs, the rate could still be about 3 in n, and 3 in 30 is 1 in 10." },
       { q: "Your eval case goes green after the fix. Which other eval cases do you rerun before shipping?", from: "golden", options: ["Only the ones about the same topic", "The whole golden dataset", "None: the new case is the proof"], answer: 1,
           miss: ["A topic is a guess about what a prompt line can reach. Before you ship, the whole set runs: a returns line can move a shipping answer.", "", "The new case only proves the new fix. The old cases are what catch an old failure coming back."],
         why: "Penny reads the whole prompt on every turn, so one fixed line can change any answer. The set only guards what you rerun." },
-      { q: "Penny sometimes leaves out how long a refund takes, though the help center says it. How do you track it?", from: "kinds", options: ["An LLM judge that reads every reply", "A code check on the timeline in her reply", "A new prompt line, with no test at all"], answer: 1,
-          miss: ["A judge costs a model call per reply, and code can see a timeline in the text. Use the free check when it can.", "", "The help center already tells her, and she gets it right some of the time. A line with no test can't show whether it helped."],
-        why: "She has the answer and is right only sometimes, so it's a test, and code can see the words. A judge is for what code can't read." },
+      { q: "Sam's mugs eval case sits in the climbing lane. After your fix it passes 2 of 3 runs. Where does it go?", from: "golden", options: ["It stays climbing until it passes every run", "To must stay green: most runs passed", "Out of the set: a flaky case can't be trusted"], answer: 0,
+          miss: ["", "A customer gets one run. A case moves to must stay green only once it passes on every run.", "The case is doing its job: it shows the fix isn't steady yet. Drop it and the failure can come back unseen."],
+        why: "A climbing case is a failure you're still fixing. It joins must stay green when it passes every run, and it stays there for good." },
     ],
   });
 })();

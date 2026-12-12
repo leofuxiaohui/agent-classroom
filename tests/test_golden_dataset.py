@@ -40,8 +40,11 @@ def test_golden_dataset_follows_maya_s_case_and_did_it_happen_ends_the_unit():
     """COURSE_SOP G13: lessons on one case stay together, and the unit ends on the lead into Unit 11."""
     t, g = golden()
     ids = re.findall(r'\{\s*id:\s*"([\w-]+)",\s*short:', t)
-    assert ids == ["draft", "redgreen", "run", "sure", "golden", "kinds", "record"], ids  # How sure is 3 of 3? stays on Maya's case;
-    # Did it happen? builds on Kinds of check's judge and code check, and leads into Unit 11 (2026-12-11)
+    assert ids == ["draft", "redgreen", "run", "golden"], ids  # 2026-12-11 (course-wide review): How sure is 3 of 3? is
+    # part of Run it again, and Fix or test? and Did it happen? moved to Unit 11, so the unit ends on the golden dataset
+    j = read("web/learn/judge.html")
+    assert re.findall(r'\{\s*id:\s*"([\w-]+)",\s*short:', j) == ["kinds", "need", "rubric", "labels", "break", "record"]
+    assert 'moved: { sure: "run", kinds: "/learn/judge#kinds", record: "/learn/judge#record" }' in t
     assert "<b>golden dataset</b>" in g, "its Read names the set"
     assert "golden dataset" in re.search(r'\n    can: \[(.*?)\],\n', t, re.S).group(1), "the Intro's goals say so too"
     assert 'from: "golden"' in t, "the Final check reaches the lesson"
@@ -165,7 +168,7 @@ def test_unit_13_gate_reads_the_same_lanes_as_unit_10():
 
 
 def test_fix_or_test_gives_each_way_a_right_example():
-    t = read("web/learn/tests.html")
+    t = read("web/learn/judge.html")
     sort = t[t.index("const SORT = ["):t.index("function sorter(")]
     for way in ("prompt", "design", "code", "judge"):
         assert f'"{way}",' in sort or f', "{way}"' in sort

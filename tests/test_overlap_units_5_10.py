@@ -34,8 +34,8 @@ def runs(s: str, n: int = 6) -> set[str]:
 LESSONS = [(u, sid, st) for u in UNITS for sid, st in steps(LEARN / f"{u}.html")]
 
 
-def test_all_27_lessons_are_here():
-    assert len(LESSONS) == 28  # Evals has 7 (Did it happen?, 2026-12-11); Evals had 6 (30 of 30, 2026-12-10); Error analysis 6 (write notes, name the groups, 2026-12-10); Evals has 5 now (Golden dataset); Guardrails has 6 lessons now (Return rules is part of Ask vs. enforce): trick + hidden, approve + handoff, missing + tests; Error analysis 5 (read + group, checks cut: Pick a sample teaches it); Tracing 4 (secrets went to Unit 6)
+def test_all_26_lessons_are_here():
+    assert len(LESSONS) == 26  # Evals has 4 (How sure is 3 of 3? is part of Run it again; Fix or test? and Did it happen? went to Unit 11, 2026-12-11); Loop has 6 (Two calls, one turn came from Unit 2, 2026-12-11); Evals has 7 (Did it happen?, 2026-12-11); Evals had 6 (30 of 30, 2026-12-10); Error analysis 6 (write notes, name the groups, 2026-12-10); Evals has 5 now (Golden dataset); Guardrails has 6 lessons now (Return rules is part of Ask vs. enforce): trick + hidden, approve + handoff, missing + tests; Error analysis 5 (read + group, checks cut: Pick a sample teaches it); Tracing 4 (secrets went to Unit 6)
 
 
 @pytest.mark.parametrize("unit,sid,step", LESSONS, ids=[f"{u}#{s}" for u, s, _ in LESSONS])

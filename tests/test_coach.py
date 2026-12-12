@@ -85,10 +85,10 @@ def test_the_prompt_has_the_page_and_the_progress():
 
 
 def test_kai_knows_the_lesson_you_are_on():
-    """kai.js sends the lesson's hash too (/learn/memory#tools), so "a hint for where I am" is about that lesson."""
-    system = coach.system_prompt("/learn/memory#tools", None, server.NAV)
-    assert f'lesson "{coach.lesson_title("memory", "tools")}" (/learn/memory#tools)' in system
-    assert coach.lesson_title("memory", "tools") and coach.lesson_title("memory", "nope") == ""
+    """kai.js sends the lesson's hash too (/learn/loop#calls), so "a hint for where I am" is about that lesson."""
+    system = coach.system_prompt("/learn/loop#calls", None, server.NAV)
+    assert f'lesson "{coach.lesson_title("loop", "calls")}" (/learn/loop#calls)' in system
+    assert coach.lesson_title("loop", "calls") and coach.lesson_title("memory", "nope") == ""
     assert "lesson" not in coach.system_prompt("/learn/memory#nope", None, server.NAV).split("this page now:")[1].splitlines()[0]
     kai = (ROOT / "web" / "kai.js").read_text(encoding="utf-8")
     assert "page: here()" in kai and 'location.hash !== "#kai"' in kai

@@ -90,7 +90,7 @@ def test_other_shapes_sets_each_trace_against_mayas_and_has_no_normal_tab():
         assert "Maya's traces" in row, f"{k}: set against Lesson 1's shape"
     assert 'link(6, "Unit 6, lesson 2", "secrets")' in e, "the card number links where redaction is taught"
     assert "Maya's traces have the usual shape" in step("ends") and "an outage, a safety stop and a card number" in step("ends")
-    assert 'link(5, "Unit 5, lesson 5", "wrong")' in note("ends") and note("ends").count("${link(") == 1
+    assert 'link(5, "Unit 5, lesson 6", "wrong")' in note("ends") and note("ends").count("${link(") == 1
 
 
 def test_the_card_number_shows_what_was_typed_and_what_the_trace_holds_in_one_message():
@@ -174,7 +174,7 @@ def test_lesson_2_is_one_call_by_call_view_about_time_only():
     assert ".rt-calls { display: grid; grid-template-columns: auto minmax(0, 1fr);" in CSS and ".rt-v .k" not in CSS
     body = re.search(r"body: \(\) => `(.*?)`,", t, re.S).group(1)
     assert "waterfall" not in body and "outcome" not in body and "token" not in body, "the Read asks about time"
-    assert 'link(5, "Unit 5, lesson 3", "context")' in note("time"), "what each call sends again is What she reads (row 449)"
+    assert 'link(5, "Unit 5, lesson 4", "context")' in note("time"), "what each call sends again is What she reads (row 449)"
 
 
 def test_lesson_1s_note_names_the_standard():

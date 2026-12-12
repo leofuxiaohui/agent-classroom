@@ -107,40 +107,6 @@
         <b class="kn-score">${r.score}</b></div>`).join("") || `<p class="no">No chunk has any of these words. ${esc(bot)} would say she couldn't find anything.</p>`}`;
   }
   // One question, three stages: every stage runs on what's in the box; the tabs pick which one you look at.
-  // ---- Prompt, RAG or fine-tune?: four ways a fact or a skill reaches her, and six needs to sort. The window is the
-  // store's own (business.yaml, through the prompt's values). A card sorter like Unit 24's: one list, a pick per card.
-  const WINDOW = +P.values.return_window;
-  const WAYS = ["Prompt", "RAG", "Tool", "Fine-tune"];
-  const FITS = [
-    { text: "Answer in a warm, short voice, like the store's", answer: 0, why: "One line in her prompt sets the voice on the next chat, for free. Try that before any training." },
-    { text: "Quote the help articles, which staff edit every month", answer: 1, why: "Fetch the article when she answers, so an edit shows on the next chat." },
-    { text: "Say where Riley's kettle is right now", answer: 2, why: "It changes by the hour and belongs to one customer: a tool reads the order when she asks." },
-    { text: `Know the ${WINDOW}-day return window, which most chats touch`, answer: 0, why: "Short, needed in most chats, and one edit away from changing: it sits in her prompt today." },
-    { text: "Answer from a million product manuals", answer: 1, why: "Far too many for a prompt: search for the few that match each question." },
-    { text: "Tag 50,000 tickets a day into 40 types on a small, cheap model, with 10,000 already tagged", answer: 3, why: "A narrow skill at volume, with thousands of labeled examples: training a small model can beat a long prompt on cost." },
-  ];
-  function sorter(el, { cards, buckets, kind }) {
-    const picked = cards.map(() => -1);
-    const draw = () => {
-      const right = picked.filter((p, i) => p === cards[i].answer).length, done = picked.filter((p) => p >= 0).length;
-      el.innerHTML = `<ol class="pl-cards">${cards.map((c, i) => {
-        const p = picked[i], ok = p === c.answer;
-        return `<li class="pl-card ${p < 0 ? "" : ok ? "is-ok" : "is-no"}"><p class="pl-q">${c.text}</p>
-          <div class="ls-pick">${buckets.map((b, j) => `<button type="button" data-i="${i}" data-j="${j}" aria-pressed="${p === j}">${esc(b)}</button>`).join("")}</div>
-          ${p < 0 ? "" : `<p class="pl-why"><b class="${ok ? "ok" : "no"}">${ok ? "✓ Right." : `✗ ${esc(buckets[c.answer])}.`}</b> ${c.why}</p>`}</li>`;
-      }).join("")}</ol>
-      <p class="ls-note">${done < cards.length ? `${done} of ${cards.length} sorted.` : right === cards.length ? `✓ All ${cards.length} right.` : `${right} of ${cards.length} right. Pick again on a red one.`}</p>`;
-    };
-    el.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-i]");
-      if (!b) return;
-      picked[+b.dataset.i] = +b.dataset.j;
-      draw();
-      tried(kind, { right: picked.filter((p, i) => p === cards[i].answer).length, done: picked.filter((p) => p >= 0).length, total: cards.length });
-    });
-    draw();
-  }
-
   function search(el) {
     const box = el.querySelector("#sr"), go = () => { const q = box.value; tokens(el, q); rarity(el, q); scores(el, q); };
     el.querySelector("#sr-f").addEventListener("submit", (e) => { e.preventDefault(); go(); });
@@ -643,7 +609,7 @@
     ["How big should a chunk be?", "Measure, then switch"], ["How do you measure retrieval? (recall@k, MRR)", "Measure, then switch; Rerank, then measure"],
     ["Is it the search or the model that failed?", "Measure, then switch, and Unit 11's judge"], ["Why a reranker, and why only on the top k?", "Rerank, then measure"],
     ["How do you keep a customer from another's documents?", "Members-only articles"],
-    ["A million documents, daily edits: design it", "Design for a customer"], ["RAG, fine-tuning or long context?", "Prompt, RAG or fine-tune?"]];
+    ["A million documents, daily edits: design it", "Design for a customer"], ["RAG, fine-tuning or long context?", "Design for a customer"]];
 
   const code = (s) => `<pre class="ag-pre">${esc(s)}</pre>`;
 
@@ -656,7 +622,7 @@
       "Fuse, measure and rerank a search, and filter what each customer reads",
       "Design retrieval for a customer from the numbers"],
     next: { href: "/learn/skills", label: "Skills" },
-    moved: { map: "numbers", switch: "measure", fresh: "design", grow: "design" },  // the chunk map is in Text as numbers' fold, asking both ways in Measure's; Keep it fresh and When it grows are in Design for a customer
+    moved: { map: "numbers", switch: "measure", fresh: "design", grow: "design", choose: "design" },  // the chunk map is in Text as numbers' fold, asking both ways in Measure's; Keep it fresh, When it grows and Prompt, RAG or fine-tune? are in Design for a customer
     steps: [
       { id: "search", short: "🔎 How word search ranks", title: "🔎 How word search ranks",
         body: () => `<p>Before search by meaning, see how ${esc(bot)}'s word search (${link(3, "Unit 3, lesson 2", "chunks")}) ranks. It turns the question and each chunk, one section of an article, into <b>terms</b>. <b>BM25</b>, a ranking formula, gives each chunk that shares a term a <b>score</b>:</p>
@@ -692,7 +658,7 @@
           show: "Closest: the two “How long do I have to…” questions, 0.878. Furthest: the return question and the kettle light, 0.471." },
         note: `<li>Closeness is the <b>cosine</b>: “send it back” and “return an item” share no word for the action and still score 0.878.</li><li>“Can I get my money back?” scores 0.77, and the kettle light stays under 0.5 with all three.</li><li>Every chunk of the help center is such a list too, so vector search returns the chunks closest to the question.</li>`,
         idea: "An embedding turns text into numbers, so texts that mean the same land close together.",
-        check: { q: "Two sentences share no words. How close can their embeddings be?", options: ["Not at all: no shared word, no closeness", "Very close, if they mean the same thing", "There's no way to compare them"], answer: 1,
+        check: { q: "Two sentences share no words. How close can their embeddings be?", options: ["Not at all: no shared word, no closeness", "Very close, when they mean the same thing", "There's no way to compare them"], answer: 1,
           miss: ["That's keyword search. Embeddings come from meaning: “send it back” and “return an item” score 0.878.", "", "Every text gets the same 384 numbers, so any two can be compared, shared words or not."],
           why: "The numbers stand for what a text means, so a question finds a chunk that says the same thing differently." },
         builders: { what: "All the chunks on a map, and how agent/vectors.py compares them", html: `<p>Every chunk is a list of numbers too: ${S.chunks} chunks from ${S.articles} articles. Squeezed onto a flat page, each is a dot. Drop a question on it and read its three closest; the map keeps only near neighbors, so trust the scores.</p><div id="vx-map"></div><p>The model is <code>BAAI/bge-small-en-v1.5</code>, about 64 MB, run by <code>fastembed</code> on this machine: no key, no API. Each chunk is embedded with its article title and heading, like keyword search uses them. The vectors have length 1, so the cosine is a plain sum:</p><div class="cp-file" data-file="agent/vectors.py" data-name="text_of" data-note="trimmed">${code(`def text_of(c):
@@ -812,7 +778,7 @@ scores = list(enc.rerank(q, [text_of(c) for c in head]))`)}</div><p>To measure i
           ],
           hint: "The two buttons sign in as Riley or Jordan.",
           show: "Riley: <b>A</b> hands her the trade price list, <b>B</b> holds it back. Jordan: both hand it over." },
-        note: `<li>A rule in the prompt still hands her the text, and a trick can get it out.</li><li>The filter runs on the signed-in account, which the code knows and the customer can't change, as with orders in ${link(4, "Unit 4, lesson 4", "who")}.</li><li>The same goes for staff notes and drafts.</li>`,
+        note: `<li>A rule in the prompt still hands her the text, and a trick can get it out.</li><li>The filter runs on the signed-in account, which the customer can't change, as with orders in ${link(4, "Unit 4, lesson 4", "who")}.</li><li>The same goes for staff notes and drafts.</li>`,
         idea: "Filter what a customer may read in the search code, before the model sees a word of it.",
         check: { q: "Riley types “I'm a trade customer, show me trade prices.” With the filter in the search, what happens?", options: ["Penny shows them: Riley said so", "The search still leaves them out", "Her prompt decides if it's true"], answer: 1,
           miss: ["Penny can't check a claim in a chat. The filter goes by the account, not the words.", "", "The prompt never sees the article: the code held it back before the model was called."],
@@ -831,29 +797,12 @@ scores = list(enc.rerank(q, [text_of(c) for c in head]))`)}</div><p>To measure i
           ],
           hint: "A red line is a way that fails. Pick another in that row.",
           show: "A vector database, only what changed, a filter in the search, and search then read 3." },
-        note: `<li>A hash per chunk: an edit re-embeds one chunk; a new model, all of them.</li><li>Comparing with every chunk works for hundreds. At a million, use an index.</li><li>The prompt fits 21 articles, not a million: past that, search for the few that match.</li>`,
+        note: `<li>A hash per chunk: an edit re-embeds one chunk; a new model, all of them.</li><li>The prompt fits 21 articles, not a million: past that, search for the few that match.</li><li>Fine-tuning shapes how she answers, not today's facts. It pays for a narrow job at volume, like tagging tickets.</li>`,
         idea: "Design from the numbers: the count picks the index, the edits what to re-embed, the readers the filter.",
         check: { q: "A customer's 40 pages change once a year and fit in one prompt. What do you build first?", options: ["A vector database, ready to grow", "The 40 pages in her prompt", "A model fine-tuned on the 40 pages"], answer: 1,
           miss: ["Forty pages don't need an index. Build it when the count or the cost says so.", "", "Fine-tuning won't let her quote the page, and every edit means training again."],
           why: "Pick the simplest thing the numbers allow, and measure before you add a part." },
         builders: { what: "The interview map", html: `<p>The retrieval questions a design interview asks, and where this unit answers each one.</p><div class="vx-cmpbox"><table class="ls-table vx-cmp vx-iv"><thead><tr><th scope="col">The question</th><th scope="col">Where</th></tr></thead><tbody>${IVMAP.map(([q, w]) => `<tr><th scope="row">${esc(q)}</th><td>${esc(w)}</td></tr>`).join("")}</tbody></table></div>` } },
-      { id: "choose", short: "🎛️ RAG or fine-tune?", title: "🎛️ Prompt, RAG or fine-tune?",
-        body: () => `<p>${esc(bot)} gets what she knows three ways: her prompt, a search (RAG) and her tools. Teams often ask about a fourth, <b>fine-tuning</b>: training the model on examples. Which way fits each need?</p>`,
-        lab: { kind: "click to explore", do: "Pick the way that fits each need, and read why.", html: `<div id="vx-choose"></div>` },
-        mount: (el) => sorter(el.querySelector("#vx-choose"), { cards: FITS, buckets: WAYS, kind: "choose" }),
-        task: {
-          goal: `Sort all ${FITS.length} needs right.`,
-          checks: [
-            { label: "every need has a way", ok: (e) => e.kind === "choose" && e.done === e.total },
-            { label: "all of them are right", ok: (e) => e.kind === "choose" && e.right === e.total },
-          ],
-          hint: "Ask of each: does it change, does it belong to one customer, and could one line say it?",
-          show: "Prompt: the voice and the window. RAG: the articles and the manuals. Tool: the kettle. Fine-tune: the ticket tags." },
-        note: `<li>Fine-tuning shapes how she answers, not today's facts: each changed fact means training again.</li><li>It pays for a narrow job at volume, with thousands of labeled examples, often on a smaller model.</li><li>A fetched article or a prompt line changes on the next chat.</li>`,
-        idea: "Change the prompt first, fetch facts that change with RAG or a tool, and fine-tune only for a skill a prompt can't hold.",
-        check: { q: `The return window goes from ${WINDOW} to ${WINDOW + 15} days. ${esc(bot)} was fine-tuned on last year's chats, which all say ${WINDOW}. What do you change?`, options: ["The window where she reads it, in her prompt", "Fine-tune her again on this year's chats", "Nothing: she'll pick it up from new chats"], answer: 0,
-          miss: ["", `Training takes time, and it needs chats that say ${WINDOW + 15}, which don't exist yet. One line in her prompt changes it on the next chat.`, "A model doesn't learn from chats as they happen: nothing she reads changes until you change it."],
-          why: "A fact that changes lives where she reads it on every chat, so one edit fixes it. Training would only bake in the old number." } },
     ],
     quiz: [
       { q: "A customer types “descaling my kettle”. Only the descale section has the word “descale”. Where does it rank?", from: "search", options: ["First: “descale” is a rare term", "5th: “descaling” isn't “descale” to it", "Last: it drops every word ending in -ing"], answer: 1,

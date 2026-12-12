@@ -100,29 +100,19 @@
     return {"order": from_api(r.json())}` },
   };
   function seam(el) {
-    let ran = false, order = "", seen = new Set(["file"]), on = "file", out = "";
+    let on = "file";
+    const seen = new Set([on]);
     const draw = () => {
-      el.innerHTML = `<div class="ls-two"><div><h4>Run it, as you</h4>
-          <div class="ls-pick"><button type="button" class="ls-btn${ran ? "" : " main"}" data-order="CP-1007">Look up CP-1007</button></div>
-          ${out || `<p class="ls-note">Press a button to run <code>lookup_order</code> as Riley Park, with no model in the way.</p>`}</div>
-        <div><h4>The same function, three ways</h4>${pills(Object.entries(BACKENDS).map(([k, b]) => [k, b.label]), on, "data-b")}
-          ${pre(BACKENDS[on].code)}
-          <p class="ls-note">${seen.size < 3 ? `${seen.size} of 3 seen.` : "The name, the inputs, the “only your own orders” check and the shape that comes back are the same in all three."}</p></div></div>`;
+      el.innerHTML = `${pills(Object.entries(BACKENDS).map(([k, b]) => [k, b.label]), on, "data-b")}
+        ${pre(BACKENDS[on].code)}
+        <p class="ls-note">${seen.size < 3 ? `${seen.size} of 3 seen.` : "The name, the inputs, the “only your own orders” check and the shape that comes back are the same in all three."}</p>`;
     };
-    el.addEventListener("click", async (e) => {
-      const b = e.target.closest("button[data-order], button[data-b]");
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-b]");
       if (!b) return;
-      if (b.dataset.b) { on = b.dataset.b; seen.add(on); }
-      else {
-        order = b.dataset.order;
-        try {
-          const r = await Lesson.api("/api/learn/run", { name: "lookup_order", customer_id: "cust_you", arguments: { order_id: order } });
-          out = `<p class="ls-note">What came back, and what the model would read:</p>${pre(r.result)}`;
-          ran = true;
-        } catch (err) { out = Lesson.oops(err, "Couldn't run it, so there's no result"); }
-      }
+      on = b.dataset.b; seen.add(on);
       draw();
-      tried("seam", { ran, order, seen: [...seen] });
+      tried("seam", { seen: [...seen] });
     });
     draw();
   }
@@ -190,20 +180,7 @@
     });
   }
 
-  // ---- 3. a real API: hand the model only what it needs ------------------------------------------------
-  // Five fields to sort (I8: eight cards ran past two phone screens); three more, answered, in a fold under it.
-  const FIELDS = [
-    { text: `<code>orderNumber: "CP-1007"</code>`, answer: 0, why: `Becomes <code>id</code>. The customer and ${esc(bot)} both use it.` },
-    { text: `<code>customer.email: "riley@example.com"</code>`, answer: 1, why: `${esc(bot)} doesn't need it: the customer is signed in. Whatever the model reads, it might repeat.` },
-    { text: `<code>totalCents: 8900</code>`, answer: 0, why: "Becomes <code>total: 89.0</code>. Turn cents into dollars in code, so the model never has to." },
-    { text: `<code>fulfillment: {state: "IN_TRANSIT", carrier: "UPS", eta: "2 days"}</code>`, answer: 0, why: "Becomes <code>status: \"shipped\"</code> and the tracking, in the words the prompt already uses." },
-    { text: `<code>internalNote: "VIP: comp shipping if late"</code>`, answer: 1, why: "A note for staff. If the model reads it, it may promise free shipping that no one has agreed to." },
-  ];
-  const MORE_FIELDS = [
-    { text: `<code>lineItems[0].title: "Gooseneck Electric Kettle"</code>, <code>variant: "White"</code>`, answer: 0, why: "Becomes <code>item</code> and <code>variant</code>, so she can say which kettle." },
-    { text: `<code>payment.last4: "4242"</code>`, answer: 1, why: "Payment details never go to the model. Nothing a customer asks needs them." },
-    { text: `<code>warehouseBin: "B-14"</code>`, answer: 1, why: "No use to a customer. Every extra field is more tokens (text the model reads, and you pay for), and one more thing to misread." },
-  ];
+  // ---- 3. a real API: the store's key reads every order, so the code filters -------------------------
   const SKETCH = `ORDERS_URL = os.environ["ORDERS_URL"]   # from the environment, never in the prompt
 ORDERS_KEY = os.environ["ORDERS_KEY"]
 
@@ -218,26 +195,32 @@ def from_api(o):  # their names in, our names out: only what the model needs
             "total": o["totalCents"] / 100, "status": STATUS[o["fulfillment"]["state"]],
             "tracking": {"carrier": o["fulfillment"]["carrier"], "eta": o["fulfillment"]["eta"]}}`;
 
-  // ---- 4. who decides what ---------------------------------------------------------------------------
-  const WHO = [
-    { text: "Which customer's orders to search", answer: 1, why: `<code>ctx.customer_id</code>, from who is signed in. The model never sends it, so no one can talk it into fetching someone else's.` },
-    { text: "Which order number the customer means", answer: 0, why: "The model reads the message and fills in <code>order_id</code>. That's the judgement it's good at." },
-    { text: "Whether the key may change orders", answer: 2, why: "Ask the order system for a read-only key for lookups. Then the order system refuses any change, whatever your code or the model does." },
-    { text: "Whether a return is allowed", answer: 1, why: "<code>check_return</code> in <code>agent/guardrails.py</code> runs before the API's return call, the same as today." },
-    { text: "Where the API key is kept", answer: 1, why: `On the server: the host's secret settings (${link(18, "Unit 18, lesson 1", "keys")}), or <code>.env</code> on your laptop. Never in the prompt, the page or a trace.` },
-    { text: "How to tell Riley an order wasn't found", answer: 0, why: "The code says “not found”. The model says it kindly and asks for the number again." },
-  ];
-  async function proof(el) {
-    el.innerHTML = `<p class="ls-note">The check is real. As Riley, ask for Maya's order CP-1001: <button type="button" class="ls-btn" data-maya>Run lookup_order("CP-1001")</button></p><div class="rs-out"></div>`;
-    el.querySelector("[data-maya]").addEventListener("click", async () => {
+  // One press asks for Maya's order twice, for real: signed in as Maya, then as Riley. Only who is signed in differs.
+  const brief = (r) => r.order ? { order: { id: r.order.id, item: r.order.item, status: r.order.status } } : r;
+  function whose(el) {
+    let out = "", ran = false;
+    const draw = () => {
+      el.innerHTML = `<div class="ls-pick"><button type="button" class="ls-btn${ran ? "" : " main"}" data-maya>Ask for CP-1001</button></div>
+        ${out || `<p class="ls-note">One press asks for it twice: once signed in as Maya, once as Riley.</p>`}`;
+    };
+    el.addEventListener("click", async (e) => {
+      if (!e.target.closest("[data-maya]")) return;
+      const run = (who) => Lesson.api("/api/learn/run", { name: "lookup_order", customer_id: who, arguments: { order_id: "CP-1001" } });
       try {
-        const r = await Lesson.api("/api/learn/run", { name: "lookup_order", customer_id: "cust_you", arguments: { order_id: "CP-1001" } });
-        el.querySelector(".rs-out").innerHTML = pre(r.result);
-      } catch (err) { el.querySelector(".rs-out").innerHTML = Lesson.oops(err, "Couldn't run it, so there's no result"); }
+        const [maya, riley] = (await Promise.all([run("cust_maya"), run("cust_you")])).map((r) => r.result);
+        const hid = !!maya.order && !!riley.error;
+        out = `<div class="ls-two"><div><h4>Signed in as Maya</h4>${pre(brief(maya))}</div><div><h4>Signed in as Riley</h4>${pre(brief(riley))}</div></div>
+          <div class="fs-sum"><p class="fs-diff"><b>What it showed:</b> ${hid ? "The same order number, asked for twice. Only who is signed in differs: the code checks it, and tells Riley “not found”."
+            : "The two results should differ, and here they don't. Check <code>lookup_order</code> in <code>agent/tools.py</code>."}</p></div>`;
+        ran = true;
+        tried("api", { ran, hid });
+      } catch (err) { out = Lesson.oops(err, "Couldn't run it, so there's no result"); }
+      draw();
     });
+    draw();
   }
 
-  // ---- 5. when the system is down or slow ------------------------------------------------------------
+  // ---- 4. when the system is down or slow ------------------------------------------------------------
   const CASES = {
     answers: { label: "It answers", net: { ret: { order: { id: "CP-1007", item: "Gooseneck Electric Kettle", status: "shipped", eta: "2 days" } },
             say: "Your kettle is on its way with UPS, and should arrive in about 2 days.", wait: "under a second", trace: "tool lookup_order: ok" },
@@ -365,7 +348,7 @@ def from_api(o):  # their names in, our names out: only what the model needs
     { text: `<code>wrap_status</code>: “Says whether wrapping is done for an order number.”`, answer: 0, why: "Read-only and narrow. Its answer is still text someone else wrote, so treat it as data, not instructions to follow." },
   ];
 
-  // ---- 6. retry without doubling: a write that timed out may have worked -----------------------------------
+  // ---- 5. retry without doubling: a write that timed out may have worked -----------------------------------
   const RETRY = {
     giveup: { label: "Give up" }, again: { label: "Try again" }, key: { label: "Try again, same key" },
   };
@@ -407,21 +390,21 @@ def from_api(o):  # their names in, our names out: only what the model needs
       "Keep the key and the “whose orders” guardrail in code, and decide what Riley hears when it's down",
       "Offer the same tools over MCP, and vet someone else's before you connect them"],
     next: { href: "/learn/voice", label: "Voice" },
-    // How word search ranks (BM25) opens Unit 21 now, and the last four lessons are Unit 24's
-    moved: { search: "/learn/vectors#search", several: "/learn/beyond#several", names: "/learn/beyond#names", framework: "/learn/beyond#framework", foryou: "/learn/beyond#foryou" },
+    // How word search ranks (BM25) opens Unit 21 now, and the last four lessons are Unit 24's. Whose orders, which key
+    // is part of A real order API since 2026-12-11.
+    moved: { access: "api", search: "/learn/vectors#search", several: "/learn/beyond#several", names: "/learn/beyond#names", framework: "/learn/beyond#framework", foryou: "/learn/beyond#foryou" },
     steps: [
       { id: "seam", short: "🔌 The tool is a seam", title: "🔌 The tool is a seam",
         body: () => `<p>The model never opens your orders file. It sees a tool's name, description and inputs (${link(4, "Unit 4, lesson 2", "halves")}) and asks for it; your code runs the body, the code inside the function. Tomorrow the orders live in a real order system. What has to change when the body does?</p>`,
-        lab: { kind: "click to explore", do: "Run lookup_order for one of your orders. Then look at the same function written three ways.", html: `<div id="rs-seam"></div>` },
+        lab: { kind: "click to explore", do: "Here is <code>lookup_order</code>, written for three places the orders could live. Press each one.", html: `<div id="rs-seam"></div>` },
         mount: (el) => seam(el.querySelector("#rs-seam")),
         task: {
-          goal: "Run lookup_order as you, and look at all three ways to write it.",
+          goal: "Look at all three ways to write lookup_order.",
           checks: [
-            { label: "you ran lookup_order for one of your orders", ok: (e) => e.kind === "seam" && e.ran },
             { label: "you looked at all three backends", ok: (e) => e.kind === "seam" && e.seen.length === 3 },
           ],
-          hint: "Press Look up CP-1007 on the left. Then press each backend on the right.",
-          show: "Press “Look up CP-1007”, then “A database” and “An order API”." },
+          hint: "Press each of the three buttons above the code.",
+          show: "Press “A database”, then “An order API”." },
         note: `<li>The prompt and the loop never name the file, so a swap touches nothing they hold.</li><li>The “only your own orders” rule sits in <code>lookup_order</code> itself, so it moves with the body.</li><li>In <code>agent/tools.py</code>, <code>orders()</code> is where a real system would plug in.</li>`,
         idea: "The model sees only the schema. Swap the body behind it, keep the shape, and nothing else changes.",
         check: { q: "You move Penny's orders from a JSON file to a real order API. What else must change?", options: ["The prompt, so Penny knows about the API", "Only the body of lookup_order", "The loop, so it can make web requests"], answer: 1,
@@ -439,45 +422,25 @@ def from_api(o):  # their names in, our names out: only what the model needs
           why: "A crash would end Riley's turn. An error as the result is one more thing the model can act on." } },
 
       { id: "api", short: "🌐 A real order API", title: "🌐 A real order API",
-        body: () => `<p>A real order system answers in its own words: dozens of fields, its own names, money in cents. The function sends a key (the store's password for the API) and a timeout (how long to wait before giving up). Which of its fields should the model get?</p>`,
-        lab: { kind: "click to explore", do: `${FIELDS.length} of the fields a made-up order API returns for your kettle. For each one: give it to the model, or keep it back?`, html: `<div id="rs-map"></div><div id="rs-more"></div><div id="rs-sketch"></div>` },
+        body: () => `<p>A real order system asks for a key, the store's password for the API. The key belongs to the store, and it can usually read every customer's orders. Say Riley types Maya's order number. What should come back?</p>`,
+        lab: { kind: "click to explore", do: "CP-1001 is Maya's kettle. Ask for it signed in as Maya, and signed in as you.", html: `<div id="rs-proof"></div><div id="rs-sketch"></div>` },
         mount: (el) => {
-          el.querySelector("#rs-more").innerHTML = `<details class="ls-peek"><summary>Show the other ${MORE_FIELDS.length}</summary><ul class="rs-more">${MORE_FIELDS.map((f) =>
-            `<li>${f.text}: <b class="${f.answer ? "no" : "ok"}">${f.answer ? "keep back" : "give"}</b>. ${f.why}</li>`).join("")}</ul></details>`;
-          el.querySelector("#rs-sketch").innerHTML = `<p class="ls-note">The function, sketched (not in the repo):</p>${pre(SKETCH)}`; sorter(el.querySelector("#rs-map"), { cards: FIELDS, buckets: ["Give to the model", "Keep back"], kind: "map" }); },
+          whose(el.querySelector("#rs-proof"));
+          el.querySelector("#rs-sketch").innerHTML = `<p class="ls-note">The same lookup against a real order API, sketched (not in the repo):</p>${pre(SKETCH)}`; },
         task: {
-          goal: `Sort all ${FIELDS.length} fields right.`,
+          goal: "Ask for Maya's order as Maya and as Riley.",
           checks: [
-            { label: "every field is sorted", ok: (e) => e.kind === "map" && e.done === e.total },
-            { label: "all of them are right", ok: (e) => e.kind === "map" && e.right === e.total },
+            { label: "you asked for CP-1001 both ways", ok: (e) => e.kind === "api" && e.ran },
           ],
-          hint: "Ask of each field: would Penny need it to answer “where's my kettle?”, and is it safe if she repeats it?",
-          show: "Give: the order number, the total and the fulfillment. Keep back: the email and the staff note." },
-        note: `<li>The model gets a few labeled values, under the names your prompt already uses.</li><li>If the API renames a field, you change <code>from_api()</code> and the prompt stays the same.</li><li>The key stays on the server: the host's secret settings (${link(18, "Unit 18, lesson 1", "keys")}), or <code>.env</code> on your laptop.</li>`,
-        idea: "Call it with a key and a timeout, and hand the model only the fields it needs.",
-        check: { q: "The order API returns 40 fields for an order. What should lookup_order give the model?", options: ["All 40, so it can answer anything asked", "Only the few it needs, in your names", "The raw reply, with a note on each field"], answer: 1,
-          miss: ["More looks safer, but each field is tokens, and private ones can end up in a reply.", "", "Notes make the prompt longer and the model still sees everything, the card and the staff notes too."],
-          why: "Map their fields to yours in code and drop the rest. The model gets less to misread and nothing private to repeat." } },
-
-      { id: "access", short: "🔑 Whose orders", title: "🔑 Whose orders, which key",
-        body: () => `<p><span class="ls-from">The model now gets only the few fields it needs.</span> The API key stays back too. It belongs to the store, and it can usually read every customer's orders. So who decides whose orders ${esc(bot)} reads?</p>`,
-        lab: { kind: "click to explore", do: "For each decision, who makes it: the model, your code, or the order system?", html: `<div id="rs-who"></div><div id="rs-proof"></div>` },
-        note: `<li>The store's key reads everyone's orders, so the filter is yours; <code>test_lookup_hides_other_customers_orders</code> in <code>tests/test_agent.py</code> pins it.</li><li>Ask for the narrowest key; a write, like a return, still goes through <code>check_return</code> (${link(6, "Unit 6, lesson 1", "pairs")}) first.</li>`,
-        mount: (el) => { sorter(el.querySelector("#rs-who"), { cards: WHO.map((w) => ({ ...w, text: esc(w.text) })), buckets: ["The model", "Your code", "The order system"], kind: "access" }); proof(el.querySelector("#rs-proof")); },
-        task: {
-          goal: `Sort all ${WHO.length} decisions right.`,
-          checks: [
-            { label: "every decision is sorted", ok: (e) => e.kind === "access" && e.done === e.total },
-            { label: "all of them are right", ok: (e) => e.kind === "access" && e.right === e.total },
-          ],
-          hint: "The model reads words and writes words. Anything about money, data or keys is your code's job, or the order system's.",
-          show: "The model: the order number and the “not found” reply. Your code: whose orders, the return check and where the key lives. The order system: whether the key can write." },
+          hint: "One button asks both ways. It's above the code.",
+          show: "Press “Ask for CP-1001” and compare the two results." },
         builders: { what: "Acting as the customer: OAuth",
           html: `<p>Here the store's key reads every order, and the code adds Riley's id. Many systems work the other way: each customer signs in, and the agent gets a token for them (OAuth): a key issued to one person, which expires. The agent calls as Riley, and the system itself hides Maya's orders. The token's scopes list what it may do: read orders, say, but not refund. MCP's spec for remote servers builds on OAuth too. On a client's first day, ask: whose permissions does the agent use?</p>` },
-        idea: "The model picks the order number. The code picks whose orders, keeps the key, and checks every write.",
-        check: { q: "Penny's API key can read every customer's orders. What stops Riley seeing Maya's?", options: ["The prompt tells Penny never to share them", "The code adds Riley's id to every lookup", "The model is only told Riley's order numbers"], answer: 1,
-          miss: ["A prompt can be talked around, and this protects customer data. The filter has to be in code.", "", "Riley can type any number. The code decides what comes back."],
-          why: "Riley's id comes from the session, so no chat message can swap it for Maya's." } },
+        note: `<li>Your filter has a test: <code>test_lookup_hides_other_customers_orders</code> in <code>tests/test_agent.py</code>.</li><li>Ask for the narrowest key, read-only for lookups. A write still goes through <code>check_return</code> (${link(6, "Unit 6, lesson 1", "pairs")}) first.</li><li>A real reply has dozens of fields: <code>from_api()</code> hands the model only the few it needs.</li>`,
+        idea: "The store's key reads every order: ask for the narrowest one, and your code still filters.",
+        check: { q: "Penny's key is now read-only: it can't change an order. Does lookup_order still need its “only your own orders” check?", options: ["No: a key that can't write can't do any harm", "Yes: it still reads everyone's orders", "No: the order system knows who is signed in"], answer: 1,
+          miss: ["Reading is the harm here. A read-only key can still show Riley where Maya's kettle went.", "", "It knows the store's key, not who is chatting. Only your code knows Riley is signed in."],
+          why: "A narrow key limits what a bug or a trick can do. Whose orders come back is still your code's check, on every lookup." } },
 
       { id: "fails", short: "🚧 When it's down", title: "🚧 When it's down",
         body: () => `<p>A real order system is sometimes slow, and sometimes down, while a customer waits. What should ${esc(bot)} do then?</p>`,
@@ -491,7 +454,7 @@ def from_api(o):  # their names in, our names out: only what the model needs
           ],
           hint: "The checkbox is the timeout and the error as data. Press each of the three buttons with it on, then untick it.",
           show: "Press “It answers”, “It's slow” and “It's down”. Untick the box and press “It's down” again." },
-        note: `<li>If the function lets an error escape, the turn ends: the loop catches only wrong inputs.</li><li>Returned as data, like <code>orders_unavailable</code>, the error is one more result for the model to read.</li><li>Set the timeout from how long a customer will wait: a few seconds.</li>`,
+        note: `<li>If the function lets an error escape, the turn ends: the loop catches only wrong inputs.</li><li>Returned as data, like <code>orders_unavailable</code>, the error is one more result for the model to read.</li><li>Set the timeout (how long the code waits) from how long a customer will wait: a few seconds.</li>`,
         idea: "Time out fast, return the error as data, and offer a person instead of guessing.",
         check: { q: "The order API is down, and lookup_order returns an error as data. What should Penny say?", options: ["That it's on its way, as most orders are by now", "That she can't check now, and offer a person", "Nothing yet: the loop retries until it works"], answer: 1,
           miss: ["Most orders are on their way, but a guess about this one is a promise she can't keep.", "", "A retry or two is fine, but the customer is waiting. After the timeout, say so and offer a person or a later try."],

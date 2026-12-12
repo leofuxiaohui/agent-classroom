@@ -74,8 +74,10 @@ def test_keep_it_fresh_and_when_it_grows_are_now_one_design_lesson():
     row 529) folded both into Design for a customer: a need per row, each way with what it costs."""
     v = page("vectors")
     ids = re.findall(r'^      \{ id: "(\w+)"', v[v.index("steps: ["):v.index("quiz: [")], re.M)
-    assert ids[-4:] == ["rerank", "members", "design", "choose"], ids  # Prompt, RAG or fine-tune? ends the unit (2026-12-10)
-    assert 'fresh: "design", grow: "design"' in v, "old links to #fresh and #grow land on Design"
+    assert ids[-3:] == ["rerank", "members", "design"], ids  # Prompt, RAG or fine-tune? is folded into Design (2026-12-11)
+    assert 'fresh: "design", grow: "design", choose: "design"' in v, "old links to #fresh, #grow and #choose land on Design"
+    assert "Fine-tuning shapes how she answers" in lesson("vectors", "design"), "what #choose taught is a Note bullet"
+    assert "const FITS" not in v and "function sorter(" not in v and "vx-choose" not in v, "its sorter went with it"
     design = lesson("vectors", "design")
     assert "lab: {" in design and "lab: [" not in design, "Design has one Try it"
     assert 'id="vx-design"' in design and "idea:" in design and "check:" in design and "note:" in design

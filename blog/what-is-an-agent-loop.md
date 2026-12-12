@@ -175,7 +175,7 @@ Each trace ends with a named outcome: `answered` or `handed_off` when the model 
 
 ## How do I trim what the model reads without breaking it?
 
-**Cut the bulk, keep the words, and measure.** Each call re-sends the prompt, the tools, the chat and every tool result. In [Unit 5's third lesson](/learn/loop#context) you cut an example call by a third or more and keep what Penny needs. Tool results are usually the biggest part of a long chat, so clearing old ones is where a cut pays. Keeping only the last message is a trap: a follow-up like "that didn't help" then points at nothing.
+**Cut the bulk, keep the words, and measure.** Each call re-sends the prompt, the tools, the chat and every tool result. In [Unit 5's fourth lesson](/learn/loop#context) you cut an example call by a third or more and keep what Penny needs. Tool results are usually the biggest part of a long chat, so clearing old ones is where a cut pays. Keeping only the last message is a trap: a follow-up like "that didn't help" then points at nothing.
 
 Anthropic's [context engineering article](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) calls context a finite resource and suggests clearing old tool results. The lesson adds a check. Fewer tokens does not show a trim is safe, because a reply can also shrink when she has lost the tool she needed. Run the evals before and after.
 

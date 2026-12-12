@@ -55,7 +55,7 @@ Plain meanings for the words in this workshop, in alphabetical order. Each says 
 | **FLAKY** | A case that passes some runs and fails others. A customer gets one try, so flaky counts as not passing (Unit 10). |
 | **Git** | The tool that keeps every saved version of a project's files. A copy of the repo carries its whole history, so a key saved once can still be read after you delete it. |
 | **`git apply`** | A command that applies a saved change (a *patch*) to the code. `git apply solutions/day-4-challenge.patch` adds the Final sale answer for you. |
-| **Golden dataset** | Every eval case you keep, rerun on each change so an old failure can't come back unnoticed. It has two lanes: cases that must stay green, and cases still climbing; a case moves to green once it passes every run. Each failure you find in Review or on Monitor joins it as a new case (Unit 10, lesson 5). |
+| **Golden dataset** | Every eval case you keep, rerun on each change so an old failure can't come back unnoticed. It has two lanes: cases that must stay green, and cases still climbing; a case moves to green once it passes every run. Each failure you find in Review or on Monitor joins it as a new case (Unit 10, lesson 4). |
 | **Guard number** | A number that must not get worse while you improve the main one: every hazard reaches a person, the cost of a chat, the wait (Unit 15). |
 | **Guardrails** | Rules in code, not in the prompt, that the model can't talk its way past: return rules, privacy, the safety reply (Unit 6). |
 | **Hallucination** | An answer that sounds sure but isn't backed by anything the model was given, like a return window it made up. The cure is to give it the facts, or to let it say it doesn't know (Unit 3). |

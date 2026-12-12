@@ -7,8 +7,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def tool_memory() -> str:
-    html = (ROOT / "web" / "learn" / "memory.html").read_text(encoding="utf-8")
-    return html[html.index("async function toolMemory(el)"):html.index("// Memory across chats")]
+    html = (ROOT / "web" / "learn" / "loop.html").read_text(encoding="utf-8")  # Unit 5, lesson 2 since 2026-12-11
+    return html[html.index("async function toolMemory(el)"):html.index("Lesson.start({")]
 
 
 def player() -> str:
@@ -20,7 +20,7 @@ def css() -> str:
     return (ROOT / "web" / "style.css").read_text(encoding="utf-8")
 
 
-def test_unit_2_uses_the_shared_player_with_four_big_cards():
+def test_two_calls_uses_the_shared_player_with_four_big_cards():
     js = tool_memory()
     assert 'Lesson.play({ strip: "flow"' in js
     for card in ("`${first} asks`", '"Call 1"', '"The code runs it"', '"Call 2"'):

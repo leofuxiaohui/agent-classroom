@@ -77,7 +77,7 @@ def test_notes_say_what_the_try_it_showed_not_the_idea_again():
     assert "A case is a trace you've already seen go wrong" not in draft
     assert "both replies say “return”" in draft and "<code>tools_called</code> asks for the failure" in draft
     assert "--repeat 3" not in run[run.index("note:"): run.index("mount:")], "the command stays in the builders fold"
-    assert "the same messages can get a different reply on each run" in run
+    assert "the same eval case can pass one run and fail the next" in run
 
 
 def test_fail_then_pass_asks_a_question_either_answer_fits():
@@ -101,13 +101,13 @@ def test_final_check_reaches_each_lesson_and_repeats_no_try_it_card():
     # a failed run before fixing (the check may be too picky), and tone takes a judge.
     for old in ("passes on both the bad prompt and the good one", "passes, fails, then passes on v2", "mentions “30 days”. What kind"):
         assert old not in T
-    assert {"redgreen", "kinds"} <= froms
+    assert {"redgreen", "golden"} <= froms and "kinds" not in froms, "Fix or test? and its question moved to Unit 11 (2026-12-11)"
     # 2026-12-11: lesson 7, Did it happen?, made seven lessons for six questions (D7). A lesson the Final check skips
     # has a Try it task instead, so its idea is still pressed once.
     blocks = dict(zip(ids, re.split(r'\n      \{ id: "\w+",', T)[1:]))
     for sid in set(ids) - froms:
         assert "task: {" in blocks[sid], f"{sid}: the Final check skips it, so it needs a Try it task (COURSE_SOP D7)"
-    assert len(froms) == len(qs) == 6
+    assert len(qs) == 6 and froms == set(ids), "four lessons since 2026-12-11, each reached"
 
 
 def test_shipping_case_facts_match_the_store():
@@ -123,7 +123,7 @@ def test_unit_11_need_has_an_idea_of_its_own():
     need = j[j.index('{ id: "need",'): j.index('{ id: "rubric",')]
     assert 'idea: "Some rules leave no mark code can find: only a reader can grade them."' in need
     assert "for free" not in need and "on every trace" not in need, "Unit 10's Kinds of check says it"
-    assert 'idea: "Fix what she was never told. Test what she gets right only sometimes' in step("kinds")
+    assert 'idea: "Fix what she was never told. Test what she gets right only sometimes' in j[j.index('{ id: "kinds",'): j.index('{ id: "need",')]
 
 
 def test_v1_means_one_prompt_and_the_story_says_when_it_changed():
@@ -213,7 +213,8 @@ def test_releases_points_to_the_kettle_case_lesson_2_built():
 def test_did_it_happen_grades_the_job_by_the_store_record():
     # COURSE_SOP A15 (2026-12-11, UAT row 600): a reply and a tool's answer can both say a return started when nothing
     # was saved. The judge passes Riley's chat, the code check on the CRM fails it, and the task needs both pressed.
-    s = step("record")
+    J = (ROOT / "web" / "learn" / "judge.html").read_text(encoding="utf-8")  # the lesson ends Unit 11 since 2026-12-11
+    s, T = J[J.index('{ id: "record",'): J.index("    quiz:")], J
     assert 'data-ev="judge"' in T and 'data-ev="record"' in T and 'mount: (el) => didIt(' in s
     assert '<div class="ft-run pass" data-r="judge">' in T and '<div class="ft-run fail" data-r="record">' in T
     assert '"started": true' in T and "the CRM lists none" in T, "the tool said started, the record says none"

@@ -38,9 +38,9 @@ def runs(s: str, n: int = 6) -> set[str]:
 LESSONS = [(u, sid, st) for u in UNITS for sid, st in steps(LEARN / f"{u}.html")]
 
 
-def test_all_19_lessons_are_here():
-    # 19 since 2026-12-07: Releases lost The missing eval, which ran Unit 10's Fail, then pass again.
-    assert len(LESSONS) == 19
+def test_all_21_lessons_are_here():
+    # 21 since 2026-12-11: Fix or test? and Did it happen? came from Unit 10. 19 since 2026-12-07: Releases lost The missing eval, which ran Unit 10's Fail, then pass again.
+    assert len(LESSONS) == 21
 
 
 @pytest.mark.parametrize("unit,sid,step", LESSONS, ids=[f"{u}#{s}" for u, s, _ in LESSONS])

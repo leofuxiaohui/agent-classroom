@@ -60,7 +60,7 @@
       const d = DAYS.find((x) => x.day === sel);
       el.querySelector("#wl-h2").innerHTML = !d ? `<div class="wl-detail wl-none">Click a day, the red one first, to see how many of its turns failed.</div>`
         : `<div class="wl-detail"><b>${longDay(d.day)}</b>: ${d.turns} turns, ${d.outcomes.llm_error} ended in an error (${pc(d.rates.llm_error)}).
-        ${d.outcomes.llm_error ? ` ${tracesLink(`day=${d.day}&outcome=llm_error`, "Open those traces →")} <p class="ls-note">When the model can't be reached, Penny doesn't crash. After two quiet retries she says: “${esc(FALLBACK)}” and the trace records <code>llm_error</code> (${link(5, "Unit 5, lesson 5", "wrong")}).</p>`
+        ${d.outcomes.llm_error ? ` ${tracesLink(`day=${d.day}&outcome=llm_error`, "Open those traces →")} <p class="ls-note">When the model can't be reached, Penny doesn't crash. After two quiet retries she says: “${esc(FALLBACK)}” and the trace records <code>llm_error</code> (${link(5, "Unit 5, lesson 6", "wrong")}).</p>`
           : `<span class="ls-note"> Nothing failed this day.</span>`}</div>`;
       const slow = slowest.p95_ms;
       el.querySelector("#wl-h3").innerHTML = `<div class="wl-key" aria-hidden="true"><span><i class="mid"></i>p50, the middle turn</span><span><i class="warn"></i>p95, the slow end</span></div>`

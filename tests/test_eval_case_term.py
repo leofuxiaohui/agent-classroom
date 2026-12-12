@@ -34,7 +34,7 @@ def test_fix_or_test_never_calls_an_eval_case_an_expectation():
     """Kinds of check called it "An expectation in an eval case", and its table row "Expectation": a third name for the
     thing the unit had just built (2026-12-04 review). Fix or test? (2026-12-10) keeps the one name: its third question
     says "write an eval", and the checks inside one are never an "expectation" kind."""
-    t = text("tests")
+    t = text("judge")  # the lesson opens Unit 11 since 2026-12-11
     assert '["design", "Change the design"]' in t and "<b>Yes, sometimes: write an eval.</b>" in t
     assert not re.search(r"<b>Expectation</b>|An expectation in", t)
 

@@ -159,7 +159,7 @@ def test_unit_5_review_fixes():
     assert tops.count("Bad tool request") == 3 and 'id="wr-sub"' in LOOP
     # How turns end is part of lesson 4 now: its Note names the five outcomes, old links land on it. Its fold went in the
     # Units 0 to 15 review: lesson 1's fold has the loop and the frameworks link, and Unit 16 has the real code.
-    assert step_ids(LOOP) == ["cycle", "walk", "context", "limit", "wrong"]  # row 518: what she reads follows calls per message
+    assert step_ids(LOOP) == ["cycle", "calls", "walk", "context", "limit", "wrong"]  # row 518: what she reads follows calls per message
     assert "const ENDS" not in LOOP and 'moved: { ends: "wrong" }' in LOOP
     w = step(LOOP, "wrong")
     for word in ("answered", "handed_off", "safety_handoff", "max_steps", "llm_error"):

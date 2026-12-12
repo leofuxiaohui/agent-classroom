@@ -51,7 +51,7 @@ cards:
 plays:
   kinds:
     kind: lesson
-    unit: tests
+    unit: judge
     lesson: kinds
     sel: "#ft-k"
     still: tests-kinds
@@ -173,7 +173,7 @@ Use code checks wherever you can, an eval case for what you've written down, and
 | Jordan told shipping is free at $60 | An eval case with `mentions_any: ['$75']` | A known message with a known right fact |
 | A reply that says sorry and still sounds cold | A judge | A word check can't read tone |
 
-[Unit 10's Fix or test? lesson](/learn/tests#kinds) has you choose, for each failure, a prompt line, a design change, a code check or a judge. You can do it below.
+[Unit 11's Fix or test? lesson](/learn/judge#kinds) has you choose, for each failure, a prompt line, a design change, a code check or a judge. You can do it below.
 
 [play: kinds]
 

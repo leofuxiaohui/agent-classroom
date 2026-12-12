@@ -54,7 +54,7 @@ def test_beyond_splits_the_framework_map_into_its_own_lesson():
     """Row 168: One agent or several? held two Try-its (a sort and the framework map). The map is its own lesson.
     Row 518: those four lessons left Unit 19 for Unit 24, Beyond one agent, so Unit 19 keeps one arc.
     Rows 535, 536: Unit 19 gains Retry without doubling, and Unit 24 closes on A client's first ask."""
-    assert re.findall(r'\{ id: "(\w+)", short:', page("connect.html")) == ["seam", "inputs", "api", "access", "fails", "retry", "mcp", "trust"]
+    assert re.findall(r'\{ id: "(\w+)", short:', page("connect.html")) == ["seam", "inputs", "api", "fails", "retry", "mcp", "trust"]
     c = page("beyond.html")
     ids = re.findall(r'\{ id: "(\w+)", short:', c)
     assert ids == ["workflow", "several", "names", "framework", "foryou", "case"]  # Workflow or agent? opens it (2026-12-10)

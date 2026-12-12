@@ -13,7 +13,7 @@ No agent framework. The whole agent is about 2,250 lines of commented Python in 
 → Talk to Penny out loud: **[VOICE.md](VOICE.md)**. Press the mic in the chat (no setup), or give her a phone number with a Twilio trial.
 → New words? The **Glossary** page (http://localhost:8800/glossary) explains each one in plain language and links the unit that teaches it; the same words are in **[GLOSSARY.md](GLOSSARY.md)**.
 → Before real customers: **[GO_LIVE.md](GO_LIVE.md)**. One command checks what a machine can (`scripts/go_live.py`), and a checklist covers what only a person can decide.
-→ Before a demo or release, run **[UAT.md](UAT.md)**: 577 scenarios a person checks in the browser against the real model.
+→ Before a demo or release, run **[UAT.md](UAT.md)**: 578 scenarios a person checks in the browser against the real model.
 
 ## Quick start (about 5 minutes)
 

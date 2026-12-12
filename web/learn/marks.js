@@ -101,7 +101,7 @@
     ["connect", "seam", "Takeaway", { file: "agent/tools.py", name: "orders",
       rows: [{ at: /^return _db\(\)/, k: "hit" }],
       key: [{ k: "hit", sample: "_db()", text: "the seam: put your order system here, and every tool reads through it" }] }],
-    ["connect", "access", "Takeaway", { file: "tests/test_agent.py", name: "test_lookup_hides_other_customers_orders",
+    ["connect", "api", "Takeaway", { file: "tests/test_agent.py", name: "test_lookup_hides_other_customers_orders",
       rows: [{ at: /^assert "error" in/, k: "no" }, { at: /^assert tools\.lookup_order/, k: "ok" }],
       key: [{ k: "no", sample: '"error"', text: "Jordan's order, asked for while signed in as Maya: not found" },
         { k: "ok", sample: "Kettle", text: "Maya's own order: found" }] }],
