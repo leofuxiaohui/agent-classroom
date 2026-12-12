@@ -628,7 +628,7 @@
         body: () => `<p>Before search by meaning, see how ${esc(bot)}'s word search (${link(3, "Unit 3, lesson 2", "chunks")}) ranks. It turns the question and each chunk, one section of an article, into <b>terms</b>. <b>BM25</b>, a ranking formula, gives each chunk that shares a term a <b>score</b>:</p>
           <div class="ls-box"><div class="ls-formula">score = add up, for each shared term: <b>weight</b>(term) × repeats × short-chunk boost</div></div>
           <p>${esc(bot)} reads only the top 3. Which words lift a chunk, and which barely count?</p>`,
-        lab: { kind: "edit and run", do: "Pick a question, or type your own, and follow it through the three stages.",
+        lab: { kind: "edit and run", do: "Follow the first question through the three stages: press each tab in turn. Then pick another question, or type your own.",
           html: `<div class="ls-pick" id="sr-pick">${QS.map((x) => `<button type="button" data-q="${esc(x)}" aria-pressed="${x === QS[0]}">${esc(x)}</button>`).join("")}</div>
             <form class="ls-row" id="sr-f"><input id="sr" value="${esc(QS[0])}" aria-label="A question"><button>Search</button></form>
             <div class="sr-tabs ls-pick" role="tablist">${STAGES.map(([id, label], i) => `<button type="button" role="tab" data-stage="${id}" aria-selected="${i === 0}">${label}</button>`).join("")}</div>

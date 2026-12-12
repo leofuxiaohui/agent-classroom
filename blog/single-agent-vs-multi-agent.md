@@ -15,7 +15,7 @@ keywords: [single agent vs multi agent, multi-agent systems, one agent with tool
 about: Whether a customer support agent should be one agent or several
 hero:
   file: single-agent-vs-multi-agent-hero.html
-  text: "One hand holds one large gear. The other holds a tangle of tiny gears strung together."
+  text: "A pocket multi-tool with a gold handle has every tool fanned open: a blade, pliers, a screwdriver, a corkscrew, a saw and a can opener."
 try: Read Penny's three recorded replies to Riley's two-job message, then sort Penny's jobs into the model's and the harness's.
 faq:
   - q: Is a multi-agent system better than a single agent?

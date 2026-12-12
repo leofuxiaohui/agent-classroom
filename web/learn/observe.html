@@ -387,7 +387,7 @@
 
       { id: "send", short: "📤 Send the week", title: "📤 Send the week", mins: 10,  // two terminals, and a 540 MB download the first time
         body: () => `<p>Phoenix is free and runs on your laptop, so no account and nothing leaves it. The pilot week goes in: the same 202 traces as Units 8 and 9, moved so the week ends today. What does it take to get them there?</p>`,
-        lab: { kind: "in your code", do: "Run each command in a terminal in the repo folder, then check Phoenix.",
+        lab: { kind: "in your code", do: "Run each command in a terminal in the repo folder, then check Phoenix. No terminal? Read the two commands and go on: lessons 4 to 6 run on this page.",
           say: { items: [
             { step: "Start Phoenix, and leave this terminal open. The first time downloads about 540 MB.", text: "uvx --from arize-phoenix phoenix serve" },
             { step: "In a second terminal, send the week.", text: "uv run --extra otel python scripts/send_traces.py" }] },
@@ -411,7 +411,7 @@
 
       { id: "find", short: "🔎 Find the worst", title: "🔎 Find the worst", mins: 8,  // three answers to find in Phoenix, off this page
         body: () => `<p><span class="ls-from">Phoenix now holds the pilot week.</span> On /traces you'd open the turns one by one. Phoenix's Traces tab sorts by any column, and its Spans tab takes a filter like <code>metadata['version'] == 'v2'</code> in place of the one it opens with. How fast do they answer three questions about the whole week?</p>`,
-        lab: { kind: "read a trace", do: "Open the penny project in Phoenix, find each answer, and check it here.", html: `<div id="ob-find"></div>` },
+        lab: { kind: "read a trace", do: "Open the penny project in Phoenix, find each answer, and check it here. Without Phoenix, press <b>Show me how</b> under the task to read the answers.", html: `<div id="ob-find"></div>` },
         mount: (el) => find(el.querySelector("#ob-find")),
         task: {
           goal: "Answer all three.",

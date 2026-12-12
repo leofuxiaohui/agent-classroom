@@ -94,7 +94,7 @@ def test_unit_11_opens_on_what_unit_10_left_to_a_model():
     need = lesson(judge, "need")
     body = need[need.index("body:"):need.index("lab:")]
     # 2026-12-11: Fix or test? moved from Unit 10 to open this unit, so the Read picks up from the lesson before.
-    assert '<span class="ls-from">Fix or test? left one kind of check to a judge' in body
+    assert '<span class="ls-from">One kind of check was left to a judge' in body
     assert step_ids(judge)[:2] == ["kinds", "need"] and "kinds" not in step_ids(src("tests"))
     assert "Is that enough to grade it?" in body and "four rules" not in body
     check = need[need.index("check:"):]

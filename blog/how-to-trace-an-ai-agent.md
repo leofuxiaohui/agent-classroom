@@ -9,7 +9,7 @@ dek: We traced a wrong answer from Penny's recorded week. She started Maya's ret
 kickers: ["01 / Trace and span", "02 / The first bad span", "03 / Where time goes", "04 / Unusual shapes", "05 / Tracing products", "06 / Your own trace"]
 hero:
   file: how-to-trace-an-ai-agent-hero.html
-  text: "One hand holds a ball of thread that unrolls into a dotted line. The other holds a magnifying glass over the line."
+  text: "A row of dark green dominoes topples from left to right. The second one, gold and cracked, is the first that fell wrong."
 unit: trace
 date: 2026-12-06
 updated: 2026-12-11

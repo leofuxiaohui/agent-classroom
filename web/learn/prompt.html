@@ -587,7 +587,7 @@
           { kind: "compare", live: true, do: "Now a sorting job. <b>A</b> has just the rule; <b>B</b> has the same rule and 3 examples. Ask each 3 times and compare. Then edit either side and ask again.", html: `<div id="fs"></div>` }],
         mount: (el) => { narrow(el.querySelector("#nw")); examples(el.querySelector("#fs")); },
         note: `<li>With no system prompt the model can't know which store it serves, so it often hedges.</li><li>Rules <i>describe</i> the answer while <b>examples</b> <i>show</i> it: two or three is <b>few-shot</b> prompting, the rule alone <b>zero-shot</b>.</li><li>When a message fits two labels, the model picks; only a rule or example for that case settles it.</li>`,
-        idea: `A prompt weights the dice; examples set the format better than rules. Rules that must always hold go in code too (${link(6, "Unit 6, lesson 1", "pairs")}).`,
+        idea: "A prompt weights the dice; examples set the format better than rules.",
         check: { q: "How does a system prompt make the answers more alike?", options: ["It turns the randomness off, so each answer is fixed", "It makes a few answers likely, and the rest rare", "It stores the last answer and repeats it on every call"], answer: 1,
           miss: ["It would be nice if a prompt did that, but the dice are still rolled. They are only weighted.", "", "The model keeps nothing between calls. Each answer is written fresh from the prompt."],
           why: "Nothing is stored and the roll still happens: the prompt only moves which answers are likely, so off-script ones get rarer, never impossible." } },

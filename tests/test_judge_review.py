@@ -115,7 +115,7 @@ def test_break_the_judge_brings_in_dev_and_test():
     assert "jj-split" not in body and body.count("?") == 1
     # A learner asked "what dev mean?", then still couldn't follow the long form alone: each set says what it's for,
     # in a picture they know (test is the exam, dev is practice), and dev keeps its long form (G14).
-    assert "The ${TEST} replies in Score the judge are the <b>test</b> set: like an exam, kept for the final score." in body
+    assert "The ${TEST} replies from the last lesson are the <b>test</b> set: like an exam, kept for the final score." in body
     assert "To tune the rubric, you practice on ${DEV} other labeled replies, the <b>dev</b> (development) set." in body
     assert body.rstrip().endswith("how many unsafe replies get through?</p>`,"), "the Read ends on its question"
 

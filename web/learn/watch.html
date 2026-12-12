@@ -178,9 +178,9 @@
         note: `<li>A few very slow turns pull the average up, past what most customers waited.</li><li>Customers who write in about waiting are in the p95: put the alert there (${link(12, "lesson 4", "alerts")}).</li>`,
         mount: (el) => three(el.querySelector("#wl-three")),
         idea: "Check health, cost and quality every day, and watch the slow end (p95), not only the middle.",
-        check: { q: "Penny is fast, cheap, and never errors. Is everything fine?", options: ["Yes, because speed, cost and errors cover everything that can go wrong", "Not yet: nothing here says whether she does the job well", "Yes, because a model that never errors is giving correct answers"], answer: 1,
-          miss: ["Health and cost are easy to see, so they feel like the whole picture. But they say nothing about right answers.", "", "No errors sounds like correct. But an error means the call failed; a wrong answer is a successful call."],
-          why: `Health and cost only say the call worked and what it cost. Whether the answer was right is a third question, with its own signals (${link(12, "lesson 3", "quality")}).` } },
+        check: { q: "A teammate reports: “The average wait was 3 s this week, so nobody waited long.” Which number do you ask for first?", options: ["The median, to see the typical turn", "The p95, to see the slowest turns", "The week's total, with every wait added up"], answer: 1,
+          miss: ["The median is the typical turn, and it sits below the average here. It can't show the customers who waited longest.", "", "A total grows with every customer. It says how busy the week was, not how long anyone waited."],
+          why: "An average hides the slow end: most turns can be quick while a few take far longer. The p95 is the wait of the slowest 1 turn in 20." } },
 
       { id: "cost", short: "💰 What it costs", title: "💰 What it costs",
         body: () => `<p>A model charges for <b>tokens</b>, counted going in and coming out. The week's total grows with every customer. How would you tell a busy week from a Penny who got more expensive?</p>`,

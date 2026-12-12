@@ -144,7 +144,7 @@
         <tr class="cs-gate"><td>Evals first</td><td>${GATE.cases} cases, 3 runs</td><td><b class="no">1 green case dropped</b></td></tr>
         ${STAGES.map((s, i) => `<tr${i > at ? ' class="ln-later"' : ""}><td>${esc(s.name)}</td><td>${i <= at ? s.chats.toLocaleString() : "·"}</td><td>${i <= at ? `<b class="${rule && s.flagged > rule ? "no" : "ok"}">${s.flagged.toFixed(1)}%</b>` : "·"}</td></tr>`).join("")}
         </tbody></table>
-        <p class="ls-note">The gate comes before stage one: on v1 it reads ${GATE.green} green (pass every run) and ${GATE.climbing} climbing (not yet), and v2 turns your kettle case red, so no green case may drop and it says stop. The 5% stage shows v2's own rate from the pilot week; the other stages are made up.</p>
+        <p class="ls-note">Run first, the evals stop v2 here: on v1 the gate reads ${GATE.green} green (pass every run) and ${GATE.climbing} climbing (not yet), and v2 turns your kettle case red. Friday's release skipped them, so walk the stages: they're the next net. The 5% stage shows v2's own rate from the pilot week; the other stages are made up.</p>
         <div class="cs-runs">${back || at === STAGES.length - 1 ? "" : `<button type="button" class="ls-btn${lead === "go" ? " main" : ""}" data-go>${started ? "Next stage" : "Start: v2 to your team"}</button>`}
           ${started && !back ? `<button type="button" class="ls-btn${lead === "back" ? " main" : ""}" data-back>Roll back to v1</button>` : ""}<button type="button" class="ls-btn" data-reset>Start over</button></div>
         <div aria-live="polite">${back ? `<p class="ok">✓ Back on v1, in one change: the prompt's version. ${exposed().toLocaleString()} chats met v2, not ${STAGES.reduce((s, x) => s + x.chats, 0).toLocaleString()}.</p>`

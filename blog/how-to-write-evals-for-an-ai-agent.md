@@ -9,7 +9,7 @@ dek: We turned Maya's kettle failure into an eval case. It passed 1 of 3 runs be
 kickers: ["01 / The eval case", "02 / Checks that fit", "03 / Red before green", "04 / More than once", "05 / The golden set", "06 / Choosing a check"]
 hero:
   file: how-to-write-evals-for-an-ai-agent-hero.html
-  text: "One hand holds a test tube. The other holds a report card with three ticks and one cross."
+  text: "Three test tubes stand in a wooden rack, each filled to the same line with gold liquid, a gold tick above each one. A fourth slot is empty."
 unit: tests
 date: 2026-12-06
 updated: 2026-12-11

@@ -16,7 +16,7 @@ keywords: [prompt caching, ai agent prompt caching, cached input tokens, openai 
 about: How prompt caching works for an AI agent that re-sends the same prompt on every call
 hero:
   file: prompt-caching-for-ai-agents-hero.html
-  text: "One hand holds a glass jar full of saved coins. The other holds a long paper strip, most of it filled in."
+  text: "A squirrel on a branch adds one more acorn to a hollow in a tree trunk that is already packed full of gold acorns."
 try: Run Riley's three questions in the loop unit and count how many model calls each one takes, each starting with Penny's prompt and tools.
 faq:
   - q: What is prompt caching?

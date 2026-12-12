@@ -262,7 +262,7 @@
           say("p", "Penny", clip(t.answer || "", 260), { tool: t.tools_called })]))}</div>
         <div class="ea-note"><label class="ls-lab" for="ea-n">The first thing that went wrong, in your own words</label>
           <textarea id="ea-n" rows="2" placeholder="What went wrong, and where. If nothing did, press No problem.">${esc(k.verdict === "fail" ? k.note : "")}</textarea>
-          <div class="ls-row"><button type="button" class="ls-btn main" id="ea-save">Save</button><button type="button" class="ls-btn" id="ea-none" aria-pressed="${k.verdict === "pass"}">No problem</button><span class="ls-note" id="ea-ok" role="status"></span></div>${last === cur ? cmp(cur) : ""}</div>`;
+          <div class="ls-row"><button type="button" class="ls-btn main" id="ea-save">Save</button><button type="button" class="ls-btn ls-sec" id="ea-none" aria-pressed="${k.verdict === "pass"}">No problem</button><span class="ls-note" id="ea-ok" role="status"></span></div>${last === cur ? cmp(cur) : ""}</div>`;
       const q = (s) => el.querySelector(s);
       const commit = (verdict, note) => {
         notes[cur] = { verdict, note }; tried("note", { id: cur, ...notes[cur] });
