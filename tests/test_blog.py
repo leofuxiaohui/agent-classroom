@@ -424,26 +424,15 @@ def test_code_before_a_stop_sits_close_and_the_intro_is_reading_width():  # R10,
     assert re.search(r"code\.bl-tight \{[^}]*padding-right: 1px", body)
 
 
-def hero_src(p: dict) -> str:  # the 720-wide copy of a post's hero print, as its hero: file names it
-    return re.search(r'srcset="(\S+) 720w', (seo.FIGURES / p["hero"]["file"]).read_text(encoding="utf-8")).group(1)
-
-
-def test_the_list_cards_open_on_their_hero_print():  # F7: each card's own print, then the key number and the date
+def test_the_list_cards_are_slim_with_no_picture():  # F7: the share picture only said the title again; the key number and date do the work
     page = client.get("/blog").text
     tracks = re.findall(r'<ul class="bl-list bl-grid">(.*?)</ul>', page, re.S)
     cards = re.findall(r"<li>(.*?)</li>", "".join(tracks), re.S)
     assert len(cards) == len(TRACK_POSTS)
-    for i, c in enumerate(cards):
+    for c in cards:
         slug = re.search(r'href="/blog/([\w-]+)"', c).group(1)
-        assert f'href="/blog/{slug}"' in c and "min read" in c
+        assert "<img" not in c and f'href="/blog/{slug}"' in c and "min read" in c
         p = next(t for t in TRACK_POSTS if t["slug"] == slug)
-        imgs = re.findall(r"<img [^>]*>", c)
-        assert len(imgs) == 1, f"{slug}: one picture on the card, its hero print (F7)"
-        img = imgs[0]
-        assert f'src="{hero_src(p)}"' in img and 'alt=""' in img and 'width="720" height="240"' in img, \
-            f"{slug}: the card's picture is its own hero, alt empty (the title is the link), its size set so nothing jumps"
-        assert img.startswith('<img class="bl-pic"') and c.index("<img") < c.index("<b>"), f"{slug}: the print heads the card, inside its link"
-        assert ('loading="lazy"' in img) == (i >= 2), "only the first row loads at once"
         stat = re.search(r'<span class="bl-stat"><em>(.*?)</em>', c)
         k = seo.list_stat(p)
         assert stat and html.unescape(stat.group(1)) == seo._num(k["n"]), f"{slug}: the card shows the post's first key number its title doesn't say"
@@ -454,10 +443,7 @@ def test_the_list_cards_open_on_their_hero_print():  # F7: each card's own print
         assert not any(f"<i>{k}</i>" in c for k in seo.KINDS), "the section already names the kind"
     firsts = [seo._num(seo.list_stat(p)["n"]) for p in TRACK_POSTS]
     assert len(set(firsts)) == len(firsts), f"F7: no two cards open on the same key number: {firsts}"
-    guide = re.search(r'<a class="bl-feature".*?</a>', page, re.S).group(0)
-    assert f'src="{hero_src(seo.pillar())}"' in guide and "/static/og/" not in guide, "F7: the guide's card wears its hero, not its share card"
     units = re.search(r'<ol class="bl-ulist">(.*?)</ol>', page, re.S).group(1)
-    assert "<img" not in units, "the unit rows stay a plain numbered list"
     nums = [int(n) for n in re.findall(r'<span class="bl-n"><span class="bl-sr">Unit </span>(\d+)</span>', units)]
     assert nums == sorted(p["unit_n"] for p in UNIT_POSTS) and len(nums) == len(UNIT_POSTS)
 
