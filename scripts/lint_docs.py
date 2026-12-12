@@ -21,11 +21,11 @@ sys.path.insert(0, str(ROOT))
 
 import yaml  # noqa: E402
 
-DOCS = ["README.md", "WORKSHOP.md", "UAT.md", "MAKE_IT_YOURS.md", "GO_LIVE.md", "GLOSSARY.md", "CLAUDE.md", "COURSE_SOP.md", "COURSE_REVIEW.md", "BLOG_SOP.md", "HOME_SOP.md", "blog/README.md", "docs/HOSTED.md", "VOICE.md", "ROADMAP.md",
+DOCS = ["README.md", "WORKSHOP.md", "UAT.md", "MAKE_IT_YOURS.md", "GO_LIVE.md", "GLOSSARY.md", "CLAUDE.md", "COURSE_SOP.md", "COURSE_SOP_LOG.md", "COURSE_REVIEW.md", "BLOG_SOP.md", "HOME_SOP.md", "blog/README.md", "docs/HOSTED.md", "VOICE.md", "ROADMAP.md",
         "benchmarks/README.md", "benchmarks/LOG.md"]
 HISTORY = ["docs/GOAL.md"]  # links and paths only
 # The maintainer's docs stay out of the public copy (scripts/publish.py): checked where they are, skipped where not.
-MAINTAINER = {"CLAUDE.md", "COURSE_SOP.md", "COURSE_REVIEW.md", "BLOG_SOP.md", "HOME_SOP.md", "blog/README.md", "ROADMAP.md", "docs/GOAL.md"}
+MAINTAINER = {"CLAUDE.md", "COURSE_SOP.md", "COURSE_SOP_LOG.md", "COURSE_REVIEW.md", "BLOG_SOP.md", "HOME_SOP.md", "blog/README.md", "ROADMAP.md", "docs/GOAL.md"}
 TOP = ("agent/", "evals/", "scripts/", "data/", "web/", "tests/", "challenges/", "solutions/", "workshop/",
        "docs/", ".github/", "stores/_starter", "benchmarks/")
 PLACEHOLDER = re.compile(r"[<>*{}]|\.\.\.|my-store|my-bakery|my_|stores/<")

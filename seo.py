@@ -18,6 +18,7 @@ The posts are Markdown files in blog/ with YAML front matter (see blog/README.md
 comes from SITE_URL in .env (for example https://agentclassroom.example), or from the request when it isn't set.
 """
 import html
+import itertools
 import json
 import math
 import os
@@ -397,11 +398,15 @@ article td code { overflow-wrap: anywhere; }
   padding: 20px 22px; margin: 0 0 14px; text-decoration: none; color: var(--ink); }
 .bl-feature b { display: block; font-size: 24px; line-height: 1.25; margin-bottom: 6px; }
 .bl-feature span { color: var(--muted); }
-.bl-feature img { width: 100%; border-radius: 10px; border: var(--pw2) solid var(--ink); }
+.bl-feature img { width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 10px; border: var(--pw2) solid var(--ink); background: #f6efdc; }
+.bl-feature:has(img) { grid-template-columns: minmax(0, 1fr) 330px; }
 .bl-track { font-size: 22px; margin: 34px 0 2px; scroll-margin-top: 76px; }
 .bl-track + p { color: var(--muted); margin: 0 0 14px; }
 .bl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.bl-grid li { padding: 16px 18px; display: flex; flex-direction: column; }
+.bl-grid li { padding: 16px 18px; display: flex; flex-direction: column; overflow: hidden; }
+/* the post's hero print across the top of its card, edge to edge, an ink line under it (BLOG_SOP P11) */
+.bl-grid .bl-pic { display: block; width: calc(100% + 36px); max-width: none; height: auto; aspect-ratio: 3 / 1; object-fit: cover;
+  margin: -16px -18px 14px; border-bottom: var(--pw2) solid var(--ink); background: #f6efdc; }
 /* a track card: the title and its read time, then the units where you try it */
 .bl-grid li > a { display: block; background: none; border: 0;
   border-radius: 0; box-shadow: none; padding: 0; color: var(--ink); }
@@ -726,7 +731,7 @@ article h2 { scroll-margin-top: 76px; }
   .bl-side { display: none; }  /* On this page folds under the top, and the end card opens the unit */
 }
 @media (max-width: 700px) {
-  .bl-feature { grid-template-columns: 1fr; } .bl-feature img { display: none; } .bl-feature b { font-size: 21px; }
+  .bl-feature, .bl-feature:has(img) { grid-template-columns: 1fr; } .bl-feature img { order: -1; } .bl-feature b { font-size: 21px; }
   .bl-grid { grid-template-columns: 1fr; }
   .bl-ulist { columns: 1; }
 }
@@ -2020,6 +2025,26 @@ def _hero(p: dict) -> str:
     return f'<div class="bl-hero" role="img" aria-label="{html.escape(h["text"])}">{art}</div>\n'
 
 
+def hero_srcs(p: dict) -> tuple[str, str] | None:
+    """The 720- and 1440-wide copies of a post's hero print, read from its hero: file (BLOG_SOP P11)."""
+    h = p.get("hero")
+    if not h:
+        return None
+    m = re.search(r'srcset="(\S+) 720w, (\S+) 1440w"', (FIGURES / h["file"]).read_text(encoding="utf-8"))
+    return (m[1], m[2]) if m else None
+
+
+def hero_img(p: dict, cls: str = "", eager: bool = False) -> str:
+    """A post's hero print on the /blog list. alt is empty: the card's title, in the same link, says where it goes."""
+    s = hero_srcs(p)
+    if not s:
+        return ""
+    klass = f' class="{cls}"' if cls else ""
+    lazy = "" if eager else ' loading="lazy"'
+    return (f'<img{klass} alt="" src="{s[0]}" srcset="{s[0]} 720w, {s[1]} 1440w" '
+            f'sizes="(max-width: 700px) calc(100vw - 32px), 520px" width="720" height="240"{lazy} decoding="async">')
+
+
 def list_stat(p: dict) -> dict:
     """The key number a /blog card shows: the post's first one its title doesn't already say."""
     return next((k for k in p["cards"] if _num(k["n"]) not in p["title"]), p["cards"][0])
@@ -2031,13 +2056,15 @@ def render_index(base: str) -> str:
     fresh = new_posts()
     new = lambda p: '<span class="bl-new">New</span>' if p["slug"] in fresh else ""
 
+    shown = itertools.count()  # cards in page order: the first row (two on a laptop) is on the first screen
+
     def card(p: dict) -> str:  # a track post: the section names its kind
-        # no picture: each post's share picture is its title again beside the same Penny, a second copy of the words.
-        # A key number tells the cards apart, and one plain date, the day it was first published (the owner, 2026-12-11:
-        # the last update put one rewrite's day on every card).
+        # The post's own hero print across the top (the owner, 2026-12-12: each post's subject now tells the cards apart;
+        # before, the only picture was the share card, its title again). Then a key number, and one plain date, the day it
+        # was first published (the owner, 2026-12-11: the last update put one rewrite's day on every card).
         k, d = list_stat(p), p["date"]
         when = f'<time datetime="{d.isoformat()}">{d:%b} {d.day}, {d.year}</time>'
-        return (f'<li><a href="/blog/{p["slug"]}"><span><b>{new(p)}{html.escape(p["title"])}</b>'
+        return (f'<li><a href="/blog/{p["slug"]}">{hero_img(p, "bl-pic", eager=next(shown) < 2)}<span><b>{new(p)}{html.escape(p["title"])}</b>'
                 f'<span class="bl-stat"><em>{html.escape(_num(k["n"]))}</em> {_inline(k["text"])}</span>'
                 f'<small class="bl-meta">{when} · {p["minutes"]} min read</small></span></a>{_unit_chips(p)}</li>')
 
@@ -2053,7 +2080,7 @@ def render_index(base: str) -> str:
                     for k, name, _, ps in groups)
     feature = ""
     if guide:
-        img = f'<img alt="" src="/static/og/{guide["slug"]}.jpg" width="200" height="105">' if (OG / f"{guide['slug']}.jpg").is_file() else ""
+        img = hero_img(guide)  # its hero print, not its share card (the title again, in small type)
         feature = (f'<a class="bl-feature" href="/blog/{guide["slug"]}"><div><small>Start here · The guide · {guide["minutes"]} min read</small>'
                    f'<b>{html.escape(guide["title"])}</b><span>{html.escape(guide["description"])}</span></div>{img}</a>')
     items = "".join(f'<h2 class="bl-track" id="{k}">{html.escape(name)}</h2><p>{html.escape(blurb)}</p>'
