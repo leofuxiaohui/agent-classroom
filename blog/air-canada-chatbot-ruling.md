@@ -15,7 +15,7 @@ keywords: [air canada chatbot, moffatt v air canada, ai chatbot liability, chatb
 about: Liability for an AI chatbot's answers, and how a support agent avoids inventing policy
 hero:
   file: air-canada-chatbot-ruling-hero.html
-  text: "One hand holds a judge's gavel. The other holds out a plane ticket with a small airplane on it."
+  text: "A gold airliner on a long heavy chain, linked to a chatbot's speech bubble."
 try: Ask a model about the store with no articles in the request, then watch code refuse a return past 30 days however the chat goes.
 faq:
   - q: Is a company legally responsible for what its chatbot says?
