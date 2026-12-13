@@ -1,6 +1,6 @@
-"""Learn (/units) is the course map on every screen: Continue on top, the five groups as one line, then a short
-"How to learn this course". A wide screen used to skip it and jump straight into your unit, so a laptop never saw
-the map. The facts in the guide come from the docs and the code, so these check them against their sources.
+"""Learn (/units) is the course map on every screen: Continue on top, the five groups as one line, with your path
+(the home page's three) on top. A wide screen used to skip it and jump straight into your unit, so a laptop never saw
+the map. The picker's facts come from the home page and the docs, so these check them against their sources.
 Run: uv run pytest -q tests/test_course_map.py
 """
 import json
@@ -33,7 +33,7 @@ def test_a_wide_screen_stays_on_the_map():
 
 def test_continue_comes_from_the_same_place_as_the_sidebars():
     assert "XP?.next?.()" in SRC  # web/xp.js picks it for the sidebar's Continue card too, so the two agree
-    assert SRC.index('id="un-next"') < SRC.index('id="un-list"') < SRC.index('id="un-guide-h"')
+    assert SRC.index('id="un-path"') < SRC.index('id="un-next"') < SRC.index('id="un-list"') < SRC.index('id="you"')
     assert '"Continue"' in SRC and "`Start with Unit ${" in SRC and 'role="progressbar"' in SRC
 
 
@@ -65,31 +65,41 @@ def test_each_unit_shows_done_current_its_star_and_minutes():
     assert 'href="${adv ? "/certificate?tier=advanced" : "/certificate"}"' in SRC  # both certificates are on the line
 
 
-def test_the_guide_is_there_and_says_what_the_docs_say():
-    guide = SRC.split('<section class="un-guide"')[1].split("</section>")[0]
-    assert "How to learn this course" in guide and len(re.findall(r'<li class="un-tip">', guide)) == 4
-    # How a unit works: the same blocks, in the same order, as lesson.js; the final check's pass mark.
-    flow = re.sub(r"<[^>]+>", "", re.search(r'<p class="un-flow">(.*?)</p>', guide).group(1))
-    assert flow == "Read→Try it→Takeaway→Quick check"
-    assert "Pass it (2 in 3 right)" in LESSON_JS and "Get 2 in 3 right" in guide
-    # Each card is short: a title, a line or two, one action. The core path card gives the time and points at the stars;
-    # the full list is in the docs (and the glossary it links to).
-    text = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)).strip()
-    tips = re.findall(r'<li class="un-tip">(.*?)</li>', guide, re.S)
-    assert [text(re.search(r"<h3>(.*?)</h3>", t).group(1)) for t in tips] == ["A unit is one idea", "Short on time?", "Your work, checked", "Stuck? Ask Kai"]
-    assert all(len(text(t).replace("→", " ").split()) <= 32 for t in tips), [len(text(t).split()) for t in tips]
-    assert "core path takes about 2 hours" in text(guide) and 'href="/glossary#core-path"' in guide
+def test_your_path_is_the_home_pages_three_and_greys_what_is_off_it():
+    """The owner, 2026-12-12: Learn shows the three paths from the home page as one choice, above Continue, and cuts
+    "How to learn this course". A unit off your path is greyed, never locked."""
+    assert "How to learn this course" not in SRC and "un-tip" not in SRC and "un-guide" not in SRC
+    picker = SRC.split('<div class="un-path" id="un-path"')[1].split("</div>")[0]
+    assert 'role="radiogroup"' in picker and picker.count('role="radio"') == 3
+    names = re.findall(r'data-path="([a-z]+)"><b>([^<]+)</b><small>(About [^<]+?)<', picker)
+    assert [(k, n) for k, n, _ in names] == [("explorer", "AI Explorer"), ("builder", "AI Product Builder"), ("engineer", "AI Engineer")]
+    # The same names and times as the home page's path cards
+    home = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
+    cards = re.findall(r'<span class="ld-time">([^<]+)</span></div>\s*<h3>([^<]+)</h3>', home)
+    assert [(n, t) for _, n, t in names] == [(n, t) for t, n in cards]
+    assert "Units 0 to 15" in picker and "all 25 units" in picker and len(server._units()) == 25
+    assert "Your progress stays in this browser." in picker
+    # The paths: the starred core path, the 16 Basic units, all 25; none saved is Product Builder, the Basic certificate
+    assert 'explorer: ["AI Explorer", (l) => !!l.core]' in SRC and 'builder: ["AI Product Builder", (l) => !l.optional]' in SRC
+    assert 'localStorage.getItem("learn.path")' in SRC and ': "builder"; };' in SRC
+    assert "units on your path" in SRC and "`${pathName} · ${got} of ${pool.length} done`" in SRC
+    assert "(not on your path)" in SRC and ".un-row.un-off { opacity: .45; }" in SRC
+    # A greyed unit drops its subtitle, but a greyed certificate keeps its After Unit N (UAT row 147)
+    assert ".un-rows:not(.un-cert) .un-row.un-off .nm small { display: none; }" in SRC
+    assert "ArrowRight: 1" in SRC  # the arrows move the choice, as in a radio group
+    # Continue follows it: an AI Explorer's next unit is the next starred one (web/xp.js)
+    xp = (ROOT / "web" / "xp.js").read_text(encoding="utf-8")
+    assert 'path === "explorer" && all.find((l) => !l.done && l.core)' in xp and 'core: a.hasAttribute("data-core")' in xp
+    # What the guide said that still matters: Unit feedback, at the foot, and the core path in the docs
+    assert '<p class="un-fb">Running the workshop? <a href="/feedback">Unit feedback</a>' in SRC
     core = "about 2 hours: Unit 0, a few starred lessons from Units 1 to 6, the Agent page, Unit 8's first lesson, then Units 9 and 15."
-    assert core in WORKSHOP
-    # "a few starred lessons": each Build unit stars some of its lessons, not all of them, and not only the first.
+    assert core in WORKSHOP and core in (ROOT / "README.md").read_text(encoding="utf-8")
     assert all(isinstance(learn.CORE[k], list) for k, _ in learn.LESSONS)
     assert any(learn.CORE[k] != [1] for k, _ in learn.LESSONS)
-    assert core in (ROOT / "README.md").read_text(encoding="utf-8")
-    # Your own work, Kai, and the two certificates. No missions or days: the work is in the lessons.
-    assert "Your work" in guide and "Your work" in WORKSHOP
-    assert not re.search(r"\b(missions?|Day \d)\b", re.sub(r"<[^>]+>", " ", guide), re.I), "the guide has no missions or days"
-    assert "add up to about 11 hours" in WORKSHOP and 'id="un-hours"' in guide
-    assert "Kai is your coach" in guide and 'id="un-kai"' in guide
-    assert 'getElementById("kai-open")?.click()' in SRC
-    assert "Units 0 to 15" in guide and "after all 25" in guide and len(server._units()) == 25
-    assert not re.search(r"\bSteps?\b", re.sub(r"<[^>]+>", " ", guide)), "a step is only a step of the agent's loop"
+
+
+def test_your_card_shows_the_face_and_name_from_the_help_desk_and_the_cast_shows_you_once():
+    assert 'const look = window.TEAM_ART || "you", name = (localStorage.getItem("cl.agent") || "").trim();' in SRC
+    assert 'id="me-face" aria-expanded="${looksOpen}" aria-controls="me-looks"' in SRC and 'class="me-pen"' in SRC
+    assert 'id="me-looks" role="group"' in SRC and "window.TEAM_ART = b.dataset.look;" in SRC and 'e.key === "Escape"' in SRC
+    assert '["kai", "penny"].filter((k) => cast[k])' in SRC and '"kai", "penny", "you"' not in SRC

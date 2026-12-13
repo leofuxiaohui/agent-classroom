@@ -92,7 +92,7 @@ def test_the_pages_call_grow_advanced_for_builders_not_optional():
     hits = [f"{f.name}: {m.group(0)}" for f in files for m in stale.finditer(f.read_text(encoding="utf-8"))]
     assert not hits, hits
     units = (ROOT / "web" / "units.html").read_text(encoding="utf-8")
-    assert '"Grow: Advanced, for builders"' in units and "needed for the Advanced certificate, not for Basic" in units
+    assert "Advanced, for builders" in units and "needed for the Advanced certificate, not for Basic" in units
     value = (ROOT / "web" / "learn" / "value.html").read_text(encoding="utf-8")
     assert "Nine Advanced units follow, for builders" in value and "(Unit 16 on)" in value
     assert "Optional · not needed for the certificate" in (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")

@@ -1,7 +1,7 @@
 """You pick your own face on the Help desk (2026-12-07; UAT row 442).
 
 Six looks, each drawn in the three skins by scripts/make_art.py: short, long, curly and side-part hair, a headscarf,
-and a grey beard with glasses, over skin tones from light to deep. Each keeps the Support badge, shirt and headset.
+and a grey beard with glasses, over skin tones from light to deep. Each keeps the Support badge and shirt; none wears a headset (the owner, 2026-12-12).
 """
 import json
 import re
@@ -42,7 +42,8 @@ def test_every_look_is_drawn_in_every_skin_and_no_two_match(skin):
     for k in _looks():
         svg = read(f"art/{k}{skin}.svg")
         assert 'aria-label="You, on the Support team"' in svg
-        assert "stroke-linecap" in svg  # the headset
+        assert "M35 57C35 35" not in svg and "#374151" not in svg  # no headset band, in any skin
+        assert "M74 102.5h10" in svg or "M57 84.5h10" in svg  # the badge
         seen.add(_shapes(svg))
     seen.add(_shapes(read(f"art/riley{skin}.svg")))
     assert len(seen) == len(_looks()) + 1  # all different, and none is Riley
@@ -64,7 +65,7 @@ def test_your_face_on_the_desk_is_a_button_that_opens_the_looks():
 
 def test_the_store_chat_and_your_card_on_learn_use_the_face_you_picked():
     assert "art: TEAM_ART" in read("widget.js")
-    assert "`${TEAM_ART}.svg`" in read("units.html")
+    assert 'window.TEAM_ART || "you"' in read("units.html") and "art(`${look}.svg`)" in read("units.html")
 
 
 def test_the_row_of_looks_stays_shut_until_you_press_your_face():

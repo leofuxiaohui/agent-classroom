@@ -123,18 +123,12 @@ HAIR = {
     "swoop": '<path d="M30.5 43c-1-15 7-22 17.5-22 9 0 16 5 17.5 14-6-1-12-4-15-8-4 6-11 11-20 16z"/>',
     "crop": '<path d="M31 43c-2-14 6-21 17-21s19 7 17 21c-1-5-3-8-7-9-6 3-15 3-21 1-3 2-5 5-6 8z"/>',
 }
-# You on the Help desk: a headset (band, ear cups, mic) and a name badge, so Support never wears Riley's face.
-HEADSET = ('<g fill="none" stroke="#374151" stroke-linecap="round"><path d="M29.5 45c0-16 8-25 18.5-25s18.5 9 18.5 25" stroke-width="3.5"/>'
-           '<path d="M30 50q1 9 10 9" stroke-width="2.2"/></g>'
-           '<g fill="#374151"><rect x="26" y="40" width="7" height="12" rx="3"/><rect x="63" y="40" width="7" height="12" rx="3"/>'
-           '<circle cx="41" cy="59" r="2.4"/></g>')
-
 AVATARS = {
     "kai": person("#fde2c8", "#c98a5d", "#0f766e", HAIR["bun"], "#3b2418",
                    '<path d="M37 74h22v24H37z" fill="#f7f4ec"/><path d="M40 74l-4-6M56 74l4-6" stroke="#f7f4ec" stroke-width="3"/>'
                    '<path d="M44 84h8" stroke="#0f766e" stroke-width="2"/>'),
     "you": person("#e0e7ff", "#c68a62", "#15803d", HAIR["crop"], "#1c1917",
-                  HEADSET + '<rect x="54" y="80" width="16" height="9" rx="2" fill="#fff"/><path d="M57 84.5h10" stroke="#15803d" stroke-width="2"/>',
+                  '<rect x="54" y="80" width="16" height="9" rx="2" fill="#fff"/><path d="M57 84.5h10" stroke="#15803d" stroke-width="2"/>',
                   mouth="grin"),
     "maya": person("#fce7f3", "#f1c6a0", "#7c3aed", HAIR["bob"], "#111827"),
     "jordan": person("#e7f0d6", "#93603f", "#b91c1c", HAIR["curly"], "#2a1a12"),
@@ -143,8 +137,9 @@ AVATARS = {
 
 LABELS = {"you": "You, on the Support team"}  # what a screen reader says, where it isn't the cast name
 
-# More looks for you on the Help desk: press your face there to pick one (web/faces.js, TEAM_LOOKS). The green shirt, the
-# headset and the badge stay, so every look still reads as Support; the person under them changes. you.svg is the first.
+# You on the Help desk, in Support's green shirt and name badge on a blue ground, so Support never wears Riley's face.
+# No headset (the owner, 2026-12-12). More looks: press your face there to pick one (web/faces.js, TEAM_LOOKS). The shirt
+# and the badge stay, so every look still reads as Support; the person in them changes. you.svg is the first.
 HAIR["puff"] = '<path d="M27 46c-6-20 4-32 21-32s27 12 21 32c-2-7-6-11-10-12-6 2-16 2-22 0-4 1-8 5-10 12z"/>'
 HAIR["scarf"] = ('<path d="M48 20c-13 0-21 10-21 24 0 9 2 16 6 22l-6 12h42l-6-12c4-6 6-13 6-22 0-14-8-24-21-24z"/>'
                  '<ellipse cx="48" cy="46" rx="13.5" ry="16" fill="{skin}"/>')
@@ -162,8 +157,8 @@ BADGE = '<rect x="54" y="80" width="16" height="9" rx="2" fill="#fff"/><path d="
 
 
 def look(skin: str, hair: str, hair_color: str, extra: str) -> str:
-    """A Support look in the classic skin: you.svg with another person under the headset."""
-    return person("#e0e7ff", skin, "#15803d", HAIR[hair].replace("{skin}", skin), hair_color, HEADSET + BADGE + extra, mouth="grin")
+    """A Support look in the classic skin: you.svg with another person in the shirt."""
+    return person("#e0e7ff", skin, "#15803d", HAIR[hair].replace("{skin}", skin), hair_color, BADGE + extra, mouth="grin")
 
 
 def look_soft(skin: str, hair: str, hair_color: str, extra: str, paper: bool = False) -> str:
@@ -179,10 +174,6 @@ def look_soft(skin: str, hair: str, hair_color: str, extra: str, paper: bool = F
             '<path d="M74 102.5h10" stroke="#15803d" stroke-width="2.4" stroke-linecap="round"/>'
             f'<ellipse cx="60" cy="55" rx="22" ry="24" fill="{skin}"{ink}/>'
             f'<g transform="scale(1.25)" fill="{hair_color}"{hair_ink}>{HAIR[hair].replace("{skin}", skin)}</g>'
-            f'<path d="M35 57C35 35 46 26 60 26C74 26 85 35 85 57" fill="none" stroke="{dark}" stroke-width="4.5" stroke-linecap="round"/>'
-            f'<path d="M36 64Q38 74 49 74" fill="none" stroke="{dark}" stroke-width="3" stroke-linecap="round"/>'
-            f'<rect x="31" y="50" width="9" height="15" rx="4" fill="{dark}"/><rect x="80" y="50" width="9" height="15" rx="4" fill="{dark}"/>'
-            f'<circle cx="50" cy="74" r="3.2" fill="{dark}"/>'
             f'<circle cx="46" cy="64" r="4.5" fill="{blush}"/><circle cx="74" cy="64" r="4.5" fill="{blush}"/>'
             f'<circle cx="51" cy="56" r="{eye}" fill="{dark}"/><circle cx="69" cy="56" r="{eye}" fill="{dark}"/>'
             f'<path d="M52 65Q60 74 68 65Z" fill="#7a2e2e"{" stroke=\"#1f1f27\" stroke-width=\"2.4\" stroke-linejoin=\"round\"" if paper else ""}/>'

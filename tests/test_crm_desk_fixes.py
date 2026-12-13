@@ -31,8 +31,8 @@ def test_support_has_a_face_of_its_own_in_every_skin(skin):
     you, riley = read(f"art/you{skin}.svg"), read(f"art/riley{skin}.svg")
     assert _shapes(you) != _shapes(riley)
     assert 'aria-label="You, on the Support team"' in you
-    # the headset: a band over the head and a mic, drawn as open strokes
-    assert you.count('fill="none"') >= 1 and "stroke-linecap" in you
+    # Support's green shirt and badge; no headset since 2026-12-12 (the owner)
+    assert ("#2ec27e" in you or "#15803d" in you) and "#374151" not in you and "M35 57C35" not in you
 
 
 def test_the_crm_list_carries_each_customers_order_numbers(api):

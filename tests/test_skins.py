@@ -126,7 +126,7 @@ def test_pages_that_draw_kai_late_use_the_skin():
     sc = (WEB / "units.html").read_text(encoding="utf-8")
     assert "window.skinArt(name)" in sc
     # Your card on Learn is drawn late too, so it goes through art() and follows the skin like the rest.
-    assert '<img src="${art("you.svg")}"' in sc and '"/static/art/you.svg"' not in sc
+    assert '<img src="${art(`${look}.svg`)}"' in sc and '"/static/art/you.svg"' not in sc
 
 
 def test_kai_and_the_customers_have_a_drawing_for_each_skin():

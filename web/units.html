@@ -1,7 +1,8 @@
-<!-- Learn (/units): the map of the course and your progress, on every screen. Continue on top (where you were, or
-     where to start, from XP.next() in web/xp.js, so it always agrees with the sidebar's Continue card), then the five
+<!-- Learn (/units): the map of the course and your progress, on every screen. Your path on top (AI Explorer, AI Product
+     Builder or AI Engineer, the home page's three, saved in learn.path), then Continue (where you were, or where to
+     start, from XP.next() in web/xp.js, so it always agrees with the sidebar's Continue card), then the five
      groups as one journey: Plan → Build → Pilot → Launch → Grow, left to right on a wide screen and top to bottom on a
-     phone, each unit done, current or to do, with its ★ and its minutes. Then "How to learn this course", then you:
+     phone, each unit done, current or to do, with its ★ and its minutes; a unit off your path is greyed, never locked. Then you:
      your level, the story and your team, your mistakes, your badges (each one links to the lesson that checks that
      piece of your work), Penny's evals and the three bosses. On a phone a group folds, as the sidebar's list would.
      server.py fills in window.PATH: the units, the lesson behind each badge, the bosses and the cast. -->
@@ -75,7 +76,7 @@
   .un-cert .un-row { min-height: 44px; }
   .un-cert .un-dot span { color: #475569; } .un-cert .un-dot .ico { stroke-width: 2; width: 15px; height: 15px; }
   .un-cert .un-dot.done span { color: #fff; }
-  .un-row:focus-visible, .un-next:focus-visible, .un-group:focus-visible, .un-kai:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+  .un-row:focus-visible, .un-next:focus-visible, .un-group:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
 
   /* On a phone a group's name is a button that folds it, the same as before the map. */
   .un-group { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px;
@@ -120,37 +121,39 @@
   .un-you .sc-status button { font: inherit; font-size: 13px; font-weight: 600; color: var(--brand); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; min-height: 32px; cursor: pointer; }
   @media (max-width: 800px) { .me-who h2 { font-size: 22px; } }
 
-  /* How to learn this course: four short cards (a title, a line or two, one action), then the finish line. */
-  .un-tips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  .un-tip { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 14px; font-size: 13.5px; line-height: 1.5; transition: transform .15s, box-shadow .15s; }
-  .un-tip:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(20,33,61,.07); }
-  .un-tip-n { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); margin-bottom: 8px; }
-  .un-tip-n .ico { width: 16px; height: 16px; }
-  .un-tip:nth-child(2) .un-tip-n { background: #fef3c7; color: #d97706; }
-  .un-tip:nth-child(3) .un-tip-n { background: #ede9fe; color: #7c3aed; }
-  .un-tip:nth-child(4) .un-tip-n { background: #e0f2fe; color: #0369a1; }
-  .un-tip h3 { margin: 0 0 4px; font-size: 15px; line-height: 1.3; }
-  .un-tip .un-star { margin: 0; }
-  .un-tip p { margin: 0 0 8px; color: #334155; }
-  .un-tip p:last-child { margin-bottom: 0; }
-  .un-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
-  .un-flow i { display: inline-flex; align-items: center; gap: 4px; font-style: normal; white-space: nowrap; } /* an arrow wraps with the step it points to */
-  .un-flow span { border-radius: 6px; padding: 2px 7px; color: var(--ink); background: #f1f5f9; }
-  .un-flow .t { background: var(--brand-soft); color: #0b5c55; } .un-flow .q { background: #fef3c7; color: #92400e; } .un-flow .n { background: #eef1f5; color: #475569; }
-  .un-tip code { display: block; background: #14213d; color: #d5dcea; border-radius: 8px; padding: 7px 10px; font-size: 12px; white-space: pre-wrap; word-break: break-word; margin: 0 0 8px; }
-  .un-tip a { font-weight: 600; }
-  .un-kai { display: inline-flex; align-items: center; gap: 6px; background: var(--brand); color: #fff; border: 0; border-radius: 10px; padding: 8px 14px; min-height: 40px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-  .un-kai:hover { background: #0d8a80; }
-  .un-kai .ico { width: 14px; height: 14px; }
-  .un-finish { display: flex; gap: 12px; align-items: center; margin: 12px 0 0; padding: 12px 16px; border-radius: 14px; background: #fffbeb; border: 1px solid #fde7c2; font-size: 13.5px; color: #334155; }
-  .un-finish > .ico { width: 22px; height: 22px; color: #d97706; }
-  .un-finish a { font-weight: 700; white-space: nowrap; }
-  .un-fb { margin: 10px 2px 0; font-size: 13px; color: var(--muted); }
+  .un-fb { margin: 26px 2px 0; font-size: 13px; color: var(--muted); }
   .un-fb a { font-weight: 700; }
-  @media (prefers-reduced-motion: reduce) { .un-tip, .un-go { transition: none; } .un-tip:hover { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .un-go, .un-path button { transition: none; } }
+
+  /* Your path: the home page's three, as one choice. The course map greys what's off it; nothing locks. */
+  .un-path { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; }
+  .un-path-l { grid-column: 1 / -1; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .un-path button { text-align: left; font: inherit; color: inherit; background: #fff; border: 1.5px solid var(--line); border-radius: 12px;
+    padding: 10px 14px; min-height: 56px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .un-path button:hover { border-color: #99d5cc; }
+  .un-path button b { display: block; font-size: 15px; line-height: 1.3; }
+  .un-path button small { display: block; color: var(--muted); font-size: 13px; line-height: 1.35; margin-top: 2px; }
+  .un-path button[aria-checked="true"] { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15,118,110,.16); background: #f0fdfa; }
+  .un-path button[aria-checked="true"] b::before { content: "✓ "; color: var(--brand); }
+  .un-path button:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+  .un-path-note { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); }
+  .un-row.un-off { opacity: .45; } .un-row.un-off:hover, .un-row.un-off:focus-visible { opacity: 1; }
+  .un-rows:not(.un-cert) .un-row.un-off .nm small { display: none; }  /* a greyed unit drops its line; a certificate keeps its After Unit N */
+
+  /* Your face on your card: the look you picked on the Help desk (web/faces.js), and a ✎ to pick another here. */
+  button.me-av { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  button.me-av:focus-visible { outline: 3px solid #5eead4; outline-offset: 3px; }
+  .me-pen { position: absolute; right: -4px; bottom: -4px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 1.5px solid var(--line);
+    display: grid; place-items: center; font-size: 14px; color: var(--ink); box-shadow: 0 1px 3px rgba(20,33,61,.12); }
+  .me-looks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 0; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+  .me-looks[hidden] { display: none; }
+  .me-looks p { flex-basis: 100%; margin: 0 0 2px; color: var(--muted); font-size: 13.5px; }
+  .me-looks button { padding: 0; width: 52px; height: 52px; border-radius: 50%; border: 2px solid transparent; background: none; cursor: pointer; }
+  .me-looks button img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+  .me-looks button[aria-pressed="true"] { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15,118,110,.18); }
+  .me-looks button:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
   /* A narrow laptop or a tablet: the five columns stay, so the lines under the names go and the rows get tighter. */
   @media (max-width: 1100px) and (min-width: 861px) {
-    .un-tips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .un-map { gap: 0 10px; } .un-leg::before { right: -10px; }
     .un-stop p { display: none; }
     .un-row { gap: 8px; padding: 8px; } .un-dot { width: 24px; height: 24px; }
@@ -203,52 +206,29 @@
     .un-row .nm { font-size: inherit; }
     .un-row .nm small { font-size: .78rem; }
     .un-dot { width: 30px; height: 30px; }
-    .un-tips { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    .un-tip:hover { transform: none; box-shadow: none; }
-    .un-tip { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 0 12px; padding: 14px; }
-    .un-tip-n { grid-row: 1 / span 4; margin: 0; }
-    .un-tip > :not(.un-tip-n) { grid-column: 2; }
-    .un-finish { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 4px 12px; }
-    .un-finish a { grid-column: 2; }
+    /* the three paths stay side by side: the name and its time, the rest of the line goes */
+    .un-path { gap: 6px; }
+    .un-path button { padding: 8px 10px; }
+    .un-path button b { font-size: 14px; }
+    .un-path .un-path-x { display: none; }
   }
   /* No words under 13px on the hub (UAT.md row 486), the floor the lessons keep: lesson times, the Advanced tag, unit
-     numbers, badge captions, Who's who, How to learn's Read → Try it strip and the cast. Scoped to this page: .sc-badge, .me-tile,
+     numbers, badge captions, Who's who and the cast. Scoped to this page: .sc-badge, .me-tile,
      .sc-cast and .ww-c keep their size elsewhere. */
   .un-next small, .un-prog, .un-dot span, .un-row .mn, .un-row .nm small, .un-stop small, .un-stop p, .un-stop .un-adv,
   #me .me-tile > span, #me .me-tile small, #shelf .sc-badge, #shelf .sc-badge small, #shelf figcaption,
-  #bosses .sc-detail small, section.ww .ww-c small, section.ww .ww-tag, .un-guide .un-flow, #cast figure { font-size: 13px; }
+  #bosses .sc-detail small, section.ww .ww-c small, section.ww .ww-tag, #cast figure { font-size: 13px; }
 </style>
 <div class="un">
   <h1 class="sr">Learn</h1><!-- the tab under your thumb already says Learn; on a wide screen Continue is the top -->
+  <div class="un-path" id="un-path" role="radiogroup" aria-labelledby="un-path-l"><span class="un-path-l" id="un-path-l">Your path</span>
+    <button type="button" role="radio" data-path="explorer"><b>AI Explorer</b><small>About 2 hours<span class="un-path-x"> · the ★ core path</span></small></button>
+    <button type="button" role="radio" data-path="builder"><b>AI Product Builder</b><small>About 5½ hours<span class="un-path-x"> · Units 0 to 15 · Basic certificate</span></small></button>
+    <button type="button" role="radio" data-path="engineer"><b>AI Engineer</b><small>About 11 hours<span class="un-path-x"> · all 25 units · Advanced certificate</span></small></button>
+    <p class="un-path-note">Change it any time. Units off your path stay open, greyed. Your progress stays in this browser.</p></div>
   <div id="un-next"></div>
   <h2 id="un-map-h">The course map <small id="un-map-sum"></small></h2>
   <div id="un-list" class="un-map" aria-labelledby="un-map-h" aria-live="polite"></div>
-
-  <section class="un-guide" aria-labelledby="un-guide-h">
-    <h2 id="un-guide-h">How to learn this course</h2>
-    <ol class="un-tips">
-      <li class="un-tip"><span class="un-tip-n" data-ico="book"></span>
-        <h3>A unit is one idea</h3>
-        <p>A few short lessons. Each one runs:</p>
-        <p class="un-flow"><span>Read</span><i>→<span class="t">Try it</span></i><i>→<span class="n">Takeaway</span></i><i>→<span class="q">Quick check</span></i></p>
-        <p>Get 2 in 3 right on the final check and the unit is done.</p></li>
-      <li class="un-tip"><span class="un-tip-n" data-ico="star"></span>
-        <h3>Short on time?</h3>
-        <p>The <span class="un-star">★</span> core path takes about 2 hours. Follow the stars on the map.</p>
-        <p><a href="/glossary#core-path">What's on it?</a></p></li>
-      <li class="un-tip"><span class="un-tip-n" data-ico="flag"></span>
-        <h3>Your work, checked</h3>
-        <p>Some lessons ask you to do real work. A <b>Your work</b> box checks it and gives you a badge.</p>
-        <p><a href="#you">See your badges</a></p></li>
-      <li class="un-tip"><span class="un-tip-n" data-ico="chat"></span>
-        <h3>Stuck? Ask Kai</h3>
-        <p>Kai is your coach. Ask about any lesson, or why an answer was wrong.</p>
-        <p><button type="button" class="un-kai" id="un-kai" data-ico="chat">Ask Kai a question</button></p></li>
-    </ol>
-    <p class="un-finish" data-ico="trophy"><span>The <b>Basic</b> certificate comes after Units 0 to 15, and <b>Advanced</b> after all 25. <span id="un-hours"></span>Your progress stays in this browser.</span>
-      <a href="/certificate">Your certificate</a></p>
-    <p class="un-fb">Running the workshop? <a href="/feedback">Unit feedback</a> lists what people said at the end of each unit on this laptop.</p>
-  </section>
 
   <section class="un-you" id="you" aria-labelledby="you-h">
     <h2 id="you-h">You</h2>
@@ -287,6 +267,7 @@
       </div>
     </div>
   </section>
+  <p class="un-fb">Running the workshop? <a href="/feedback">Unit feedback</a> lists what people said at the end of each unit on this laptop.</p>
 </div>
 <script>
 (() => {
@@ -300,9 +281,30 @@
   let card = null;  // /api/progress, once it's back: your badges and the bosses
   const opened = new Map();  // groups you open or fold on a phone stay that way while you're on the page
 
-  // The guide's icons, drawn by icons.js.
-  document.querySelectorAll(".un-guide [data-ico]").forEach((el) => el.insertAdjacentHTML("afterbegin", ico(el.dataset.ico)));
-  document.getElementById("un-kai").addEventListener("click", () => document.getElementById("kai-open")?.click());
+  // Your path, the home page's three: the ★ core path, the 16 units of the Basic certificate, or all 25. Saved in
+  // learn.path (web/xp.js reads it too, so Continue follows it); none saved is AI Product Builder, the Basic certificate.
+  const PATHS = { explorer: ["AI Explorer", (l) => !!l.core], builder: ["AI Product Builder", (l) => !l.optional], engineer: ["AI Engineer", () => true] };
+  const pathKey = () => { let k; try { k = localStorage.getItem("learn.path"); } catch {} return Object.hasOwn(PATHS, k || "") ? k : "builder"; };
+  const picker = document.getElementById("un-path"), choices = [...picker.querySelectorAll("[data-path]")];
+  function drawPath() {
+    const k = pathKey();
+    choices.forEach((b) => { const on = b.dataset.path === k; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; });
+  }
+  function pick(k, focus) {
+    try { localStorage.setItem("learn.path", k); } catch {}
+    drawPath(); draw(); window.XP?.cont?.();
+    if (focus) picker.querySelector(`[data-path="${k}"]`).focus();
+  }
+  picker.addEventListener("click", (e) => { const b = e.target.closest("[data-path]"); if (b) pick(b.dataset.path); });
+  // A radio group: the arrows move the choice, as in any other.
+  picker.addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const i = choices.findIndex((b) => b.dataset.path === pathKey());
+    pick(choices[(i + step + choices.length) % choices.length].dataset.path, true);
+  });
+  drawPath();
 
   // A unit's ring, the same as the sidebar's: quick checks answered, plus one part for the final check.
   function ring(id) {
@@ -328,15 +330,13 @@
     const go = window.XP?.next?.() || null;
     const here = go && go.kind !== "done" ? P.lessons.find((l) => l.href === go.page) : null;
 
-    // How far along: the Basic units until they're done, then all of them.
+    // How far along: the units on your path.
     const basic = core.every((l) => isDone(l.id)), all = P.lessons.every((l) => isDone(l.id));
-    const pool = basic ? P.lessons : core, got = pool.filter((l) => isDone(l.id)).length;
+    const [pathName, on] = PATHS[pathKey()], pool = P.lessons.filter(on), got = pool.filter((l) => isDone(l.id)).length;
     const pct = Math.round(got / Math.max(pool.length, 1) * 100);
-    const of = `${got} of ${pool.length} units done${basic ? "" : " for Basic"}`;
-    // The same count as the hero: the 16 required units, and the Grow ones on their own: Advanced, for builders.
-    const grow = P.lessons.filter((l) => l.optional), grown = grow.filter((l) => isDone(l.id)).length;
-    document.getElementById("un-map-sum").textContent = `${core.filter((l) => isDone(l.id)).length} of ${core.length} done · `
-      + (grown ? `Grow ${grown} of ${grow.length}` : "Grow: Advanced, for builders");
+    const of = `${got} of ${pool.length} units on your path`;
+    // The same count as the hero, with the path's name.
+    document.getElementById("un-map-sum").textContent = `${pathName} · ${got} of ${pool.length} done`;
 
     const next = document.getElementById("un-next");
     if (!go) next.innerHTML = "";
@@ -346,7 +346,7 @@
       const sub = go.kind === "continue" || go.kind === "done" || !here ? go.sub : minsOf(here) ? `About ${minsOf(here)} min` : go.sub;
       next.innerHTML = `<a class="un-next" href="${esc(go.href)}"><span class="un-hero-txt"><small>${go.ico ? ico(go.ico) : ""}${esc(go.top)}</small><b>${esc(go.title)}</b><span class="un-where">${esc(sub)}</span></span>
         <span class="un-go">${ico(go.kind === "done" ? "cap" : "play")}${esc(label)}</span>
-        <span class="un-prog"><span class="un-bar" role="progressbar" aria-label="Units done" aria-valuemin="0" aria-valuemax="${pool.length}" aria-valuenow="${got}"><i style="width:${pct}%"></i></span>${esc(of)}</span></a>`;
+        <span class="un-prog"><span class="un-bar" role="progressbar" aria-label="Units done on your path" aria-valuemin="0" aria-valuemax="${pool.length}" aria-valuenow="${got}"><i style="width:${pct}%"></i></span>${esc(of)}</span></a>`;
     }
 
     // One unit: its ring, its name and ★, then where you were or its minutes.
@@ -359,12 +359,14 @@
       const dot = `<span class="un-dot ${done ? "done" : ""}" style="--p:${ring(l.id)}"><span>${done ? ico("check") : l.n}</span></span>`;
       const sub = wide ? [where, done ? "Done" : meta].filter(Boolean).join(" · ") : where;
       const tail = wide ? "" : `<span class="mn">${meta}</span>`;
-      return `<li><a class="un-row" href="${esc(href)}"${cur ? ' aria-current="step"' : ""} title="Unit ${l.n} · ${esc(l.name)}">${dot}
-        <span class="nm">${esc(l.name)}${star}${sub ? `<small>${esc(sub)}</small>` : ""}</span>${tail}</a></li>`;
+      const off = !on(l) && !cur;  // off your path: greyed, still a link
+      return `<li><a class="un-row${off ? " un-off" : ""}" href="${esc(href)}"${cur ? ' aria-current="step"' : ""} title="Unit ${l.n} · ${esc(l.name)}${off ? " · not on your path" : ""}">${dot}
+        <span class="nm">${esc(l.name)}${star}${off ? '<span class="sr"> (not on your path)</span>' : ""}${sub ? `<small>${esc(sub)}</small>` : ""}</span>${tail}</a></li>`;
     };
     const cert = (adv) => {
       const ready = adv ? all : basic, name = `${adv ? "Advanced" : "Basic"} certificate`, when = ready ? "Ready" : adv ? `After Unit ${P.lessons.at(-1).n}` : "After Unit 15";
-      return `<ul class="un-rows un-cert"><li><a class="un-row" href="${adv ? "/certificate?tier=advanced" : "/certificate"}"><span class="un-dot ${ready ? "done" : ""}"><span>${ico(adv ? "trophy" : "cap")}</span></span>
+      const off = !ready && (pathKey() === "explorer" || (adv && pathKey() === "builder"));  // a certificate past the end of your path
+      return `<ul class="un-rows un-cert"><li><a class="un-row${off ? " un-off" : ""}" href="${adv ? "/certificate?tier=advanced" : "/certificate"}"><span class="un-dot ${ready ? "done" : ""}"><span>${ico(adv ? "trophy" : "cap")}</span></span>
         ${wide ? `<span class="nm">${name}<small>${when}</small></span>` : `<span class="nm">${name}</span><span class="mn">${when}</span>`}</a></li></ul>`;
     };
     // Each group is a stop on the line. On a wide screen every group is open; on a phone yours is open, one that's
@@ -402,9 +404,6 @@
   });
   wideQ.addEventListener("change", draw);
   draw();
-  // The finish line's hours, from every unit's minutes, so it can't drift from the units themselves.
-  const mins = P.lessons.reduce((a, l) => a + minsOf(l), 0);
-  if (mins) document.getElementById("un-hours").textContent = `The units take about ${Math.round(mins / 30) / 2} hours. `;
 
   // ---- you ------------------------------------------------------------------------------------------------------
   const art = (name) => `/static/art/${window.skinArt ? window.skinArt(name) : name}`;  // Kai and the customers follow the skin (web/faces.js)
@@ -426,6 +425,7 @@
   // with the amber ring round your face, the next badge to earn as a link, and two tiles. Levels come from web/xp.js.
   // XP and units are this browser's own; badges come from the checks, so they wait for them.
   const shown = {};  // what each number shows now, so a redraw after the checks counts on from there, not from 0
+  let looksOpen = false;  // the row of faces under your card, open from the ✎
   function me() {
     const el = document.getElementById("me"), X = window.XP;
     if (!el || !X) return;
@@ -442,14 +442,19 @@
     const nextPill = !card ? "" : todo && at
       ? `<a class="me-next" href="${esc(at.href)}">${ico("medal")}<span><b>Next badge</b> · ${esc(todo.name)} · ${esc(at.label)}</span></a>`
       : !todo ? `<div class="me-next">${ico("trophy")}<span><b>Every badge earned.</b> Penny is ready to launch.</span></div>` : "";
+    // You, as the Help desk has you: the face you picked there (web/faces.js) and the name you gave (cl.agent).
+    const look = window.TEAM_ART || "you", name = (localStorage.getItem("cl.agent") || "").trim();
+    const looks = Object.entries(window.TEAM_LOOKS || {}).map(([k, label]) =>
+      `<button type="button" data-look="${k}" aria-pressed="${k === look}" aria-label="${esc(label)}" title="${esc(label)}"><img src="${art(`${k}.svg`)}" alt="" width="52" height="52"></button>`).join("");
     el.style.setProperty("--p", l.pct);
     el.innerHTML = `<div class="me-top">
-        <div class="me-av"><img src="${art("you.svg")}" alt="" width="76" height="76"></div>
-        <div class="me-who"><small class="me-lv"><span>New hire at Copper Pot</span><i class="me-sep"> · </i><span>Level ${l.n} of ${X.LEVELS.length}</span></small>
+        <button type="button" class="me-av" id="me-face" aria-expanded="${looksOpen}" aria-controls="me-looks" aria-label="Your face: pick another"><img src="${art(`${look}.svg`)}" alt="" width="76" height="76"><span class="me-pen" aria-hidden="true">✎</span></button>
+        <div class="me-who"><small class="me-lv"><span>${name ? `${esc(name)} · ` : ""}New hire at Copper Pot</span><i class="me-sep"> · </i><span>Level ${l.n} of ${X.LEVELS.length}</span></small>
           <h2>${esc(l.name)}</h2>
           <div class="me-bar" role="progressbar" aria-label="XP to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${l.pct}"><span style="width:${l.pct}%"></span></div>
           <p>${ico("bolt")}<b>${num("xp", l.xp)} XP</b><i class="me-sep">·</i><span>${l.next ? `${l.next - l.xp} to ${esc(up)}` : "Top level!"}</span>${run > 1 ? `<i class="me-sep">·</i><span class="me-run">${ico("fire")}${run} days in a row</span>` : ""}</p></div>
       </div>
+      <div class="me-looks" id="me-looks" role="group" aria-label="Pick a face"${looksOpen ? "" : " hidden"}><p>Pick a face. It's yours on the Help desk and in the store's chat too. Your name: <a href="/desk">on the Help desk</a>.</p>${looks}</div>
       ${nextPill}
       <div class="me-tiles">${tile("teal", done, units.length, "Units", "book", unitsSub)}${tile("violet", card ? card.earned : null, card?.total, "Badges", "medal")}</div>`;
     seps(el);
@@ -466,6 +471,17 @@
     });
   }
   addEventListener("resize", () => { const el = document.getElementById("me"); if (el) seps(el); });
+  // The ✎ opens the faces, a face picks it (and shuts them), Escape shuts them: focus goes back to your face.
+  const meEl = document.getElementById("me");
+  const shut = () => { looksOpen = false; me(); document.getElementById("me-face")?.focus(); };
+  meEl.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-look]");
+    if (b) { window.TEAM_ART = b.dataset.look; shut(); return; }
+    if (!e.target.closest("#me-face")) return;
+    looksOpen = !looksOpen; me();
+    (looksOpen ? meEl.querySelector('#me-looks [aria-pressed="true"]') : document.getElementById("me-face"))?.focus();
+  });
+  meEl.addEventListener("keydown", (e) => { if (e.key === "Escape" && looksOpen) shut(); });
   me();
   // Penny's evals: the score means something once Unit 10 is done; before that, one line about it
   document.getElementById("eval-score")?.classList.toggle("later", !isDone("tests"));
@@ -476,8 +492,9 @@
   story.open = keep ? keep === "open" : !isDone("plan");
   story.addEventListener("toggle", () => { try { localStorage.setItem("sc.story", story.open ? "open" : "shut"); } catch {} });
   const cast = P.cast || {};
-  document.getElementById("cast").innerHTML = ["kai", "penny", "you"].filter((k) => cast[k]).map((k) => `<figure>
-    <img src="${art(k === "you" && window.TEAM_ART ? `${TEAM_ART}.svg` : cast[k].art)}" alt="" width="64" height="64"><figcaption><b>${esc(cast[k].name)}</b>${esc(cast[k].role)}</figcaption></figure>`).join("");
+  // Your team: Kai and Penny. You are on your card above, so the cast doesn't show you twice.
+  document.getElementById("cast").innerHTML = ["kai", "penny"].filter((k) => cast[k]).map((k) => `<figure>
+    <img src="${art(cast[k].art)}" alt="" width="64" height="64"><figcaption><b>${esc(cast[k].name)}</b>${esc(cast[k].role)}</figcaption></figure>`).join("");
   // Who's who on the store, under your team: the four customers in the CRM (web/whoswho.js).
   if (window.whosWho) document.getElementById("who").innerHTML = window.whosWho(P.who, { heading: "h3" });
 

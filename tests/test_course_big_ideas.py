@@ -94,8 +94,7 @@ def test_the_units_hub_has_no_words_under_13px():
     u = (ROOT / "web" / "units.html").read_text(encoding="utf-8")
     rule = u.split("/* No words under 13px on the hub", 1)[1].split("}", 1)[0]
     for sel in (".un-next small", ".un-row .mn", "#me .me-tile small", "#shelf .sc-badge small", "#bosses .sc-detail small",
-                "section.ww .ww-tag", ".un-guide .un-flow", "#cast figure"):
+                "section.ww .ww-tag", "#cast figure"):
         assert sel in rule, sel
     assert "font-size: 13px;" in rule
-    # at 13px How to learn's strip wraps on a laptop: each arrow goes with the step it points to, never left at a line's end
-    assert '<i>→<span class="q">Quick check</span></i>' in u and ".un-flow i { display: inline-flex;" in u
+    assert ".un-path-l {" in u and "font-size: 13px; font-weight: 800" in u  # the picker's label too (How to learn went, 2026-12-12)

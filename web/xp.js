@@ -112,7 +112,8 @@ window.XP = (() => {
       all.closest("a").style.setProperty("--p", Math.round(got / pool.length * 100));
     }
   }
-  // What to do next: the lesson you were in and how long is left, or the next lesson to start, or, once every
+  // What to do next: the lesson you were in and how long is left, or the next lesson to start (the next ★ one on the
+  // AI Explorer path), or, once every
   // unit the Basic certificate needs is done, that certificate (the Grow units, data-optional, don't hold it up);
   // once you've opened it, the Grow units, then the Advanced certificate. The lessons and their order come from the sidebar. The Continue card below
   // and Kai's store tour (web/tour.js) both use it, so they always agree. `page` is the lesson's own address
@@ -121,11 +122,15 @@ window.XP = (() => {
     const all = [...document.querySelectorAll(".side [data-lesson]")].map((a) => ({ id: a.dataset.lesson, href: a.getAttribute("href"),
       n: a.querySelector(".side-n")?.textContent.trim(), name: [...a.childNodes].filter((x) => !x.classList?.contains("side-n")).map((x) => x.textContent).join("").trim(),
       done: !!localStorage.getItem(`learn.done.${a.dataset.lesson}`), mins: Number(localStorage.getItem(`learn.mins.${a.dataset.lesson}`)) || 0,
-      optional: a.hasAttribute("data-optional") }));
+      optional: a.hasAttribute("data-optional"), core: a.hasAttribute("data-core") }));
     if (!all.length) return null;
     let last = null;
     try { last = JSON.parse(localStorage.getItem("learn.last") || "null"); } catch {}
-    const here = last && all.find((l) => l.id === last.id), todo = all.find((l) => !l.done && !l.optional);
+    // On the AI Explorer path (learn.path, picked on Learn) the next ★ unit comes first, then the rest of Basic.
+    let path = null;
+    try { path = localStorage.getItem("learn.path"); } catch {}
+    const here = last && all.find((l) => l.id === last.id);
+    const todo = (path === "explorer" && all.find((l) => !l.done && l.core)) || all.find((l) => !l.done && !l.optional);
     if (here && !here.done)
       return { kind: "continue", href: last.href, page: here.href, top: "Continue", ico: "play", title: `Unit ${here.n} · ${here.name}`,
         sub: `${last.where || ""}${last.left ? ` · about ${last.left} min left` : ""}` };

@@ -1510,7 +1510,7 @@ def test_learn_shows_your_profile_card_under_the_map(api):
     page = api.get("/units").text
     assert 'id="me"' in page and page.index('id="un-list"') < page.index('id="me"') < page.index("Your first two weeks")
     sc = (ROOT / "web" / "units.html").read_text(encoding="utf-8")
-    assert 'art("you.svg")' in sc and "me-lv" in sc and "X.level()" in sc and "X.streak()" in sc
+    assert "art(`${look}.svg`)" in sc and "me-lv" in sc and "X.level()" in sc and "X.streak()" in sc
     assert '"Units"' in sc and '"Badges"' in sc and '"Missions"' not in sc and "X.count(" in sc
 
 
