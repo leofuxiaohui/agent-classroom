@@ -180,7 +180,7 @@
     { text: "Sends the chat so far with every call", answer: 1, why: `The model remembers nothing between calls. Your code sends the whole chat each time (${link(2, "Unit 2, lesson 1", "forget")}).` },
     { text: "Decides it has enough to answer", answer: 0, why: "When the model writes words instead of a tool request, your code takes that as the answer. The choice is the model's." },
     { text: "Fills in which customer is signed in", answer: 1, why: `The tool has no field for it, so the model can't pick one. Your code passes in whoever is signed in (${link(4, "Unit 4, lesson 4", "who")}).` },
-    { text: "Holds a $40 store credit for a person's yes", answer: 1, why: `The prompt asks the model to wait, and a guardrail makes sure it does (${link(6, "Unit 6, lesson 5", "approve")}).` },
+    { text: "Waits for a person to approve a $40 store credit", answer: 1, why: `The prompt asks the model to wait, and a guardrail makes sure it does (${link(6, "Unit 6, lesson 5", "approve")}).` },
     { text: "Writes the reply in words", answer: 0, why: "The words are the model's. Your code sends them on to the customer." },
     { text: `Stops after ${maxSteps} model calls`, answer: 1, why: `The model can't count its own calls. Your code counts them and stops at the limit (${link(5, "lesson 5", "limit")}).` },
   ];
@@ -362,7 +362,7 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
           messages: [{ role: "user", content: el.querySelector("#lv").value }] });
         const big = Math.max(...r.calls.map((c) => c.input_tokens), 1);
         const rows = r.calls.map((c) => `<li><b>Call ${c.call}</b> <span class="lv-bar" style="width:${Math.round(60 + 240 * c.input_tokens / big)}px">${n(c.input_tokens)} tokens in</span>
-          <small>${n(c.output_tokens)} tokens out · ${secs(c.latency_ms)}</small> → ${c.asked.length ? `asks for ${c.asked.map((x) => `<code>${esc(x)}</code>`).join(" + ")}${c.asked.length > 1 ? " <i>(both at once)</i>" : ""}` : "<b class=\"ok\">answers</b>"}</li>`).join("");
+          <small>${n(c.output_tokens)} tokens out · ${secs(c.latency_ms)}</small> → ${c.asked.length ? `asks for ${c.asked.map((x) => `<code>${esc(x)}</code>`).join(" + ")}${c.asked.length > 1 ? " <i>(" + (c.asked.length > 2 ? "all" : "both") + " at once)</i>" : ""}` : "<b class=\"ok\">answers</b>"}</li>`).join("");
         const total = r.calls.reduce((a, c) => a + c.input_tokens, 0);
         const run = { q: el.querySelector("#lv").value.trim(), limit, calls: r.calls.length, total, stopped: !!r.stopped,
           first: r.calls[0].input_tokens, last: r.calls[r.calls.length - 1].input_tokens, asked: r.calls[0].asked };
@@ -573,7 +573,7 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
         idea: "Whatever the model needs on the next call must be in the messages, tool results too.",
         check: { q: "The model asks to look up an order, and the order system finds no order with that number. What does call 2 get?", options: ["Her request, and “not found” as its result", "Nothing new: the code drops a failed lookup", "Call 1 again, so the model can retry"], answer: 0,
           miss: ["", "Then the model would never learn the lookup failed. “Not found” is a result like any other, and it goes in.", "A retry with nothing new would ask the same thing again. Call 2 adds what the tool said, even a miss."],
-          why: "Between call 1 and call 2, only the code added to the chat: the model's tool request, then what the tool said, “not found” too. So she can tell the customer, or ask for the number again." } },
+          why: "Between the two calls, the chat gains the model's tool request, then what the tool said, “not found” too. So she can tell the customer, or ask for the number again." } },
 
       { id: "walk", short: "🔢 Calls per message", title: "🔢 Calls per message",
         body: () => `<p>Riley asks three questions. How many model calls does each one take?</p>`,
@@ -607,7 +607,7 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
       { id: "limit", short: "🛑 Loop limit", title: "🛑 Loop limit",
         body: () => `<p>A model can keep asking for tools, and a loop that kept going would cost more with every call. So the loop has a limit: <code>max_steps</code>, the most model calls for one message (${esc(bot)}'s is ${maxSteps}). What happens when it hits?</p>`,
         lab: [{ kind: "click to explore", do: "Move both sliders and see when the limit stops the loop.", html: `<div id="lm"></div>` },
-          { kind: "on the site", do: `Now hit it for real: on the <a href="/agent#sw-max_steps">Agent page</a>, set Max steps to 1 and ask the kettle question. See what she says, then press Reset.`,
+          { kind: "on the site", do: `Now on the <a href="/agent#sw-max_steps">Agent page</a>, set Max steps to 1, ask the kettle question and read her reply. Then press Reset to finished agent.`,
             say: { at: "/agent#sw-max_steps", items: ["My kettle is blinking red. What do I do?"] }, html: "", work: { day: 1 } }],
         note: `<li>A prompt only asks, and the model can't count its own calls, so the loop counts them.</li><li>Set <code>max_steps</code> from real traces: a little above the most calls a good answer needs.</li><li>Other caps work the same way: a timeout on each call, a limit on the tokens a reply may write.</li>`,
         mount: (el) => limiter(el.querySelector("#lm")),
@@ -629,7 +629,7 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
         body: () => `<p>Besides the limit, other things go wrong: the model can't be reached, it asks for a tool that doesn't exist, or a tool fails. What does the customer see each time?</p>`,
         lab: { kind: "click to explore", do: "Pick a failure. See what broke, what the model reads next, and what the customer sees.", html: `<div id="wr"></div>` },
         mount: (el) => wrong(el.querySelector("#wr")),
-        note: `<li>The model reads the error and fixes most mistakes on its next call, so a new tool returns an error, never a crash.</li><li>Each trace names its <b>outcome</b>: <code>answered</code> or <code>handed_off</code> from the model, <code>llm_error</code>, <code>max_steps</code> or <code>safety_handoff</code> from your code.</li>`,
+        note: `<li>The model reads the error and fixes most mistakes on its next call, so a new tool returns an error, never a crash.</li><li>Each trace names its <b>outcome</b>: <code>answered</code> or <code>handed_off</code> from the model, <code>llm_error</code>, <code>max_steps</code> or <code>safety_handoff</code> from your code. Both hand-offs pass the chat to a person.</li>`,
         idea: "Each error becomes a result the model can read, or a polite fallback, and the trace names how the turn ended.",
         check: { q: "The model replies with an empty message. What does the customer see?", options: ["A blank bubble, until they send another message", "The model is asked again until it writes something", "The fallback: “Sorry, I couldn't finish that…”"], answer: 2,
           miss: ["It would be, if nothing checked. The code does check, and swaps in the fallback.", "A retry sounds smart, but it could loop. The code gives a fixed fallback right away.", ""],
@@ -649,7 +649,7 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
           miss: ["The model chooses only to answer or to hand off. If it can't be reached, it never gets to choose.", "", "Riley closing the chat doesn't end a turn that way. The outcome is written by your code when the call fails."],
         why: "The model can't be reached, so your code swaps in the fallback and writes llm_error in the trace. Only answered and handed_off are the model's own choice." },
       { q: "A trace shows 4 model calls for one message, and no limit was hit. What happened?", from: "walk", options: ["Her code retried the model after 3 errors", "Three calls asked for tools, then one answered", "The model sent Riley four replies, one per call"], answer: 1,
-          miss: ["A failed call ends the turn with the fallback: it isn't retried. And no error shows here.", "", "Only the last call is the reply. The others asked for tools, and Riley saw one answer."],
+          miss: ["After 3 errors her code gives up and sends the fallback. And no error shows here.", "", "Only the last call is the reply. The others asked for tools, and Riley saw one answer."],
         why: "A call that asks for tools isn't an answer, so the loop calls again. Three tool requests plus the final reply make 4." },
       { q: "Call 10 of a chat reads 9,000 tokens: 600 of prompt, 400 of messages and 8,000 of old tool results. What do you trim first?", from: "context", options: ["The prompt: it's sent on every call", "The old tool results, down to the fact", "The customer's newest message"], answer: 1,
         miss: ["It is sent every call, but at 600 tokens it's the small part, and she needs its rules each time.", "", "That's the question she is answering. Cut it and the call has nothing to answer."],

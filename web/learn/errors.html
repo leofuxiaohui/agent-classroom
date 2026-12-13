@@ -108,7 +108,7 @@
     el.innerHTML = `<table class="ls-table"><tr><th>Penny's pilot week</th><th></th></tr>
         <tr><td>Chats</td><td><b>${n(week.length)}</b></td></tr><tr><td>Messages</td><td><b>${n(turnsAll)}</b></td></tr>
         ${Object.entries(out).sort((a, b) => b[1] - a[1]).map(([o, k]) => `<tr><td>Ended <code>${esc(o)}</code></td><td>${n(k)} messages (${pct(k, turnsAll)}%)</td></tr>`).join("")}</table>
-      <p>That looks healthy: about ${Math.round(pct(out.answered || 0, turnsAll))} in 100 messages ended <code>answered</code>.
+      <p>That looks healthy: about ${Math.round(pct(out.answered || 0, turnsAll))} in 100 messages ended <code>answered</code>, which means Penny replied in words.
         ${a === o.length ? `All ${o.length} messages in these three chats ended <code>answered</code> too.` : `${a} of the ${o.length} messages in these three chats ended <code>answered</code>.`} Did they go well?</p>
       <ul class="ea-wl" id="ea-wl">${ids.map((id) => `<li data-id="${id}"><b>${id}</b> “${esc(week.find((x) => x.id === id).first)}”
         <div class="ea-v" hidden><span class="ea-x">× ${esc(SEEN[id][0])}.</span> ${esc(SEEN[id][1])}
@@ -321,11 +321,11 @@
 
   // ---- 5. fix in the right place -----------------------------------------------------------------------------
   const FIXES = [
-    ["Took an answer as a yes", "prompt", "Telling a yes from an answer to another question is judgment, so the prompt says what counts as a yes. An eval case (a test of the real model, Unit 10) holds it there, and the code check that flags a return with no yes stays as a net."],
+    ["Took an answer as a yes", "prompt", "Telling a yes from an answer to another question is judgment, so the prompt says what counts as a yes. An eval case (a test of the real model, Unit 10) holds it there, and the code check that flags a return with no yes stays as a safety net."],
     ["Returned a final-sale item", "code", `It loses money, so code decides, every time. Add the rule to check_return() with a test. You add it in ${link(16, "Unit 16, lesson 4", "rules")}, “Rules in code”.`],
     ["Wrong search result", "knowledge", `The model did well with bad material. Fix what it searches: the catalog and its search (${link(3, "Unit 3, lesson 3", "misses")}).`],
   ];
-  const PLACES = [["prompt", "The prompt"], ["code", "Code (a guardrail and a test)"], ["knowledge", "Knowledge (help center, catalog)"]];
+  const PLACES = [["prompt", "The prompt"], ["code", "Code (a rule and a test)"], ["knowledge", "Knowledge (help center, catalog)"]];
   function fix(el) {
     const done = {};
     el.innerHTML = `<div class="ea-fix">${FIXES.map(([f], i) => `<div class="ea-fixrow" data-i="${i}"><b>${esc(f)}</b><div class="ls-pick">${PLACES.map(([k, label]) => `<button type="button" data-k="${k}">${label}</button>`).join("")}</div><p class="ls-note"></p></div>`).join("")}</div><p class="ls-note" id="ea-sc"></p>`;
@@ -427,7 +427,7 @@
           why: "Penny quoted the article faithfully; the article was wrong. Correct it once, and every answer drawn from it is right again." } },
 
       { id: "real", short: "🚀 Do it for real", title: "🚀 Do it for real", mins: 11,  // the rule's 1, and labelling 10 chats in Review, about a minute each
-        body: () => `<p>You did this on six chats. Penny's pilot week held 153, and <a href="/traces?source=first_week&flag=any">Traces</a> shows what the code checks flagged in it, and <a href="/traces?source=first_week&signal=asked_for_person">who asked for a person</a>. <b>When do you stop reading?</b></p>`,
+        body: () => `<p>You did this on six chats. Penny's pilot week held 153: <a href="/traces?source=first_week&flag=any">Traces</a> shows which ones the code checks flagged, and <a href="/traces?source=first_week&signal=asked_for_person">who asked for a person</a>. <b>When do you stop reading?</b></p>`,
         lab: { kind: "on the site", do: `In <a href="/review?set=first_week">Review</a>, label at least 10 chats of the pilot week: <kbd>P</kbd> for pass, <kbd>F</kbd> for fail, and a line on why. Your labels are saved there.`, html: "", work: { day: 5 } },
         note: `<li>Do this every week while the agent is new, and after every release: a new prompt or model brings new failures.</li><li>Each round adds code checks, so next week's flags catch what this week's reading found.</li><li>${link(10)} turns each failure into a test, so it can't come back unnoticed.</li>`,
         idea: "Read in batches until a new batch shows no new kind of failure." },

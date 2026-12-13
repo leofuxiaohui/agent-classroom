@@ -108,7 +108,7 @@
       ${bars(ks.map((k) => ({ label: k, value: r100(first(k), k), cls: "bad", text: `${first(k)} in ${V[k].turns} turns`,
         tip: `${k}: ${first(k)} returns started on a first message in ${V[k].turns} turns` })), max)}
       <div class="ls-lab">Two of v2's ${b} chats</div><div id="cs-ex" class="ls-two"><p class="ls-wait">Loading…</p></div>
-      <div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${b > a ? `fewer tokens and a faster median, and on v2 Penny starts returns before she confirms with the customer. Only the code checks showed it.`
+      <div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${b > a ? `fewer tokens and a faster median, and on v2 Penny starts returns before she confirms with the customer. Only the code checks that run on every trace showed it.`
         : `v1 started ${a} in ${V.v1.turns} turns, v2 ${b} in ${V.v2.turns}: on this week's traces, the first message didn't tell them apart.`}</p></div>`;
     try {
       const cs = await api("/api/learn/week?ids=w095,w134");
@@ -137,7 +137,7 @@
       // I2: one filled button, the next step the task line names. The rule's chips come first, then Start, then
       // Next stage, and Roll back once your rule has fired.
       const lead = back ? "" : fired ? "back" : started || rule ? "go" : "";
-      el.innerHTML = `<p class="cs-base">v1, the version live now, runs at <b>${V1} flagged turns</b>.</p>
+      el.innerHTML = `<p class="cs-base">v1, the version live now, runs at <b>${V1} flagged turns</b> (turns a code check marked).</p>
         <p>Your stop rule, set before anyone meets v2. Roll back if flagged turns go over:</p>
         <div class="ls-pick">${[3, 4, 6].map((r) => `<button type="button" data-rule="${r}" aria-pressed="${rule === r}" ${started ? "disabled" : ""}>${r}%</button>`).join("")}</div>
         <table class="ls-table"><thead><tr><th>Stage</th><th>Chats on v2</th><th>Flagged</th></tr></thead><tbody>
@@ -221,7 +221,7 @@
         body: () => `<p>v1, Penny's full prompt, ran Monday to Thursday. On Friday you shipped v2, a shorter one, and it ran Friday and Saturday. Below is what the dashboard said about v2, and what v2 cut from v1. What do you think broke?</p>`,
         lab: { kind: "compare", do: "Read what v2 cut, then guess what broke.", html: `<div id="cs-better"></div><div id="cs-diff"></div><div id="cs-guess"></div>` },
         mount: (el) => { diff(el.querySelector("#cs-diff")); better(el.querySelector("#cs-better")); guess(el.querySelector("#cs-guess")); },
-        note: `<li>Tokens and time fall whenever a prompt gets shorter, so they can't tell a trim from a broken rule.</li><li>The same goes for a model swap or a tool change: the numbers that improve are rarely the ones that show the harm.</li><li>She can change with no edit of yours: a model update or new questions move her too, so rerun on a schedule.</li>`,
+        note: `<li>Tokens and the median time fall whenever a prompt gets shorter, so they can't tell a trim from a broken rule.</li><li>The same goes for a model swap or a tool change: the numbers that improve are rarely the ones that show the harm.</li><li>She can change with no edit of yours: a model update or new questions move her too, so rerun on a schedule.</li>`,
         idea: "A prompt change is a code change: ask what each cut line protected.",
         check: { q: "A teammate trims “Ask before you start a return” from the prompt to save tokens. What do you ask before it ships?", options: ["How many tokens the trim saves", "What that line was stopping", "Whether replies got shorter"], answer: 1,
           miss: ["The saving is real and easy to see. The harm is in what the line held back.", "", "Shorter replies are one more number that improves with a trim. None of them tests the rule."],
@@ -231,7 +231,7 @@
         body: () => `<p>Here are six cheap habits, in order:</p>
           <ol class="cs-habits">${HABITS.map((h, i) => `<li><b>${i + 1}</b>${h}</li>`).join("")}</ol>
           <p>Habit 2 is your kettle case (${link(10, "Unit 10, lesson 2", "redgreen")}): run on Thursday, it would have caught v2. Habit 4 needs a <b>stop rule</b>: a number that, once v2 goes over it, means you roll back. Which number would you stop at?</p>`,
-        lab: { kind: "step through", do: "Pick a stop rule, then roll v2 out a stage at a time, and roll back when your rule says so.", html: `<div id="cs-stage"></div>` },
+        lab: { kind: "step through", do: "Pick a stop rule, press Start, then Next stage until your rule says roll back.", html: `<div id="cs-stage"></div>` },
         mount: (el) => stages(el.querySelector("#cs-stage")),
         note: `<li>One change at a time shows what moved the numbers; versions let Monitor compare them.</li><li>Write the stop rule before stage one: a bad number meets a decision you already made.</li><li>Every eval case you write joins your <b>golden dataset</b>: run the whole set on each change.</li>`,
         task: {
@@ -245,15 +245,15 @@
           show: `Pick 3%, start, press Next stage once (5% of customers shows ${pc(STAGES[1].flagged)}), then Roll back to v1.`,
         },
         idea: "Ship in small stages, with evals first (no green eval case lost, climbing up) and a stop rule written before you start.",
-        check: { q: "Your stop rule is 4%. The 5% stage shows 4.3%, and a teammate says to give it one more stage. What do you do?", options: ["Go on to 25%: 4.3% is close to the line", "Roll back to v1, as your rule says", "Raise the line to 5%, since it's near"], answer: 1,
+        check: { q: "On your next release the stop rule is 4%. The 5% stage shows 4.3%, and a teammate says to give it one more stage. What do you do?", options: ["Go on to 25%: 4.3% is close to the line", "Roll back to v1, as your rule says", "Raise the line to 5%, since it's near"], answer: 1,
           miss: ["Close feels like noise. But the next stage is five times as many customers, and arguing the line now is what the rule was for.", "", "Moving the line to fit the number is the one thing a stop rule is there to stop."],
           why: "4.3% is over 4%. The rule is for this moment, when one more stage sounds reasonable." } },
 
       { id: "back", short: "↩️ Roll back", title: "↩️ Roll back",
-        body: () => `<p>Sometimes you ship and it's worse. On Sunday you put v1's text back, as v3. What did that do to the flagged turns?</p>`,
-        lab: { kind: "compare", do: "Look at the kind of flag v2 brought in, day by day, and see what Sunday's rollback did.", html: `<div id="cs-back"></div>` },
+        body: () => `<p>Sometimes you ship and it's worse. On Sunday you put v1's text back, as v3. Same words, new version name. What did that do to v2's early returns?</p>`,
+        lab: { kind: "compare", do: "Follow v2's early returns day by day to Sunday's dashed line, then open one of the chats under the chart.", html: `<div id="cs-back"></div>` },
         mount: (el) => rollback(el.querySelector("#cs-back")),
-        note: `<li>You roll back first because the old text has a week of real customers behind it, and a fix written tonight has none.</li><li>Every change makes new traces to read, test, judge and watch (Units 8 to 12).</li><li>That's the pilot done. Next: is she ready for every customer? (${link(14)})</li>`,
+        note: `<li>You roll back first because the old text has a week of real customers behind it, and a fix written tonight has none.</li><li>Then the failure becomes an eval case in your golden dataset, so the fix runs against it before it ships.</li><li>That's the pilot done. Next: is she ready for every customer? (${link(14)})</li>`,
         idea: "Roll back first, since the old text stops the harm at once, then add the failure to your golden dataset.",
         check: { q: "On Tuesday you switch Penny to a new model, and hand-offs double. A teammate wants an hour to patch the prompt. What first?", options: ["Give them the hour: a patch is faster than a rollback", "Switch back to the old model now, then look for why", "Add the patch and switch the old model back at once"], answer: 1,
           miss: ["An hour sounds short. But it's an hour of customers handed off, and the patch is an untested change on top.", "", "That's two changes at once: if hand-offs fall, you won't know which one did it."],

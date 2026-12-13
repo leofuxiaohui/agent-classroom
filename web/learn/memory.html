@@ -193,7 +193,7 @@
   function keeper(el) {
     const SAVED = ["cooks on an induction stove", "wants updates by email, not text"], STALE = "kettle CP-1007 is in transit";
     const ASK = { pan: "Which frying pan should I buy?", refund: "Let me know when my pan refund goes through.", kettle: "Is my kettle here yet?" };
-    el.innerHTML = `<p class="ls-note">A sketch: ${esc(bot)} keeps no memory today. This is what a new chat would send if she kept one.</p>
+    el.innerHTML = `<p class="ls-note">A sketch: ${esc(bot)} keeps no memory across chats today. This is what a new chat would send if she kept one.</p>
       <p class="ac-saved-h"><b>Saved for Riley</b>, your Remember pile:</p>
       <ul class="ac-saved">${SAVED.map((f) => `<li>${esc(f)}</li>`).join("")}<li class="stale" hidden>${esc(STALE)}</li></ul>
       <label class="pg-check"><input type="checkbox" id="ac-also"> <span>Also save a <b>Look it up</b> fact: ${esc(STALE)}</span></label>
@@ -253,17 +253,17 @@
         body: () => `<p>Each message you send starts a <b>call</b>: one request to the model, and its reply. Riley's “and the pan?” only makes sense next to what came before it. So does the model keep anything from one call to the next?</p>`,
         lab: [{ kind: "compare", live: true, do: "Tell the model your name in call 1. Then ask for it in call 2, two ways: <b>A</b> as a new request, <b>B</b> with call 1 sent along. Open <b>Behind the scenes</b> on each and look for your name.",
           html: `<div id="m12"></div>` },
-          { kind: "ask the model", live: true, do: "Now the code keeps the chat. Chat a few turns and watch the token bars under the chat. Then untick the switch and ask about something you said earlier.", html: `<div id="mc"></div>` }],
+          { kind: "ask the model", live: true, do: "Now the code keeps the chat. Chat a few turns and watch the tokens sent (pieces of words) grow under the chat. Then untick the switch and ask about something you said earlier.", html: `<div id="mc"></div>` }],
         mount: (el) => { callTwice(el.querySelector("#m12")); miniChat(el.querySelector("#mc")); },
         builders: {
-          what: `Where the chat waits between turns: on the server, found by a conversation id. <b>New chat</b> in the widget makes a new id, so no earlier messages are sent. On <a href="/traces">Traces</a>, a turn's context row says how many earlier messages were sent.`,
+          what: `Between turns the chat waits on the server, found by a conversation id. <b>New chat</b> makes a new id, so no earlier messages are sent. On <a href="/traces">Traces</a>, a turn's context row says how many earlier messages were sent.`,
           html: `${flow([{ label: "The chat widget", sub: "your browser keeps a conversation id, a label for this chat", ring: "around" }, { label: "server.py", sub: "finds the chat with that id", ring: "code" },
             { label: "data/conversations.json", sub: `each chat's messages; only the newest ${n(keep)} chats are kept`, ring: "code" }, { label: "The model", sub: "gets the prompt + the whole history", ring: "model" }])}`,
         },
-        note: `<li>You pay by the token, and the prompt and every earlier message are counted again on each call.</li><li>Every chat app, on every model, works this way: the model itself keeps nothing between calls.</li>`,
+        note: `<li>You pay by the token, and the prompt and every earlier message are counted again on each call.</li><li>Every chat app works this way: the model itself keeps nothing between calls.</li>`,
         idea: "Memory isn't in the model: the code resends the chat, so each turn costs a bit more.",
         task: {
-          goal: "Have a short chat with the memory switch on, so the second request carries the first turn.",
+          goal: "Chat two turns with the switch on, so the second request carries the first.",
           checks: [
           { label: "memory is on: the request had 3 or more messages", ok: (e) => e.kind === "chat" && e.request.messages.length >= 3 },
           { label: "the first turn came back from the model", ok: (e) => !!e.reply.content },
@@ -284,14 +284,14 @@
           miss: ["Four short messages are far under any limit. The code made the cut.", "", "The model deletes nothing. The code chose what to send, and left message 1 out."],
           why: "The newest 4 are messages 9 to 12, so “it” arrives without the product it means." } },
       { id: "across", short: "🗂️ Across chats", title: "🗂️ Across chats",
-        body: () => `<p>A new chat drops everything. Three days later Riley opens a <b>New chat</b>: “Hi again, is my kettle here yet?” No earlier messages are sent, yet ${esc(bot)} answers right. An agent can keep a fact in a <b>long-term memory</b> for the next chat, look it up, or forget it. Which should each fact get?</p>`,
+        body: () => `<p>A new chat drops everything. Two weeks later Riley opens a <b>New chat</b>: “Hi again, is my kettle here yet?” No earlier messages are sent, yet ${esc(bot)} answers right. An agent can keep a fact in a <b>long-term memory</b> for the next chat, look it up, or forget it. Which should each fact get?</p>`,
         lab: [// The sort comes first: its three cards say what each pile means. Then the Look it up pile at work, then the Remember one.
           { kind: "click to explore", do: "Sort six things Riley said in past chats into the three piles.", taskHere: true,
             html: `<ul class="ls-cards3"><li class="go"><b>Remember</b>Small and stable, and the customer would expect it kept.</li>
               <li class="look"><b>Look it up</b>A system already keeps it, like orders. A copy goes stale.</li>
               <li class="no"><b>Forget</b>Payment data, someone else's details, or a one-off.</li></ul><div id="ac-sort"></div>` },
           { kind: "click to explore", do: "Here's the Look it up pile at work: run the lookup a new chat makes.", html: `<div id="ac-rec"></div>` },
-          { kind: "click to explore", do: "Last, the Remember pile, as if an agent had saved it. Start each chat, then tick <b>Also save</b> and start the kettle chat again.",
+          { kind: "click to explore", do: "Last, the Remember pile. Start all three chats, then tick <b>Also save</b> and start the kettle chat again.",
             html: `<div id="ac-mem"></div>` }],
         mount: (el) => { sorter(el.querySelector("#ac-sort"), { cards: FACTS, buckets: ["Remember", "Look it up", "Forget"], kind: "across" }); record(el.querySelector("#ac-rec")); keeper(el.querySelector("#ac-mem")); },
         task: {
@@ -304,7 +304,7 @@
           show: "Remember: the induction stove and email updates. Look it up: the kettle in transit and the $55 pan. Forget: the card number and the sister's address." },
         note: `<li>Where an agent keeps a long-term memory, each saved fact is read into every new chat.</li><li>A card number kept once shows up everywhere, and a saved order status is wrong the day it changes.</li>`,
         idea: "Look up what a system keeps, remember small facts the customer would want kept, and forget the rest.",
-        check: { q: "Three days later, in a New chat, Penny tells Riley the kettle is out for delivery. Where did that come from?", options: ["Her memory of their last chat", "A lookup of the order system, just now", "The old chat, sent along with the new one"], answer: 1,
+        check: { q: "Two weeks later, in a New chat, Penny tells Riley the kettle was delivered 12 days ago. Where did that come from?", options: ["Her memory of their last chat", "A lookup of the order system, just now", "The old chat, sent along with the new one"], answer: 1,
           miss: ["Penny keeps no memory across chats today. Even with one, a saved status would be days old.", "", "A New chat starts with an empty history. Nothing from the old chat is sent."],
           why: "Two copies of one fact drift apart, and the customer hears whichever one the agent read. A lookup in every chat keeps one copy: the order system's." } },
     ],

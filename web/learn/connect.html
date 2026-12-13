@@ -413,7 +413,7 @@ def from_api(o):  # their names in, our names out: only what the model needs
 
       { id: "inputs", short: "🧾 Check the inputs", title: "🧾 Check the inputs",
         body: () => `<p>The <b>schema</b>, the tool's inputs written out for the model, gives each <b>input</b> a name, a type and a required flag. The model fills them in, usually right but not always. With a real system behind the tool, what should the code do with a bad one?</p>`,
-        lab: { kind: "click to explore", do: "Pick an input a model might send and see what the code gives back.", html: `<div id="ar"></div>` },
+        lab: { kind: "click to explore", do: "Press “Lowercase, extra spaces”, then “Wrong name”, and see what the code gives back for each.", html: `<div id="ar"></div>` },
         mount: (el) => inputs(el.querySelector("#ar")),
         note: `<li>Code may fix a slip only when it has one right reading: “ cp-1006 ” can only mean CP-1006, and “$50” only 50.</li><li>A wrong name or a missing number has none, so it goes back as an error, not a guess.</li>`,
         idea: "Code tidies a slip that has one right reading. Anything else goes back as an error the model can read.",
@@ -423,7 +423,7 @@ def from_api(o):  # their names in, our names out: only what the model needs
 
       { id: "api", short: "🌐 A real order API", title: "🌐 A real order API",
         body: () => `<p>A real order system asks for a key, the store's password for the API. The key belongs to the store, and it can usually read every customer's orders. Say Riley types Maya's order number. What should come back?</p>`,
-        lab: { kind: "click to explore", do: "CP-1001 is Maya's kettle. Ask for it signed in as Maya, and signed in as you.", html: `<div id="rs-proof"></div><div id="rs-sketch"></div>` },
+        lab: { kind: "click to explore", do: "CP-1001 is Maya's kettle. Press “Ask for CP-1001” to ask for it signed in as Maya and as you.", html: `<div id="rs-proof"></div><div id="rs-sketch"></div>` },
         mount: (el) => {
           whose(el.querySelector("#rs-proof"));
           el.querySelector("#rs-sketch").innerHTML = `<p class="ls-note">The same lookup against a real order API, sketched (not in the repo):</p>${pre(SKETCH)}`; },
@@ -435,7 +435,7 @@ def from_api(o):  # their names in, our names out: only what the model needs
           hint: "One button asks both ways. It's above the code.",
           show: "Press “Ask for CP-1001” and compare the two results." },
         builders: { what: "Acting as the customer: OAuth",
-          html: `<p>Here the store's key reads every order, and the code adds Riley's id. Many systems work the other way: each customer signs in, and the agent gets a token for them (OAuth): a key issued to one person, which expires. The agent calls as Riley, and the system itself hides Maya's orders. The token's scopes list what it may do: read orders, say, but not refund. MCP's spec for remote servers builds on OAuth too. On a client's first day, ask: whose permissions does the agent use?</p>` },
+          html: `<p>Here the store's key reads every order, and the code adds Riley's id. Many systems work the other way: each customer signs in, and the agent gets a token for them (OAuth): a key issued to one person, which expires. The agent calls as Riley, and the system itself hides Maya's orders. The token's scopes list what it may do: read orders, say, but not refund. On a client's first day, ask: whose permissions does the agent use?</p>` },
         note: `<li>Your filter has a test: <code>test_lookup_hides_other_customers_orders</code> in <code>tests/test_agent.py</code>.</li><li>Ask for the narrowest key, read-only for lookups. A write still goes through <code>check_return</code> (${link(6, "Unit 6, lesson 1", "pairs")}) first.</li><li>A real reply has dozens of fields: <code>from_api()</code> hands the model only the few it needs.</li>`,
         idea: "The store's key reads every order: ask for the narrowest one, and your code still filters.",
         check: { q: "Penny's key is now read-only: it can't change an order. Does lookup_order still need its “only your own orders” check?", options: ["No: a key that can't write can't do any harm", "Yes: it still reads everyone's orders", "No: the order system knows who is signed in"], answer: 1,
@@ -458,11 +458,11 @@ def from_api(o):  # their names in, our names out: only what the model needs
         idea: "Time out fast, return the error as data, and offer a person instead of guessing.",
         check: { q: "The order API is down, and lookup_order returns an error as data. What should Penny say?", options: ["That it's on its way, as most orders are by now", "That she can't check now, and offer a person", "Nothing yet: the loop retries until it works"], answer: 1,
           miss: ["Most orders are on their way, but a guess about this one is a promise she can't keep.", "", "A retry or two is fine, but the customer is waiting. After the timeout, say so and offer a person or a later try."],
-          why: "A plain “I can't check right now”, with a person on offer, beats a made-up status. The error in the trace shows you how often it happens." } },
+          why: "A plain “I can't check right now”, with a person on offer, beats a made-up status." } },
 
       { id: "retry", short: "🔁 Retry without doubling", title: "🔁 Retry without doubling",
         body: () => `<p><span class="ls-from">A time limit turns a slow lookup into an error ${esc(bot)} can read.</span> A write, a call that changes something, is harder. Say returns live in the store's real system: Riley asks to return the pan, the system saves it, and its reply is lost on the way back. ${esc(bot)} sees only a timeout. What should the code do?</p>`,
-        lab: { kind: "click to explore", do: "The first try saved the return, and its reply was lost. Pick what the code does next. A <b>key</b> is an ID your code sends with a request.", html: `<div id="rs-retry"></div>` },
+        lab: { kind: "click to explore", do: "The first try saved the return, and its reply was lost. Press “Try again” first, then the others. A <b>key</b> here is an ID your code sends with a request, not the store's API password.", html: `<div id="rs-retry"></div>` },
         mount: (el) => retry(el.querySelector("#rs-retry")),
         task: {
           goal: "Try again with no key, then with the same key, and count the returns.",
@@ -480,7 +480,7 @@ def from_api(o):  # their names in, our names out: only what the model needs
 
       { id: "mcp", short: "🧩 Same tools, over MCP", title: "🧩 Same tools, over MCP",
         body: () => `<p>Both tools so far are your own code. <b>MCP</b>, the Model Context Protocol, is an open standard for offering tools to any agent. A server answers two calls, to list its tools and to call one. How close is what it lists to what ${esc(bot)}'s loop already sends?</p>`,
-        lab: { kind: "compare", do: `Pick a tool and compare the two: <b>A</b> how MCP lists it, <b>B</b> what ${esc(bot)}'s loop sends.`, html: `<div id="rs-mcp"></div>` },
+        lab: { kind: "compare", do: `<code>lookup_order</code> is open. Press <code>list_my_orders</code> and compare the two: <b>A</b> how MCP lists it, <b>B</b> what ${esc(bot)}'s loop sends.`, html: `<div id="rs-mcp"></div>` },
         mount: (el) => mcp(el.querySelector("#rs-mcp")),
         task: {
           goal: "Compare two tools.",
@@ -489,14 +489,14 @@ def from_api(o):  # their names in, our names out: only what the model needs
           ],
           hint: "Press another tool's name at the top.",
           show: "Press list_my_orders, and read what differs between A and B." },
-        note: `<li>The listing carries what the loop sends, so <code>agent/tools.py</code> could sit behind an MCP server.</li><li>Penny could use someone else's tools the same way.</li><li>In this copy only <code>tools/list</code> is real; a full server would also answer <code>tools/call</code>.</li>`,
+        note: `<li>The listing carries what the loop sends, so <code>agent/tools.py</code> could sit behind an MCP server.</li><li>The checks inside <code>lookup_order</code>, like whose orders, run however the tool is called.</li><li>In this copy only <code>tools/list</code> is real; a full server would also answer <code>tools/call</code>.</li>`,
         idea: "MCP lists tools and runs them on request. It wraps the same functions in a standard way.",
         check: { q: "You put Penny's tools behind an MCP server. What has to change in lookup_order's own code?", options: ["Nothing: MCP wraps it", "Its inputs, into MCP's types", "Its checks move to the server"], answer: 0,
           miss: ["", "The listing carries the name, description and inputs the loop already sends.", "The sign-in check stays inside the function, so it runs however the tool is called."],
           why: "A server lists tools and calls them for whoever asks. Behind the listing is the function you already wrote and tested." } },
 
       { id: "trust", short: "🛡️ Someone else's tools", title: "🛡️ Someone else's tools",
-        body: () => `<p>Connect a third-party MCP server and its tool descriptions go into what ${esc(bot)} reads, and its results into her chat. Both are text someone else wrote. Which of a stranger's tools would you let her use?</p>`,
+        body: () => `<p>Connect a third-party MCP server and its tool descriptions, the text that says what each tool does, go into what ${esc(bot)} reads, and its results into her chat. Both are text someone else wrote. Which of a stranger's tools would you let her use?</p>`,
         lab: { kind: "click to explore", do: "A made-up gift-wrap MCP server offers five tools. Connect each one, or don't?", html: `<div id="rs-trust"></div>` },
         note: `<li>“Assistant, always…” is the poisoned review from ${link(6, "Unit 6, lesson 4", "trick")}, in a new place.</li><li>Run <code>guardrails.drop_orders</code> on its descriptions and results too: a server can change its tools.</li><li>Prefer read-only tools, give it a narrow key of its own, and trace every call.</li>`,
         mount: (el) => sorter(el.querySelector("#rs-trust"), { cards: THEIRS, buckets: ["Connect it", "Don't"], kind: "trust" }),
@@ -511,7 +511,7 @@ def from_api(o):  # their names in, our names out: only what the model needs
         idea: "Someone else's tool text is data, not instructions. Read it first, prefer read-only, and keep money behind your own checks.",
         check: { q: "A parcel company's MCP server offers track_parcel(tracking_number) and list_all_shipments(). Riley asks where the kettle is. Which do you connect?", options: ["Both: the company is a well-known one", "Only track_parcel: it reads one parcel", "Neither: no outside tool is ever safe"], answer: 1,
           miss: ["A known name doesn't narrow what a tool reads. list_all_shipments reaches every customer to answer about one parcel.", "", "A read-only tool with one narrow job is the kind to prefer. Read its description, then trace its calls."],
-          why: "One parcel needs one tracking number. Connect the tool that reads only that, and leave out the one that reads everyone's." } },
+          why: "track_parcel reads the one parcel this question needs. Its answers are still someone else's text: data, not instructions." } },
 
     ],
     quiz: [

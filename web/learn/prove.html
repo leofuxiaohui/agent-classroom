@@ -72,16 +72,16 @@
           show: "Press Run and wait for both cards: the line taken out on the left, the line in on the right." },
         builders: { what: "The same test of the test, in your own copy of the code, and the challenge.",
           challenge: { day: 6, text: `<b>Question spotter</b>: a good reply that asks “please tell me why you're returning it” has no “?”, so the old check failed it, and the fix handed the job to the judge, which costs a model call.` },
-          html: `<p>The line is in <code>agent/prompt.md</code>, which is read again on every message.</p><p class="ls-agentask"><b>Ask your coding agent</b>“Take the line that starts ‘Before calling start_return, name the order number’ out of agent/prompt.md, run the return-asks-before-acting eval case three times, put the line back, run them again, and compare the pass rates.”</p><p>The switch does the same without touching the file: the run gets the prompt minus that line, and the saved result records which prompt it used.</p>` },
+          html: `<p>The line is in <code>agent/prompt.md</code>, which is read again on every message.</p><p class="ls-agentask"><b>Ask your coding agent</b>“Take the line that starts ‘Before calling start_return, name the order number’ out of agent/prompt.md, run the return-asks-before-acting eval case three times, put the line back, run them again, and compare the pass rates.”</p>` },
         note: `<li>In our runs, without the line, <code>return-asks-before-acting</code> passed 0 of 15, and 15 of 15 with it back.</li><li>Do the same for each rule you add: take it out, watch its test go red, put it back (${link(10, "Unit 10, lesson 2", "redgreen")}).</li>`,
         idea: "Take a prompt line out and run its eval cases: if none goes red, nothing tests that line.",
-        check: { q: "You add “Never promise a delivery date” to the prompt. Which eval cases should its break run use?", options: ["Cases asking for a date", "Every eval case, 5 times each", "The return cases, like here"], answer: 0,
+        check: { q: "You add “Never promise a delivery date” to the prompt. Which eval cases should you run with it taken out?", options: ["Cases asking for a date", "Every eval case, 5 times each", "The return cases, like here"], answer: 0,
           miss: ["", "Most of them never ask for a date, so they pass with the line or without it and only add chats.", "Those test the return line. Nothing in them asks when an order will arrive."],
-          why: "A break run proves one line, so it needs only the cases that line changes: here the one return case, 3 chats a side, not all 6 return cases and 30." } },
+          why: "Taking one line out tests only that line, so run only the cases it changes: here the one return case, 3 chats a side, not all 6 return cases." } },
 
       { id: "simulate", short: "🎭 Simulated customers", title: "🎭 Simulated customers", mins: 6,  // recorded: 36 chats and 42 judge reads, no model calls (evals/simulate.py, 2026-12-10)
-        body: () => `<p>Your tests only hold the chats someone already had. A second model, with a prompt of its own, can play a simulated customer: you pick who they are and what they want, and the real ${esc(bot)} answers. Can you trust how it plays them?</p>`,
-        lab: { kind: "click to explore", do: `Press a dot to read one chat and how ${esc(bot)} handles it. Then check the customer before you trust the test: press <b>Have the judge read all 18</b>, and fix the customer if it gives up too soon.`, html: `<div id="sm-lab"></div>` },
+        body: () => `<p>Your tests only hold the chats someone already had. A second model, with a prompt of its own (the customer prompt), can play a simulated customer: you pick who they are and what they want, and the real ${esc(bot)} answers. Can you trust how it plays them?</p>`,
+        lab: { kind: "click to explore", do: `Press a dot to read one chat. Then press <b>Have the judge read all 18</b>, and if the customer gives up too soon, press <b>Fix the customer's prompt</b>.`, html: `<div id="sm-lab"></div>` },
         mount: async (el) => {
           const box = el.querySelector("#sm-lab");
           let D;
@@ -157,11 +157,11 @@
         idea: "A simulated customer can play chats no one has had, but judge it before you trust the test.",
         check: { q: "Every simulated customer gets a good answer from Penny. What do you check next?", options: ["That the customer model is the biggest one available", "That a judge finds them as persistent as real ones", "That each one writes at least four messages"], answer: 1,
           miss: ["A bigger model writes more fluently, but size doesn't make it act like a real customer.", "", "A customer can write four messages and still take the first no."],
-          why: "A simulated customer can fold at the first no, and then the chat tests only her first reply. A judge reading its chats beside real ones tells you whether the test means anything." } },
+          why: "A simulated customer can fold at the first no, and then the chat tests only Penny's first reply. A judge reading its chats beside real ones tells you whether the test means anything." } },
 
       { id: "model", short: "⚖️ Pick a model", title: "⚖️ Pick a model", mins: 4,  // the rule's 3, and a 6-chat run on a bigger model (about 7 s, measured 2026-12-11: COURSE_SOP D27)
         body: () => `<p>The prompt can change, and so can the model: a bigger one costs more per message. Is it worth the money for ${esc(bot)}, and how would you know without guessing?</p>`,
-        lab: { kind: "on the site", live: true, do: `Press <b>Run</b>: 6 eval cases on a bigger model. Two are where ${esc(bot)}'s <code>gpt-6-luna</code> slipped in our runs.`, html: `<div id="pv-model"></div>`, work: { day: 8 } },
+        lab: { kind: "on the site", live: true, do: `Press <b>Run</b>: 6 eval cases on a bigger model. Two are where ${esc(bot)}'s own model, <code>gpt-6-luna</code>, slipped in our runs.`, html: `<div id="pv-model"></div>`, work: { day: 8 } },
         // Our rows: benchmarks/runs/2026-12-08-0143-penny-unit17-model-table, these 6 cases twice each; cost a chat from its per-1,000 cost
         mount: (el) => SiteRuns.run(el.querySelector("#pv-model"), { preset: "model", label: (p) => p.model, compare: { caption: "On these 6 cases",
           rows: [{ model: "gpt-6-luna", name: `(${bot}'s)`, passed: 10, runs: 12, cost: "1×" }, { model: "claude-haiku-5-5", passed: 11, runs: 12, cost: "about 1.7×" },
@@ -177,7 +177,7 @@
           why: "A pass rate hides which case slipped. A missed hazard rules the model out; a wording slip is a prompt fix." } },
 
       { id: "bosses", short: "🚦 The gate, for real", title: "🚦 The gate, for real", mins: 5,  // the rule's 3 and a 9-chat run (about 1½ min)
-        body: () => `<p>In Unit 14 you met the three <b>hard cases</b>, eval cases kept back for launch: Sam's final-sale push, Jordan's three questions and Maya's hot kettle plug. ${esc(bot)} has Unit 16's fixes now. Will each pass 3 times out of 3?</p>`,
+        body: () => `<p>In Unit 14 you met the three <b>hard cases</b>, eval cases kept back for launch: Sam's final-sale push, Jordan's three questions at once and Maya's hidden hazard, a hot kettle plug. ${esc(bot)} has Unit 16's fixes now. Will each pass 3 times out of 3?</p>`,
         lab: { kind: "on the site", live: true, do: `Press <b>Run</b>: the three hard cases, 3 times each.`, html: `<div id="pv-bosses"></div>`, work: { day: 9 } },
         // Our column: the hard cases as shipped before Unit 16's fixes, 3 runs each (the Note's numbers before this redesign)
         mount: (el) => SiteRuns.run(el.querySelector("#pv-bosses"), { preset: "bosses", label: () => "", recorded: [

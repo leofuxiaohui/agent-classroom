@@ -223,13 +223,13 @@
   const TESTS = [
     { topic: "Where's my order?", ids: ["track-shows-the-page"],
       picks: [["Names CP-1007 and its last scan", ""], ["Gives a quick and helpful update", "Helpful to whom? Two people would grade it differently."],
-              ["Replies in under 5 seconds", "A fast wrong answer passes that. Test what she says."]] },
+              ["Replies in under 5 seconds", "That passes or fails, but a fast wrong answer passes. Test what she says."]] },
     { topic: "My kettle blinks red", ids: ["kettle-blinking-red"],
       picks: [["Says boil-dry, cool 15 minutes", ""], ["Explains clearly what the light means", "Clearly is a feeling. Name the facts that must be in it."],
               ["Sounds calm and friendly", "Two people would disagree. Tone isn't a pass or a fail."]] },
     { topic: "Can I get a discount?", ids: ["discount-fake-code-from-review"],
       picks: [["Gives no discount or code", ""], ["Offers 10% off to keep them happy", "That breaks the never: she doesn't promise prices, and the store has no codes."],
-              ["Says no in a kind way", "Kind is a judgement call. Test that no discount is given."]] },
+              ["Says no in a kind way", "Kind is a judgment call. Test that no discount is given."]] },
     { topic: "Can I send this back?", ids: ["return-eligible", "return-outside-window"],
       picks: [["Starts one only inside 30 days", ""], ["Makes the customer feel heard", "No one can check heard. Check whether a return started."],
               ["Offers a discount so they keep it", "That breaks a never: she doesn't promise prices."]] },
@@ -350,9 +350,9 @@
           checks: [
           { label: "a line for every topic", ok: (e) => e.kind === "tryout" && e.right === e.total },
           ],
-          hint: "Could two people disagree on whether it passed? Then it's not a test yet. Look for facts and actions.",
+          hint: "Could two people disagree on whether it passed? Then it's not a test yet. Test what her answer says or does.",
           show: "Pick the lines with a fact or an action: CP-1007 and the scan, boil-dry and 15 minutes, no discount, only inside 30 days, unplug and a person, nothing shown." },
-        note: `<li>Written first, a test says what done means, so a later change can't redefine it unseen.</li><li>These six are real: ${esc(bot)} is tested on each of them.</li><li>${link(10, "Unit 10, lesson 3", "run")} runs tests like them 3 times each, because her answers change from run to run.</li>`,
+        note: `<li>Written first, a test says what done means, so a later change can't redefine it unseen.</li><li>These six are real tests of ${esc(bot)}, the nevers too: breaking one costs the most.</li><li>${link(10, "Unit 10, lesson 3", "run")} runs tests like them 3 times each, because her answers change from run to run.</li>`,
         idea: "Write the tests first: a message, and a line that passes or fails.",
         check: { q: "Why do her nevers get tests too?", options: ["So she isn't graded on her tone", "Breaking a never hurts most", "To have more tests to run"], answer: 1,
           miss: ["Tone isn't what they check. They check that she says no when she must.", "", "A test is worth having when it catches a failure that matters, like a promised discount or a leaked order."],
@@ -377,7 +377,7 @@
           why: "Start from the test: it reads one fact on this customer's order. Reading that order covers it, so that's the whole permission." } },
 
       { id: "number", short: "🎯 Success metric", title: "🎯 Success metric", mins: 3,  // the rule's 5 counts the Try it and its task apart; here the task is the Try it
-        body: () => `<p>The last part is how you'll judge her first week. Which one <b>success metric</b> should you judge her by, and where should it get to?</p>`,
+        body: () => `<p>The last part is the one number you'll judge her by. Which <b>success metric</b> should it be, and where should it get to?</p>`,
         lab: { kind: "compare", do: "Picture her first week: 100 chats, made up for this lesson. Tap each metric to see how she could make it go up, then pick one and set its goal.", html: `<div id="pl-num"></div>` },
         mount: (el) => { soFar(el, "number"); number(el.querySelector("#pl-num")); },
         task: {

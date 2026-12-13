@@ -83,7 +83,7 @@ def test_notes_say_what_the_try_it_showed_not_the_idea_again():
 def test_fail_then_pass_asks_a_question_either_answer_fits():
     # "Which one should go red?" had one obvious answer after the Read said the broken one goes red (D15).
     rg = step("redgreen")
-    assert "Which one should go red?" not in rg and "Does yours tell <b>A</b>, v1, with the fix, from <b>B</b>, Friday's v2?" in rg
+    assert "Which one should go red?" not in rg and "Does yours tell <b>A</b>, v1, with the fix, from <b>B</b>, the “snappier” v2 that ships Friday?" in rg
 
 
 def test_final_check_reaches_each_lesson_and_repeats_no_try_it_card():

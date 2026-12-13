@@ -193,7 +193,7 @@
         "<code>@tool</code> on a function, given to the model with <code>bind_tools</code>.",
         "A plain function in the agent's <code>tools=[…]</code>. Its docstring becomes the description."] },
     { id: "guard", label: "A guardrail", penny: "<code>agent/guardrails.py</code>: <code>check_return()</code>, <code>drop_orders()</code> and the rest. Code that runs no matter what the model says.",
-      fw: ["<code>@input_guardrail</code> and <code>@output_guardrail</code> stop a run with a tripwire. A check on a tool's inputs goes in the tool.",
+      fw: ["<code>@input_guardrail</code> and <code>@output_guardrail</code> stop a run with a tripwire, a yes or no the check returns. A check on a tool's inputs goes in the tool.",
         "No special name: a node or a conditional edge, in your code, before the tools run.",
         "Callbacks: <code>before_model_callback</code> and <code>before_tool_callback</code> can block or change a call."] },
     { id: "trace", label: "The trace", penny: "<code>agent/trace.py</code>: one record per turn, with a span for each model call, tool and guardrail. The Traces page reads it.",
@@ -250,7 +250,7 @@ set_tracing_disabled(True)
 result = await Runner.run(penny, message, context=Shopper(customer_id), max_turns=6)
 return result.final_output`,
       sr: [{ k: "fw", re: "Runner\\.run" }, { k: "own", re: "context=Shopper\\(customer_id\\)|max_turns=6" }, { k: "dflt", re: "set_default_openai_api\\(\"chat_completions\"\\)|set_tracing_disabled\\(True\\)" }],
-      says: "The two lines in red change its defaults: the older API most endpoints speak, and no run sent to OpenAI's tracing.",
+      says: "The red lines change its defaults: the older Chat Completions API most endpoints speak, and no run sent to OpenAI's tracing.",
       run: ["Return my kettle please", "<code>list_my_orders</code> → <code>lookup_order</code> → <code>start_return</code>, then: it's still on its way, so the return can't start yet."] },
     { id: "tool", label: "A tool", file: "agent/tools.py", name: "lookup_order", sname: "lookup_order",
       penny: `def lookup_order(ctx, order_id: str) -> dict:
@@ -422,7 +422,7 @@ penny = Agent[Shopper](
     next: { href: "/certificate?tier=advanced", label: "Advanced certificate" },
     steps: [
       { id: "workflow", short: "🔀 Workflow or agent?", title: "🔀 Workflow or agent?",
-        body: () => `<p>Not every job needs ${esc(bot)}'s loop. A <b>workflow</b> is a few model calls in an order your code fixes. An <b>agent loop</b> lets the model pick each next step, as she does. Six jobs: which is the least build that does each one?</p>`,
+        body: () => `<p>Not every job needs ${esc(bot)}'s loop. A <b>workflow</b> is a few model calls in an order your code fixes. An <b>agent loop</b> lets the model pick each next step, as she does. Six jobs: what is the simplest build that does each one?</p>`,
         lab: { kind: "click to explore", do: "Pick the least build each job needs: one call, a workflow or an agent loop.", html: `<div id="rs-flow"></div>` },
         mount: (el) => sorter(el.querySelector("#rs-flow"), { cards: FLOWS, buckets: BUILDS, kind: "workflow" }),
         task: {
@@ -442,9 +442,9 @@ penny = Agent[Shopper](
       { id: "several", short: "🤝 One agent or several?", title: "🤝 One agent or several?",
         body: () => `<p>This site already runs two agents, and neither calls the other.</p>
           <div class="ls-two ls-cmp"><div><h4>${esc(bot)}</h4><dl><dt>Serves</dt><dd>shoppers</dd><dt>Tools</dt><dd>12</dd><dt>Rules</dt><dd>the store's</dd><dt>Code</dt><dd><code>agent/loop.py</code></dd></dl></div>
-            <div><h4>Kai</h4><dl><dt>Serves</dt><dd>you</dd><dt>Tools</dt><dd>1, <code>search_course</code></dd><dt>Rules</dt><dd>his own prompt</dd><dt>Code</dt><dd>his own small loop in <code>workshop/coach.py</code>, a model of his own if you set <code>KAI_MODEL</code></dd></dl></div></div>
+            <div><h4>Kai</h4><dl><dt>Serves</dt><dd>you</dd><dt>Tools</dt><dd>1, <code>search_course</code></dd><dt>Rules</dt><dd>his own prompt</dd><dt>Code</dt><dd>his own small loop in <code>workshop/coach.py</code></dd></dl></div></div>
           <p>Someone hands ${esc(bot)} a new job. When does it fit in her, and when does it need an agent of its own?</p>`,
-        lab: { kind: "click to explore", do: "Six jobs someone might give Penny. Does each one fit in Penny, or need its own agent?", html: `<div id="rs-several"></div>` },
+        lab: { kind: "click to explore", do: "Put each job in Same agent or Its own agent.", html: `<div id="rs-several"></div>` },
         mount: (el) => sorter(el.querySelector("#rs-several"), { cards: JOBS, buckets: ["Same agent", "Its own agent"], kind: "several" }),
         task: {
           goal: `Sort all ${JOBS.length} jobs right.`,
@@ -458,14 +458,14 @@ penny = Agent[Shopper](
         idea: "Split only when the people, rules or tools differ. Each hand-off is one more call, so a split is slower.",
         check: { q: "The store buys a camping shop, with its own customers and its own return policy. What's the better build?", options: ["A second agent, its own prompt and tools", "A new section in Penny's prompt for camping", "One agent holding both shops' tools and rules"], answer: 0,
           miss: ["", "Two return policies in one prompt clash. Every answer has to work out which shop it's for.", "Every chat would carry both tool lists and both policies: more tokens, and more room to mix them up."],
-          why: "Each agent stays small enough to test, and a link or a router sends people to the right one." },
+          why: "Each agent stays small enough to test, and a link or a router (one call that picks the agent) sends people to the right one." },
         builders: { what: "When you do split, there are two common shapes.",
           html: `<div class="ls-two ls-cmp"><div><h4>Hand-off</h4><ul class="ls-mini"><li>Agent A</li><li class="to">→ the whole chat →</li><li>Specialist</li></ul><small>${esc(bot)} does one, to a person: <code>handoff_to_human</code> puts a ticket on the Help desk</small></div>
             <div><h4>Agent as a tool</h4><ul class="ls-mini"><li>Lead</li><li class="to">⇄ one question ⇄</li><li>Helper</li></ul><small>the lead asks, and keeps the chat</small></div></div>` } },
 
       { id: "names", short: "🧭 Framework names", title: "🧭 What frameworks call it",
         body: () => `<p>You built each of ${esc(bot)}'s parts by hand: the loop, the tools, the rules, the trace, the hand-off and the memory. An agent framework hands you parts ready-made, each under a name of its own. Would you know yours if you met them in its docs?</p>`,
-        lab: { kind: "click to explore", do: `The loop is open. Pick one more part of ${esc(bot)} and see what three agent frameworks call it.`, html: `<div id="rs-fw"></div>` },
+        lab: { kind: "click to explore", do: `The loop is open. Now pick Memory, or any other part, and see what three agent frameworks call it.`, html: `<div id="rs-fw"></div>` },
         mount: (el) => fwMap(el.querySelector("#rs-fw")),
         task: {
           goal: "Pick one more part and read its three names.",
@@ -531,7 +531,7 @@ penny = Agent[Shopper](
           ],
           hint: "A red line is a move that costs you. Pick another in that row.",
           show: "Ask first, code for the ticket, an agent for bookings, a person for the crash, and drafts first." },
-        note: `<li>The round scores the order: the ask and a number first, then each job, then a small first step.</li><li>Code for fixed steps, an agent for words that vary, a person for judgment and risk.</li><li>It's Penny's plan again, for a new client: the number first, as in ${link(0, "Unit 0, lesson 4", "number")}.</li>`,
+        note: `<li>The round scores the order: the ask and a number first, then each job, then a small first step.</li><li>Code for fixed steps, an agent for words that vary, a person for judgment and risk.</li><li>It's how you planned Penny in ${link(0, "Unit 0, lesson 4", "number")}, now for a new client.</li>`,
         idea: "Ask before you build: find the jobs and the number, then give each job the least it needs.",
         check: { q: "The owner asks how you'll know the email agent is working. What's the best first number?", options: ["How many emails it answered on its own each week", "Drafts the owner sends without an edit", "Thank-yous in customers' replies"], answer: 1,
           miss: ["Answered isn't solved: a wrong reply counts as answered too.", "", "Few people write back to say thanks, and the ones who do aren't a fair sample."],

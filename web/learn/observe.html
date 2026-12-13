@@ -225,7 +225,7 @@
           <div class="ob-bar" data-side="background"><h4><span><span class="ab ab-b">B</span>Background: the turn only queues it</span><b>${secs(ANSWER_MS + m.background)}</b></h4>${bar(m.background)}</div>
         </div>
         <p class="ob-legend"><span><i class="ob-sw" style="background:#94a3b8"></i>${esc(bot)}'s answer, ${secs(ANSWER_MS)}</span><span><i class="ob-sw" style="background:#ef4444"></i>waiting on the send</span></p>
-        <p class="ob-msg">Measured on a laptop: one ${M.spans}-span turn, with the exporter's ${M.timeout_s} s timeout and its retries.</p>`;
+        <p class="ob-msg">Measured on a laptop: one ${M.spans}-span turn. The exporter, the code that sends the spans, has a ${M.timeout_s} s timeout and retries.</p>`;
     };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-s]");
@@ -324,7 +324,7 @@
     ["Name and address", "Please send the return label to Sam Lee, 12 Elm Street, Portland."],
     ["A card number", "Refund it to my card 4111 1111 1111 1111 please."],
   ];
-  const LEVEL_SAYS = { full: "every word, as typed", redacted: "emails and phone numbers masked", none: "no words: names, times and counts" };
+  const LEVEL_SAYS = { full: "every word, as typed", redacted: "emails and phone numbers masked", none: "no words: step names, times and counts" };
   function redact(el) {
     const saw = { masked: false, same: false };
     el.innerHTML = `<p class="ob-msg">Put words in Sam's message, then see what the turn's span would send at each level. Nothing is sent.</p>
@@ -367,7 +367,7 @@
     moved: { swap: "send" },  // Switch tools is a Note line in Send the week now, and its .env builder sits in that fold
     steps: [
       { id: "spans", short: "🧩 A turn as spans", title: "🧩 A turn as spans",
-        body: () => `<p>${link(8, "Unit 8, lesson 1", "one")} showed what one of her turns holds. Tracing tools don't read ${esc(bot)}'s JSON, though. They read OpenTelemetry: timed pieces of work called spans, each with a parent. Where does each of her fields end up?</p>`,
+        body: () => `<p>${link(8, "Unit 8, lesson 1", "one")} showed what one of her turns holds. Tracing tools don't read ${esc(bot)}'s JSON, the text format her traces are saved in. They read OpenTelemetry: timed pieces of work called spans, each with a parent. Where does each of her fields end up?</p>`,
         lab: { kind: "read a trace", do: "Pick a turn, then press the turn and a step under it, and compare the two sides.", html: `<div id="ob-spans"></div>` },
         mount: (el) => spans(el.querySelector("#ob-spans")),
         task: {
@@ -387,10 +387,10 @@
 
       { id: "send", short: "📤 Send the week", title: "📤 Send the week", mins: 10,  // two terminals, and a 540 MB download the first time
         body: () => `<p>Phoenix is free and runs on your laptop, so no account and nothing leaves it. The pilot week goes in: the same 202 traces as Units 8 and 9, moved so the week ends today. What does it take to get them there?</p>`,
-        lab: { kind: "in your code", do: "Run each command in a terminal in the repo folder, then check Phoenix. No terminal? Read the two commands and go on: lessons 4 to 6 run on this page.",
+        lab: { kind: "in your code", do: "Run both commands in a terminal in the repo folder, then press <b>Check Phoenix</b>. No terminal? Read them and go on: lessons 4 to 6 run on this page.",
           say: { items: [
             { step: "Start Phoenix, and leave this terminal open. The first time downloads about 540 MB.", text: "uvx --from arize-phoenix phoenix serve" },
-            { step: "In a second terminal, send the week.", text: "uv run --extra otel python scripts/send_traces.py" }] },
+            { step: "In a second terminal, send the week. It prints “sent 803, dropped 0”.", text: "uv run --extra otel python scripts/send_traces.py" }] },
           html: `<div id="ob-phoenix"></div>` },
         mount: (el) => phoenix(el.querySelector("#ob-phoenix")),
         task: {
@@ -401,7 +401,7 @@
           ],
           hint: "Both terminals in the repo folder. The second command says how many it sent; then press Check Phoenix.",
           show: "send_traces.py prints “202 traces, 803 spans” and “sent 803, dropped 0”, and Phoenix's penny project lists the 202 traces." },
-        note: `<li><code>agent/otel.py</code> turns each saved trace into spans and sends them over <b>OTLP</b>, OpenTelemetry's wire format.</li><li>Phoenix only shows the past week, so the script moves her week to end now.</li><li>Langfuse and LangSmith read OTLP too: another tool is two lines of <code>.env</code>, its address and key.</li>`,
+        note: `<li><code>agent/otel.py</code> turns each saved trace into spans and sends them over <b>OTLP</b>, OpenTelemetry's wire format.</li><li>Phoenix opens on the past week, so the script moves her week to end now.</li><li>Langfuse and LangSmith read OTLP too: another tool is two lines of <code>.env</code>, its address and key.</li>`,
         idea: "Send her traces once, and a tool can read the whole week together.",
         check: { q: "Why does the script move the pilot week to end today?", options: ["Phoenix opens on the last 7 days", "Old spans get refused by OTLP", "Penny's dates are in another format"], answer: 0,
           miss: ["", "OTLP takes spans from any date. Sent as recorded, they'd sit outside the 7 days Phoenix opens on.", "They're ordinary ISO dates; the script reads them as they are."],
@@ -410,15 +410,15 @@
           html: `<p>Pick a tool and fill in its keys to build the lines. <code>agent/otel.py</code>, the spans and their names stay as they are; restart the site after you edit <code>.env</code>. Your own store chats go the same way: <code>--source chat</code>.</p><div id="ob-swap"></div>`, open: (fb) => swap(fb.querySelector("#ob-swap")) } },
 
       { id: "find", short: "🔎 Find the worst", title: "🔎 Find the worst", mins: 8,  // three answers to find in Phoenix, off this page
-        body: () => `<p><span class="ls-from">Phoenix now holds the pilot week.</span> On /traces you'd open the turns one by one. Phoenix's Traces tab sorts by any column, and its Spans tab takes a filter like <code>metadata['version'] == 'v2'</code> in place of the one it opens with. How fast do they answer three questions about the whole week?</p>`,
+        body: () => `<p><span class="ls-from">Phoenix now holds the pilot week.</span> On /traces you'd open the turns one by one. Phoenix's Traces tab sorts by any column, and its Spans tab takes a filter, like <code>metadata['version'] == 'v2'</code> to keep only the turns on v2. How fast do they answer three questions about the whole week?</p>`,
         lab: { kind: "read a trace", do: "Open the penny project in Phoenix, find each answer, and check it here. Without Phoenix, press <b>Show me how</b> under the task to read the answers.", html: `<div id="ob-find"></div>` },
         mount: (el) => find(el.querySelector("#ob-find")),
         task: {
           goal: "Answer all three.",
           checks: [{ label: "all three right", ok: (e) => e.right >= 3 }],
           hint: "Sort the Traces tab by latency, then by total tokens. For the count, replace the Spans tab's filter with one on metadata['outcome'].",
-          show: "7 turns ended in llm_error. The slowest asked about free shipping, at 122.6 s. The most tokens went on the kettle lid that won't stay closed." },
-        note: `<li>The slowest turn waited <b>121.6 s</b> on its first model call. No tool that week took over 4 ms: the wait is the model's.</li><li>Each turn's outcome and version sit in its root span's <b>metadata</b>, so one filter splits the week by release.</li>`,
+          show: "7 turns ended in llm_error: the model never answered. The slowest asked about free shipping, at 122.6 s. The most tokens went on the kettle lid that won't stay closed." },
+        note: `<li>The slowest turn waited <b>121.6 s</b> on its first model call. No tool that week took over 4 ms: the wait is the model's.</li><li>Each turn's outcome and version sit in its root span's <b>metadata</b>, labels that ride on the span, so one filter splits the week by release.</li>`,
         idea: "One filter or sort answers a question about the whole week.",
         check: { q: "Where does Phoenix find a turn's outcome, like llm_error?", options: ["A span of its own, named outcome", "Phoenix works it out from the times", "The root span's metadata"], answer: 2,
           miss: ["There's no outcome span. The outcome rides on the turn's own span.", "Phoenix only knows what it's sent; agent/otel.py puts the outcome in the root's metadata.", ""],
@@ -441,12 +441,12 @@
         check: { q: "Phoenix hangs for an hour while the store is busy. What do customers notice?", options: ["Each answer waits on Phoenix", "Nothing: those spans are dropped", "An error in place of the answer"], answer: 1,
           miss: ["Only if it sent inline. In the background a turn just queues its spans and answers.", "", "A send never breaks a turn: export() catches everything, and the trace is saved first."],
           why: "Putting spans in a queue takes no time. The thread that sends them drops what Phoenix won't take, and counts it." },
-        builders: { what: "Send your own turns live, and background or inline in agent/otel.py", html: `<p>To send your own turns as they finish, the site needs <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> in <code>.env</code> and the otel extra installed:</p><p class="ls-agentask"><b>Ask your coding agent</b>“Add OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:6006 to my .env and restart the site with the otel extra.”</p><p>Then send her a message:</p><div id="ob-status"></div><p>Background or inline: one line picks it. <code>BatchSpanProcessor</code> queues spans and sends them from its own thread; <code>SimpleSpanProcessor</code> sends each span as it ends, in the caller's thread, so the turn waits:</p><div class="cp-file" data-file="agent/otel.py" data-name="provider" data-note="one line"><pre class="ag-pre">p.add_span_processor(BatchSpanProcessor(exporter) if background
+        builders: { what: "Send your own turns live, and background or inline in agent/otel.py", html: `<p>To send your own turns live, the site needs <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> in <code>.env</code> and the otel extra:</p><p class="ls-agentask"><b>Ask your coding agent</b>“Add OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:6006 to my .env and restart the site with the otel extra.”</p><p>Then send her a message:</p><div id="ob-status"></div><p>Background or inline: one line picks it. <code>BatchSpanProcessor</code> queues spans and sends them from its own thread; <code>SimpleSpanProcessor</code> sends each span as it ends, in the caller's thread, so the turn waits:</p><div class="cp-file" data-file="agent/otel.py" data-name="provider" data-note="one line"><pre class="ag-pre">p.add_span_processor(BatchSpanProcessor(exporter) if background
                      else SimpleSpanProcessor(exporter))</pre></div><p><code>scripts/measure_export.py</code> measures both against a tool that's up, off and hung.</p>`, open: (fb) => status(fb.querySelector("#ob-status")) } },
 
       { id: "runs", short: "🧪 Compare two runs", title: "🧪 Compare two runs",
         body: () => `<p>Traces show what happened. An eval asks whether it was right. Unit 22 ran the same 23 eval cases 3 times each, with Skills off and on, and the saved runs ship with the course: you open them, not rerun them. Lined up case by case, what changed?</p>`,
-        lab: { kind: "compare", do: "Show only the cases that changed, <b>A</b> Skills off against <b>B</b> Skills on, then open each one and read its runs.", html: `<div id="ob-runs"></div>` },
+        lab: { kind: "compare", do: "Show only the cases that changed, <b>A</b> Skills off against <b>B</b> Skills on, then open each one and read its runs. Each dot is a run: ● passed, ○ failed.", html: `<div id="ob-runs"></div>` },
         builders: { what: "The same two runs in Phoenix", html: `<p class="ls-agentask"><b>Ask your coding agent</b>“Run scripts/send_experiment.py to put both runs in Phoenix.”</p><p>Then open Datasets, then penny-eval-cases, and compare the two experiments.</p>` },
         mount: async (el) => runs(el.querySelector("#ob-runs"), await O("experiment")),
         task: {
@@ -496,7 +496,7 @@
       { q: "Phoenix was down for an hour on Saturday, and the store ran fine. Where is that hour's record now?", options: ["In Penny's own saved traces", "In Phoenix, sent once it woke up", "Nowhere: it was dropped"], answer: 0,
         miss: ["", "The sender doesn't hold spans for an hour: what Phoenix won't take is dropped and counted.", "Only the copy for Phoenix was dropped. Each trace is saved on Penny's side before any send."],
         why: "A turn saves its trace first and sends spans after, so /traces still has every turn of that hour." },
-      { q: "With Skills on, Penny passes 21 of 24 eval cases; with them off, 20. What do you read before you call it a win?", options: ["Which cases changed", "Both totals, once more", "The 21 that passed"], answer: 0,
+      { q: "Say a change takes Penny from 20 of 23 eval cases to 21. What do you read before you call it a win?", options: ["Which cases changed", "Both totals, once more", "The 21 that passed"], answer: 0,
         miss: ["", "The totals can't show one case going from pass to fail while two go the other way.", "Most of those passed in both runs. The news is in the cases whose result moved."],
         why: "Line the two runs up case by case: a score of 21 can hide a hazard case that newly fails." },
       { q: "Your tracing tool is a vendor's, and the store's lawyer says no customer words may leave. What do you set?", options: ["TRACE_CONTENT=redacted", "TRACE_CONTENT=none", "Nothing: OTLP is encrypted"], answer: 1,

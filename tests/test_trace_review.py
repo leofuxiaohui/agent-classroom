@@ -169,7 +169,7 @@ def test_lesson_2_is_one_call_by_call_view_about_time_only():
     assert '[["model", "The model calls"], ["code", "Your code: tools and guardrails"]]' in TRACE
     c = TRACE[TRACE.index("function calls("): TRACE.index("const SPAN_PY")]
     assert "input_tokens" not in c and "Tokens sent" not in c and 'bar("k"' not in c, "no tokens column"
-    assert "The whole chat: ${sec(total)}.</b> Model calls ${ms(model)} · your code ${ms(total - model)}" in c
+    assert "The whole chat: ${sec(total)}.</b> Model calls ${ms(model)} · everything else ${ms(total - model)}" in c
     assert "Each model call took ${sec(fast)} to ${sec(top)}. The tools and guardrails took ${ms(tool)} at most." in c
     assert ".rt-calls { display: grid; grid-template-columns: auto minmax(0, 1fr);" in CSS and ".rt-v .k" not in CSS
     body = re.search(r"body: \(\) => `(.*?)`,", t, re.S).group(1)

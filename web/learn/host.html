@@ -38,7 +38,7 @@
   // ---- 1. keys ------------------------------------------------------------------------------------------
   const KEYS = [
     { text: "In <code>.env</code> on your laptop, listed in <code>.gitignore</code>", answer: 0, why: "That's what <code>.env</code> is for. The launch check from Unit 14 makes sure git doesn't track it." },
-    { text: "A second key just for the live site, with a monthly spend limit, in the host's secret settings", answer: 1, why: "The code reads <code>LLM_API_KEY</code> from the environment either way (<code>agent/config.py</code>), so nothing in the code changes. If the key leaks, the provider stops it at the limit." },
+    { text: "A second key just for the live site, with a monthly spend limit at the provider, in the secret settings of the host that runs the site", answer: 1, why: "The code reads <code>LLM_API_KEY</code> from the environment either way (<code>agent/config.py</code>), so nothing in the code changes. If the key leaks, the provider stops it at the limit." },
     { text: "Pasted into a team chat to ask for help", answer: 2, why: "It now lives in someone else's system. Turn it off at the provider and make a new one." },
     { text: "Written into <code>agent/prompt.md</code> so Penny has it", answer: 2, why: "The model never needs your key, a prompt can be coaxed back out, and the file is in git too." },
   ];
@@ -46,7 +46,7 @@
   // ---- 2. a real URL: what a stranger may reach ----------------------------------------------------------------
   const PAGES = [
     { text: "<code>/shop</code>: the store's pages", answer: 0, why: "It's what the site is for: anyone can browse and buy." },
-    { text: "The chat, <code>/api/chat</code>, with its limits", answer: 0, why: `Public, which is why it needs the limits from Launch (${link(14, "Unit 14, lesson 2", "limits")}): every message is a model call on your key.` },
+    { text: "The chat, <code>/api/chat</code>, with the limits from Launch on", answer: 0, why: `Public, which is why it needs the limits from Launch (${link(14, "Unit 14, lesson 2", "limits")}): every message is a model call on your key.` },
     { text: "<code>/desk</code>: the help desk", answer: 1, why: "Customers' tickets, with their names and orders, and the replies your team writes. Staff only." },
     { text: "<code>/traces</code>: every conversation, word for word", answer: 1, why: "Every customer's messages. On a demo URL, one visitor could read another's chat." },
     { text: "<code>/agent</code>: the switches that change Penny", answer: 1, why: `The switches are global: one visitor turns guardrails off, and the next customer's ${esc(bot)} has none.` },
@@ -115,9 +115,9 @@
           why: "Anyone who fetched the repo in those ten minutes has the key for good. Only a new key makes their copy useless." } },
 
       { id: "host", short: "🌍 A real URL", title: "🌍 A real URL",
-        body: () => `<p>On your laptop, only you can reach <code>localhost</code>. Put the site on a container host (a service that runs your app on its servers) and anyone can reach its real URL. Which pages can a stranger open?</p>`,
+        body: () => `<p>On your laptop, only you can reach <code>localhost</code>. Put the site on a host, a service that runs your app on its servers, and anyone can reach its real URL. Which pages can a stranger open?</p>`,
         lab: { kind: "click to explore", do: "Sort each page: public, or team only behind a login?", html: `<div id="ln-host"></div>` },
-        note: `<li>Each visitor gets a random id in a cookie, and code keeps their data apart, or strangers share one Riley.</li><li><code>docs/HOSTED.md</code> shows how this course keeps each student's copy apart.</li><li>A free server may sleep when nobody visits, so the first chat of the morning is slow.</li>`,
+        note: `<li>Each visitor gets a random id in a cookie, and code keeps their data apart, each one's cart and orders, or strangers share one Riley.</li><li>A free server may sleep when nobody visits, so the first chat of the morning is slow.</li>`,
         mount: (el) => sorter(el.querySelector("#ln-host"), { cards: PAGES, buckets: ["Public", "Team only, behind a login"], kind: "host" }),
         task: {
           goal: `Sort all ${PAGES.length} pages correctly.`,
@@ -134,7 +134,7 @@
         builders: { what: "Putting this workshop on a host", html: `<p>One small server is enough: the key in its secret settings, and HTTPS in front, which most hosts give you. Started with <code>HOSTED=1</code>, this workshop gives each visitor their own copy and a daily model budget: <code>docs/HOSTED.md</code> says how.</p>` } },
 
       { id: "alive", short: "💓 Is she alive?", title: "💓 Is she alive?",
-        body: () => `<p>Once a minute a service outside your server <b>pings</b> a health URL, a page the server answers, and texts a person if there's no answer. What does this workshop's health URL, <code>/health</code>, tell you?</p>`,
+        body: () => `<p>Once a minute an <b>uptime checker</b>, a service outside your server, sends a <b>ping</b> (a quick request) to a health URL, a page the server answers. No answer, and it texts a person. What does this workshop's health URL, <code>/health</code>, tell you?</p>`,
         lab: { kind: "click to explore", do: "Ask /health for real, then see what an uptime checker would do in each case.", html: `<div id="ln-alive"></div>` },
         note: `<li><code>/health</code> makes no model call, so it's cheap to ask often: 1,440 pings a day add nothing to the bill.</li><li>Waiting for two misses in a row means one slow ping wakes nobody.</li><li>Put a name next to the alert, so a person knows within minutes.</li>`,
         mount: (el) => alive(el.querySelector("#ln-alive")),
@@ -144,7 +144,7 @@
             { label: "you checked /health live", ok: (e) => e.kind === "alive" && e.live },
             { label: "you looked at all four cases", ok: (e) => e.kind === "alive" && e.seen === 4 },
           ],
-          hint: "The button at the top asks this server. The four buttons below are what an uptime checker sees.",
+          hint: "The top button asks this server. The four below show what the uptime checker sees.",
           show: "Press Check /health now, then each of the four cases." },
         builders: { what: "When the model call fails, not the server", html: `<p><code>/health</code> can't see a failing model call, so the code handles it (<code>agent/llm.py</code>): each try waits at most ${L.timeout} s, a blip or a busy API is tried ${L.retries} more times, and a turned-off key isn't, since a retry can't fix it. After the last try ${esc(bot)} answers <i>${esc(L.fallback)}</i>, and Monitor counts the chat as <code>llm_error</code>.</p>` },
         idea: "A check from outside tells you she's up. Only evals and Monitor tell you she's good.",

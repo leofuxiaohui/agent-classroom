@@ -266,7 +266,7 @@
             { label: "put the reopen rate next to it", ok: (e) => e.kind === "csat" && e.reopens },
           ],
           hint: "Press All 200 (made up), then tick the box under the bars.",
-          show: "Press both views: 4.2 from 18 answers, 3.8 from everyone. Then tick Show the reopen rate." },
+          show: "Press All 200 (made up), then tick Show the reopen rate." },
         idea: "Few customers answer the survey, and they aren't typical, so read CSAT next to the reopens.",
         check: { q: "8% of customers answered the survey, and they average 4.6 out of 5. What can you say?", options: ["Customers are very happy with Penny", "It says how those who answered feel", "Nothing at all: under 10% is worthless"], answer: 1,
           miss: ["It's tempting to read it for everyone. But 92% didn't answer, and the quietly stuck mostly don't.", "", "It isn't worthless: the answers and the low scores are real. It just doesn't speak for the 92%."],
@@ -274,7 +274,7 @@
 
       { id: "cost", short: "💰 Cost per resolution", title: "💰 Cost per resolution",
         body: () => `<p>Reopens and CSAT say how well she does. To see what each fixed problem costs, add up what ${esc(bot)} costs in a month (the model, plus the chats she hands to a person), and divide by the chats she <b>resolved</b>. Is that more or less than what a person costs per ticket?</p>`,
-        lab: { kind: "click to explore", do: "Type a person's cost per ticket for your own team, and try dividing by resolved chats and by every chat.", html: `<div id="vl-cost"></div>` },
+        lab: { kind: "click to explore", do: "Type your own team's figure in the last box, A person's cost per ticket. Then press Every chat to compare.", html: `<div id="vl-cost"></div>` },
         note: `<li>A person's minute costs more than the model does for thousands of chats, at about a hundredth of a cent each.</li><li>So a good hand-off (the order number already asked for) saves more than any cheaper model could.</li><li>A chat that fixed nothing still costs money and buys nothing.</li>`,
         mount: (el) => cost(el.querySelector("#vl-cost")),
         task: {
@@ -287,12 +287,12 @@
           show: "Type a number in A person's cost per ticket (say 8), and leave Resolved chats pressed." },
         idea: "Cost per resolution: model plus hand-offs, divided by what got fixed. The hand-offs are most of it.",
         check: { q: "Penny's model costs a hundredth of a cent a chat. Where does most of her cost per resolution come from?", options: ["The tokens in every model call", "The chats she hands to a person", "The help articles she searches"], answer: 1,
-          miss: ["Tokens feel like the cost of AI. But at a hundredth of a cent a chat, they're a rounding error next to a person's time.", "", "The search runs in code on the store's own articles. It costs next to nothing."],
+          miss: ["Tokens, the bits of text a model reads and writes, feel like the cost of AI. At a hundredth of a cent a chat, they're a rounding error next to a person's time.", "", "The search runs in code on the store's own articles. It costs next to nothing."],
           why: "A thousand chats of model calls come to about ten cents, while each hand-off adds a whole ticket." } },
 
       { id: "case", short: "📄 The business case", title: "📄 The business case",
         body: () => `<p>Now put it all on one page an owner can say yes or no to, in four lines: the <b>job</b> (from ${link(0, "Unit 0, lesson 1", "job")}), the <b>number</b> she's judged by, the <b>results</b> so far, and what would make you <b>stop or put the old version back</b>. What goes on each line?</p>`,
-        lab: { kind: "click to explore", do: "Fill in the case: edit the job, pick the number, and tick what would make you stop.", html: `<div id="vl-case"></div>` },
+        lab: { kind: "click to explore", do: "Edit the job, pick the number, and tick what would make you stop. Containment counts chats never passed to a person; a guard number is one that mustn't drop.", html: `<div id="vl-case"></div>` },
         mount: (el) => businessCase(el.querySelector("#vl-case")),
         task: {
           goal: "Write a case an owner could say yes to: the job, the right number, and a stop line.",

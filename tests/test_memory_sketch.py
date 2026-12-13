@@ -21,7 +21,7 @@ def test_the_sketch_is_the_third_try_it_after_the_sort_and_the_lookup():
 
 
 def test_it_says_its_a_sketch_and_penny_keeps_no_memory():
-    assert "A sketch: ${esc(bot)} keeps no memory today." in KEEPER
+    assert "A sketch: ${esc(bot)} keeps no memory across chats today." in KEEPER
     assert "keeper" not in (ROOT / "agent" / "loop.py").read_text(encoding="utf-8")
 
 

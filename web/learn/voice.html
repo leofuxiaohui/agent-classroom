@@ -134,7 +134,7 @@
     });
   }
   async function showNote(el) {
-    try { el.innerHTML = `<details class="ls-ask"><summary>The voice note, as the loop adds it</summary><div class="cp-file" data-file="agent/voice.py" data-name="VOICE_NOTE"><pre class="ag-pre">${esc((await voiceNote()).trim())}</pre></div></details>`; }
+    try { el.innerHTML = `<details class="ls-ask"><summary>Read the voice note's exact words</summary><div class="cp-file" data-file="agent/voice.py" data-name="VOICE_NOTE"><pre class="ag-pre">${esc((await voiceNote()).trim())}</pre></div></details>`; }
     catch { el.innerHTML = ""; }
   }
 
@@ -275,7 +275,7 @@
           why: "Keeping one run_turn means a fix you make for typed chats reaches calls too, the same day." } },
 
       { id: "prompt", short: "📝 The voice note", title: "📝 The voice note",
-        body: () => `<p>On a voice turn the loop adds one short note, <code>VOICE_NOTE</code>, to the prompt. Ask ${esc(bot)} the same question typed and spoken. What does one note change in her reply?</p>`,
+        body: () => `<p>On a voice turn the loop adds a short note to the prompt: a few lines on how to talk out loud. Ask ${esc(bot)} the same question typed and spoken. What does one note change in her reply?</p>`,
         lab: { kind: "ask the model", live: true, do: `Ask the same question <b>A</b> as typed, then <b>B</b> as voice, and compare ${esc(bot)}'s two replies.`, html: `<div id="vo-note"></div><div id="vo-two"></div>` },
         mount: (el) => { showNote(el.querySelector("#vo-note")); twoWays(el.querySelector("#vo-two")); },
         task: {

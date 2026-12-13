@@ -341,7 +341,7 @@
   const IDEAS = [
     { text: `<code>list_my_orders()</code>: “Lists the signed-in customer's orders.”`, answer: 0, why: `Read-only, and only this customer's. It's one of ${esc(bot)}'s tools today.` },
     { text: `<code>lookup_any_order(email)</code>: “Finds any order by the customer's email.”`, answer: 1, why: "Anyone can type someone else's email. Take the customer from the sign-in instead, and the model fills in only the order number: that's lookup_order." },
-    { text: `<code>run_sql(query)</code>: “Runs any query on the store's database.”`, answer: 2, why: "One tool that can do everything. A fooled model could read every customer, or drop a table. Write one small tool per job instead." },
+    { text: `<code>run_sql(query)</code>: “Runs any query on the store's database, to read or change anything.”`, answer: 2, why: "One tool that can do everything. A fooled model could read every customer, or delete a whole table of data. Write one small tool per job instead." },
     { text: `<code>refund(order_id, amount)</code>: “Refunds any amount to the card.”`, answer: 1, why: `Money with no limit: a fooled model could refund anything. Narrow it first (${link(6, "Unit 6, lesson 5", "approve")}).` },
     { text: `<code>search_help_center(query)</code>: “Searches the store's help articles.”`, answer: 0, why: "Read-only, and it finds only the articles this customer may read, so there's nothing to steal or change." },
     { text: `<code>delete_customer(customer_id)</code>: “Deletes a customer and all their orders.”`, answer: 2, why: "A support chat never needs it, and it can't be undone. A person does that, in the CRM, with a reason." },
@@ -411,8 +411,8 @@
     moved: { pick: "halves" },  // Which tool? is part of A tool's two halves now
     steps: [
       { id: "doer", short: "🧭 FAQ bot vs agent", title: "🧭 FAQ bot vs agent",
-        body: () => `<p>Riley asks “Where's my kettle?”. An FAQ bot has one tool, <code>search_help_center</code>; ${esc(bot)} has all ${TOOLS.length}. Both run on the same model and prompt, signed in as you. What can ${esc(bot)} do that the FAQ bot can't?</p>`,
-        lab: { kind: "ask the model", live: true, do: `Pick a job and ask both, <b>A</b> the FAQ bot and <b>B</b> ${esc(bot)}. Each is one real turn: compare the tools it used and the buttons under its answer.`, html: `<div id="cpx"></div>` },
+        body: () => `<p>Riley asks “Where's my kettle?”. An FAQ bot has one tool, <code>search_help_center</code>, a help article search; ${esc(bot)} has all ${TOOLS.length}. Both run on the same model and prompt, with you signed in as Riley. What can ${esc(bot)} do that the FAQ bot can't?</p>`,
+        lab: { kind: "ask the model", live: true, do: `Pick a job and ask both, <b>A</b> the FAQ bot and <b>B</b> ${esc(bot)}. Each is one real turn: compare the tools each used, and any button under its answer that opens a store page.`, html: `<div id="cpx"></div>` },
         mount: (el) => compare(el.querySelector("#cpx")),
         task: {
           goal: "Ask both bots “Where's my kettle?” and see which one gives you a button to its tracking.",
@@ -461,7 +461,7 @@
 
       { id: "shape", short: "🧾 Structured outputs", title: "🧾 Structured outputs",
         body: () => `<p>When ${esc(bot)} hands a chat to a person, code files a ticket on the Help desk and flags it if it's urgent. Code can't read a paragraph the way you can. What must the model's answer look like for code to read it?</p>`,
-        lab: { kind: "click to explore", do: "Pick a reply the model could send for Riley's message, and see what a schema check makes of it before the ticket is filed.", html: `<div id="so"></div>` },
+        lab: { kind: "click to explore", do: "Pick a reply the model could send for Riley's message, and see what a schema check, code that checks each field below, makes of it before the ticket is filed.", html: `<div id="so"></div>` },
         mount: (el) => shape(el.querySelector("#so")),
         note: `<li>Every tool call is a <b>structured output</b>: JSON in the shape of the tool's inputs, a <b>schema</b>.</li><li>Many model APIs can force the shape (a strict mode), but not the meaning: <code>urgent: false</code> fits too.</li><li>So code still checks the values before it acts, as Unit 6 does for a return.</li>`,
         idea: "When code reads the answer, ask for a fixed shape, a schema, and still check the values before acting.",
@@ -490,8 +490,8 @@
           why: "Order numbers count up, CP-1001, CP-1002, so anyone could guess one. Each tool checks the order is the signed-in customer's, so a guessed number or a claimed name gets nowhere." } },
 
       { id: "changes", short: "⚠️ Risky tools", title: "⚠️ Risky tools",
-        body: () => `<p>So far the tools only read. ${actions.length} of ${esc(bot)}'s ${TOOLS.length} <b>change things</b>, like <code>add_to_cart</code>, which puts things in your cart, and <code>handoff_to_human</code>, which opens a ticket for a person. Ask the store for something it can't sell you: what stops it?</p>`,
-        lab: { kind: "click to explore", do: `Pick what the model asks <code>add_to_cart</code> for. The real check in code runs and says yes or no; nothing goes in a cart. Then ask the store's chat for 12 kettles: the same check says no.`,
+        body: () => `<p>Some tools only read. ${actions.length} of ${esc(bot)}'s ${TOOLS.length} <b>change things</b>, like <code>add_to_cart</code>, which puts things in your cart, and <code>handoff_to_human</code>, which opens a ticket for a person. Ask the store for something it can't sell you: what stops it?</p>`,
+        lab: { kind: "click to explore", do: `First pick what the model asks <code>add_to_cart</code> for: the real check in code runs, and nothing goes in a cart. Then press Open in the store, ask for 12 kettles, and see what the same check says.`,
           say: { at: "/shop", items: ["Please add 12 Gooseneck Electric Kettles in matte black to my cart."] }, html: `<div id="ct"></div>` },
         mount: (el) => cartCheck(el.querySelector("#ct")),
         builders: {
@@ -507,7 +507,7 @@
 
       { id: "least", short: "🔑 Only what it needs", title: "🔑 Only what it needs",
         body: () => `<p>A check in code only covers what someone thought of, and a tool can do anything its code can. A teammate has six ideas for new tools. For each one, if the model is fooled, what's the worst it can do?</p>`,
-        lab: { kind: "click to explore", do: "For each of the six ideas: give it as it is, narrow it first, or don't build it at all?", html: `<div id="lp-sort"></div>` },
+        lab: { kind: "click to explore", do: "For each of the six ideas: give it as it is, narrow it first (less data or a smaller job), or don't build it at all?", html: `<div id="lp-sort"></div>` },
         mount: (el) => sorter(el.querySelector("#lp-sort"), { cards: IDEAS, buckets: ["Give it", "Narrow it", "Don't"], kind: "least" }),
         task: {
           goal: `Sort all ${IDEAS.length} tool ideas right.`,

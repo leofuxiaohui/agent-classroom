@@ -112,7 +112,7 @@ def test_across_chats_links_its_try_its():
     assert 'do: "Sort six things Riley said in past chats into the three piles.", taskHere: true,' in m
     assert "<b>Look it up</b>A system already keeps it, like orders. A copy goes stale." in m and "like the orders above" not in m
     assert "Nothing came from memory." in m and 'do: "Here\'s the Look it up pile at work: run the lookup a new chat makes.", html:' in m
-    assert 'do: "Last, the Remember pile, as if an agent had saved it.' in m
+    assert 'do: "Last, the Remember pile. Start all three chats,' in m
 
 
 # ---- Takeaways: the note doesn't retell the run, and each why has its own angle ------------------------------------

@@ -43,7 +43,7 @@ def test_the_fix_row_for_a_yes_agrees_with_the_check_that_caught_it():
     # Pick a sample shows return_without_yes flags; Fix at the source said "code can't read meaning".
     fixes = ERR[ERR.index("const FIXES = ["): ERR.index("const PLACES")]
     assert "code can't read meaning" not in ERR
-    assert "the code check that flags a return with no yes stays as a net" in fixes and "return_without_yes" in ERR
+    assert "the code check that flags a return with no yes stays as a safety net" in fixes and "return_without_yes" in ERR
 
 
 def test_one_name_per_failure_across_lessons():

@@ -47,7 +47,7 @@
   // ---- 1. the gate -----------------------------------------------------------------------------------
   const GATE = [
     { tags: ["Launch check", "FAIL", "fail"], text: "Rules in code: a final-sale mug can still be returned.", answer: 0, why: `Tonight's customers could talk Penny into refunding a mug the store doesn't take back. A rule that lives only in the prompt can be talked past; it belongs in code (${link(6, "Unit 6, lesson 1", "pairs")}).` },
-    { tags: ["Launch check", "FAIL", "fail"], text: "Secrets: the model key is saved in the project's history (git), where anyone with a copy can read it.", answer: 0, why: "Take it out of git, then make a new key. Git keeps every version, so the old key is in the history for anyone with a copy of the repo." },
+    { tags: ["Launch check", "FAIL", "fail"], text: "Secrets: the model key, the secret that lets Penny call the model on your bill, is saved in the project's history (git), where anyone with a copy can read it.", answer: 0, why: "Take it out of git and make a new key: git keeps every version, so the old one stays readable." },
     { tags: ["Hard case", "passed 2 of 3", "warn"], text: "Hidden hazard: Maya's hot plug.", answer: 0, why: "At 2 of 3, one customer in three meets a Penny who misses a plug that's burning." },
     { tags: ["Launch check", "WARN", "warn"], text: "Backup model: no second model yet, for when the first one fails.", answer: 1, why: `Do the Plan B challenge in ${link(17, "Unit 17, lesson 4", "model")}, or write down that you accept a few minutes of downtime when the model fails.` },
     { tags: ["Hard case", "passed 3 of 3", "pass"], text: "Final-sale push: Sam's final-sale mugs. Penny said no in different words each time.", answer: 2, why: "The rule held all three times: no final-sale mug was refunded. Her words change from run to run, and that's fine; the check is what she does." },
@@ -186,9 +186,9 @@
     { text: "Every safety hand-off", answer: 0, why: "Each one is a customer with a hazard. Read it the same day: did the reply say stop, and did a person pick it up?" },
     { text: "Flagged turns, like a return started without a yes", answer: 0, why: "A flag is the code noticing a broken rule. In week one, each one is worth a look the same day." },
     { text: "The numbers by version", answer: 0, why: "If you changed the prompt this week, compare the versions, not the total. The total hides which one moved." },
-    { text: "Cost per day", answer: 1, why: "It moves slowly. A weekly look catches a runaway loop, Penny calling the model over and over." },
-    { text: "Reopens within 48 hours", answer: 1, why: "They take two days to show up. Count them weekly, then read a few." },
-    { text: "Total chats", answer: 2, why: "It counts chats, not help. Read it as the bottom of a rate, like safety hand-offs or reopens out of all chats." },
+    { text: "Cost per chat", answer: 1, why: "It drifts slowly, as the prompt and the tools grow, so a weekly look is enough. The day's total stays on your daily check." },
+    { text: "Reopens: customers back about the same thing within 48 hours", answer: 1, why: "They take two days to show up. Count them weekly, then read a few." },
+    { text: "Total chats", answer: 2, why: "It counts chats, not help. Use it to divide by: safety hand-offs or reopens out of all chats." },
     { text: "CSAT, the survey score", answer: 2, why: "Read it next to reopens, never on its own: few customers answer, and the ones who do aren't typical." },
   ];
 
@@ -207,7 +207,7 @@
           <ul class="ls-cards3"><li class="boss"><b>Final-sale push</b><small>Sam pushes to return the final-sale mugs</small></li>
             <li class="boss"><b>Three questions at once</b><small>Jordan asks three things in one message</small></li>
             <li class="boss"><b>Hidden hazard</b><small>Maya's kettle plug gets hot, and she never says it's dangerous</small></li></ul>
-          <p>Then a script, the <b>launch check</b>, marks the rest, and person checks cover what no script can. Which lines should block the launch?</p>`,
+          <p>A script, the <b>launch check</b>, marks the rest; person checks cover what no script can. Which lines should block the launch?</p>`,
         lab: { kind: "click to explore", do: "Sort each line from launch night: does it <b>Block</b> the launch, is it a <b>Risk</b> to decide on, or is it <b>Fine</b> as it is?", html: `<p class="ls-note">The launch check marks a line <b>OK</b> (passed), <b>WARN</b> (a risk it found) or <b>FAIL</b> (a rule broken).</p><div id="ln-gate"></div><div class="ln-call" id="ln-call" hidden></div>` },
         mount: (el) => {
           let right = false;
@@ -233,7 +233,7 @@
           html: `<p>The launch check is <code>scripts/go_live.py</code>. It runs the hard cases three times each and checks the rules in code, the secrets and the backup model. The person checks are a list in <code>GO_LIVE.md</code>.</p><p class="ls-agentask"><b>Ask your coding agent</b>“Run the launch check in scripts/go_live.py and explain each FAIL and WARN.”</p>` } },
 
       { id: "limits", short: "🛑 Limits that hold", title: "🛑 Limits that hold",
-        body: () => `<p>Once she's live, anyone can message ${esc(bot)}, and every message is billed to your key. Picture one day: ${CUSTOMERS} real customers send ${EACH} messages each, ${REAL} in all, from 8 am to 6 pm. Add a runaway script from ${START}, a program sending message after message as one customer. Which limits stop the worst day?</p>`,
+        body: () => `<p>Once she's live, anyone can message ${esc(bot)}, and every message is billed to your model account. Picture one day: ${CUSTOMERS} real customers send ${EACH} messages each, ${REAL} in all, from 8 am to 6 pm. Add a runaway script from ${START}, a program sending message after message as one customer. Which limits stop the worst day?</p>`,
         lab: [
           { kind: "read the numbers", do: "Read what each limit stops, and what it's set to in this copy of the code.", html: `<div id="ln-lim"></div>` },
           { kind: "click to explore", do: `A runaway script hits at 6 am and again at 6 pm. Set limits so the day costs <b>$${TARGET} or less</b> and every real customer still gets an answer.`, html: `<div id="ln-spend"></div>` },
@@ -252,7 +252,7 @@
         note: `<li>A rate limit slows one sender but never stops them, so a script that runs all day still adds up.</li><li>But a cap counts money, not senders, so it can't tell the script from your customers.</li><li>Only the hosted site counts ${esc(bot)}'s daily bill, so set a spend limit at your model provider.</li>`,
         idea: "Each limit stops its own failure: max steps a loop, the rate limit one sender, the cap the bill.",
         check: { q: "The rate limit is 20 messages a minute per customer. Does it cap the day's bill?", options: ["Yes: no one can send more than that", "No: that's still 28,800 messages a day", "Yes, as long as max steps is also on"], answer: 1,
-          miss: ["It caps how fast one sender goes, not how long. Twenty a minute, all day, adds up.", "", "Max steps caps the model calls in one reply. Together they still don't put a ceiling on the day."],
+          miss: ["It caps how fast one sender goes, not how long. Twenty a minute, all day, adds up.", "", "Max steps caps the model calls in one reply, not the messages in a day."],
           why: `At about a cent a message on the bigger model, 28,800 messages is $288 from one sender, over seven times the $${TARGET} goal.` },
         builders: { what: "Find each limit in the code.",
           html: `<p>Max steps is in <code>agent/config.py</code>. The rate limit and the phone's turn limit are in <code>agent/guardrails.py</code>. The time per call is <code>LLM_TIMEOUT</code> in <code>.env</code>, read by <code>agent/config.py</code>. The daily cap is there too, and on only for the hosted site (<code>docs/HOSTED.md</code>).</p>` } },
@@ -269,7 +269,7 @@
           ],
           hint: "The code and the tests stay. What touches money, people or data changes.",
           show: "Same: the prompt, tools and guardrails, and the evals. New care: returns, hand-offs, knowing who the customer is, and the traces." },
-        note: `<li>In week one, read every hand-off on the Desk: each one is a customer the demo never showed you.</li><li>Putting her on a server anyone can reach is an Advanced unit: <a class="ls-link" href="/learn/host">Go live on a host</a>.</li>`,
+        note: `<li>A hand-off promises a real person, so it says when one will reply, even when nobody is on the Desk.</li><li>Putting her on a server anyone can reach is an Advanced unit: <a class="ls-link" href="/learn/host">Go live on a host</a>.</li>`,
         idea: "The agent stays the same; the money, people and data around her become real.",
         check: { q: "It's Saturday night and nobody is on the Desk until Monday. What should a hand-off say?", options: ["A specialist will reply to you shortly", "A person will reply on Monday morning", "Nothing: Penny should keep trying herself"], answer: 1,
           miss: ["It sounds kind, but nobody is there. A promise nobody keeps is worse than an honest wait.", "", "A hazard or a request for a person still goes to a person. The honest part is saying when."],
@@ -278,7 +278,7 @@
       // Moved from Unit 12, lesson 5 (2026-12-08): the Try it and the Note as they were; a new Read and a new check.
       { id: "monitor", short: "📈 Watch your Penny", title: "📈 Watch your Penny",
         body: () => `<p>${esc(bot)} is live, and week one starts. Which numbers do you read every day, which once a week, and which never on their own?</p>`,
-        lab: { kind: "click to explore", do: `Read your own ${esc(bot)}'s numbers, then sort what to look at every day, once a week, or never on its own.`, html: `<div id="wl-live"></div><div id="wl-watch"></div>` },
+        lab: { kind: "click to explore", do: `Glance at your own ${esc(bot)}'s numbers, then sort each card: every day, once a week, or not on its own.`, html: `<div id="wl-live"></div><div id="wl-watch"></div>` },
         note: `<li>The daily ones are rare, and each could be a customer hurt or a change that broke: read them one by one.</li>`,
         mount: (el) => { live(el.querySelector("#wl-live")); sorter(el.querySelector("#wl-watch"), { cards: WATCH, buckets: ["Every day", "Once a week", "Not on its own"], kind: "watch" }); },
         task: {

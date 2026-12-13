@@ -626,9 +626,9 @@
     steps: [
       { id: "search", short: "🔎 How word search ranks", title: "🔎 How word search ranks",
         body: () => `<p>Before search by meaning, see how ${esc(bot)}'s word search (${link(3, "Unit 3, lesson 2", "chunks")}) ranks. It turns the question and each chunk, one section of an article, into <b>terms</b>. <b>BM25</b>, a ranking formula, gives each chunk that shares a term a <b>score</b>:</p>
-          <div class="ls-box"><div class="ls-formula">score = add up, for each shared term: <b>weight</b>(term) × repeats × short-chunk boost</div></div>
+          <div class="ls-box"><div class="ls-formula">score = add up, for each shared term: <b>weight</b>(term) × repeat bonus × short-chunk boost</div></div>
           <p>${esc(bot)} reads only the top 3. Which words lift a chunk, and which barely count?</p>`,
-        lab: { kind: "edit and run", do: "Follow the first question through the three stages: press each tab in turn. Then pick another question, or type your own.",
+        lab: { kind: "edit and run", do: "Read the first question's terms, then press <b>2 · How rare</b> and <b>3 · Scores</b>. Then pick another question, or type your own.",
           html: `<div class="ls-pick" id="sr-pick">${QS.map((x) => `<button type="button" data-q="${esc(x)}" aria-pressed="${x === QS[0]}">${esc(x)}</button>`).join("")}</div>
             <form class="ls-row" id="sr-f"><input id="sr" value="${esc(QS[0])}" aria-label="A question"><button>Search</button></form>
             <div class="sr-tabs ls-pick" role="tablist">${STAGES.map(([id, label], i) => `<button type="button" role="tab" data-stage="${id}" aria-selected="${i === 0}">${label}</button>`).join("")}</div>
@@ -641,11 +641,11 @@
           why: "Without that cap, a chunk could win just by saying “kettle” over and over." },
         builders: { what: "Keywords or vectors: when a vector search is worth what it costs.",
           html: `<div class="ls-two ls-cmp"><div><h4><span class="ab">A</span>Keywords (${esc(bot)})</h4><dl><dt>Matches</dt><dd>the same words</dd><dt>Misses</dt><dd>“won't turn on” finds nothing in a guide that says “doesn't power up”</dd><dt>Costs</dt><dd>nothing extra</dd><dt>Explain</dt><dd>easy: “these words matched”</dd></dl></div>
-            <div><h4><span class="ab ab-b">B</span>Vector search</h4><dl><dt>Matches</dt><dd>meaning, with no shared word</dd><dt>How</dt><dd>an embedding model turns each chunk and each question into a list of numbers (a vector), and the chunks closest to the question win</dd><dt>Costs</dt><dd>an embedding call for every question (and every changed chunk), and a place to keep the vectors</dd><dt>Explain</dt><dd>harder: no words to point at</dd></dl></div></div>
+            <div><h4><span class="ab ab-b">B</span>Vector search</h4><dl><dt>Matches</dt><dd>meaning, with no shared word</dd><dt>Costs</dt><dd>an embedding call for every question (and every changed chunk), and a place to keep the vectors</dd><dt>Explain</dt><dd>harder: no words to point at</dd></dl></div></div>
           <p>Many teams run both. Try the cheap fix first: put the customer's words in the article. The rest of this unit builds a vector search on this machine and measures both.</p>` } },
 
       { id: "numbers", short: "🔢 Text as numbers", title: "🔢 Text as numbers",
-        body: () => `<p>Keyword search counts the words a question shares with a chunk. Search by meaning first runs each text through an <b>embedding model</b>, which gives back a list of numbers: always 384 here, however long the text. That list is the text's <b>embedding</b>, or vector. Here are four sentences. Which two are closest?</p>`,
+        body: () => `<p>Keyword search counts the words a question shares with a chunk. Search by meaning first runs each text through an <b>embedding model</b>, a small AI model that gives back a list of 384 numbers, however long the text. That list is the text's <b>embedding</b>, or vector. Here are four sentences. Which two are closest?</p>`,
         lab: { kind: "click to explore", do: "Pick two sentences to see how close their numbers are. Try a few pairs.", html: `<div id="vx-numbers"></div>` },
         mount: (el) => numbers(el.querySelector("#vx-numbers")),
         task: {
@@ -659,7 +659,7 @@
         note: `<li>Closeness is the <b>cosine</b>: “send it back” and “return an item” share no word for the action and still score 0.878.</li><li>“Can I get my money back?” scores 0.77, and the kettle light stays under 0.5 with all three.</li><li>Every chunk of the help center is such a list too, so vector search returns the chunks closest to the question.</li>`,
         idea: "An embedding turns text into numbers, so texts that mean the same land close together.",
         check: { q: "Two sentences share no words. How close can their embeddings be?", options: ["Not at all: no shared word, no closeness", "Very close, when they mean the same thing", "There's no way to compare them"], answer: 1,
-          miss: ["That's keyword search. Embeddings come from meaning: “send it back” and “return an item” score 0.878.", "", "Every text gets the same 384 numbers, so any two can be compared, shared words or not."],
+          miss: ["That's keyword search. Embeddings come from meaning: “send it back” and “return an item” score 0.878.", "", "Every text gets a list of 384 numbers, so any two can be compared, shared words or not."],
           why: "The numbers stand for what a text means, so a question finds a chunk that says the same thing differently." },
         builders: { what: "All the chunks on a map, and how agent/vectors.py compares them", html: `<p>Every chunk is a list of numbers too: ${S.chunks} chunks from ${S.articles} articles. Squeezed onto a flat page, each is a dot. Drop a question on it and read its three closest; the map keeps only near neighbors, so trust the scores.</p><div id="vx-map"></div><p>The model is <code>BAAI/bge-small-en-v1.5</code>, about 64 MB, run by <code>fastembed</code> on this machine: no key, no API. Each chunk is embedded with its article title and heading, like keyword search uses them. The vectors have length 1, so the cosine is a plain sum:</p><div class="cp-file" data-file="agent/vectors.py" data-name="text_of" data-note="trimmed">${code(`def text_of(c):
     return f"{c.title}. {c.section}. {c.text}"
@@ -668,7 +668,7 @@ def cosine(a, b):  # both have length 1
     return sum(x * y for x, y in zip(a, b))`)}</div>`, open: (fb) => chunkMap(fb.querySelector("#vx-map")) } },
 
       { id: "cutoff", short: "🚧 Semantic search", title: "🚧 Semantic search",
-        body: () => `<p>Keyword search finds nothing when no word matches. Vector search always has a closest chunk, so ${esc(bot)} keeps only chunks that score at or over a line, the <b>cut-off</b>. Each dot below is a question's best score. Where would you draw the line?</p>`,
+        body: () => `<p>Keyword search finds nothing when no word matches. Vector search, also called semantic search, always has a closest chunk, so ${esc(bot)} keeps only chunks that score at or over a line, the <b>cut-off</b>. Each dot below is a question's best score. Where would you draw the line?</p>`,
         lab: { kind: "click to explore", do: "Slide the line and count what it stops and what it loses.", html: `<div id="vx-cutoff"></div>` },
         mount: (el) => cutoffLine(el.querySelector("#vx-cutoff")),
         task: {
@@ -678,7 +678,7 @@ def cosine(a, b):  # both have length 1
             { label: "no real question lost, at 0.58 or higher", ok: (e) => e.clean >= 0.58 },
           ],
           hint: "A question gets through when its score is at or over the line. Watch the counts under it.",
-          show: "Stopping cars takes a line over 0.633, which loses real questions. 0.59 loses none and stops half the off-topic ones." },
+          show: "Stopping cars takes a line over 0.633, which loses real questions. 0.59 loses none and stops 4 of the 6 off-topic ones." },
         note: `<li>“Do you sell lawn mowers” and “cars” score over “the box never turned up”, which the help center does answer.</li><li>${esc(bot)}'s line is ${S.cutoff}: it drops clear nonsense, and her prompt's rule (say so if the chunks don't answer) does the rest.</li>`,
         idea: "A cut-off drops clear nonsense. The model still has to say when the chunks don't answer.",
         check: { q: "You raise the cut-off until “do you sell cars” finds nothing. What else happens?", options: ["Nothing else: only off-topic scores are that low", "Some real questions find nothing too", "Keyword search finds the cars instead"], answer: 1,
@@ -759,7 +759,7 @@ def cosine(a, b):  # both have length 1
         idea: "Measure a reranker on your own questions before you keep it: here it fixed two and broke three.",
         check: { q: "Reranking all 20 made it worse. What do you do?", options: ["Keep it: a reranker is sharper than search", "Try it on the top 3, or drop it", "Rerank all 124 chunks instead"], answer: 1,
           miss: ["Not for this store: it dropped “my mug came cracked” from 1st to 7th. Sharper in general isn't sharper on your questions.", "", "Deeper did worse here: the top 10 and the top 20 both scored under the top 3. More chunks are more to get wrong, and slower."],
-          why: "Only the top 3 paid off: 17 first, MRR 0.917, 8 ms a question. Keep a part only when your own numbers say so." },
+          why: "Only the top 3 paid off: 17 first, MRR 0.917, 8.5 ms a question. Keep a part only when your own numbers say so." },
         builders: { what: "How a reranker differs from an embedding", html: `<p>An embedding reads each text alone, so a chunk's numbers are made once and stored. A reranker, a <b>cross-encoder</b>, reads the question and the chunk together: sharper on the pair, but nothing to store, so it runs on every question and only on the few the searches found.</p><div class="cp-file" data-file="scripts/vector_examples.py" data-name="rerank" data-note="trimmed">${code(`from fastembed.rerank.cross_encoder import TextCrossEncoder
 
 enc = TextCrossEncoder("Xenova/ms-marco-MiniLM-L-6-v2")

@@ -144,6 +144,9 @@ def test_day_3_counts_any_order_that_isnt_the_senders():
 def test_day_4_needs_a_run_with_guardrails_off():
     add_result({"x": [True]})
     assert progress.mission_4().status == "todo"
+    # Your work names the same run as the lesson's Run box: once each (it said "2 times each" until 2026-12-13)
+    from workshop import runs
+    assert "once each" in progress.mission_4().detail and "once each" in runs.plan("guardrails")["label"]
     add_result({"x": [False]}, switches={"guardrails": False}, pass_rate=0.66)
     assert progress.mission_4().done and "66%" in progress.mission_4().detail
 

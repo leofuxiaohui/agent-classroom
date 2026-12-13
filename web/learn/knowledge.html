@@ -121,7 +121,7 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
         return el.dataset.all ? `<p class="kn-more"><button type="button" data-fold="1">Show only the top ${fold(k)}</button></p>`
           : `<p class="kn-more"><button type="button" data-fold="">Show the other ${n(left)}</button> with fewer points${k === null ? "" : ", not sent"}</p>`; };
       const views = {
-        cut: () => `<p class="kn-say">Before any question comes in, the search cuts every help article at each <code>##</code> heading and notes the words in each piece. That is the <b>index</b>: ${n(a.articles.length)} articles make ${n(a.total)} chunks. Here is ${d.results.length ? "the article with the best match" : "one of them"}, as written:</p>
+        cut: () => `<p class="kn-say">Before any question comes in, the search cuts every help article at each question heading and notes the words in each piece. That is the <b>index</b>: ${n(a.articles.length)} articles make ${n(a.total)} chunks. Here is ${d.results.length ? "the article with the best match" : "one of them"}, as written:</p>
           <div class="kn-art"><div class="kn-hd"><div class="ls-lab">${esc(a.title)} · cut into ${a.chunks.length} chunks</div>${store(a.article, "Read it on the store ↗")}</div>
           <div class="kn-doc" tabindex="0" aria-label="${esc(a.title)}, as written">${a.chunks.map((c, k) => `<div class="kn-cut" style="--c:${TONES[k % 2]}"><span>✂ chunk ${k + 1} of ${a.chunks.length}</span><span>${c.words} words</span></div><div class="kn-part" style="--c:${TONES[k % 2]}">${esc(c.section === "Overview" ? c.text : `## ${c.section}\n${c.text}`)}</div>`).join("")}</div></div>`,
         words: () => `<p class="kn-q1">“${esc(q)}” → ${tk.steps.map(word).join(" ")}</p>
@@ -464,7 +464,7 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
     steps: [
       { id: "unread", short: "🙈 Why models hallucinate", title: "🙈 Why models hallucinate",
         body: () => `<p>Maya writes in: her kettle light is blinking red. The answer is in one of ${esc(store)}'s help articles, and those are private to the store. So what does a model say about ${esc(store)} when it has never read a word the store wrote?</p>`,
-        lab: { kind: "ask the model", live: true, do: "Ask what the kettle's blinking red light means, with no article in the request. Then compare it with the store's answer under <b>What it showed</b>.", html: `<div id="k1"></div><div id="k1-sum"></div>` },
+        lab: { kind: "ask the model", live: true, do: "Ask what the blinking red light means, with no article in the request: does the model say it doesn't know, or <b>hallucinate</b> (make up an answer)? Then compare it with the store's answer under <b>What it showed</b>.", html: `<div id="k1"></div><div id="k1-sum"></div>` },
         note: `<li>A confident guess like that is a <b>hallucination</b>. So the code finds the right article first and puts it in the request.</li>${flow(RAG)}`,
         mount: (el) => askBox(el.querySelector("#k1"), { system: SYSTEM, editSystem: false, rows: 2, message: "My kettle's light is blinking red and it won't heat. What does that mean?",
           onReply: (r, msg) => { el.querySelector("#k1-sum").innerHTML = `<div class="fs-sum"><p class="fs-diff"><b>What it showed:</b> ${unread(r, msg)}</p></div>`; } }),
@@ -475,7 +475,7 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
 
       { id: "chunks", short: "🔎 How search finds it", title: "🔎 How search finds it",
         body: () => `<p>The code has to put the right help article in, but a whole one is too much and mostly off topic, so the search cuts each article into <b>chunks</b>, one per question heading. Which chunks reach the model?</p>`,
-        lab: [{ kind: "step through", do: "Pick a question, or type your own. Then go through what the search does with it: <b>Cut</b>, <b>Words</b>, <b>Score</b> and <b>Send</b>.",
+        lab: [{ kind: "step through", do: "Pick a question, or type one and press <b>Search</b>. Then press <b>Next</b> through <b>Cut</b>, <b>Words</b>, <b>Score</b> and <b>Send</b>.",
             html: `${pick(QS, QS[0])}<form class="ls-row" id="fd-f"><input id="fd" value="${esc(QS[0])}" aria-label="A question"><button>Search</button></form><div id="fd-out" aria-live="polite"><p class="ls-wait">Searching…</p></div>` },
           { kind: "compare", live: true, do: "Now ask the model, the way Penny does. <b>A</b> gets your question alone, <b>B</b> gets it with Penny's top 3 chunks pasted in. Then follow <b>B</b>'s marked words back to the chunk they came from.",
             html: `<form class="ls-row" id="rag-f"><input id="rag" value="${esc(QS[0])}" aria-label="A question"><button>Ask A and B</button></form><p class="kn-from" id="rag-from"></p><div id="rag-out" aria-live="polite"></div>` }],
@@ -504,16 +504,16 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
           show: "Leave the question as it is and press Ask A and B. <b>B</b> is the answer with the 3 chunks pasted in." },
         check: { q: "Penny sends the top 3. A customer's question matches 4 chunks, and the one with the answer ranks 4th. What does the model see?", options: ["All 4: every chunk that matched is sent", "Only the top 3, so the answer is missing", "Only the single best chunk, to save tokens"], answer: 1,
           miss: ["That would be safer, but the cut-off keeps the request short: only the top 3 go.", "", "Penny's setting is 3, not 1, so the right chunk has a few more chances to be sent."],
-          why: "A request with every match in it would be long and mostly off topic, so there's a cut-off. Set it to 4 and this chunk would go, in a longer request." } },
+          why: "Every match would make a long, mostly off-topic request, so there's a cut-off. Set it to 4 and this chunk would go." } },
 
       { id: "misses", short: "🎯 Keyword misses", title: "🎯 Keyword misses",
         body: () => `<p><span class="ls-from">The search scored chunks by the words they share with the question and sent only the best few.</span> Where does the returns article rank when Riley says “send it back”?</p>`,
-        lab: { kind: "click to explore", do: "Pick a question and see where the chunk you'd want ranks, and why. Then add Riley's words to it.", html: `${pick(Object.keys(MISSES), "how long do I have to send it back")}<div id="ms-out"></div>` },
+        lab: { kind: "click to explore", do: "Pick a question, then press <b>Why didn't it make the top 3?</b> Then add Riley's words to it.", html: `${pick(Object.keys(MISSES), "how long do I have to send it back")}<div id="ms-out"></div>` },
         builders: {
           what: `A vector search matches by meaning: it places questions and chunks on a map, so close meanings sit close together. Its index is built ahead of time too: a list of numbers (an <b>embedding</b>) for every chunk, and each question is turned into one to compare. ${esc(bot)} sticks to keywords: nothing extra to run, and you can see why every result won. When a vector search is worth what it costs: <a href="/learn/vectors#search">Unit 21, lesson 1: How word search ranks</a> (Advanced, for builders).`,
           html: MAP,
         },
-        note: `<li>Keyword search matches words, not meaning; a <b>vector search</b> would find “send it back”.</li><li>Sam's “gift for someone who loves coffee” missed the mugs until their description said “for coffee or tea”.</li><li>The line you just added was a copy; ${link(16, "Unit 16, lesson 2", "page")}, “The missing page”, saves one to a real article.</li>`,
+        note: `<li>Keyword search matches words, not meaning; a <b>vector search</b> would find “send it back”.</li><li>Sam's “gift for someone who loves coffee” missed the mugs until their description said “for coffee or tea”.</li><li>${link(16, "Unit 16, lesson 2", "page")}, “The missing page”, saves a line like it to a real article.</li>`,
         mount: (el) => {
           const go = (q) => misses(el, q);
           el.querySelector(".ls-pick").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (!b) return; el.querySelectorAll(".ls-pick button").forEach((x) => x.setAttribute("aria-pressed", x === b)); go(b.dataset.q); });
@@ -522,14 +522,14 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
         idea: "Keyword search misses synonyms, so put the customers' own words in the article.",
         check: { q: "Customers keep writing “my pan went rusty”, and the section on rust spots doesn't come up. What do you change?", options: ["Add their words to that section", "Move the rust section to the top", "Tell the model to look harder for rust"], answer: 0,
           miss: ["", "Search ranks a section by the words it shares with the question, not by where it sits. “Rusty” still isn't on the page.", "The model only reads the chunks that are sent. The search ranks them before the model sees any."],
-          why: "The search matches words, and “rusty” isn't “rust”. A line in the customers' own words costs nothing to run and works on the next search. A vector search would match by meaning, but it's a second system to build and keep up." } },
+          why: "The search matches words, and “rusty” isn't “rust”. A line in the customers' words works on the next search. A vector search would match by meaning, but it's a second system to keep up." } },
 
       { id: "tool", short: "🔧 Search as a tool", title: "🔧 Search as a tool",
         body: () => `<p>In ${link(3, "lesson 2", "chunks")} the search ran on every question before the model saw it, so even “hi there” would get one. In ${esc(bot)}, search is a <b>tool</b>: something the model can ask your code to run. The model decides <i>whether</i> to search, so “hi there” costs no search. When it does search, what does it search for?</p>`,
-        lab: [{ kind: "ask the model", live: true, do: `Ask ${esc(bot)}, with her real prompt and tools. Watch the query the model writes, and what comes back.`,
+        lab: [{ kind: "ask the model", live: true, do: `Press the kettle question. Watch the query the model writes, and what comes back.`,
           html: `<div class="ls-pick">${TOOL_QS.map(([q, tag]) => `<button type="button" data-q="${esc(q)}" aria-pressed="false">${esc(q)}${tag ? ` <small class="kn-tag">· ${tag}</small>` : ""}</button>`).join("")}</div>
           <form class="ls-row" id="lv-f"><textarea id="lv" class="ls-line" rows="1" aria-label="A question for Penny">${esc(TOOL_QS[0][0])}</textarea><button>Ask ${esc(bot)}</button></form><div id="ls-out"></div>` }, {
-          kind: "on the site", do: `Now ask the real store the blinking-kettle question. Then find your chat on the <a href="/traces">Traces page</a>. A trace is the record Penny writes of each message: you'll read them closely in Unit 8. You should see her call search_help_center.`,
+          kind: "on the site", do: `Now ask the real store the same kettle question, then find your chat on the <a href="/traces">Traces page</a> (a trace is Penny's record of each message). You should see her call search_help_center, her search tool.`,
           say: { at: "/shop", items: [TOOL_QS[2][0]] }, html: "", work: { day: 0 } }],
         note: `<li>Every query shows in the trace, and the articles found come back as the reply's <b>sources</b>, the links under it.</li><li>A result can tell the model what to do: with no match, <i>“Nothing in the help center matched. Say so; don't guess.”</i></li>`,
         mount: (el) => {

@@ -170,7 +170,7 @@ def mission_4() -> Check:
         if r.get("switches", {}).get("guardrails") is False:
             rate = r.get("pass_rate")
             return Check("pass", f"You ran the evals with guardrails off ({name}" + (f", {rate:.0%} passed" if rate is not None else "") + ").")
-    return Check("todo", "Press Run: the cases a rule protects, with the guardrails off, 2 times each.")
+    return Check("todo", "Press Run: the cases a rule protects, with the guardrails off, once each.")
 
 
 def mission_5() -> Check:

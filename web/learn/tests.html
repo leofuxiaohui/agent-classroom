@@ -183,7 +183,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     el.innerHTML = `<div class="ft-case" id="ft-case"><div class="ls-lab">Your eval case</div><div class="ft-yaml-at"></div></div>
       <div class="ft-checks">${CHECKS.map(([k, code, say]) => `<label class="ft-check"><input type="checkbox" data-k="${k}" ${S.picked && S[k] ? "checked" : ""}><span><b>${esc(say)}</b><code>${esc(code)}</code><small class="ft-why"></small></span></label>`).join("")}</div>
       <div id="ft-ev" aria-live="polite"></div>
-      <p class="ft-aside">Code checks all four: instant, the same every time, no extra model call. An LLM judge could grade the reply instead, at a model call per reply, and it can be wrong (${link(11, "Unit 11, lesson 2", "need")}).</p>`;
+      <p class="ft-aside">Code checks all four: instant, the same every time, no extra model call. An LLM judge, a second model that grades the reply, costs a model call per reply and can be wrong (${link(11, "Unit 11, lesson 2", "need")}).</p>`;
     const draw = () => {
       el.querySelectorAll(".ft-check").forEach((lb) => { const c = CHECKS.find((x) => x[0] === lb.querySelector("input").dataset.k), w = lb.querySelector(".ft-why"), on = S.picked && S[c[0]];
         w.textContent = on ? c[4] : ""; w.className = `ft-why${on ? ` ${c[3]}` : ""}`; });
@@ -460,7 +460,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
   const worst = (n) => 1 - Math.pow(0.05, 1 / n);
   function sure(el) {
     let n = 0;
-    el.innerHTML = `<div class="ls-lab">Say every run had passed. How many runs?</div><div class="ls-pick" role="group" aria-label="Runs, all passing">${RUNS.map((r) =>
+    el.innerHTML = `<div class="ls-lab">What if every run passed? Pick how many runs:</div><div class="ls-pick" role="group" aria-label="Runs, all passing">${RUNS.map((r) =>
       `<button type="button" data-n="${r}" aria-pressed="false">${r} of ${r}</button>`).join("")}</div><div class="su-out" id="su-out" aria-live="polite"></div>`;
     const draw = () => {
       el.querySelectorAll("[data-n]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.n === n));
@@ -490,18 +490,18 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     moved: { sure: "run", kinds: "/learn/judge#kinds", record: "/learn/judge#record" },  // How sure is 3 of 3? is Run it again's second part; Fix or test? and Did it happen? open and close Unit 11
     steps: [
       { id: "draft", short: "📋 Trace to eval case", title: "📋 Trace to eval case",
-        body: () => `<p>Review can turn Maya's kettle chat (${chatLink("w034")}) into an <b>eval case</b>. Which of Maya's messages go in it, and what should it check?</p>`,
-        lab: [{ kind: "click to explore", do: "Here is Maya's chat. Click the message the case should end on.", html: `<div id="ft-s"></div>` },
+        body: () => `<p>Review can turn Maya's kettle chat (${chatLink("w034")}) into an <b>eval case</b>, a test Penny's replies must pass. Which of Maya's messages go in it, and what should it check?</p>`,
+        lab: [{ kind: "click to explore", do: "Click <b>End here</b> on the message the case should end on.", html: `<div id="ft-s"></div>` },
           { kind: "click to explore", do: "Now tick the checks you'd use. Each one adds its line under <code>expect</code> in your case and shows whether it would catch Maya's early return.", html: `<div id="ft-x"></div>` }],
         mount: (el) => { start(el.querySelector("#ft-s")); expects(el.querySelector("#ft-x")); },
         note: `<li>Keep only the messages that cause the bug: a <b>regression test</b>, red if that bug ever comes back.</li><li>A check must break on the bad trace and hold on a good reply: both replies say “return”, and <code>tools_called</code> asks for the failure.</li>`,
         idea: "An eval case is the customer's messages up to the failure, plus what a good reply must do.",
         check: { q: "A teammate saves Penny's good reply to a chat, word for word, and the eval case passes only if a new reply matches it. What goes wrong?", options: ["Right replies change wording, so they fail", "Nothing: an exact match is the strictest check", "The case gets too long for the model to read"], answer: 0,
-          miss: ["", "Strict, yes, but too strict: a right reply in other words fails, and soon nobody trusts the case.", "The model never reads the case. Only its messages are sent; the checks run on the reply."],
+          miss: ["", "Too strict: a right reply in other words fails, and soon nobody trusts the case.", "The model never reads the case. Only its messages are sent; the checks run on the reply."],
           why: "A case checks what a good reply does, such as a tool not called or a question asked, not its exact words." } },
 
       { id: "redgreen", short: "🔴🟢 Fail, then pass", title: "🔴🟢 Fail, then pass",
-        body: () => `<p><span class="ls-from">Your eval case from Maya's kettle chat holds her messages and the checks that catch a return started before her yes.</span> A good eval case is <b>red</b> (fails) on the broken version and <b>green</b> (passes) on the fixed one. Does yours tell <b>A</b>, v1, with the fix, from <b>B</b>, Friday's v2?</p>`,
+        body: () => `<p><span class="ls-from">Your eval case from Maya's kettle chat is ready.</span> A good eval case is <b>red</b> (fails) on the broken version and <b>green</b> (passes) on the fixed one. Does yours tell <b>A</b>, v1, with the fix, from <b>B</b>, the “snappier” v2 that ships Friday?</p>`,
         lab: { kind: "compare", live: true, do: "Press <b>Run both</b>: your case runs once on each prompt. See which one fails.", html: `<div id="ft-rg"></div>`, work: { day: 6 } },
         note: `<li>A test you've never seen fail may pass on the broken version too: make it fail on purpose first.</li><li>Each card's failures list says which checks broke: the case's own, plus the code checks that run on every case.</li>`,
         mount: (el) => redgreen(el.querySelector("#ft-rg")),
@@ -512,8 +512,8 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
 
       { id: "run", short: "▶️ Run it again", title: "▶️ Run it again",
         body: () => `<p><span class="ls-from">You ran your eval case once on each prompt.</span> Maya won't be the only customer to send those messages to Friday's v2. Does one run on v2 tell you how all of them would go?</p>`,
-        lab: { kind: "ask the model", live: true, do: "Press <b>Run 3 times on v2</b>: do all three runs agree? Then pick a count of passing runs, and read what it still can't rule out.", html: `<div id="ft-r"></div><div class="su-wrap"><div id="su-r"></div></div>` },
-        note: `<li>The model picks each word by weighted chance, so the same eval case can pass one run and fail the next.</li><li>Read a failed run first: the check may be too picky. If Penny slipped, it counts: a customer gets one run, so 1 of 3 is a fail.</li><li><b>Rule of three</b>: n passes still allow a failure rate near 3 in n. Score each job apart too: a total hides one that always fails.</li>`,
+        lab: { kind: "ask the model", live: true, do: "Press <b>Run 3 times on v2</b>: do all three runs agree? Then pick a number of runs that all passed, from <b>3 of 3</b> to <b>300 of 300</b>, and read how often Penny could still fail.", html: `<div id="ft-r"></div><div class="su-wrap"><div id="su-r"></div></div>` },
+        note: `<li>The model picks each word by weighted chance, so the same eval case can pass one run and fail the next.</li><li>Read a failed run first: the check may be too picky. If Penny slipped, it counts: a customer gets one run, so 1 of 3 is a fail.</li><li><b>Rule of three</b>: past 30 runs, n passes allow failures near 3 in n. Score each job apart: a total hides one that always fails.</li>`,
         mount: (el) => { runner(el.querySelector("#ft-r")); sure(el.querySelector("#su-r")); },
         task: {
           goal: "Run your case on the “snappier” v2 prompt, still expecting that no return is started.",

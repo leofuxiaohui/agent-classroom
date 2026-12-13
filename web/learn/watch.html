@@ -35,7 +35,7 @@
   function three(el) {
     const q = [["Health", "Is it up, and quick?", [["Turns that ended in an error", pc(T.rates.llm_error)], ["Average time (mean)", secs(T.mean_ms)], ["Median time (p50)", secs(T.p50_ms)], ["Slow end (p95)", secs(T.p95_ms)]]],
       ["Cost", "What does it spend?", [["Tokens per turn", n(T.tokens_per_turn)], ["Tokens in, all week", n(T.tokens_in)], ["Tokens out, all week", n(T.tokens_out)]]],
-      ["Quality", "Is it doing the job?", [["Code checks that failed", n(T.flags_total)], ["Handed to a person", pc(handoff(T))], ["Customers who asked for a person", n(T.signals.asked_for_person || 0)]]]];
+      ["Quality", "Is it doing the job?", [["Code checks that failed", n(T.flags_total)], ["Hand-offs to a person, all kinds", pc(handoff(T))], ["Customers who asked for a person", n(T.signals.asked_for_person || 0)]]]];
     el.innerHTML = `<p class="ls-note">Penny's pilot week, as <a href="/monitor">Monitor</a> counts it: ${n(T.turns)} turns in ${n(T.conversations)} conversations.</p><div class="wl-three">${q.map(([t, ask, rows]) => `<section class="wl-q"><h4>${t}</h4><p>${ask}</p>
       <dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></section>`).join("")}</div>
       <p class="ls-note wl-mean">The average, ${secs(T.mean_ms)}, is slower than ${T.under_mean} of the ${T.turns} turns (${pc(T.under_mean / T.turns, 0)}). What pulls it up? <button type="button" class="ls-btn main" data-drop>Leave out the two slowest</button></p>`;
@@ -121,7 +121,7 @@
     el.innerHTML = `<div class="ls-lab">Turns with each signal, by day</div><div class="mn-scroll"><table class="ls-table wl-grid"><tr><th>Signal</th>${DAYS.map((d) => `<th>${dayName(d.day)}</th>`).join("")}<th>Week</th></tr>
       ${rows.map(([k, t]) => `<tr><td>${tracesLink(`signal=${k}`, t)}</td>${DAYS.map((d) => `<td class="${d.signals[k] ? "has" : ""}">${d.signals[k] || ""}</td>`).join("")}<td><b>${T.signals[k] || 0}</b></td></tr>`).join("")}
       <tr class="wl-flagrow"><td>${tracesLink("flag=any", "Code check failed")}</td>${DAYS.map((d) => `<td class="${d.flags_total ? "has bad" : ""}">${d.flags_total || ""}</td>`).join("")}<td><b>${T.flags_total}</b></td></tr></table></div>
-      <p>These are <b>signals</b>, hints of trouble: some are what the customer did (asked for a person, said it again), some are what happened to the chat (a hand-off, an error). Code sets every mark here, with no model call: a match on the customer's words, a rule that broke, or how the turn ended. <i>Handed to a person</i> was Penny's own choice; the code only reads it from the trace.</p>`;
+      <p>These are <b>signals</b>, hints of trouble: some are what the customer did (asked for a person, said it again), some are what happened to the chat (a hand-off to a person, an error). Code sets every mark here, with no model call. <i>Handed to a person</i> was Penny's own choice; the code only reads it from the trace. A <i>Safety hand-off</i> is the code's: it sends the chat to a person before the model runs.</p>`;
     try {
       const [a, b] = await api("/api/learn/week?ids=w045,w017");
       const card = (c, mark, read) => `<div class="wl-ex"><h4>${esc(WHO[c.customer] || "A customer")}'s chat: marked “${esc(mark)}”</h4>${talk(c.turns.map((t, i) => [say("c", WHO[c.customer] || "Customer", `<p>${esc(t)}</p>`), c.traces[i] ? say("p", "Penny", clip(c.traces[i].answer, 140)) : ""]))}<p class="ls-note"><b>Reading it:</b> ${esc(read)}</p></div>`;
@@ -186,7 +186,7 @@
         body: () => `<p>A model charges for <b>tokens</b>, counted going in and coming out. The week's total grows with every customer. How would you tell a busy week from a Penny who got more expensive?</p>`,
         lab: { kind: "click to explore", do: "See each day's tokens, then press <b>Per turn</b> and find the busiest day again. The prices are examples: type in your model's to see dollars.", html: `<div id="wl-cost-box"></div>` },
         mount: (el) => cost(el.querySelector("#wl-cost-box")),
-        note: `<li>Per turn takes the crowd out: a busy day and a dearer prompt both raise the week's total, but only the prompt raises each turn.</li><li>Days on the same prompt still vary with what customers ask, so compare by version first.</li>`,
+        note: `<li>Per turn takes the crowd out: a busy day and a longer prompt both raise the week's total, but only the prompt raises each turn.</li><li>Days on the same prompt still vary with what customers ask, so compare by version first.</li>`,
         idea: "Track tokens per turn; your model's price turns it into dollars.",
         check: { q: "Overnight, Penny's tokens per turn jump by a third. What most likely changed?", options: ["More customers came, so each turn had more to pay for", "Each turn reads more: a longer prompt, or more help text", "The model's price per token went up overnight"], answer: 1,
           miss: ["More customers raise the week's total. Tokens per turn is per turn, so more turns alone don't move it.", "", "A new price changes the dollars, not the count. Monitor counts tokens, and the count itself grew."],

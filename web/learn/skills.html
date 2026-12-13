@@ -348,7 +348,7 @@
     moved: { vague: "write" },  // A vague label is how Write a skill opens now: its box starts on “Helpful info”
     steps: [
       { id: "ctx", short: "🧩 Context engineering", title: "🧩 Context engineering",
-        body: () => `<p>${link(5, "Unit 5, lesson 4", "context")} trimmed what each call sends. That's half of context engineering; the other half is how each fact gets in. Riley asks “Can I still return my pan?” Six pieces could go in. Which does she need for this answer, and which stay out?</p>`,
+        body: () => `<p>${link(5, "Unit 5, lesson 4", "context")} trimmed what each call sends. That's half of context engineering, choosing what the model sees; the other half is how each fact gets in. Riley asks “Can I still return my pan?” Six pieces could go in. Which does she need for this answer, and which stay out?</p>`,
         lab: { kind: "click to explore", do: "Put each piece in the request or leave it out, and read what the request is missing or carries spare.", html: `<div id="sk-cx"></div>` },
         mount: (el) => context(el.querySelector("#sk-cx")),
         task: {
@@ -359,14 +359,14 @@
           ],
           hint: "Ask of each piece: does this answer need it, and is it Riley's to read?",
           show: "Put in her prompt, lookup_order for CP-1006 and the chat so far. Leave out the other three." },
-        note: `<li>Her prompt and the chat go on every call; the order comes from <code>lookup_order</code> only when she asks.</li><li>Another customer's orders must never go in: the sign-in keeps them out in code, as in Unit 4.</li><li>Skills, next, are one more way in: know-how that loads only when a message needs it.</li>`,
+        note: `<li>Her prompt and the chat go on every call; the order comes from <code>lookup_order</code> only when she asks.</li><li>Ask of each fact: does this answer need it, and is it Riley's to read? Another customer's orders fail both, so the sign-in keeps them out in code, as in Unit 4.</li>`,
         idea: "Trimming was half of context engineering. The other half is each fact's way in: prompt, tool, search or never.",
         check: { q: "A staff note on Riley's account says “complains a lot”. What's its way in?", options: ["The prompt, so she's ready", "A tool, when Riley asks for it", "None: it stays out of every call"], answer: 2,
           miss: ["Then it rides in every call of Riley's chat, where it can color each reply, or leak.", "A tool's result goes into the chat the model reads, and what she reads she can repeat.", ""],
           why: "Penny needs nothing from it to answer, and it isn't for Riley's eyes: some facts get no way in at all." } },
 
       { id: "sort", short: "📘 Tool or skill", title: "📘 Tool or skill",
-        body: () => `<p>${esc(bot)} has tools: functions your code runs when she asks, like <code>list_my_orders</code>. She also has know-how: rules she reads, like confirming a return first. Which of six things she needs are tools, and which are know-how?</p>`,
+        body: () => `<p>${esc(bot)} has tools: functions your code runs when she asks, like <code>list_my_orders</code>. She also has skills: know-how she reads, like confirming a return first. Which of six things she needs are tools, and which are skills?</p>`,
         lab: { kind: "click to explore", do: "Sort each card: a tool or a skill.", html: `<div id="sk-sort"></div>` },
         mount: (el) => sort(el.querySelector("#sk-sort")),
         task: {
@@ -382,7 +382,7 @@
 
       { id: "label", short: "🏷️ Only the label", title: "🏷️ Only the label",
         body: () => `<p>With the Skills switch on, her prompt keeps only each skill's name and description. The lines wait in their files until she loads one. How much does she read before a message, each way, and what happens as the skills pile up?</p>`,
-        lab: { kind: "click to explore", do: "Load a skill, then pick more skills, and compare the two bars. A token is a piece of a word: every one she reads costs a little time and money.", html: `<div id="sk-meter"></div>` },
+        lab: { kind: "click to explore", do: "Press a skill's name to load it, then “400 skills”, and compare the two bars. A token is a piece of a word: every one she reads costs a little time and money.", html: `<div id="sk-meter"></div>` },
         mount: (el) => meter(el.querySelector("#sk-meter")),
         task: {
           goal: "Load one skill, then look at 400 skills.",
@@ -399,7 +399,7 @@
           why: "The list is short and always there; the lines come in only when she loads one." } },
 
       { id: "pick", short: "🎯 Which skill?", title: "🎯 Which skill?",
-        body: () => `<p>${esc(bot)} gets four messages with Skills on. On each one she has to decide: does a skill fit, which, and did she fill it in right?</p>`,
+        body: () => `<p>${esc(bot)} gets four messages with Skills on. She loads a skill by calling <code>use_skill</code> with its name. On each one she has to decide: does a skill fit, which, and did she fill it in right?</p>`,
         lab: { kind: "ask the model", live: true, do: "Send each message, then check her pick, what she filled in, and how the chat ends.", html: `<div id="sk-pick"></div>` },
         mount: (el) => pick(el.querySelector("#sk-pick")),
         task: {
@@ -424,21 +424,21 @@ if len(ctx.skills) > had:  # use_skill: the skill's lines join her instructions
 
       { id: "enforce", short: "🔒 Asks, not enforces", title: "🔒 Asks, not enforces",
         body: () => `<p>What happens when the know-how is missing or wrong? Jordan's cast iron skillet came 45 days ago, and the window is 30. If the returns skill loses its window line, does the code that decides returns let it through?</p>`,
-        lab: { kind: "edit and run", do: "Delete the line with the window, then ask the code.", html: `<div id="sk-enforce"></div>` },
+        lab: { kind: "edit and run", do: "Press Delete on the window line, then “Ask the code about Jordan's skillet”.", html: `<div id="sk-enforce"></div>` },
         mount: (el) => enforce(el.querySelector("#sk-enforce")),
         task: {
           goal: "Delete the window line, then ask the code about the skillet.",
           checks: [{ label: "the window line deleted, and the code asked", ok: (e) => e.gone }],
           hint: "Press Delete on the window line, then “Ask the code about Jordan's skillet”.",
           show: "She no longer reads the 30 days, and check_return still refuses: outside_window, delivered 45 days ago." },
-        note: `<li><code>check_return</code> in <code>agent/guardrails.py</code> reads the order and <code>business.yaml</code>, never the skill.</li><li>Delete the line and she might tell Jordan “sure, let's start it”, but <code>start_return</code> still gets a no from the code: ${link(6, "Unit 6, lesson 1", "pairs")}, with a skill on the asking side.</li>`,
+        note: `<li><code>check_return</code>, the code that decides returns, reads the order and <code>business.yaml</code>, never the skill.</li><li>Delete the line and she might tell Jordan “sure, let's start it”, but <code>start_return</code> still gets a no from the code: ${link(6, "Unit 6, lesson 1", "pairs")}, with a skill on the asking side.</li>`,
         idea: "A skill changes what she says. The code still decides what she may do.",
         check: { q: "You delete the 30-day line from the returns skill. Jordan's skillet came 45 days ago. What happens when she tries the return?", options: ["The return goes through: the rule's gone", "check_return refuses it, as before", "She refuses: she remembers it"], answer: 1,
           miss: ["The line was only in her prompt. The rule lives in check_return, which reads business.yaml.", "", "She doesn't remember between calls: she reads what she's sent. The code is what refuses."],
           why: "The window is checked in code on every return, whatever any skill or prompt says." } },
 
       { id: "write", short: "✍️ Write a skill", title: "✍️ Write a skill",
-        body: () => `<p>Jordan's skillet cracked past the return window, but cast iron has a lifetime warranty, and ${esc(bot)} has no steps for a claim. The lines are written for you, but the description says only “Helpful info”. Does she load it for the crack, and what makes her, while returns still loads for a plain return?</p>`,
+        body: () => `<p>Jordan's skillet cracked past the return window, but cast iron has a lifetime warranty. A warranty skill's lines are written for you, but its description says only “Helpful info”. Does she load it for the crack, and what would make her?</p>`,
         lab: { kind: "ask the model", live: true, do: "Send the crack as it is, then rewrite the description and send each message.", html: `<div id="sk-write"></div>` },
         mount: (el) => write(el.querySelector("#sk-write")),
         task: {

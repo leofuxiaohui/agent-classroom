@@ -81,7 +81,7 @@ def test_score_the_judge_names_the_two_mistakes():
     assert "(" not in re.sub(r"\$\{[^}]*\}", "", body[body.index("`<p>"):]), "no term glossed in brackets"
     # 2026-12-08: the Read says in one phrase that these replies are kept as the test set, for the judge's final score
     # (it scores the judge, not Penny); the dev and test sets themselves are still Break the judge's to explain.
-    assert "we're keeping those ${TEST} as the test set, for the judge's final score" in body
+    assert "We keep these ${TEST} apart as the test set, like an exam, for the judge's final score" in body
     assert "dev" not in re.sub(r"\$\{[^}]*\}", "", body).lower(), "dev is Break the judge's to bring in"
     assert s.count("kind:") == 1, "one Try it"
     note = s[s.index("note:"):s.index("mount:")]

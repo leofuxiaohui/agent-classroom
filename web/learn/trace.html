@@ -145,8 +145,8 @@
       const ok = b.dataset.c === "model";
       el.querySelector("#rt-c-out").innerHTML = `<div class="rt-verdict ${ok ? "yes" : "no"}"><b>${ok ? "✓ Yes, the model calls." : "✗ Not your code."}</b>
           Each model call took ${sec(fast)} to ${sec(top)}. The tools and guardrails took ${ms(tool)} at most.</div>
-        <p class="rt-sum"><b>The whole chat: ${sec(total)}.</b> Model calls ${ms(model)} · your code ${ms(total - model)}</p>
-        <div class="rt-share" aria-label="Share of the time: model calls ${ms(model)}, your code ${ms(total - model)}"><i class="m" style="width:${(100 * model / total).toFixed(2)}%"></i><i class="t"></i></div>`;
+        <p class="rt-sum"><b>The whole chat: ${sec(total)}.</b> Model calls ${ms(model)} · everything else ${ms(total - model)}</p>
+        <div class="rt-share" aria-label="Share of the time: model calls ${ms(model)}, everything else ${ms(total - model)}"><i class="m" style="width:${(100 * model / total).toFixed(2)}%"></i><i class="t"></i></div>`;
       tried("calls", { pick: b.dataset.c, right: ok });
     });
   }
@@ -194,7 +194,7 @@
   // how its shape differs from hers. The card number is here as a shape: how redaction works is Unit 6, lesson 2.
   const ENDS = {
     outage: ["Outage", "w053", 0, (t, by) => [`Where Maya's traces have a model call after <b>build</b>, this one has an <b>error</b> span: the provider didn't answer.`,
-      `So <b>${t.llm_calls} model calls</b> and <b>${n(t.input_tokens)} tokens</b>. The outcome is <code>${esc(t.outcome)}</code>, and ${esc(by)} got the fallback reply.`]],
+      `So <b>${t.llm_calls} model calls</b> and <b>${n(t.input_tokens)} tokens</b>. The outcome is <code>${esc(t.outcome)}</code>, a failed model call, and ${esc(by)} got the fallback reply.`]],
     safety: ["Safety", "w003", 0, (t) => [`<b>One span</b>, the <code>safety</code> guardrail, where Maya's traces have a context span and model calls.`,
       `<b>${t.llm_calls} model calls</b>, <b>${n(t.input_tokens)} tokens</b>, ${t.duration_ms} ms in all. The outcome is <code>${esc(t.outcome)}</code>.`]],
     card: ["A card number", "w059", 0, () => [`It starts with <code>redact_secrets</code>, before the context span Maya's traces start with.`,
@@ -228,7 +228,7 @@
       { id: "one", short: "🔭 Inside a trace", title: "🔭 Inside a trace",
         body: () => `<p>Every time a customer sends a message, Penny writes down everything she did. That record is a <b>trace</b>. Each piece inside it is a <b>span</b>.</p>
           <p>Below is Maya's first chat that Tuesday, at 09:03, message by message. What did Penny do for each one, and in what order?</p>`,
-        lab: { kind: "read a trace", do: `Maya sent Penny ${M.length} messages, and each one made its own trace. Open both, then click a row to see what is in that span.`, html: `<div id="rt-k"></div>` },
+        lab: { kind: "read a trace", do: `Maya sent Penny ${M.length} messages, and each one made its own trace. Open both (Message 1 is open already), then click a row to see what is in that span.`, html: `<div id="rt-k"></div>` },
         note: `<li>One conversation id ties a chat's traces together, so from a bad reply you can find the messages that led to it.</li><li>“Trace” and “span” are <b>OpenTelemetry</b>'s words, so Langfuse, Phoenix and LangSmith show a similar tree. The <a href="/traces?source=first_week">Traces page</a> shows every chat of Penny's <b>pilot</b>, the week before launch, this way.</li>`,
         mount: (el) => chat(el.querySelector("#rt-k")),
         task: {
@@ -250,13 +250,13 @@
 
       { id: "time", short: "⏱️ Why it's slow", title: "⏱️ Why it's slow",
         body: () => `<p>Maya says Penny feels slow. Each span of a trace says how long it took. Below are both of her messages, span by span. Where does the time go?</p>`,
-        lab: { kind: "read a trace", do: "Here is Maya's whole chat, call by call. Where did the time go: the model calls or your code?", html: `<div id="rt-t"></div>` },
+        lab: { kind: "read a trace", do: "Your code that runs between two model calls shares one row. Where did the time go: the model calls or your code?", html: `<div id="rt-t"></div>` },
         mount: (el) => calls(el.querySelector("#rt-t")),
         note: `<li>Your code, the tools and guardrails, takes milliseconds; each model call takes a second or two.</li><li>So a faster tool saves almost nothing, and one model call fewer saves seconds.</li><li>Each call also sends the whole chat again, more <b>tokens</b> (pieces of words) each time (${link(5, "Unit 5, lesson 4", "context")}).</li>`,
         idea: "In Penny's traces model calls take nearly all the time, so a faster reply means fewer or smaller calls. Read your own trace first.",
         check: { q: "A reply took 9 seconds: three model calls of about 3 s each, and one tool of 40 ms. What makes it faster?", options: ["A tool that answers in 5 ms instead of 40", "One model call fewer for the same answer", "Turning tracing off for this message"], answer: 1,
           miss: ["That tool is 8 times faster, but it saves 35 ms out of 9 seconds. Nobody would notice.", "", "Writing a trace is tiny next to a model call, and without it you can't see where the time went."],
-          why: "Almost all of the 9 seconds is the model reading the chat and writing. Dropping one call saves about 3 seconds; nothing in your own code comes close." } },
+          why: "Almost all of the 9 seconds is the model calls. Dropping one saves about 3 seconds; nothing in your code comes close." } },
 
       { id: "why", short: "🕵️ Debugging with traces", title: "🕵️ Debugging with traces",
         body: () => `<p>Back to 19:26 that evening: Maya asked about the same kettle again, and Penny started the return before Maya said yes. <b>Which span made that happen?</b></p>`,
@@ -269,13 +269,13 @@
             { label: "you opened a model call", ok: (e) => e.kind === "decide" && e.span === "llm" },
             { label: "it is the one that asked for start_return", ok: (e) => e.kind === "decide" && e.right === true },
           ],
-          hint: "Read what Maya said. Which step chose to call start_return?",
+          hint: "Read what Maya said. Which step chose to call start_return, the tool that writes the return?",
           show: "Click the model call row that comes first, before the tool. Its details say it asked for start_return.",
         },
         idea: "A trace shows which step made the decision, so you know where the fix goes.",
         check: { q: "The guardrail span said the return was allowed. Does that mean starting it was a good idea?", options: ["Yes: a guardrail only lets safe things through", "No: it checks the rules, not whether she said yes", "Yes: the model only asks for what the customer wants"], answer: 1,
-          miss: ["It would be nice if safe meant wanted. A guardrail checks rules like the 30-day window. It can't know what the customer meant.", "", "Models guess too. Here it read an order number as a yes."],
-          why: "Spans run in order. The guardrail ran after the model had already asked for start_return, so all it could do was hold that request up against the rules. It never saw whether Maya meant yes." } },
+          miss: ["A guardrail checks rules like the 30-day window. It can't know what the customer meant.", "", "Models guess too. Here it read an order number as a yes."],
+          why: "Spans run in order. The guardrail ran after the model asked for start_return, so it could only check that request against the rules. It never saw whether Maya meant yes." } },
 
       { id: "ends", short: "🧭 Other shapes", title: "🧭 Other shapes",
         body: () => `<p>Maya's traces have the usual shape: context, model calls, tools. Below are three from the pilot that don't: an outage, a safety stop and a card number. What does each one's shape tell you?</p>`,
@@ -284,8 +284,8 @@
         note: `<li>An outage and a safety stop both end with no answer from the model, but only an outage leaves an error span.</li><li>Why the loop sends a fallback, and what each ending sends the customer: ${link(5, "Unit 5, lesson 6", "wrong")}.</li><li>Count these shapes across a day's traces: a sudden jump in one is often the first sign something changed.</li>`,
         idea: "You can read what happened from a trace's shape alone, without reading any code.",
         check: { q: "A customer writes “my pan is smoking”. The trace shows a context span and two model calls, and no safety span. What does that tell you?", options: ["The safety check crashed, so the model took over", "No safety phrase matched, so the model answered", "The safety stop fired, but the trace left it out"], answer: 1,
-          miss: ["A crash would leave an error span. This trace has the usual shape, so the check ran and found nothing.", "", "A guardrail that fires writes its own span, like the safety one in the Try it. No span means it didn't fire."],
-          why: "The safety check matches a fixed list of phrases. Anything else, like a smoking pan, is left to the model, and the evals check how it answers." } },
+          miss: ["A crash would leave an error span. This trace has the usual shape, so the check ran and found nothing.", "", "A guardrail that fires writes its own span, as the safety stop above does. No span means it didn't fire."],
+          why: "The safety check matches a fixed list of phrases. Anything else, like a smoking pan, is left to the model." } },
     ],
     quiz: [
       { q: "How many traces does a chat of four customer messages produce?", options: ["One trace, because it is one chat", "Four traces, one for each message", "One for every model call, so more than four"], answer: 1,

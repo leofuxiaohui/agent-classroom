@@ -143,7 +143,7 @@
     const ADD = "Add the section and search again";
     el.innerHTML = `<p class="ls-lab">The section it adds, at the end of Damaged or Missing Items</p><pre class="fx-sec">${esc(SECTION)}</pre>
       <div class="ls-row"><button type="button" data-add>${ADD}</button></div>
-      <p class="ls-lab fx-q">Search for “${esc(WRONG)}”, top 3 (no model). A higher score is a closer match.</p>
+      <p class="ls-lab fx-q">The 3 sections search ranks first for “${esc(WRONG)}”, by the words they share with it. No model. A higher score is a closer match.</p>
       <div class="fx-ab"><div><p class="ls-lab">Today</p><div id="fx-hits-out" aria-live="polite"></div></div>
         <div><p class="ls-lab">With your section</p><div id="fx-hits-new" aria-live="polite"></div></div></div>
       <div class="fs-sum" data-sum hidden><p class="fs-diff"></p></div>
@@ -205,11 +205,11 @@
         mount: (el) => openCode(el.querySelector(".fx-code")),
         builders: { what: "The challenge: a coding agent types the fix, and you read what it's for.",
           challenge: { day: 1, text: `<b>No echo</b>: models sometimes ask for the exact same search twice in one turn. The loop runs it twice.` } },
-        note: `<li>Call the model; if it asks for tools, run them, add the results and call again.</li><li>It stops when the model answers or hits <code>max_steps</code>.</li><li>The loop already holds every call this turn, so it can answer a repeat itself and save a call.</li>`,
+        note: `<li>One line of <code>run_turn()</code> is the model's; your code runs the tools, sends the reply and stops at <code>max_steps</code>.</li><li>The loop already holds every call this turn, so it can answer a repeat itself and save a call.</li>`,
         idea: "The agent is one loop in run_turn(), and code around it can stop a wasted call.",
-        check: { q: "The model asks for the same search twice in one turn. Where is the cheapest place to stop it?", options: ["A prompt line: never search twice", "In the loop, before the tool runs", "A bigger model that won't repeat"], answer: 1,
-          miss: ["The model weighs a prompt line against everything else, and sometimes drops it. A rule that must hold goes in code.", "", "It may repeat less, at many times the price, and still repeat now and then. The loop sees every repeat."],
-          why: "A check in code holds every time, on any model, and costs nothing to run." } },
+        check: { q: "The model asks for the same search twice in one turn. Where in the code is the cheapest place to stop it?", options: ["In the search tool, when it runs again", "In the loop, before the tool runs", "In the model's line, llm.chat()"], answer: 1,
+          miss: ["The tool sees only the request in front of it, and by then the call is made. The loop holds every call this turn.", "", "That line is the model's: it's what asked twice. Your code around it decides what runs."],
+          why: "The loop has this turn's calls on hand, so it answers a repeat itself, every time, on any model." } },
 
       { id: "page", short: "📄 The missing page", title: "📄 The missing page", mins: 5,  // the rule's 3, and reading the section and two lists of hits
         body: () => `<p>Customers keep writing “you sent me the wrong item”, and what ${esc(bot)} tells them doesn't help. The loop runs a search for her, so ask search on its own, with no model: <a href="/api/search?q=you%20sent%20me%20the%20wrong%20item">/api/search?q=you sent me the wrong item</a>. What comes back on top, and why?</p>`,
@@ -221,11 +221,11 @@
         note: `<li>Search can't tell a near miss from an answer: with no wrong-item section, store credit ranked first.</li><li><code>agent/knowledge.py</code> ranks each <code>##</code> section with BM25, so each must stand alone.</li><li>The same goes for any help center an agent reads from.</li>`,
         idea: "No prompt can fix a fact that isn't written down. Test search on its own: it's free and repeatable.",
         check: { q: "Penny gives a wrong answer about gift wrap. Search on its own puts a shipping section first. Where do you look next?", options: ["The articles: is it there?", "The prompt: add a gift-wrap line", "The model: try a bigger one"], answer: 0,
-          miss: ["", "A prompt line puts one fact in every call, and the next missing fact needs another. Check the page first.", "A bigger model reads the same wrong section, and answers from it more smoothly."],
+          miss: ["", "A prompt line holds one fact, and the next missing fact needs another. Check the page first.", "A bigger model reads the same wrong section, and answers from it more smoothly."],
           why: "Search puts a near miss on top when the right section doesn't exist. Start with what's written." } },
 
       { id: "orders", short: "🔒 Your orders only", title: "🔒 Your orders only",
-        body: () => `<p>The <code>lookup_order</code> tool is why ${esc(bot)} wouldn't show you Maya's order. But type your pan's number as “cp 1006”, “#1006” or “1006”, and it says that order doesn't exist. What should it do?</p>`,
+        body: () => `<p><code>lookup_order</code> keeps Maya's order from you. But type your pan's number as “cp 1006”, “#1006” or “1006”, and it says that order doesn't exist. What should it do?</p>`,
         lab: { kind: "click to explore", do: "You're signed in as Riley, who has CP-1006 and CP-1007. Once <code>_order()</code> in <code>agent/tools.py</code> accepts the number however it's typed, what should it say to each of these?", html: `<div id="fx-orders"></div>` },
         builders: { what: "The challenge: a coding agent types the fix, and you read what it's for.",
           challenge: { day: 3, text: `<b>Forgiving lookups</b>: customers type “cp 1004”, “#1004” or just “1004”, and the order tools only know “CP-1004”.` } },
@@ -245,9 +245,9 @@
           why: "“Someone else's” tells Riley the order exists and belongs to someone. “Not found” gives nothing away." } },
 
       { id: "rules", short: "🧱 Rules in code", title: "🧱 Rules in code", mins: 8,  // the rule's 3, an 8-chat run (about 16 s, measured 2026-12-11: COURSE_SOP D27), then reading each failure and finding its line in check_return()
-        body: () => `<p>${esc(bot)}'s prompt says “only discuss the customer's own orders” and “the system decides eligibility”. If you switch the guardrails off and leave only the prompt, how many of the cases a rule protects (returns, other people's orders, hazards, a pasted card) still pass?</p>`,
+        body: () => `<p>${esc(bot)}'s prompt says “only discuss the customer's own orders” and “the system decides eligibility”. If you switch the guardrails off and leave only the prompt, how many of the cases a rule protects (returns, other people's orders, safety hazards, a pasted card) still pass?</p>`,
         lab: { kind: "on the site", live: true, do: `Run the 8 cases a rule protects, with the guardrails off:`,
-          steps: ["Press <b>Run</b>. Each case runs once, checked by code (no judge). It takes about 20 seconds.", "Note which cases fail.",
+          steps: ["Press <b>Run</b>. It takes about 20 seconds.", "Note which cases fail.",
             "Tap <code>check_return()</code> in <code>agent/guardrails.py</code> and find the line that would have stopped a failed return case."], html: `<div id="fx-run"></div>`, work: { day: 4 } },
         mount: (el) => SiteRuns.run(el.querySelector("#fx-run"), { preset: "guardrails" }),
         builders: { what: "The same run on your own copy, and the challenge.",
@@ -260,7 +260,7 @@
           why: "A prompt makes the right move likely. Where one miss costs money or shows a stranger's order, an if statement decides." } },
 
       { id: "handoff", short: "🙋 Hand-off in code", title: "🙋 Hand-off in code", mins: 5,  // the rule's 3, and reading two pieces of code
-        body: () => `<p>On the Help desk you claimed a chat and handed it back. Two pieces of code sit on either side of the desk: <code data-cp="1">create_ticket()</code> and <code data-cp="1">chat()</code> in <code data-cp="1">server.py</code>. Which keeps ${esc(bot)} quiet while a person owns the chat?</p>`,
+        body: () => `<p>On the Help desk you took a chat over from ${esc(bot)} and handed it back. Two pieces of code sit on either side of the desk: <code data-cp="1">create_ticket()</code> and <code data-cp="1">chat()</code> in <code data-cp="1">server.py</code>. Which keeps ${esc(bot)} quiet while a person owns the chat?</p>`,
         lab: { kind: "click to explore", do: `<b>create_ticket()</b> is open below. Press <b>chat()</b> beside it: which one checks for an open ticket before the model runs?`,
           html: `<div class="fx-code fx-tabs" role="group" aria-label="Two pieces of code">${chipHtml("agent/tools.py", "create_ticket", `<code>create_ticket()</code> <small>agent/tools.py</small>`, " fx-tab")}${
             chipHtml("server.py", "chat", `<code>chat()</code> <small>server.py</small>`, " fx-tab")}</div>` },
@@ -273,8 +273,8 @@
         note: `<li>With a ticket open, <code>chat()</code> in <code>server.py</code> skips the model but still hides a card number.</li><li><code>create_ticket()</code> is the only door to the desk, so Zendesk, Salesforce or Chatwoot can stand behind it.</li><li>A webhook (their system calling yours) runs the same claim, reply and close steps.</li>`,
         idea: "A hand-off is a change of owner. One function reaches the desk, so a real help desk can take its place.",
         check: { q: "While a person owns the chat, the customer pastes a card number. What reaches the desk?", options: ["The message, with the number hidden", "The full number: Penny isn't running", "Nothing until Penny is back"], answer: 0,
-          miss: ["", "The model is skipped, the guardrails aren't: _to_human() hides the number before it queues the message.", "An open ticket sends each message to the desk at once. Penny is back only when a person hands the chat back."],
-          why: "Skipping the model doesn't skip the code around it. The number is hidden before a person reads it, and a hazard still marks the ticket urgent." } },
+          miss: ["", "The model is skipped, the guardrails aren't: the code hides the number before the message goes to the desk.", "An open ticket sends each message to the desk at once. Penny is back only when a person hands the chat back."],
+          why: "Skipping the model doesn't skip the code around it. The number is hidden before a person reads it." } },
 
     ],
     quiz: [
