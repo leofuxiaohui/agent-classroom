@@ -17,6 +17,7 @@ blog says each unit's idea in plain HTML and links into the lesson that lets you
 The posts are Markdown files in blog/ with YAML front matter (see blog/README.md for the fields). The site's address
 comes from SITE_URL in .env (for example https://agentclassroom.example), or from the request when it isn't set.
 """
+import hashlib
 import html
 import itertools
 import json
@@ -2021,8 +2022,23 @@ def _hero(p: dict) -> str:
     h = p.get("hero")
     if not h:
         return ""
-    art = (FIGURES / h["file"]).read_text(encoding="utf-8").strip()
+    art = stamp_art((FIGURES / h["file"]).read_text(encoding="utf-8").strip())
     return f'<div class="bl-hero" role="img" aria-label="{html.escape(h["text"])}">{art}</div>\n'
+
+
+@lru_cache(maxsize=256)
+def _art_hash(name: str, mtime_ns: int) -> str:
+    return hashlib.sha1((ROOT / "web" / "art" / name).read_bytes()).hexdigest()[:8]
+
+
+def stamp_art(text: str) -> str:
+    """Every /static/art/<file> URL in text, with ?v= and a hash of the file: a redrawn hero print gets a new URL, so a
+    browser that cached the old one fetches the new one (it kept showing the old Air Canada print, 2026-12-12). A hash,
+    not the file's time, so the URL is the same on every clone and in the public copy."""
+    def one(m):
+        f = ROOT / "web" / "art" / m[1]
+        return f"{m[0]}?v={_art_hash(m[1], f.stat().st_mtime_ns)}" if f.is_file() else m[0]
+    return re.sub(r"/static/art/([\w.-]+\.(?:webp|png|jpe?g|svg))(?!\?)", one, text)
 
 
 def hero_srcs(p: dict) -> tuple[str, str] | None:
@@ -2030,7 +2046,7 @@ def hero_srcs(p: dict) -> tuple[str, str] | None:
     h = p.get("hero")
     if not h:
         return None
-    m = re.search(r'srcset="(\S+) 720w, (\S+) 1440w"', (FIGURES / h["file"]).read_text(encoding="utf-8"))
+    m = re.search(r'srcset="(\S+) 720w, (\S+) 1440w"', stamp_art((FIGURES / h["file"]).read_text(encoding="utf-8")))
     return (m[1], m[2]) if m else None
 
 

@@ -5,6 +5,7 @@ Run: uv run pytest -q tests/test_blog.py
 """
 import html
 import json
+import os
 import re
 from datetime import date, timedelta
 from pathlib import Path
@@ -425,7 +426,7 @@ def test_code_before_a_stop_sits_close_and_the_intro_is_reading_width():  # R10,
 
 
 def hero_src(p: dict) -> str:  # the 720-wide copy of a post's hero print, as its hero: file names it
-    return re.search(r'srcset="(\S+) 720w', (seo.FIGURES / p["hero"]["file"]).read_text(encoding="utf-8")).group(1)
+    return re.search(r'srcset="(\S+) 720w', seo.stamp_art((seo.FIGURES / p["hero"]["file"]).read_text(encoding="utf-8"))).group(1)
 
 
 def test_the_list_cards_open_on_their_hero_print():  # F7: each card's own print, then the key number and the date
@@ -1572,3 +1573,21 @@ def test_the_closing_pull_quotes_dont_share_one_shape():  # R16: seven posts clo
     ends = {p["slug"]: seo.PULL.findall(p["body"])[-1] for p in POSTS if seo.PULL.search(p["body"])}
     before = sorted(s for s, q in ends.items() if re.search(r"\bbefore\b", q, re.I))
     assert len(before) <= 2, f"{len(before)} posts close on a 'before' line, vary the closers (R16): {before}"
+
+
+def test_a_redrawn_hero_print_gets_a_new_url(tmp_path, monkeypatch):  # P11: the old Air Canada print stayed in Chrome's cache
+    air = next(p for p in seo.posts() if p["slug"] == "air-canada-chatbot-ruling")
+    for page in (client.get("/blog").text, client.get("/blog/air-canada-chatbot-ruling").text):
+        urls = re.findall(r'/static/art/air-canada-chatbot-ruling-hero(?:-720)?\.webp[^\s"]*', page)
+        assert urls and all(re.search(r"\?v=[0-9a-f]{8}$", u) for u in urls), f"each hero URL carries the file's hash: {urls}"
+    assert seo.hero_srcs(air)[0] == seo.stamp_art("/static/art/air-canada-chatbot-ruling-hero-720.webp")
+    (tmp_path / "web" / "art").mkdir(parents=True)
+    pic = tmp_path / "web" / "art" / "x-hero.webp"
+    monkeypatch.setattr(seo, "ROOT", tmp_path)
+    pic.write_bytes(b"old print")
+    before = seo.stamp_art("/static/art/x-hero.webp")
+    pic.write_bytes(b"the new print")
+    os.utime(pic, ns=(pic.stat().st_atime_ns, pic.stat().st_mtime_ns + 10**9))
+    assert seo.stamp_art("/static/art/x-hero.webp") != before, "a new print, a new URL"
+    assert seo.stamp_art("/static/art/x-hero.webp") == seo.stamp_art("/static/art/x-hero.webp"), "the same file, the same URL"
+    assert seo.stamp_art("/static/art/missing.webp") == "/static/art/missing.webp", "a file that isn't there is left alone"
