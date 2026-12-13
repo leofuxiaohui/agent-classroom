@@ -34,7 +34,7 @@ def test_a_wide_screen_stays_on_the_map():
 def test_continue_comes_from_the_same_place_as_the_sidebars():
     assert "XP?.next?.()" in SRC  # web/xp.js picks it for the sidebar's Continue card too, so the two agree
     assert SRC.index('id="un-path"') < SRC.index('id="un-next"') < SRC.index('id="un-list"') < SRC.index('id="you"')
-    assert '"Continue"' in SRC and "`Start with Unit ${" in SRC and 'role="progressbar"' in SRC
+    assert '"Continue"' in SRC and 'go.kind === "next" ? "Start"' in SRC and 'role="progressbar"' in SRC
 
 
 def test_the_map_has_every_unit_the_sidebar_has_in_its_group():
@@ -95,8 +95,9 @@ def test_your_path_is_the_home_pages_three_and_greys_what_is_off_it():
     # Continue follows it: an AI Explorer's next unit is the next starred one (web/xp.js)
     xp = (ROOT / "web" / "xp.js").read_text(encoding="utf-8")
     assert 'path === "explorer" && all.find((l) => !l.done && l.core)' in xp and 'core: a.hasAttribute("data-core")' in xp
-    # What the guide said that still matters: Unit feedback, at the foot, and the core path in the docs
-    assert '<p class="un-fb">Running the workshop? <a href="/feedback">Unit feedback</a>' in SRC
+    # What the guide said that still matters: the core path in the docs. Unit feedback is the owner's page, opened by
+    # its address, not linked from Learn (the owner, 2026-12-13)
+    assert 'href="/feedback"' not in SRC and "un-fb" not in SRC
     core = "about 2 hours: Unit 0, a few starred lessons from Units 1 to 6, the Agent page, Unit 8's first lesson, then Units 9 and 15."
     assert core in WORKSHOP and core in (ROOT / "README.md").read_text(encoding="utf-8")
     assert all(isinstance(learn.CORE[k], list) for k, _ in learn.LESSONS)
@@ -125,3 +126,24 @@ def test_learn_says_each_thing_once():
     assert 'got === pool.length && go.kind === "next" ? `${pathName} done · ${here?.optional ? "Advanced next" : "Next up"}` : go.top' in SRC
     xp = (ROOT / "web" / "xp.js").read_text(encoding="utf-8")
     assert 'el.hidden = !go || location.pathname === go.page || location.pathname === "/units";' in xp
+
+
+def test_learn_is_shorter_and_its_pill_is_small():
+    """The owner, 2026-12-13: the story is two short sentences, the face picker one line, and the hero's pill one word,
+    small and plain (no icon, no hard shadow), in every skin."""
+    assert "Penny is Copper Pot's new AI agent. She starts on launch night, and you get her ready, with Kai as your coach." in SRC
+    assert "night shift" not in SRC and "three customers are saved for last" not in SRC
+    assert '<p>Pick a face. <a href="/desk">Change your name</a></p>' in SRC
+    assert '<span class="un-go">${esc(label)}</span>' in SRC and "Start Unit" not in SRC and "Start with Unit" not in SRC
+    assert "padding: 7px 20px; min-height: 36px;" in SRC
+    skins = (ROOT / "web" / "skins.css").read_text(encoding="utf-8")
+    go = [l for l in skins.splitlines() if "body .un-go" in l]
+    assert go and all("var(--hard)" not in l and "0 4px 0" not in l for l in go), go
+
+
+def test_static_files_are_checked_again_on_every_load():
+    from fastapi.testclient import TestClient
+    import server
+    r = TestClient(server.app).get("/static/art/you.svg")
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
+    assert "headset" not in r.text.lower() and "#374151" not in r.text

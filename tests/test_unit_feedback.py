@@ -81,8 +81,8 @@ def test_the_feedback_page_lists_answers_escaped(client):
     assert client.get("/api/learn/feedback").json()["units"][0]["unit"] == "prompt"
 
 
-def test_learn_links_the_page_and_the_lesson_page_gets_the_chips(client):
-    assert 'href="/feedback"' in client.get("/units").text
+def test_the_lesson_page_gets_the_chips_and_learn_doesnt_link_the_owners_page(client):
+    assert 'href="/feedback"' not in client.get("/units").text  # opened by its address (the owner, 2026-12-13)
     page = client.get("/learn/prompt").text
     sets = json.loads(re.search(r"window\.UNIT_FEEDBACK = (\{.*?\});</script>", page).group(1))
     assert sets["good"] == feedback.GOOD and sets["bad"] == feedback.BAD and sets["faces"]["2"] == "It was OK"

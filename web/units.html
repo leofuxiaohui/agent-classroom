@@ -22,9 +22,9 @@
   .un-prog { grid-area: prog; display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: .8rem; font-weight: 600; opacity: .95; }
   .un-bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.3); overflow: hidden; }
   .un-bar i { display: block; height: 100%; border-radius: inherit; background: #fcd34d; }
-  .un-go { grid-area: go; display: flex; justify-content: center; align-items: center; gap: 6px; background: #fff; color: var(--brand); font-weight: 800;
-    border-radius: 12px; padding: 11px 22px; min-height: 44px; box-sizing: border-box; white-space: nowrap; transition: transform .15s; }
-  .un-go .ico { width: 14px; height: 14px; }
+  /* The pill: small and plain, one word; the whole card is the link. */
+  .un-go { grid-area: go; display: flex; justify-content: center; align-items: center; background: #fff; color: var(--brand); font-weight: 800;
+    font-size: 15px; border-radius: 999px; padding: 7px 20px; min-height: 36px; box-sizing: border-box; white-space: nowrap; transition: transform .15s; }
   .un-next:hover .un-go { transform: translateX(3px); }
   .un-next:active .un-go { transform: scale(.98); }
 
@@ -121,8 +121,6 @@
   .un-you .sc-status button { font: inherit; font-size: 13px; font-weight: 600; color: var(--brand); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; min-height: 32px; cursor: pointer; }
   @media (max-width: 800px) { .me-who h2 { font-size: 22px; } }
 
-  .un-fb { margin: 26px 2px 0; font-size: 13px; color: var(--muted); }
-  .un-fb a { font-weight: 700; }
   @media (prefers-reduced-motion: reduce) { .un-go, .un-path button { transition: none; } }
 
   /* Your path: the home page's three, as one choice. The course map greys what's off it; nothing locks. */
@@ -193,6 +191,7 @@
     .un-next .un-where { font-size: .88rem; }
     .un-prog { margin: 12px 0 14px; }
     .un-next:hover .un-go { transform: none; }
+    .un-go { min-height: 44px; }  /* a thumb's height on a phone */
     .un-map { display: block; }
     .un-leg { padding-left: 32px; margin-top: 8px; }
     .un-leg::before { top: 22px; bottom: -30px; left: 10px; right: auto; border-top: 0; border-left: 3px solid #dbe2ea; }
@@ -239,8 +238,7 @@
         <details class="sc-story" id="story">
           <summary><b>Your first two weeks at Copper Pot</b><span>The story, your team and who's who</span></summary>
           <div class="sc-intro">
-            <p>On launch night, Penny, Copper Pot's new AI agent, takes over the night shift. Your job is to get her ready, with Kai, your coach.
-              Along the way, some lessons ask you to do real work for the store, and three customers are saved for last.</p>
+            <p>Penny is Copper Pot's new AI agent. She starts on launch night, and you get her ready, with Kai as your coach.</p>
             <div class="sc-cast" id="cast"></div>
             <div id="who"></div>
           </div>
@@ -267,7 +265,6 @@
       </div>
     </div>
   </section>
-  <p class="un-fb">Running the workshop? <a href="/feedback">Unit feedback</a> lists what people said at the end of each unit on this laptop.</p>
 </div>
 <script>
 (() => {
@@ -339,14 +336,15 @@
     const next = document.getElementById("un-next");
     if (!go) next.innerHTML = "";
     else {
-      const label = go.kind === "continue" ? "Continue" : go.kind === "start" ? `Start with Unit ${here?.n ?? 0}` : go.kind === "next" ? `Start Unit ${here?.n ?? ""}`.trim() : "Get your certificate";
+      // One word: the title over it already names the unit (the owner, 2026-12-13).
+      const label = go.kind === "continue" ? "Continue" : go.kind === "start" || go.kind === "next" ? "Start" : "Get your certificate";
       // XP.next() knows a unit's minutes once you've opened it; PATH knows them from the start.
       const sub = go.kind === "continue" || go.kind === "done" || !here ? go.sub : minsOf(here) ? `About ${minsOf(here)} min` : go.sub;
       // Your path done and more to go: the hero says so, then what's next (Advanced past Basic).
       const top = got === pool.length && go.kind === "next" ? `${pathName} done · ${here?.optional ? "Advanced next" : "Next up"}` : go.top;
       const topIco = top === go.top ? go.ico : "check";
       next.innerHTML = `<a class="un-next" href="${esc(go.href)}"><span class="un-hero-txt"><small>${topIco ? ico(topIco) : ""}${esc(top)}</small><b>${esc(go.title)}</b><span class="un-where">${esc(sub)}</span></span>
-        <span class="un-go">${ico(go.kind === "done" ? "cap" : "play")}${esc(label)}</span>
+        <span class="un-go">${esc(label)}</span>
         <span class="un-prog"><span class="un-bar" role="progressbar" aria-label="Units done on your path" aria-valuemin="0" aria-valuemax="${pool.length}" aria-valuenow="${got}"><i style="width:${pct}%"></i></span>${esc(of)}</span></a>`;
     }
 
@@ -455,7 +453,7 @@
           <div class="me-bar" role="progressbar" aria-label="XP to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${l.pct}"><span style="width:${l.pct}%"></span></div>
           <p>${ico("bolt")}<b>${num("xp", l.xp)} XP</b><i class="me-sep">·</i><span>${l.next ? `${l.next - l.xp} to ${esc(up)}` : "Top level!"}</span>${run > 1 ? `<i class="me-sep">·</i><span class="me-run">${ico("fire")}${run} days in a row</span>` : ""}</p></div>
       </div>
-      <div class="me-looks" id="me-looks" role="group" aria-label="Pick a face"${looksOpen ? "" : " hidden"}><p>Pick a face. It's yours on the Help desk and in the store's chat too. Your name: <a href="/desk">on the Help desk</a>.</p>${looks}</div>
+      <div class="me-looks" id="me-looks" role="group" aria-label="Pick a face"${looksOpen ? "" : " hidden"}><p>Pick a face. <a href="/desk">Change your name</a></p>${looks}</div>
       ${nextPill}
       <div class="me-tiles">${tile("teal", done, units.length, "Units", "book", unitsSub)}${tile("violet", card ? card.earned : null, card?.total, "Badges", "medal")}</div>`;
     seps(el);

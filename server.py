@@ -48,6 +48,16 @@ from workshop import challenges, coach, feedback, learn, meaning, observe_lab, p
 app = FastAPI(title="Agent Classroom")
 app.middleware("http")(hosted.middleware)  # the hosted site: a cookie per visitor and a folder each (agent/hosted.py); off on a laptop
 app.mount("/static", StaticFiles(directory=ROOT / "web"), name="static")
+
+
+@app.middleware("http")
+async def fresh_static(request, call_next):
+    """A file under /static is checked again on every load (a 304 when it's unchanged), so a browser never keeps an old
+    face or an old script after an update: with no Cache-Control, Chrome kept you.svg's headset (the owner, 2026-12-13)."""
+    resp = await call_next(request)
+    if request.url.path.startswith("/static/"):
+        resp.headers.setdefault("Cache-Control", "no-cache")
+    return resp
 app.include_router(learn.router)  # the units' API (workshop/learn.py)
 app.include_router(meaning.router)  # Unit 21's API: embeddings, three searches, recall (workshop/meaning.py)
 app.include_router(skill_lab.router)  # Unit 22's API: Penny's skills, which one she loads, what the code still checks (workshop/skill_lab.py)
