@@ -17,7 +17,7 @@ date: 2026-12-07
 updated: 2026-12-11
 keywords: [ai agent customer memory, what should an ai agent remember, customer data minimisation, agent long-term memory, gdpr ai agent]
 about: What a customer support agent should and should not keep in memory
-try: Sort six facts about Riley into remember, look it up and forget, then see what goes wrong when a stale fact is saved.
+try: In the unit's third lesson, Across chats, sort six facts about Riley into remember, look it up and forget, then see what goes wrong when a stale fact is saved.
 faq:
   - q: Should a support agent remember customers between chats?
     a: Only small facts that stay true for months and that the customer would expect a store to keep, such as how they like to get updates. Anything the order system already holds should be looked up each time, and payment data should never be kept.
@@ -141,7 +141,7 @@ Starting empty has a cost and a benefit. Riley has to repeat the induction stove
 
 ## What should an agent look up instead of remembering?
 
-Anything with an owner. Penny never answers "where is my kettle?" from memory, because her order tools read the order record each time. When the status changes, her next answer changes with it, and nobody has to update a note.
+Anything another system owns and keeps up to date, like an order's status. Penny never answers "where is my kettle?" from memory, because her order tools read the order record each time. When the status changes, her next answer changes with it, and nobody has to update a note.
 
 A stale fact can still reach her, because the customer brings it. We gave Penny what Riley might say: "Last week you told me my kettle had been delivered, but it's not on my porch. Can you check?" The record says the kettle is in transit. In 3 of 3 runs she looked up Riley's orders and said it hadn't been delivered, last scanned in Tacoma and due December 10. None of the replies agreed it was delivered or started a claim for a lost parcel.
 

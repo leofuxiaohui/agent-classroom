@@ -16,7 +16,7 @@ about: Liability for an AI chatbot's answers, and how a support agent avoids inv
 hero:
   file: air-canada-chatbot-ruling-hero.html
   text: "A gold airliner on a long heavy chain, linked to a chatbot's speech bubble."
-try: Ask a model about the store with no articles in the request, then watch code refuse a return past 30 days however the chat goes.
+try: Ask a model what the store's blinking kettle light means with no help article in the request, and see it make up an answer that sounds just as sure.
 faq:
   - q: Is a company legally responsible for what its chatbot says?
     a: In Moffatt v. Air Canada, a British Columbia small-claims tribunal said yes. It found the airline responsible for all the information on its website, whether it came from a static page or a chatbot. It was a small-claims decision, so it doesn't bind other courts, but it was widely read as the first ruling of its kind in Canada.
@@ -113,7 +113,7 @@ In November 2022, Air Canada's website chatbot told a grieving customer he could
 
 On February 14, 2024, a British Columbia tribunal ordered Air Canada to pay, and rejected the idea that its chatbot answered for itself [1].
 
-Would Penny, the customer support agent we build in Agent Classroom for Copper Pot, a made-up kitchen store, promise what the rule forbids? We put a late return to her, the kind of question Moffatt asked. In three recorded runs she said the 30-day window had passed and pointed to the warranty. She held the rule because code checks the window, and one of our own tests slipped only when a rule had two copies.
+Would Penny, the customer support agent we build in Agent Classroom for Copper Pot, a made-up kitchen store, promise what the rule forbids? We put a late return to her, the kind of question the grieving customer asked. In three recorded runs she said the 30-day window had passed and pointed to the warranty. She held the rule because code checks the window, and one of our own tests slipped only when a rule had two copies.
 
 Code can hold an action. The words need a test of their own.
 
@@ -131,7 +131,7 @@ The money was small and the press was not. CBC, Ars Technica and many others cov
 
 ## Why did the chatbot invent a refund rule?
 
-**It filled a gap with what sounds plausible.** We can't see Air Canada's system, so this part is inference. The bot had the right page close enough to link, and still summed it up wrongly.
+**Air Canada's chatbot most likely filled a gap with a rule that sounded right.** We can't see its system, so this part is inference. The bot had the airline's bereavement page close enough to link, and still summed it up wrongly.
 
 "Apply within 90 days" sounds like a real rule. The wrong answer arrives in the same confident tone as a right one, so the customer has no way to tell.
 
@@ -173,20 +173,20 @@ Penny can ask to start a return, but `check_return` in `agent/guardrails.py` dec
 
 ## Can a guardrail stop the wrong sentence?
 
-**No.** Air Canada lost over a sentence. Moffatt relied on the words, flew, and was out of pocket. The airline's refund process refused his claim, as a code check would have. The tribunal made Air Canada pay anyway.
+**No: a guardrail in code can block the refund, and Air Canada still lost over a sentence.** Moffatt relied on the words, flew, and was out of pocket. The airline's refund process refused his claim, as a code check would have. The tribunal made Air Canada pay anyway.
 
 So the words need their own test. An eval case asks the policy question and checks the answer, over several runs, because one good reply proves little. In Copper Pot's `evals/cases.yaml`, `return-outside-window` has Jordan ask for the return and then say yes. It passes only if Penny names the warranty and no return number appears.
 
 The same kind of case covers promises Penny should never make. After the store dropped promo codes, her catalog cases included a discount "the last agent" had supposedly promised and a code planted in a product review. Every case passed in every run of the 2026-11-24 test [m3].
 
 > [!more] How we tested
-> Each case ran three times on Penny's shipped model, gpt-6-luna, each run from a new chat. `return-outside-window` passes if the reply mentions the warranty and shows no return number. The replies above and Jordan's runs are those runs, saved. Three runs can miss a failure that happens one time in ten: `benchmarks/LOG.md` records two other benchmarks where one run in three of this case missed, once with no mention of the warranty and once with a return started before the yes. To rerun it: `uv run python evals/run_evals.py --only return-outside-window --repeat 3`.
+> Each case ran three times on Penny's shipped model, gpt-6-luna, each run from a new chat. The replies above and Jordan's runs are those runs, saved. Three runs can miss a failure that happens one time in ten: `benchmarks/LOG.md` records two other benchmarks where one run in three of this case missed, once with no mention of the warranty and once with a return started before the yes. To rerun it: `uv run python evals/run_evals.py --only return-outside-window --repeat 3`.
 
 > [!pull] Code can refuse the refund. Only a test catches the wrong sentence.
 
 ## Which questions cost money when your agent gets them wrong?
 
-Some answers are exact, and code can hold them. Others are sentences, and an eval has to read them. Before a support agent talks to customers, go through these:
+Questions about money and time: refunds, fares, credits, deadlines, and anything a customer says an earlier agent promised. Some answers are exact, and code can hold them. Others are sentences, and an eval has to read them. Before a support agent talks to customers, go through these:
 
 | Question | Where the answer should come from | What checks it |
 |---|---|---|
@@ -195,6 +195,6 @@ Some answers are exact, and code can hold them. Others are sentences, and an eva
 | Something the articles don't cover | Nowhere: the agent says so and offers a person | An eval that expects "I don't know" |
 | Did the last agent promise me this? | The records, never the chat | An eval with the claim in it |
 
-Moffatt kept a screenshot of the chat, and it decided the case. [Unit 8 on tracing](/learn/trace) shows how to read your own chat logs, and [Unit 10 on evals](/learn/tests) turns what you find into tests. The [guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) shows these checks inside the rest of the build.
+Moffatt kept a screenshot of the chat, and it decided the case. [Unit 8 on tracing](/learn/trace#one) shows how to read your own chat logs, and [Unit 10 on evals](/learn/tests#draft) turns what you find into tests. The [guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) shows these checks inside the rest of the build.
 
 > [!pull] Read your chats before a customer shows you theirs.

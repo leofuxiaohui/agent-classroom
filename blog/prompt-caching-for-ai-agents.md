@@ -129,7 +129,7 @@ Google's Gemini also caches by default, with no guaranteed lifetime [3].
 
 ## Why does Penny's prompt suit a cache?
 
-Because an agent sends the same start again and again, and Penny's start is long. Her loop in `agent/loop.py` builds each request from the system prompt, the chat so far and her tool list. The prompt is the text in `agent/prompt.md`, filled in with the store's facts. The chat grows at the end. A second call in the same turn begins with everything the first call sent, plus the tool result.
+Because every call Penny makes starts with the same long prompt and tool list, and that repeat is what a cache bills for less. Her loop in `agent/loop.py` builds each request from the system prompt, the chat so far and her tool list. The prompt is the text in `agent/prompt.md`, filled in with the store's facts. The chat grows at the end. A second call in the same turn begins with everything the first call sent, plus the tool result.
 
 Penny's code sends each request to an API, a service that passes it to the chosen model and reports what it billed. Her default model is Luna (`gpt-6-luna` in our logs).
 
@@ -139,7 +139,7 @@ In the November 24 run on Luna, 96% of input tokens were read from the provider'
 
 [course]
 
-The [loop unit's "Calls per message" lesson](/learn/loop#walk) has you run three of Riley's questions and compare how many calls each one takes. It doesn't teach caching, but every call it counts starts with the same prompt and tools, which a cache bills at a lower price.
+The [loop unit's "Calls per message" lesson](/learn/loop#walk) has you run three of Riley's questions and compare how many calls each one takes. It doesn't teach caching, but each call it counts is one a cache bills for less.
 
 ## Does every model get the same saving?
 
@@ -157,7 +157,7 @@ If you call Claude directly, add `cache_control` to the last piece you want stor
 
 Anything that changes the start of the request. Four things matter for Penny.
 
-A new prompt. After one change to her prompt, cached input fell from 97% to 89% [m4]. That is why we benchmark every prompt change. A changed tool list can do the same. Anthropic's table says a change to tool definitions invalidates the tools, the system prompt and the messages [2]. Gemini's page says the same of adding, removing or reordering tools [3].
+A new prompt. After one change to her prompt, cached input fell from 97% to 89% [m4]. A changed tool list can do the same. Anthropic's table says a change to tool definitions invalidates the tools, the system prompt and the messages [2]. Gemini's page says the same of adding, removing or reordering tools [3].
 
 The customer's name and the date. Penny's prompt opens with a paragraph about the store and what it sells, and the next line in the file says "You are talking to" the customer's name and "Today is" the date. By the docs' prefix rule, the prompt text for Jordan and for Maya matches only through that opening paragraph, and the date turns the whole prompt over at midnight.
 
@@ -191,7 +191,7 @@ Read the cached-token count in the usage of a real call, and divide it by the in
 | The hit rate | Cached tokens divided by input tokens, from a real call | 96% on Luna, 92% on both Claude models |
 | The top of the prompt | A name, a date or a page that changes on every call | Her name and date line sits after one opening paragraph |
 | Edits to the prompt or tools | The hit rate before and after the edit | One prompt change took it from 97% to 89% |
-| Settings on the way | A reply cache in an API | With it on, none of 24 test calls read the cache |
+| A cache in between | A reply cache in the API or proxy you call | With it on, none of 24 test calls read the prompt cache |
 | Time between chats | The provider's lifetime for an entry | 5 minutes is Anthropic's default |
 
 [The build guide](/blog/how-to-build-an-ai-support-agent) shows where the prompt sits among Penny's parts. For what a prompt change does to the pass rate, see [how to ship a prompt change safely](/blog/how-to-ship-a-prompt-change-safely).

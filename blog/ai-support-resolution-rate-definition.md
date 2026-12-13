@@ -16,7 +16,7 @@ about: How AI support vendors define a billable resolution, and how to define on
 hero:
   file: ai-support-resolution-rate-definition-hero.html
   text: "A worker on a ladder hangs a gold card with a question mark on a big flip scoreboard whose other panel is blank."
-try: Sort the signals Penny's Monitor page shows into what you read every day, once a week, and never on their own, then ask which of them a billed resolution would hide.
+try: In the unit's last lesson, Watch your Penny, sort the signals her Monitor page shows into what you read every day, once a week, and never on their own, then ask which of them a billed resolution would hide.
 faq:
   - q: How does Intercom define a resolution?
     a: Its help center counts a confirmed resolution, where the customer confirms the answer was satisfactory, and an assumed one, where they exit the conversation without asking for more help. Fin must have given an actual answer, and you are charged for at most one outcome per conversation.
@@ -147,7 +147,7 @@ Each of Penny's replies below ends with the outcome her trace records. None of t
 
 ## What would Penny's pilot week look like under each rule?
 
-Looser than the truth, and no one can tell by how much. The pilot week is saved with the course in `evals/first_week/`: 153 conversations and 202 customer messages, which we call turns. Monitor, the course's script for reading numbers off traces, gives two tallies that overlap [m1].
+About 79%, close to what Intercom calls an assumed resolution, and looser than the truth by an amount no one can tell. The pilot week is saved with the course in `evals/first_week/`: 153 conversations and 202 customer messages, which we call turns. Monitor, the course's script for reading numbers off traces, gives two tallies that overlap [m1].
 
 Outcomes: 185 of the 202 turns ended `answered`, and the other 17 ended in a hand-off, a safety hand-off or a model error. Marks: 14 turns had the customer asking for a person, and 5 were a rephrase, the customer saying it again in other words. The marks sit on top of the outcomes, so 185 + 14 + 5 is not a total. Of the 14 person-asks, 12 came on turns that still ended `answered`, and so did all 5 rephrases.
 

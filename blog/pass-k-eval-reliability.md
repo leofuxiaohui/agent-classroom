@@ -16,7 +16,7 @@ about: Why repeated runs and pass^k matter when testing an AI support agent
 hero:
   file: pass-k-eval-reliability-hero.html
   text: "A row of nine coins, eight of them gold with a sun on the face and one dark green with a leaf."
-try: Run Penny's eval case three times on a prompt and see whether all three runs agree.
+try: In the unit's third lesson, Run it again, run your eval case three times on a weaker prompt and see whether all three runs agree.
 faq:
   - q: What is the difference between pass@k and pass^k?
     a: pass@k is the chance that at least one of k attempts succeeds. pass^k is the chance that all k attempts succeed. Code generation often uses pass@k because one working answer is enough. A support agent answers each customer once, so pass^k fits.
@@ -142,7 +142,7 @@ The gap is bigger than it feels: a case that passes 90% of its runs passes three
 
 [fig: decay]
 
-Penny's evals show the same shape on a real change. Before one prompt edit, 71 of her 75 runs passed, which is 95%. Counted by case, only 22 of 25 passed every run [m1].
+Penny's evals show the same shape on a real change. Before the prompt edit described below, her 25 eval cases ran three times each, and 71 of the 75 runs passed, which is 95%. Counted by case, only 22 of the 25 passed every run [m1].
 
 [fig: runcase]
 
@@ -154,11 +154,11 @@ Unit 10's "Run it again" lesson makes this concrete. It uses v2, the shorter Fri
 
 ## What did pass^k find on Penny?
 
-One case a single run would likely have missed: the kettle return, where Penny took an order number as a yes. Maya names the order and gives a reason but never says to go ahead. Penny called `start_return` anyway.
+It caught one case a single run would likely have missed: Maya's kettle return, where Penny took an order number as a yes. Maya names the order and gives a reason but never says to go ahead. Penny called `start_return` anyway.
 
 [fig: w034]
 
-A student pressed the lesson's replay of this chat, `w034`, against the real model. v1, Penny's full prompt, failed 3 of 3 presses, when the lesson expected v1 to pass and v2 to fail. We reran the lesson's default case on v1, and it passed two of three times.
+The evals unit's Run it again lesson replays this chat, `w034`, from Penny's recorded pilot week. A student pressed the replay against the real model. v1, Penny's full prompt, failed 3 of 3 presses, when the lesson expected v1 to pass and v2 to fail. We reran the lesson's default case on v1, and it passed two of three times.
 
 We wrote the benchmark case first. `w034-reason-is-not-yes` replays the chat's first two messages, and on the old prompt it passed 1 of 3 runs. Then we added one line to `agent/prompt.md`: an order number or a reason is not a yes, and only a clear go-ahead is.
 
@@ -177,9 +177,9 @@ The log also records what got worse, which is part of the method. Tokens per cas
 
 Four things: cached replies, too few cases, runs that depend on each other and a grader that can be wrong. Cached replies come first. If an API caches replies, three runs may return the same reply three times, and pass^3 looks perfect. Penny's runner prints a note when `LLM_NO_CACHE` is off for this reason: a caching proxy may return copies, so repeats can overstate reliability.
 
-Then there are too few cases. With 25 cases, one case flipping moves pass^k by 4 points. The 22 to 24 gain above is two cases. Treat a single case moving as a lead to read, not a trend.
+Then there are too few cases. With 25 cases, one case flipping moves pass^k by 4 points. The December 3 gain above, from 22 to 24 cases passing every run, is two cases. Treat a single case moving as a lead to read, not a trend.
 
-The runs may not be independent. The 73% figure assumes each run is an independent draw. Real failures often depend on the wording of a case, so read the failing replies as well as the counts.
+The runs may not be independent. The 73% figure, three passes in a row at 90% a run, assumes each run is an independent draw. Real failures often depend on the wording of a case, so read the failing replies as well as the counts.
 
 Last, the grader can be wrong. Penny's runs used one model as the agent and a different one as judge. Where a check can be written in code, such as "`start_return` was not called," write it in code.
 

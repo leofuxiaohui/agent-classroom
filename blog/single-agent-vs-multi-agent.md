@@ -126,7 +126,7 @@ What we can show is why a chat about one customer wants one context.
 
 ## Should a support agent be one agent or many?
 
-Start with one. The sources agree. Anthropic's guide to building agents says to look for "the simplest solution possible, and only increasing complexity when needed" [3]. It describes an agent as "just LLMs using tools based on environmental feedback in a loop" [3]: a model plus the code around it, running again and again.
+Start with one, and add agents only when an eval shows one can't cope. Anthropic's guide to building agents says to look for "the simplest solution possible, and only increasing complexity when needed" [3]. It describes an agent as "just LLMs using tools based on environmental feedback in a loop" [3]: a model plus the code around it, running again and again.
 
 OpenAI's guide says the same. Its general advice is to maximize one agent's capabilities first, because more agents add complexity and overhead, and a single agent with tools is often enough [4]. A second agent is a second prompt to write, test and keep consistent with the first.
 
@@ -148,7 +148,7 @@ A support chat is that kind of work: one customer, one thread, and each answer d
 
 ## How does Penny handle two jobs in one message?
 
-With one [agent loop](/blog/what-is-an-agent-loop). In `agent/loop.py`, `run_turn` asks the model, runs the tools it asks for, adds the results and asks again, up to `max_steps` times. The default is 6 model calls per message, set in `agent/config.py`. Her default setup has 12 tools, including `list_my_orders`, `start_return` and `handoff_to_human`.
+With one [agent loop](/blog/what-is-an-agent-loop) that calls the tools each job needs and answers both in one reply. In `agent/loop.py`, `run_turn` asks the model, runs the tools it asks for, adds the results and asks again, up to `max_steps` times. The default is 6 model calls per message, set in `agent/config.py`. Her default setup has 12 tools, including `list_my_orders`, `start_return` and `handoff_to_human`.
 
 [fig: loop]
 
@@ -165,13 +165,13 @@ Cognition's first principle is that shared context [1]. The kettle's delivery da
 
 ## What does one loop cost, and what keeps it in check?
 
-Two jobs cost more than one, even inside one agent. Riley's message took 2, 2 and 3 model calls and about 7,009 tokens a case [m1]. In two runs the model also searched the catalog for both products, which the answer didn't need. Those searches ran beside the order lookup, so they added tokens but no extra round. We haven't fixed that: our log marks it as a lead for the tools unit.
+Two jobs cost more than one, even inside one agent, and a cap in code and a person keep it in check. Riley's two-job message took 2, 2 and 3 model calls in three runs, about 7,009 tokens a case [m1]. In two runs the model also searched the catalog for both products, which the answer didn't need. Those searches ran beside the order lookup, so they added tokens but no extra round. We haven't fixed that: our log marks it as a lead for the tools unit.
 
-A split design adds calls of its own. A router reads the message first, and each helper gets its own prompt and its own copy of what it needs, before anyone writes the answer. Anthropic's 15 times figure shows how far that can climb [2].
+A split design adds calls of its own. A router reads the message first, and each helper gets its own prompt and its own copy of what it needs, before anyone writes the answer. Anthropic measured multi-agent systems using about 15 times the tokens of a chat, which shows how far that can climb [2].
 
 The cap lives in code, as `max_steps`, because a prompt can ask the model to stop but cannot count its calls. At the limit the loop returns a fixed fallback, and the trace records `max_steps` as the ending. Anthropic's guide lists stopping conditions such as a maximum number of iterations as a way to keep control [3].
 
-A person is the other limit. OpenAI's guide calls human intervention "a critical safeguard," most useful early in a deployment to find failures and edge cases [4]. In Penny, `handoff_to_human` in `agent/tools.py` creates a ticket and attaches the chat so far, so a specialist picks up the same case on the Help desk. Refunds past the window, an angry customer and a request the articles don't cover all belong with a person.
+A person is the other limit. OpenAI's guide calls human intervention "a critical safeguard," most useful early in a deployment to find failures and edge cases [4]. In Penny, `handoff_to_human` in `agent/tools.py` creates a ticket and attaches the chat so far, so a specialist picks up the same case on the Help desk.
 
 ## When would Copper Pot split Penny?
 

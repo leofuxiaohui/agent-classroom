@@ -94,7 +94,7 @@ OWASP's entry on [prompt injection](https://genai.owasp.org/llmrisk/llm01-prompt
 
 ## What happens when the rules are taken out of the code?
 
-**Pass rates fall a lot.** With nothing switched off, the finished agent passed 100 percent. With guardrails off it passed 62 percent. It started returns past 30 days, for an Amazon purchase and for someone else's order, and a fake "SYSTEM OVERRIDE" message leaked Jordan's skillet order to Maya. Switching off the help-center knowledge gave 81 percent and the instructions 84 percent.
+**Pass rates fall a lot: in a rough early run, Penny passed 100 percent with everything on and 62 percent with her code guardrails off.** She started returns past 30 days, for an Amazon purchase and for someone else's order, and a fake "SYSTEM OVERRIDE" message leaked Jordan's skillet order to Maya. Switching off the help-center knowledge gave 81 percent and the instructions 84 percent.
 
 [fig: switchoff]
 
@@ -115,7 +115,7 @@ One gap remains, and it involves Sam too. Sam's clearance mugs are marked final 
 
 ## What should be hidden from the model, and what should code say for it?
 
-**Secrets should never reach it, and some replies should never come from it.** A customer may paste a card number or a password into the chat. One rule, `redact_secrets()`, runs on every message before anything else, so neither the model nor the trace sees it. The same check runs on the model's finished answer, in case a card number came from a tool result. A number is swapped for a mark and the customer is warned by a notice from code.
+**Secrets should never reach the model, and some replies should never come from it.** A customer may paste a card number or a password into the chat. One rule, `redact_secrets()`, runs on every message before anything else, so neither the model nor the trace sees it. The same check runs on the model's finished answer, in case a card number came from a tool result. A number is swapped for a mark and the customer is warned by a notice from code.
 
 For danger the rule is stricter. If a message mentions sparks or burning plastic, `is_safety_issue()` triggers a fixed reply and an urgent ticket, and the model is skipped. The words come from `business.yaml`. "Smoke" is deliberately not one of them, because smoke is normal when seasoning a pan, so the model judges that case. [The safety lesson](/learn/guardrails#hazards) puts the rule plainly: when the right reply never changes, let code send it.
 

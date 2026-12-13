@@ -105,7 +105,7 @@ figures:
     title: "Penny's backoff: what the server asked for, else doubling, capped"
     caption: "Safe here because a model call changes nothing. There's no jitter: add it when many clients could fail and retry at the same moment."
 ---
-The interviewer reads you one line: "We're a bike shop. We get 200 emails a week, and we want AI on them." Then they wait. A forward-deployed engineer (FDE) hears asks like that on a client's first day, so the case round opens with one. Aced calls it the hardest round [1]. A10X puts it at about 30% of the hiring decision, with a pass rate of about 40%, the lowest of the five rounds it lists [2]. Those are the guides' own figures, and we found no outside check of them.
+The interviewer reads you one line: "We're a bike shop. We get 200 emails a week, and we want AI on them." Then they wait. A forward-deployed engineer (FDE) hears asks like that on a client's first day, so the case round opens with one. Aced's interview guide calls it the hardest round [1]. A10X's guide puts it at about 30% of the hiring decision, with a pass rate of about 40%, the lowest of the five rounds it lists [2]. Those are the guides' own figures, and we found no outside check of them.
 
 The guides list the questions, and few say how to rehearse the answers. You can read a strong answer and still freeze when the interviewer waits. If you haven't built an agent yet, [the guide to building one](/blog/how-to-build-an-ai-support-agent) starts there.
 
@@ -125,7 +125,7 @@ The AI questions land in the same three rounds everywhere: case, design and codi
 
 ## How do you answer the case round?
 
-Say it in order: clarify the ask, agree on a number, split the jobs, then propose a small first release. Aced's framework runs the same way. Clarify the problem, name the stakeholders and success metrics, and map the inputs. Then break the problem into parts and propose a walking skeleton, the thinnest version that runs end to end [1]. Paluch, writing about the job itself, says to agree on what success means before the first prompt, and to write the eval set before you tune anything [4].
+Say it in order: clarify the ask, agree on a number, split the jobs, then propose a small first release. Aced's framework runs the same way. Clarify the problem, name the stakeholders and success metrics, and map the inputs. Then break the problem into parts and propose a walking skeleton, the thinnest version that runs end to end [1]. Szymon Paluch, in a post about the job itself, says to agree on what success means before the first prompt, and to write the eval set before you tune anything [4].
 
 In [Unit 24's case round lesson](/learn/beyond#case) a bike shop's emails become three jobs. "Is my bike ready? Ticket 4471." is the same steps every time, so plain code answers it. A booking in the customer's own words goes to an agent that asks, checks the diary and books. A rider who crashed and wants a refund goes to a person, with the agent's summary. What ships first is drafts the owner sends, with 30 test emails as the gate to the next step.
 

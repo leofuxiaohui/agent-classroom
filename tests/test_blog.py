@@ -1339,7 +1339,7 @@ OURS_BOT = ("Penny", "Copper Pot", "Riley", "Jordan", "course", "/learn/", "[cou
 
 def bridge(p: dict) -> int:
     """Where a Case post's second half starts: the H2 whose first line starts with Penny."""
-    m = re.search(r"^## .+\n+\*\*Penny\*\* ", p["body"], re.M)
+    m = re.search(r"^## .+\n+\*\*Penny\*\*[ ,]", p["body"], re.M)  # "**Penny**, who she is," counts (E9)
     assert m, f"{p['slug']}: one bridge section, whose first line starts **Penny** (E9)"
     return m.start()
 
@@ -1413,9 +1413,9 @@ def test_the_tahoe_second_review_fixes_hold():  # the $1 Tahoe second review, 20
     tahoe = next(p for p in POSTS if p["slug"] == "chatbot-1-dollar-tahoe-dpd")
     body, page = tahoe["body"], client.get("/blog/chatbot-1-dollar-tahoe-dpd").text
     lead = lambda h: page.split(f'<h2 id="{h}"', 1)[1].split("<p>", 1)[1].split("</p>", 1)[0]
-    assert lead("did-penny-fall-for-the-1-trick").startswith('<strong class="vz-lead"><strong>Penny</strong> turned down the $1 price'), "02 answers first"
+    assert lead("did-penny-fall-for-the-1-trick").startswith('<strong class="vz-lead"><strong>Penny</strong>, Copper Pot\'s support agent, turned down the $1 stand mixer'), "02 answers first"
     assert lead("why-cant-the-1-price-reach-checkout").startswith('<strong class="vz-lead">No price in the chat reaches checkout.')
-    assert lead("what-should-you-check-in-your-own-agent").startswith('<strong class="vz-lead">Some rules are exact')
+    assert lead("what-should-you-check-in-your-own-agent").startswith('<strong class="vz-lead">Check which of your agent\'s rules code can hold')
     assert "She turned down the $1 price all three times" not in body and "Pick it and read what she said" not in body
     assert body.index("The customer told the bot") < body.index("That trick is called a prompt injection"), "the story, then its name"
     assert "What kept the dealer out of trouble" not in body and "nobody audited" not in body

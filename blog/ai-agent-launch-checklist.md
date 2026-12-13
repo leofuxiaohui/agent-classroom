@@ -89,7 +89,7 @@ figures:
       - {title: "Customers are told they're talking to an AI"}
       - {title: "Someone can delete a customer's data, traces included"}
       - {title: "A stop rule for the staged rollout", text: "written before the first stage."}
-    caption: The three gates above, then the limits and person checks the rest of this post covers.
+    caption: The gate's two lines first, then hardening, the limits and the person checks this post covers.
 ---
 Penny is the support agent you build in the course, and Copper Pot is the made-up kitchen store she works for. Tonight she goes live. Everything the owner fixed this week passed on its own, but a customer gets one try.
 
@@ -134,7 +134,7 @@ Max steps counts model calls in a reply, so a call that hangs never gets to be c
 
 [fig: ratelimit]
 
-The money limit is the one people skip. A rate limit of 20 a minute still allows 28,800 messages a day from one sender (20 x 60 x 24). The unit's example puts a message at about a cent on the bigger model, which makes $288 for the day. That is the unit page's example, and no real bill was measured. The unit sets a goal of $40 or less for a day's bill, with every real customer still answered.
+The money limit is the one people skip. A rate limit of 20 a minute still allows 28,800 messages a day from one sender (20 x 60 x 24). The launch unit puts a message at about a cent on the bigger model, which makes $288 for the day, an example and not a measured bill. It sets a goal of $40 or less for a day's bill, with every real customer still answered.
 
 [fig: limits]
 
@@ -144,7 +144,7 @@ The money limit is the one people skip. A rate limit of 20 a minute still allows
 
 ## What happens when the spend cap is hit?
 
-Chat stops for everyone until the cap resets, because it counts money and can't tell a runaway script from a real customer. It won't slow only your busiest customers or move Penny to a cheaper model. Nothing switches models unless you build it.
+Chat stops for everyone until the daily spend cap resets, because the cap counts money and can't tell a runaway script from a real customer. It won't slow only your busiest customers or move Penny to a cheaper model. Nothing switches models unless you build it.
 
 Penny on a laptop has no daily cap. Only the hosted site has one: a daily token budget (`Budget` in `agent/guardrails.py`, described in `docs/HOSTED.md`). On your own deployment, set a spending limit at your model provider and a monthly alert. Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) says agents bring higher costs and compounding errors, so expect to test a lot and add guardrails. In the unit you place the limits so a script at 6 am and again at 6 pm costs $40 or less ([the limits lesson](/learn/launch#limits)).
 
@@ -158,7 +158,7 @@ Then a bad answer will come in week one. Turn it into an eval case first, then f
 
 ## What is the last look before the first customer?
 
-Eight lines, and the first two are the gate itself. Run `scripts/go_live.py` again before every change goes live, because a stale score means the change is still unproven.
+Eight lines, and the first two are the gate itself: no FAIL from `scripts/go_live.py`, and each hard case at 3 of 3. Run the script again before every change goes live, because a stale score means the change is still unproven.
 
 [fig: night]
 
