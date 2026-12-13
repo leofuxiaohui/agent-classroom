@@ -100,8 +100,8 @@ def test_the_certificate_and_units_pages():
     assert "sub: `${range(grow)} · ${grow.length} more units`" in cert
     # The cards no longer list unit names, so one can't stretch the other: they share one height (UAT row 524)
     assert ".ct-tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px; align-items: stretch; }" in cert
-    units = (ROOT / "web" / "units.html").read_text(encoding="utf-8")
-    assert "@media (min-width: 1180px) { .un-you .sc-right > h2:first-child" in units
+    you = (ROOT / "web" / "you.html").read_text(encoding="utf-8")
+    assert "@media (min-width: 1180px) { .yo .sc-right > h2:first-child" in you
 
 
 def test_the_wording_fixes():

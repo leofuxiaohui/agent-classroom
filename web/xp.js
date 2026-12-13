@@ -102,8 +102,8 @@ window.XP = (() => {
       a.style.setProperty("--p", done ? 100 : Math.round(got / of * 100));
       a.title = done ? "Done" : got ? `${got} of ${of} checks done` : "";
     });
-    // All units, at the top of the units: how many of the 16 the Basic certificate needs are done (the Grow units
-    // count once those are), with its ring filled to match. The same count Learn shows under You.
+    // Course map, at the top of the units: how many of the 16 the Basic certificate needs are done (the Grow units
+    // count once those are), with its ring filled to match. The same count your card shows on Your progress.
     const all = document.getElementById("side-units");
     if (all) {
       const req = [...document.querySelectorAll(".side [data-lesson]:not([data-optional])")], every = [...document.querySelectorAll(".side [data-lesson]")];
@@ -304,7 +304,7 @@ window.XP = (() => {
         ${b.did ? `<p class="bdup-did" id="bdup-did">${esc(b.did)}</p>` : ""}
         ${n > 0 ? `<p class="bdup-n"><b>${n} of ${opts.total}</b> badges${queue.length > 1 ? ` · ${i + 1} of ${queue.length} new` : ""}</p>` : ""}
         <button type="button" class="lvup-go">${more ? "Next badge" : "Keep going"}</button>
-        <a class="bdup-all" href="/units#badges-h">See your badges</a></div>`;
+        <a class="bdup-all" href="/you#badges-h">See your badges</a></div>`;
       document.body.append(box);
       const go = box.querySelector(".lvup-go"), all = box.querySelector(".bdup-all");
       const close = (next = true) => {
@@ -316,7 +316,7 @@ window.XP = (() => {
         else if (e.key === "Tab") { e.preventDefault(); (document.activeElement === go ? all : go).focus(); }  // the card keeps the focus
       };
       go.addEventListener("click", () => close());
-      all.addEventListener("click", () => close(false));  // on Learn the link only scrolls, so the card goes too
+      all.addEventListener("click", () => close(false));  // on Your progress the link only scrolls, so the card goes too
       box.addEventListener("click", (e) => { if (e.target === box) close(); });
       document.addEventListener("keydown", key);
       go.focus({ preventScroll: true });

@@ -52,7 +52,7 @@ def test_the_hero_counts_your_paths_units_and_the_map_heading_says_it_once():
 
 
 def test_learn_counts_the_required_units_then_all_of_them():
-    html = read("units.html")
+    html = read("you.html")  # your card, on Your progress since UAT row 615
     assert "P.lessons.filter((x) => !x.optional)" in html
     assert "Advanced</small>" in html and "core.every((x) => isDone(x.id))" in html
     css = read("style.css")

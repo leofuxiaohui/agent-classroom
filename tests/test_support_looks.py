@@ -65,7 +65,7 @@ def test_your_face_on_the_desk_is_a_button_that_opens_the_looks():
 
 def test_the_store_chat_and_your_card_on_learn_use_the_face_you_picked():
     assert "art: TEAM_ART" in read("widget.js")
-    assert 'window.TEAM_ART || "you"' in read("units.html") and "art(`${look}.svg`)" in read("units.html")
+    assert 'window.TEAM_ART || "you"' in read("you.html") and "art(`${look}.svg`)" in read("you.html")
 
 
 def test_the_row_of_looks_stays_shut_until_you_press_your_face():

@@ -7,7 +7,7 @@ calls a model, so checking is free and instant. The challenge tests run with pyt
 
     uv run python scripts/check.py        # everything
     uv run python scripts/check.py 3      # one check, with its challenge
-Learn (/units) shows the badges and the bosses.
+Your progress (/you) shows the badges and the bosses.
 
 Badges latch: once earned, they stay in data/progress.json even if you break something later on purpose
 (Unit 16's rules lesson and Unit 17's break-it lesson ask you to). The checks themselves are always live.

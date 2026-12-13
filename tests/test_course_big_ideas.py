@@ -17,9 +17,19 @@ def page(name):
 def test_observe_runs_folds_the_rest_on_a_phone():
     """Row 480: Skills A/B listed 14 cases, about 3 screens on a phone. The changed cases go first and five show."""
     o = page("observe.html")
-    assert "@media (max-width: 600px) { .ob-grid tr.ob-rest { display: none; } .ob-more { display: block;" in o
+    assert "@media (max-width: 600px) { .ob-grid tr.ob-rest { display: none; } p.ob-more { display: block; }" in o
     assert ".sort((a, b) => changed(b) - changed(a)), SHOW = 5" in o
     assert "data-all>Show the other ${rows.length - SHOW} ▾" in o
+
+
+def test_a_spans_fold_shows_on_a_laptop():
+    """Row 372: `.ob-more { display: none; }` was written for the phone's Show the other button, and the span's fold
+    (its rows past the fifth: parent, status) shares the class, so a laptop never showed it (found 2026-12-13)."""
+    o = page("observe.html")
+    assert '<details class="ls-peek ob-more"><summary>Show the other' in o
+    hidden = re.findall(r"([^{}]*)\{[^{}]*display:\s*none[^{}]*\}", o.split("</style>")[0])
+    assert not [s for s in hidden if re.search(r"(^|[\s,])\.ob-more\s*$", s.strip())], "only p.ob-more hides, never a bare .ob-more"
+    assert "p.ob-more { display: none; }" in o
 
 
 def test_judge_break_is_one_table_on_a_phone():
@@ -93,8 +103,13 @@ def test_the_units_hub_has_no_words_under_13px():
     the whole page, as the first one, six regions, missed How to learn's strip and the cast (8 left)."""
     u = (ROOT / "web" / "units.html").read_text(encoding="utf-8")
     rule = u.split("/* No words under 13px on the hub", 1)[1].split("}", 1)[0]
-    for sel in (".un-next small", ".un-row .mn", "#me .me-tile small", "#shelf .sc-badge small", "#bosses .sc-detail small",
-                "section.ww .ww-tag", "#cast figure"):
+    for sel in (".un-next small", ".un-row .mn", ".un-fold"):
+        assert sel in rule, sel
+    assert "font-size: 13px;" in rule
+    # Your level, the badges, the hard cases and the story moved to Your progress (UAT row 615), with the same floor.
+    you = (ROOT / "web" / "you.html").read_text(encoding="utf-8")
+    rule = you.split("/* No words under 13px here", 1)[1].split("}", 1)[0]
+    for sel in ("#me .me-tile small", "#shelf .sc-badge small", "#bosses .sc-detail", "section.ww .ww-tag", "#cast .sc-cast-a"):
         assert sel in rule, sel
     assert "font-size: 13px;" in rule
     assert ".un-path-l {" in u and "font-size: 13px; font-weight: 800" in u  # the picker's label too (How to learn went, 2026-12-12)

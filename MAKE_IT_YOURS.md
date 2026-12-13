@@ -246,7 +246,7 @@ uv run python scripts/new_store.py --use my-store          # back to yours
 
 Restart the website after you switch. A few things stay with Copper Pot on purpose:
 
-- **Learn's badges and `scripts/check.py`** are about your two weeks at Copper Pot. While you run your own store, they show a note.
+- **The badges on Your progress and `scripts/check.py`** are about your two weeks at Copper Pot. While you run your own store, they show a note.
 - **`uv run pytest`** always tests Copper Pot, so the workshop's tests keep passing whatever is in your `.env`. Your store's checks are `check_store.py` and your evals.
 - **`agent/prompt.md` is shared by every store.** Put store-specific wording in `business.yaml` (`voice`, `examples`, `safety_prompt`) rather than in the prompt. If you change the prompt itself, rerun the evals for both stores.
 

@@ -74,9 +74,11 @@ def test_no_lesson_gives_a_customer_someone_elses_product():
     assert not bad, "\n".join(bad)
 
 
-def test_whos_who_shows_on_the_course_map_only():
-    # The course map's story has the card; no unit draws it (Unit 2's Intro used to, and didn't need to).
-    assert "whosWho(" in (ROOT / "web" / "units.html").read_text(encoding="utf-8")
+def test_whos_who_shows_on_your_progress_only():
+    # The story on Your progress has the card (the course map's, until UAT row 615); no unit draws it (Unit 2's Intro
+    # used to, and didn't need to).
+    assert "whosWho(" not in (ROOT / "web" / "units.html").read_text(encoding="utf-8")
+    assert "whosWho(" in (ROOT / "web" / "you.html").read_text(encoding="utf-8")
     assert "whosWho" not in (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
     assert not any("whoswho" in p.read_text(encoding="utf-8") for p in LEARN)
 
@@ -86,7 +88,7 @@ def test_the_pages_carry_the_data():
 
     import server
     c = TestClient(server.app)
-    course, unit = c.get("/units").text, c.get("/learn/memory").text
+    course, unit = c.get("/you").text, c.get("/learn/memory").text
     assert "whoswho.js" in course and all(w["line"] in course for w in story.WHOS_WHO)
     assert "whoswho.js" not in unit and not any(w["line"] in unit for w in story.WHOS_WHO)
 

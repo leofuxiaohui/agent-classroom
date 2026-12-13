@@ -1,4 +1,4 @@
-"""All units in the laptop sidebar (UAT row 186): a way to the course map from every page, with a count of units done."""
+"""Course map (All units until UAT row 615) in the laptop sidebar (UAT row 186): a way to the course map from every page, with a count of units done."""
 import re
 from pathlib import Path
 
@@ -28,7 +28,7 @@ def test_the_link_is_marked_on_the_map_itself_and_not_a_unit():
     s = side("/units")
     a = re.search(r'<a href="/units"([^>]*)>(.*?)</a>', s).groups()
     assert 'aria-current="page"' in a[0] and "data-lesson" not in a[0]  # not counted as a unit by XP.lessons
-    assert "All units" in a[1] and 'id="side-units"' in a[1] and 'class="side-n side-all"' in a[1]
+    assert "Course map" in a[1] and "All units" not in a[1] and 'id="side-units"' in a[1] and 'class="side-n side-all"' in a[1]
     required = sum(1 for _, h, _ in server._units() if h.rsplit("/", 1)[-1] not in learn.OPTIONAL)
     assert required == 16 and f">{required} units · ★ core path</small>" in a[1]  # before the script counts
 

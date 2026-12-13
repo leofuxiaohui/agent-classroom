@@ -70,7 +70,7 @@ def test_learn_and_check_show_the_score(results):
     from fastapi.testclient import TestClient
     import server
     results("20261101-090000", {"a": [True] * 3, "b": [True] * 3, "c": [True] * 3})
-    page = TestClient(server.app).get("/units").text
+    page = TestClient(server.app).get("/you").text
     assert 'id="eval-score"' in page and "3 of 3 pass, every time out of 3" in page and "old or missing" not in page
     assert page.index('id="badges-h"') < page.index('id="eval-score"') < page.index('id="bosses-h"')  # with the badges and bosses, under You
 

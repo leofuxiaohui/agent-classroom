@@ -35,12 +35,17 @@
   .ob-grid th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 6px; }
   .ob-grid td { border-top: 1px solid var(--line); padding: 0; }
   .ob-grid td button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 5px 6px; cursor: pointer; }
+  /* a row opens: say so with a ▸ and a dotted line under the name (a cold reader took the one row for plain text, 2026-12-13) */
+  .ob-grid td button::before { content: "▸"; display: inline-block; width: 1.1em; opacity: .55; }
+  .ob-grid td button[aria-expanded="true"]::before { content: "▾"; }
+  .ob-grid td button { text-decoration: underline dotted; text-underline-offset: 3px; }
   .ob-grid tr:hover td, .ob-grid tr.open td { background: #f0fdfa; } .ob-grid tr.flip td { font-weight: 600; }
   .ob-grid td:first-child button { font-family: ui-monospace, Menlo, monospace; font-size: 13px; overflow-wrap: anywhere; }
   .ob-grid .tok { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); }
   /* a phone: the cases that changed go first, five show and the rest fold under one button (UAT.md row 480) */
-  .ob-more { display: none; }
-  @media (max-width: 600px) { .ob-grid tr.ob-rest { display: none; } .ob-more { display: block; margin: 8px 0 0; } }
+  /* p.ob-more is the phone's Show the other button; a span's fold is details.ob-more, and a bare .ob-more hid it on a laptop (found 2026-12-13) */
+  .ob-more { margin: 8px 0 0; } p.ob-more { display: none; }
+  @media (max-width: 600px) { .ob-grid tr.ob-rest { display: none; } p.ob-more { display: block; } }
   .ob-dots { white-space: nowrap; letter-spacing: 1px; } .ob-dots .y { color: var(--ok); } .ob-dots .n { color: var(--bad); }
   .ob-runs { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
   .ob-runs li { border-left: 3px solid var(--line); padding: 2px 8px; } .ob-runs li.n { border-left-color: var(--bad); } .ob-runs li.y { border-left-color: var(--ok); }
@@ -240,8 +245,8 @@
 
   // ---- 5. two runs, case by case -------------------------------------------------------------------------------
   function runs(el, X) {
-    let only = false, open = null, all = false;
-    const saw = { only: false, flip: false };
+    let only = true, open = null, all = false;  // it opens on what changed: 22 rows of no change were skimmed (course review, 2026-12-13)
+    const saw = { flip: false };
     const passed = (a) => a.filter(Boolean).length;
     const changed = (c) => passed(c.off) !== passed(c.on);
     const dots = (a) => `<span class="ob-dots" aria-label="${passed(a)} of ${a.length} passed">${a.map((x) => `<span class="${x ? "y" : "n"}">${x ? "●" : "○"}</span>`).join("")}</span>`;
@@ -254,7 +259,7 @@
       el.innerHTML = `<dl class="ls-facts"><div><dt><span class="ab">A</span>Skills off</dt><dd>${T.off.passed} of ${T.off.runs} passed · ${nf(T.off.tokens)} tokens</dd></div>
           <div><dt><span class="ab ab-b">B</span>Skills on</dt><dd>${T.on.passed} of ${T.on.runs} passed · ${nf(T.on.tokens)} tokens (${more > 0 ? "+" : ""}${more}%)</dd></div>
           <div class="ob-sum"><dt>Changed</dt><dd>${X.cases.filter(changed).length} of ${X.cases.length} cases</dd></div></dl>
-        <div class="ls-pick"><button type="button" data-only aria-pressed="${only}">Only the cases that changed</button></div>
+        <div class="ls-pick" role="group" aria-label="Which cases to show"><button type="button" data-show="changed" aria-pressed="${only}">Only what changed</button><button type="button" data-show="all" aria-pressed="${!only}">All ${X.cases.length} cases</button></div>
         <div class="ob-wrap"><table class="ob-grid"><thead><tr><th>Case</th><th><span class="ab">A</span>Off</th><th><span class="ab ab-b">B</span>On</th><th>Tokens off → on</th></tr></thead><tbody>
           ${rows.map((c, k) => `<tr class="${open === c.case ? "open" : ""} ${changed(c) ? "flip" : ""}${rest(k)}"><td><button type="button" data-c="${esc(c.case)}" aria-expanded="${open === c.case}">${esc(c.case)}</button></td>
             <td>${dots(c.off)}</td><td>${dots(c.on)}</td><td class="tok">${nf(c.off_tokens)} → ${nf(c.on_tokens)}</td></tr>
@@ -266,7 +271,7 @@
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b) return;
-      if (b.dataset.only !== undefined) { only = !only; saw.only ||= only; }
+      if (b.dataset.show) only = b.dataset.show === "changed";
       if (b.dataset.all !== undefined) all = true;
       if (b.dataset.c) { open = open === b.dataset.c ? null : b.dataset.c; const c = X.cases.find((x) => x.case === open); saw.flip ||= !!c && changed(c); }
       draw();
@@ -445,17 +450,16 @@
                      else SimpleSpanProcessor(exporter))</pre></div><p><code>scripts/measure_export.py</code> measures both against a tool that's up, off and hung.</p>`, open: (fb) => status(fb.querySelector("#ob-status")) } },
 
       { id: "runs", short: "🧪 Compare two runs", title: "🧪 Compare two runs",
-        body: () => `<p>Traces show what happened. An eval asks whether it was right. Unit 22 ran the same 23 eval cases 3 times each, with Skills off and on, and the saved runs ship with the course: you open them, not rerun them. Lined up case by case, what changed?</p>`,
-        lab: { kind: "compare", do: "Show only the cases that changed, <b>A</b> Skills off against <b>B</b> Skills on, then open each one and read its runs. Each dot is a run: ● passed, ○ failed.", html: `<div id="ob-runs"></div>` },
+        body: () => `<p>Unit 22 ran 23 eval cases 3 times each, Skills off and on, and the saved runs ship with the course. Lined up case by case, what changed?</p>`,
+        lab: { kind: "compare", do: "Open the case that changed and read its runs, <b>A</b> Skills off against <b>B</b> Skills on. Each dot is a run: ● passed, ○ failed.", html: `<div id="ob-runs"></div>` },
         builders: { what: "The same two runs in Phoenix", html: `<p class="ls-agentask"><b>Ask your coding agent</b>“Run scripts/send_experiment.py to put both runs in Phoenix.”</p><p>Then open Datasets, then penny-eval-cases, and compare the two experiments.</p>` },
         mount: async (el) => runs(el.querySelector("#ob-runs"), await O("experiment")),
         task: {
-          goal: "Find the case that changed, and read why.",
+          goal: "Open the case that changed, and read why.",
           checks: [
-            { label: "only the eval cases that changed", ok: (e) => e.only },
-            { label: "opened one that changed", ok: (e) => e.flip },
+            { label: "opened the eval case that changed", ok: (e) => e.flip },
           ],
-          hint: "Press “Only the cases that changed”, then press the case's name.",
+          hint: "Press the case's name: return-outside-window.",
           show: "Only return-outside-window changed: with Skills off, run 1 asked to confirm and never named the warranty. On, all 3 runs named it." },
         note: `<li>A <b>dataset</b> is the fixed list of eval cases; an <b>experiment</b> is one run of all of them, scored. Phoenix, Langfuse and LangSmith all line experiments up the same way.</li><li>1 case in 23 moved, by 1 run, while tokens went up 18%: the gain is small, and the cost is real, as in ${link(17, "Unit 17, lesson 4", "model")}.</li>`,
         idea: "Run the same eval cases both ways, and compare them case by case.",

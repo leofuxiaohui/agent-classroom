@@ -36,8 +36,8 @@ def test_no_unit_says_boss():
 
 
 def test_learn_the_toast_and_the_badges_say_hard_case():
-    units = (ROOT / "web" / "units.html").read_text(encoding="utf-8")
-    assert "Launch night: the hard cases</h2>" in units and '"Hard case"' in units
+    you = (ROOT / "web" / "you.html").read_text(encoding="utf-8")  # on Your progress since UAT row 615
+    assert "Launch night: the hard cases</h2>" in you and '"Hard case"' in you
     xp = (ROOT / "web" / "xp.js").read_text(encoding="utf-8")
     kick = re.search(r"const KICK = (\{.*?\});", xp).group(1)
     said = " ".join(re.findall(r'"([^"]*)"', kick))  # what the card says, not its keys

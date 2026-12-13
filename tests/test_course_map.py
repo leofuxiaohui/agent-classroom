@@ -14,6 +14,7 @@ from workshop import learn
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = (ROOT / "web" / "units.html").read_text(encoding="utf-8")
+YOU = (ROOT / "web" / "you.html").read_text(encoding="utf-8")  # your level, badges, story and hard cases (UAT row 615)
 WORKSHOP = (ROOT / "WORKSHOP.md").read_text(encoding="utf-8")
 LESSON_JS = (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
 
@@ -33,7 +34,7 @@ def test_a_wide_screen_stays_on_the_map():
 
 def test_continue_comes_from_the_same_place_as_the_sidebars():
     assert "XP?.next?.()" in SRC  # web/xp.js picks it for the sidebar's Continue card too, so the two agree
-    assert SRC.index('id="un-path"') < SRC.index('id="un-next"') < SRC.index('id="un-list"') < SRC.index('id="you"')
+    assert SRC.index('id="un-path"') < SRC.index('id="un-next"') < SRC.index('id="un-list"') and 'id="you"' not in SRC
     assert '"Continue"' in SRC and 'go.kind === "next" ? "Start"' in SRC and 'role="progressbar"' in SRC
 
 
@@ -105,6 +106,7 @@ def test_your_path_is_the_home_pages_three_and_greys_what_is_off_it():
 
 
 def test_your_card_shows_the_face_and_name_from_the_help_desk_and_the_cast_shows_you_once():
+    SRC = YOU  # on Your progress since UAT row 615
     assert 'const look = window.TEAM_ART || "you", name = (localStorage.getItem("cl.agent") || "").trim();' in SRC
     assert 'id="me-face" aria-expanded="${looksOpen}" aria-controls="me-looks"' in SRC and 'class="me-pen"' in SRC
     assert 'id="me-looks" role="group"' in SRC and "window.TEAM_ART = b.dataset.look;" in SRC and 'e.key === "Escape"' in SRC
@@ -120,7 +122,8 @@ def test_learn_says_each_thing_once():
     assert ".un-stop p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; min-height: 2.8em; }" in SRC
     # what Grow's line used to say is the ADVANCED tag's tooltip
     assert 'title="Advanced, for builders: needed for the Advanced certificate, not for Basic">Advanced</span>' in SRC
-    assert 'done ? "Done" : meta' not in SRC and "[where, meta].filter(Boolean)" in SRC
+    assert 'done ? "Done" : meta' not in SRC and "[where, meta].filter(Boolean)" not in SRC
+    assert "const sub = wide ? where || meta : where;" in SRC  # where you were, or its minutes: one, not both (row 615)
     assert '<span class="sr"> (done)</span>' in SRC  # a screen reader still hears it
     assert '<h2 id="un-map-h">The course map</h2>' in SRC and "un-map-sum" not in SRC
     assert 'got === pool.length && go.kind === "next" ? `${pathName} done · ${here?.optional ? "Advanced next" : "Next up"}` : go.top' in SRC
@@ -130,10 +133,10 @@ def test_learn_says_each_thing_once():
 
 def test_learn_is_shorter_and_its_pill_is_small():
     """The owner, 2026-12-13: the story is two short sentences, the face picker one line, and the hero's pill one word,
-    small and plain (no icon, no hard shadow), in every skin."""
-    assert "Penny is Copper Pot's new AI agent. She starts on launch night, and you get her ready, with Kai as your coach." in SRC
-    assert "night shift" not in SRC and "three customers are saved for last" not in SRC
-    assert '<p>Pick a face. <a href="/desk">Change your name</a></p>' in SRC
+    small and plain (no icon, no hard shadow), in every skin. The story and the face picker are on Your progress."""
+    assert "Penny is Copper Pot's new AI agent. She starts on launch night, and you get her ready, with Kai as your coach." in YOU
+    assert "night shift" not in YOU and "three customers are saved for last" not in YOU
+    assert '<p>Pick a face. <a href="/desk">Change your name</a></p>' in YOU
     assert '<span class="un-go">${esc(label)}</span>' in SRC and "Start Unit" not in SRC and "Start with Unit" not in SRC
     assert "padding: 7px 20px; min-height: 36px;" in SRC
     skins = (ROOT / "web" / "skins.css").read_text(encoding="utf-8")

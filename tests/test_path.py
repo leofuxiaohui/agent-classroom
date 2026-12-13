@@ -1,5 +1,5 @@
-"""Learn (/units) is the course map and your progress in one page; /learn and /scorecard, the old Path and Progress,
-go there. Your own work is checked inside the lessons: each piece (workshop/learn.py's WORK and CHALLENGE) has a
+"""Learn (/units) is the course map, and /you is your progress (UAT row 615); /learn, the old Path, goes to the map
+and /scorecard, the old Progress, to /you. Your own work is checked inside the lessons: each piece (workshop/learn.py's WORK and CHALLENGE) has a
 "Your work" block in the lesson that asks for it, and nowhere else: in its Try it, or for a challenge in Units 16
 to 23, in its builders fold (builders: { challenge: { day: N, text } }, COURSE_SOP I1). UAT.md row 213 walks through it.
 Run: uv run pytest -q tests/test_path.py
@@ -33,10 +33,10 @@ def work_blocks() -> dict[tuple[int, str], tuple[str, str]]:
     return found
 
 
-@pytest.mark.parametrize("old", ["/learn", "/scorecard"])
-def test_the_old_pages_go_to_learn(old):
+@pytest.mark.parametrize("old,new", [("/learn", "/units"), ("/scorecard", "/you")])
+def test_the_old_pages_go_to_learn(old, new):
     r = client.get(old, follow_redirects=False)
-    assert r.status_code == 301 and r.headers["location"] == "/units"
+    assert r.status_code == 301 and r.headers["location"] == new
 
 
 def test_learn_lists_25_units_and_marks_the_optional_ones():

@@ -251,6 +251,7 @@
       if (!S.open) show(true, false);
       input.focus();
     },
+    open: () => { if (!S.open) show(true); },  // your team's Kai card on Your progress (web/you.html)
   };
   const fit = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 120) + "px"; };
   input.addEventListener("input", fit);

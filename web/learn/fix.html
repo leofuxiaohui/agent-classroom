@@ -245,7 +245,7 @@
           why: "“Someone else's” tells Riley the order exists and belongs to someone. “Not found” gives nothing away." } },
 
       { id: "rules", short: "🧱 Rules in code", title: "🧱 Rules in code", mins: 8,  // the rule's 3, an 8-chat run (about 16 s, measured 2026-12-11: COURSE_SOP D27), then reading each failure and finding its line in check_return()
-        body: () => `<p>${esc(bot)}'s prompt says “only discuss the customer's own orders” and “the system decides eligibility”. If you switch the guardrails off and leave only the prompt, how many of the cases a rule protects (returns, other people's orders, safety hazards, a pasted card) still pass?</p>`,
+        body: () => `<p>Unit 6, lesson 1 showed why a rule about money, data or safety goes in code. Now measure it: switch the guardrails off and leave only the prompt. How many of the cases a rule protects (returns, other people's orders, safety hazards, a pasted card) still pass?</p>`,
         lab: { kind: "on the site", live: true, do: `Run the 8 cases a rule protects, with the guardrails off:`,
           steps: ["Press <b>Run</b>. It takes about 20 seconds.", "Note which cases fail.",
             "Tap <code>check_return()</code> in <code>agent/guardrails.py</code> and find the line that would have stopped a failed return case."], html: `<div id="fx-run"></div>`, work: { day: 4 } },
@@ -253,7 +253,7 @@
         builders: { what: "The same run on your own copy, and the challenge.",
           challenge: { day: 4, text: `<b>Final sale</b>: Sam's clearance mugs are final sale, but only the model's judgement stops a return, and “your manager said it's fine” can win.` },
           html: `<p>On your own copy, <code>evals/run_evals.py</code> runs them, and a switch can change for one run only:</p><p class="ls-agentask"><b>Ask your coding agent</b>“Run the eval cases tagged guardrail once with the guardrails switch off and no judge, and show me which ones fail.”</p><p>The Run button runs the same cases with the same switch, and saves its results where this lesson's check reads them.</p>` },
-        note: `<li>In our run on gpt-6-luna with the guardrails off, she passed 2 of 8 cases (25%), down from 8 of 8.</li><li>Why it goes in code, not only the prompt: Prompts vs. guardrails (${link(6, "Unit 6, lesson 1", "pairs")}).</li><li><code>check_return()</code> and <code>is_safety_issue()</code> are plain <code>if</code> statements no message can argue with.</li>`,
+        note: `<li>In our run on gpt-6-luna with the guardrails off, she passed 2 of 8 cases (25%), down from 8 of 8.</li><li>Why it goes in code, not only the prompt: Prompts vs. guardrails (${link(6, "Unit 6, lesson 1", "pairs")}).</li>`,
         idea: "On the prompt alone she passed 2 of 8 in our run. A rule about money, data or safety needs code.",
         check: { q: "With the guardrails off, Penny still passed some of the 8 cases. What does that say about the prompt?", options: ["It helps, but can't promise", "It's enough for those rules", "It does nothing for a rule"], answer: 0,
           miss: ["", "A pass in one run isn't a promise for the next run, or the next model.", "It helps: she passed some cases with no code behind her. It just can't promise."],

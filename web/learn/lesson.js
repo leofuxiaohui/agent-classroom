@@ -1186,7 +1186,7 @@
       const run = dayRun();  // the same number the hello said
       root.style.minHeight = "";  // a press in the last lesson held its height (tryTouched)
       root.innerHTML = `<header class="du-top${Date.now() < hello.until ? " hello" : ""}">
-          <a class="du-x" href="/units" aria-label="All units" title="All units">✕</a>
+          <a class="du-x" href="/units" aria-label="Course map" title="Course map">✕</a>
           <button type="button" class="du-back" data-go="-1" ${at < 0 ? "disabled" : ""} aria-label="Back">←</button>
           <p class="du-kicker">Unit ${L.n} · ${esc(L.name || L.title)}${done() ? ' · <span class="ls-done">✓ done</span>' : ""}</p>
           <span class="du-where"><span class="du-unitn">Unit ${L.n}${done() ? " ✓" : ""} · </span>${label}</span>
@@ -1631,12 +1631,12 @@
 
     // The lessons sheet, on a phone: "Lesson 3 of 8 ▾" on top opens every lesson in a list that rises from the
     // bottom (web/sheet.js: Back closes it). Picking one closes the sheet first, then moves, so the address keeps
-    // the lesson you picked. At the foot, All units goes back to Learn: on a phone a unit hides the tab bar.
+    // the lesson you picked. At the foot, Course map goes back to Learn: on a phone a unit hides the tab bar.
     const sheetEl = () => root.querySelector("#du-sheet");
     function openSheet() {
       const el = sheetEl();
       el.innerHTML = `<div class="du-sheet-head"><b>Unit ${L.n} · ${esc(L.name || L.title)}</b><button type="button" data-sheet-x>Done</button></div>${pillList()}
-        <a class="du-sheet-out" href="/units">All units</a>`;
+        <a class="du-sheet-out" href="/units">Course map</a>`;
       el.hidden = root.querySelector(".du-shade").hidden = false;
       root.querySelector("[data-sheet]").setAttribute("aria-expanded", "true");
       Sheet.open({ name: "lessons", el, close: hideSheet, media: PHONE, full: false });

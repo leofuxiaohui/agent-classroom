@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
-SCORE = (ROOT / "web" / "units.html").read_text(encoding="utf-8")
+SCORE = (ROOT / "web" / "you.html").read_text(encoding="utf-8")
 
 
 def mark_check() -> str:

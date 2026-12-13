@@ -7,7 +7,7 @@ Watch: /monitor (health, cost and quality by day), /traces every turn it ran, sp
 /review where you label conversations and turn them into eval cases.
 Support team: /desk (the Help desk) where a person takes over handed-off chats, and /crm with each
 customer's orders, tracking, returns and tickets.
-/units is the course map, with your level, the bosses and your badges.
+/units is the course map; /you is your progress: your level, your badges, the story and the hard cases.
 
 Run:  uv run uvicorn server:app --port 8800 --reload
 """
@@ -90,14 +90,14 @@ APP_NAME = "Agent Classroom"
 # The sidebar: the business (what its customers and its support team see), then what you use to build
 # the agent, then your progress.
 NAV = [("The business", [("/shop", "Website"), ("/crm", "CRM"), ("/desk", "Help desk")]),
-       ("Learn", [("/units", "All units")]),  # the course map: on a phone it's the Learn tab, on a laptop this link
+       ("Learn", [("/units", "Course map")]),  # how the units fit together: on a phone it's the Learn tab, on a laptop this link
        ("Plan", [(f"/learn/{k}", name) for k, name in learn.PLAN]),
        ("Build", [*((f"/learn/{k}", name) for k, name in learn.LESSONS), ("/agent", "Agent")]),
        ("Pilot", [(f"/learn/{k}", name) for k, name in learn.AFTER_LAUNCH]),
        ("Launch", [(f"/learn/{k}", name) for k, name in learn.LAUNCH]),
        ("Grow", [(f"/learn/{k}", name) for k, name in learn.GROW]),
        ("Watch", [("/traces", "Traces"), ("/review", "Review"), ("/monitor", "Monitor")]),  # close up to wide, as the units meet them (8, 9, 12)
-       ("You", [("/certificate", "Certificate"), ("/glossary", "Glossary")])]
+       ("You", [("/you", "Progress"), ("/certificate", "Certificate"), ("/glossary", "Glossary")])]
 # The groups that hold the units, numbered from 0 down the sidebar: Plan is Unit 0, the Agent page Unit 7.
 UNIT_GROUPS = learn.UNIT_GROUPS
 
@@ -184,7 +184,7 @@ def tabs() -> list[tuple[str, str, list[str]]]:
     """(name, icon, pages): the first page is where the tab goes."""
     g = {group: [h for h, _ in items] for group, items in NAV}
     units = [h for _, h, _ in _units() if h != "/agent"]
-    # Learn opens the units as a list (/units), with your level and badges below the map; You is the certificate and the glossary, as in the sidebar.
+    # Learn opens the course map (/units); You is your progress, the certificate and the glossary, as in the sidebar.
     return [("Learn", "learn", ["/units", *units]), ("Store", "store", g["The business"]), ("Agent", "agent", ["/agent"]),
             ("Watch", "watch", g["Watch"]), ("You", "you", g["You"])]
 
@@ -234,7 +234,7 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
                  f"<small>Unit {lessons.index('/learn/' + LATER[href])}</small>" if href in LATER else
                  f"<small>{ZOOM[href]}</small>" if href in ZOOM else "")
         n = f'<span class="side-n">{lessons.index(href)}</span>' if href in lessons else ""
-        if href == "/units":  # All units: a ring that fills as units get done, and the count under it (XP.lessons)
+        if href == "/units":  # Course map: a ring that fills as units get done, and the count under it (XP.lessons)
             n = f'<span class="side-n side-all"><svg viewBox="0 0 24 24" aria-hidden="true">{_ICON["learn"]}</svg></span>'
             under = f'<small id="side-units">{sum(1 for h in lessons if h.rsplit("/", 1)[-1] not in learn.OPTIONAL)} units · ★ core path</small>'
         uid = href.rsplit("/", 1)[-1]
@@ -279,7 +279,7 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
 {SHOP_ICON if active == "/shop" else seo.FAVICON}{SSR}<link rel="stylesheet" href="{asset("style.css")}">{script}</head><body class="{body_class}">
 <aside class="side"><div class="side-top"><a class="side-brand" href="/" title="Home">{APP_NAME}</a>
 <button type="button" class="side-look" id="look-open" aria-haspopup="dialog" aria-controls="look" aria-expanded="false" title="Look"><svg viewBox="0 0 24 24" aria-hidden="true">{_ICON["look"]}</svg><span class="sr">Look</span></button></div>
-<a class="side-xp" id="side-xp" href="/units" title="Your progress"></a>
+<a class="side-xp" id="side-xp" href="/you" title="Your progress"></a>
 <div id="side-cont" hidden></div>
 <nav aria-label="Workshop">{nav}</nav>
 {coach}</aside>
@@ -789,24 +789,22 @@ def _path_data() -> str:
 
 
 @app.get("/learn")
-@app.get("/scorecard")
 def path_page():
-    """The Path, then Progress, are now part of Learn: the map, your level, the bosses and the badges. Old links work."""
+    """The Path is now Learn, the course map. Old links work."""
     return RedirectResponse("/units", status_code=301)
+
+
+@app.get("/scorecard")
+def scorecard_page():
+    """Progress was a page of its own, then part of Learn, and is the You tab's first page again (/you). Old links work."""
+    return RedirectResponse("/you", status_code=301)
 
 
 @app.get("/units", response_class=HTMLResponse)
 def units_page(request: Request):
-    """Learn, the Learn tab on a phone: what's up next, every unit as a checklist by group, like the sidebar, then
-    you: your level, Penny's evals, the bosses, your badges, the story and your mistakes."""
-    body = _path_data() + f'<script src="{asset("whoswho.js")}"></script>' + (ROOT / "web" / "units.html").read_text(encoding="utf-8")
-    if STORE.name:
-        body = STORE_NOTE.format(store=html.escape(STORE.name), name=html.escape(business.get("name"))) + body
-    rep = eval_report.report()
-    pct = round(100 * rep["passing"] / rep["total"]) if rep["total"] else 0
-    note = EVAL_NOTE.format(passing=rep["passing"], total=rep["total"], k=eval_report.K, pct=pct,
-                            stale=" Some results are old or missing, so run them again before you trust the number." if not rep["fresh"] else "")
-    body = body.replace("<!-- EVAL_NOTE -->", note, 1)  # with the bosses: it's about Unit 10, so it doesn't greet you on Unit 0
+    """Learn, the Learn tab on a phone: your path, what's up next, then every unit as a checklist by group, like the
+    sidebar. Your level, badges and the hard cases are on the You tab (/you)."""
+    body = _path_data() + (ROOT / "web" / "units.html").read_text(encoding="utf-8")
     base = seo.base_url(request)
     course = {"@context": "https://schema.org", "@type": "Course", "name": APP_NAME, "description": seo.HOME_LINE, "url": f"{base}/units",
               "provider": seo.publisher(base), "author": seo.author(base), "isAccessibleForFree": True, "inLanguage": "en",
@@ -816,6 +814,22 @@ def units_page(request: Request):
                          "part by part, then trace, test, launch and grow it. Each unit is a few short lessons you do in the browser.",
                          "/units", base, ld=(course,))
     return page("Learn", body, widget=False, body_class="units", active="/units", meta=meta)
+
+
+@app.get("/you", response_class=HTMLResponse)
+def you_page():
+    """Your progress, the You tab's first page: your level, the story and your team, your mistakes, your badges,
+    Penny's evals and the launch-night hard cases. It's yours alone, so it stays out of the sitemap, as the
+    certificate does."""
+    body = _path_data() + f'<script src="{asset("whoswho.js")}"></script>' + (ROOT / "web" / "you.html").read_text(encoding="utf-8")
+    if STORE.name:
+        body = STORE_NOTE.format(store=html.escape(STORE.name), name=html.escape(business.get("name"))) + body
+    rep = eval_report.report()
+    pct = round(100 * rep["passing"] / rep["total"]) if rep["total"] else 0
+    note = EVAL_NOTE.format(passing=rep["passing"], total=rep["total"], k=eval_report.K, pct=pct,
+                            stale=" Some results are old or missing, so run them again before you trust the number." if not rep["fresh"] else "")
+    body = body.replace("<!-- EVAL_NOTE -->", note, 1)  # with the hard cases: it's about Unit 10, so it doesn't greet you on Unit 0
+    return page("Your progress", body, widget=False, body_class="you", active="/you")
 
 
 # Glossary words that are everyday words too: a lesson never dots them as words Kai can explain (web/learn/ask.js), since
@@ -1204,7 +1218,7 @@ EVAL_NOTE = """<section class="sc-evals" id="eval-score" aria-label="Penny's eva
   <div class="sc-evals-row"><div class="me-bar"><span style="width:{pct}%"></span></div><b>{passing} of {total} pass, every time out of {k}</b></div>
   <p class="sc-evals-on">The score of the agent you have now.{stale} You run them in <a href="/learn/tests">Unit 10 · Evals</a>,
     and before real customers, the go-live check in GO_LIVE.md.</p>
-  <p class="sc-evals-off">Your evals are tests Penny must pass every time. You write and run them in <a href="/learn/tests">Unit 10 · Evals</a>, and the score shows here.</p>
+  <p class="sc-evals-off"><b>Penny's evals</b> · her score shows here once you run them in <a href="/learn/tests">Unit 10 · Evals</a>.</p>
 </section>
 """
 

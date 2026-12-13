@@ -18,7 +18,7 @@ CAST = {
 
 # Who's who on the store: the four customers in the CRM (data/orders.json). A name only ever means its own record, in
 # every unit, so nobody has to wonder whose order it is; a customer the CRM doesn't have is "a customer". Drawn by
-# web/whoswho.js in the story on the course map (/units), under your team.
+# web/whoswho.js in the story on Your progress (/you), under your team.
 # tests/test_whos_who.py checks each line against the CRM and business.yaml.
 WHOS_WHO = [
     {"id": "cust_you", "name": "Riley Park", "you": True, "art": "riley.svg", "orders": ["CP-1006", "CP-1007"],

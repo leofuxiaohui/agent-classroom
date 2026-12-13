@@ -1,7 +1,7 @@
 """Landing and Progress polish. The landing page greets a returning student with Continue, keeps the header
 button out of the way until the hero's button scrolls off, and shows the course as one journey line (since the
-2026-12-10 redesign, the five numbered stages of the learning journey). Learn's
-You section shows your level once, in words, and its hero line wraps instead of running off the card.
+2026-12-10 redesign, the five numbered stages of the learning journey). Your
+progress (/you) shows your level once, in words, and its hero line wraps instead of running off the card.
 Run: uv run pytest -q tests/test_landing_progress_polish.py
 """
 import re
@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LANDING = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
-SCORE = (ROOT / "web" / "units.html").read_text(encoding="utf-8")  # Learn: the map, then You (level, badges, bosses)
+SCORE = (ROOT / "web" / "you.html").read_text(encoding="utf-8")  # Your progress: your level, badges and the hard cases
 
 
 # --- Landing: Continue for a returning student --------------------------------------------------------------

@@ -302,14 +302,14 @@ def test_every_badge_says_what_it_was_for():
         assert 20 <= len(b["did"]) <= 90 and b["did"].endswith("."), b
 
 
-def test_the_badge_card_opens_in_the_lesson_and_on_learn():
+def test_the_badge_card_opens_in_the_lesson_and_on_your_progress():
     xp = (ROOT / "web" / "xp.js").read_text(encoding="utf-8")
-    assert "function badgeUp(" in xp and "badgeUp," in xp and 'href="/units#badges-h"' in xp
+    assert "function badgeUp(" in xp and "badgeUp," in xp and 'href="/you#badges-h"' in xp
     for kick in ("Badge earned", "Challenge cleared", "Hard case passed"):
         assert kick in xp
     assert "XP?.badgeUp?.(fresh" in (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
-    units = (ROOT / "web" / "units.html").read_text(encoding="utf-8")
-    assert "XP?.badgeUp(fresh" in units and 'id="toast"' not in units  # the card took the toast's place
+    you = (ROOT / "web" / "you.html").read_text(encoding="utf-8")
+    assert "XP?.badgeUp(fresh" in you and 'id="toast"' not in you  # the card took the toast's place
 
 
 def test_challenge_check_reads_the_test_counts():
@@ -375,8 +375,8 @@ def test_check_script(capsys):
 
 def test_learn_page_and_api():
     api = TestClient(__import__("server").app)
-    page = api.get("/units")
-    assert page.status_code == 200 and "Your first two weeks" in page.text
+    page = api.get("/you")
+    assert page.status_code == 200 and "Your first two weeks" in page.text and api.get("/units").status_code == 200
     assert 'href="/units"' in api.get("/traces").text  # in the nav
     card = api.get("/api/progress").json()
     assert len(card["days"]) == 10 and len(card["bosses"]) == 3 and card["total"] == 21

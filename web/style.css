@@ -550,7 +550,7 @@ body.score main { max-width: 1240px; }
 .sc-cast figcaption b { display: block; color: var(--ink); font-size: 13px; }
 .sc-boss button { background: var(--brand); color: var(--brand-ink); border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; font: inherit; }
 .sc-sub { color: var(--muted); margin: -4px 0 12px; font-size: 14px; }
-/* Penny's evals, on Progress with the bosses: the score once Unit 10 is done, one line about it before */
+/* Penny's evals, on Your progress with the hard cases: the score once Unit 10 is done; before, one plain line, no box */
 .sc-evals { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 18px 14px; margin: 28px 0 0; }
 .sc-evals h2 { margin-top: 14px; }
 .sc-evals-row { display: flex; align-items: center; gap: 14px; }
@@ -560,6 +560,9 @@ body.score main { max-width: 1240px; }
 .sc-evals-off { display: none; }
 .sc-evals.later .sc-evals-row, .sc-evals.later .sc-evals-on { display: none; }
 .sc-evals.later .sc-evals-off { display: block; }
+.sc-evals.later { background: none; border: 0; padding: 0; margin-top: 22px; }
+.sc-evals.later h2 { display: none; }
+.sc-evals.later .sc-evals-off { margin: 0; }
 .sc-note { background: #fff7e6; border: 1px solid #f0d9a8; border-radius: 10px; padding: 10px 14px; font-size: 14px; margin: 0 0 16px; }
 /* each day folds to one line (Day, title, the unit it comes after, a chip); the day you're on opens by itself */
 .sc-days { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -1136,7 +1139,7 @@ html:has(body.learn) { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 
 .side-n { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,.08); font-size: 11px; font-weight: 600; margin-right: 8px; font-variant-numeric: tabular-nums; vertical-align: 1px; }
 .side-n::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#5eead4 calc(var(--p, 0) * 1%), rgba(255,255,255,.16) 0);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px)); }
-/* All units: the course map's icon in the same ring, filled by how many units are done. */
+/* Course map: the sidebar link's icon in the same ring, filled by how many units are done. */
 .side-n.side-all { background: rgba(94,234,212,.12); color: #5eead4; } .side-n.side-all svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .side nav a.done .side-n { background: rgba(94,234,212,.16); color: #fff; font-weight: 700; } .side nav a.done .side-n::before { background: #5eead4; }
 .side nav a.done .side-n::after { content: ""; position: absolute; right: -6px; bottom: -5px; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1.5px #14213d;
@@ -3018,7 +3021,7 @@ tr.vl-on td { background: var(--brand-soft); }
 }
 @media (prefers-reduced-motion: reduce) { .cp-car { transition: none; } }
 
-/* Who's who on the store (web/whoswho.js): the four customers in the CRM, on the course map.
+/* Who's who on the store (web/whoswho.js): the four customers in the CRM, on Your progress.
    Two across when the card has room, one when it's narrow (a phone, or the story column on a laptop); Riley,
    you on the store, has the brand edge and a You tag. Each tile: name, tag and order numbers on one line, then the line. */
 .ww { max-width: 680px; margin: 0 0 16px; container-type: inline-size; }

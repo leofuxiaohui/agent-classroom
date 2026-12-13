@@ -71,7 +71,7 @@
       }, title: `Ready to build ${bot}?`,
       point: () => ({ continue: "Pick up where you left off", next: "Your next unit", done: "All done! 🎓" }[window.XP?.next?.()?.kind] || "Start here!"),
       say: () => `Each unit ${innerWidth <= 860 ? "under Learn" : "in the menu"} builds one part of ${bot}, from the model to the guardrails. The button below takes you to the right one.`,
-      more: () => `${next()}<a href="/units#you">See your progress</a>` },
+      more: () => `${next()}<a href="/you">See your progress</a>` },
     // On the store this button is the tour; on every workshop page, the same button opens Kai (web/kai.js, #kai).
     { at: () => [$("#tour-open")].filter(Boolean), point: "Ask Kai lives here 💬", title: "Stuck? Ask me!",
       say: `I'm Kai, your coach. On every workshop page, this button says <b>Ask Kai</b>. ${tap} it to ask what a word means, get a hint, or find out what to do next.`,

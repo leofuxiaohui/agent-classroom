@@ -4,7 +4,7 @@
     uv run python scripts/check.py 3      # just check 3 (the number a lesson's "Your work" box shows)
 
 It reads what you already did (traces, eval results, labels, tickets, files) and runs the challenge tests.
-It never calls a model, so it's free. Your badges are on Learn too: http://localhost:8800/units#you
+It never calls a model, so it's free. Your badges are on Your progress too: http://localhost:8800/you
 Exit code: 0 if everything you asked about is done, 1 if not.
 """
 import os

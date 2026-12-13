@@ -13,7 +13,7 @@
 .su-track i { display: block; height: 100%; background: #f97316; transition: width .3s; }
 @media (prefers-reduced-motion: reduce) { .su-track i { transition: none; } }
 .su-key { font-size: 13px; color: var(--muted); }
-.su-wrap { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.su-fold { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); } .su-rule { margin: 8px 0 0; max-width: 68ch; }
 /* Unit 10, Run it again: the case as it will run, in one card (the messages as the store draws them, then what must
    be true in words, each line under it); its edits fold under it. Each run sits under the line that counts it. */
 .ft-mini { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
@@ -454,14 +454,16 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     });
   }
 
-  // ---- Run it again, second part (How sure is 3 of 3?, a lesson of its own until 2026-12-11): every run passed. The worst failure rate those runs can't rule out, 95% sure, is
+  // ---- Run it again's fold (How sure is 3 of 3?, a lesson of its own until 2026-12-11, the lesson's second press until 2026-12-13,
+  // when the course review found it a second idea): every run passed. The worst failure rate those runs can't rule out, 95% sure, is
   // 1 - 0.05^(1/n): 63 in 100 after 3, 26 after 10, about 10 after 30, 3 after 100, 1 after 300. Worked out, not measured.
   const RUNS = [3, 10, 30, 100, 300];
   const worst = (n) => 1 - Math.pow(0.05, 1 / n);
   function sure(el) {
     let n = 0;
     el.innerHTML = `<div class="ls-lab">What if every run passed? Pick how many runs:</div><div class="ls-pick" role="group" aria-label="Runs, all passing">${RUNS.map((r) =>
-      `<button type="button" data-n="${r}" aria-pressed="false">${r} of ${r}</button>`).join("")}</div><div class="su-out" id="su-out" aria-live="polite"></div>`;
+      `<button type="button" data-n="${r}" aria-pressed="false">${r} of ${r}</button>`).join("")}</div><div class="su-out" id="su-out" aria-live="polite"></div>
+      <p class="su-rule"><b>Rule of three</b>: past 30 runs, n passes allow failures near 3 in n.</p>`;
     const draw = () => {
       el.querySelectorAll("[data-n]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.n === n));
       const w = worst(n), in100 = Math.round(w * 100);
@@ -512,8 +514,8 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
 
       { id: "run", short: "▶️ Run it again", title: "▶️ Run it again",
         body: () => `<p><span class="ls-from">You ran your eval case once on each prompt.</span> Maya won't be the only customer to send those messages to Friday's v2. Does one run on v2 tell you how all of them would go?</p>`,
-        lab: { kind: "ask the model", live: true, do: "Press <b>Run 3 times on v2</b>: do all three runs agree? Then pick a number of runs that all passed, from <b>3 of 3</b> to <b>300 of 300</b>, and read how often Penny could still fail.", html: `<div id="ft-r"></div><div class="su-wrap"><div id="su-r"></div></div>` },
-        note: `<li>The model picks each word by weighted chance, so the same eval case can pass one run and fail the next.</li><li>Read a failed run first: the check may be too picky. If Penny slipped, it counts: a customer gets one run, so 1 of 3 is a fail.</li><li><b>Rule of three</b>: past 30 runs, n passes allow failures near 3 in n. Score each job apart: a total hides one that always fails.</li>`,
+        lab: { kind: "ask the model", live: true, do: "Press <b>Run 3 times on v2</b>: do all three runs agree?", html: `<div id="ft-r"></div><details class="ls-peek su-fold"><summary>How many passes are enough? The rule of three</summary><div id="su-r"></div></details>` },
+        note: `<li>The model picks each word by weighted chance, so the same eval case can pass one run and fail the next.</li><li>Read a failed run first: the check may be too picky. If Penny slipped, it counts: a customer gets one run, so 1 of 3 is a fail.</li><li>Score each job apart: a total hides one that always fails.</li>`,
         mount: (el) => { runner(el.querySelector("#ft-r")); sure(el.querySelector("#su-r")); },
         task: {
           goal: "Run your case on the “snappier” v2 prompt, still expecting that no return is started.",
@@ -555,9 +557,9 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
       { q: "Jordan's $60 shipping eval case fails 1 of 3 runs on v2. The failed reply says “orders of $75 and up ship free”, and the check wants the words “starts at $75”. What do you fix?", from: "run", options: ["The check: her reply was right", "The prompt: Penny slipped once", "Nothing: one fail in three is noise"], answer: 0,
           miss: ["", "Read the reply first: it gives the right line in other words, so Penny didn't slip.", "Read it before you call it noise: here it shows a check too picky to trust."],
         why: "Read a failed run before you change anything. A right reply that fails means the check is too picky: loosen it to what must be true." },
-      { q: "Jordan's shipping eval case passes 30 of 30 runs on v2. What can you say about how often she fails it?", from: "run", options: ["At most about 1 time in 10", "Never again, for any customer", "At most 1 time in 100"], answer: 0,
-          miss: ["", "No count of runs proves never. Thirty clean runs still leave room for about 1 failure in 10.", "That takes about 300 clean runs. Thirty rule out about 1 in 10, not 1 in 100."],
-        why: "With no failure in n runs, the rate could still be about 3 in n, and 3 in 30 is 1 in 10." },
+      { q: "Jordan's shipping eval case passes 3 of 3 runs on v2. What do the three passes tell you?", from: "run", options: ["It isn't failing run after run", "It won't fail again, for any customer", "Nothing: three runs is only noise"], answer: 0,
+          miss: ["", "No count of runs proves never. Three clean runs rule out only a failure that shows up often.", "Three passes do say something: a failure that hit most runs would have shown up."],
+        why: "Three clean runs rule out a common failure, not a rare one. To rule out a rarer one, run it more times." },
       { q: "Your eval case goes green after the fix. Which other eval cases do you rerun before shipping?", from: "golden", options: ["Only the ones about the same topic", "The whole golden dataset", "None: the new case is the proof"], answer: 1,
           miss: ["A topic is a guess about what a prompt line can reach. Before you ship, the whole set runs: a returns line can move a shipping answer.", "", "The new case only proves the new fix. The old cases are what catch an old failure coming back."],
         why: "Penny reads the whole prompt on every turn, so one fixed line can change any answer. The set only guards what you rerun." },

@@ -1506,10 +1506,12 @@ def test_the_switch_rows_and_the_colour_swatches_have_their_own_class_names():
     assert 'class="swatch' in server and 'class="sw ' not in server and 'class="sw"' not in server
 
 
-def test_learn_shows_your_profile_card_under_the_map(api):
-    page = api.get("/units").text
-    assert 'id="me"' in page and page.index('id="un-list"') < page.index('id="me"') < page.index("Your first two weeks")
-    sc = (ROOT / "web" / "units.html").read_text(encoding="utf-8")
+def test_your_progress_shows_your_profile_card_then_the_story(api):
+    # Under the map until UAT row 615; now Your progress (/you) opens on it, and the map has none of it.
+    page = api.get("/you").text
+    assert 'id="me"' in page and page.index('<h1>Your progress</h1>') < page.index('id="me"') < page.index("Your first two weeks")
+    assert 'id="me"' not in api.get("/units").text
+    sc = (ROOT / "web" / "you.html").read_text(encoding="utf-8")
     assert "art(`${look}.svg`)" in sc and "me-lv" in sc and "X.level()" in sc and "X.streak()" in sc
     assert '"Units"' in sc and '"Badges"' in sc and '"Missions"' not in sc and "X.count(" in sc
 
@@ -1639,23 +1641,24 @@ def test_the_stores_chat_signs_in_as_another_customer_and_the_store_follows(api)
     sam = api.get("/api/orders", params={"customer_id": "cust_sam"}).json()
     assert sam["name"] == "Sam Patel" and not sam.get("you") and [o["id"] for o in sam["orders"]] == ["CP-1003", "CP-1005"]
 
-def test_learn_took_in_progress_and_the_story_folds_once_unit_0_is_done(api):
-    """Learn took in Progress: under the map, your level, the badges (each linked to its lesson), the bosses, the
-    story and your mistakes. The story folds once Unit 0 is done."""
+def test_your_progress_has_the_story_and_it_folds_once_unit_0_is_done(api):
+    """Learn took in Progress, then gave it back (UAT row 615): Your progress (/you) has your level, the badges (each
+    linked to its lesson), the hard cases, the story and your mistakes. The story folds once Unit 0 is done."""
     assert not (ROOT / "web" / "path.html").exists() and not (ROOT / "web" / "scorecard.html").exists()
     page = api.get("/units").text
     assert "window.PATH" in page and '<h1 class="sr">Learn</h1>' in page
-    src = (ROOT / "web" / "units.html").read_text(encoding="utf-8")
+    src = (ROOT / "web" / "you.html").read_text(encoding="utf-8")
     assert '<details class="sc-story" id="story">' in src and '!isDone("plan")' in src
-    assert src.index('id="un-list"') < src.index('class="sc-left"') < src.index('class="sc-right"')
+    assert src.index('class="sc-left"') < src.index('id="me"') < src.index('class="sc-right"')  # your card leads the left column
     assert "sc-day" not in src and "#day-" not in src, "no day cards"
 
 
 def test_the_learn_tab_opens_a_list_of_units_and_your_progress(api):
-    # On a phone, Learn is what's up next and every unit as a checklist, like the sidebar, then your progress.
+    # On a phone, Learn is what's up next and every unit as a checklist, like the sidebar. Your progress is the You tab's
+    # first page (UAT row 615).
     learn_tab, you_tab = server.tabs()[0], server.tabs()[-1]
     assert learn_tab[2][0] == "/units" and "/learn" not in learn_tab[2]
-    assert you_tab[2] == ["/certificate", "/glossary"], "your certificate, then the word list; your progress is on Learn"
+    assert you_tab[2] == ["/you", "/certificate", "/glossary"], "your progress, your certificate, then the word list"
     page = api.get("/units").text
     assert "window.PATH" in page and 'id="un-next"' in page and 'id="un-list"' in page
     src = (ROOT / "web" / "units.html").read_text(encoding="utf-8")
@@ -1667,7 +1670,7 @@ def test_the_learn_tab_opens_a_list_of_units_and_your_progress(api):
     # A unit hides the tab bar on a phone, so it has its own ways back to Learn: ✕ on top of every lesson, the foot
     # of the lesson list, and Back to Learn when the unit ends. Back a lesson moves to ‹ in the bottom bar.
     lesson = (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
-    assert '<a class="du-x" href="/units" aria-label="All units"' in lesson and '<a class="du-sheet-out" href="/units">All units</a>' in lesson
+    assert '<a class="du-x" href="/units" aria-label="Course map"' in lesson and '<a class="du-sheet-out" href="/units">Course map</a>' in lesson
     assert '<a class="du-out" href="/units">Back to Learn</a>' in lesson and 'class="du-prev" data-go="-1"' in lesson
     # A wide screen has the sidebar, so it keeps ← for back a lesson; /units shows it the course map and how to
     # learn the course instead of jumping into your unit. The phone-only parts are hidden there by style.css.

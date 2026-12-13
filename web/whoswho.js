@@ -1,7 +1,7 @@
 // Who's who on the store: the four customers in the CRM (data/orders.json), each always the same person with the same
 // orders, in every unit. Riley Park is you on the store; Maya, Jordan and Sam are other customers. A customer the CRM
 // doesn't have is "a customer" in a lesson, never one of these names.
-// The data is WHOS_WHO in workshop/story.py, sent as PATH.who; it's drawn in the story on the course map (/units).
+// The data is WHOS_WHO in workshop/story.py, sent as PATH.who; it's drawn in the story on Your progress (/you).
 // tests/test_whos_who.py checks the lines against the CRM.
 (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

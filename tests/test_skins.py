@@ -123,7 +123,7 @@ def test_live_switch_and_whos_who_use_skin_art():
 
 def test_pages_that_draw_kai_late_use_the_skin():
     """Learn draws its cast from story.py (kai.svg) after the page loads, after skin.js has run."""
-    sc = (WEB / "units.html").read_text(encoding="utf-8")
+    sc = (WEB / "you.html").read_text(encoding="utf-8")
     assert "window.skinArt(name)" in sc
     # Your card on Learn is drawn late too, so it goes through art() and follows the skin like the rest.
     assert '<img src="${art(`${look}.svg`)}"' in sc and '"/static/art/you.svg"' not in sc

@@ -169,6 +169,7 @@
   // ---- 4. roll back ----
   // One series, the kind of flag the task line names, with the days in a band per version and a dashed line where
   // Sunday's rollback happened. The flags v1 had all week are another kind; they're in a fold under the chart.
+  // The chart stops at v2's last day until you press Roll back: the lesson had nothing to press (course review, 2026-12-13).
   const VERSION = { v1: ["#0f766e", "the week's prompt"], v2: ["#6d28d9", "the cut prompt"], v3: ["#64748b", "v1's text, put back"] };
   const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
   const word = (k) => WORDS[k] || String(k);
@@ -189,6 +190,8 @@
     // I5: the line above the chart says what it found, with its numbers.
     const found = onlyV2 ? `Returns started on the customer's first message: ${v2first} on v2's ${v2days.length} days, ${v3first} after Sunday's rollback`
       : "Returns started on the customer's first message, by day";
+    const sofar = onlyV2 ? `Returns started on the customer's first message: ${v2first} on v2's ${v2days.length} days so far` : found;
+    let rolled = !v3.length;  // with no v3 day in the traces there's nothing to roll back to: the chart shows whole
     const bands = [];  // runs of days on the same version, in order
     for (const d of days) { if (bands.at(-1)?.v !== d.v) bands.push({ v: d.v, days: [] }); bands.at(-1).days.push(d); }
     const band = ({ v, days: ds }) => {
@@ -197,9 +200,23 @@
         ${bars(ds.map((d) => ({ label: dayName(d.day), value: d.first.length, cls: "bad", text: `${d.first.length} in ${d.turns} turns`,
           tip: `${dayName(d.day)}, ${d.v}: ${d.first.length} returns started on a first message, in ${d.turns} turns` })), max)}</div>`;
     };
-    el.innerHTML = `<div class="ls-lab">${found}</div>${bands.map(band).join("")}
-      ${first.length ? `<p class="ls-note">Read ${list(firstV.map((v) => `${v}'s`))} ${word(first.length)} chats: ${list(first.map((f) => chatLink(f.id)))}.</p>` : ""}
-      ${other.length ? `<details class="cs-full cs-other"><summary>And the flags ${list(otherV)} had all week?</summary><p>They're another kind (${list(other.map((f) => chatLink(f.id)))}): Penny asked first, then took an unclear answer as a yes. v3 is v1's text, so it can still do that. Your eval case from ${link(10, "Unit 10, lesson 2", "redgreen")} is for it.</p></details>` : ""}`;
+    const draw = () => {
+      el.innerHTML = `<div class="ls-lab">${rolled ? found : sofar}</div>${bands.filter((x) => rolled || x.v !== "v3").map(band).join("")}
+        ${v3.length ? `<div class="cs-runs">${rolled ? `<button type="button" class="ls-btn" data-reset>Start over</button>`
+          : `<button type="button" class="ls-btn main" data-roll>Roll back to v1's text (it ships as v3)</button>`}</div>
+        <div aria-live="polite">${rolled ? `<p class="ok">✓ Rolled back: from ${weekday(v3[0].day, true)} on, customers get v1's text, as v3.</p>` : ""}</div>` : ""}
+        ${first.length ? `<p class="ls-note">Read ${list(firstV.map((v) => `${v}'s`))} ${word(first.length)} chats: ${list(first.map((f) => chatLink(f.id)))}.</p>` : ""}
+        ${rolled && other.length ? `<details class="cs-full cs-other"><summary>And the flags ${list(otherV)} had all week?</summary><p>They're another kind (${list(other.map((f) => chatLink(f.id)))}): Penny asked first, then took an unclear answer as a yes. v3 is v1's text, so it can still do that. Your eval case from ${link(10, "Unit 10, lesson 2", "redgreen")} is for it.</p></details>` : ""}`;
+    };
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-roll], [data-reset]");
+      if (!b) return;
+      rolled = "roll" in b.dataset;
+      draw();
+      el.querySelector("[data-roll], [data-reset]")?.focus({ preventScroll: true });  // the pressed button is redrawn: keep the keyboard's place
+      tried("back", { rolled });
+    });
+    draw();
   }
 
   // Safe release's six habits, one chip each, so the Try it starts on the first screen.
@@ -250,9 +267,14 @@
           why: "4.3% is over 4%. The rule is for this moment, when one more stage sounds reasonable." } },
 
       { id: "back", short: "↩️ Roll back", title: "↩️ Roll back",
-        body: () => `<p>Sometimes you ship and it's worse. On Sunday you put v1's text back, as v3. Same words, new version name. What did that do to v2's early returns?</p>`,
-        lab: { kind: "compare", do: "Follow v2's early returns day by day to Sunday's dashed line, then open one of the chats under the chart.", html: `<div id="cs-back"></div>` },
+        body: () => `<p>Sometimes you ship and it's worse. It's Sunday, and you can put v1's text back, as v3: same words, new version name. What does that do to v2's early returns?</p>`,
+        lab: { kind: "compare", do: "Press <b>Roll back</b>, then follow v2's early returns to Sunday's dashed line.", html: `<div id="cs-back"></div>` },
         mount: (el) => rollback(el.querySelector("#cs-back")),
+        task: {
+          goal: "Roll v2 back, and see what its early returns do.",
+          checks: [{ label: "rolled back to v1's text", ok: (e) => e.kind === "back" && e.rolled }],
+          hint: "The Roll back button is under the chart.",
+          show: "Press “Roll back to v1's text”: Sunday's dashed line appears, and v2's early returns stop there." },
         note: `<li>You roll back first because the old text has a week of real customers behind it, and a fix written tonight has none.</li><li>Then the failure becomes an eval case in your golden dataset, so the fix runs against it before it ships.</li><li>That's the pilot done. Next: is she ready for every customer? (${link(14)})</li>`,
         idea: "Roll back first, since the old text stops the harm at once, then add the failure to your golden dataset.",
         check: { q: "On Tuesday you switch Penny to a new model, and hand-offs double. A teammate wants an hour to patch the prompt. What first?", options: ["Give them the hour: a patch is faster than a rollback", "Switch back to the old model now, then look for why", "Add the patch and switch the old model back at once"], answer: 1,

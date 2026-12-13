@@ -1,0 +1,296 @@
+<!-- You (/you), the You tab's first page: your progress. Your card (your face, your level and its XP, the next badge,
+     your units and badges), the story and your team (Kai opens Ask Kai, Penny opens the Agent page), your mistakes,
+     then your badges (each one links to the lesson that checks that piece of your work), Penny's evals and the three
+     hard cases. Learn (/units) keeps only the course: your path, Continue and the map (the owner, 2026-12-13).
+     server.py fills in window.PATH: the units, the lesson behind each badge, the bosses and the cast. -->
+<style>
+  .yo { max-width: 1100px; }
+  .yo > h1 { margin: 0 0 4px; }
+  .yo h2 { margin: 26px 0 10px; }
+  /* Your card, the story and your mistakes on the left, the badges, evals and hard cases on the right (style.css
+     .sc-wrap puts them side by side from 1180px). The card says your level once: a small line with the number,
+     the level's name big, then the XP. */
+  .yo .sc-wrap { margin-top: 12px; }
+  .yo .me { margin-top: 0; }
+  /* Side by side the right column starts level with the left; stacked (under 1180px) Badges gets the same room as the other headings */
+  @media (min-width: 1180px) { .yo .sc-right > h2:first-child { margin-top: 0; } }
+  /* 350px, not style.css's 340, so Riley's orders stay on her name's line in Who's who (UAT.md row 297), and the
+     badges still fit six across at 1280 (the shelf needs 556px inside) */
+  @media (min-width: 1180px) { .yo .sc-wrap { grid-template-columns: 350px minmax(0, 1fr); } }
+  .me-who > small.me-lv { position: static; display: block; background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; font-weight: 500; line-height: 1.35; }
+  .me-who > small span { white-space: nowrap; } .me-who > small span + span::before { content: none; }
+  .me-who h2 { display: block; white-space: normal; overflow-wrap: anywhere; font-size: 26px; line-height: 1.15; margin: 2px 0 10px; }
+  .me-who p { overflow-wrap: anywhere; }
+  .me-who p .me-run { margin-left: 0; }
+  .me-sep { font-style: normal; } .me-sep.br { display: block; height: 0; overflow: hidden; font-size: 0; }
+  .yo .me-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .me-next { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; padding: 9px 14px; border-radius: 999px; background: #e6f4f1; color: #0b5d57;
+    font-size: 14px; text-decoration: none; min-width: 0; }
+  .me-next b { font-weight: 700; } .me-next span { min-width: 0; overflow-wrap: anywhere; }
+  .me-next .ico { width: 16px; height: 16px; flex: none; }
+  .me-next::after { content: "→"; margin-left: auto; font-weight: 700; }
+  a.me-next:hover { background: #d4ede8; }
+  div.me-next { background: #dcfce7; color: #166534; } div.me-next::after { content: none; }
+  /* A badge is a link to the lesson that checks that piece of your work. */
+  .sc-shelf a.sc-badge { color: inherit; text-decoration: none; border-radius: 10px; }
+  .sc-shelf a.sc-badge:hover figcaption { color: var(--brand); }
+  .sc-shelf a.sc-badge:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+  .yo .sc-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; font-size: 13.5px; color: var(--muted); }
+  .yo .sc-status button { font: inherit; font-size: 13px; font-weight: 600; color: var(--brand); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; min-height: 32px; cursor: pointer; }
+  @media (max-width: 800px) { .me-who h2 { font-size: 22px; } }
+
+  /* Your face on your card: the look you picked on the Help desk (web/faces.js), and a ✎ to pick another here. */
+  button.me-av { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  button.me-av:focus-visible { outline: 3px solid #5eead4; outline-offset: 3px; }
+  .me-pen { position: absolute; right: -4px; bottom: -4px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 1.5px solid var(--line);
+    display: grid; place-items: center; font-size: 14px; color: var(--ink); box-shadow: 0 1px 3px rgba(20,33,61,.12); }
+  .me-looks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 0; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+  .me-looks[hidden] { display: none; }
+  .me-looks p { flex-basis: 100%; margin: 0 0 2px; color: var(--muted); font-size: 13.5px; }
+  .me-looks button { padding: 0; width: 52px; height: 52px; border-radius: 50%; border: 2px solid transparent; background: none; cursor: pointer; }
+  .me-looks button img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+  .me-looks button[aria-pressed="true"] { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15,118,110,.18); }
+  .me-looks button:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+
+  /* Your team: each card is a way in. Kai opens Ask Kai, Penny opens the Agent page. Full width, so the two line up
+     with Who's who under them; side by side when there's room for both. */
+  #cast { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+  #cast .sc-cast-a { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 12px 8px 8px; width: 100%; max-width: none; min-height: 44px; box-sizing: border-box;
+    font: inherit; color: var(--muted); text-align: left; text-decoration: none; background: #fff; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+  #cast .sc-cast-a:hover { border-color: #99d5cc; background: #f0fdfa; }
+  #cast .sc-cast-a:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+  #cast .sc-cast-a img { flex: none; width: 44px; height: 44px; }
+  #cast .sc-cast-a span { display: block; line-height: 1.3; }
+  #cast .sc-cast-a b { display: block; color: var(--ink); }
+  #cast .sc-cast-a i { display: block; font-style: normal; font-weight: 700; color: var(--brand); }
+
+  /* The hard cases, one row each: the customer's face, the case, where it stands, and how to take it on. */
+  #bosses { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #bosses .sc-boss { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 14px; align-items: start; padding: 12px 14px; }
+  #bosses .sc-boss-art { grid-row: 1 / span 4; width: 56px; }
+  #bosses .sc-boss-art > img:first-child { width: 56px; height: 56px; }
+  #bosses .sc-boss-badge { width: 28px; height: 28px; right: -6px; }
+  #bosses .sc-boss h3 { margin: 0 0 2px; font-size: 16px; }
+  #bosses .sc-boss > p { margin: 0 0 6px; }
+  #bosses .sc-boss-go { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 600; }
+
+  /* No words under 13px here (UAT.md row 486), the floor the lessons keep: badge captions, the tiles, Who's who and the cast. */
+  #me .me-tile > span, #me .me-tile small, #shelf .sc-badge, #shelf .sc-badge small, #shelf figcaption,
+  #bosses .sc-detail, section.ww .ww-c small, section.ww .ww-tag, #cast .sc-cast-a { font-size: 13px; }
+</style>
+<div class="yo" id="you">
+  <h1>Your progress</h1>
+  <div class="sc-wrap">
+    <div class="sc-left">
+      <section class="me" id="me" aria-label="Your level"></section>
+      <!-- The story is open until Unit 0 is done, then folds to one line. -->
+      <details class="sc-story" id="story">
+        <summary><b>Your first two weeks at Copper Pot</b><span>The story, your team and who's who</span></summary>
+        <div class="sc-intro">
+          <p>Penny is Copper Pot's new AI agent. She starts on launch night, and you get her ready, with Kai as your coach.</p>
+          <div class="sc-cast" id="cast"></div>
+          <div id="who"></div>
+        </div>
+      </details>
+      <!-- Your mistakes, from every unit: each check you got wrong the first time, with why. A unit page keeps its own
+           list in this browser (learn.wrong.<unit>, written by web/learn/lesson.js); hidden until there's one. -->
+      <details class="sc-story sc-miss" id="mistakes" hidden>
+        <summary><b>Your mistakes</b><span id="miss-sum"></span></summary>
+        <div class="sc-intro">
+          <p class="sc-sub">Every check you got wrong the first time, in every unit: what you picked, why it's tempting, and why the answer is right.</p>
+          <label class="sc-miss-all"><input type="checkbox" id="miss-fixed"> Show the ones you fixed too</label>
+          <div id="miss-list"></div>
+        </div>
+      </details>
+    </div>
+    <div class="sc-right">
+      <h2 id="badges-h">Badges</h2>
+      <p class="sc-status" id="summary" aria-live="polite">Checking your work…</p>
+      <div class="sc-shelf" id="shelf"></div>
+      <!-- EVAL_NOTE -->
+      <h2 id="bosses-h">Launch night: the hard cases</h2>
+      <p class="sc-sub">Three customers saved for last. Beat each one 3 times out of 3. A real customer gets only one try, so passing once isn't enough.</p>
+      <div class="sc-bosses" id="bosses"></div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const P = window.PATH, ico = window.icon || (() => "");
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const isDone = (id) => !!localStorage.getItem(`learn.done.${id}`);
+  let card = null, landed = false;  // /api/progress, once it's back: your badges and the bosses
+  // Kai and the customers follow the skin, and a redrawn face gets a new address (web/faces.js)
+  const art = (name) => window.artSrc ? window.artSrc(window.skinArt(name)) : `/static/art/${name}`;
+  const ICON = { pass: "✓", skip: "–", todo: "" };
+  // Details are plain text from scripts: turn links into links and "Run: <command>" into a copyable command.
+  function fmt(text) {
+    const h = esc(text).replace(/(https?:\/\/[^\s)]+)/g, (u) => { const path = u.replace(/^http:\/\/localhost:\d+/, "") || "/"; let shown = path; try { shown = decodeURIComponent(path); } catch {} return `<a href="${path}">${shown}</a>`; });
+    return h.replace(/(Run|Try|run): (.+)$/, (_, w, cmd) => `${w}: <code class="sc-cmd">${cmd}</code>`);
+  }
+  // Where a badge sits in the course: its unit, then its lesson in that unit (sort is stable: a tie keeps story order).
+  const rank = (b) => { const w = P.work?.[b.key], u = w ? P.lessons.findIndex((x) => x.id === w.unit) : -1; return u < 0 ? 9999 : u * 100 + (w.at ?? 0) + (b.key === "mission-9" ? .5 : 0); };  // Launch crew after the 3 bosses it needs
+  // The lesson behind a badge: "Unit 16 · Fix it in code", and the link to that lesson.
+  const where = (key) => {
+    const w = P.work?.[key], l = w && P.lessons.find((x) => x.id === w.unit);
+    return l ? { href: `${l.href}#${w.lesson}`, label: `Unit ${l.n} · ${l.name}` } : null;
+  };
+
+  // The profile card: your level said once (a small "Level 4 of 7", then its name big), the XP to the next level
+  // with the amber ring round your face, the next badge to earn as a link, and two tiles. Levels come from web/xp.js.
+  // XP and units are this browser's own; badges come from the checks, so they wait for them.
+  const shown = {};  // what each number shows now, so a redraw after the checks counts on from there, not from 0
+  let looksOpen = false;  // the row of faces under your card, open from the ✎
+  function me() {
+    const el = document.getElementById("me"), X = window.XP;
+    if (!el || !X) return;
+    const l = X.level(), up = X.LEVELS[l.n]?.[1], run = X.streak();
+    // Units: the 16 required ones, as the map and the certificate count them, with the Grow ones as "+9 Advanced";
+    // once those 16 are done, all of them.
+    const core = P.lessons.filter((x) => !x.optional), units = core.every((x) => isDone(x.id)) ? P.lessons : core;
+    const done = units.filter((x) => isDone(x.id)).length, extra = P.lessons.length - core.length;
+    const unitsSub = units === core && extra ? ` <small class="me-opt">+${extra} Advanced</small>` : "";
+    const num = (k, n) => `<span class="me-n" data-k="${k}" data-to="${n ?? ""}">${n === null ? "–" : shown[k] ?? 0}</span>`;
+    const tile = (k, n, of, label, i, sub = "") => `<div class="me-tile ${k}">${ico(i)}<b>${num(label, n)}<small>/${of ?? "–"}</small></b><span>${label}${sub}</span></div>`;
+    // Up next: the first badge you haven't earned, in course order, and its lesson.
+    const todo = card ? card.badges.filter((b) => !b.earned).sort((a, b) => rank(a) - rank(b))[0] : null, at = todo && where(todo.key);
+    const nextPill = !card ? "" : todo && at
+      ? `<a class="me-next" href="${esc(at.href)}">${ico("medal")}<span><b>Next badge</b> · ${esc(todo.name)} · ${esc(at.label)}</span></a>`
+      : !todo ? `<div class="me-next">${ico("trophy")}<span><b>Every badge earned.</b> Penny is ready to launch.</span></div>` : "";
+    // You, as the Help desk has you: the face you picked there (web/faces.js) and the name you gave (cl.agent).
+    const look = window.TEAM_ART || "you", name = (localStorage.getItem("cl.agent") || "").trim();
+    const looks = Object.entries(window.TEAM_LOOKS || {}).map(([k, label]) =>
+      `<button type="button" data-look="${k}" aria-pressed="${k === look}" aria-label="${esc(label)}" title="${esc(label)}"><img src="${art(`${k}.svg`)}" alt="" width="52" height="52"></button>`).join("");
+    el.style.setProperty("--p", l.pct);
+    el.innerHTML = `<div class="me-top">
+        <button type="button" class="me-av" id="me-face" aria-expanded="${looksOpen}" aria-controls="me-looks" aria-label="Your face: pick another"><img src="${art(`${look}.svg`)}" alt="" width="76" height="76"><span class="me-pen" aria-hidden="true">✎</span></button>
+        <div class="me-who"><small class="me-lv"><span>${name ? `${esc(name)} · ` : ""}New hire at Copper Pot</span><i class="me-sep"> · </i><span>Level ${l.n} of ${X.LEVELS.length}</span></small>
+          <h2>${esc(l.name)}</h2>
+          <div class="me-bar" role="progressbar" aria-label="XP to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${l.pct}"><span style="width:${l.pct}%"></span></div>
+          <p>${ico("bolt")}<b>${num("xp", l.xp)} XP</b><i class="me-sep">·</i><span>${l.next ? `${l.next - l.xp} to ${esc(up)}` : "Top level!"}</span>${run > 1 ? `<i class="me-sep">·</i><span class="me-run">${ico("fire")}${run} days in a row</span>` : ""}</p></div>
+      </div>
+      <div class="me-looks" id="me-looks" role="group" aria-label="Pick a face"${looksOpen ? "" : " hidden"}><p>Pick a face. <a href="/desk">Change your name</a></p>${looks}</div>
+      ${nextPill}
+      <div class="me-tiles">${tile("teal", done, units.length, "Units", "book", unitsSub)}${tile("violet", card ? card.earned : null, card?.total, "Badges", "medal")}</div>`;
+    seps(el);
+    el.querySelectorAll(".me-n").forEach((n) => { if (n.dataset.to !== "") { X.count(n, Number(n.dataset.to), 700); shown[n.dataset.k] = Number(n.dataset.to); } });
+  }
+  // A " · " between two parts shows only while both fit on one line. Where the second wraps,
+  // the " · " turns into a line break, so no line ends or starts with a lone dot.
+  function seps(root) {
+    const all = [...root.querySelectorAll(".me-sep")];
+    all.forEach((s) => s.classList.remove("br"));
+    all.forEach((s) => {
+      const a = s.previousElementSibling, b = s.nextElementSibling;
+      if (a && b && b.getBoundingClientRect().top > a.getBoundingClientRect().top + 4) s.classList.add("br");
+    });
+  }
+  addEventListener("resize", () => { const el = document.getElementById("me"); if (el) seps(el); });
+  // The ✎ opens the faces, a face picks it (and shuts them), Escape shuts them: focus goes back to your face.
+  const meEl = document.getElementById("me");
+  const shut = () => { looksOpen = false; me(); document.getElementById("me-face")?.focus(); };
+  meEl.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-look]");
+    if (b) { window.TEAM_ART = b.dataset.look; shut(); return; }
+    if (!e.target.closest("#me-face")) return;
+    looksOpen = !looksOpen; me();
+    (looksOpen ? meEl.querySelector('#me-looks [aria-pressed="true"]') : document.getElementById("me-face"))?.focus();
+  });
+  meEl.addEventListener("keydown", (e) => { if (e.key === "Escape" && looksOpen) shut(); });
+  me();
+  // Penny's evals: the score means something once Unit 10 is done; before that, one line about it
+  document.getElementById("eval-score")?.classList.toggle("later", !isDone("tests"));
+
+  // The story: open until Unit 0 is done, then folded. Opening or folding it yourself sticks.
+  const story = document.getElementById("story");
+  const keep = (() => { try { return localStorage.getItem("sc.story"); } catch { return null; } })();
+  story.open = keep ? keep === "open" : !isDone("plan");
+  story.addEventListener("toggle", () => { try { localStorage.setItem("sc.story", story.open ? "open" : "shut"); } catch {} });
+  const cast = P.cast || {};
+  // Your team: Kai and Penny, each a way in. Kai's card opens Ask Kai (web/kai.js), Penny's the Agent page, where
+  // she is all put together. You are on your card above, so the cast doesn't show you twice.
+  const GO = { kai: ["button", "Ask Kai"], penny: ["a", "See her on the Agent page"] };
+  document.getElementById("cast").innerHTML = ["kai", "penny"].filter((k) => cast[k]).map((k) => {
+    const [tag, go] = GO[k], at = tag === "a" ? ' href="/agent"' : ' type="button" data-kai';
+    return `<${tag} class="sc-cast-a"${at}><img src="${art(cast[k].art)}" alt="" width="44" height="44"><span><b>${esc(cast[k].name)}</b>${esc(cast[k].role)}<i>${esc(go)} →</i></span></${tag}>`;
+  }).join("");
+  document.getElementById("cast").addEventListener("click", (e) => {
+    if (!e.target.closest("[data-kai]")) return;
+    if (window.Kai?.open) window.Kai.open(); else location.hash = "kai";
+  });
+  // Who's who on the store, under your team: the four customers in the CRM (web/whoswho.js).
+  if (window.whosWho) document.getElementById("who").innerHTML = window.whosWho(P.who, { heading: "h3" });
+
+  function you() {
+    me();
+    const badges = Object.fromEntries(card.badges.map((b) => [b.key, b]));
+    document.getElementById("summary").innerHTML = `<span><b>${card.earned} of ${card.total}</b> earned. Each one is a piece of your own work, checked.</span>
+      <button type="button" id="again">Check again</button>`;
+    document.getElementById("again").addEventListener("click", load);
+    // A badge links to the lesson that checks it, captioned with its unit. Not earned yet, it's grey. In course order:
+    // the units, and the lessons in each, as you meet them.
+    document.getElementById("shelf").innerHTML = [...card.badges].sort((a, b) => rank(a) - rank(b)).map((b) => {
+      const at = where(b.key), tip = `${b.name}${b.earned ? ", earned " + b.earned.slice(0, 10) : ", not earned yet"}`;
+      const inner = `<img src="${art(b.art)}" alt=""><figcaption>${esc(b.name)}<small>${b.kind === "boss" ? "Hard case" : at ? esc(at.label) : ""}</small></figcaption>`;
+      return at ? `<a class="sc-badge ${b.earned ? "won" : ""} ${b.new ? "new" : ""}" href="${esc(at.href)}" title="${esc(tip)}">${inner}</a>`
+        : `<figure class="sc-badge ${b.earned ? "won" : ""} ${b.new ? "new" : ""}" title="${esc(tip)}">${inner}</figure>`;
+    }).join("");
+    // A hard case is one row: the customer, the case, where it stands, and the lesson that takes it on.
+    const go = where("boss-" + (card.bosses[0]?.id || ""));
+    document.getElementById("bosses").innerHTML = card.bosses.map((b) => {
+      const who = cast[b.customer] || {}, badge = badges["boss-" + b.id] || {};
+      return `<article class="sc-boss ${b.done ? "done" : ""}">
+        <div class="sc-boss-art"><img src="${art(who.art)}" alt="${esc(who.name)}" width="56" height="56"><img class="sc-boss-badge ${badge.earned ? "won" : ""}" src="${art(badge.art)}" alt="" width="28" height="28"></div>
+        <h3>${esc(b.name)}</h3><p>${esc(b.pitch)}</p>
+        <div class="sc-row ${b.status}"><span class="sc-st">${ICON[b.status]}</span><div class="sc-detail">${fmt(b.detail)}</div></div>
+        ${go && !b.done ? `<a class="sc-boss-go" href="${esc(go.href)}">How to take it on: ${esc(go.label)} →</a>` : ""}
+      </article>`;
+    }).join("");
+    // Come from See your badges (/you#badges-h): the browser jumped there before the shelf was filled, when the page
+    // was too short to bring the heading up, so go there again now that it's long enough. Once, not on Check again.
+    if (!landed) { landed = true; const at = location.hash ? document.getElementById(location.hash.slice(1)) : null; at?.scrollIntoView({ block: "start" }); }
+    // Earned since the last check (a boss on launch night, or work checked from the terminal): its card opens here.
+    const fresh = card.badges.filter((b) => b.new);
+    if (fresh.length) window.XP?.badgeUp(fresh.sort((a, b) => rank(a) - rank(b)), { earned: card.earned, total: card.total });
+  }
+  async function load() {
+    const s = document.getElementById("summary"), again = s.querySelector("#again");
+    if (again) again.textContent = "Checking…";
+    try {
+      const r = await fetch("/api/progress");
+      if (!r.ok) throw new Error(await r.text());
+      card = await r.json();
+      you();
+    } catch (e) {
+      s.innerHTML = `Couldn't check your work: ${esc(e.message)}. Try <code>uv run python scripts/check.py</code> in a terminal.`;
+    }
+  }
+  load();
+
+  // Your mistakes: what each unit page saved (learn.wrong.<unit>), in unit order. A mistake you fixed on the
+  // second go is hidden unless you ask for it. The words are the course's own, so they're shown as written.
+  function mistakes() {
+    const box = document.getElementById("mistakes"), list = document.getElementById("miss-list"), all = document.getElementById("miss-fixed").checked;
+    const units = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k.startsWith("learn.wrong.")) continue;
+      try { const u = JSON.parse(localStorage.getItem(k)); if (u?.items?.length) units.push(u); } catch {}
+    }
+    units.sort((a, b) => a.n - b.n);
+    const open = units.reduce((a, u) => a + u.items.filter((m) => !m.fixed).length, 0), fixed = units.reduce((a, u) => a + u.items.filter((m) => m.fixed).length, 0);
+    box.hidden = !units.length;
+    if (!units.length) return;
+    document.getElementById("miss-sum").textContent = open ? `${open} to look at again${fixed ? `, ${fixed} fixed` : ""}` : `All ${fixed} fixed`;
+    const shown = units.map((u) => ({ ...u, items: u.items.filter((m) => all || !m.fixed) })).filter((u) => u.items.length);
+    list.innerHTML = shown.length ? shown.map((u) => `<section class="sc-miss-unit"><h3><a href="${esc(u.href)}">Unit ${u.n} · ${esc(u.name)}</a></h3>
+      ${u.items.map((m) => `<details class="sc-miss-q ${m.fixed ? "fixed" : ""}"><summary>${m.q}${m.fixed ? " <small>✓ fixed</small>" : ""}</summary>
+        <p class="n">✗ You picked: <b>${m.picked}</b>${m.miss ? `<br><span>${m.miss}</span>` : ""}</p>
+        <p class="y">✓ The answer: <b>${m.answer}</b>${m.why ? `<br><span>${m.why}</span>` : ""}</p>
+        <a href="${esc(u.href)}${m.hash ? `#${esc(m.hash)}` : ""}">${esc(m.where)} →</a></details>`).join("")}</section>`).join("")
+      : `<p class="sc-sub">Nothing left to look at: you fixed every one.</p>`;
+  }
+  document.getElementById("miss-fixed").addEventListener("change", mistakes);
+  mistakes();
+})();
+</script>
