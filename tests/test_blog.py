@@ -91,18 +91,32 @@ def test_sources_are_researched(p):  # step 2.4, C5
         assert not c["note"].lower().startswith("proves"), f"{p['slug']}: the note shows on the page as Further reading; open it the way a reader would want, not 'Proves that' (C7)"
 
 
-FOUR_LINKS = {"how-ai-agent-tools-work", "how-ai-agents-remember-a-conversation"}  # waiting on the owner's call
+def publisher(url: str) -> str:  # C5: one company's docs, blog and SDK site are one publisher
+    host = url.split("://", 1)[1].split("/", 1)[0].lower().removeprefix("www.")
+    if not host.endswith(".github.io"):  # each github.io site is its own owner's
+        host = ".".join(host.split(".")[-2:])
+    return {"claude.com": "anthropic.com", "openai.github.io": "openai.com"}.get(host, host)
 
 
-@pytest.mark.parametrize("p", [pytest.param(p, id=p["slug"], marks=pytest.mark.xfail(
-    strict=True, reason="three blind reads kept the fourth link; raising C5 to 4 is the owner's call"))
-    if p["slug"] in FOUR_LINKS else pytest.param(p, id=p["slug"]) for p in SOURCED])
-def test_the_body_links_out_one_to_three_times(p):  # C5, the blog review, 2026-12-12
-    # Three unit posts had four inline links, three of them to one publisher. A source the body doesn't link still
-    # shows under the post as Further reading; a track post cites numbered references instead (R12). The agent
-    # loop post dropped one; in the other two, blind readers kept the fourth link 3 times of 3 (BLOG_SCORECARD.md).
-    n = len(re.findall(r"\]\(https?://", p["body"]))
-    assert 1 <= n <= 3, f"{p['slug']}: {n} inline outbound links, 1 to 3 (C5)"
+def test_publisher_folds_one_company_into_one():
+    assert publisher("https://platform.claude.com/docs/x") == publisher("https://www.anthropic.com/engineering/y") == "anthropic.com"
+    assert publisher("https://openai.github.io/openai-agents-python/") == publisher("https://developers.openai.com/api") == "openai.com"
+    assert publisher("https://someone.github.io/a") != publisher("https://other.github.io/b")
+
+
+@pytest.mark.parametrize("p", SOURCED, ids=[p["slug"] for p in SOURCED])
+def test_the_body_links_out_one_to_four_times(p):  # C5, the blog review, 2026-12-12; the owner set 4, 2026-12-13
+    # Three unit posts had four inline links, three of them to one publisher. Blind readers kept a fourth link 6 times
+    # of 6 (they want the source on the line that makes the claim), so the owner raised the cap to 4, and a page linked
+    # again for a second claim counts toward it (7 of 7 kept). A source the body doesn't link still shows under the post
+    # as Further reading; a track post cites numbered references instead (R12).
+    urls = re.findall(r"\]\((https?://[^)\s]+)\)", p["body"])
+    assert 1 <= len(urls) <= 4, f"{p['slug']}: {len(urls)} inline outbound links, 1 to 4 (C5)"
+    by = {}
+    for u in urls:
+        by[publisher(u)] = by.get(publisher(u), 0) + 1
+    many = {k: n for k, n in by.items() if n > 2}
+    assert not many, f"{p['slug']}: {many}: at most twice to one publisher, so it doesn't read as one vendor's guide (C5)"
 
 
 @pytest.mark.parametrize("p", POSTS, ids=IDS)
