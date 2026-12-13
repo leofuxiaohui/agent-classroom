@@ -60,6 +60,10 @@ def test_penny_wears_her_own_art():  # G1, the skins never touch Penny
     assert srcs and all(s.startswith("/static/art/penny/") and "paper" not in s for s in srcs), f"HOME_SOP G1: {srcs}"
 
 
+def test_fde_is_spelled_out_where_it_first_appears():  # C2: the AI Engineer path names FDEs, and says what they are
+    assert HTML.count("FDE") == 1 and "FDEs (forward deployed engineers)" in HTML
+
+
 def test_course_words():  # C3: unit and lesson, never "Day N", and "step" only for the agent's loop or this page's own map
     assert not re.search(r"\bDay \d", TEXT), "HOME_SOP C3: no 'Day N'"
     assert not re.search(r"\b(Step|Lesson) \d+\b(?! of)", TEXT), "HOME_SOP C3: a unit is 'Unit N'; a lesson is 'Lesson N of M'"
@@ -102,7 +106,7 @@ def test_the_hero_is_the_heading_the_line_and_one_button():  # D5, A2: no kicker
     for gone in ("ld-kicker", "ld-facts", "ld-try-link", "ld-eye"):
         assert gone not in hero, f"HOME_SOP D5: {gone} was cut by the owner"
     lede = re.search(r'<p class="ld-lede" id="ld-lede">([^<]+)</p>', hero).group(1)
-    assert lede == "Learn AI by building it. Follow one working agent from its first prompt to tools, memory, evals and launch.", \
+    assert lede == "Learn AI by building it. Follow one working agent from its first prompt to tools, knowledge, evals and launch.", \
         "HOME_SOP D5: the owner's line, word for word (2026-12-10; evals for testing, 2026-12-11)"
     assert '<p class="ld-promise">No coding to start.</p>' in hero, "HOME_SOP A1: the owner cut Go as deep as the source code (2026-12-10)"
 
@@ -146,7 +150,7 @@ def test_the_line_under_continue_shows_every_unit():  # A5: a block per unit, th
 
 
 def test_the_closing_card_greets_a_returning_student():  # A6: says it in the heading; a new visitor's card is unchanged
-    assert '<h2 id="ld-end-h">Ready to become an AI builder?</h2>' in HTML
+    assert '<h2 id="ld-end-h">Ready to build an agent you can trust?</h2>' in HTML
     back = HTML.split("if (back) {", 1)[1].split("// ---- the bar's button", 1)[0]
     assert "You're on Unit" in back and 'querySelector("details").open = true' in back, "A6: the journey opens the stage you're in"
     assert '$("#ld-end-h").textContent = "Pick up where you left off"' in back
@@ -487,7 +491,8 @@ def test_the_papercut_review_fixes_hold():  # G8, G9, D2, D6, D8, D9: the second
 def test_the_copy_cuts_and_papercuts_hold():  # A1, D6, G8, G9 (the owner, 2026-12-11: "Ship all seven")
     css = HTML[HTML.index("<style>"):HTML.index("</style>")]
     phone = css[css.index("@media (max-width: 760px)"):]
-    assert "Ask her something" not in HTML and "<h3>Meet Penny. You'll build her.</h3></div>" in HTML, "the heading stands alone"
+    assert "Ask her something" not in HTML and "<h3>Meet Penny. <span>You'll build her with evals.</span></h3></div>" in HTML, "the heading stands alone"
+    assert ".ld .ld-demo-label h3 span { display: inline-block; }" in HTML, "a phone breaks it after Meet Penny. only"
     assert 'data-label="Evals"' in HTML and 'data-label="Tests"' not in HTML, "HOME_SOP D6: the third clip's window says Evals, Unit 10's name"
     assert "<h2>Your own learning path.</h2>" in section("paths") and "Your ambition" not in HTML
     assert "ld-pfoot" not in HTML and "Times are estimates" not in HTML, "HOME_SOP G9: no line under the paths"
