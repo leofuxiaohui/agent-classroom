@@ -10,6 +10,8 @@ How it differs from the other tests:
 | `evals/run_evals.py` | you, before a change ships | real | Does the agent behave right, reliably (with repeats)? |
 | **UAT (this file)** | a person, before a demo or release | real | Would a customer and a Support specialist accept this? |
 
+Rows that need no model judgment (the course pages, layout, saved progress) also have a Playwright script in: runs rows 137 to 144 against a running site and prints one PASS/FAIL line per expectation, and checks rows 111, 38, 113 and 78 (row 78 asks Penny three times on the real model). It checks what it can measure, not whether an answer is *good*.
+
 ## Before you start
 
 1. Open http://localhost:8800/orders and click **Reset Riley's store**, then **Yes, reset** (or run `uv run python scripts/reset_demo.py` and restart the server). It clears carts, checkout orders, returns, tickets and open chats.
