@@ -3,7 +3,7 @@
 Learn (/units) is the map only: your path, Continue and the units. Your level, your mistakes, the badges, Penny's
 evals, the hard cases and the story moved to /you, the You tab's first page. On the map the hero's kicker goes when it
 only repeats its button, a row says where you were or its minutes (not both), and Grow folds on a laptop when it's
-not on your path. The sidebar calls the map Course map, your team's Kai and Penny are links, and a redrawn face gets
+not on your path. The sidebar calls the map Roadmap (Course map until UAT row 616), your team's Kai and Penny are links, and a redrawn face gets
 a new address so a browser that kept the old one (with the headset) fetches the new one.
 Run: uv run pytest -q tests/test_you_page.py
 """
@@ -43,14 +43,14 @@ def test_the_map_is_only_the_map():
     assert "function me(" not in UNITS and "whosWho(" not in UNITS and "badgeUp(" not in UNITS
 
 
-def test_the_sidebar_and_a_lesson_call_it_course_map():
+def test_the_sidebar_and_a_lesson_call_it_roadmap():
     nav = dict(server.NAV)
-    assert nav["Learn"] == [("/units", "Course map")]
+    assert nav["Learn"] == [("/units", "Roadmap")]
     side = client.get("/agent").text
     a = re.search(r'<a href="/units"[^>]*>(.*?)</a>', side, re.S).group(1)
-    assert "Course map" in a and "All units" not in a
+    assert "Roadmap" in a and "All units" not in a and "Course map" not in a
     lesson = (WEB / "learn" / "lesson.js").read_text(encoding="utf-8")
-    assert "All units" not in lesson and ">Course map</a>" in lesson
+    assert "All units" not in lesson and "Course map" not in lesson and ">Roadmap</a>" in lesson
 
 
 def test_the_heros_kicker_goes_when_it_only_repeats_the_button():
@@ -103,3 +103,24 @@ def test_see_your_badges_lands_on_the_badges_once_the_shelf_is_filled():
 def test_the_left_column_fits_rileys_orders_and_six_badges():
     # 340px put Riley's orders on a line of their own in Who's who (row 297); 350px fits them and the shelf's six across
     assert "@media (min-width: 1180px) { .yo .sc-wrap { grid-template-columns: 350px minmax(0, 1fr); } }" in YOU
+
+
+def test_your_paths_badges_come_first_the_shapes_are_named_and_the_rest_fold():
+    """UAT row 616: the shelf shows the badges on your path (by Learn's own rule), the three shapes named under the
+    count, and the others under one button that says where they are and opens them."""
+    rule = 'explorer: (l) => !!l.core, builder: (l) => !l.optional, engineer: () => true'
+    assert rule in YOU and "(l) => !!l.core], builder: [\"AI Product Builder\", (l) => !l.optional], engineer: [\"AI Engineer\", () => true]" in UNITS
+    assert "on your path earned · ${card.earned} of ${card.total} in all" in YOU
+    for words in ("Your work, checked", "A code challenge", "A hard case"):
+        assert words in YOU
+    assert 'id="more" aria-expanded="false" aria-controls="shelf-more" hidden' in YOU and 'id="shelf-more" hidden' in YOU
+    assert '"Hide them" : "Show them"' in YOU and 'in Grow" : "off your path"' in YOU
+    assert "left.find(onPath) || left[0]" in YOU, "Next badge is one on your path while there is one"
+
+
+def test_the_four_new_badges_each_have_a_your_work_block():
+    from workshop import learn, story
+    for day, (unit, lesson) in {10: ("prompt", "playground"), 11: ("tools", "doer"), 12: ("trace", "one"), 13: ("tests", "draft")}.items():
+        assert learn.WORK[day] == (unit, lesson) and story.DAYS[day]["giver"] == "kai"
+        page = (WEB / "learn" / f"{unit}.html").read_text(encoding="utf-8")
+        assert f"work: {{ day: {day} }}" in page and unit not in learn.OPTIONAL, unit

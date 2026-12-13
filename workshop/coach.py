@@ -30,7 +30,7 @@ PAGES = {  # what the pages outside the units are for
     "/shop": "The Copper Pot website with Penny's chat bubble: what a customer sees.",
     "/crm": "Each customer with their orders, returns and tickets (what Penny looks up).",
     "/desk": "The Help desk: where a person takes over when Penny hands off.",
-    "/units": "The course map: every unit in order, grouped by the five stages, with its minutes and its ★ if it's on the core path, your learning path, and where you are in it.",
+    "/units": "Your roadmap (Roadmap in the sidebar, the Learn tab on a phone): every unit in order, grouped by the five stages, with its minutes and its ★ if it's on the core path, your learning path, and where you are in it.",
     "/you": "Your progress: your level and XP, your mistakes to review, your badges (each one links to the lesson that earns it), Penny's eval score, the launch-night hard cases, and the story and the team (Kai and Penny, and the customers on the store).",
     "/agent": "The Agent page: follows your own messages from the test bench through every part of the agent, step by step, with the exact request the model gets. The test bench is test mode, a copy of the store: chat with Penny as any customer (Test as); returns, carts and tickets made there stay there, and each answer is a run you can walk and open as a trace.",
     "/monitor": "Monitor: how the agent is doing over days (health, cost, quality) with alerts.",

@@ -2255,7 +2255,7 @@ def llms_txt(base: str) -> str:
             lines += [f"## {name}", "", blurb, ""] + [f"- [{p['title']}]({base}/blog/{p['slug']}.md): {p['description']}" for p in ps] + [""]
     lines += ["## The blog, one post per unit", ""]
     lines += [f"- [Unit {p['unit_n']}: {p['title']}]({base}/blog/{p['slug']}.md): {p['description']}" for p in posts() if p.get("unit")]
-    lines += ["", "## The course", "", f"- [All units]({base}/units): the course map", f"- [Glossary]({base}/glossary): every term the course uses",
+    lines += ["", "## The course", "", f"- [Roadmap]({base}/units): every unit in order, and where you are", f"- [Glossary]({base}/glossary): every term the course uses",
               f"- [About]({base}/about): who made the course, {OWNER}",
               f"- [The code on GitHub]({REPO}): the agent, the site and the course, to clone and run",
               f"- [Unit 0: Plan the job]({base}/learn/plan.md)"]

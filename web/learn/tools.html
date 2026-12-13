@@ -412,7 +412,9 @@
     steps: [
       { id: "doer", short: "🧭 FAQ bot vs agent", title: "🧭 FAQ bot vs agent",
         body: () => `<p>Riley asks “Where's my kettle?”. An FAQ bot has one tool, <code>search_help_center</code>, a help article search; ${esc(bot)} has all ${TOOLS.length}. Both run on the same model and prompt, with you signed in as Riley. What can ${esc(bot)} do that the FAQ bot can't?</p>`,
-        lab: { kind: "ask the model", live: true, do: `Pick a job and ask both, <b>A</b> the FAQ bot and <b>B</b> ${esc(bot)}. Each is one real turn: compare the tools each used, and any button under its answer that opens a store page.`, html: `<div id="cpx"></div>` },
+        lab: [{ kind: "ask the model", live: true, do: `Pick a job and ask both, <b>A</b> the FAQ bot and <b>B</b> ${esc(bot)}. Each is one real turn: compare the tools each used, and any button under its answer that opens a store page.`, html: `<div id="cpx"></div>` },
+          { kind: "on the site", do: `Now ask ${esc(bot)} yourself, in the <a href="/shop">store</a>: where's your kettle?`,
+            say: { at: "/shop", items: ["Where's my kettle?"] }, html: "", work: { day: 11 } }],
         mount: (el) => compare(el.querySelector("#cpx")),
         task: {
           goal: "Ask both bots “Where's my kettle?” and see which one gives you a button to its tracking.",

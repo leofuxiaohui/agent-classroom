@@ -7,7 +7,7 @@ Watch: /monitor (health, cost and quality by day), /traces every turn it ran, sp
 /review where you label conversations and turn them into eval cases.
 Support team: /desk (the Help desk) where a person takes over handed-off chats, and /crm with each
 customer's orders, tracking, returns and tickets.
-/units is the course map; /you is your progress: your level, your badges, the story and the hard cases.
+/units is the roadmap; /you is your progress: your level, your badges, the story and the hard cases.
 
 Run:  uv run uvicorn server:app --port 8800 --reload
 """
@@ -90,7 +90,7 @@ APP_NAME = "Agent Classroom"
 # The sidebar: the business (what its customers and its support team see), then what you use to build
 # the agent, then your progress.
 NAV = [("The business", [("/shop", "Website"), ("/crm", "CRM"), ("/desk", "Help desk")]),
-       ("Learn", [("/units", "Course map")]),  # how the units fit together: on a phone it's the Learn tab, on a laptop this link
+       ("Learn", [("/units", "Roadmap")]),  # how the units fit together: on a phone it's the Learn tab, on a laptop this link
        ("Plan", [(f"/learn/{k}", name) for k, name in learn.PLAN]),
        ("Build", [*((f"/learn/{k}", name) for k, name in learn.LESSONS), ("/agent", "Agent")]),
        ("Pilot", [(f"/learn/{k}", name) for k, name in learn.AFTER_LAUNCH]),
@@ -234,7 +234,7 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
                  f"<small>Unit {lessons.index('/learn/' + LATER[href])}</small>" if href in LATER else
                  f"<small>{ZOOM[href]}</small>" if href in ZOOM else "")
         n = f'<span class="side-n">{lessons.index(href)}</span>' if href in lessons else ""
-        if href == "/units":  # Course map: a ring that fills as units get done, and the count under it (XP.lessons)
+        if href == "/units":  # Roadmap: a ring that fills as units get done, and the count under it (XP.lessons)
             n = f'<span class="side-n side-all"><svg viewBox="0 0 24 24" aria-hidden="true">{_ICON["learn"]}</svg></span>'
             under = f'<small id="side-units">{sum(1 for h in lessons if h.rsplit("/", 1)[-1] not in learn.OPTIONAL)} units · ★ core path</small>'
         uid = href.rsplit("/", 1)[-1]
@@ -1957,6 +1957,18 @@ def found_challenge(day: int):
     if day not in challenges.CHALLENGES:
         raise HTTPException(404, "No such challenge")
     return progress.challenge_found(day)
+
+
+class SpanRead(BaseModel):
+    trace_id: str
+    span: int
+
+
+@app.post("/api/progress/read-span")
+def read_span(body: SpanRead):
+    """The Traces page opened a span (web/traces.html pickSpan): a tool's, in one of your own chats, is saved for
+    Trace reader (Unit 8's Your work). Anything else saves nothing and says so."""
+    return progress.read_span(body.trace_id, body.span)
 
 
 @app.get("/api/progress/day/{day}")

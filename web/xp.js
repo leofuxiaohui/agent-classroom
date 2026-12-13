@@ -102,7 +102,7 @@ window.XP = (() => {
       a.style.setProperty("--p", done ? 100 : Math.round(got / of * 100));
       a.title = done ? "Done" : got ? `${got} of ${of} checks done` : "";
     });
-    // Course map, at the top of the units: how many of the 16 the Basic certificate needs are done (the Grow units
+    // Roadmap, at the top of the units: how many of the 16 the Basic certificate needs are done (the Grow units
     // count once those are), with its ring filled to match. The same count your card shows on Your progress.
     const all = document.getElementById("side-units");
     if (all) {

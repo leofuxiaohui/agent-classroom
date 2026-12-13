@@ -76,7 +76,8 @@ UNIT_GROUPS = {"Plan": "plan", "Build": "build", "Pilot": "run",
 # challenges/. A lesson shows it as a "Your work" block (lesson.js), and Learn captions each badge with its lesson.
 WORK = {0: ("knowledge", "tool"), 1: ("loop", "limit"), 2: ("fix", "page"), 3: ("guardrails", "trick"),
         4: ("fix", "rules"), 5: ("errors", "real"), 6: ("tests", "redgreen"), 7: ("guardrails", "approve"),
-        8: ("prove", "model"), 9: ("prove", "bosses")}
+        8: ("prove", "model"), 9: ("prove", "bosses"),
+        10: ("prompt", "playground"), 11: ("tools", "doer"), 12: ("trace", "one"), 13: ("tests", "draft")}  # UAT row 616
 CHALLENGE = {1: ("fix", "loop"), 2: ("fix", "page"), 3: ("fix", "orders"), 4: ("fix", "rules"),
              5: ("prove", "red"), 6: ("prove", "break"), 7: ("fix", "handoff"), 8: ("prove", "model")}
 # The lesson that teaches each switch on the Agent page, as switch: (its name there, unit, lesson id). Both ways:

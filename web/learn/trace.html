@@ -228,7 +228,8 @@
       { id: "one", short: "🔭 Inside a trace", title: "🔭 Inside a trace",
         body: () => `<p>Every time a customer sends a message, Penny writes down everything she did. That record is a <b>trace</b>. Each piece inside it is a <b>span</b>.</p>
           <p>Below is Maya's first chat that Tuesday, at 09:03, message by message. What did Penny do for each one, and in what order?</p>`,
-        lab: { kind: "read a trace", do: `Maya sent Penny ${M.length} messages, and each one made its own trace. Open both (Message 1 is open already), then click a row to see what is in that span.`, html: `<div id="rt-k"></div>` },
+        lab: [{ kind: "read a trace", do: `Maya sent Penny ${M.length} messages, and each one made its own trace. Open both (Message 1 is open already), then click a row to see what is in that span.`, html: `<div id="rt-k"></div>` },
+          { kind: "on the site", do: `Now one of yours: on the <a href="/traces">Traces page</a>, open a chat of yours where Penny used a tool, and click the tool's row.`, html: "", work: { day: 12 } }],
         note: `<li>One conversation id ties a chat's traces together, so from a bad reply you can find the messages that led to it.</li><li>“Trace” and “span” are <b>OpenTelemetry</b>'s words, so Langfuse, Phoenix and LangSmith show a similar tree. The <a href="/traces?source=first_week">Traces page</a> shows every chat of Penny's <b>pilot</b>, the week before launch, this way.</li>`,
         mount: (el) => chat(el.querySelector("#rt-k")),
         task: {

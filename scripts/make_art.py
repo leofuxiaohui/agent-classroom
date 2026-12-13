@@ -45,11 +45,17 @@ ICONS = {
     "coin": '<circle cx="12" cy="12" r="9"/><path d="M15 8.8c-.5-.9-1.6-1.5-3-1.5-1.7 0-3 .9-3 2.3 0 3 6 1.6 6 4.6 0 1.4-1.3 2.3-3 2.3-1.4 0-2.6-.6-3.1-1.6M12 5.5v13"/>',
     "knot": '<path d="M3 8c3-3 5 3 9 0s6-3 9 0"/><path d="M3 16c3 3 5-3 9 0s6 3 9 0"/><path d="M8 4.5c-2 5 2 10 0 15M16 4.5c2 5-2 10 0 15"/>',
     "flame": '<path d="M12 2.8c.8 3.8 6 6 6 11.2a6 6 0 0 1-12 0c0-2.8 1.5-4.2 2-6.6 1.8 1.2 2.6 2.9 2.8 4.6 1.3-2.4 1.6-5.6 1.2-9.2z"/>',
+    # Units 1, 4, 8 and 10's badges (story.py DAYS 10 to 13): a prompt you wrote, an order, a trace's rows, a case
+    "pencil": '<path d="M4 20l1.2-4.6L15.6 5a2.1 2.1 0 0 1 3 3L8.2 18.8z"/><path d="M13.6 7l3 3"/>',
+    "box": '<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
+    "steps": '<path d="M9.5 6H20M9.5 12H20M9.5 18H20"/><circle cx="5" cy="6" r="1.4"/><circle cx="5" cy="12" r="1.4"/><circle cx="5" cy="18" r="1.4"/>',
+    "clipboard": '<rect x="5" y="4.5" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 11.5l2 2 4-4M8.5 17h7"/>',
 }
 
 BADGE_ICON = {
     "mission-0": "bubble", "mission-1": "loop", "mission-2": "page", "mission-3": "lock", "mission-4": "toggle",
     "mission-5": "eye", "mission-6": "wrench", "mission-7": "headset", "mission-8": "compass", "mission-9": "rocket",
+    "mission-10": "pencil", "mission-11": "box", "mission-12": "steps", "mission-13": "clipboard",
     "challenge-1": "no-echo", "challenge-2": "quote", "challenge-3": "hash", "challenge-4": "tag",
     "challenge-5": "flag", "challenge-6": "question", "challenge-7": "clock", "challenge-8": "branch",
     "boss-boss-the-haggler": "coin", "boss-boss-the-tangle": "knot", "boss-boss-the-slow-burn": "flame",
@@ -144,6 +150,10 @@ HAIR["puff"] = '<path d="M27 46c-6-20 4-32 21-32s27 12 21 32c-2-7-6-11-10-12-6 2
 HAIR["scarf"] = ('<path d="M48 20c-13 0-21 10-21 24 0 9 2 16 6 22l-6 12h42l-6-12c4-6 6-13 6-22 0-14-8-24-21-24z"/>'
                  '<ellipse cx="48" cy="46" rx="13.5" ry="16" fill="{skin}"/>')
 HAIR["beard"] = HAIR["short"] + '<path d="M32 46c0 13 7 20 16 20s16-7 16-20c-2 5-5 8-8 9-4-2-12-2-16 0-3-1-6-4-8-9z"/>'
+# Straight hair, a blunt fringe and a high ponytail with a red tie (the owner picked it, 2026-12-13; UAT row 616).
+HAIR["bangs"] = ('<path d="M60.5 25.5c9-4.5 17 .5 17 10 0 8-4 14-9 18 2-7.5 1-14-4.5-18z"/>'
+                 '<path d="M30.5 43c-1.5-14 6.5-21.5 17.5-21.5s19 7.5 17.5 21.5c-.4-2-1-3.8-1.8-5.3H32.3c-.8 1.5-1.4 3.3-1.8 5.3z"/>'
+                 '<path d="M62 25.5l3 4.2" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/>')
 GLASSES = ('<g fill="none" stroke="#1f2937" stroke-width="1.6"><circle cx="41.5" cy="45" r="4.6"/><circle cx="54.5" cy="45" r="4.6"/>'
            '<path d="M46.1 45h3.8"/></g>')
 LOOKS = {  # key: (label, skin, hair, hair colour, extra)
@@ -152,6 +162,7 @@ LOOKS = {  # key: (label, skin, hair, hair colour, extra)
     "you-scarf": ("Headscarf", "#d9a37a", "scarf", "#0e7490", ""),
     "you-swoop": ("Side part", "#f6d5bd", "swoop", "#c08a1e", ""),
     "you-beard": ("Beard and glasses", "#a86b48", "beard", "#6b7280", GLASSES),
+    "you-bangs": ("Straight bangs", "#f3d2b4", "bangs", "#111827", ""),
 }
 BADGE = '<rect x="54" y="80" width="16" height="9" rx="2" fill="#fff"/><path d="M57 84.5h10" stroke="#15803d" stroke-width="2"/>'
 

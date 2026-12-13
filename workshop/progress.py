@@ -1,4 +1,4 @@
-"""Your own work, checked: ten checks of what you did in the site and the code, eight challenge tests, three bosses.
+"""Your own work, checked: fourteen checks of what you did in the site and the code, eight challenge tests, three bosses.
 
 Each check belongs to a lesson's Try it (workshop/learn.py WORK and CHALLENGE), which shows it live as a "Your work"
 block. The code names keep the story's days: mission_N, check.py N, the badge keys mission-N and challenge-N.
@@ -39,6 +39,8 @@ PROMPT_LINE = "Before calling start_return, name the order number"  # Unit 17's 
 PILOT_WEEK = "first_week"  # the set Unit 9's Do it for real labels in Review
 LESSON_RUNS = ROOT / "data" / "lesson-runs.jsonl"  # one line per run of a lesson's case, with its verdict
 FIXER_LESSON = "tests#redgreen"  # the Try it whose runs earn Fixer
+TRACE_READS = ROOT / "data" / "trace-reads.jsonl"  # one line per tool span you opened on the Traces page (Trace reader)
+ORDER_TOOLS = {"lookup_order", "list_my_orders"}  # the tools that read your orders (Order finder)
 
 
 @dataclass
@@ -84,6 +86,12 @@ def _all_traces(source: str = "chat") -> list[dict]:
                 if row.get("source", "chat") == source and _after(row.get("started_at", "")):
                     rows.append(row)
     return rows
+
+
+def _tries() -> list[dict]:
+    """Your chats with Penny in the store and on the Agent page's test bench (its traces say source "bench"): a
+    lesson that sends you to the Agent page's switches counts a try in either."""
+    return _all_traces() + _all_traces("bench")
 
 
 def run_name(name: str, time: bool = False) -> str:
@@ -135,7 +143,7 @@ def mission_0() -> Check:
 
 
 def mission_1() -> Check:
-    for t in _all_traces():
+    for t in _tries():  # the lesson sends you to the Agent page: the bench counted for nothing until 2026-12-13
         if t.get("switches", {}).get("max_steps") == 1 and t.get("outcome") == "max_steps":
             return Check("pass", "You saw the loop stop after one step: the model asked for a tool and never got to answer.")
     return Check("todo", "On the Agent page (Switches), set Max steps to 1 and ask the kettle question again. Then click Reset.")
@@ -254,7 +262,81 @@ def mission_9() -> Check:
     return Check("todo", f"{len(won)} of {len(b)} hard cases passed 3 of 3. Read a failing one's trace, fix it, and run again.")
 
 
-MISSIONS = [mission_0, mission_1, mission_2, mission_3, mission_4, mission_5, mission_6, mission_7, mission_8, mission_9]
+# ---------- 10 to 13: one more piece of work in each of Units 1, 4, 8 and 10 (the owner, 2026-12-13) ----------
+
+def mission_10() -> Check:
+    for t in _tries():
+        sw = t.get("switches", {})
+        if sw.get("prompt") and sw.get("instructions", True):
+            return Check("pass", "Penny answered on your own prompt, the one you changed in Compare prompts.")
+    return Check("todo", "Open http://localhost:8800/agent#sw-prompt, set the Prompt switch to Your Unit 1 prompt and ask Penny something. Then press Reset to finished agent to put her back.")
+
+
+def _yours(t: dict) -> bool:
+    """A chat from the customer marked you in data/orders.json (Riley Park, cust_you)."""
+    return bool((tools.customer(t.get("customer_id") or "") or {}).get("you"))
+
+
+def mission_11() -> Check:
+    for t in _tries():
+        used = ORDER_TOOLS & set(t.get("tools_called", []))
+        if used and _yours(t):
+            return Check("pass", f"Penny looked up your order with {sorted(used)[0]}, not a help article.")
+    return Check("todo", "Open http://localhost:8800/shop and ask Penny where your kettle is.")
+
+
+def trace_reads() -> list[dict]:
+    if not hosted.own(TRACE_READS).exists():
+        return []
+    rows = []
+    for line in hosted.own(TRACE_READS).read_text(encoding="utf-8").splitlines():
+        try:
+            rows.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    return rows
+
+
+def read_span(trace_id: str, span: int) -> dict:
+    """The Traces page opened a span (web/traces.html pickSpan). A tool's span in one of your own chats is saved, for
+    Trace reader; anything else (a model call, a pilot-week trace, a span that isn't there) saves nothing."""
+    t = trace.get(trace_id)
+    if not t or t.get("source", "chat") not in ("chat", "bench") or not 0 <= span < len(t.get("spans", [])):
+        return {"saved": False}
+    s = t["spans"][span]
+    if s.get("kind") != "tool":
+        return {"saved": False}
+    row = {"at": datetime.now().astimezone().isoformat(timespec="seconds"), "trace_id": trace_id, "tool": s.get("name", "")}
+    hosted.own(TRACE_READS).parent.mkdir(parents=True, exist_ok=True)
+    with open(hosted.own(TRACE_READS), "a", encoding="utf-8") as f:
+        f.write(json.dumps(row) + "\n")
+    return {"saved": True, "tool": row["tool"]}
+
+
+def mission_12() -> Check:
+    mine = [r for r in trace_reads() if _after(r.get("at", ""))]
+    if mine:
+        return Check("pass", f"You opened {mine[-1]['tool']}'s span in one of your chats: the tool Penny called, and what it gave back.")
+    if not any(t.get("tools_called") for t in _tries()):
+        return Check("todo", "None of your chats used a tool yet. Open http://localhost:8800/shop, ask Penny where your kettle is, then open its trace on http://localhost:8800/traces.")
+    return Check("todo", "On http://localhost:8800/traces, open one of your chats where Penny used a tool, and click the tool's row.")
+
+
+def mission_13() -> Check:
+    f = hosted.own(review.MY_CASES)
+    try:
+        cases = yaml.safe_load(f.read_text(encoding="utf-8")) if f.exists() else None
+    except yaml.YAMLError:
+        cases = None
+    saved = datetime.fromtimestamp(f.stat().st_mtime).astimezone().isoformat() if f.exists() else ""
+    if isinstance(cases, list) and cases and _after(saved):
+        last = cases[-1].get("id") if isinstance(cases[-1], dict) else None
+        return Check("pass", f"You saved {last or 'a case'} as an eval case of your own.")
+    return Check("todo", "In http://localhost:8800/review, open a chat, press Turn into an eval case, and save it.")
+
+
+MISSIONS = [mission_0, mission_1, mission_2, mission_3, mission_4, mission_5, mission_6, mission_7, mission_8, mission_9,
+            mission_10, mission_11, mission_12, mission_13]
 
 
 # ---------- the challenges: failing tests in challenges/ ----------

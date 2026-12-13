@@ -37,6 +37,16 @@
   .sc-shelf a.sc-badge:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
   .yo .sc-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; font-size: 13.5px; color: var(--muted); }
   .yo .sc-status button { font: inherit; font-size: 13px; font-weight: 600; color: var(--brand); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; min-height: 32px; cursor: pointer; }
+  /* Your path's badges first, the three shapes named, and the rest folded under one dashed button (UAT.md row 616). */
+  .sc-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: -2px 0 10px; font-size: 13px; color: var(--muted); }
+  .sc-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .sc-legend svg { width: 15px; height: 15px; flex: none; }
+  .sc-more { display: flex; flex-direction: column; gap: 2px; width: 100%; margin-top: 10px; padding: 12px; min-height: 44px; background: #fff; border: 1.5px dashed #cbd5e1;
+    border-radius: 14px; font: inherit; font-size: 13px; color: var(--muted); text-align: left; cursor: pointer; }
+  .sc-more b { color: var(--brand); font-size: 14px; }
+  .sc-more:hover { border-color: #99d5cc; background: #f0fdfa; }
+  .sc-more:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; } .sc-more[hidden] { display: none; }
+  #shelf-more { margin-top: 10px; } #shelf-more[hidden] { display: none; }
   @media (max-width: 800px) { .me-who h2 { font-size: 22px; } }
 
   /* Your face on your card: the look you picked on the Help desk (web/faces.js), and a ✎ to pick another here. */
@@ -106,7 +116,10 @@
     <div class="sc-right">
       <h2 id="badges-h">Badges</h2>
       <p class="sc-status" id="summary" aria-live="polite">Checking your work…</p>
+      <p class="sc-legend" id="legend"><span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#14a394"/></svg>Your work, checked</span><span><svg viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 14.1,4.5 14.1,11.5 8,15 1.9,11.5 1.9,4.5" fill="#f0a020"/></svg>A code challenge</span><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l6 2v4.5C14 11 11.5 13.6 8 15 4.5 13.6 2 11 2 7.5V3z" fill="#7c3aed"/></svg>A hard case</span></p>
       <div class="sc-shelf" id="shelf"></div>
+      <button type="button" class="sc-more" id="more" aria-expanded="false" aria-controls="shelf-more" hidden></button>
+      <div class="sc-shelf" id="shelf-more" hidden></div>
       <!-- EVAL_NOTE -->
       <h2 id="bosses-h">Launch night: the hard cases</h2>
       <p class="sc-sub">Three customers saved for last. Beat each one 3 times out of 3. A real customer gets only one try, so passing once isn't enough.</p>
@@ -130,6 +143,12 @@
   }
   // Where a badge sits in the course: its unit, then its lesson in that unit (sort is stable: a tie keeps story order).
   const rank = (b) => { const w = P.work?.[b.key], u = w ? P.lessons.findIndex((x) => x.id === w.unit) : -1; return u < 0 ? 9999 : u * 100 + (w.at ?? 0) + (b.key === "mission-9" ? .5 : 0); };  // Launch crew after the 3 bosses it needs
+  // Your path (learn.path, picked on Learn; none saved is AI Product Builder), by the same rule as Learn's map
+  // (web/units.html PATHS): a badge is on it when the unit that checks it is. A hard case is in Unit 17's.
+  const ON = { explorer: (l) => !!l.core, builder: (l) => !l.optional, engineer: () => true };
+  const pathKey = () => { let k; try { k = localStorage.getItem("learn.path"); } catch {} return Object.hasOwn(ON, k || "") ? k : "builder"; };
+  const unitOf = (key) => { const w = P.work?.[key]; return w ? P.lessons.find((x) => x.id === w.unit) : null; };
+  const onPath = (b) => { const l = unitOf(b.key); return !l || ON[pathKey()](l); };
   // The lesson behind a badge: "Unit 16 · Fix it in code", and the link to that lesson.
   const where = (key) => {
     const w = P.work?.[key], l = w && P.lessons.find((x) => x.id === w.unit);
@@ -152,8 +171,9 @@
     const unitsSub = units === core && extra ? ` <small class="me-opt">+${extra} Advanced</small>` : "";
     const num = (k, n) => `<span class="me-n" data-k="${k}" data-to="${n ?? ""}">${n === null ? "–" : shown[k] ?? 0}</span>`;
     const tile = (k, n, of, label, i, sub = "") => `<div class="me-tile ${k}">${ico(i)}<b>${num(label, n)}<small>/${of ?? "–"}</small></b><span>${label}${sub}</span></div>`;
-    // Up next: the first badge you haven't earned, in course order, and its lesson.
-    const todo = card ? card.badges.filter((b) => !b.earned).sort((a, b) => rank(a) - rank(b))[0] : null, at = todo && where(todo.key);
+    // Up next: the first badge on your path you haven't earned, in course order, and its lesson; then the rest.
+    const left = card ? card.badges.filter((b) => !b.earned).sort((a, b) => rank(a) - rank(b)) : [];
+    const todo = card ? left.find(onPath) || left[0] : null, at = todo && where(todo.key);
     const nextPill = !card ? "" : todo && at
       ? `<a class="me-next" href="${esc(at.href)}">${ico("medal")}<span><b>Next badge</b> · ${esc(todo.name)} · ${esc(at.label)}</span></a>`
       : !todo ? `<div class="me-next">${ico("trophy")}<span><b>Every badge earned.</b> Penny is ready to launch.</span></div>` : "";
@@ -224,17 +244,30 @@
   function you() {
     me();
     const badges = Object.fromEntries(card.badges.map((b) => [b.key, b]));
-    document.getElementById("summary").innerHTML = `<span><b>${card.earned} of ${card.total}</b> earned. Each one is a piece of your own work, checked.</span>
+    // Your path's badges first, then the rest folded under one button that says where they are and how many you have.
+    const all = [...card.badges].sort((a, b) => rank(a) - rank(b)), mine = all.filter(onPath), off = all.filter((b) => !onPath(b));
+    const won = (list) => list.filter((b) => b.earned).length;
+    document.getElementById("summary").innerHTML = `<span>${off.length ? `<b>${won(mine)} of ${mine.length}</b> on your path earned · ${card.earned} of ${card.total} in all` : `<b>${card.earned} of ${card.total}</b> earned`}</span>
       <button type="button" id="again">Check again</button>`;
     document.getElementById("again").addEventListener("click", load);
     // A badge links to the lesson that checks it, captioned with its unit. Not earned yet, it's grey. In course order:
     // the units, and the lessons in each, as you meet them.
-    document.getElementById("shelf").innerHTML = [...card.badges].sort((a, b) => rank(a) - rank(b)).map((b) => {
+    const shelf = (list) => list.map((b) => {
       const at = where(b.key), tip = `${b.name}${b.earned ? ", earned " + b.earned.slice(0, 10) : ", not earned yet"}`;
       const inner = `<img src="${art(b.art)}" alt=""><figcaption>${esc(b.name)}<small>${b.kind === "boss" ? "Hard case" : at ? esc(at.label) : ""}</small></figcaption>`;
       return at ? `<a class="sc-badge ${b.earned ? "won" : ""} ${b.new ? "new" : ""}" href="${esc(at.href)}" title="${esc(tip)}">${inner}</a>`
         : `<figure class="sc-badge ${b.earned ? "won" : ""} ${b.new ? "new" : ""}" title="${esc(tip)}">${inner}</figure>`;
     }).join("");
+    document.getElementById("shelf").innerHTML = shelf(mine);
+    // Off your path: "15 more in Grow, Units 16 and 17 · 3 earned", and Show them opens them under it.
+    const nums = [...new Set(off.map((b) => unitOf(b.key)?.n).filter((n) => n != null))].sort((a, b) => a - b);
+    const units = nums.length > 1 ? `Units ${nums.slice(0, -1).join(", ")} and ${nums.at(-1)}` : nums.length ? `Unit ${nums[0]}` : "";
+    const grow = off.every((b) => unitOf(b.key)?.optional);
+    const more = document.getElementById("more");
+    more.hidden = !off.length;
+    more.dataset.line = `${off.length} more ${grow ? "in Grow" : "off your path"}${units ? `, ${units}` : ""} · ${won(off)} earned`;
+    document.getElementById("shelf-more").innerHTML = shelf(off);
+    fold();
     // A hard case is one row: the customer, the case, where it stands, and the lesson that takes it on.
     const go = where("boss-" + (card.bosses[0]?.id || ""));
     document.getElementById("bosses").innerHTML = card.bosses.map((b) => {
@@ -253,6 +286,15 @@
     const fresh = card.badges.filter((b) => b.new);
     if (fresh.length) window.XP?.badgeUp(fresh.sort((a, b) => rank(a) - rank(b)), { earned: card.earned, total: card.total });
   }
+  // The badges off your path, shown from the button under your shelf: it stays where it is, and says Hide them once open.
+  let moreOpen = false;
+  function fold() {
+    const more = document.getElementById("more"), open = moreOpen && !more.hidden;
+    more.setAttribute("aria-expanded", String(open));
+    more.innerHTML = `<span>${esc(more.dataset.line)}</span><b>${open ? "Hide them" : "Show them"}</b>`;
+    document.getElementById("shelf-more").hidden = !open;
+  }
+  document.getElementById("more").addEventListener("click", () => { moreOpen = !moreOpen; fold(); });
   async function load() {
     const s = document.getElementById("summary"), again = s.querySelector("#again");
     if (again) again.textContent = "Checking…";

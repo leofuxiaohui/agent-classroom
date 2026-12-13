@@ -1386,11 +1386,11 @@ def test_monitor_shows_each_day_as_a_card_on_a_phone():
 def test_a_page_ahead_of_you_says_which_unit_explains_it(api):
     """Agent, Review and Monitor open with a "this comes in Unit N" card until you reach the unit before the
     first one that links to the page (web/xp.js later()). Traces is used from Day 1, so it has none."""
-    assert server._preview_from("/agent") == "tools"
+    assert server._preview_from("/agent") == "plan"  # Unit 1's Prompt tuner sends you there (UAT row 616)
     assert server._preview_from("/review") == "trace"
     assert server._preview_from("/monitor") == "judge"
     ids = server._unit_ids()
-    for href, unit in [("/agent", "tools"), ("/review", "trace"), ("/monitor", "judge")]:
+    for href, unit in [("/agent", "plan"), ("/review", "trace"), ("/monitor", "judge")]:
         text = api.get(href).text
         assert "XP.later(" in text and f'"unit": "{unit}"' in text, href
         assert ids.index(unit) < len(ids) - 1, href  # there is a unit after it, the one that explains the page
@@ -1670,7 +1670,7 @@ def test_the_learn_tab_opens_a_list_of_units_and_your_progress(api):
     # A unit hides the tab bar on a phone, so it has its own ways back to Learn: ✕ on top of every lesson, the foot
     # of the lesson list, and Back to Learn when the unit ends. Back a lesson moves to ‹ in the bottom bar.
     lesson = (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
-    assert '<a class="du-x" href="/units" aria-label="Course map"' in lesson and '<a class="du-sheet-out" href="/units">Course map</a>' in lesson
+    assert '<a class="du-x" href="/units" aria-label="Roadmap"' in lesson and '<a class="du-sheet-out" href="/units">Roadmap</a>' in lesson
     assert '<a class="du-out" href="/units">Back to Learn</a>' in lesson and 'class="du-prev" data-go="-1"' in lesson
     # A wide screen has the sidebar, so it keeps ← for back a lesson; /units shows it the course map and how to
     # learn the course instead of jumping into your unit. The phone-only parts are hidden there by style.css.

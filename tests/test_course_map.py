@@ -72,7 +72,7 @@ def test_your_path_is_the_home_pages_three_and_greys_what_is_off_it():
     assert "How to learn this course" not in SRC and "un-tip" not in SRC and "un-guide" not in SRC
     picker = SRC.split('<div class="un-path" id="un-path"')[1].split("</div>")[0]
     assert 'role="radiogroup"' in picker and picker.count('role="radio"') == 3
-    names = re.findall(r'data-path="([a-z]+)"><b>([^<]+)</b><small>(About [^<]+?)<', picker)
+    names = re.findall(r'data-path="([a-z]+)"[^>]*>(?:(?!</button>).)*?<b>([^<]+)</b><small>(About [^<]+?)<', picker)
     assert [(k, n) for k, n, _ in names] == [("explorer", "AI Explorer"), ("builder", "AI Product Builder"), ("engineer", "AI Engineer")]
     # The same names and times as the home page's path cards
     home = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
@@ -125,7 +125,7 @@ def test_learn_says_each_thing_once():
     assert 'done ? "Done" : meta' not in SRC and "[where, meta].filter(Boolean)" not in SRC
     assert "const sub = wide ? where || meta : where;" in SRC  # where you were, or its minutes: one, not both (row 615)
     assert '<span class="sr"> (done)</span>' in SRC  # a screen reader still hears it
-    assert '<h2 id="un-map-h">The course map</h2>' in SRC and "un-map-sum" not in SRC
+    assert '<h2 id="un-map-h">Your roadmap</h2>' in SRC and "un-map-sum" not in SRC
     assert 'got === pool.length && go.kind === "next" ? `${pathName} done · ${here?.optional ? "Advanced next" : "Next up"}` : go.top' in SRC
     xp = (ROOT / "web" / "xp.js").read_text(encoding="utf-8")
     assert 'el.hidden = !go || location.pathname === go.page || location.pathname === "/units";' in xp
@@ -150,3 +150,34 @@ def test_static_files_are_checked_again_on_every_load():
     r = TestClient(server.app).get("/static/art/you.svg")
     assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
     assert "headset" not in r.text.lower() and "#374151" not in r.text
+
+
+def test_each_path_has_the_home_pages_icon_and_says_who_its_for_on_hover():
+    """UAT row 616 (the owner, 2026-12-13): each path on Learn wears the home page's icon, and a tip on hover or
+    keyboard focus says who it's for and what you'll learn, in the home page's own words. A phone has no hover."""
+    picker = SRC.split('<div class="un-path" id="un-path"')[1].split("</div>")[0]
+    home = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
+    paths = home.split('<div class="ld-paths">')[1].split("</section>")[0]
+    cards = re.findall(r'<span class="ld-tile (\w+)"><svg class="ld-ico"><use href="#i-(\w+)"/></svg></span>.*?'
+                       r'<p class="ld-for">For ([^<]+)</p>.*?<strong>You\'ll learn to</strong>([^<]+)</p>', paths, re.S)
+    buttons = re.findall(r'<button type="button" role="radio" data-path="([a-z]+)" aria-labelledby="un-pn-\1" aria-describedby="un-pt-\1">'
+                         r'<span class="un-tile (\w+)" aria-hidden="true"><svg viewBox="0 0 24 24">(.*?)</svg></span>'
+                         r'<span class="un-pn" id="un-pn-\1">.*?</small></span>'
+                         r'<span class="un-path-tip" id="un-pt-\1"><strong>For</strong> ([^<]+)\.<br><strong>You\'ll learn to</strong> ([^<]+)</span></button>', picker)
+    assert [k for k, *_ in buttons] == ["explorer", "builder", "engineer"] and len(cards) == 3
+    for (k, tile, svg, who, learn), (ld_tile, icon, ld_who, ld_learn) in zip(buttons, cards):
+        assert tile == ld_tile, k  # sun, mint, sky
+        sym = re.search(rf'<symbol id="i-{icon}" viewBox="0 0 24 24">(.*?)</symbol>', home).group(1)
+        assert svg == sym, k  # the very same drawing
+        assert who == ld_who, k
+        assert learn == ld_learn[0].lower() + ld_learn[1:], k
+    # Hidden until hover (only where there is hover) or keyboard focus; Esc puts it away; it never names the button
+    assert "@media (hover: hover) { .un-path button:hover .un-path-tip { visibility: visible;" in SRC
+    assert ".un-path button:focus-visible .un-path-tip { visibility: visible;" in SRC
+    assert 'document.addEventListener("keydown", (e) => { if (e.key === "Escape") picker.classList.add("un-quiet"); });' in SRC and ".un-path.un-quiet button .un-path-tip { visibility: hidden; opacity: 0; transition: none; }" in SRC
+    # Esc must outrank the hover rule (UAT row 616 caught it losing), so it comes after it with the same weight
+    assert SRC.index(".un-path.un-quiet button .un-path-tip") > SRC.index(".un-path button:hover .un-path-tip")
+    # The middle tip is centered on its card: from its left edge it reached 48px past a 390-wide phone
+    assert '.un-path [data-path="builder"] .un-path-tip { left: 50%; transform: translateX(-50%); }' in SRC
+    tip_css = re.search(r"\.un-path-tip \{([^}]+)\}", SRC).group(1)
+    assert "visibility: hidden" in tip_css and "font-size: 13px" in tip_css

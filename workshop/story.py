@@ -70,6 +70,19 @@ DAYS = {
     9: {"title": "Launch day", "giver": "kai",
         "quote": "Tonight Penny goes live. Three customers have been saved for last. Beat all three, three times each, and we launch.",
         "badge": "Launch crew", "challenge_badge": None, "challenge_text": None},
+    # 10 to 13 came later, one more on the path in each of Units 1, 4, 8 and 10 (the owner, 2026-12-13; UAT row 616).
+    10: {"title": "Your own prompt", "giver": "kai",
+         "quote": "You changed a prompt in the playground. Now give it to Penny for real and see what she does with it.",
+         "badge": "Prompt tuner", "challenge_badge": None, "challenge_text": None},
+    11: {"title": "Your own order", "giver": "kai",
+         "quote": "Your kettle is on its way. Ask Penny where it is, and watch her look it up instead of reading you a help page.",
+         "badge": "Order finder", "challenge_badge": None, "challenge_text": None},
+    12: {"title": "Read a trace", "giver": "kai",
+         "quote": "Every chat leaves a trace. Open one of yours and find the tool Penny called.",
+         "badge": "Trace reader", "challenge_badge": None, "challenge_text": None},
+    13: {"title": "Your own case", "giver": "kai",
+         "quote": "A chat that went wrong is a test waiting to be written. Turn one into an eval case of your own.",
+         "badge": "Case writer", "challenge_badge": None, "challenge_text": None},
 }
 
 BOSSES = {
@@ -98,6 +111,10 @@ DID = {
     "mission-7": "You took over a chat on the Help desk, replied, and handed it back to Penny.",
     "mission-8": "You ran the evals on a second model to see how it compares.",
     "mission-9": "You passed all three hard cases, three times each. Copper Pot is ready to launch.",
+    "mission-10": "Penny answered on your own prompt, the one you changed in Compare prompts.",
+    "mission-11": "Penny looked up your own order, with a tool, not a help article.",
+    "mission-12": "You opened one of your own chats on the Traces page and found the tool Penny called.",
+    "mission-13": "You turned a chat into an eval case of your own and saved it.",
     "challenge-1": "You found the line that stops a repeated search before it runs.",
     "challenge-2": "You found the words that let search match \"you mixed up my order\".",
     "challenge-3": "You found the one call that makes both order tools read \"cp 1004\" as CP-1004.",

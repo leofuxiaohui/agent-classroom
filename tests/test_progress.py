@@ -23,6 +23,7 @@ def _progress_to_tmp(tmp_path, monkeypatch):
     monkeypatch.setattr(progress, "PROGRESS_FILE", tmp_path / "progress.json")
     monkeypatch.setattr(progress, "CHALLENGE_CACHE", tmp_path / "challenge-results.json")
     monkeypatch.setattr(progress, "LESSON_RUNS", tmp_path / "lesson-runs.jsonl")
+    monkeypatch.setattr(progress, "TRACE_READS", tmp_path / "trace-reads.jsonl")
     monkeypatch.setattr(review, "LABELS_FILE", tmp_path / "labels.json")
     monkeypatch.setattr(review, "MY_CASES", tmp_path / "my_cases.yaml")
     monkeypatch.setattr(progress.LLM, "model", "test-model")
@@ -58,7 +59,7 @@ def add_result(cases: dict[str, list[bool]], **top):
 
 def test_a_fresh_start_has_everything_to_do():
     statuses = [m().status for m in progress.MISSIONS]
-    assert statuses == ["todo"] * 10
+    assert statuses == ["todo"] * 14
     assert all(not c.done for c in progress.bosses().values())
 
 
@@ -71,6 +72,68 @@ def test_day_0_and_1_read_your_chats():
     assert progress.mission_1().done
     add_trace(input="from an eval", source="eval")
     assert len(progress._all_traces()) == 3  # eval traces don't count as your chats
+
+
+def test_day_1_counts_a_try_on_the_agent_pages_bench():
+    """loop#limit sends you to the Agent page, whose chats say source "bench": until 2026-12-13 they counted for
+    nothing, so the lesson's own Try it never earned Loop watcher (COURSE_SOP_LOG.md)."""
+    add_trace(input="My kettle is blinking red", outcome="max_steps", switches={"max_steps": 1}, source="bench")
+    assert progress.mission_1().done
+    add_trace(input="from an eval", outcome="max_steps", switches={"max_steps": 1}, source="eval")
+    assert len(progress._tries()) == 1
+
+
+# ---------- 10 to 13: one more piece of work in each of Units 1, 4, 8 and 10 (UAT row 616) ----------
+
+def test_day_10_wants_a_chat_on_your_own_prompt():
+    add_trace(source="bench", switches={"instructions": True})
+    assert progress.mission_10().status == "todo" and "/agent#sw-prompt" in progress.mission_10().detail
+    add_trace(source="bench", switches={"prompt": "You are Penny. Be brief.", "instructions": False})
+    assert progress.mission_10().status == "todo", "the Instructions switch off: your prompt wasn't used"
+    add_trace(source="bench", switches={"prompt": "You are Penny. Be brief.", "instructions": True})
+    assert progress.mission_10().done
+
+
+def test_day_11_wants_penny_to_look_up_your_own_order():
+    add_trace(customer_id="cust_you", tools_called=["search_help_center"])
+    add_trace(customer_id="cust_maya", tools_called=["lookup_order"])
+    m = progress.mission_11()
+    assert m.status == "todo" and "/shop" in m.detail, "a help article, or someone else's order, isn't it"
+    add_trace(customer_id="cust_you", tools_called=["lookup_order"])
+    assert progress.mission_11().done and "lookup_order" in progress.mission_11().detail
+
+
+def test_day_12_saves_only_a_tool_span_of_your_own_chat():
+    spans = [{"kind": "llm", "name": "model"}, {"kind": "tool", "name": "lookup_order"}]
+    assert "None of your chats used a tool" in progress.mission_12().detail
+    add_trace(trace_id="tr_mine", customer_id="cust_you", tools_called=["lookup_order"], spans=spans)
+    add_trace(trace_id="tr_eval", source="eval", tools_called=["lookup_order"], spans=spans)
+    assert "click the tool's row" in progress.mission_12().detail
+    assert progress.read_span("tr_mine", 0) == {"saved": False}, "a model call isn't a tool"
+    assert progress.read_span("tr_mine", 5) == {"saved": False}
+    assert progress.read_span("tr_eval", 1) == {"saved": False}, "an eval's trace isn't one of your chats"
+    assert progress.read_span("tr_nope", 1) == {"saved": False}
+    assert progress.mission_12().status == "todo"
+    assert progress.read_span("tr_mine", 1) == {"saved": True, "tool": "lookup_order"}
+    assert progress.mission_12().done and len(progress.trace_reads()) == 1
+
+
+def test_day_13_wants_a_case_of_your_own():
+    assert progress.mission_13().status == "todo"
+    review.MY_CASES.write_text("", encoding="utf-8")
+    assert progress.mission_13().status == "todo"
+    review.MY_CASES.write_text(yaml.safe_dump([{"id": "my_kettle", "turns": ["Where is my kettle?"]}]), encoding="utf-8")
+    m = progress.mission_13()
+    assert m.done and "my_kettle" in m.detail
+
+
+def test_the_traces_page_saves_the_tool_span_you_open():
+    add_trace(trace_id="tr_mine", tools_called=["lookup_order"], spans=[{"kind": "tool", "name": "lookup_order"}])
+    api = TestClient(__import__("server").app)
+    assert api.post("/api/progress/read-span", json={"trace_id": "tr_mine", "span": 0}).json() == {"saved": True, "tool": "lookup_order"}
+    assert api.post("/api/progress/read-span", json={"trace_id": "tr_mine", "span": 3}).json() == {"saved": False}
+    page = (ROOT / "web" / "traces.html").read_text(encoding="utf-8")
+    assert '"/api/progress/read-span"' in page and 'kind === "tool"' in page
 
 
 def test_your_work_counts_only_what_you_did_after_you_opened_it(monkeypatch):
@@ -280,7 +343,7 @@ def test_the_lesson_check_says_which_badges_it_just_earned():
     d = progress.day_checked(4, False)
     assert [b["key"] for b in d["new_badges"]] == ["mission-4"]
     assert d["new_badges"][0]["name"] == "Rule breaker" and d["new_badges"][0]["did"]
-    assert d["badges_earned"] == 1 and d["badges_total"] == 21
+    assert d["badges_earned"] == 1 and d["badges_total"] == 25
     again = progress.day_checked(4, False)
     assert again["new_badges"] == [] and again["badges_earned"] == 1  # earned once, cheered once
     assert progress.scorecard()["new"] == []  # Learn doesn't cheer it a second time
@@ -323,7 +386,7 @@ def test_challenge_check_reads_the_test_counts():
 
 def test_every_badge_has_art_and_every_challenge_has_a_test_and_a_solution():
     badges = story.badges()
-    assert len(badges) == len({b["key"] for b in badges}) == 21
+    assert len(badges) == len({b["key"] for b in badges}) == 25
     for b in badges:
         assert (ROOT / "web" / "art" / b["art"]).exists(), b["art"]
     for c in story.CAST.values():
@@ -379,7 +442,7 @@ def test_learn_page_and_api():
     assert page.status_code == 200 and "Your first two weeks" in page.text and api.get("/units").status_code == 200
     assert 'href="/units"' in api.get("/traces").text  # in the nav
     card = api.get("/api/progress").json()
-    assert len(card["days"]) == 10 and len(card["bosses"]) == 3 and card["total"] == 21
+    assert len(card["days"]) == 14 and len(card["bosses"]) == 3 and card["total"] == 25
     assert card["cast"]["penny"]["name"] == "Penny"
     assert api.get("/static/art/penny.svg").status_code == 200
 

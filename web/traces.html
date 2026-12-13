@@ -305,7 +305,14 @@
   function pickSpan(rowEl) {
     const id = rowEl.closest(".tr").dataset.id, i = +rowEl.dataset.span;
     openSpan[id] = openSpan[id] === i ? -1 : i;
-    showDetail(id).then(() => document.querySelector(`.tr[data-id="${CSS.escape(id)}"] .wf-row[data-span="${i}"]`)?.focus());
+    showDetail(id).then(() => {
+      document.querySelector(`.tr[data-id="${CSS.escape(id)}"] .wf-row[data-span="${i}"]`)?.focus();
+      // A tool's span opened in one of your own chats is Unit 8's Your work (Trace reader): the server checks it again
+      // (workshop/progress.py read_span) and saves it. A pilot-week trace or a model call saves nothing.
+      const t = details[id];
+      if (openSpan[id] === i && t?.spans?.[i]?.kind === "tool" && ["chat", "bench"].includes(t.source || "chat"))
+        fetch("/api/progress/read-span", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trace_id: id, span: i }) }).catch(() => {});
+    });
   }
   for (const box of [$("traces"), $("linked")]) {
     box.addEventListener("click", (e) => {
