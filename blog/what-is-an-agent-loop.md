@@ -12,15 +12,15 @@ hero:
   text: "A toy steam train runs around an oval track, past a gold signal post with a striped arm."
 unit: loop
 date: 2026-12-06
-updated: 2026-12-11
+updated: 2026-12-13
 keywords: [agent loop, agent harness, max steps, context engineering, ai agent architecture]
 about: The agent loop and harness in an AI agent
 try: Set Penny's Max steps to 1 on the Agent page, ask about the kettle and read what she says, then step through a turn and cut a call's text down by a third.
 faq:
-  - q: What is an agent harness?
-    a: "The code around the model: it builds each request, runs the tools the model asks for, applies rules, handles errors and writes the trace. Swap the model and the harness stays."
-  - q: How many model calls does one message take?
-    a: As many as the turn needs. A question with two tool requests one after the other takes three calls, two to ask for tools and one to answer. The model can also ask for two tools in one call, which saves a call.
+  - q: Is an agent harness the same as an agent framework?
+    a: "No. A framework, such as OpenAI's Agents SDK, gives you a harness ready-made to fill in. Penny's harness is her own plain Python, `agent/loop.py` and the files it calls, so you can read every line."
+  - q: What is the difference between an agent loop and a workflow?
+    a: In a workflow your code fixes the steps in advance. In an agent loop the model picks the next step on each call, and your code runs it and sets the limit. Anthropic's Building effective agents draws the same line.
   - q: What should max_steps be?
     a: A little above the most calls a good answer needs, read from real traces. Penny's is 6. Raising it to 50 to be safe lets a stuck turn make 50 paid calls.
   - q: What happens if the model asks for a tool that does not exist?
@@ -132,22 +132,24 @@ Penny's version is `run_turn()` in `agent/loop.py`, under 100 lines of plain Pyt
 
 **The harness is everything except the model call.** It builds the request, runs the tools, applies the rules and writes the trace. In [Unit 5's first lesson](/learn/loop#cycle) you sort eight jobs into model or harness. The model decides what to try next. The harness does the rest.
 
-Picture Riley's chat running to 20 messages, with the model about to be called again. Who decides which of those 20 go into that call? Your code does, as it builds the request. The model sees only what it is sent and cannot reach back for a message that was left out. The harness stays when you swap the model, so most of your time goes into building and fixing it. Anthropic's article on [long-running agent harnesses](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) draws the same line: a prompt, tools and context management around the model.
+Picture a chat with Riley, the customer you play in the course, running to 20 messages, with the model about to be called again. Who decides which of those 20 go into that call? Your code does, as it builds the request. The model sees only what it is sent and cannot reach back for a message that was left out.
+
+The harness stays when you swap the model, so most of your time goes into building and fixing it. Anthropic's article on long-running agent harnesses draws the same line: a prompt, tools and context management around the model.
 
 ## How many model calls does one message take?
 
-**As many as the turn needs, and every call carries the whole request again.** In [the calls-per-message lesson](/learn/loop#walk) you run Riley's questions with Penny's real prompt and tools and count the calls. Maya's descale question, recorded in Penny's pilot week, took two. A trace of a question like it shows these spans (our workshop guide, `WORKSHOP.md`, lists them): a context build, a first model call that asks for `search_help_center`, the tool run (three sections come back), and a second model call that writes the answer.
+**As many as the turn needs, and every call carries the whole request again.** In [the calls-per-message lesson](/learn/loop#walk) you run Riley's questions with Penny's real prompt and tools and count the calls. Maya's descale question, recorded in Penny's pilot week, took two. A trace of a question like it shows these spans (our workshop guide, `WORKSHOP.md`, lists them under *The loop in code*): a context build, a first model call that asks for `search_help_center`, the tool run (three sections come back), and a second model call that writes the answer.
 
 [fig: kettle]
 
-Models read and bill text in tokens, small chunks that are roughly a word or part of one. As an illustration, not a measurement: if Penny's prompt and tools came to 2,000 tokens and a question took three calls, 6,000 tokens would go out for that start alone. The model keeps nothing between calls, and each tool result is sent again too.
+Models read and bill text in tokens, chunks of roughly a word or part of one. As an illustration, not a measurement: if Penny's prompt and tools came to 2,000 tokens, a three-call question would send 6,000 tokens for that start alone. The model keeps nothing between calls, and each tool result is sent again too.
 
-Providers soften this with a prompt cache. When a call begins with the same text as a recent one, the provider reuses its work on that part and charges less for it. How much less depends on the provider. Penny's prompt and tools open every call, so a loop suits the cache best. In our benchmark log (`benchmarks/LOG.md`, 2026-11-24, "No promo codes") 88 to 90 percent of the input tokens in the core cases were read from the cache.
+Providers soften this with a prompt cache. When a call begins with the same text as a recent one, the provider reuses its work on that part and charges less, by an amount each provider sets. Penny's prompt and tools open every call, so a loop suits the cache best. In our benchmark log (`benchmarks/LOG.md`, 2026-11-24, "No promo codes"), 88 to 90 percent of the core cases' input tokens came from the cache.
 
 A prompt change shifts the loop too. In the 2026-12-03 entry we told Penny to ask before starting a return. Model calls per case went from 2.25 to 2.36, because a return chat now runs one more turn.
 
 > [!more] How we tested
-> Both come from Penny's eval cases, each run three times on gpt-6-luna as a new chat, with Sonnet judging the replies. The 2.25 and 2.36 are model calls per case over 25 cases, before and after the return line. The cache share is the core cases' input tokens read from the provider's cache. To rerun: `uv run python benchmarks/penny.py --models gpt-6-luna --repeat 3 --label after`.
+> Both compare two runs of Penny's eval cases, each case run three times on gpt-6-luna as a new chat. The 2.25 and 2.36 are model calls per case over 25 cases, before and after the return line, with Sonnet judging the replies (2026-12-03). The 88 and 90 percent are the 16 core cases' input tokens read from the cache, after and before promo codes went (2026-11-24). To rerun: `uv run python benchmarks/penny.py --models gpt-6-luna --repeat 3 --label after`.
 
 ## What stops the loop from running forever?
 
@@ -157,7 +159,9 @@ A prompt change shifts the loop too. In the 2026-12-03 entry we told Penny to as
 
 Anthropic's guide suggests a maximum number of iterations as a stopping condition and leaves the number to you. The course picks it from traces: a little above the most calls a good answer needs, so Penny's is 6 and not 50. A stuck turn at 50 is 50 paid calls.
 
-The course also decides what happens at the cap. Penny always sends the fixed sentence above, which offers a person. OpenAI's [Agents SDK](https://openai.github.io/openai-agents-python/running_agents/) does something different by default. When a run passes its `max_turns` limit, it raises an error that your code must catch, and you can add a handler that returns a fallback answer. A developer can build either. For a customer, a fixed sentence with a hand-off is better, because the chat never looks broken.
+The course also decides what happens at the cap. Penny always sends the fixed sentence above, which offers a person.
+
+OpenAI's [Agents SDK](https://openai.github.io/openai-agents-python/running_agents/) does something different by default. When a run passes its `max_turns` limit, it raises an error that your code must catch, and you can add a handler that returns a fallback answer. A developer can build either. For a customer, a fixed sentence with a hand-off is better, because the chat never looks broken.
 
 [fig: atcap]
 
@@ -169,7 +173,9 @@ The limit has to be code because a prompt only asks, and a confused model is exa
 
 ## What does the customer see when something breaks?
 
-**Either a result the model can read or a polite fallback, never a crash or a blank bubble.** [Lesson 5](/learn/loop#wrong) covers three failures. If the model asks for a tool that does not exist, the code returns an error, and the model usually fixes it on the next call. If a tool fails, the error is the result. If the model cannot be reached or writes an empty message, the code sends the same fallback sentence. For an unreachable model the outcome is `llm_error`.
+**Either a result the model can read or a polite fallback, never a crash or a blank bubble.** [Unit 5's last lesson](/learn/loop#wrong) covers three failures. If the model asks for a tool that does not exist, the code returns an error, and the model usually fixes it on the next call. If a tool fails, the error is the result.
+
+If the model cannot be reached, the code sends the same fallback sentence, and the outcome is `llm_error`. A model reply with no words in it gets that sentence too, though its trace still says `answered`.
 
 Each trace ends with a named outcome: `answered` or `handed_off` when the model chose, and `llm_error`, `max_steps` or `safety_handoff` when your code did. That naming is why a failed turn is easy to find later. See the [post on tracing](/blog/how-to-trace-an-ai-agent) for how to read one.
 

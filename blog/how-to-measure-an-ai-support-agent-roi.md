@@ -12,17 +12,17 @@ hero:
   text: "A long seesaw balances level, with a tall stack of gold coins at one end and five people in headsets at the other."
 unit: value
 date: 2026-12-06
-updated: 2026-12-11
+updated: 2026-12-12
 keywords: [ai support agent roi, resolution rate vs containment, csat bias chatbot, cost per resolution, reopen rate]
 about: Measuring whether an AI support agent pays off
 try: Mark four chats that all ended looking resolved as reopens or not by the 48-hour rule, then put your own team's cost per ticket into the cost per resolution sum.
 faq:
   - q: What is the difference between resolution rate and containment?
-    a: Containment is the share of chats that never reached a person. Resolution rate is the share where the problem was fixed. A week at 80% contained and 70% resolved means 10 points of customers gave up or came back, so report resolution with containment beside it.
+    a: Containment is the share of chats that never reached a person. Resolution rate is the share where the problem was fixed. In the lesson's made-up week, 80% were contained and 70% resolved, so 10 points of customers gave up or came back. Report resolution with containment beside it.
   - q: Why is CSAT misleading for a chatbot?
     a: Few customers answer the survey, and the ones who do lean to strong feelings. An average of 4.6 from 8% of customers is true of that 8% and silent about the other 92%. These two numbers are examples from the lesson and are made up.
-  - q: How do I calculate cost per resolution?
-    a: Add the model cost and the cost of the chats she hands to a person for the month, then divide by the chats she resolved. Divide by every chat and you get cost per chat, which counts chats that fixed nothing.
+  - q: How long should the reopen window be?
+    a: Long enough to catch the problems that weren't fixed, and set before you see the numbers. The course uses 48 hours, which is its own choice. A longer window catches more unfixed problems, and more new ones too.
   - q: What goes first in an AI agent business case?
     a: "The stop line: what would make you roll back. Written before launch, it already says what to do in a bad week, before anyone has a number to defend."
 sources:

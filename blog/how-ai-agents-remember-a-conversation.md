@@ -8,7 +8,7 @@ tldr: An AI agent remembers a conversation because its code sends the earlier me
 dek: "Penny's model keeps nothing between messages: her code resends the whole chat on every call. In a made-up chat, keeping only the newest four messages left 'it' with no product to point at."
 kickers: ["01 / Stateless calls", "02 / Cost per call", "03 / Tool results", "04 / Trimming", "05 / Across chats", "06 / Your memory check"]
 date: 2026-12-06
-updated: 2026-12-11
+updated: 2026-12-12
 keywords: [ai agent memory, llm stateless, conversation history, context window trimming, long-term memory for ai agents]
 about: Conversation memory in AI agents
 hero:
@@ -19,12 +19,12 @@ try: Switch Penny's memory off and on, watch the model's request grow, trim a lo
 faq:
   - q: Does ChatGPT or any chat model really have no memory?
     a: Yes, it has no memory of its own. Within a call it reads whatever is in the request and nothing else. Chat apps feel like they remember because the app sends the earlier messages along each time. A feature like ChatGPT's saved memory is a separate thing. The app stores notes and adds them to the request.
-  - q: Why does a long chat cost more with every message?
-    a: Each request resends the whole chat so far, and you pay by the token, about three quarters of a word. The reply does not get longer; the input does.
+  - q: Is a bigger context window the fix for a long chat?
+    a: Not on its own. A longer window costs more on every call, and the Lost in the Middle paper shows models use the middle of a long input worse than its ends. The course pins the facts that matter, like an order number. We have not measured pinning against a longer window.
   - q: Should an agent summarize old messages or cut them?
     a: Cutting is cheap and predictable but drops facts by age. Summarizing keeps more but costs a call and the summary can omit a detail, so pin exact values like an order number.
-  - q: What should an agent remember between chats?
-    a: Small facts that a customer would want kept and could see and change, like a preference. Anything another system already keeps, like an order status, should be looked up.
+  - q: What is short-term and long-term memory in an AI agent?
+    a: Short-term memory is the chat so far, which the code resends on every call. Long-term memory is what the code saves and adds to a later chat, like a preference. Penny has only short-term memory, so a new chat starts empty and she looks an order up again.
 sources:
   - title: Short-term memory
     by: LangChain docs

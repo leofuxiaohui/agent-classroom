@@ -845,7 +845,7 @@ def _bar(active: str = "", extra: str = "", hub: bool = False) -> str:
 
 
 # Who's who, in each .md copy (posts and units), which an AI assistant reads without the site around it. The pages
-# don't show it: the owner cut it from under the byline (BLOG_SOP E9).
+# don't show it: the owner cut it from under the byline (BLOG_SOP E14).
 CAST = ('<p class="bl-cast"><a href="/units">Agent Classroom</a> is a free course where you build Penny, an AI support '
         'agent for Copper Pot, a made-up kitchen store. Riley, Maya, Sam and Jordan are its made-up customers.</p>')
 
@@ -1978,7 +1978,7 @@ def render_post(p: dict, base: str) -> str:
             f'<a href="/blog/{prev_["slug"]}"><small>← {tag(prev_)}</small>{html.escape(prev_["title"])}</a>' if prev_ else "") + (
             f'<a href="/blog/{next_["slug"]}"><small>{tag(next_)} →</small>{html.escape(next_["title"])}</a>' if next_ else "") + "</nav>"
     # The side column: On this page, then one link to the unit the post uses. No list of other posts: it would only
-    # grow (the owner, 2026-12-10); the blog's front page and the prev/next links under the post carry them (BLOG_SOP F8).
+    # grow (the owner, 2026-12-10); the blog's front page and the prev/next links under the post carry them (BLOG_SOP F11).
     learn = ""
     if p.get("track") and p["unit_list"]:
         k, n, name = p["unit_list"][0]

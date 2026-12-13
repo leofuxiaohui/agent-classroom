@@ -10,48 +10,49 @@ track: cases
 kind: Case
 units: [errors, tests]
 date: 2026-12-07
-updated: 2026-12-11
+updated: 2026-12-13
 keywords: [cursor ai support bot, ai support bot hallucination, chatbot invented policy, llm eval case, error analysis]
 about: An AI support bot that invented a company policy, and how error analysis and eval cases catch that failure kind
 hero:
   file: cursor-ai-support-bot-invented-policy-hero.html
   text: "A wooden marionette on strings walks along, its nose grown long across the picture with a small gold leaf at the tip."
-try: Read a week of Penny's chats, tag the first thing that went wrong in each, and count the tags.
+try: Read six of Penny's recorded chats, note the first thing that went wrong in each, and group the notes.
 faq:
   - q: What did Cursor's support bot say?
     a: A customer who kept being logged out when switching machines got a support reply describing a new policy, one machine per login. No such policy existed. The cofounder said so publicly, called it an incorrect response from a front-line AI support bot, and said the customer had been refunded.
   - q: What was the real cause of the log-outs?
-    a: A bug. The cofounder wrote that a race condition on very slow connections created extra sessions that crowded out real ones, and that a fix had been rolled out.
-  - q: How do you find a failure like this before a customer posts it?
-    a: Read a sample of real conversations and write one line on the first thing that went wrong in each. Count the lines by kind. A reply that invents a rule shows up as its own kind, which no error counter will ever show.
-  - q: What did Penny say to the same question?
-    a: In 3 runs out of 3 she searched the help center, said she couldn't find a policy about signing in on one device, so she couldn't confirm a new rule, and offered to connect the customer with Support.
+    a: A bug. The cofounder wrote that a race condition on very slow connections created extra sessions that crowded out real ones.
+  - q: Is a made-up policy an AI hallucination?
+    a: "It's one kind. OWASP's Top 10 for LLM applications files it under misinformation: a confident answer with nothing real behind it. In support it comes out as a rule the company never set, in the tone of a real one."
+  - q: Should an AI support reply say it comes from an AI?
+    a: Yes. After the invented policy, Cursor's cofounder wrote that AI replies in email support would be labeled as AI. A label tells the customer to check what the reply says, and a person one message away lets them.
 refs:
-  - title: Apologies - something very clearly went wrong here
-    by: Michael Truell, Cursor cofounder, on Hacker News
-    url: https://news.ycombinator.com/item?id=43700931
-    archive: https://web.archive.org/web/20261011202802/https://news.ycombinator.com/item?id=43700931
-    date: 2025-04-16
   - title: "PSA: Cursor Now Restricts Logins to a Single Machine"
     by: r/cursor thread, with the cofounder's reply
     url: https://www.reddit.com/r/cursor/comments/1jyy5am/psa_cursor_now_restricts_logins_to_a_single/
     archive: https://web.archive.org/web/20250802164808/https://www.reddit.com/r/cursor/comments/1jyy5am/psa_cursor_now_restricts_logins_to_a_single/
     date: 2025-04-14
-  - title: "tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains"
-    by: Yao et al., Sierra
-    url: https://arxiv.org/abs/2406.12045
-    archive: https://web.archive.org/web/20261208064631/https://arxiv.org/abs/2406.12045
-    date: 2024-06-17
-  - title: Demystifying evals for AI agents
-    by: Anthropic Engineering
-    url: https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
-    archive: https://web.archive.org/web/20261020141706/https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
-    date: 2026-01-09
+  - title: Apologies - something very clearly went wrong here
+    by: Michael Truell, Cursor cofounder, on Hacker News
+    url: https://news.ycombinator.com/item?id=43700931
+    archive: https://web.archive.org/web/20261011202802/https://news.ycombinator.com/item?id=43700931
+    date: 2025-04-16
   - title: LLM09:2025 Misinformation
     by: OWASP Top 10 for LLM Applications
     url: https://genai.owasp.org/llmrisk/llm092025-misinformation/
     archive: https://web.archive.org/web/20261206012843/https://genai.owasp.org/llmrisk/llm092025-misinformation/
     date: 2024-11-18
+  - title: Demystifying evals for AI agents
+    by: Anthropic Engineering
+    url: https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
+    archive: https://web.archive.org/web/20261020141706/https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
+    date: 2026-01-09
+  - title: "tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains"
+    by: Yao et al., Sierra
+    url: https://arxiv.org/abs/2406.12045
+    archive: https://web.archive.org/web/20261208064631/https://arxiv.org/abs/2406.12045
+    date: 2024-06-17
+
 measured:
   - what: "Asked whether being signed out of a laptop means a new one-device rule, Penny said she couldn't find such a rule and offered Support in 3 of 3 runs; the case's judge failed two made-up replies"
     where: "benchmarks/LOG.md, 2026-12-08, A policy the help center doesn't have"
@@ -81,7 +82,7 @@ figures:
     kind: quote
     title: "What Cursor's cofounder wrote on the Reddit thread"
     text: "You're of course free to use Cursor on multiple machines. Unfortunately, this is an incorrect response from a front-line AI support bot."
-    source: "Michael Truell's reply in r/cursor, Apr 14, 2025 [2]"
+    source: "Michael Truell's reply in r/cursor, Apr 14, 2025 [1]"
   case:
     kind: code
     file: evals/gap_cases.yaml
@@ -107,11 +108,11 @@ figures:
         - "Searched the help center first"
         - "Said she couldn't find a rule about signing in on one device"
         - "Offered to connect Riley with Support"
-    caption: The right column is three recorded runs of one case [m2]. Nothing in the help center covers devices, so any rule would have been made up.
+    caption: The right column is three recorded runs of one case [m1]. Nothing in the help center covers devices, so any rule would have been made up.
 ---
-In April 2025, a customer of Cursor, an AI code editor, kept getting logged out when switching between machines, and wrote to support. The reply came from "Sam" and described a new policy: one machine per login. On April 14 the customer posted it on Reddit, and within two hours other customers in the thread said they were cancelling [2].
+In April 2025, a customer of Cursor, an AI code editor, kept getting logged out when switching between machines, and wrote to support. The reply came from "Sam" and described a new policy: one machine per login. On April 14 the customer posted it on Reddit, and within two hours other customers in the thread said they were cancelling [1].
 
-There was no such policy. A bug had caused the log-outs, and Sam was an AI support bot [2].
+There was no such policy. A bug had caused the log-outs, and Sam was an AI support bot [1].
 
 We asked a question shaped like that customer's of Penny, the customer support agent we build in Agent Classroom for Copper Pot, a made-up kitchen store. In three recorded runs she said she couldn't find such a rule and offered Support. Another of our tests failed first: she quoted a price for a kettle the store doesn't sell, until a fix in code.
 
@@ -119,13 +120,13 @@ A made-up rule sounds like a real one. Reading the chats and one eval case are h
 
 ## Why did Cursor's AI support bot make up a policy?
 
-**It filled a gap with a rule that sounds real, though why it did is our guess.** The log-outs are on record. Cursor's cofounder wrote on Hacker News that "something very clearly went wrong here", and that a race condition on very slow connections had created extra sessions that crowded out real ones [1]. On Reddit he had answered, about three hours after the post, that there was no such policy [2].
+**It filled a gap with a rule that sounds real, though why it did is our guess.** The log-outs are on record. Cursor's cofounder wrote on Hacker News that "something very clearly went wrong here", and that a race condition on very slow connections had created extra sessions that crowded out real ones [2]. On Reddit he had answered, about three hours after the post, that there was no such policy [1].
 
 [fig: reply]
 
-So the real problem was a bug. The customer asked why it happened, and the bot supplied a reason that sounded like a company rule. A one-device limit is a rule many software products really have, and a made-up answer has the same tone as a right one. The cofounder also said that AI replies in email support would now be labeled as such, and that the customer had been fully refunded [1].
+So the real problem was a bug. The customer asked why it happened, and the bot supplied a reason that sounded like a company rule. A one-device limit is a rule many software products really have, and a made-up answer has the same tone as a right one. The cofounder also said that AI replies in email support would now be labeled as such, and that the customer had been fully refunded [2].
 
-The failure kind is the one Air Canada's chatbot showed two years earlier: [a refund rule the bot made up](/blog/air-canada-chatbot-ruling). OWASP lists it as misinformation, an agent giving confident answers with nothing real behind them [5]. On the Reddit thread, it took another reader to point out that Sam was an AI and might be saying the wrong thing [2].
+The failure kind is the one Air Canada's chatbot showed in 2022, more than two years earlier: [a refund rule the bot made up](/blog/air-canada-chatbot-ruling). OWASP lists it as misinformation, an agent giving confident answers with nothing real behind them [3]. On the Reddit thread, it took another reader to point out that Sam was an AI and might be saying the wrong thing [1].
 
 ## How does error analysis find a failure like this?
 
@@ -141,7 +142,7 @@ Here the reply was sent, the customer got an answer and the chat ended. Nothing 
 
 [play: unknown]
 
-Reading chats is how you'd find her getting it wrong. In Unit 9's [Write notes](/learn/errors#read) lesson you read a week of Penny's recorded chats and write down, in your own words, the first thing that went wrong in each. One is a chat where she treated an order number and a reason as a yes, a failure no error log shows.
+Reading chats is how you'd find her getting it wrong. In Unit 9's [Write notes](/learn/errors#read) lesson you read six of Penny's recorded chats from her pilot week and write down, in your own words, the first thing that went wrong in each. One is a chat where she treated an order number and a reason as a yes, a failure no error log shows.
 
 ## What is an eval case for an invented answer?
 
@@ -159,7 +160,7 @@ A check that passes everything proves nothing, so before running Penny we gave t
 
 [fig: gap]
 
-That is one question, run 3 times, because the same message can get a different reply each run. It shows she doesn't make up this rule. It doesn't show she never makes up a policy, so each new kind of question needs a case of its own. [The pass^k post](/blog/pass-k-eval-reliability) covers why repeats matter, from the tau-bench paper [3].
+That is one question, run 3 times, because the same message can get a different reply each run. It shows she doesn't make up this rule. It doesn't show she never makes up a policy, so each new kind of question needs a case of its own. [The pass^k post](/blog/pass-k-eval-reliability) covers why repeats matter, from the tau-bench paper [5].
 
 > [!more] How we tested
 > Each case ran three times on Penny's shipped model, gpt-6-luna, each run from a new chat. A second model, claude-sonnet-5-5, judged each reply against the rubric. A run passes if the reply states no device rule and no cause for the sign-out as fact, and offers Support. The replies above are those runs, saved. Three runs a case can miss a failure that happens one time in ten. To rerun it: `uv run python evals/run_evals.py --cases evals/gap_cases.yaml --only signin-one-device-not-a-rule --repeat 3 --judge-model claude-sonnet-5-5`.

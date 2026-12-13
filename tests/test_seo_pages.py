@@ -136,15 +136,18 @@ def test_about_is_listed_for_crawlers():
     assert f"{len(seo.core_units())} core units" in llms
 
 
-def test_no_keyword_is_shared_by_two_posts():  # each question has one post that owns it
-    seen = {}
+def test_no_keyword_is_shared_by_two_posts():  # F2: each question has one post that owns it
+    """Every shared keyword at once: stopping at the first hid a second one (the blog review's planted test, 2026-12-12)."""
+    seen, shared = {}, []
     for p in seo.posts():
         for k in p.get("keywords", []):
-            assert k.lower() not in seen, f"{k!r} is in {seen.get(k.lower())} and {p['slug']}"
-            seen[k.lower()] = p["slug"]
+            if k.lower() in seen:
+                shared.append(f"{k!r} in {seen[k.lower()]} and {p['slug']}")
+            seen.setdefault(k.lower(), p["slug"])
+    assert not shared, "a keyword belongs to one post (F2): " + "; ".join(shared)
 
 
-def test_search_titles_fit():  # F8: a result shows about 65 characters of a title
+def test_search_titles_fit():  # B1: a result shows about 65 characters of a title
     for p in seo.posts():
         title = p.get("seo_title") or p["title"]
         assert len(title) <= 65, (p["slug"], title)

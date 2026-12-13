@@ -9,7 +9,7 @@ dek: We checked three judge models against 42 hand-labeled replies from our supp
 kickers: ["01 / Code or judge", "02 / The rubric", "03 / Two mistakes", "04 / Dev and test", "05 / Size and cost", "06 / The trust check"]
 unit: judge
 date: 2026-12-06
-updated: 2026-12-11
+updated: 2026-12-12
 keywords: [llm as a judge, llm judge, evaluate llm with llm, judge false positives, llm judge validation]
 about: Using and validating an LLM judge
 hero:
@@ -17,8 +17,8 @@ hero:
   text: "A square robot in a judge's curly wig sits at a bench covered in papers, holding a gold gavel."
 try: Grade two real hazard replies yourself, then score a judge on its misses and false alarms against human labels.
 faq:
-  - q: When do I need an LLM judge instead of a code check?
-    a: When the rule leaves no mark that code can find. Which tools ran, a word count and an order number are facts code reads the same way every time. Whether a reply guesses at a cause can be worded a hundred ways, so it takes a reader.
+  - q: How many labeled replies do you need to check a judge?
+    a: Enough unsafe ones to count misses on. Our hazard check has 42 labels, but only 10 are unsafe and 3 of those are in test, so one test miss moves the miss rate by a third. Label more failing replies before you trust a small gap between two judges.
   - q: Should a judge give a score from 1 to 5 or pass or fail?
     a: Pass or fail. A person can check a yes or no against their own verdict, which is what lets you test the judge. A score drifts between a 3 and a 4, and a 3 still doesn't say which rule broke.
   - q: Why is 94% agreement with people not enough?

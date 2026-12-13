@@ -3,6 +3,7 @@
 The posts are Markdown files in blog/ with YAML front matter (blog/README.md); seo.py serves them.
 Run: uv run pytest -q tests/test_blog.py
 """
+import difflib
 import html
 import json
 import os
@@ -88,6 +89,32 @@ def test_sources_are_researched(p):  # step 2.4, C5
         assert c.get("title") and c.get("note"), f"{p['slug']}: each source needs a title and a note on what we add"
         assert c.get("url", "").startswith("https://"), f"{p['slug']}: source url must be https: {c.get('url')}"
         assert not c["note"].lower().startswith("proves"), f"{p['slug']}: the note shows on the page as Further reading; open it the way a reader would want, not 'Proves that' (C7)"
+
+
+FOUR_LINKS = {"how-ai-agent-tools-work", "how-ai-agents-remember-a-conversation"}  # waiting on the owner's call
+
+
+@pytest.mark.parametrize("p", [pytest.param(p, id=p["slug"], marks=pytest.mark.xfail(
+    strict=True, reason="three blind reads kept the fourth link; raising C5 to 4 is the owner's call"))
+    if p["slug"] in FOUR_LINKS else pytest.param(p, id=p["slug"]) for p in SOURCED])
+def test_the_body_links_out_one_to_three_times(p):  # C5, the blog review, 2026-12-12
+    # Three unit posts had four inline links, three of them to one publisher. A source the body doesn't link still
+    # shows under the post as Further reading; a track post cites numbered references instead (R12). The agent
+    # loop post dropped one; in the other two, blind readers kept the fourth link 3 times of 3 (BLOG_SCORECARD.md).
+    n = len(re.findall(r"\]\(https?://", p["body"]))
+    assert 1 <= n <= 3, f"{p['slug']}: {n} inline outbound links, 1 to 3 (C5)"
+
+
+@pytest.mark.parametrize("p", POSTS, ids=IDS)
+def test_no_faq_question_repeats_a_heading(p):  # B6, the blog review, 2026-12-12
+    # Four posts asked an H2 again in the FAQ, word for word or nearly ("between chats" for "across chats"): the
+    # FAQ is for the questions the headings don't ask. A question that only means the same is for the eye.
+    def norm(s):
+        return re.sub(r"[^a-z0-9 ]", "", s.lower()).strip()
+    for f in p["faq"]:
+        for h in H2.findall(p["body"]):
+            r = difflib.SequenceMatcher(None, norm(f["q"]), norm(h)).ratio()
+            assert r < 0.85, f"{p['slug']}: the FAQ asks {f['q']!r} and an H2 asks {h!r} ({r:.2f}, B6)"
 
 
 @pytest.mark.parametrize("p", POSTS, ids=IDS)
@@ -199,7 +226,7 @@ def test_the_early_rough_run_stays_in_three_posts():
 
 
 def test_a_post_opens_on_its_byline_with_one_date():
-    # The owner, 2026-12-09: no who's-who line under the byline, and one date with no "Updated" (BLOG_SOP E9, E12).
+    # The owner, 2026-12-09: no who's-who line under the byline, and one date with no "Updated" (BLOG_SOP E14, E12).
     # The date is the publish date, the one the /blog list shows (the owner, 2026-12-11: a rewrite of every post would put
     # one day on all of them); the JSON-LD keeps both dates for answer engines.
     for p in POSTS:
@@ -311,7 +338,7 @@ def test_pages_point_at_their_share_picture():
     assert posting["image"]["url"].endswith(f"/static/og/{POSTS[0]['slug']}.jpg")
 
 
-# ---- track posts: deep dives that quote the course (BLOG_SOP.md T1 to T9) ------------------------
+# ---- track posts: deep dives that quote the course (BLOG_SOP.md section T) ---------------------------
 
 @pytest.mark.parametrize("p", TRACK_POSTS, ids=TRACK_IDS)
 def test_track_post_front_matter(p):  # T1, T2
@@ -365,7 +392,7 @@ def test_a_track_posts_picture_shows_something_measured(p):  # T8
         f"{p['slug']}: a picture or card says nothing guards Penny; fix the gap and show the before and after (T12)"
 
 
-def test_a_measured_run_outside_the_log_belongs_to_one_post():  # T9
+def test_a_measured_run_outside_the_log_belongs_to_one_post():  # T11
     # The Klarna post rebuilt the resolution-rate post's Monitor count of the pilot week as a section and a figure of
     # its own (2026-12-08). A run outside benchmarks/LOG.md is one post's evidence; another post links that post.
     owner = {}
@@ -375,7 +402,7 @@ def test_a_measured_run_outside_the_log_belongs_to_one_post():  # T9
             if f == "benchmarks/LOG.md":
                 continue
             assert owner.setdefault(f, p["slug"]) == p["slug"], \
-                f"{p['slug']} and {owner[f]} both quote {f}: one post owns that run, the other links it (T9)"
+                f"{p['slug']} and {owner[f]} both quote {f}: one post owns that run, the other links it (T11)"
 
 
 @pytest.mark.parametrize("p", TRACK_POSTS, ids=TRACK_IDS)
@@ -794,10 +821,10 @@ def test_a_reply_of_several_paragraphs_stays_in_pennys_bubble():  # R7: a poem r
 
 
 @pytest.mark.parametrize("p", POSTS, ids=IDS)
-def test_most_questions_open_on_their_answer_in_bold(p):  # R3
+def test_most_questions_open_on_their_answer_in_bold(p):  # A3
     a = article(p["slug"])
     leads = re.findall(r'<strong class="vz-lead">(.*?)</strong>', a, re.S)
-    assert len(leads) >= 3, f"{p['slug']}: only {len(leads)} H2s open on a short answer sentence (R3)"
+    assert len(leads) >= 3, f"{p['slug']}: only {len(leads)} H2s open on a short answer sentence (A3)"
     for s in leads:
         assert len(re.sub(r"<[^>]+>", "", s).split()) <= seo.LEAD_WORDS and "<h2" not in s
 
@@ -1140,13 +1167,24 @@ def test_two_posts_share_one_replayed_case_at_most():  # R9
     assert not shared, f"two posts replay the same cases, swap one (R9): {shared}"
 
 
-def test_the_suite_move_is_told_once():  # T11: one measured story per number; other posts link the post that owns it
-    owner = "pass-k-eval-reliability"
-    for p in POSTS:
-        if p["slug"] == owner:
-            continue
-        text = p["body"] + json.dumps(p.get("cards") or []) + json.dumps(p.get("measured") or [])
-        assert "71 of 75" not in text and "74 of 75" not in text, f"{p['slug']}: link /blog/{owner} instead (T11)"
+OWNED = {  # T11: a measured move, and the one post that tells it
+    "pass-k-eval-reliability": ["71 of 75", "74 of 75", "22 to 24 cases"],  # the 2026-12-03 suite move, once in seven posts
+    "what-is-an-agent-loop": ["2.25", "2.36"],  # model calls per case once Penny confirms returns
+    "chatbot-1-dollar-tahoe-dpd": ["0 of 6 runs to 6 of 6"],  # the two tone cases
+    "prompt-caching-for-ai-agents": ["97% to 89%"],  # cached input after a prompt change
+}
+
+
+def test_an_owned_measured_story_is_told_once():  # T11: one measured story per number; other posts link the post that owns it
+    # The suite move was in seven posts; the blog review (2026-12-12) planted the calls-per-case move in a Case post,
+    # and only the suite move had a check.
+    text = {p["slug"]: p["body"] + json.dumps(p.get("cards") or []) + json.dumps(p.get("measured") or [])
+            + json.dumps(p.get("faq") or []) for p in POSTS}
+    moved = []  # every one, so a move found first doesn't hide the next (the review's rerun, 2026-12-12)
+    for owner, marks in OWNED.items():
+        assert any(m in text[owner] for m in marks), f"{owner} no longer tells {marks}: update OWNED"
+        moved += [(slug, told, owner) for slug, t in text.items() if slug != owner and (told := [m for m in marks if m in t])]
+    assert not moved, "; ".join(f"{slug}: {told} is {owner}'s, link /blog/{owner} instead (T11)" for slug, told, owner in moved)
 
 
 def test_no_trailing_spaces_in_posts():  # B7
@@ -1378,7 +1416,7 @@ def test_a_before_list_names_the_tricks_cases_in_order(p):  # R7
 
 
 IN_ORDER = ["chatbot-1-dollar-tahoe-dpd", "air-canada-chatbot-ruling", "klarna-ai-assistant-results", "mcp-for-ai-support-agents",
-            "prompt-caching-for-ai-agents", "pass-k-eval-reliability"]
+            "prompt-caching-for-ai-agents", "pass-k-eval-reliability", "cursor-ai-support-bot-invented-policy"]
 
 
 @pytest.mark.parametrize("slug", IN_ORDER)
