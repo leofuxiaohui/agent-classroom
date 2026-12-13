@@ -973,6 +973,31 @@ PLAYS = [(p, name, f) for p in POSTS for name, f in (p.get("plays") or {}).items
 PLAY_IDS = [f"{p['slug']}-{n}" for p, n, _ in PLAYS]
 
 
+def _moved_ids(key: str) -> set[str]:
+    if key == "agent":
+        return set()
+    moved = re.search(r"moved: ?\{([^}]*)\}", (ROOT / "web" / "learn" / f"{key}.html").read_text(encoding="utf-8"))
+    return set(re.findall(r"([\w-]+) ?:", moved.group(1))) if moved else set()
+
+
+@pytest.mark.parametrize("p", POSTS, ids=IDS)
+def test_a_lesson_link_goes_where_the_lesson_is_now(p):  # D2
+    # The single-agent post said "Unit 19's lesson on one agent or several" and linked /learn/connect#several,
+    # which the lesson left for Unit 24 on 2026-12-08: the redirect still worked, so test_links passed (2026-12-13).
+    from workshop import learn
+    order = learn.PLAN + learn.LESSONS + [("agent", "Agent")] + learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW
+    number = {k: n for n, (k, _) in enumerate(order)}
+    for text, href in LINK.findall(p["body"]):
+        m = re.fullmatch(r"/learn/([\w-]+)(?:#([\w-]+))?", href) or re.fullmatch(r"/(agent)(?:#([\w-]+))?", href)
+        if not m:
+            continue
+        key, anchor = m.groups()
+        assert not anchor or anchor not in _moved_ids(key), \
+            f"{p['slug']}: {href} goes through an old id that {key} forwards: link where the lesson is now (D2)"
+        said = {int(n) for n in re.findall(r"\bUnit (\d+)", text)}
+        assert said <= {number[key]}, f"{p['slug']}: [{text}] says Unit {sorted(said)}, but {href} is Unit {number[key]} (D2)"
+
+
 @pytest.mark.parametrize("p", POSTS, ids=IDS)
 def test_the_try_line_names_the_unit_its_button_opens(p):  # T6
     # The Try it in the course box opens the post's first unit, so a try: line that names

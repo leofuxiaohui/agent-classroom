@@ -179,7 +179,7 @@ When an eval says so. OpenAI gives two signals for dividing an agent: it fails t
 
 [course]
 
-[The Loop unit's first lesson](/learn/loop#cycle) has you sort Penny's jobs into the model's and the harness's. Most of them land in the harness, the code around one model, and that code is what a split would copy for each agent. [Unit 19's lesson on one agent or several](/learn/connect#several) then sorts six jobs someone might give Penny into Same agent or Its own agent. "Penny feels slow, so split her" stays in Penny, because each hand-off is one more model call.
+[The Loop unit's first lesson](/learn/loop#cycle) has you sort Penny's jobs into the model's and the harness's. Most of them land in the harness, the code around one model, and that code is what a split would copy for each agent. [Unit 24's lesson on one agent or several](/learn/beyond#several) then sorts six jobs someone might give Penny into Same agent or Its own agent. "Penny feels slow, so split her" stays in Penny, because each hand-off is one more model call.
 
 If the returns rules grew into a long tangle of conditions, you would write the failing eval first, then try clearer instructions, then consider a split. The same unit shows what three agent frameworks call each of Penny's parts.
 

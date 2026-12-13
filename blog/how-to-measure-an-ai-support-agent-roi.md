@@ -143,7 +143,8 @@ Add guard numbers, the ones that mustn't drop while another rises. Containment r
 |---|---|---|
 | Stop line | The number that makes you roll back, written first | Reopens climbing past the level you set before launch |
 | The job | The one problem she is there to fix | Returns and order questions at Copper Pot |
-| Judged by | Resolved chats, with containment beside it | 70% resolved against 80% contained, in the made-up week |
+| Judged by | The number she's judged by | Resolved chats, with containment beside it |
+| Results so far | What that number says now | 70% resolved against 80% contained, in the made-up week |
 | Guard numbers | Figures that must not drop | Hazard chats reaching a person, reopens not climbing |
 
 Measuring value is the last step of the build, and the [guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) shows the steps before it. Its unit closes the core course; the Advanced units open with [fixing it in code](/learn/fix). [The launch checklist](/blog/ai-agent-launch-checklist) covers what has to hold on launch night.
