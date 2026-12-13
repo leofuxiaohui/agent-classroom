@@ -42,11 +42,12 @@ def test_the_course_map_takes_the_servers_minutes_first():
     assert "const minsOf = (l) => l.mins || Number(localStorage.getItem(`learn.mins.${l.id}`)) || 0;" in html
 
 
-def test_the_map_heading_counts_your_paths_units_and_names_it():
+def test_the_hero_counts_your_paths_units_and_the_map_heading_says_it_once():
     html = read("units.html")
-    line = html[html.index('getElementById("un-map-sum")'):][:400]
-    assert "pool.length" in line and "pathName" in line and "P.lessons.length" not in line
-    assert "needed for the Advanced certificate, not for Basic" in html  # Grow's own line still says it
+    line = html[html.index("const of = "):][:120]
+    assert "pool.length" in line and "units on your path" in line and "P.lessons.length" not in line
+    assert "un-map-sum" not in html  # the map's heading dropped the same count (UAT row 610)
+    assert "needed for the Advanced certificate, not for Basic" in html  # the ADVANCED tag's tooltip says it
     assert sum(1 for u, _ in learn.UNITS if u not in learn.OPTIONAL) + 1 == 16  # + the Agent page, Unit 7
 
 

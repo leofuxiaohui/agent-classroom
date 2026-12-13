@@ -77,13 +77,18 @@ def test_your_path_is_the_home_pages_three_and_greys_what_is_off_it():
     home = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
     cards = re.findall(r'<span class="ld-time">([^<]+)</span></div>\s*<h3>([^<]+)</h3>', home)
     assert [(n, t) for _, n, t in names] == [(n, t) for t, n in cards]
-    assert "Units 0 to 15" in picker and "all 25 units" in picker and len(server._units()) == 25
-    assert "Your progress stays in this browser." in picker
+    # Each card's line counts its path's units, one line on a laptop; the note keeps only "Change it any time."
+    lessons = path_data(page())["lessons"]
+    core, basic = sum(1 for l in lessons if l.get("core")), sum(1 for l in lessons if not l.get("optional"))
+    assert f" · {core} ★ units<" in picker and f" · {basic} units · Basic<" in picker and f" · {len(lessons)} units · Advanced<" in picker
+    assert (core, basic, len(lessons)) == (11, 16, 25) and len(server._units()) == 25
+    assert '<p class="un-path-note">Change it any time.</p>' in picker
     # The paths: the starred core path, the 16 Basic units, all 25; none saved is Product Builder, the Basic certificate
     assert 'explorer: ["AI Explorer", (l) => !!l.core]' in SRC and 'builder: ["AI Product Builder", (l) => !l.optional]' in SRC
     assert 'localStorage.getItem("learn.path")' in SRC and ': "builder"; };' in SRC
-    assert "units on your path" in SRC and "`${pathName} · ${got} of ${pool.length} done`" in SRC
+    assert "units on your path" in SRC
     assert "(not on your path)" in SRC and ".un-row.un-off { opacity: .45; }" in SRC
+    assert "const off = !on(l) && !cur && !done;" in SRC  # work you did stays bold off your path (row 610)
     # A greyed unit drops its subtitle, but a greyed certificate keeps its After Unit N (UAT row 147)
     assert ".un-rows:not(.un-cert) .un-row.un-off .nm small { display: none; }" in SRC
     assert "ArrowRight: 1" in SRC  # the arrows move the choice, as in a radio group
@@ -103,3 +108,20 @@ def test_your_card_shows_the_face_and_name_from_the_help_desk_and_the_cast_shows
     assert 'id="me-face" aria-expanded="${looksOpen}" aria-controls="me-looks"' in SRC and 'class="me-pen"' in SRC
     assert 'id="me-looks" role="group"' in SRC and "window.TEAM_ART = b.dataset.look;" in SRC and 'e.key === "Escape"' in SRC
     assert '["kai", "penny"].filter((k) => cast[k])' in SRC and '"kai", "penny", "you"' not in SRC
+
+
+def test_learn_says_each_thing_once():
+    """The owner, 2026-12-12 (UAT row 610): one short line per group, no "Done" under a ✓, no count on the map's heading
+    (the hero has it), the hero says when your path is done, and the sidebar's Next up hides on Learn."""
+    lines = re.findall(r'\["(plan|build|run|launch|grow)", "[A-Za-z]+", "[a-z]+", "([^"]+)"\]', SRC)
+    assert [k for k, _ in lines] == ["plan", "build", "run", "launch", "grow"]
+    assert all(len(t) <= 56 for _, t in lines), [t for _, t in lines if len(t) > 56]  # two lines at most, at 1280
+    assert ".un-stop p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; min-height: 2.8em; }" in SRC
+    # what Grow's line used to say is the ADVANCED tag's tooltip
+    assert 'title="Advanced, for builders: needed for the Advanced certificate, not for Basic">Advanced</span>' in SRC
+    assert 'done ? "Done" : meta' not in SRC and "[where, meta].filter(Boolean)" in SRC
+    assert '<span class="sr"> (done)</span>' in SRC  # a screen reader still hears it
+    assert '<h2 id="un-map-h">The course map</h2>' in SRC and "un-map-sum" not in SRC
+    assert 'got === pool.length && go.kind === "next" ? `${pathName} done · ${here?.optional ? "Advanced next" : "Next up"}` : go.top' in SRC
+    xp = (ROOT / "web" / "xp.js").read_text(encoding="utf-8")
+    assert 'el.hidden = !go || location.pathname === go.page || location.pathname === "/units";' in xp

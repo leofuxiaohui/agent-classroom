@@ -145,7 +145,7 @@ window.XP = (() => {
       return { kind: "done", href: "/certificate", page: "/certificate", top: "Units 0 to 15 done", ico: "cap", title: "Get your Basic certificate", sub: "Print it or save it as a PDF" };
     return { kind: "done", href: "/certificate?tier=advanced", page: "/certificate", top: "Every unit done", ico: "trophy", title: "Get your Advanced certificate", sub: "Print it or save it as a PDF" };
   }
-  // The Continue card under the XP card. Hidden when you're already on the page it points to.
+  // The Continue card under the XP card. Hidden when you're already on the page it points to, and on Learn, whose hero says it.
   function cont() {
     const el = document.getElementById("side-cont");
     if (!el) return;
@@ -153,7 +153,7 @@ window.XP = (() => {
     const go = next();
     const dot = document.querySelector('.tabs [data-tab="learn"] .tab-dot');  // the tab bar's amber dot: a unit is half done
     if (dot) dot.hidden = go?.kind !== "continue";
-    el.hidden = !go || location.pathname === go.page;
+    el.hidden = !go || location.pathname === go.page || location.pathname === "/units";
     if (!el.hidden) el.innerHTML = `<a class="side-cont" href="${esc(go.href)}"><small>${go.ico ? ico(go.ico) : ""}${esc(go.top)}</small><b>${esc(go.title)}</b><span>${esc(go.sub)}</span></a>`;
   }
   // A page the course gets to later: until you've finished `unit`, the page opens on a card that says what it is

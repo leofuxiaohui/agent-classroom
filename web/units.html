@@ -48,7 +48,7 @@
   .un-stop b { display: block; font-size: 15px; }
   .un-stop .un-adv { margin-left: 6px; padding: 1px 6px; border-radius: 99px; font-size: 9.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #b45309; background: #fef3c7; vertical-align: 2px; }
   .un-stop small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
-  .un-stop p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; min-height: 4.2em; }
+  .un-stop p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; min-height: 2.8em; }  /* one short line each, two at most: the five lists start level */
   .un-leg.un-cur .un-stop small { color: var(--brand); }
 
   /* A group's units: a white card of rows, as in the sidebar. */
@@ -222,12 +222,12 @@
 <div class="un">
   <h1 class="sr">Learn</h1><!-- the tab under your thumb already says Learn; on a wide screen Continue is the top -->
   <div class="un-path" id="un-path" role="radiogroup" aria-labelledby="un-path-l"><span class="un-path-l" id="un-path-l">Your path</span>
-    <button type="button" role="radio" data-path="explorer"><b>AI Explorer</b><small>About 2 hours<span class="un-path-x"> · the ★ core path</span></small></button>
-    <button type="button" role="radio" data-path="builder"><b>AI Product Builder</b><small>About 5½ hours<span class="un-path-x"> · Units 0 to 15 · Basic certificate</span></small></button>
-    <button type="button" role="radio" data-path="engineer"><b>AI Engineer</b><small>About 11 hours<span class="un-path-x"> · all 25 units · Advanced certificate</span></small></button>
-    <p class="un-path-note">Change it any time. Units off your path stay open, greyed. Your progress stays in this browser.</p></div>
+    <button type="button" role="radio" data-path="explorer"><b>AI Explorer</b><small>About 2 hours<span class="un-path-x"> · 11 ★ units</span></small></button>
+    <button type="button" role="radio" data-path="builder"><b>AI Product Builder</b><small>About 5½ hours<span class="un-path-x"> · 16 units · Basic</span></small></button>
+    <button type="button" role="radio" data-path="engineer"><b>AI Engineer</b><small>About 11 hours<span class="un-path-x"> · 25 units · Advanced</span></small></button>
+    <p class="un-path-note">Change it any time.</p></div>
   <div id="un-next"></div>
-  <h2 id="un-map-h">The course map <small id="un-map-sum"></small></h2>
+  <h2 id="un-map-h">The course map</h2>
   <div id="un-list" class="un-map" aria-labelledby="un-map-h" aria-live="polite"></div>
 
   <section class="un-you" id="you" aria-labelledby="you-h">
@@ -316,11 +316,11 @@
   // The groups, in the sidebar's order (server.py NAV; the keys are workshop/learn.py UNIT_GROUPS), each with a line
   // on what it's for. The units in each come from window.PATH, so a new unit shows up here by itself.
   const GROUPS = [
-    ["plan", "Plan", "plan", "Penny's spec, her job description: her role, permissions and handbook, tests and the number she's judged by, before any code."],
-    ["build", "Build", "agent", "Penny's parts, one per unit, then all of them together."],
-    ["run", "Pilot", "tests", "A few invited customers try her. You measure and fix."],
+    ["plan", "Plan", "plan", "Penny's job, written down before any code."],
+    ["build", "Build", "agent", "Her parts, one unit each, then all together."],
+    ["run", "Pilot", "tests", "Invited customers try her. You measure and fix."],
     ["launch", "Launch", "launch", "Take her live, then ask if she paid off."],
-    ["grow", "Grow", "sparkle", "Advanced, for builders: needed for the Advanced certificate, not for Basic. Penny's code, a real host, real systems behind the tools, a voice, search by meaning, skills and observability."]];
+    ["grow", "Grow", "sparkle", "Her code, a real host, real systems, a voice and more."]];  // the ADVANCED tag and the certificate row say what it's for
   const span = (ls) => ls.length === 1 ? `Unit ${ls[0].n}` : `Units ${ls[0].n} to ${ls.at(-1).n}`;
 
   function draw() {
@@ -335,8 +335,6 @@
     const [pathName, on] = PATHS[pathKey()], pool = P.lessons.filter(on), got = pool.filter((l) => isDone(l.id)).length;
     const pct = Math.round(got / Math.max(pool.length, 1) * 100);
     const of = `${got} of ${pool.length} units on your path`;
-    // The same count as the hero, with the path's name.
-    document.getElementById("un-map-sum").textContent = `${pathName} · ${got} of ${pool.length} done`;
 
     const next = document.getElementById("un-next");
     if (!go) next.innerHTML = "";
@@ -344,7 +342,10 @@
       const label = go.kind === "continue" ? "Continue" : go.kind === "start" ? `Start with Unit ${here?.n ?? 0}` : go.kind === "next" ? `Start Unit ${here?.n ?? ""}`.trim() : "Get your certificate";
       // XP.next() knows a unit's minutes once you've opened it; PATH knows them from the start.
       const sub = go.kind === "continue" || go.kind === "done" || !here ? go.sub : minsOf(here) ? `About ${minsOf(here)} min` : go.sub;
-      next.innerHTML = `<a class="un-next" href="${esc(go.href)}"><span class="un-hero-txt"><small>${go.ico ? ico(go.ico) : ""}${esc(go.top)}</small><b>${esc(go.title)}</b><span class="un-where">${esc(sub)}</span></span>
+      // Your path done and more to go: the hero says so, then what's next (Advanced past Basic).
+      const top = got === pool.length && go.kind === "next" ? `${pathName} done · ${here?.optional ? "Advanced next" : "Next up"}` : go.top;
+      const topIco = top === go.top ? go.ico : "check";
+      next.innerHTML = `<a class="un-next" href="${esc(go.href)}"><span class="un-hero-txt"><small>${topIco ? ico(topIco) : ""}${esc(top)}</small><b>${esc(go.title)}</b><span class="un-where">${esc(sub)}</span></span>
         <span class="un-go">${ico(go.kind === "done" ? "cap" : "play")}${esc(label)}</span>
         <span class="un-prog"><span class="un-bar" role="progressbar" aria-label="Units done on your path" aria-valuemin="0" aria-valuemax="${pool.length}" aria-valuenow="${got}"><i style="width:${pct}%"></i></span>${esc(of)}</span></a>`;
     }
@@ -357,11 +358,11 @@
       const where = cur && last.id === l.id && last.where ? last.where : "";
       const star = l.core ? '<span class="un-star" title="On the core path">★</span>' : "";
       const dot = `<span class="un-dot ${done ? "done" : ""}" style="--p:${ring(l.id)}"><span>${done ? ico("check") : l.n}</span></span>`;
-      const sub = wide ? [where, done ? "Done" : meta].filter(Boolean).join(" · ") : where;
+      const sub = wide ? [where, meta].filter(Boolean).join(" · ") : where;  // a done unit: its ✓ says it
       const tail = wide ? "" : `<span class="mn">${meta}</span>`;
-      const off = !on(l) && !cur;  // off your path: greyed, still a link
+      const off = !on(l) && !cur && !done;  // off your path and not done: greyed, still a link; work you did stays bold
       return `<li><a class="un-row${off ? " un-off" : ""}" href="${esc(href)}"${cur ? ' aria-current="step"' : ""} title="Unit ${l.n} · ${esc(l.name)}${off ? " · not on your path" : ""}">${dot}
-        <span class="nm">${esc(l.name)}${star}${off ? '<span class="sr"> (not on your path)</span>' : ""}${sub ? `<small>${esc(sub)}</small>` : ""}</span>${tail}</a></li>`;
+        <span class="nm">${esc(l.name)}${star}${done ? '<span class="sr"> (done)</span>' : ""}${off ? '<span class="sr"> (not on your path)</span>' : ""}${sub ? `<small>${esc(sub)}</small>` : ""}</span>${tail}</a></li>`;
     };
     const cert = (adv) => {
       const ready = adv ? all : basic, name = `${adv ? "Advanced" : "Basic"} certificate`, when = ready ? "Ready" : adv ? `After Unit ${P.lessons.at(-1).n}` : "After Unit 15";
@@ -378,7 +379,7 @@
       const st = `<span class="un-st" aria-hidden="true">${ico(finished ? "check" : icon)}</span>`;
       const cls = `un-leg${finished ? " un-ok" : ""}${mine ? " un-cur" : ""}${key === "grow" ? " un-opt" : ""}`;
       const tail = key === "launch" ? cert(false) : key === "grow" ? cert(true) : "";
-      const adv = key === "grow" ? '<span class="un-adv">Advanced</span>' : "";
+      const adv = key === "grow" ? '<span class="un-adv" title="Advanced, for builders: needed for the Advanced certificate, not for Basic">Advanced</span>' : "";
       if (wide) {
         const said = finished ? "Done" : n ? `${n} of ${ls.length} done` : mine ? "You're here" : "";
         return `<section class="${cls}" data-key="${key}" aria-label="${name}">
