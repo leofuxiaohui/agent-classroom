@@ -5,12 +5,13 @@ crumb: Value
 description: Count resolved chats and reopens instead of containment, read CSAT as the few who answer, divide cost by fixes, and write the stop line first in the case.
 question: how to measure ai support agent roi
 tldr: Count the problems your agent fixed, not the chats it finished. A chat back about the same thing within 48 hours is a reopen. Read CSAT as the voice of the few who answer. Divide model plus hand-off cost by resolved chats for cost per resolution. Write a one-page case with the stop line first, plus guard numbers, figures that must not drop, such as safety chats reaching a person.
-dek: A made-up week at Copper Pot looks 80% contained and only 70% resolved. We counted reopens, read CSAT as the few who answer, and found hand-offs cost far more than the model.
+dek: Count the problems the agent fixed, not the chats it finished, and divide model plus hand-off cost by resolved chats. In a made-up week at Copper Pot, 80% looked contained and only 70% were resolved.
 kickers: ["01 / Resolved or ended", "02 / Containment", "03 / CSAT", "04 / Cost per fix", "05 / The case"]
 hero:
   file: how-to-measure-an-ai-support-agent-roi-hero.html
   text: "A long seesaw balances level, with a tall stack of gold coins at one end and five people in headsets at the other."
 unit: value
+lesson: resolved
 date: 2026-12-06
 updated: 2026-12-12
 keywords: [ai support agent roi, resolution rate vs containment, csat bias chatbot, cost per resolution, reopen rate]
@@ -135,9 +136,9 @@ A good hand-off, with the order number already asked for, saves more than a chea
 
 ## What goes in the business case, and what goes first?
 
-Four lines on one page: the job, the number she's judged by, the results so far, and what would make you stop. Write the stop line first. Written before launch, it already says what to do in a bad week, before anyone has a number to defend. It's the same stop rule as in [how to ship a prompt change safely](/blog/how-to-ship-a-prompt-change-safely).
+Four lines on one page, plus guard numbers. The lines are the job Penny, our support agent, is there to do, the number she's judged by, the results so far, and what would make you stop. Write the stop line first. Written before launch, it already says what to do in a bad week, before anyone has a number to defend. It's the same stop rule as in [how to ship a prompt change safely](/blog/how-to-ship-a-prompt-change-safely).
 
-Add guard numbers, the ones that mustn't drop while another rises. Containment rises if she never hands off. So one guard number says every hazard chat, such as a customer reporting a kettle that sparks, still reaches a person. Another says reopens aren't climbing. Cheaper per fix settles the case only if those hold. [The case lesson](/learn/value#case) has you fill one in.
+Add guard numbers, the ones that mustn't drop while another rises. Containment, the share of chats that never reach a person, rises if she never hands off. So one guard number says every hazard chat, a chat about something dangerous such as a customer reporting a kettle that sparks, still reaches a person. Another says reopens aren't climbing. Cheaper per fix settles the case only if those hold. [The case lesson](/learn/value#case) has you fill one in.
 
 | Line | What goes on it | Penny's example |
 |---|---|---|

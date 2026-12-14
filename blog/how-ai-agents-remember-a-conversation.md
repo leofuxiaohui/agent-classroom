@@ -5,7 +5,7 @@ crumb: Memory
 description: A model keeps nothing between calls. The agent's code resends the whole chat every time, which is why long chats cost more and trimming loses facts.
 question: how does an ai agent remember a conversation
 tldr: An AI agent remembers a conversation because its code sends the earlier messages, and each tool result, to the model again on every call. The model itself keeps nothing. That is why every turn costs a little more, why long chats must be trimmed, and why trimming by age can drop a fact the customer needs.
-dek: "Penny's model keeps nothing between messages: her code resends the whole chat on every call. In a made-up chat, keeping only the newest four messages left 'it' with no product to point at."
+dek: "An agent remembers because its code resends the whole chat on every call; the model keeps nothing. In a made-up chat, keeping only the newest four messages left 'it' with no product to point at."
 kickers: ["01 / Stateless calls", "02 / Cost per call", "03 / Tool results", "04 / Trimming", "05 / Across chats", "06 / Your memory check"]
 date: 2026-12-06
 updated: 2026-12-12
@@ -15,6 +15,7 @@ hero:
   file: how-ai-agents-remember-a-conversation-hero.html
   text: "A scribe at a small desk writes with a quill on a long gold scroll that runs off the desk and across the floor."
 unit: memory
+lesson: forget
 try: Switch Penny's memory off and on, watch the model's request grow, trim a long chat, and sort six facts into remember, look up or forget.
 faq:
   - q: Does ChatGPT or any chat model really have no memory?
@@ -126,7 +127,7 @@ Penny's system prompt alone is 1,323 tokens, about 1,000 words, before the first
 
 ## What does a tool call do to the chat?
 
-It adds to it, and the addition travels with every later call in the turn. A turn is one customer message and the reply, and it can hold more than one call. When the model asks for a tool, like finding an order, the code runs it and calls the model again. The [Two calls, one turn lesson](/learn/loop#calls) has you follow four steps and watch what each call sends.
+It adds to the chat, the list of messages the code keeps, and the addition travels with every later call in the turn. A turn is one customer message and the reply, and it can hold more than one call. When the model asks for a tool, like finding an order, the code runs it and calls the model again. The [Two calls, one turn lesson](/learn/loop#calls) has you follow one turn through both calls and watch what each call sends.
 
 [fig: resend]
 
@@ -146,15 +147,15 @@ Papers like [Lost in the Middle](https://arxiv.org/abs/2307.03172) show models u
 
 ## What should an agent remember across chats?
 
-Penny carries nothing from one chat into the next. The code saves each chat (the newest 200) so a customer can pick it up again, but a new chat starts empty. When Riley asks days later whether the kettle is here, Penny looks the order up right then.
+Penny, our support agent, carries nothing from one chat into the next. The code saves each chat (the newest 200) so a customer can pick it up again, but a new chat starts empty. When Riley, a customer whose kettle is on its way, asks days later whether the kettle is here, Penny looks the order up right then.
 
 Memory across chats is a choice you make fact by fact, and in the [Across chats lesson](/learn/memory#across) you sort six things Riley said into look it up, keep or forget. [What a support agent should remember, and what it should forget](/blog/what-should-an-ai-agent-remember) goes through those three piles, what the law asks of a saved profile, and what a stale fact does to an answer. Memory also feeds the next unit, where the model finds an answer it was never trained on: [how RAG works for a support agent](/blog/rag-for-a-support-agent). The unit before it covered [how a system prompt steers an LLM](/blog/how-a-system-prompt-steers-an-llm).
 
 ## What should you check in your own agent's memory?
 
-Read one real trace from your agent, then ask five questions of what it sent:
+Read one real trace (the saved record of a chat) from your agent, then ask five questions of what it sent:
 
-| Ask | If the answer is no | Penny's version |
+| Ask | If the answer is no | Penny's version (our support agent) |
 |---|---|---|
 | Does each call carry what the answer needs? | "It" and "the order" lose their meaning | `run_turn()` sends the history and each tool result |
 | Do you know what call 10 of a chat costs? | The bill grows with each turn unseen | `history_messages` in the trace |

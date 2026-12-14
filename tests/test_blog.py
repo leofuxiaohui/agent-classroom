@@ -279,7 +279,8 @@ def test_a_sub_line_is_short_and_says_the_result():  # A4, the owner 2026-12-10
         assert "[" not in p["dek"] and "](" not in p["dek"], f"{p['slug']}: no link or footnote in the sub line"
         assert p["tldr"], "the tldr stays for the .md copy, llms.txt and the unit pages"
     tahoe = next(p for p in POSTS if p["slug"] == "chatbot-1-dollar-tahoe-dpd")
-    assert tahoe["dek"].startswith("We recreated two viral chatbot failures"), "the owner's words"
+    # Since 2026-12-13 the sub line opens on the answer (big proposal 6, the owner's go); the owner's sentence stays in it
+    assert "We recreated two viral chatbot failures on our own support agent." in tahoe["dek"], "the owner's words"
 
 
 def test_kickers_label_every_body_heading_in_order():  # R15, the owner 2026-12-10
@@ -525,7 +526,7 @@ def test_the_side_column_is_on_this_page_and_one_unit_link(p):  # F11, the owner
     assert not re.search(r'href="/blog/', side), f"{p['slug']}: no list of posts in the side column (F11)"
     assert side.startswith('<nav class="vz-toc vz-toc-side"'), f"{p['slug']}: On this page comes first (F11)"
     assert '<li class=vz-toc-x><a href="#faq">Frequently asked questions</a></li></ol>' in side, "the FAQ is last (F11)"
-    learn = re.findall(r'<div class="bl-learn"><h2>Learn by doing</h2><a href="(/learn/[a-z]+|/agent)">Open Unit \d+: [^<]+ →</a></div>', side)
+    learn = re.findall(r'<div class="bl-learn"><h2>Learn by doing</h2><a href="(/learn/[a-z]+#[\w-]+|/agent\?from=blog)">Open Unit \d+(?:, Lesson \d+)?: [^<]+ →</a></div>', side)
     assert len(learn) == (1 if p.get("unit") or p.get("units") else 0), f"{p['slug']}: one Learn by doing link (F11)"
     for rule in (".bl-side .vz-toc ol { list-style: none;", "border-left: 1.5px solid var(--line)",
                  "content: counter(sec, decimal-leading-zero)", ".bl-learn { border-top: 1.5px solid var(--line)"):
@@ -843,6 +844,26 @@ def test_most_questions_open_on_their_answer_in_bold(p):  # A3
         assert len(re.sub(r"<[^>]+>", "", s).split()) <= seo.LEAD_WORDS and "<h2" not in s
 
 
+def test_a_bold_the_author_wrote_is_the_lead_and_the_next_sentence_stays_plain():  # A3, 2026-12-13
+    # A section that opens on **Your code does.** had "Your code does." bold, then the next sentence bolded as the lead
+    # too, since the first sentence outside a tag came after it: two bold sentences, and the answer no longer stood out.
+    h = '<h2 id="q">Who decides?</h2>\n'
+    out = seo._leads(h + "<p><strong>Your code does.</strong> The model only asks. It reads the reply.</p>")
+    assert out == h + '<p><strong class="vz-lead">Your code does.</strong> The model only asks. It reads the reply.</p>'
+    label = seo._leads(h + "<p><strong>Penny</strong>, the store's agent, said no. She checked the price.</p>")
+    assert label == h + '<p><strong class="vz-lead"><strong>Penny</strong>, the store\'s agent, said no.</strong> She checked the price.</p>'
+    long = h + "<p><strong>" + " ".join(["word"] * 30) + ".</strong> Then more.</p>"
+    assert seo._leads(long) == long, "a bold over 28 words stays the author's, and no lead is added"
+
+
+@pytest.mark.parametrize("p", POSTS, ids=IDS)
+def test_no_section_opens_on_two_bold_sentences(p):  # A3
+    a = article(p["slug"])
+    two = [re.sub(r"<[^>]+>", "", s)[:60] for s in re.findall(r'<strong class="vz-lead"><strong>((?:(?!</strong>).)*)</strong>', a, re.S)
+           if re.search(r"[.?!][\"”’)]?$", re.sub(r"<[^>]+>", "", s).strip())]
+    assert not two, f"{p['slug']}: the sentence after a bold the author wrote is bold too: {two}"
+
+
 @pytest.mark.parametrize("p", POSTS, ids=IDS)
 def test_glossary_words_open_a_popover_the_first_time(p):  # R4
     page = client.get(f"/blog/{p['slug']}").text
@@ -1000,16 +1021,44 @@ def test_a_lesson_link_goes_where_the_lesson_is_now(p):  # D2
 
 @pytest.mark.parametrize("p", POSTS, ids=IDS)
 def test_the_try_line_names_the_unit_its_button_opens(p):  # T6
-    # The Try it in the course box opens the post's first unit, so a try: line that names
+    # The Try it in the course box opens the lesson the post names, so a try: line that names
     # another unit sends the reader somewhere else (fde-interview-questions, 2026-12-09).
-    if p.get("track") and p.get("unit_list"):
-        n = p["unit_list"][0][1]
-    elif p.get("unit"):
-        n = p["unit_n"]
-    else:
+    if not p.get("press"):
         return
+    n = p["press"]["n"]
     named = {int(u) for u in re.findall(r"\bUnit (\d+)", p.get("try", ""))}
     assert named <= {n}, f"{p['slug']}: try: names Unit {sorted(named)}, but its button opens Unit {n}"
+
+
+@pytest.mark.parametrize("p", [q for q in POSTS if q.get("unit") or q.get("units")], ids=lambda q: q["slug"])
+def test_the_try_button_opens_the_lesson_the_post_names(p):  # T6, big proposal 8 (the owner's go, 2026-12-13)
+    # The button opened the unit's first page, a lesson or more before the one the post is about: a reader who came
+    # to press the thing had to find it. Now it and the Learn by doing link open that lesson (lesson:, else course:).
+    go, page = p["press"], client.get(f"/blog/{p['slug']}").text
+    if go["unit"] == "agent":  # no lessons: the Agent page opens past its lock card
+        assert go["href"] == "/agent?from=blog" and go["lesson"] is None
+    else:
+        assert p.get("lesson") or p.get("course"), f"{p['slug']}: name the lesson the Try box opens (lesson: or course:, T6)"
+        ln, title = go["lesson"]
+        assert re.fullmatch(r"/learn/[a-z]+#[\w-]+", go["href"]) and go["label"] == f"Open Unit {go['n']}, Lesson {ln}: {title}"
+    btn = re.search(r'<section class="bl-try">.*?<a class="bl-btn" href="([^"]+)">([^<]+)</a>', page, re.S)
+    # a unit post's box is headed by its unit, so its button names the lesson alone; a track post's names both
+    label = f"Open Lesson {go['lesson'][0]}: {go['lesson'][1]}" if p.get("unit") and go["lesson"] else go["label"]
+    assert btn and btn.groups() == (go["href"], html.escape(label)), f"{p['slug']}: the button opens {go['href']} (T6)"
+    assert f'<div class="bl-learn"><h2>Learn by doing</h2><a href="{go["href"]}">' in page, f"{p['slug']}: so does the side link"
+    chips = re.findall(r'<div class="bl-units">(.*?)</div>', page.split('<section class="bl-try">', 1)[1].split("</section>", 1)[0])
+    assert f'href="/learn/{go["unit"]}"' not in "".join(chips), f"{p['slug']}: a chip repeats the unit the button opens"
+    md = client.get(f"/blog/{p['slug']}.md").text
+    assert f"{go['href']}" in md.split("## Try it in", 1)[1].split("\n## ", 1)[0], f"{p['slug']}: the Markdown copy opens it too"
+
+
+def test_a_post_opens_a_locked_page_past_its_card():  # T6: the Agent page is Unit 7's, locked until Unit 6 is done
+    page = client.get("/blog/parts-of-an-ai-agent").text
+    article = page.split("<article", 1)[1].split("</article>", 1)[0]
+    assert re.findall(r'href="/agent[#"]', article) == [], "every link to the Agent page carries ?from=blog"
+    assert 'href="/agent?from=blog#walk"' in article and 'href="/agent?from=blog"' in article
+    js = (ROOT / "web" / "xp.js").read_text(encoding="utf-8")
+    assert 'get("from") === "blog") localStorage.setItem(`later.${key}`, "1")' in js, "later() opens past the card"
 
 
 def test_every_post_has_a_try_it():  # R7

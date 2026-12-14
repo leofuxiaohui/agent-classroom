@@ -142,7 +142,9 @@ def test_connect_api_sketch_has_the_key_and_the_filter_its_idea_names():
     sketch = between(page("connect"), "const SKETCH = `", "`;")
     idea = parts(lesson("connect", "api"))["idea"]
     assert "ORDERS_KEY" in sketch and "key" in idea
-    assert '"customer": ctx.customer_id' in sketch and "your code still filters" in idea
+    # The API used to filter (params={"customer": ...}), so the sketch said the opposite of the idea (2026-12-13).
+    assert 'o["customerId"] != ctx.customer_id' in sketch and "your code still filters" in idea
+    assert '"customer": ctx.customer_id' not in sketch
 
 
 def test_connect_api_note_points_at_a_real_test():  # Whose orders, which key is part of A real order API since 2026-12-11
@@ -164,7 +166,7 @@ def test_connect_search_read_leaves_the_repeat_cap_to_the_try_it():
 
 def test_connect_mcp_note_says_the_page_not_the_server_wraps_the_call():
     note = parts(lesson("connect", "mcp"))["note"]
-    assert "wraps its answer" not in note and "only tools/list is real" in note
+    assert "wraps its answer" not in note and "only tools/list is served" in note and "the page drew both envelopes" in note
 
 
 def test_beyond_several_check_is_not_one_of_the_cards():

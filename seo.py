@@ -100,6 +100,7 @@ def _load(stamp: float) -> tuple[dict, ...]:
             meta["track_name"] = TRACKS[meta["track"]][0]  # a KeyError: the track isn't one of TRACKS
         if meta.get("course"):
             meta["course_lesson"] = lesson_idea(meta["course"]["unit"], meta["course"]["lesson"])
+        meta["press"] = _press(meta, units)
         meta["words"] = len(re.findall(r"\w+", PLAY.sub("", FIG.sub("", OURS.sub("", CITE.sub("", COURSE.sub("", body)))))))
         meta["minutes"] = max(1, math.ceil(meta["words"] / WPM))
         posts.append(meta)
@@ -163,6 +164,32 @@ def lesson_idea(unit: str, lesson: str) -> tuple[int, str, str]:
             raise ValueError(f"{unit}#{lesson} has no idea: line to quote")
         return n, re.sub(r"^[^\w]+", "", title).strip(), html.unescape(idea.group(2).replace("\\'", "'").replace('\\"', '"'))
     raise ValueError(f"no lesson #{lesson} in web/learn/{unit}.html")
+
+
+def _press(meta: dict, units: dict) -> dict | None:
+    """What a post's Try box and its Learn by doing link open: the lesson the post names (`lesson:`, a lesson of its first
+    unit), else its `course:` lesson, else its first unit. A reader who came to do the thing lands on it, not on the
+    unit's first page (BLOG_SOP T6; big proposal 8, the owner's go, 2026-12-13). The Agent page has no lessons, so it
+    opens past its lock card instead (`?from=blog`, read by XP.later in web/xp.js)."""
+    if meta.get("lesson"):
+        unit, lesson = meta["unit_list"][0][0], meta["lesson"]
+    elif meta.get("course"):
+        unit, lesson = meta["course"]["unit"], meta["course"]["lesson"]
+    elif meta["unit_list"]:
+        unit, lesson = meta["unit_list"][0][0], None
+    else:
+        return None
+    n, name = units[unit]
+    if unit == "agent":
+        return {"unit": unit, "n": n, "name": name, "lesson": None, "href": "/agent?from=blog", "label": f"Open Unit {n}: {name}"}
+    if not lesson:
+        return {"unit": unit, "n": n, "name": name, "lesson": None, "href": f"/learn/{unit}", "label": f"Open Unit {n}: {name}"}
+    ids = [lid for lid, _, _ in lessons(unit)]
+    if lesson not in ids:
+        raise ValueError(f"blog/{meta['slug']}.md: lesson: {lesson} isn't a lesson of web/learn/{unit}.html")
+    ln, title = ids.index(lesson) + 1, lessons(unit)[ids.index(lesson)][1]
+    return {"unit": unit, "n": n, "name": name, "lesson": (ln, title), "href": f"/learn/{unit}#{lesson}",
+            "label": f"Open Unit {n}, Lesson {ln}: {title}", "short": f"Open Lesson {ln}: {title}"}
 
 
 def core_units() -> dict[str, tuple[int, str]]:
@@ -307,6 +334,9 @@ article td code { overflow-wrap: anywhere; }
 .bl-try { padding: 18px 20px; margin: 36px 0; box-shadow: 4px 4px 0 #bfeee5, 4px 4px 0 var(--pw) var(--ink); }
 .bl-try h2 { margin: 0 0 6px; font-size: 21px; }
 .bl-try p { margin: 0 0 14px; }
+/* the button names its lesson (T6): on a phone a long one wraps to two lines, never past the screen's edge, and its
+   corners stay round where a pill's ends would bulge (one line still reads as a pill) */
+.bl-try .bl-btn { white-space: normal; max-width: 100%; padding-block: 8px; line-height: 1.3; border-radius: 22px; }
 /* a Try it in the post ([play: name]): the course's Try it card, with a mint sticker. Its buttons wait for the script */
 .bl-play { padding: 16px 18px 14px; margin: 28px 0; box-shadow: 4px 4px 0 #bfeee5, 4px 4px 0 var(--pw) var(--ink); }
 .bl-play > small { background: var(--mint); }
@@ -1424,9 +1454,17 @@ def _first_sentence(p_html: str) -> int:
 
 def _leads(body_html: str) -> str:
     """The first sentence under each question (an H2) in bold: the headings ask, so that sentence is the answer, and
-    a skimmer reads the post as questions and answers. Only a short sentence that has more after it."""
+    a skimmer reads the post as questions and answers. Only a short sentence that has more after it. A paragraph that
+    opens on a whole sentence the author bolded already has its answer in bold: that sentence is the lead, and the one
+    after it stays plain (it used to be bolded too, as the first sentence outside a tag; BLOG_SOP A3, 2026-12-13)."""
     def one(m):
         p = m.group(2)
+        own = re.match(r"<strong>((?:(?!</?strong>).)*)</strong>", p, re.S)
+        said = own and re.sub(r"<[^>]+>", "", own.group(1)).strip()
+        if said and re.search(r"[.?!][\"”’)]?$", said):
+            if len(said.split()) > LEAD_WORDS:
+                return m.group(0)
+            return f'{m.group(1)}<p><strong class="vz-lead">{own.group(1)}</strong>{p[own.end():]}</p>'
         end = _first_sentence(p)
         if not end or len(re.sub(r"<[^>]+>", "", p[:end]).split()) > LEAD_WORDS:
             return m.group(0)
@@ -1894,6 +1932,11 @@ def _unit_chips(p: dict) -> str:
         f'<a href="{"/agent" if k == "agent" else f"/learn/{k}"}">Unit {n} · {html.escape(name)}</a>' for k, n, name in p["unit_list"]) + "</div>"
 
 
+# The pages that open on a "you get here later" card (XP.later): a link from a post opens them past it, because the
+# reader came to see what the post shows (BLOG_SOP T6, 2026-12-13).
+LOCKED = re.compile(r'href="(/agent|/review|/monitor|/desk)(#[\w-]+)?"')
+
+
 def render_post(p: dict, base: str) -> str:
     url = f"{base}/blog/{p['slug']}"
     all_posts = posts()
@@ -1937,6 +1980,7 @@ def render_post(p: dict, base: str) -> str:
     body = _leads(_track_body(p) if p.get("track") else _tables(_md(_figures(p, _asides(p["body"])))))
     body = re.sub(r"<code>([^<]*)</code>(?=[.,;:!?)])", r'<code class="bl-tight">\1</code>', body)  # no gap before a stop
     body = _file_links(body)
+    body = LOCKED.sub(r'href="\1?from=blog\2"', body)  # a page the course gets to later opens past its lock card (T6)
     toc_side, toc_in = _toc(body, bool(p.get("faq")))
     body, pops = _terms(body, p["title"])
     body = _hashes(body)
@@ -1946,18 +1990,18 @@ def render_post(p: dict, base: str) -> str:
         lis = re.search(r"<ol>.*</ol>", toc_in).group(0)
         where = ('<button type="button" class="vz-here" popovertarget="vz-where" hidden><small></small><span></span><i>On this page</i></button>'
                  f'<nav id="vz-where" popover class="vz-where" aria-label="On this page"><h2>On this page</h2>{lis}</nav>')
-    try_it = ""
-    if p.get("track") and p["unit_list"]:
-        k, n, name = p["unit_list"][0]
-        href = "/agent" if k == "agent" else f"/learn/{k}"
+    # The Try box opens the lesson the post names, not the unit's first page (T6): p["press"], from _press
+    try_it, go = "", p.get("press")
+    if p.get("track") and go:
+        rest = [u for u in p["unit_list"] if u[0] != go["unit"]]
         try_it = (f'<section class="bl-try"><h2>Try it in the course</h2><p>{_inline(p.get("try", "Each unit lets you do this on a working agent, in your browser."))}</p>'
-                  f'<a class="bl-btn" href="{href}">Open Unit {n}: {html.escape(name)}</a>'
-                  + (_unit_chips({"unit_list": p["unit_list"][1:]}) if len(p["unit_list"]) > 1 else "") + "</section>")
-    elif p.get("unit"):
-        href = _unit_link(p)
+                  f'<a class="bl-btn" href="{go["href"]}">{html.escape(go["label"])}</a>'
+                  + (_unit_chips({"unit_list": rest}) if rest else "") + "</section>")
+    elif p.get("unit") and go:
+        # the box's heading names the unit, so its button names only the lesson: short enough for one line on a phone
         try_it = (f'<section class="bl-try"><h2>Try it in Unit {p["unit_n"]}: {html.escape(p["unit_name"])}</h2>'
                   f'<p>{_inline(p.get("try", "Read less, press more: the unit lets you do this on a working agent, in your browser."))}</p>'
-                  f'<a class="bl-btn" href="{href}">Open Unit {p["unit_n"]}</a></section>')
+                  f'<a class="bl-btn" href="{go["href"]}">{html.escape(go.get("short", go["label"]))}</a></section>')
     faq = ""
     if p.get("faq"):
         faq = (f'<section class="bl-faq"><h2 id="faq">{FAQ_TITLE}</h2>'
@@ -1979,12 +2023,7 @@ def render_post(p: dict, base: str) -> str:
             f'<a href="/blog/{next_["slug"]}"><small>{tag(next_)} →</small>{html.escape(next_["title"])}</a>' if next_ else "") + "</nav>"
     # The side column: On this page, then one link to the unit the post uses. No list of other posts: it would only
     # grow (the owner, 2026-12-10); the blog's front page and the prev/next links under the post carry them (BLOG_SOP F11).
-    learn = ""
-    if p.get("track") and p["unit_list"]:
-        k, n, name = p["unit_list"][0]
-        learn = (f'<a href="{"/agent" if k == "agent" else f"/learn/{k}"}">Open Unit {n}: {html.escape(name)} →</a>')
-    elif p.get("unit"):
-        learn = f'<a href="{_unit_link(p)}">Open Unit {p["unit_n"]}: {html.escape(p["unit_name"])} →</a>'
+    learn = f'<a href="{go["href"]}">{html.escape(go["label"])} →</a>' if go else ""
     side = (f'<aside class="bl-side">{toc_side}'
             + (f'<div class="bl-learn"><h2>Learn by doing</h2>{learn}</div>' if learn else "") + "</aside>")
     tags = {"BlogPosting": "post", "BreadcrumbList": "crumbs", "FAQPage": "faq", "Course": "course"}
@@ -2156,11 +2195,12 @@ def post_markdown(p: dict, base: str) -> str:
     out += [
            f"By {OWNER} ({base}/about). Published {p['date'].isoformat()}, updated {p['updated'].isoformat()}. Source: {base}/blog/{p['slug']}", "",
            cast_text(base), "", body]
-    if p.get("track"):
-        k, n, name = p["unit_list"][0]
-        out += ["", f"## Try it in the course", "", f"{_md_plain(p.get('try', ''))} Unit {n}, {name}: {base}{'/agent' if k == 'agent' else f'/learn/{k}'}".strip()]
-    elif p.get("unit"):
-        out += ["", f"## Try it in Unit {p['unit_n']}: {p['unit_name']}", "", f"{_md_plain(p.get('try', ''))} {base}{_unit_link(p)}".strip()]
+    go = p.get("press")
+    where = go and (f"Unit {go['n']}, Lesson {go['lesson'][0]} ({go['lesson'][1]})" if go["lesson"] else f"Unit {go['n']}, {go['name']}")
+    if p.get("track") and go:
+        out += ["", f"## Try it in the course", "", f"{_md_plain(p.get('try', ''))} {where}: {base}{go['href']}".strip()]
+    elif p.get("unit") and go:
+        out += ["", f"## Try it in Unit {p['unit_n']}: {p['unit_name']}", "", f"{_md_plain(p.get('try', ''))} {where}: {base}{go['href']}".strip()]
     if p.get("faq"):
         out += ["", f"## {FAQ_TITLE}"] + [f"\n### {f['q']}\n\n{f['a']}" for f in p["faq"]]
     if p.get("sources"):

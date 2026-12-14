@@ -163,9 +163,12 @@ window.XP = (() => {
   // the card, blurred and out of reach (inert), so you can see what you're working toward.
   // "Look around anyway" hides the card for good in this browser (later.<key>). `go`, if given, is one more line with a
   // link: the Agent page's card says where Penny is until her test bench unlocks ({ text, link, href }).
+  // A reader who comes from a blog post (?from=blog) came to see the page the post shows: it opens as if they had
+  // pressed Look around anyway (BLOG_SOP T6, 2026-12-13).
   function later({ key, unit, at, title, text, who = "Kai", go: elsewhere = null }) {
     const main = document.querySelector("main"), a = document.querySelector(`.side [data-lesson="${unit}"]`);
     const seen = (id) => localStorage.getItem(`learn.done.${id}`);
+    if (new URLSearchParams(location.search).get("from") === "blog") localStorage.setItem(`later.${key}`, "1");
     if (!main || !a || seen(unit) || (at && seen(at)) || localStorage.getItem(`later.${key}`)) return;
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const units = [...document.querySelectorAll(".side [data-lesson]")], go = next();

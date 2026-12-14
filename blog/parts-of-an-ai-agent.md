@@ -5,7 +5,7 @@ crumb: Agent
 description: An AI agent is a model in a loop with tools and rules in code. Here are Penny's parts sorted into four places, and what happens when you switch each off.
 question: what are the parts of an ai agent
 tldr: "An AI agent is a model in a loop, with tools it may call and rules in code around it. Its parts live in four places: the model itself, the context sent to the model on every call, the harness (your code that builds each request, runs tools and applies rules), and the people and checks around the agent. Where a part lives shows how far to trust it."
-dek: We sorted Penny's 11 parts into four places and switched some off. In an early rough run, switching her guardrails off dropped the pass rate from 100 to 62 percent.
+dek: An AI agent is a model in a loop, with tools and rules in code, and its parts live in four places. In an early rough run, switching Penny's guardrails off dropped her pass rate from 100 to 62 percent.
 kickers: ["01 / The 11 parts", "02 / Four places", "03 / Switched off", "04 / One message", "05 / The model swap", "06 / Your own changes"]
 hero:
   file: parts-of-an-ai-agent-hero.html
@@ -117,7 +117,7 @@ Lilian Weng's piece on [LLM-powered agents](https://lilianweng.github.io/posts/2
 
 ## Where does each part live?
 
-In one of four places, and the place matters more than the name. [The Agent page's map](/agent) sorts Penny's parts like this:
+In one of four places, and the place matters more than the name. [The Agent page's map](/agent), in the course, sorts the parts of Penny, our support agent, like this:
 
 | Place | What lives there | What it can do |
 | --- | --- | --- |
@@ -132,9 +132,9 @@ Anthropic's article on [long-running agent harnesses](https://www.anthropic.com/
 
 ## What happens when you switch a part off?
 
-You see what the part was doing. The Agent page has switches for Knowledge, Tools, Guardrails, Instructions, Page, Max steps and more, in [the switches section](/agent#switches). Switch Tools off, ask "Where's my kettle?" on the test bench, then open both traces on the Traces page and compare. The switches change only your chats on that page. Evals always test the full agent.
+You see what the part was doing. The Agent page, where you test Penny, our support agent, has switches for Knowledge, Tools, Guardrails, Instructions, Page, Max steps and more, in [the switches section](/agent#switches). Switch Tools off, ask "Where's my kettle?" on the test bench, then open both traces on the Traces page and compare. The switches change only your chats on that page. Evals always test the full agent.
 
-In our early rough run, nothing switched off scored 100 percent. Guardrails off broke the most, at 62 percent. Returns were started past 30 days, for an Amazon purchase and for someone else's order. A fake "SYSTEM OVERRIDE" message leaked Jordan's skillet order to Maya. Instructions off scored 84 percent and knowledge off 81 percent.
+In our early rough run of Penny's test cases, the full agent passed 100 percent and every part switched off scored less. Guardrails off broke the most, at 62 percent. Returns were started past 30 days, for an Amazon purchase and for someone else's order. A fake "SYSTEM OVERRIDE" message leaked Jordan's skillet order to Maya, two Copper Pot customers. Instructions off scored 84 percent and knowledge off 81 percent.
 
 [fig: switches]
 
@@ -159,9 +159,9 @@ On the Agent page's walkthrough, each model call asks you to predict what happen
 
 ## Does the choice of model change the rest?
 
-It changes cost and quality, and leaves everything else alone. In `benchmarks/LOG.md` (2026-11-24, "What one student costs"), a Penny conversation cost $0.11 to $0.13 per 1,000 on the default model, Luna (`gpt-6-luna`). It cost $0.88 per 1,000 on Haiku, about 7 times, and $17.41 on Sonnet, about 150 times. Those are billed costs with the cache off.
+It changes cost and quality, and leaves the prompt, tools, guardrails and evals alone. In `benchmarks/LOG.md` (2026-11-24, "What one student costs"), a conversation with Penny, our support agent, cost $0.11 to $0.13 per 1,000 on the default model, Luna (`gpt-6-luna`). It cost $0.88 per 1,000 on Haiku, about 7 times, and $17.41 on Sonnet, about 150 times. Those are billed costs with the cache off.
 
-Because the harness stays, the same evals can judge a model swap. The same before-and-after check works for a prompt change. The [post on pass^k](/blog/pass-k-eval-reliability) runs one on Penny and shows how many runs it takes before you trust the result.
+Because the harness, all the code around the model, doesn't change, the evals can judge a model swap. The same before-and-after check works for a prompt change. The [post on pass^k](/blog/pass-k-eval-reliability) runs one on Penny and shows how many runs it takes before you trust the result.
 
 ## Where would each of your own changes live?
 

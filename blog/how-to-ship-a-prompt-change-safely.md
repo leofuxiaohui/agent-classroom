@@ -5,9 +5,10 @@ crumb: Releases
 description: A shorter prompt cut cost and wait, and still broke a rule. Run the evals first, release in stages with a stop rule, and roll back before you patch.
 question: how to ship a prompt change safely
 tldr: Treat a prompt change like a code change. Read each cut line and ask what rule it protected. Run every eval case you have on the old and the new prompt before anyone meets it. Release to a small share of customers with a stop rule written beforehand, label every trace with a version, and if the rule fires, roll back first and patch later.
-dek: We replayed our support agent's pilot week. A shorter prompt cut tokens by 10% and the wait, and started every return before the customer said yes. A check caught it, and a rollback fixed it.
+dek: Treat a prompt change like a code change. Run every eval case on both versions, release to a small share with a stop rule, and roll back first. Penny's shorter prompt cut tokens 10% and still started returns early.
 kickers: ["01 / What dashboards miss", "02 / Evals first", "03 / Canary and stop rule", "04 / Version labels", "05 / Roll back first", "06 / The release check"]
 unit: change
+lesson: diff
 date: 2026-12-06
 updated: 2026-12-11
 keywords: [ship prompt change, canary release llm, prompt rollback, prompt versioning, llm regression testing]
@@ -112,7 +113,7 @@ The same holds for a smaller model or a tool change. So read the diff line by li
 
 ## What should I run before customers meet the change?
 
-Every eval case you have, on the old and the new version. That set is your golden dataset: the eval cases you've written, each a fixed customer message plus a rule to check. In [Unit 10's second lesson](/learn/tests#redgreen) you run the case from Maya's kettle chat (her plug got hot) on both prompts. It is built so that v2 fails by starting the return too early.
+Every eval case you have, on the old and the new version of the prompt for Penny, our support agent. That set is your golden dataset: the eval cases you've written, each a fixed customer message plus a rule to check. In [Unit 10's second lesson](/learn/tests#redgreen), on tests that fail first, you run one case on both prompts: v1, the full one, and v2, the shorter one. The case comes from a kettle chat with Maya, a customer whose plug got hot. It is built so that v2 fails by starting the return too early.
 
 With a live model, v1 can slip too. Our benchmark log (`benchmarks/LOG.md`) shows v1 failing that kind of case in some runs, so each case runs a few times.
 
@@ -144,11 +145,11 @@ Hand-offs sent more customers to a person on v2, from 1 of 113 turns to 4 of 63.
 
 ## Should I patch the prompt or roll back first?
 
-Roll back first. Fixing forward is tempting because the fix is one edit away. Put the old text back instead, then write the fix. [Unit 13's last lesson](/learn/change#back) gives the reason. The old text has a week of real customers behind it, and a fix written tonight has none.
+Roll back first. Fixing forward is tempting because the fix is one edit away. Put Penny's old prompt text back instead, then write the fix. [Unit 13's last lesson](/learn/change#back), on releases, gives the reason. The old text has a week of real customers behind it, and a fix written tonight has none.
 
-Rolling back takes a minute and stops the harm. Patching forward keeps the bad version serving customers while you write, test and release the fix. Each return started without a yes in that time is a customer you must reach. The patch is also a second untested change on top of the first, so if the numbers move you won't know which change did it.
+Rolling back takes a minute and stops the harm. Patching forward keeps the bad version, the first one that started returns without a yes, serving customers while you write, test and release the fix. Each return started without a yes in that time is a customer you must reach. The patch is also a second untested change on top of the first, so if the numbers move you won't know which change did it.
 
-After the rollback, add the failure to your golden dataset as a case. Then ship the fix as a new change, with evals and stages again.
+After the rollback, add the failure as a case to your golden dataset, the set of eval cases you rerun on every change. Then ship the fix as a new change, with evals and a staged rollout again.
 
 Our benchmark log has the same loop twice on Penny's shipped prompt. A fix also has to pass the cases it wasn't written for.
 
@@ -157,14 +158,14 @@ Our benchmark log has the same loop twice on Penny's shipped prompt. A fix also 
 | 2026-12-03: "an order number or a reason is not a yes" | 1 of 3 runs to 3 of 3 | Nothing else got worse, and cost rose about a cent per 1,000 chats | Kept |
 | 2026-11-30: name "a replacement or a refund" for smashed mugs | 8 of 10 runs to 10 of 10 (keyword search) | 68 of 69 to 67 of 69, and about 250 more tokens a case | Dropped |
 
-The first case came from Maya's return chat: Penny took an order number and a reason for a yes. The second line fixed its own case and lost two runs elsewhere, so we dropped it. A run or two either way can be chance, which the [post on pass^k](/blog/pass-k-eval-reliability) measures.
+The first case came from a return chat with Maya, a customer: Penny took an order number and a reason for a yes. The second line fixed its own case and lost two runs elsewhere, so we dropped it. A run or two either way can be chance, which the [post on pass^k](/blog/pass-k-eval-reliability) measures.
 
 > [!more] How we tested
-> Each case ran three times on Penny's shipped model, gpt-6-luna, with a second model, Sonnet, as judge. A run passes if its saved checks and the judge's verdict both pass. The kettle-style case is in `benchmarks/penny_cases.yaml`, and the runs are saved in `benchmarks/runs/2026-12-03-2245-penny-before-yes-rule` and the folder after it. To rerun it: `uv run python evals/run_evals.py --cases benchmarks/penny_cases.yaml --only w034-reason-is-not-yes --repeat 3`. The dropped line's runs are in the 2026-11-30 entry of `benchmarks/LOG.md`. Three passing runs can still miss a failure that comes once in ten.
+> Each case ran three times on Penny's shipped model, gpt-6-luna, with a second model, Sonnet, as judge. A run passes if its saved checks and the judge's verdict both pass. The case like Maya's kettle chat is in `benchmarks/penny_cases.yaml`, and the runs are saved in `benchmarks/runs/2026-12-03-2245-penny-before-yes-rule` and the folder after it. To rerun it: `uv run python evals/run_evals.py --cases benchmarks/penny_cases.yaml --only w034-reason-is-not-yes --repeat 3`. The dropped line's runs are in the 2026-11-30 entry of `benchmarks/LOG.md`. Three passing runs can still miss a failure that comes once in ten.
 
 ## What should you check before every prompt change?
 
-Seven steps, in order. The last one is how the kettle case went from 1 of 3 runs to 3 of 3.
+Seven steps, in order, for any change to Penny's prompt. The last one is how Maya's kettle case, the return chat above, went from 1 of 3 runs to 3 of 3.
 
 [fig: release]
 

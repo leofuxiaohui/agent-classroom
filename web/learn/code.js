@@ -179,7 +179,14 @@
     got.sort((p, q) => p[0] - q[0]);
     let out = "", i = 0;
     for (const [a, z, k] of got) { out += `${esc(t.slice(i, a))}<mark class="hv-m" data-k="${k}">${esc(t.slice(a, z))}</mark>`; i = z; }
-    pre.innerHTML = out + esc(t.slice(i));
+    out += esc(t.slice(i));
+    // lines: true, for code read line by line on a phone: each line is a block that wraps under its own indent
+    // (COURSE_SOP F10), so a copy still gets one line each. A mark never spans a line.
+    if (s.lines && !got.some(([a, z]) => t.slice(a, z).includes("\n"))) {
+      out = out.split("\n").map((ln) => `<span class="cp-ln" style="--in:${ln.replace(/<[^>]+>/g, "").match(/^ */)[0].length}ch">${ln || " "}</span>`).join("");
+      pre.classList.add("cp-lines");
+    }
+    pre.innerHTML = out;
     pre.dataset.cpm = "1";
     const wrap = document.createElement("div");
     wrap.className = "cp-mk"; pre.before(wrap);

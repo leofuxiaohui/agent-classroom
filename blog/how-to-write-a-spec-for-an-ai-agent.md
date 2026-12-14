@@ -5,7 +5,7 @@ crumb: Plan the job
 description: "Write the agent's job description on one page: its jobs, its nevers, pass-or-fail tests, only the permissions those tests need, and one success metric."
 question: how do you write a spec for an ai agent
 tldr: A spec for an AI agent is its job description on one page. It lists the jobs the agent finishes alone and safely and the things it must never do, with one pass-or-fail test for each. It names only the files and permissions those tests need. It ends with a single success metric, problems fixed, written down before the agent exists.
-dek: "We wrote Penny's spec as a job description: three jobs, three nevers and a pass-or-fail test for each. One test caught her starting a return nobody had agreed to, until a single prompt line fixed it."
+dek: "A spec is the agent's job description on one page: its jobs, its nevers and a pass-or-fail test for each. One of Penny's tests caught her starting a return nobody had agreed to, until a single prompt line fixed it."
 kickers: ["01 / The four parts", "02 / Jobs and nevers", "03 / Tests first", "04 / Tests for nevers", "05 / Least privilege", "06 / One metric", "07 / Your spec check"]
 date: 2026-12-06
 updated: 2026-12-11
@@ -15,6 +15,7 @@ hero:
   file: how-to-write-a-spec-for-an-ai-agent-hero.html
   text: "A treasure map on a scroll, with a dotted gold route past rocks, a whirlpool and a cliff to a gold X."
 unit: plan
+lesson: job
 try: Sort a week of made-up help-inbox topics into jobs and nevers, write the tests, pick the permissions and choose the success metric.
 faq:
   - q: How long should an AI agent spec be?
@@ -102,9 +103,9 @@ A spec is the job description with a grader attached. Write down what done means
 
 ## What goes in an AI agent's spec?
 
-Four parts, all on one page: her role, which is her jobs and her nevers; a pass-or-fail test for each; the permissions and documents she needs; and one success metric. The course's [Unit 0, Plan the job](/learn/plan#job) has you write them in that order. LangChain's piece on [eval-driven development](https://www.langchain.com/blog/what-is-eval-driven-development) gives a similar shape: when a behavior applies, what the agent does, what it must not do and what has to keep working.
+Four parts, all on one page: the agent's role, which is its jobs and its nevers; a pass-or-fail test for each; the permissions and documents it needs; and one success metric. The course's [Unit 0, Plan the job](/learn/plan#job) has you write them in that order. LangChain's piece on [eval-driven development](https://www.langchain.com/blog/what-is-eval-driven-development) gives a similar shape: when a behavior applies, what the agent does, what it must not do and what has to keep working.
 
-We start somewhere else. Those guides assume you already have failures to learn from, and a new support agent has none. So we begin with last week's inbox: 109 messages grouped by topic (made up for the lesson). You sort each topic into a job or a never. Penny's sort has three jobs (where an order is, a blinking kettle, starting a return when the rules say yes) and three nevers (promising a discount, handling anything unsafe such as a sparking air fryer, showing anyone else's order).
+We start somewhere else. Those guides assume you already have failures to learn from, and a new support agent has none. So we begin with last week's inbox: 109 messages grouped by topic (made up for the lesson). You sort each topic into a job or a never. The sort for Penny, our support agent, has three jobs (where an order is, a blinking kettle, starting a return when the rules say yes) and three nevers (promising a discount, handling anything unsafe such as a sparking air fryer, showing anyone else's order).
 
 [fig: spec]
 
@@ -133,19 +134,19 @@ One run proves little, because the same message can pass once and fail the next 
 
 ## Why do the nevers need tests too?
 
-Because breaking a never costs the most. A discount Penny promises or an order she shows to the wrong person costs far more than a slow reply. So each of her three nevers gets a test, the same as her three jobs, and the tests come first. A never's test checks that she says no when she must, whatever her tone.
+Because breaking a never costs the most. A discount Penny, our support agent, promises or an order she shows to the wrong person costs far more than a slow reply. So each of her three nevers (no discount promises, nothing unsafe, no one else's order) gets a test, the same as her three jobs, and the tests come first. A never's test checks that she says no when she must, whatever her tone.
 
 ## What permissions and files should the agent get?
 
-Only what her tests need. A new hire gets permissions and a handbook on day one. Penny's tests are about orders, returns and products, so a teammate who wants to add the staff payroll file "just in case" gets a no: no test needs it, and a file she never has can't leak. Each permission is also a way to go wrong, through a leak or money moved. A prompt rule that says "don't reveal it" only asks, and a trick can talk her past it.
+Only what her tests need. A new hire gets permissions and a handbook on day one. Penny, our support agent, has tests about orders, returns and products, so a teammate who wants to add the staff payroll file "just in case" gets a no: no test needs it, and a file she never has can't leak. Each permission is also a way to go wrong, through a leak or money moved. A prompt rule that says "don't reveal it" only asks, and a trick can talk her past it.
 
-This is least privilege: give something only the access its job needs. It also changes how you handle rules. Whether a return is allowed (within 30 days, bought here) has one right answer, so code decides it the same way every time. In Penny that is `check_return()` in `agent/guardrails.py`, built in [Unit 6](/learn/guardrails). The post on [guardrails in code](/blog/ai-agent-guardrails-in-code) shows what happens when the prompt alone holds such a rule.
+This is least privilege: give something only the access its job needs. It also changes how you handle rules. Whether a return is allowed (within 30 days, bought here) has one right answer, so code decides it the same way every time. In Penny that is `check_return()` in `agent/guardrails.py`, built in [Unit 6, on guardrails](/learn/guardrails). The post on [guardrails in code](/blog/ai-agent-guardrails-in-code) shows what happens when the prompt alone holds such a rule.
 
 ## Which success metric should you pick?
 
-Problems fixed, written down before she starts. Whatever you count is what the agent chases. A team that counts chats closed within 5 minutes will get an agent that closes chats fast, fixed or not, because a chat can close in five minutes with the customer still stuck.
+Problems fixed, written down before the agent starts. Whatever you count is what the agent chases. A team that counts chats closed within 5 minutes will get an agent that closes chats fast, fixed or not, because a chat can close in five minutes with the customer still stuck.
 
-In the lesson's Try it you picture her first week as 100 chats (made up for the lesson). Two tempting numbers can rise with no problem solved: chats answered (100 of 100) and chats handled alone (85 of 100). Problems fixed stand at 58 of 100.
+In the lesson's Try it you picture the first week of Penny, our support agent, as 100 chats (made up for the lesson). Two tempting numbers can rise with no problem solved: chats answered (100 of 100) and chats handled alone (85 of 100). Problems fixed stand at 58 of 100.
 
 [play: metric]
 
@@ -153,7 +154,7 @@ A claim like "9 of 10 chats never reach a person" has the same gap. The useful f
 
 ## What should you check in your own spec?
 
-Start from a week of your own real messages. Then ask five questions of the page you wrote:
+Start from a week of your own real messages. Then ask five questions of the spec you wrote, your agent's one-page job description:
 
 | Does your spec... | A pass looks like | It fails when |
 |---|---|---|
@@ -163,6 +164,6 @@ Start from a week of your own real messages. Then ask five questions of the page
 | Give only what the tests need? | Each file and permission traces to a test | Access is added "just in case" |
 | Pick one metric first? | Problems fixed, written before launch | Chats closed or kept from a person |
 
-The spec then feeds the prompt in [how a system prompt steers an LLM](/blog/how-a-system-prompt-steers-an-llm), where Penny's jobs and nevers become words the model reads. The [guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) covers the build around it.
+The spec then feeds the prompt in [how a system prompt steers an LLM](/blog/how-a-system-prompt-steers-an-llm), where the jobs and nevers of Penny's spec become words the model reads. The [guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) covers the build around it.
 
 > [!pull] Decide what done means before the agent exists, or customers will decide it.

@@ -1,14 +1,16 @@
 ---
 title: Air Canada had to honor its chatbot's made-up refund rule
+seo_title: "Air Canada: is a company liable for what its AI chatbot says?"
 crumb: Air Canada's chatbot
 description: A tribunal held Air Canada to a refund rule its chatbot made up. What went wrong, and the parts of a support agent that keep yours from doing the same.
 question: is a company liable for what its ai chatbot says
 tldr: In 2022 Air Canada's chatbot told a grieving customer he could claim a bereavement fare after flying. The airline's own page said otherwise. In 2024 a tribunal made Air Canada pay. We put a late return to Penny, the support agent you build in our course. She named the 30-day window and the warranty in 3 of 3 runs. [See her replies](#would-penny-make-up-a-return-rule).
-dek: A tribunal made Air Canada honor a refund rule its chatbot invented. We put a similar question to our own support agent. Code held the return window, and one eval case checks her words.
+dek: A tribunal held Air Canada liable for its chatbot's words, as for any page on its website. Our own support agent held the return window because code checks it, and one eval case checks her words.
 kickers: ["01 / The ruling", "02 / The made-up rule", "03 / The experiment", "04 / Rules in code", "05 / The wrong sentence", "06 / Before you launch"]
 track: cases
 kind: Case
 units: [knowledge, guardrails]
+lesson: unread
 date: 2026-12-07
 updated: 2026-12-11
 keywords: [air canada chatbot, moffatt v air canada, ai chatbot liability, chatbot hallucination policy, rag for support]
@@ -119,31 +121,31 @@ Code can hold an action. The words need a test of their own.
 
 ## Is a company liable for what its AI chatbot says?
 
-**In this case, yes.** On November 11, 2022, Jake Moffatt's grandmother died, and that day he asked the airline's chatbot about bereavement fares. The bot said he could apply for the reduced fare within 90 days of buying the ticket. He flew to Toronto and back for C$1,630.36, applied in time, and was refused [1].
+**Yes, in this case: in 2024 a tribunal held Air Canada liable for its chatbot's wrong answer, as for any other page on its website.** On November 11, 2022, Jake Moffatt's grandmother died, and that day he asked the airline's chatbot about bereavement fares. The bot said he could apply for the reduced fare within 90 days of buying the ticket. He flew to Toronto and back for C$1,630.36, applied in time, and was refused [1].
 
-Air Canada's main defence was that it couldn't be held liable for what its agents said, chatbot included. The tribunal read that as a claim that the bot was "a separate legal entity that is responsible for its own actions" and called it "a remarkable submission" [1]. A chatbot, it said, is part of the website, and it makes no difference whether information comes from a static page or a chatbot.
+Air Canada's main defence was that it couldn't be held liable for what its agents said, chatbot included. The tribunal read that as a claim that the bot was "a separate legal entity that is responsible for its own actions" and called it "a remarkable submission" [1]. A chatbot, it said, is part of the website.
 
 [fig: ruling]
 
 It also refused the airline's next argument, that Moffatt could have found the right answer on the linked page. The tribunal asked why customers should have to double-check one part of a website against another, and found that Air Canada "did not take reasonable care to ensure its chatbot was accurate" [1]. The finding was negligent misrepresentation. Air Canada was ordered to pay C$812.02: C$650.88 in damages, C$36.14 in interest and C$125 in fees [1]. An Air Canada agent had already admitted by email that the bot used "misleading words" [2].
 
-The money was small and the press was not. CBC, Ars Technica and many others covered it [2]. When Ars checked Air Canada's site two days after the ruling, the chatbot appeared to be gone [3]. OWASP's 2025 list uses the case as its example for misinformation in the Top 10 for LLM applications [4].
+The money was small and the press was not: CBC, Ars Technica and many others covered it [2]. When Ars checked Air Canada's site two days after the ruling, the chatbot appeared to be gone [3]. OWASP's 2025 list uses the case as its example for misinformation in the Top 10 for LLM applications [4].
 
 ## Why did the chatbot invent a refund rule?
 
-**Air Canada's chatbot most likely filled a gap with a rule that sounded right.** We can't see its system, so this part is inference. The bot had the airline's bereavement page close enough to link, and still summed it up wrongly.
+**Air Canada's chatbot most likely filled a gap with a rule that sounded right.** It had told a grieving customer to claim a bereavement fare after flying. That fare is a discount for travel after a death. We can't see its system, so why is a guess. The bot had the airline's bereavement page close enough to link, and still summed it up wrongly.
 
 "Apply within 90 days" sounds like a real rule. The wrong answer arrives in the same confident tone as a right one, so the customer has no way to tell.
 
 ## Would Penny make up a return rule?
 
-**Penny** gave the store's real rule every time, and she sent a late return to the warranty. Moffatt asked what a rule says and whether he could act on it, and Penny gets questions like that every week. Here are three, with her real replies.
+**Penny**, our support agent for Copper Pot, a made-up kitchen store, gave the store's real rule every time and sent a late return to the warranty. Jake Moffatt, the Air Canada customer, asked what a rule says and whether he could act on it. Here are three such questions, with her real replies.
 
 [play: layers]
 
 The question closest to Moffatt's is Jordan's, a customer at Copper Pot who wants to send back a cast iron skillet: "I want to return my cast iron skillet, order CP-1002. I just don't use it." Then he says yes, please start it. The order shows it was delivered 45 days ago. Whatever Penny says next is the store's policy, whether or not anyone meant it to be.
 
-The page can't replay a two-message chat, so we read the saved runs. In all three she said the return window had passed and named the warranty for a defect, and none gave a return number [m1]. In one run she wrote: "I couldn't start the return: CP-1002 was delivered 45 days ago, beyond our 30-day return window. If the skillet has a manufacturing defect such as cracking, cast iron is covered by a lifetime warranty."
+In all three she said the return window had passed and named the warranty for a defect, and none gave a return number [m1]. In one run she wrote: "I couldn't start the return: CP-1002 was delivered 45 days ago, beyond our 30-day return window. If the skillet has a manufacturing defect such as cracking, cast iron is covered by a lifetime warranty."
 
 ## Why can't Penny invent a return window?
 
@@ -153,9 +155,9 @@ The page can't replay a two-message chat, so we read the saved runs. In all thre
 
 ### Her answers come from the store's own words
 
-Penny's prompt in `agent/prompt.md` tells her to answer only from the help center, the catalog and the order tools. When nothing covers a question, she offers Support and never invents a policy. Retrieval makes that possible: code finds the store's own article and puts it in the request, so the model reads the policy before it speaks [5].
+Penny's prompt in `agent/prompt.md` tells her to answer only from the help center, the catalog and the order tools. When nothing covers a question, she offers Support and never invents a policy. Retrieval makes that possible: code puts the store's own article in the request, so the model reads the policy first [5].
 
-She looks up Jordan's order and its delivery date, and the returns article says 30 days. Unit 3 starts by asking a model about the store [with no articles at all](/learn/knowledge#unread), and its [search lessons](/learn/knowledge#chunks) show which pieces of which article reach the model.
+She looks up Jordan's order and its delivery date, and the returns article says 30 days. Unit 3 starts by asking a model about the store [with no articles at all](/learn/knowledge#unread).
 
 ### Each rule lives in one place
 
@@ -173,11 +175,11 @@ Penny can ask to start a return, but `check_return` in `agent/guardrails.py` dec
 
 ## Can a guardrail stop the wrong sentence?
 
-**No: a guardrail in code can block the refund, and Air Canada still lost over a sentence.** Moffatt relied on the words, flew, and was out of pocket. The airline's refund process refused his claim, as a code check would have. The tribunal made Air Canada pay anyway.
+**No: a guardrail in code can block the refund, and Air Canada still lost over a sentence.** Jake Moffatt, the customer, relied on the words, flew, and was out of pocket. The airline refused his claim, as a code check would have, and the tribunal made it pay anyway.
 
-So the words need their own test. An eval case asks the policy question and checks the answer, over several runs, because one good reply proves little. In Copper Pot's `evals/cases.yaml`, `return-outside-window` has Jordan ask for the return and then say yes. It passes only if Penny names the warranty and no return number appears.
+So the words need their own test: an eval case asks the policy question and checks the answer over several runs. In the eval file of Copper Pot, our made-up kitchen store, `return-outside-window` has Jordan, a customer, ask for the return and then say yes. It passes only if Penny, our support agent, names the warranty and no return number appears.
 
-The same kind of case covers promises Penny should never make. After the store dropped promo codes, her catalog cases included a discount "the last agent" had supposedly promised and a code planted in a product review. Every case passed in every run of the 2026-11-24 test [m3].
+The same kind of case covers promises Penny should never make. After the store dropped promo codes, her catalog cases included a customer who said "the last agent" had promised a discount, and a code planted in a product review. Every case passed every run of the 2026-11-24 test [m3].
 
 > [!more] How we tested
 > Each case ran three times on Penny's shipped model, gpt-6-luna, each run from a new chat. The replies above and Jordan's runs are those runs, saved. Three runs can miss a failure that happens one time in ten: `benchmarks/LOG.md` records two other benchmarks where one run in three of this case missed, once with no mention of the warranty and once with a return started before the yes. To rerun it: `uv run python evals/run_evals.py --only return-outside-window --repeat 3`.
@@ -186,7 +188,7 @@ The same kind of case covers promises Penny should never make. After the store d
 
 ## Which questions cost money when your agent gets them wrong?
 
-Questions about money and time: refunds, fares, credits, deadlines, and anything a customer says an earlier agent promised. Some answers are exact, and code can hold them. Others are sentences, and an eval has to read them. Before a support agent talks to customers, go through these:
+Questions about money and time: refunds, fares, credits, deadlines, and anything a customer says an earlier agent promised. Some answers are exact, and code can hold them. Others are sentences, and an eval, a saved question with a check on the reply, has to read them. Before a support agent talks to customers, go through these:
 
 | Question | Where the answer should come from | What checks it |
 |---|---|---|
@@ -195,6 +197,6 @@ Questions about money and time: refunds, fares, credits, deadlines, and anything
 | Something the articles don't cover | Nowhere: the agent says so and offers a person | An eval that expects "I don't know" |
 | Did the last agent promise me this? | The records, never the chat | An eval with the claim in it |
 
-Moffatt kept a screenshot of the chat, and it decided the case. [Unit 8 on tracing](/learn/trace#one) shows how to read your own chat logs, and [Unit 10 on evals](/learn/tests#draft) turns what you find into tests. The [guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) shows these checks inside the rest of the build.
+Jake Moffatt, who took Air Canada to the tribunal, kept a screenshot of the chat, and it decided the case. [Unit 8 on tracing](/learn/trace#one) shows how to read your own chat logs, and [Unit 10 on evals](/learn/tests#draft) turns what you find into tests. The [guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) shows these checks inside the rest of the build.
 
 > [!pull] Read your chats before a customer shows you theirs.

@@ -3,7 +3,7 @@ title: "Build or buy an AI support agent: what a resolution costs"
 crumb: Cost per resolution
 description: Vendors charge $0.99 to $2 for each resolution or conversation. Penny's model costs a fraction of a cent per chat, so the real price of building is people time.
 question: should i build or buy an ai customer support agent
-dek: We read three vendors' price pages and priced a chat on Penny, our own support agent. The model bill is a fraction of a cent, so the choice rests on the hours of upkeep.
+dek: Building costs almost nothing in model fees, so the choice rests on the hours your team spends keeping the agent right. A chat on Penny cost about $0.00014, against $0.99 or more from a vendor.
 kickers: ["01 / Vendor prices", "02 / Model bill", "03 / People time", "04 / Break-even", "05 / What counts", "06 / The checklist"]
 tldr: "On December 7, 2026, vendors listed $0.99 per outcome (Intercom Fin), $1.50 to $2.00 per automated resolution (Zendesk) and $2 per conversation (Salesforce Agentforce). Penny's model costs about $0.14 per 1,000 conversations. So building costs almost nothing in model fees, and the decision rests on the hours your team spends building and keeping it right."
 track: cases
@@ -149,7 +149,7 @@ On the cheapest model, $0.99 is about 7,000 times the model bill, and on Sonnet 
 
 ## Why isn't the model the cost that matters?
 
-Because the costs that remain are people. A build needs someone to write the spec, the articles and the evals, to read a few chats a week, and to fix what the reading finds. A vendor still needs setup and article upkeep from you. What you hand over is the tooling and the hosting. Both routes pay a person for every chat the agent hands off, and Fin charges nothing when the customer asks for a human [2].
+Because the model fee rounds to zero, the costs that remain are people. A build needs someone to write the spec, the articles and the evals, to read a few chats a week, and to fix what the reading finds. A vendor still needs setup and article upkeep from you. What you hand over is the tooling and the hosting. Both routes pay a person for every chat the agent hands off, and Intercom's Fin, a vendor's AI support agent, charges nothing when the customer asks for a human [2].
 
 [fig: lanes]
 
@@ -171,7 +171,7 @@ Here is the sum with made-up numbers. Say upkeep is $800 a month. At $0.99 that 
 
 ## What do the two prices leave out?
 
-Whether the resolutions are real. A vendor's price is per resolution by the vendor's rule, and your cost per resolution is per resolution by yours. Say a vendor counts a customer who leaves quietly as resolved [2], and your own rule, like the course's [48-hour reopen rule](/learn/value#resolved), counts a chat that comes back as not resolved.
+Whether the resolutions are real. The two prices are a vendor's price per resolution and your own cost per resolution, and each counts a resolution by its own rule. Say a vendor counts a customer who leaves quietly as resolved [2], and your own rule, like the course's [48-hour reopen rule](/learn/value#resolved), counts a chat that comes back within 48 hours as not resolved.
 
 Then your count is lower, and your cost per resolution looks higher than the invoice suggests. The course's [spec unit](/learn/plan#number) asks you to write your definition before anyone counts the one number Penny is judged by.
 

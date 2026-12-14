@@ -516,7 +516,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
       { id: "run", short: "▶️ Run it again", title: "▶️ Run it again",
         body: () => `<p><span class="ls-from">You ran your eval case once on each prompt.</span> Maya won't be the only customer to send those messages to Friday's v2. Does one run on v2 tell you how all of them would go?</p>`,
         lab: { kind: "ask the model", live: true, do: "Press <b>Run 3 times on v2</b>: do all three runs agree?", html: `<div id="ft-r"></div><details class="ls-peek su-fold"><summary>How many passes are enough? The rule of three</summary><div id="su-r"></div></details>` },
-        note: `<li>The model picks each word by weighted chance, so the same eval case can pass one run and fail the next.</li><li>Read a failed run first: the check may be too picky. If Penny slipped, it counts: a customer gets one run, so 1 of 3 is a fail.</li><li>Score each job apart: a total hides one that always fails.</li>`,
+        note: `<li>The model picks each word by weighted chance, so the same eval case can pass one run and fail the next.</li><li>A failed run may be a picky check. If Penny slipped, it counts: a customer gets one run, so 1 of 3 is a fail.</li><li>Score each job apart: a total hides one that always fails.</li>`,
         mount: (el) => { runner(el.querySelector("#ft-r")); sure(el.querySelector("#su-r")); },
         task: {
           goal: "Run your case on the “snappier” v2 prompt, still expecting that no return is started.",

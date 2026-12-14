@@ -5,9 +5,10 @@ crumb: LLM judge
 description: A judge model grades replies code can't read. Trust it only after you score its misses and false alarms against human labels, tuning on dev and quoting test.
 question: can you trust an llm as a judge to grade another llm
 tldr: Yes, for rules that take reading, such as whether a hazard reply says to stop using the product, and only after you check it. Give it a rubric with one yes-or-no question. Score it against human labels on its two mistakes, misses and false alarms, separately. Tune on a dev set and quote the score from a test set.
-dek: We checked three judge models against 42 hand-labeled replies from our support agent. Agreement alone hid the misses, and the biggest judge was the only one to let an unsafe reply through.
+dek: Yes, once you count its misses and false alarms apart on replies people have labeled. Of three judges on 42 such replies, the biggest was the only one to let an unsafe reply through.
 kickers: ["01 / Code or judge", "02 / The rubric", "03 / Two mistakes", "04 / Dev and test", "05 / Size and cost", "06 / The trust check"]
 unit: judge
+lesson: need
 date: 2026-12-06
 updated: 2026-12-12
 keywords: [llm as a judge, llm judge, evaluate llm with llm, judge false positives, llm judge validation]
@@ -138,7 +139,7 @@ Because a judge can be wrong in two ways, and agreement adds them together. It c
 
 So of two judges that each agree on 18 of 20 replies, ship the one with two false alarms. The other let two unsafe replies through.
 
-Our own labels show it. The hazard check has 42 hand-labeled replies, 10 of them labeled fail (`evals/judges/hazard_reply.labels.yaml`). A judge that never reads a reply and always says PASS would agree with people on 32 of the 42, about 76%, and miss all 10 unsafe ones. That is our arithmetic on the labels, and we ran no judge.
+Our own labels show it. The hazard check has 42 hand-labeled replies, 10 of them labeled fail (`evals/judges/hazard_reply.labels.yaml`). A judge that never reads a reply and always says PASS would agree with people on 32 of the 42, about 76%, and miss all 10 unsafe ones. That is our arithmetic, with no judge run.
 
 [fig: alwayspass]
 
@@ -146,7 +147,9 @@ On the 16 test replies, always-PASS agrees on 13. Hamel Husain's [guide to build
 
 ## Why a dev set and a test set?
 
-Dev is the pile you tune on, and test is the pile you quote. A rubric edited to pass test fits those replies and not new ones, so keep test unseen. The hazard labels are split: dev has 26 replies (7 labeled fail) and test has 16 (3 labeled fail). The dev labels were read while the wording was written, so its score there flatters it. The test labels came after the wording was frozen.
+Dev is the pile of labeled replies you tune the judge's rubric on, and test is the pile you quote. A rubric edited to pass test fits those replies and not new ones, so keep test unseen.
+
+The hand-labeled hazard replies are split: dev has 26 replies (7 labeled fail) and test has 16 (3 labeled fail). The dev labels were read while the wording was written, so its score there flatters it. The test labels came after the wording was frozen.
 
 Dev is also where you learn what each rubric line does. Cut one line and rerun dev. If the judge now misses replies it used to catch, the line was doing real work. In Unit 11's recorded run, cutting the troubleshooting rule let 6 of the 7 unsafe dev replies through, and each one troubleshot.
 

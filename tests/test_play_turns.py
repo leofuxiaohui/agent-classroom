@@ -1,6 +1,7 @@
 """Play the turn, in every Try it that runs tools (UAT rows 304 to 307). One shared player (Lesson.play in
 web/learn/lesson.js): a strip of the steps, a line saying what happens, one chat that grows, and Back and Next step.
-A live run builds its steps from what the code ran (Lesson.turn); connect#fails and loop#wrong give it recorded steps.
+A live run builds its steps from what the code ran (Lesson.turn); loop#wrong gives it recorded steps. (connect#fails
+played 4 recorded steps too until 2026-12-13: it shows the two ends side by side now.)
 The tests here run the real lesson.js in node, with a stub page, on made-up runs."""
 import json
 import re
@@ -108,15 +109,27 @@ def src(name: str) -> str:
     return (LEARN / f"{name}.html").read_text(encoding="utf-8")
 
 
-def test_connect_fails_plays_each_case_with_and_without_the_net():
+def test_connect_fails_shows_each_case_as_a_and_b_not_a_walk():
+    """Each case opened on step 1 of a 4-step walk, the same two steps every time, and Unit 5's When it breaks walks a
+    failed tool already. Now one press shows A (no limit, an error crashes it) beside B (a 5-second limit, the error passed back)."""
     js = src("connect")
-    fn = js[js.index("function failTurn(at, net)"):js.index("  function fails(el)")]
-    assert "Lesson.play({ strip: \"flow\"" in fn
-    for label in ("Riley asks", "Call 1", "The API answers", "The time limit", "The error goes back", "The code waits",
-                  "The tool crashes", "Call 2", "Riley waits", "The turn stops"):
-        assert f'"{label}"' in fn, label
-    assert "The crash stopped the whole turn." in fn
-    assert 'class="ls-two"' not in js[js.index("function fails(el)"):js.index("// ---- 6.")]
+    block = js[js.index("const CASES = {"):js.index("// ---- 6.")]
+    for case in ("answers", "slow", "down"):
+        one = block[block.index(f"{case}: {{ label"):]
+        assert "a: { ret:" in one and "b: { ret:" in one and "sum:" in one, case
+    assert "The crash stopped the whole turn." in block and "orders_unavailable" in block
+    assert 'class="ls-two ls-cmp"' in block and "Lesson.play" not in block and "data-net" not in block
+    assert 'side("A", "No time limit, an error crashes it"' in block and 'side("B", "A 5-second limit, the error passed back"' in block
+    assert "cp-empty" in block, "nothing picked on load: a dashed card says where A and B open (D12)"
+
+
+def test_connect_says_each_side_in_plain_words():
+    """The cold read of 2026-12-13 stumbled on three labels: "no catch" (a word from code, not from the page), a fold
+    called only "A second tool" (what has it to do with this lesson?) and "wrap_status, a week later" (later than what?)."""
+    js = src("connect")
+    assert "catch" not in js[js.index("const CASES = {"):js.index("// ---- 6.")], "say what the error does, not the code word"
+    assert '<summary>The same checks on a second tool, search_products</summary>' in js
+    assert "<code>wrap_status</code>, updated a week later:" in js and "the updated wrap_status" in js
 
 
 def test_loop_wrong_plays_every_failure():

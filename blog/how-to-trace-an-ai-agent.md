@@ -5,12 +5,13 @@ crumb: Tracing
 description: Record one trace per customer message, with a span for each model call, tool and guardrail. Read the first span that went wrong to find where the fix goes.
 question: how do you trace an ai agent to debug a wrong answer
 tldr: Write one trace for every customer message, and put a span inside it for each model call, tool run, guardrail check and error. When an answer goes wrong, open the trace and find the first span that went wrong. A model call points to the prompt, a tool to its code or data, and a guardrail (a code rule that checks an action) to that rule.
-dek: We traced a wrong answer from Penny's recorded week. She started Maya's return before Maya said yes. The first bad span was a model call, so the fix went in the prompt and an eval case.
+dek: Read a trace down to the first span that went wrong; its kind says where the fix goes. In Penny's recorded week it was a model call that started a return unasked, so the fix went in the prompt.
 kickers: ["01 / Trace and span", "02 / The first bad span", "03 / Where time goes", "04 / Unusual shapes", "05 / Tracing products", "06 / Your own trace"]
 hero:
   file: how-to-trace-an-ai-agent-hero.html
   text: "A row of dark green dominoes topples from left to right. The second one, gold and cracked, is the first that fell wrong."
 unit: trace
+lesson: why
 date: 2026-12-06
 updated: 2026-12-11
 keywords: [trace an ai agent, llm tracing, trace and span, debug ai agent, agent observability]
@@ -154,7 +155,7 @@ The 202 traces hold 7 error spans, 5 safety spans and 2 redaction spans. Countin
 
 ## How is this different from a tracing product?
 
-A tracing product is a viewer on top of the same data. Once you point Penny at one in `.env`, `agent/otel.py` converts each trace into OpenTelemetry spans, so Langfuse, Phoenix or LangSmith can show the same tree. The course starts with the plain file and the Traces page. Write the record yourself once, in a short file of plain Python, and you know exactly what each span means.
+A tracing product is a viewer on top of the same data, the plain trace file. Once you point Penny, the support agent we build in our course, at one in `.env`, `agent/otel.py` converts each trace into OpenTelemetry spans, so Langfuse, Phoenix or LangSmith can show the same tree. The course starts with the plain file and its own Traces page, which shows each trace as a tree of spans. Write the record yourself once, in a short file of plain Python, and you know exactly what each span means.
 
 [fig: viewer]
 

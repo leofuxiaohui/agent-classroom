@@ -5,7 +5,7 @@ crumb: Voice agents
 description: A phone agent hears, thinks and speaks while Twilio gives your server 15 seconds per request. What changes for Penny's phone line, and what stays the same.
 question: how does an ai voice agent for phone support work
 tldr: An AI phone agent turns the caller's speech into text, runs the same agent loop, and reads the answer back. Penny's phone line keeps the loop, tools, guardrails and traces unchanged, and adds shorter answers, a spoken-number clean-up, a turn limit and a wait for slow answers. Her keypad sign-in is a demo that checks no identity, and speech-to-speech models would move the guardrails.
-dek: We followed one call through Penny's phone line. Her loop, tools and checks carried over. A retry cap now stops a slow API from stalling an answer for a minute, and the keypad sign-in still checks no one.
+dek: A phone agent turns the caller's speech into text, runs the same agent loop, and reads the answer back. On Penny's line, a retry cap now stops a slow API from stalling a reply for a minute.
 kickers: ["01 / The chain", "02 / What carries over", "03 / The voice turn", "04 / The clock", "05 / The checklist"]
 track: deep
 kind: Trend
@@ -134,13 +134,13 @@ A phone agent is a text agent on a clock, and the design you pick decides where 
 
 ## How does an AI voice agent for phone support work?
 
-Three parts take turns: a speech service hears, the agent works on text, and a speech engine reads the answer aloud. On Penny's phone line, Twilio does the hearing and the speaking.
+Three parts take turns: a speech service hears, the agent works on text, and a speech engine reads the answer aloud. On the phone line of Penny, our support agent, Twilio does the hearing and the speaking.
 
 [fig: call]
 
-Her TwiML (Twilio's XML for call instructions) tells Twilio to `<Gather input="speech">`, which listens for up to 60 seconds and ends sooner once the caller stops talking (`speechTimeout="auto"`). Twilio then posts the words to her server as `SpeechResult` [3]. The 15-second limit below is a separate clock: how long Twilio waits for Penny's server.
+Her TwiML (Twilio's XML for call instructions) tells Twilio to `<Gather input="speech">`, which listens for up to 60 seconds and ends sooner once the caller stops talking (`speechTimeout="auto"`). Twilio then posts the words to her server as `SpeechResult` [3]. A separate clock, Twilio's 15-second limit, sets how long it waits for Penny's server to answer.
 
-`phone.py` runs one turn with `run_turn(..., channel="phone")` and sends back TwiML that says the answer, then gathers again.
+`phone.py`, the code behind her phone line, runs one turn with `run_turn(..., channel="phone")` and sends back TwiML that says the answer, then gathers again.
 
 In the speech-to-speech design, one model takes in audio and produces audio, so there is no text step in the middle [1]. OpenAI says it gives lower delay and more natural speech. The catch lands on your side. Penny's guardrails read text: the safety words, the secret redaction, the return check. `VOICE.md` says it plainly: with a speech-to-speech model your code never sees a text message between the customer and the model.
 
@@ -162,7 +162,7 @@ One thing is not protected at all, and we haven't fixed it. The greeting says "T
 
 ## What changes on a voice turn?
 
-The answers get shorter and plainer, because the caller cannot see anything. A voice turn adds a note to the prompt (`VOICE_NOTE` in `agent/voice.py`): one to three short sentences, no lists, bold or links, and read an order number back if it does not match. Typed chats do not get the note, so the chat prompt and its evals stay as they were.
+The answers get shorter and plainer, because the caller cannot see anything. A voice turn adds a note to the prompt (`VOICE_NOTE` in `agent/voice.py`): one to three short sentences, no lists, bold or links, and read an order number back if it does not match. Typed chats do not get the note, so the chat prompt of Penny, our support agent, and the evals that test it stay as they were.
 
 Code then cleans the answer before it is spoken. `speakable()` strips markdown and web addresses, turns arrows into "then", and spells ids out, so CP-1002 is read "C P 1 0 0 2". The prompt asks for this and the code makes sure.
 

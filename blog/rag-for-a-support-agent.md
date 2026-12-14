@@ -5,7 +5,7 @@ crumb: Knowledge
 description: "RAG for a support agent: the code searches your private help articles, pastes the top few chunks into the request, and the model answers from them."
 question: how does rag work for a customer support agent
 tldr: RAG, retrieval-augmented generation, means your code searches your private help articles, cuts them into chunks and ranks the chunks against the question. It pastes the best few into the model's request. The model has never read your articles, so without that step it guesses. Keyword search misses synonyms, so we fix gaps by writing customers' words into the article and add search by meaning only if that isn't enough.
-dek: We asked a model about a kettle's blinking light with and without the store's help article. It guessed without it, and answered with it. Keyword search still missed questions asked in other words.
+dek: Your code searches the help articles and pastes the best few chunks into the request, so the model answers from text it never learned. Keyword search found the right article for only 3 of 8 questions asked in other words.
 kickers: ["01 / The idea", "02 / Cut and score", "03 / How many chunks", "04 / Where it misses", "05 / The fix", "06 / Search as a tool", "07 / Your own check"]
 hero:
   file: rag-for-a-support-agent-hero.html
@@ -15,6 +15,7 @@ updated: 2026-12-11
 keywords: [rag for customer support, retrieval augmented generation, why rag search misses, bm25 vs embeddings, top-k chunks]
 about: Retrieval-augmented generation for a support chatbot
 unit: knowledge
+lesson: unread
 try: Ask a real model about the kettle's blinking light with no article, then follow a question through cut, words, score and send, and fix a missed search.
 faq:
   - q: What does RAG mean in simple terms?
@@ -97,29 +98,29 @@ In RAG the model writes the reply, and the search decides what it gets to read.
 
 ## What does RAG mean, simply?
 
-**RAG stands for retrieval-augmented generation:** your code finds the article that answers the question and puts it in the request, and the model writes the reply from it. The idea comes from a 2020 paper, [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401), which paired a model with a searchable index of outside text. The model is unchanged and does not browse. Your code runs the search over your articles.
+**RAG stands for retrieval-augmented generation:** your code finds the article that answers the question and puts it in the request, and the model writes the reply from it. The idea comes from a 2020 paper, [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401), which paired a model with a searchable index of outside text. The model is unchanged and does not browse. Your code runs the search.
 
-Without it, a model asked about the red light has no article in the request, so it answers from kettles in general. Training never saw your private articles. The course's Try it shows this, then compares it with the store's real answer.
+Without it, a model asked about the red light has no article in the request, so it answers from kettles in general. The course's Try it shows this, then compares it with the store's real answer.
 
 [fig: fed]
 
 ## How does the search find the right chunk?
 
-**It cuts each article into chunks, scores them against the question by shared words, and sends the best few.** A whole article is mostly off topic for any one question, and a longer request costs more. In Penny, `agent/knowledge.py` splits articles at each `##` heading (`_chunks`). An `Index` class ranks the chunks with BM25, a classic keyword score that favors chunks sharing rare words with the question. It uses no embeddings (lists of numbers that capture what a text means, so "send it back" can land near "return") and no vector database.
+**It cuts each article into chunks, scores them against the question by shared words, and sends the best few.** A whole article is mostly off topic for any one question, and a longer request costs more. In Penny, our support agent, `agent/knowledge.py` splits articles at each `##` heading (`_chunks`). An `Index` class ranks the chunks with BM25, a classic keyword score that favors chunks sharing rare words with the question. It uses no embeddings (lists of numbers that capture what a text means, so "send it back" can land near "return") and no vector database.
 
 [fig: bm25]
 
-The articles in `data/articles/` come to 124 chunks. The [How search finds it lesson](/learn/knowledge#chunks) has you step through Cut, Words, Score and Send for any question, then ask the model twice: A with your question alone, B with Penny's top 3 chunks pasted in.
+The articles in `data/articles/` come to 124 chunks. The [How search finds it lesson](/learn/knowledge#chunks) in the course has you step through Cut, Words, Score and Send for any question, then ask the model twice: A with your question alone, B with Penny's top 3 chunks pasted in.
 
 Each chunk is read alone. A section that says "it's covered for 2 years" and never names the product is useless once it is cut out. Anthropic's [contextual retrieval piece](https://www.anthropic.com/research/contextual-retrieval) makes the same point and prepends context to every chunk by machine. We write the product name into each answer.
 
 ## How many chunks should you send the model?
 
-**Penny sends 3.** The setting is `k=3` in `search_help_center()` in `agent/tools.py`. A question may match four chunks, and if the answer ranks fourth the model never sees it. More chunks catch a low-ranked answer, but every request gets longer.
+**Penny sends 3.** In Penny, our support agent, the setting is `k=3` in `search_help_center()` in `agent/tools.py`. A question may match four chunks, and if the answer ranks fourth the model never sees it. More chunks catch a low-ranked answer, but every request gets longer.
 
-In its own tests, Anthropic's piece reports that passing the top 20 chunks worked better than the top 10 or the top 5. Penny's help center is much smaller, so her cases pass with 3, and we haven't measured other values.
+In its own tests, Anthropic's contextual retrieval piece reports that passing the top 20 chunks worked better than the top 10 or the top 5. Penny's help center is much smaller, so her cases pass with 3, and we haven't measured other values.
 
-The same piece says that for a knowledge base under 200,000 tokens you can skip RAG and put it all in the prompt. Penny's articles come to about 33,000 characters, so they would fit. We still chunk and search, because a real help center grows past what fits in a prompt and because the course teaches retrieval.
+The same piece says that for a knowledge base under 200,000 tokens you can skip RAG and put it all in the prompt. Penny's articles come to about 33,000 characters, so they would fit. We still chunk and search, because a real help center grows past what fits in a prompt.
 
 ## Why does the search miss my question?
 
@@ -135,9 +136,9 @@ The measured version is in our benchmark log (`benchmarks/LOG.md`), 2026-11-30. 
 
 ## How do you fix a missed search?
 
-**Put the customers' own words in the article.** A line in their words costs nothing to run and works on the next search, because the index rebuilds when an article changes. A search by meaning would also fix it, but it is a second system to build and keep up. Anthropic's contextual retrieval piece recommends combining keywords with embeddings, and for a small store the course starts cheaper.
+**Put the customers' own words in the article.** In the rusty-pan test above, Penny, our support agent, missed the cast iron rust section for "my pan went rusty". A line in their words costs nothing to run and works on the next search, because the index rebuilds when an article changes. A search by meaning would also fix it, but it is a second system to keep up. Anthropic's contextual retrieval piece recommends combining keywords with embeddings, and for a small store the course starts cheaper.
 
-In the [Keyword misses lesson](/learn/knowledge#misses), which you can play below, you pick a question, see where the chunk you want ranks, then add the customer's words to it. The wrong options in its check are the tempting ones: move the rust section to the top (search ranks by shared words, so position doesn't matter), or tell the model to look harder (the search ranks the chunks before the model sees any).
+In the [Keyword misses lesson](/learn/knowledge#misses), which you can play below, you pick a question, see where the chunk you want ranks, then add the customer's words to it. The lesson's check has two tempting wrong options: move the rust section to the top (position doesn't matter) or tell the model to look harder (the search ranks first).
 
 [play: misses]
 
@@ -148,19 +149,21 @@ Hybrid did score higher on the retrieval set, but Penny's chat cases could not t
 
 ## Does the model decide when to search?
 
-**In Penny, yes.** Search is a tool, so the model writes the query and the code runs it. A "hi there" costs no search, and a long, rambling kettle message becomes a short query in the model's own words. The [Search as a tool lesson](/learn/knowledge#tool) shows this on the Traces page, where you can find her `search_help_center` call.
+**In Penny, yes.** Penny, our support agent, has search as a tool, so the model writes the query and the code runs it. A "hi there" costs no search, and a long, rambling kettle message becomes a short query in the model's own words. The [Search as a tool lesson](/learn/knowledge#tool) shows this on the Traces page.
 
-The result can tell the model what to do. With no match, the tool returns "Nothing in the help center matched. Say so; don't guess." So if a customer such as Riley asks whether Copper Pot does engraving and nothing matches, Penny says she cannot find it and offers a person. With the knowledge switched off she could not answer the kettle light, the shipping threshold or whether seasoning smoke is normal; the [guide](/blog/how-to-build-an-ai-support-agent) has the early run that showed it. [Unit 4's post on how agent tools work](/blog/how-ai-agent-tools-work) covers that tool call.
+The result can tell the model what to do. With no match, the tool returns "Nothing in the help center matched. Say so; don't guess." So if Riley, a customer whose kettle is on its way, asks whether Copper Pot does engraving and nothing matches, Penny says she cannot find it and offers a person.
+
+With the knowledge switched off she could not answer the kettle light, the shipping threshold or whether seasoning smoke is normal; the [guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) has the early run that showed it. [Unit 4's post on how agent tools work](/blog/how-ai-agent-tools-work) covers that tool call.
 
 ## What should you check in your own search?
 
-**Keep a small set of real questions in your customers' words, and check which article each one finds.** Only those show whether keyword search is enough. For the unit before this one, see [how AI agents remember a conversation](/blog/how-ai-agents-remember-a-conversation).
+**Keep a small set of real questions in your customers' words, and check which article each one finds.** Only those show whether keyword search, which matches the words in the question, is enough. The last column is Penny, our support agent. For the unit before this one, see [how AI agents remember a conversation](/blog/how-ai-agents-remember-a-conversation).
 
 | Ask this | How to check | What Penny showed |
 |---|---|---|
-| Does the right chunk reach the model? | Ask 20 real questions, note which rank in the top 3 | Keywords found 15 of 20 |
-| Is a miss a wording gap? | Add the customer's words to the chunk and ask again | The lesson shows the rank before and after |
+| Does the right chunk (a piece of an article) reach the model? | Ask 20 real questions, note which rank in the top 3 | Keywords found 15 of 20 |
+| Is a miss a wording gap? | Add the customer's words to the chunk and ask again | The Keyword misses lesson shows the rank before and after |
 | Does it say so when nothing matches? | Ask something the store doesn't cover | "Say so; don't guess," then a person |
-| Can you see what she used? | Read the sources under the reply | Her articles show under each answer |
+| Can you see what Penny used? | Read the sources under the reply | Her articles show under each answer |
 
 > [!pull] Start with keywords, and let your own misses tell you when that's not enough.

@@ -2,13 +2,13 @@
 title: "How to prepare for an FDE interview by building one agent"
 crumb: FDE interviews
 description: "The rounds of a forward-deployed engineer (FDE) interview, the AI questions each one asks, and a lesson where you build each answer on one agent."
-question: forward deployed engineer interview questions
-dek: "We read the FDE interview guides, then built an answer to each AI question on Penny, one agent. One test showed her search reading 816 words a question from whole articles, 6 times as many as from chunks."
+question: how to prepare for a forward deployed engineer interview
+dek: "Prepare by building the answer to each AI question on one agent, then bring what you measured. On Penny, our support agent, whole articles meant 816 words read a question, 6 times as many as chunks."
 kickers: ["01 / The rounds", "02 / The case round", "03 / System design", "04 / The coding round", "05 / Your story"]
 hero:
   file: fde-interview-questions-hero.html
   text: "An iron key ring holds keys of many shapes, and one ornate key in the middle is gold."
-tldr: "A forward-deployed engineer (FDE) loop mixes coding, AI system design, a case round, often a client simulation, and a behavioral round. One guide puts the case round at about 30% of the decision, with the lowest pass rate. Practice each AI question by building the answer on one agent, Penny, and bring the numbers you measured."
+tldr: "Prepare for a forward-deployed engineer (FDE) interview by building the answer to each AI question on one agent, then bring the numbers you measured. The loop mixes coding, AI system design, a case round, often a client simulation, and a behavioral round. One guide puts the case round at about 30% of the decision, with the lowest pass rate."
 track: deep
 kind: How-to
 units: [plan, guardrails, tests]
@@ -115,13 +115,13 @@ The idea is to practice by building one agent, then bring what you measured and 
 
 ## What does a forward-deployed engineer interview ask?
 
-It tests whether you can turn a vague ask into a small system that works, and prove that it works. The guides name the rounds differently:
+It tests whether you can turn a vague ask into a small system that works, and prove that it works. The three guides we read name the rounds differently:
 
-- Aced: coding, system design, a case round, a client simulation and a behavioral round, sometimes a take-home [1].
-- A10X: a take-home and a deep-dive on production AI come before the case study [2].
+- Aced's interview guide: coding, system design, a case round, a client simulation and a behavioral round, sometimes a take-home [1].
+- A10X's guide: a take-home and a deep-dive on production AI come before the case study [2].
 - OpenAI's loop, as IGotAnOffer describes it: coding, system design, an AI deep-dive and a behavioral round [3].
 
-The AI questions land in the same three rounds everywhere: case, design and coding. The client simulation and the behavioral round test how you work with people, and this post leaves those to the guides.
+The AI questions land in the same three rounds everywhere: case, design and coding. The client simulation and the behavioral round test how you work with people, and this post leaves those to the three guides.
 
 ## How do you answer the case round?
 
@@ -183,9 +183,9 @@ Penny's own `start_return` writes a new reference on every call, and only `check
 
 ## What should you bring from the agent you built?
 
-Numbers you measured yourself, each with what you changed, what got worse and what you decided. A round that asks "how would you know?" is easier to answer with a number you found than with one you read. Paluch's point about the job holds here too: a demo nobody uses is a failure [4], so the strongest story ends with a number someone acted on.
+Numbers you measured yourself, each with what you changed, what got worse and what you decided. A case or design round that asks "how would you know?" is easier to answer with a number you found than with one you read. Szymon Paluch's point, from his post about the forward-deployed engineer job, holds here too: a demo nobody uses is a failure [4], so the strongest story ends with a number someone acted on.
 
-Work through the list below on Penny and each round has a story behind it.
+Work through the list below on Penny, the support agent we build, and each round has a story behind it.
 
 [fig: prep]
 

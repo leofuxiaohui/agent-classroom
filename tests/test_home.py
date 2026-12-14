@@ -377,6 +377,28 @@ def test_the_path_hours_add_up():  # B4: each path's time is worked out from the
     assert [t for t, _ in PATHS] == list(times.values()), "HOME_SOP B4: each path's time is one of the journey's three (2026-12-11)"
 
 
+CARDS = re.findall(r'<h3>([^<]+)</h3><div class="ld-what"><p class="ld-for">[^<]+</p>\s*<p class="ld-desc">([^<]+)</p></div>\s*'
+                   r"<p class=\"ld-gain\"><strong>You'll learn to</strong>([^<]+)</p>", HTML)
+
+
+def test_each_path_says_what_its_units_do():  # B7: who types the code, what Engineer adds, each certificate (2026-12-13)
+    from workshop import learn
+    cards = {name: (desc, gain) for name, desc, gain in CARDS}
+    assert list(cards) == ["AI Explorer", "AI Product Builder", "AI Engineer"], cards
+    (bu_desc, bu_gain), (en_desc, en_gain) = cards["AI Product Builder"], cards["AI Engineer"]
+    assert bu_desc.endswith("No coding needed."), "HOME_SOP B7: Units 0 to 15 send no one to a terminal (COURSE_SOP C11)"
+    assert en_desc.startswith("Everything in Product Builder"), "HOME_SOP B7: AI Engineer is all of Builder, then Grow"
+    count = "zero one two three four five six seven eight nine ten".split()[len(learn.CHALLENGE)]
+    assert f"a coding agent makes {count} fixes" in en_desc, "HOME_SOP B7, B3: a coding agent types each challenge's fix (COURSE_SOP G20)"
+    said = " ".join(t for c in cards.values() for t in c)
+    assert not re.search(r"\b(write|change|type)s? (real )?(Python )?code\b", said, re.I), "HOME_SOP B7: no card says you write the code"
+    assert {"host", "connect", "voice", "vectors"} <= learn.OPTIONAL and "MCP, voice and search by meaning" in en_gain, \
+        "HOME_SOP B7: Engineer names what Grow adds (Units 18 to 21)"
+    assert bu_gain.endswith("earn the Basic certificate.") and en_gain.endswith("earn the Advanced certificate."), \
+        "HOME_SOP B7: each card with a certificate names it"
+    assert "from scratch" not in section("paths"), "HOME_SOP B7: no unit builds an agent from an empty file"
+
+
 def test_the_docs_give_the_whole_course_one_time():  # B4: README and WORKSHOP give all 25 units one time
     for doc in ("README.md", "WORKSHOP.md"):
         assert "about 11 hours" in (ROOT / doc).read_text(encoding="utf-8"), f"HOME_SOP B4: {doc} says about 11 hours"

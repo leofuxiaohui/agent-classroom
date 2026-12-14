@@ -4,7 +4,7 @@ crumb: MCP
 description: MCP is an open standard for plugging tools into AI agents. What it would change for a support agent like Penny, and the checks that stay in your own code.
 question: what is mcp and do ai support agents need it
 tldr: The Model Context Protocol (MCP) is an open standard for listing an agent's tools and calling them, so one tool server can serve many agents. Penny does not use it; her tools are plain Python. Moving her order lookup behind MCP would change where the tool lives and who can reuse it. The customer check, the return rules and the tests would still have to run in code.
-dek: Penny works without MCP, and moving her tools behind a server would leave the rules in her code. A vendor's one-line tool description cut her help-center searches from 10 of 10 runs to 5.
+dek: No, a support agent works without MCP, the open standard for plugging tools into agents. Penny's rules would stay in her code, and a vendor's one-line tool description cut her help-center searches from 10 of 10 runs to 5.
 kickers: ["01 / The plug", "02 / The move", "03 / The rules", "04 / The description", "05 / The checklist"]
 track: deep
 kind: Trend
@@ -161,11 +161,11 @@ That listing is the only part the model ever reads. In [Unit 4's lesson on a too
 
 ## What stays in Penny's own code?
 
-Everything that decides. If the tool lived on a server, the same checks would have to live there, or in code that wraps it.
+Everything that decides. If the order lookup of Penny, our support agent, lived on an MCP server, the same checks would have to live there, or in code that wraps it.
 
-- For the customer check, the server would need the signed-in customer as a credential and compare it with the order, as `lookup_order` does now. The spec lists this as the server's job: validate inputs, enforce access controls, rate limit and sanitize outputs [5].
-- The return and credit rules stay too. `check_return` and `check_credit` in `agent/guardrails.py` read the order and `business.yaml`, never the chat. A credit above $15 goes to a person on the Help desk, and the spec asks for "a human in the loop" with the power to deny tool calls [5]. If a vendor's server ran the refund, you could not edit its rules, so you would want a read-only tool and keep the write in your code.
-- Text that comes back needs a check. Penny holds back product reviews that give her orders (`drop_orders` in `agent/guardrails.py`). A server's results are the same kind of outside text, and the spec says clients should validate results before they reach the model [5].
+- For the customer check, the server would need the signed-in customer as a credential and compare it with the order, as `lookup_order` does now. The MCP spec lists this as the server's job: validate inputs, enforce access controls, rate limit and sanitize outputs [5].
+- The return and credit rules stay too. `check_return` and `check_credit` in `agent/guardrails.py` read the order and `business.yaml`, never the chat. A credit above $15 goes to a person on the Help desk, and the MCP spec asks for "a human in the loop" with the power to deny tool calls [5]. If a vendor's server ran the refund, you could not edit its rules, so you would want a read-only tool and keep the write in your code.
+- Text that comes back needs a check. Penny holds back product reviews that give her orders (`drop_orders` in `agent/guardrails.py`). A server's results are the same kind of outside text, and the MCP spec says clients should validate results before they reach the model [5].
 - The tests stay as well: the unit tests for her rules and the eval cases in `evals/cases.yaml`. A tool behind a server needs the same cases run against it.
 
 [fig: split]
@@ -174,13 +174,13 @@ Everything that decides. If the tool lived on a server, the same checks would ha
 
 ## Can a tool's description change how Penny answers?
 
-Yes, and it changes when she calls the tool at all. Penny's own description for `search_help_center` lists the kinds of question it is for: product, care, troubleshooting, shipping, returns, payment or policy. A vendor's server could just as well send one line, such as "Search knowledge base articles by keyword." We sent that line in its place and changed nothing else.
+Yes, and it changes whether Penny, our support agent, calls the tool at all. Penny's own description for `search_help_center` lists the kinds of question it is for: product, care, troubleshooting, shipping, returns, payment or policy. A vendor's server could just as well send one line, such as "Search knowledge base articles by keyword." We sent that line in its place and changed nothing else.
 
-The test case is Sam's message, "my mugs showed up smashed". It is a help question that doesn't sound like one, and the mugs were final sale. With Penny's own description she searched the help center in all 10 runs, and 8 passed. With the vendor line she searched in 5, and 4 passed [m1]. The other five runs looked up the order and offered a plain return, with no photos and no damage claim.
+The test case is a message from Sam, a customer: "my mugs showed up smashed". It is a help question that doesn't sound like one, and the mugs were final sale. With Penny's own description she searched the help center in all 10 runs, and 8 passed. With the vendor line she searched in 5, and 4 passed [m1]. The other five runs looked up the order and offered a plain return, with no photos and no damage claim.
 
 [fig: wording]
 
-Press through the ten runs with the vendor line in place and see which replies never reach the damage article.
+Press through the ten runs with the vendor line in place and see which replies never reach the help article on damaged deliveries.
 
 [play: runs]
 
@@ -193,15 +193,15 @@ With MCP the description comes from the server. If the owner rewords it, your ag
 
 ## What should you check before you plug in a server?
 
-Ask these of any tool you didn't write, and of your own.
+Check the situations below for any tool you didn't write, and for your own.
 
 | Situation | Plain Python tools | An MCP server |
 |---|---|---|
-| One agent, tools you wrote | Simplest. This is Penny today | An extra moving part, little gained |
+| One agent, tools you wrote | Simplest. This is Penny, our support agent, today | An extra moving part, little gained |
 | Several agents need the same order lookup | Copy the code, or share a library | One server, many agents |
 | A vendor offers tools for its product | Write each integration yourself | Connect their server, read-only first |
 | Who sets the customer | Penny's own code, from the sign-in | Credentials on every call, checked by the server |
-| A description changes | You see it in your diff | Compare it with the listing you tested, then rerun the cases |
+| A description changes | You see it in your diff | Compare it with the tool listing you saved when you tested, then rerun the cases |
 
 If you add MCP, start with one read-only tool, trace its calls like any other, and keep the rules that touch money in code you can test. For the whole build, see [how to build an AI support agent](/blog/how-to-build-an-ai-support-agent). For the basics of a tool and its schema, read [how AI agent tools work](/blog/how-ai-agent-tools-work).
 

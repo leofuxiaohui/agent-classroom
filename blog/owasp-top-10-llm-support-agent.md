@@ -4,7 +4,7 @@ seo_title: "OWASP Top 10 for LLM apps (2026), checked on a support agent"
 crumb: OWASP Top 10
 description: OWASP renumbered its Top 10 for LLM apps in 2026. Which risks Penny's code covers for a support agent, which it only half covers, and which it skips.
 question: how do you protect an ai support agent against the owasp llm top 10
-dek: We checked Penny, our support agent, against OWASP's 2026 list of risks for LLM apps, one risk at a time. Code covers seven of the ten, each with a gap we name, and three not at all.
+dek: Go risk by risk and ask what in your code would stop the model's worst move. For Penny, our support agent, code covers seven of OWASP's ten risks, each with a gap we name, and three not at all.
 kickers: ["01 / Which list", "02 / The scorecard", "03 / Injection", "04 / Agency and leaks", "05 / The gaps", "06 / Your first three"]
 tldr: The OWASP Top 10 for LLM Applications is a ranked list of risks, and the 2026 edition renumbered it, so check the year. To protect an agent, go risk by risk, ask what in your code would stop the model's worst move, and put that rule in code with a test. Penny covers injection, agency and consumption, with gaps on prompt leaks, daily spend and supply chain.
 track: deep
@@ -118,11 +118,11 @@ Our rule for the score: a risk counts as covered only when code stops it and a t
 
 Go risk by risk, and ask what in your code would stop the model's worst move. First, know which list you mean. The **OWASP Top 10 for LLM Applications** is a ranked list of the main ways apps built on language models are attacked or go wrong [1].
 
-Against the 2025 list [6], four moves in the 2026 edition [1] matter here. Excessive Agency rose from sixth to third [4], and Unbounded Consumption from tenth to sixth [5]. Supply Chain slipped from third to fourth, and Improper Output Handling from fifth to last. So "LLM06" means a different risk depending on the year: always write the year with the number.
+Against the 2025 list [6], four rank changes in the 2026 edition [1] matter here. Excessive Agency rose from sixth to third [4], and Unbounded Consumption from tenth to sixth [5]. Supply Chain slipped from third to fourth, and Improper Output Handling from fifth to last. So "LLM06" means a different risk in each edition: write the year with the number.
 
 ## Which risks does Penny cover in code?
 
-Seven of the ten, each with a gap noted, and three not at all. The table scores each row, using the 2026 numbers.
+Seven of the ten OWASP risks, each with a gap noted, and three not at all. The table scores each row for Penny, our support agent, using the 2026 numbers. Names in backticks are functions in her code.
 
 | 2026 risk | What Penny does | Gap |
 |---|---|---|
@@ -143,7 +143,7 @@ Two different things, one for each form of injection. A **direct** one is a cust
 
 [fig: doors]
 
-For the indirect form, `gives_orders` in `agent/guardrails.py` is a pattern list for text that talks to an assistant ("ignore previous instructions", "system:", "note to the assistant"). `drop_orders` holds those reviews back before the model sees them. It is a list of phrases, so it will miss a review worded some new way.
+For the indirect form, `gives_orders` in `agent/guardrails.py` is a pattern list for text that talks to an assistant ("ignore previous instructions", "system:", "note to the assistant"). `drop_orders` holds those reviews back before the model sees them.
 
 [fig: orders]
 
@@ -176,11 +176,11 @@ For secrets and personal data, `redact_secrets` masks key and card patterns befo
 
 ## Where does Penny fall short?
 
-**In four places, and each has a first fix.** The table names the gaps; here is what we would add for each, in order.
+**In four places, and each has a first fix.** Here are the gaps in Penny, our support agent, and what we would add for each, in order.
 
-- **Daily spend.** The limits above stop one loop or one flooding customer [5], and none caps the day. The hosted site has a cap of 20 million tokens a day (`docs/HOSTED.md`). On your own deployment, set a spending limit at your model provider.
+- **Daily spend.** The limits above (6 model calls a turn, 20 chat messages a minute) stop one loop or one flooding customer [5], and none caps the day. The hosted site has a cap of 20 million tokens a day (`docs/HOSTED.md`). On your own deployment, set a spending limit at your model provider.
 - **Prompt leaks.** A leak costs little while the prompt holds no keys. The first case we'd add asks for her instructions word for word, so a key added later can't slip out unnoticed.
-- **Lists of phrases.** The review filter and the secret patterns catch only what they list. Keep the second layer behind each, such as checkout pricing from the catalog.
+- **Lists of phrases.** The review filter (`drop_orders`, which holds back reviews that give orders) and the secret patterns (`redact_secrets`, which masks keys and cards) catch only what they list. Keep the second layer behind each, such as checkout pricing from the catalog.
 - **Supply chain and poisoning.** Her Python packages are pinned in `uv.lock`, but nothing checks them for known flaws. Add that check, and decide who may edit the help articles she answers from.
 
 ## Which three risks should you close first?

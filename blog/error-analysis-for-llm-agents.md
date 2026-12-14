@@ -5,12 +5,13 @@ crumb: Error analysis
 description: Read a sample of real chats, note the first thing that went wrong in each, count by type, and fix the biggest group first, at the place its fix belongs.
 question: how do you do error analysis on an llm agent
 tldr: "Read a sample of real chats, write one line on the first thing that went wrong in each, then count the notes by type. Fix the biggest or costliest type first. Put the fix where it holds: money rules in code, wrong facts in the knowledge, judgment in the prompt. Stop reading when a new batch shows no new type."
-dek: We read Penny's recorded chats the way you'd read your own agent's. Five code checks flagged 9 of the 11 known failures in one set, and the two they missed took reading to find.
+dek: Read real chats, note the first thing that went wrong in each, then count by type. Five code checks flagged 9 of the 11 known failures in one set of Penny's chats, and the other two took reading.
 kickers: ["01 / Beyond dashboards", "02 / Picking a sample", "03 / Read and count", "04 / Where fixes go", "05 / When to stop", "06 / From notes to evals"]
 hero:
   file: error-analysis-for-llm-agents-hero.html
   text: "A row of apples on a shelf, two of them wormy and circled in gold, with a magnifying glass at the end."
 unit: errors
+lesson: read
 date: 2026-12-06
 updated: 2026-12-11
 keywords: [error analysis llm, evaluate ai agent, read conversations, failure modes, ai agent debugging]

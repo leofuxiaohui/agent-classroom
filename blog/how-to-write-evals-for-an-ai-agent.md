@@ -5,12 +5,13 @@ crumb: Evals
 description: "Turn each failure into an eval case: the customer's messages up to the mistake, plus what a good reply must do. Make it fail first, then run it several times."
 question: how do you write evals for an ai agent
 tldr: "Turn each real failure into an eval case: the customer's messages up to the mistake, plus checks on what a good reply must do, whatever its exact words. Make the case fail on the bad version before you fix anything. Run it at least three times and call it fixed only when every run passes. Rerun the whole set before every change."
-dek: We turned Maya's kettle failure into an eval case. It passed 1 of 3 runs before a one-sentence fix and 3 of 3 after. One check of ours also failed a correct reply.
+dek: Turn each failure into an eval case that fails on the bad version, and call it fixed only when every run passes. One kettle case went from passing 1 of 3 runs to 3 of 3 after a one-sentence fix.
 kickers: ["01 / The eval case", "02 / Checks that fit", "03 / Red before green", "04 / More than once", "05 / The golden set", "06 / Choosing a check"]
 hero:
   file: how-to-write-evals-for-an-ai-agent-hero.html
   text: "Three test tubes stand in a wooden rack, each filled to the same line with gold liquid, a gold tick above each one. A fourth slot is empty."
 unit: tests
+lesson: draft
 date: 2026-12-06
 updated: 2026-12-11
 keywords: [evals for ai agents, llm evals, regression test ai agent, golden dataset, ai agent test cases]
@@ -118,7 +119,7 @@ An eval case is a recorded conversation up to the failure, plus what a good repl
 
 [fig: maya]
 
-Keep only the messages that cause the bug. The case holds the customer's side, and its checks describe a good reply, so the bad reply is never saved. In `evals/cases.yaml` each case lists its `turns` and an `expect` block with checks such as `tools_called`, `tools_not_called`, `mentions_any`, `must_not_mention` and `outcome`. In the course, the Review page has a "Turn into an eval case" button that drafts one from a real chat (`draft_case` in `evals/review.py`). [Unit 10's Trace to eval case lesson](/learn/tests#draft) has you pick the message the case should end on.
+Keep only the messages that cause the bug. The case holds the customer's side, and its checks describe a good reply. In `evals/cases.yaml` each case lists its `turns` and an `expect` block with checks such as `tools_called`, `tools_not_called`, `mentions_any`, `must_not_mention` and `outcome`. In the course, the Review page has a "Turn into an eval case" button that drafts one from a real chat. [Unit 10's Trace to eval case lesson](/learn/tests#draft) has you pick the message the case should end on.
 
 ## Why not save the good reply and require an exact match?
 
@@ -136,7 +137,7 @@ Make it fail on the broken version before you fix anything. Then fix, and watch 
 
 > [!pull] A case you have never seen fail has never been shown to work.
 
-In [Unit 10's Fail, then pass lesson](/learn/tests#redgreen) you run Maya's case once on today's prompt and once on Friday's shorter one, and see which fails. Every case also runs the five free code checks in `evals/code_checks.py` (`return_without_yes` is one), so a fixed failure stays fixed. Anthropic's [guide to agent evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) says a good task needs a reference solution that passes, which is the green half. The course adds the red half.
+In [Unit 10's Fail, then pass lesson](/learn/tests#redgreen) you run Maya's case, the kettle return chat where Penny, our support agent, started a return too early, once on today's prompt and once on a shorter prompt due to ship on Friday, and see which fails. Every case also runs the five free code checks in `evals/code_checks.py` (`return_without_yes` is one), so a fixed failure stays fixed. Anthropic's [guide to agent evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) says a good task needs a reference solution that passes, which is the green half. The course adds the red half.
 
 ## Why run an eval case more than once?
 
@@ -146,20 +147,20 @@ Penny's summary prints two numbers. `pass^3` counts cases that passed every one 
 
 [fig: threeways]
 
-Hamel Husain's [advice on evals](https://hamel.dev/blog/posts/evals/) treats the right pass rate as a product decision and says it needn't be 100%. The views fit: his bar is for a whole suite, where some cases are hard on purpose. A case that guards a fixed failure gets a stricter bar, every run, since customers are known to hit it.
+Hamel Husain's [advice on evals](https://hamel.dev/blog/posts/evals/) treats the right pass rate as a product decision and says it needn't be 100%. The views fit: his bar is for a whole suite, where some cases are hard on purpose. A case that guards a fixed failure gets a stricter bar, every run.
 
 The 2026-12-03 entry in `benchmarks/LOG.md` shows what that looks like. After one line was added to `agent/prompt.md`, the new case `w034-reason-is-not-yes` went from 1 of 3 to 3 of 3. The change cost something: tokens per case rose from 5,479 to 5,779, because she now asks one more question before a return. What it did to the other cases, and whether that is more than chance, is in the [post on pass^k](/blog/pass-k-eval-reliability).
 
 > [!more] How we tested
-> Each case ran 3 times on gpt-6-luna, each run in a new chat. A run passes only if every check passes, including the judge, a second model that reads the reply. The 21 of 23 and 67 of 69 come from `WORKSHOP.md`, before the 2026-12-03 change. The 1 of 3 to 3 of 3 comes from `benchmarks/LOG.md`, 2026-12-03, with Sonnet as judge. Rerun it (it passes now, since the fix is in): `uv run python benchmarks/penny.py --cases benchmarks/penny_cases.yaml --only w034-reason-is-not-yes --repeat 3`. Three passes in a row still can't rule out a rare miss.
+> Each case ran 3 times on gpt-6-luna, each run in a new chat. A run passes only if every check passes, including the judge, a second model that reads the reply. The 21 of 23 and 67 of 69 come from `WORKSHOP.md`, before the 2026-12-03 change. The 1 of 3 to 3 of 3 comes from `benchmarks/LOG.md`, 2026-12-03, with Sonnet as judge. Rerun it: `uv run python benchmarks/penny.py --cases benchmarks/penny_cases.yaml --only w034-reason-is-not-yes --repeat 3`. Three passes in a row still can't rule out a rare miss.
 
 ## What goes in the golden dataset?
 
-Every new failure from real chats that no existing case would catch. The golden dataset is the 26 shipped cases plus yours, and you rerun the whole set before every change.
+Every new failure from real chats that no existing case would catch. A case is one saved chat plus its checks. The golden dataset is the 26 cases shipped with Penny, our support agent, plus yours, and you rerun the whole set before every change.
 
-Not every chat earns a case. A chat where Penny did right, or the provider was down, earns none, since alerts watch outages. Maya's second kettle chat, on Wednesday, fails the same way as Tuesday's, so it adds nothing new. Sam's chat about mugs from a final-sale order did earn one: Penny started that return too, and no case covers final sales.
+Not every chat earns a case. A chat where Penny did right, or the provider was down, earns none, since the alert lines on Monitor watch outages. Maya, whose kettle return failed on Tuesday, chats again on Wednesday and fails the same way, so it adds nothing new. Sam, another customer, chatted about mugs from a final-sale order did earn one: Penny started that return too, and no case covers final sales.
 
-Say a chat shows Penny telling a customer a shipped order can still be canceled, and no case covers canceling. Make the case first and then fix the prompt. Saved first, it goes red on today's prompt and green once the fix lands. [Unit 10's Grow the golden dataset lesson](/learn/tests#golden) asks you to sort four real chats this way.
+Say a chat shows Penny telling a customer a shipped order can still be canceled, and no case covers canceling. Make the case first and then fix the prompt. [Unit 10's Grow the golden dataset lesson](/learn/tests#golden) asks you to sort four real chats this way.
 
 [fig: golden]
 

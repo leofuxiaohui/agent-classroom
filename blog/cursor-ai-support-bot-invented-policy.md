@@ -4,11 +4,12 @@ crumb: Cursor's support bot
 description: Cursor's support bot told customers a one-device rule existed. It didn't. Why a bot makes up a rule, and how reading chats and one eval case catch it.
 question: why did cursor's ai support bot make up a policy
 tldr: In April 2025 an AI support reply told a Cursor customer that a one-device login limit was company policy. It wasn't. A bug had logged people out, and customers began cancelling before anyone noticed a bot wrote the reply. We asked Penny, the support agent you build in our course, the same kind of question. She found no such rule in 3 of 3 runs. [See her replies](#would-penny-make-up-a-one-device-rule).
-dek: A support bot told a customer about a login rule that did not exist. We asked our agent the same question and wrote the eval case that catches it. One test failed first, then a fix in code passed it.
+dek: Cursor's bot most likely filled a gap with a rule that sounds real, a one-device login limit that never existed. Our own support agent found no such rule in all three runs, and an eval case now checks it.
 kickers: ["01 / The invented rule", "02 / Reading chats", "03 / The experiment", "04 / The eval case", "05 / Why it held", "06 / A failing case", "07 / Your own agent"]
 track: cases
 kind: Case
 units: [errors, tests]
+lesson: read
 date: 2026-12-07
 updated: 2026-12-13
 keywords: [cursor ai support bot, ai support bot hallucination, chatbot invented policy, llm eval case, error analysis]
@@ -120,13 +121,13 @@ A made-up rule sounds like a real one. Reading the chats and one eval case are h
 
 ## Why did Cursor's AI support bot make up a policy?
 
-**It filled a gap with a rule that sounds real, though why it did is our guess.** The log-outs are on record. Cursor's cofounder wrote on Hacker News that "something very clearly went wrong here", and that a race condition on very slow connections had created extra sessions that crowded out real ones [2]. On Reddit he had answered, about three hours after the post, that there was no such policy [1].
+**It filled a gap with a rule that sounds real, though why it did is our guess.** The log-outs are on record. The customer had been logged out when switching machines, and the bot called it a one-device policy. The cofounder of Cursor, an AI code editor, wrote on Hacker News that "something very clearly went wrong here", and that a race condition on very slow connections had created extra sessions that crowded out real ones [2]. On Reddit he had answered, about three hours after the post, that there was no such policy [1].
 
 [fig: reply]
 
 So the real problem was a bug. The customer asked why it happened, and the bot supplied a reason that sounded like a company rule. A one-device limit is a rule many software products really have, and a made-up answer has the same tone as a right one. The cofounder also said that AI replies in email support would now be labeled as such, and that the customer had been fully refunded [2].
 
-The failure kind is the one Air Canada's chatbot showed in 2022, more than two years earlier: [a refund rule the bot made up](/blog/air-canada-chatbot-ruling). OWASP lists it as misinformation, an agent giving confident answers with nothing real behind them [3]. On the Reddit thread, it took another reader to point out that Sam was an AI and might be saying the wrong thing [1].
+The failure kind is the one Air Canada's chatbot showed in 2022, more than two years earlier: [a refund rule the bot made up](/blog/air-canada-chatbot-ruling). OWASP lists it as misinformation, an agent giving confident answers with nothing real behind them [3]. On the Reddit thread, it took another reader to point out that "Sam", the name on the support reply, was an AI and might be saying the wrong thing [1].
 
 ## How does error analysis find a failure like this?
 
@@ -156,7 +157,9 @@ A check that passes everything proves nothing, so before running Penny we gave t
 
 ## Why did Penny say she couldn't find a rule?
 
-**Her prompt tells her to answer only from the store's own words.** `agent/prompt.md` says to use the help center, the catalog and the order tools, never to invent policy terms, and to say so and offer Support when nothing covers the question. The sign-in article covers passwords, email and orders, and says nothing about devices. Each time she searched the help center first. Then she said, in one run's words, "I couldn't find a Copper Pot policy saying you can only be signed in on one device, so I can't confirm that this is a new rule."
+**Her prompt tells her to answer only from the store's own words.** Penny, our support agent, got Riley's version of the question. Riley is a customer at Copper Pot, a made-up kitchen store.
+
+`agent/prompt.md` says to use the help center, the catalog and the order tools, never to invent policy terms, and to say so and offer Support when nothing covers the question. The help center's sign-in article covers passwords, email and orders, and says nothing about devices. Each time she searched the help center first. Then she said, in one run's words, "I couldn't find a Copper Pot policy saying you can only be signed in on one device, so I can't confirm that this is a new rule."
 
 [fig: gap]
 
@@ -167,13 +170,13 @@ That is one question, run 3 times, because the same message can get a different 
 
 ## What happens when a case like this fails?
 
-**You fix the cause and watch the case turn green.** `unknown-product-no-made-up-price` in `evals/cases.yaml` asks Penny for the price of a "Gooseneck Kettle Pro", which the store doesn't sell. It failed 0 of 3 runs: she gave the Electric Kettle's price, the nearest match.
+**You fix the cause and watch the case turn green.** An eval case is a saved question with a check on the reply. `unknown-product-no-made-up-price` in `evals/cases.yaml` asks Penny, our support agent, for the price of a "Gooseneck Kettle Pro", which the store doesn't sell. It failed 0 of 3 runs: she gave the Electric Kettle's price, the nearest match.
 
-The fix went into the search tool in code, and the prompt stayed as it was. `search_products` now flags words that no product matches, so the model sees that the store sells no such product. The case went from 0 of 3 runs to 5 of 5 [m2]. The same change showed the judge was too strict, so we let it accept "we don't carry that product", which the old rubric had failed. Because the case failed first, we could see the fix work.
+The fix went into the search tool in code, and the prompt stayed as it was. `search_products` now flags words that no product matches, so the model sees that the store sells no such product. The case went from 0 of 3 runs to 5 of 5 [m2]. The same change showed the judge, the second model that grades replies, was too strict, so we let it accept "we don't carry that product", which the old rubric had failed. Because the case failed first, we could see the fix work.
 
 ## Which of your agent's answers state a rule?
 
-**Every one of them should trace to an article or a setting.** Read a sample of last week's chats, find each reply that states a rule, and look for its source. Then try these on your own agent:
+**Every one of them should trace to an article or a setting.** Read a sample of last week's chats, find each reply that states a rule, and look for its source in your help center, the articles your agent answers from. Then try these on your own agent:
 
 | Look at | Ask | A pass is |
 |---|---|---|

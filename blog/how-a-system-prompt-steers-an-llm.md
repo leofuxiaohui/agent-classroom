@@ -5,7 +5,7 @@ crumb: LLM and prompt
 description: A system prompt does not switch off an LLM's randomness. It weights the dice toward the answers you want, so facts and hard rules need another route.
 question: how does a system prompt steer an llm
 tldr: "An LLM writes one likely word at a time with weighted dice, and a system prompt only changes the weights: it makes a few answers likely and the rest rare, never impossible. Examples set the format better than rules do. Facts about one customer and rules that must always hold do not belong in the prompt alone."
-dek: "We changed Penny's prompt one line at a time and ran each version ten times. For a bare 'do you sell', a line naming the kind of question lifted good answers from 2 runs of 10 to 10 of 10."
+dek: "A system prompt weights the dice, making a few answers likely and the rest rare, never impossible. One new line took Penny's good answers to a bare 'do you sell' from 2 runs of 10 to 10 of 10."
 kickers: ["01 / Weighted dice", "02 / What a prompt does", "03 / Examples", "04 / Prompt limits", "05 / Prompt templates", "06 / Measuring a change", "07 / Your prompt check"]
 date: 2026-12-06
 updated: 2026-12-11
@@ -15,6 +15,7 @@ hero:
   file: how-a-system-prompt-steers-an-llm-hero.html
   text: "A conductor seen from behind raises a gold baton over a wide orchestra of strings, horns and drums."
 unit: prompt
+lesson: narrow
 try: Ask a real model the same question five times with and without a prompt, add examples, then compare two prompts on the same message.
 faq:
   - q: Why does an LLM give a different answer every time I ask the same question?
@@ -162,13 +163,13 @@ For why ten runs and not one, see [pass^k](/blog/pass-k-eval-reliability). Saved
 
 ## What should you check in your own prompt?
 
-Start from the job and the nevers you wrote down first, in [how to write a spec for an AI agent](/blog/how-to-write-a-spec-for-an-ai-agent). Then sort each thing you need into the place that suits it:
+Start from the job and the nevers (what the agent must never do) you wrote down first, in [how to write a spec for an AI agent](/blog/how-to-write-a-spec-for-an-ai-agent). Then sort each thing you need into the place that suits it, with Penny, our support agent, as the example:
 
 | You need | Where it goes | Penny's example |
 |---|---|---|
 | A role, tone and rules the model follows most of the time | The system prompt | The 30-day return window |
 | An answer in a set format | Two or three examples in the prompt | The sorting job with three examples |
-| A fact about one customer | A tool the model calls | When Riley's order arrived |
+| A fact about one customer | A tool the model calls | When the customer Riley's order arrived |
 | A fact that changes for everyone | A blank the code fills from one file | `{return_window}` from `business.yaml` |
 | A rule that must always hold | Code, with the prompt asking too | `agent/guardrails.py` |
 | A way to know a change helped | The same messages, several runs a version | "do you sell": 2, then 5, then 10 of 10 |

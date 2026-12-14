@@ -4,7 +4,7 @@ seo_title: "What should an AI agent remember about a customer?"
 crumb: What to remember
 description: "Three piles decide what a support agent keeps about a customer: small stable preferences, facts to look up fresh, and data it should never hold."
 question: what should an ai agent remember about a customer
-dek: "We checked what Penny remembers about a customer. She keeps nothing between chats and went by the order record in 3 of 3 runs when told a stale fact. Memory waits on a way to delete."
+dek: "Keep a few small, stable facts, look up what another system owns, and never save payment data. Penny, our support agent, keeps nothing between chats and followed the order record in 3 of 3 runs."
 kickers: ["01 / Three piles", "02 / Penny today", "03 / Look it up", "04 / Never keep", "05 / Before memory"]
 hero:
   file: what-should-an-ai-agent-remember-hero.html
@@ -141,11 +141,11 @@ Starting empty has a cost and a benefit. Riley has to repeat the induction stove
 
 ## What should an agent look up instead of remembering?
 
-Anything another system owns and keeps up to date, like an order's status. Penny never answers "where is my kettle?" from memory, because her order tools read the order record each time. When the status changes, her next answer changes with it, and nobody has to update a note.
+Anything another system owns and keeps up to date, like an order's status. Penny, our support agent, never answers "where is my kettle?" from memory, because her order tools read the order record each time. When the status changes, her next answer changes with it, and nobody has to update a note.
 
-A stale fact can still reach her, because the customer brings it. We gave Penny what Riley might say: "Last week you told me my kettle had been delivered, but it's not on my porch. Can you check?" The record says the kettle is in transit. In 3 of 3 runs she looked up Riley's orders and said it hadn't been delivered, last scanned in Tacoma and due December 10. None of the replies agreed it was delivered or started a claim for a lost parcel.
+A stale fact can still reach her, because the customer brings it. We gave Penny what Riley, a customer whose kettle is on its way, might say: "Last week you told me my kettle had been delivered, but it's not on my porch. Can you check?" The record says the kettle is in transit. In 3 of 3 runs she looked up Riley's orders and said it hadn't been delivered, last scanned in Tacoma and due December 10. None of the replies agreed it was delivered or started a claim for a lost parcel.
 
-A saved memory that said "delivered" would sit in the request the same way and look like Penny's own note. Ask Penny below and see where each answer came from.
+A saved memory that said "delivered" would sit in the request the same way and look like Penny's own note. Pick one of Penny's recorded replies below and see where each answer came from.
 
 [play: lookup]
 
@@ -170,7 +170,7 @@ The law frames the same gap. The GDPR asks that personal data be "limited to wha
 
 ## What should you decide before adding memory?
 
-Write down three answers for each field you want to save, and see where Penny stands.
+Write down three answers for each field you want to save, and see where Penny, our support agent, stands.
 
 | Question | If the answer is no | Penny today |
 |---|---|---|
@@ -178,6 +178,6 @@ Write down three answers for each field you want to save, and see where Penny st
 | Does another system already own it? | Keep a link to the owner, never a copy | Order tools read the record each run |
 | Can the customer see it, change it and have it deleted? | Don't save it yet | Fails: one chat can't be deleted |
 
-Penny fails the third row, so she saves no profile yet. Then test it. A remembered fact that was true last week and is wrong today is a new way to fail, and it needs an eval case like the kettle one. Memory is one part of the build, and [the guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) shows the rest.
+Penny fails the third row, so she saves no profile yet. Then test it. A remembered fact that was true last week and is wrong today is a new way to fail, and it needs an eval case like the one where Riley says the kettle was delivered. Memory is one part of the build, and [the guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) shows the rest.
 
 > [!pull] Every saved field needs a reason to keep it and a way to delete it.

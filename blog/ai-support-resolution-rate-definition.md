@@ -3,7 +3,7 @@ title: "What counts as resolved: the number AI support is billed on"
 crumb: What counts as resolved
 description: Intercom and Zendesk bill a resolution by their own rules, and silence can count as resolved. Here is what that means and how to count your own.
 question: what counts as a resolution in ai customer support
-dek: We read how Intercom and Zendesk decide a chat was resolved, then counted Penny's recorded pilot week. 79% of her chats drew no complaint, which says little about whether the problem stayed fixed.
+dek: There is no standard, and each vendor defines a resolution as a billing rule. In Penny's pilot week, 79% of 153 chats drew no complaint, which doesn't show the problem stayed fixed.
 kickers: ["01 / No standard", "02 / Two rules", "03 / Stayed fixed", "04 / The pilot week", "05 / The 48 hours", "06 / Your definition"]
 tldr: There is no standard. Intercom counts a customer who confirms the answer worked, or who leaves without asking for more help. Zendesk waits out a 72-hour conversation window and checks the transcript. Both are billing rules, and a customer who never came back is not proof the problem stayed fixed. Write your own definition, with a window, before you compare vendors.
 track: cases
@@ -121,7 +121,7 @@ A bill needs a rule customers accept. A count of fixed problems also needs to kn
 
 ## What counts as a resolution in AI customer support?
 
-Whatever the vendor's help center says, because there is no shared standard. We found none, and the two largest definitions we read differ. Intercom counts two kinds. A confirmed resolution is when the customer "confirms the answer was satisfactory". An assumed one is when they leave without asking for more help [1]. Zendesk, since May 18, 2026, sorts conversations into three tiers (assisted escalation, contained and verified) and bills only the top one, the verified resolution [3].
+Whatever the vendor's help center says, because there is no shared standard. We found none, and the two largest definitions we read differ. Intercom counts two kinds. A confirmed resolution is when the customer "confirms the answer was satisfactory". An assumed one is when they leave without asking for more help [1]. Zendesk, since May 18, 2026, sorts conversations into three tiers (assisted escalation, contained and verified) and bills only the top one, the verified resolution, where an automated check of the transcript finds the AI resolved it [3].
 
 [fig: assumed]
 
@@ -135,19 +135,19 @@ Zendesk's messaging and email conversations end 72 hours after the first message
 
 ## Does a billed resolution mean the problem stayed fixed?
 
-Not necessarily, and the vendors' own rules show it. Intercom reverses the charge if the customer comes back to a resolved conversation: that resolution "will be deducted and not charged" [1]. The rule exists because an assumed resolution can be wrong, and the transcript looks the same either way.
+Not necessarily, and the vendors' own rules show it. A billed resolution is a chat the vendor charges for as resolved. Intercom reverses the charge if the customer comes back to a resolved conversation: that resolution "will be deducted and not charged" [1]. The rule exists because an assumed resolution can be wrong, and the transcript looks the same either way.
 
-Zendesk's tier check reads the conversation, so it can catch an answer that plainly didn't fix the problem. It can't see what happens after the 72 hours. We found no sentence on reopens in the Zendesk pages we read, so a rule may exist that we didn't see.
+Zendesk's tier check, its automated sort of a transcript into tiers, reads the conversation, so it can catch an answer that plainly didn't fix the problem. It can't see what happens after the 72-hour window. We found no sentence on reopens in the Zendesk pages we read, so a rule may exist that we didn't see.
 
 > [!pull] A customer who went quiet might be helped, or might have given up.
 
-Each of Penny's replies below ends with the outcome her trace records. None of them says whether the problem stayed fixed.
+Each reply below from Penny, the support agent we build in our course, ends with the outcome her trace records. None of them says whether the problem stayed fixed.
 
 [play: ended]
 
-## What would Penny's pilot week look like under each rule?
+## How many of Penny's pilot-week chats count as resolved?
 
-About 79%, close to what Intercom calls an assumed resolution, and looser than the truth by an amount no one can tell. The pilot week is saved with the course in `evals/first_week/`: 153 conversations and 202 customer messages, which we call turns. Monitor, the course's script for reading numbers off traces, gives two tallies that overlap [m1].
+About 79% of the 153 chats in the recorded pilot week of Penny, our support agent, look resolved, close to what Intercom calls an assumed resolution, and looser than the truth by an amount no one can tell. The pilot week is saved with the course in `evals/first_week/`: 153 conversations and 202 customer messages, which we call turns. Monitor, the course's script for reading numbers off traces, gives two tallies that overlap [m1].
 
 Outcomes: 185 of the 202 turns ended `answered`, and the other 17 ended in a hand-off, a safety hand-off or a model error. Marks: 14 turns had the customer asking for a person, and 5 were a rephrase, the customer saying it again in other words. The marks sit on top of the outcomes, so 185 + 14 + 5 is not a total. Of the 14 person-asks, 12 came on turns that still ended `answered`, and so did all 5 rephrases.
 
@@ -166,13 +166,15 @@ The course practices this reading in Unit 14's last lesson, where you sort Penny
 
 ## Why does the course use 48 hours?
 
-Because the course had to pick a window, and it picked one a student can count by hand. In [Unit 15's first lesson](/learn/value#resolved), a chat back about the same thing within 48 hours is a reopen and does not count as a resolution. The lesson calls the window a choice with no standard behind it. A longer one catches more problems that were never fixed, and some new problems too. Zendesk's 72 hours and Intercom's open window are different choices for different jobs.
+Because our course on building a support agent had to pick a window for counting reopens, and it picked one a student can count by hand. In [Unit 15's first lesson](/learn/value#resolved), in the unit on what an agent is worth, a chat back about the same thing within 48 hours is a reopen and does not count as a resolution.
+
+The lesson calls the window a choice with no standard behind it. A longer one catches more problems that were never fixed, and some new problems too. Zendesk's 72 hours and Intercom's window with no set hours are different choices for different jobs.
 
 Pick yours before you see the results. Otherwise you can slide the window until the number looks good.
 
 ## What should your own definition say?
 
-Four lines, one sentence each. Then count a few conversations the dashboard calls resolved, by hand.
+Four lines, one sentence each. Then count a few conversations the dashboard calls resolved, by hand. The right column fills the lines in for Penny's pilot count, the 121 of 153 chats that Monitor, the course's script for reading numbers off traces, counted as answered with no complaint.
 
 | Line | What it says | Penny's pilot count |
 |---|---|---|

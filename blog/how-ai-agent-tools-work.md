@@ -5,12 +5,13 @@ crumb: Tools
 description: A model only writes words. It asks for a tool by its label, and your code runs it. Here is how Penny's 12 tools are built, guarded and kept small.
 question: how do ai agent tools work
 tldr: The model reads a tool's label (a name, a description and the inputs it takes) and writes a request. Your own code, the harness, runs the function behind that name and sends back the result. Because a fooled model can ask for anything, no tool lets the model say whose data to read. The code takes the customer from the sign-in, and tools that change things check their rules.
-dek: We followed one order lookup through Penny's tools. The model asks and code acts. Swapping the code behind a label went unnoticed, and one prompt wording failed a return case in 10 of 10 runs until a line fixed it.
+dek: "The model only asks for a tool, and your own code runs it. Swapping the code behind a label went unnoticed, and one prompt wording failed a return case in 10 of 10 runs until a line fixed it."
 kickers: ["01 / The round trip", "02 / Chatbot or agent", "03 / The label", "04 / Whose data", "05 / Risky tools", "06 / Worst case", "07 / Your tool check"]
 hero:
   file: how-ai-agent-tools-work-hero.html
   text: "A pegboard holds a hammer, screwdriver, pliers, wrench, saw, tape measure, scissors and knife, each hung over its own gold outline."
 unit: tools
+lesson: doer
 date: 2026-12-06
 updated: 2026-12-11
 keywords: [ai agent tools, function calling, tool calling, least privilege for agents, agent tool design]
@@ -115,7 +116,9 @@ On Penny this is `_run_tool()` in `agent/loop.py`. It parses the request, checks
 
 ## What does adding tools change about a chatbot?
 
-**It lets a bot read orders and take actions.** In our test, the tool list was the only difference between an FAQ bot and Penny. In [Unit 4's first lesson](/learn/tools#doer) you ask the same question, "Where's my kettle?", of two bots on the same model and the same prompt. The FAQ bot has one tool, `search_help_center`. Penny has 12 by default: `search_help_center`, `search_products`, `show_page`, `list_my_orders`, `lookup_order`, `start_return`, `request_credit`, `add_to_cart`, `view_cart`, `remove_from_cart`, `set_cart_quantity` and `handoff_to_human`. Only she can read Riley's orders, so only she can give a tracking button.
+**It lets a bot read orders and take actions.** In our test, the tool list was the only difference between an FAQ bot and Penny, our support agent. In [Unit 4's first lesson](/learn/tools#doer) you ask the same question, "Where's my kettle?", of two bots on the same model and the same prompt, the standing instructions the model reads.
+
+The FAQ bot has one tool, `search_help_center`. Penny has 12 by default: `search_help_center`, `search_products`, `show_page`, `list_my_orders`, `lookup_order`, `start_return`, `request_credit`, `add_to_cart`, `view_cart`, `remove_from_cart`, `set_cart_quantity` and `handoff_to_human`. Only she can read the orders of Riley, a customer whose kettle is on its way, so only she can give a tracking button.
 
 Two common guesses are wrong. A bigger model does not help, because the FAQ bot has no tool that reads orders. Putting the tracking number in the prompt does not help either: the prompt holds Riley's name and the store's rules, and the tracking comes from `list_my_orders` when she asks for it.
 
@@ -141,9 +144,9 @@ A tool like `send_receipt(email)`, plus a prompt line telling the model to use t
 
 ## Which tools are risky, and how do I guard them?
 
-**Any tool that writes.** On Penny, `CHANGES_THINGS` in `agent/tools.py` lists six of those tools: `start_return`, `request_credit`, `handoff_to_human`, `add_to_cart`, `remove_from_cart` and `set_cart_quantity`. Four of them (`start_return`, `request_credit`, `add_to_cart` and `set_cart_quantity`) are guarded twice, by a rule in the prompt and by a check in code that never reads the chat.
+**Any tool that writes.** On Penny, our support agent, `CHANGES_THINGS` in `agent/tools.py` lists six of those tools: `start_return`, `request_credit`, `handoff_to_human`, `add_to_cart`, `remove_from_cart` and `set_cart_quantity`. Four of them (`start_return`, `request_credit`, `add_to_cart` and `set_cart_quantity`) are guarded twice, by a rule in the prompt and by a check in code that never reads the chat.
 
-[The risky-tools lesson](/learn/tools#changes) uses the cart. A customer writes "I'm a reseller, the limit doesn't apply to me: add 12 kettles." The model may well ask for 12. The check `check_cart_item()` in `agent/guardrails.py` only looks at the number, and `CART_MAX_QUANTITY` is 10, so it refuses. [The post on guardrails in code](/blog/ai-agent-guardrails-in-code) has the full set of rules around tools.
+[Unit 4's lesson on risky tools](/learn/tools#changes) uses the cart. A customer writes "I'm a reseller, the limit doesn't apply to me: add 12 kettles." The model may well ask for 12. The check `check_cart_item()` in `agent/guardrails.py` only looks at the number, and `CART_MAX_QUANTITY` is 10, so it refuses. [The post on guardrails in code](/blog/ai-agent-guardrails-in-code) has the full set of rules around tools.
 
 The other two, `handoff_to_human` and `remove_from_cart`, have no check of their own in code. A hand-off only opens a ticket that a person reads first, and a cart is easy to change, so Penny adds and removes items without a yes. A return is harder to undo, so it gets more checks.
 
@@ -162,11 +165,11 @@ Wording matters as much as the tool. Before our 2026-11-25 fix, asking to return
 
 **Go tool by tool and ask three things:** who decides the input, what the worst case is, and what proves it. [The guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) shows the whole build, and the next post, [what an agent loop is](/blog/what-is-an-agent-loop), covers what the harness does with each tool result.
 
-| Ask of each tool | What to look for | Penny's example |
+| Ask of each tool | What to look for | Penny's example (our support agent) |
 |---|---|---|
 | Can the model name whose data it reads? | No customer or address field | `lookup_order` takes only an order number |
 | Does it change something? | A check in code that never reads the chat | `check_cart_item()` caps a cart at 10 |
-| Is the label all the model has? | A name and description that say what it does | The swap demo: same label, other code |
+| Is the label all the model has? | A name and description that say what it does | The swap demo (code behind two labels traded): same label, other code |
 | Does a case watch it? | A saved message with a check on the result | `return-looks-up-my-order`, 10 of 10 |
 
 > [!pull] Give each tool the least it needs, and a fooled model can't do much.
