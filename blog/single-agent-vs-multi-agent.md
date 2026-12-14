@@ -154,7 +154,7 @@ With one [agent loop](/blog/what-is-an-agent-loop) that calls the tools each job
 
 We sent Riley's message to Penny three times. Each time she listed Riley's orders and said the kettle (CP-1007) was in transit and due December 10. She also said the pan (CP-1006) was inside the 30-day window, and she asked for a reason or a yes before starting the return [m1].
 
-Cognition's first principle is that shared context [1]. The kettle's delivery date and the pan's return window sat in one message list, so the answer could not contradict itself.
+Cognition's first principle is to share context [1]. The kettle's delivery date and the pan's return window sat in one message list, so the answer could not contradict itself.
 
 [fig: history]
 

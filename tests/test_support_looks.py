@@ -1,7 +1,7 @@
 """You pick your own face on the Help desk (2026-12-07; UAT row 442).
 
-Six looks, each drawn in the three skins by scripts/make_art.py: short, long, curly and side-part hair, a headscarf,
-and a grey beard with glasses, over skin tones from light to deep. Each keeps the Support badge and shirt; none wears a headset (the owner, 2026-12-12).
+Eight looks, each drawn in the three skins by scripts/make_art.py: short, long, curly and side-part hair, a headscarf,
+a grey beard with glasses, straight bangs and braids (2026-12-13), over skin tones from light to deep. Each keeps the Support badge and shirt; none wears a headset (the owner, 2026-12-12).
 """
 import json
 import re
@@ -66,6 +66,14 @@ def test_your_face_on_the_desk_is_a_button_that_opens_the_looks():
 def test_the_store_chat_and_your_card_on_learn_use_the_face_you_picked():
     assert "art: TEAM_ART" in read("widget.js")
     assert 'window.TEAM_ART || "you"' in read("you.html") and "art(`${look}.svg`)" in read("you.html")
+
+
+def test_the_eight_faces_sit_in_two_rows_of_four():
+    # Wrapping left Braids alone on the Help desk's second row on a phone (2026-12-13; UAT rows 442 and 609)
+    assert len(_looks()) == 8
+    assert "grid-template-columns: repeat(4, max-content)" in read("style.css").split(".hd-faces {")[1].split("}")[0]
+    assert '<span class="hd-faces">' in read("desk.html")  # its own grid: the line over the faces spanning the columns widened them
+    assert "grid-template-columns: repeat(4, 52px)" in read("you.html").split(".me-looks {")[1].split("}")[0]
 
 
 def test_the_row_of_looks_stays_shut_until_you_press_your_face():

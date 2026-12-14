@@ -154,6 +154,10 @@ HAIR["beard"] = HAIR["short"] + '<path d="M32 46c0 13 7 20 16 20s16-7 16-20c-2 5
 HAIR["bangs"] = ('<path d="M60.5 25.5c9-4.5 17 .5 17 10 0 8-4 14-9 18 2-7.5 1-14-4.5-18z"/>'
                  '<path d="M30.5 43c-1.5-14 6.5-21.5 17.5-21.5s19 7.5 17.5 21.5c-.4-2-1-3.8-1.8-5.3H32.3c-.8 1.5-1.4 3.3-1.8 5.3z"/>'
                  '<path d="M62 25.5l3 4.2" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/>')
+# Box braids: a close cap, a braid down each side and a gold bead at each end (the owner picked it, 2026-12-13).
+BRAID = "".join(f'<ellipse cx="{x}" cy="{y}" rx="3.3" ry="4"/>' for x in (29.6, 66.4) for y in (48, 55, 62, 69, 76))
+HAIR["braids"] = ('<path d="M30 47c-2-17 6-26 18-26s20 9 18 26c-3-9-9-14-18-14s-15 5-18 14z"/>' + BRAID
+                  + '<g fill="#f0a020"><circle cx="29.6" cy="81.5" r="2.2"/><circle cx="66.4" cy="81.5" r="2.2"/></g>')
 GLASSES = ('<g fill="none" stroke="#1f2937" stroke-width="1.6"><circle cx="41.5" cy="45" r="4.6"/><circle cx="54.5" cy="45" r="4.6"/>'
            '<path d="M46.1 45h3.8"/></g>')
 LOOKS = {  # key: (label, skin, hair, hair colour, extra)
@@ -163,6 +167,7 @@ LOOKS = {  # key: (label, skin, hair, hair colour, extra)
     "you-swoop": ("Side part", "#f6d5bd", "swoop", "#c08a1e", ""),
     "you-beard": ("Beard and glasses", "#a86b48", "beard", "#6b7280", GLASSES),
     "you-bangs": ("Straight bangs", "#f3d2b4", "bangs", "#111827", ""),
+    "you-braids": ("Braids", "#5c3a24", "braids", "#1c1917", ""),
 }
 BADGE = '<rect x="54" y="80" width="16" height="9" rx="2" fill="#fff"/><path d="M57 84.5h10" stroke="#15803d" stroke-width="2"/>'
 

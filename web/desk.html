@@ -78,8 +78,8 @@
   const showLooks = (open) => {
     looks.hidden = !open; faceBtn.setAttribute("aria-expanded", open);
     if (!open) return;
-    looks.innerHTML = `<small>Pick a face. Customers see it next to your replies.</small>` + Object.entries(TEAM_LOOKS).map(([k, label]) =>
-      `<button type="button" data-look="${k}" aria-pressed="${k === TEAM_ART}" aria-label="${esc(label)}" title="${esc(label)}">${face(typed(), { art: k })}</button>`).join("");
+    looks.innerHTML = `<small>Pick a face. Customers see it next to your replies.</small><span class="hd-faces">` + Object.entries(TEAM_LOOKS).map(([k, label]) =>
+      `<button type="button" data-look="${k}" aria-pressed="${k === TEAM_ART}" aria-label="${esc(label)}" title="${esc(label)}">${face(typed(), { art: k })}</button>`).join("") + "</span>";
     looks.querySelector('[aria-pressed="true"]').focus();
   };
   faceBtn.addEventListener("click", () => showLooks(looks.hidden));

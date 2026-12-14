@@ -395,6 +395,9 @@ body.desk main { max-width: 1480px; padding-bottom: 32px; }
 .hd-looks { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0 2px; }
 .hd-looks[hidden] { display: none; }
 .hd-looks small { flex-basis: 100%; }
+/* Eight faces in two rows of four on every screen: wrapping left one alone on a phone's second row (2026-12-13).
+   They get their own grid, so the line over them can't widen its columns. */
+.hd-faces { display: grid; grid-template-columns: repeat(4, max-content); gap: 6px; }
 .hd-looks button { border: 0; padding: 2px; background: none; border-radius: 50%; cursor: pointer; }
 .hd-looks button:hover .face { box-shadow: 0 0 0 2px var(--line); }
 .hd-looks button[aria-pressed="true"] .face { box-shadow: 0 0 0 3px var(--brand); }
