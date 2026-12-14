@@ -1,5 +1,5 @@
 """Two certificates, like a course with levels: Basic for Units 0 to 15, Advanced for all 25 (adding the nine Grow
-units: Fix it in code, Prove it in code, Go live on a host, Real systems, Voice, Search by meaning, Skills,
+units: Fix it in code, Prove it in code, Go live on a host, APIs and MCP, Voice, Search by meaning, Skills,
 Observability and Beyond one agent). The page is web/certificate.html; no browser here, so these read the code. UAT.md rows 37
 and 89 walk through it by hand.
 Run: uv run pytest -q tests/test_certificates.py

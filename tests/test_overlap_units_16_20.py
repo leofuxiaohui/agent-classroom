@@ -130,7 +130,7 @@ def test_host_alive_scenes_give_facts_not_verdicts():
         assert verdict not in scenes, verdict
 
 
-# ---- Unit 19 · Real systems ---------------------------------------------------------------------------
+# ---- Unit 19 · APIs and MCP ---------------------------------------------------------------------------
 
 def test_connect_inputs_missing_number_has_its_own_line():
     shown = between(page("connect"), "function argShowed(", "function inputs(")

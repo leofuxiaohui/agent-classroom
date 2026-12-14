@@ -6,6 +6,7 @@
 - Unit 20 · The voice note: the default question is one a typed reply answers with a list.
 Run: uv run pytest -q tests/test_tryit_units_16_20.py
 """
+import json
 import re
 from pathlib import Path
 
@@ -124,6 +125,31 @@ def test_the_mcp_marks_find_the_same_parts_in_both_wrappers():
     c = page("connect")
     assert '`${sp(2)}"type": "function"|${sp(2)}"function"|${sp(4)}"parameters"`' in c and '`${sp(2)}"inputSchema"`' in c
 
+
+def test_same_tools_over_mcp_says_why_and_draws_the_trip():
+    """The Read says why MCP exists, with a picture of without beside with (COURSE_SOP G25), and the Try it draws the
+    trip server, loop, model with A and B on its arrows on both steps and on the error path (E16). What they name must
+    hold: the server lists lookup_order among other read-only tools, and step 2's order is Riley's kettle."""
+    c = page("connect")
+    step = c[c.index('id: "mcp"'):c.index('id: "trust"')]
+    assert "any other agent that wants them writes its own" in step and "writing tools once, behind a server, for any agent" in step
+    assert "${mcpWhy()}`" in step, "the picture sits under the Read's words, so reads_fit still counts only the words"
+    assert "#rs-mcp .ag-pre { max-height: none; }" in c, "the tool list shows whole: a scroll box cut off its brackets (F10)"
+    why = c[c.index("const mcpWhy"):c.index("const hop")]
+    assert "Without MCP" in why and "With MCP" in why and why.count("lookup_order()") == 2
+    assert "<code>tools/list</code><code>tools/call</code>" in why and "and the rest" in why
+    draw = c[c.index("async function mcp(el)"):]
+    draw = draw[:draw.index("\n  }\n")]
+    assert draw.count("${chain(step)}") == 1 and draw.count("${chain(step, ID)}") == 2, "list, call and the error path"
+    ch = c[c.index("const chain"):c.index("// JSON on one line")]
+    assert 'hop("A", "<code>tools/list</code>", "MCP\'s format", true)' in ch and 'hop("B", "the tools", "the model\'s format", true)' in ch
+    assert 'hop("A", "<code>tools/call</code>", esc(id), false)' in ch, "step 2's arrows turn round"
+    assert 'const ID = "CP-1007"' in draw and "as Riley" in ch
+    listed = [t["name"] for t in TestClient(server.app).get("/api/learn/mcp").json()["result"]["tools"]]
+    assert "lookup_order" in listed and len(listed) > 1, "the picture's server holds lookup_order() and the rest"
+    orders = json.loads((ROOT / "data" / "orders.json").read_text(encoding="utf-8"))["orders"]
+    kettle = next(o for o in orders if o["id"] == "CP-1007")
+    assert kettle["customer_id"] == "cust_you" and kettle["item"] == "Gooseneck Electric Kettle"
 
 
 def test_which_tools_to_connect_draws_the_real_rule_beside_their_marked_text():

@@ -22,6 +22,52 @@
   .rt-key { background: #fef3c7; color: #92400e; border-radius: 3px; padding: 0 3px; }
   .rt-line b, .rt-key { white-space: nowrap; }
   #rs-retry .ls-two { margin-top: 10px; }
+  /* Same tools, over MCP. The Read's picture: why MCP exists, each agent writing its own tools beside one server any
+     agent asks. The Try it's chain: where the two formats travel, server to loop over MCP, then loop to the model. Your code keeps
+     the harness's dashed teal, the model its violet (COURSE_SOP E3). */
+  /* The tool list shows whole, its closing brackets too: a 320px scroll box cut them off and read as broken (F10). */
+  #rs-mcp .ag-pre { max-height: none; }
+  .mp-why { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 720px; margin: 0 0 12px; }
+  .mp-pane { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fbfcfd; min-width: 0; }
+  .mp-ph { margin: 0 0 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+  .mp-ph b { display: block; color: var(--ink); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
+  .mp-rows { display: grid; gap: 6px; }
+  .mp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+  .mp-box { display: block; border-radius: 10px; padding: 5px 8px; font-size: 14px; line-height: 1.35; text-align: center; min-width: 0; }
+  .mp-box b { display: block; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
+  .mp-box small { display: block; color: var(--muted); font-size: 12.5px; }
+  .mp-loop { background: #f0fdfa; border: 2px dashed #0f766e; } .mp-loop b { color: #0f766e; }
+  .mp-other { background: #fff; border: 1.5px solid #cbd5e1; }
+  .mp-srv { background: #f8fafc; border: 1.5px solid #94a3b8; } .mp-srv b { color: #334155; }
+  .mp-model { background: #faf5ff; border: 1.5px solid #c4b5fd; } .mp-model b { color: #5b21b6; }
+  .mp-fn { display: inline-block; padding: 1px 6px; border-radius: 6px; background: #f0fdfa; border: 1px solid #5eead4; color: #0f766e;
+    font: 12.5px/1.5 ui-monospace, Menlo, monospace; white-space: nowrap; }
+  .mp-hub { display: grid; gap: 4px; }
+  .mp-agents { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .mp-agents .mp-box { padding: 5px 4px; font-size: 13px; }
+  .mp-hub > .mp-hop { display: flex; gap: 8px; align-items: center; justify-content: center; }
+  .mp-hub > .mp-srv small { display: inline; }
+  .mp-hop { display: grid; justify-items: center; color: var(--ink); min-width: 0; text-align: center; }
+  .mp-hop code { font-size: 12px; }
+  .mp-arr { font-size: 22px; line-height: 22px; }
+  .mp-chain { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 6px; align-items: center; margin: 12px 0 14px; }
+  .mp-chain .mp-box { padding: 8px 10px; }
+  .mp-chain .mp-box .mp-fn { margin-top: 2px; }
+  .mp-chain .mp-hop b { font-size: 13px; }
+  .mp-chain .mp-hop small { color: var(--muted); font-size: 12px; }
+  .mp-v { display: none; }
+  .mp-back { margin: -8px 0 12px; font-size: 14px; color: var(--muted); text-align: center; }
+  @media (max-width: 700px) {
+    .mp-why { grid-template-columns: minmax(0, 1fr); }
+    /* A phone stacks the chain, one line a box, so the Try it stays near a screen and a half (I8) */
+    .mp-chain { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .mp-chain .mp-box { padding: 5px 10px; }
+    .mp-chain .mp-box b, .mp-chain .mp-box small { display: inline; }
+    .mp-chain .mp-hop { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; justify-content: center; }
+    .mp-h { display: none; } .mp-v { display: inline; }
+    .mp-back { margin: -10px 0 10px; }
+  }
   /* Which outside tools to connect: where a stranger's text lands, next to your prompt in the one text Penny reads */
   .tf-flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr); gap: 10px; align-items: center; margin: 0 0 14px; }
   .tf-box { border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.45; min-width: 0; }
@@ -39,7 +85,7 @@
   @media (max-width: 700px) { .tf-flow { grid-template-columns: 1fr; } .tf-arrow b { display: none; } .tf-arrow::before { content: "↓"; } }
 </style>
 <script>
-// Unit 19, Real systems: Penny's tools are plain functions, and the model only ever sees their schema. So the JSON file
+// Unit 19, APIs and MCP: Penny's tools are plain functions, and the model only ever sees their schema. So the JSON file
 // behind lookup_order can become a database or a real order API, and the same functions can be offered over MCP,
 // without touching the prompt or the loop. It also checks a tool's inputs. (How word search ranks, BM25, is Unit 21's
 // first lesson now.) Advanced, for builders. The labs run the read-only tools for real
@@ -296,6 +342,36 @@ def from_api(o):  # their names in, ours out: only what the model needs
     return differ.length ? `For <code>${esc(m.name)}</code>, ${and(differ)} ${differ.length === 1 ? "differs" : "differ"} between <b>A</b> and <b>B</b>.`
       : `None in what the model learns: <b>A</b> and <b>B</b> carry the same name, description and inputs for <code>${esc(m.name)}</code>. Only the wrapper differs: <b>A</b> calls the inputs <code>inputSchema</code>, and <b>B</b> calls them <code>parameters</code>, inside <code>function</code>.`;
   }
+  // The Read's picture, why MCP exists: without it each agent writes its own lookup_order; with it, the function is
+  // written once behind a server, and any agent lists and calls it with the same two calls. (Added 2026-12-13: the Read
+  // said what MCP is and never why, and the owner asked.)
+  const mcpWhy = () => {
+    const agents = [[`${esc(bot)}'s loop`, "mp-loop"], ["A chat app", "mp-other"], ["A code editor", "mp-other"]];
+    return `<div class="mp-why" id="mp-why">
+      <div class="mp-pane"><p class="mp-ph"><b>Without MCP</b> Each agent writes its own tools</p><div class="mp-rows">
+        ${agents.map(([n, c]) => `<div class="mp-row"><span class="mp-box ${c}">${n}</span><span class="mp-fn">lookup_order()</span></div>`).join("")}</div></div>
+      <div class="mp-pane"><p class="mp-ph"><b>With MCP</b> The tools are written once, behind a server</p><div class="mp-hub">
+        <div class="mp-agents">${agents.map(([n, c]) => `<span class="mp-box ${c}">${n}</span>`).join("")}</div>
+        <div class="mp-hop"><span class="mp-arr">↓</span><code>tools/list</code><code>tools/call</code></div>
+        <div class="mp-box mp-srv"><b>MCP server</b> <span class="mp-fn">lookup_order()</span> <small>and the rest</small></div></div></div>
+    </div>`;
+  };
+  // The Try it's chain, above both steps: the server, the loop and the model, with A on the hop over MCP and B on the
+  // hop to the model. Step 1's arrows run toward the model (the tools go out); step 2's run back (the call comes in).
+  const hop = (ab, lab, sub, right) => `<div class="mp-hop"><b><span class="${ab === "B" ? "ab ab-b" : "ab"}">${ab}</span>${lab}</b>
+    <span class="mp-arr mp-h">${right ? "→" : "←"}</span><span class="mp-arr mp-v">${right ? "↓" : "↑"}</span><small>${sub}</small></div>`;
+  const chain = (step, id) => `<div class="mp-chain" id="mp-chain">${step === "list"
+    ? `<div class="mp-box mp-srv"><b>MCP server</b> <span class="mp-fn">lookup_order()</span> <small>your function, as it is</small></div>
+        ${hop("A", "<code>tools/list</code>", "MCP's format", true)}
+        <div class="mp-box mp-loop"><b>${esc(bot)}'s loop</b> your code <small>passes them on</small></div>
+        ${hop("B", "the tools", "the model's format", true)}
+        <div class="mp-box mp-model"><b>The model</b> picks a tool</div></div>`
+    : `<div class="mp-box mp-srv"><b>MCP server</b> runs <span class="mp-fn">lookup_order()</span> <small>as Riley</small></div>
+        ${hop("A", "<code>tools/call</code>", esc(id), false)}
+        <div class="mp-box mp-loop"><b>${esc(bot)}'s loop</b> your code <small>passes it on</small></div>
+        ${hop("B", "a tool call", `lookup_order, ${esc(id)}`, false)}
+        <div class="mp-box mp-model"><b>The model</b> asks for ${esc(id)}</div></div>
+      <p class="mp-back">The order comes back the same way: <b>A</b>, then <b>B</b>.</p>`}`;
   // JSON on one line, spaced the way Python prints it: {"a": 1, "b": [2]}
   const flat = (v) => JSON.stringify(v, null, 1).replace(/\n\s*/g, " ").replace(/([{[]) | ([}\]])/g, "$1$2");
   async function mcp(el) {
@@ -335,7 +411,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
     const draw = () => {
       const head = pills([["list", "1 · List it (tools/list)"], ["call", "2 · Call it (tools/call)"]], step, "data-step");
       if (step === "list") {
-        el.innerHTML = `${head}${sides(`<h4><span class="ab">A</span>Over MCP: tools/list</h4>${marked(m, 2)}`,
+        el.innerHTML = `${head}${chain(step)}${sides(`<h4><span class="ab">A</span>Over MCP: tools/list</h4>${marked(m, 2)}`,
             `<h4><span class="ab ab-b">B</span>What ${esc(bot)}'s loop sends the model</h4>${loop ? marked(loop, 4) : `<p class="ls-note">Not offered to the model right now.</p>`}`)}
           ${key([["name", 1, "name", "in A and in B"], ["desc", 2, "description", "the same words in both"],
             ["in", 3, ins.length ? esc(ins.join(", ")) : "no inputs", ins.length ? "the same inputs, field for field" : "in either: it just asks"],
@@ -344,7 +420,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
           <p class="ls-note">${live ? `Live from <code>/api/learn/mcp</code>: <code>${esc(m.name)}</code> is 1 of its ${list.length} read-only tools.` : "Built in the browser from the same schemas."}</p>`;
         return;
       }
-      el.innerHTML = `${head}${back === null ? `<pre class="ag-pre cp-empty">Asking for ${ID}, signed in as Riley…</pre>`
+      el.innerHTML = `${head}${chain(step, ID)}${back === null ? `<pre class="ag-pre cp-empty">Asking for ${ID}, signed in as Riley…</pre>`
         : `${sides(`<h4><span class="ab">A</span>Over MCP: tools/call</h4>${envelope(back, "a")}`, `<h4><span class="ab ab-b">B</span>${esc(bot)}'s loop: a tool call</h4>${envelope(back, "b")}`)}
           ${key([["name", 0, "lookup_order", "the same tool, by name"], ["in", 0, "order_id", "the same input"],
             ["back", 0, "the result", `the same text: <code>lookup_order</code> ran once, as Riley`],
@@ -362,7 +438,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
         try {
           const r = await Lesson.api("/api/learn/run", { name: "lookup_order", customer_id: "cust_you", arguments: { order_id: ID } });
           back = flat(brief(r.result));
-        } catch (err) { el.innerHTML = `${pills([["list", "1 · List it (tools/list)"], ["call", "2 · Call it (tools/call)"]], step, "data-step")}${Lesson.oops(err, "Couldn't run lookup_order, so there's no result")}`; return; }
+        } catch (err) { el.innerHTML = `${pills([["list", "1 · List it (tools/list)"], ["call", "2 · Call it (tools/call)"]], step, "data-step")}${chain(step, ID)}${Lesson.oops(err, "Couldn't run lookup_order, so there's no result")}`; return; }
         if (step === "call") draw();
       }
     });
@@ -432,7 +508,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
   }
 
   Lesson.start({
-    id: "connect", n: 19, name: "Real systems", title: "Real systems: a real order API and MCP, behind the same tools",
+    id: "connect", n: 19, name: "APIs and MCP", title: "APIs and MCP: a real order API and an MCP server, behind the same tools",
     lead: `In this unit you see why moving ${esc(bot)}'s orders from a file to a real order system changes one function and nothing else, and how that function checks its inputs and talks to the system's API (the way other programs ask it for data). You also offer the same tools to any agent over MCP. Advanced, for builders.`,
     pov: `${esc(bot)} is live, but when Riley asks about the kettle, <code>lookup_order</code> still reads a file, <code>data/orders.json</code>. Tomorrow it asks the real order system, which can be slow, down or wrong. Can you make the swap without the model ever noticing? And what should Riley hear when it's down?`,
     guide: { who: "kai", asks: ["What is MCP?", "How would I swap the JSON file for a real API?", "Is it safe to connect someone else's tools?"] },
@@ -529,8 +605,8 @@ def from_api(o):  # their names in, ours out: only what the model needs
           why: "The same request ID tells the system it's the same refund: if the first refund saved, it sends that back instead of paying again." } },
 
       { id: "mcp", short: "🧩 Same tools, over MCP", title: "🧩 Same tools, over MCP",
-        body: () => `<p>So far every tool is your own code, run by ${esc(bot)}'s loop. <b>MCP</b>, the Model Context Protocol, is an open standard for offering tools to any agent. A server answers two calls: one lists its tools, one calls a tool. How close is each to what ${esc(bot)}'s loop already does?</p>`,
-        lab: { kind: "compare", do: `Step 1 lists <code>lookup_order</code>. Press “2 · Call it”: the same order, asked for over MCP (<b>A</b>) and by ${esc(bot)}'s loop (<b>B</b>).`, html: `<div id="rs-mcp"></div>` },
+        body: () => `<p>So far ${esc(bot)}'s tools live in her own code, so any other agent that wants them writes its own. <b>MCP</b>, the Model Context Protocol, is an open standard for writing tools once, behind a server, for any agent. A server answers two calls: one lists its tools, one calls a tool. How much of each is new to ${esc(bot)}'s loop?</p>${mcpWhy()}`,
+        lab: { kind: "compare", do: `Step 1 is on screen: the server lists <code>lookup_order</code> to ${esc(bot)}'s loop (<b>A</b>), and the loop passes it to the model (<b>B</b>). Press “2 · Call it”: the model asks for an order, back along the same path.`, html: `<div id="rs-mcp"></div>` },
         mount: (el) => mcp(el.querySelector("#rs-mcp")),
         task: {
           goal: "List lookup_order, then call it.",
