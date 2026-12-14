@@ -111,15 +111,21 @@ def src(name: str) -> str:
 
 def test_connect_fails_shows_each_case_as_a_and_b_not_a_walk():
     """Each case opened on step 1 of a 4-step walk, the same two steps every time, and Unit 5's When it breaks walks a
-    failed tool already. Now one press shows A (no limit, an error crashes it) beside B (a 5-second limit, the error passed back)."""
+    failed tool already. Now one press shows A beside B. The owner, 2026-12-13, didn't follow "an error crashes it vs.
+    the error passed back": one pair of headings named two changes, each case used one, and Penny reading the error
+    was never on screen. So each case names its one difference, B says Penny reads it, and "It answers" (two identical
+    orders) is gone."""
     js = src("connect")
     block = js[js.index("const CASES = {"):js.index("// ---- 6.")]
-    for case in ("answers", "slow", "down"):
-        one = block[block.index(f"{case}: {{ label"):]
-        assert "a: { ret:" in one and "b: { ret:" in one and "sum:" in one, case
-    assert "The crash stopped the whole turn." in block and "orders_unavailable" in block
+    assert re.findall(r"^    (\w+): \{ label", block, re.M) == ["slow", "down"], "no case where A and B are the same"
+    heads = re.findall(r'head: "([^"]+)"', block)
+    assert heads == ["Waits as long as it takes", "Stops waiting after 5 seconds",
+                     "Lets the error stop the turn", "Hands the error to Penny as its answer"], heads
+    assert "passed back" not in block and "crash" not in block, "say where the error goes, in plain words"
+    assert block.count("<b>Penny reads it, and tells Riley") == 2, "B shows the step where Penny reads the error"
+    assert "<b>a time limit</b>" in block and "<b>where the error goes</b>" in block
+    assert "orders_unavailable" in block and "<code>lookup_order</code> hands Penny:" in block
     assert 'class="ls-two ls-cmp"' in block and "Lesson.play" not in block and "data-net" not in block
-    assert 'side("A", "No time limit, an error crashes it"' in block and 'side("B", "A 5-second limit, the error passed back"' in block
     assert "cp-empty" in block, "nothing picked on load: a dashed card says where A and B open (D12)"
 
 

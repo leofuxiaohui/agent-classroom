@@ -39,7 +39,7 @@ TASKS = {
     "knowledge.html": ["<b>A</b> gets your question alone, <b>B</b> gets it with Penny's top 3 chunks pasted in"],
     "memory.html": ["two ways: <b>A</b> as a new request, <b>B</b> with call 1 sent along"],
     "connect.html": ["asked for over MCP (<b>A</b>) and by ${esc(bot)}'s loop (<b>B</b>)",
-                     "What does Riley get in <b>A</b>, and in <b>B</b>?",
+                     "two versions of <code>lookup_order</code>, <b>A</b> and <b>B</b>: what does Riley get from each?",
                      "<b>A</b> is what the store's key gets back, <b>B</b> what your code passes to the model"],
     "beyond.html": ["Pick a part: <b>A</b> is ${esc(bot)}'s code, <b>B</b> the same part in the SDK"],
     "observe.html": ["each way: <b>A</b> inline, <b>B</b> in the background",

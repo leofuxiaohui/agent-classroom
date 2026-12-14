@@ -72,7 +72,29 @@ def test_code_read_line_by_line_wraps_under_its_indent():
     assert '["connect", "seam", "Try it", { pre: "def lookup_order", lines: true,' in marks
     assert "s.lines" in code and 'class="cp-ln"' in code and "--in:" in code and 'classList.add("cp-lines")' in code
     line = re.search(r"\.cp-lines \.cp-ln \{([^}]*)\}", CSS).group(1)
-    assert "display: block" in line and "calc(var(--in) + 8ch)" in line and "calc(-1 * (var(--in) + 8ch))" in line
+    assert "display: block" in line and "calc(var(--in) + var(--hang, 8ch))" in line and "calc(-1 * (var(--in) + var(--hang, 8ch)))" in line
+    # a line that opens a block hangs 8, any other 4: at 8, line 2's orders_api.get(order_id) broke mid-name on a phone
+    assert ';--hang:4ch' in code and '/:\\s*$/.test(raw)' in code
     for sel in (r"\.cp-mk > pre\.cp-lines", r"#rs-seam \.ag-pre\.cp-lines"):  # the seam's own rule kept it from wrapping
         body = re.search(sel + r" \{([^}]*)\}", CSS).group(1)
         assert "white-space: pre-wrap" in body and "overflow-wrap: anywhere" in body, sel
+
+
+def test_seam_shows_both_sides_and_swaps_one():
+    """Unit 19, lesson 1 (2026-12-13): the owner asked why it shows three ways to look up an order. The Try it drew only
+    code, so the model's side never showed. Now it is Unit 4's two cards: what the model sees, read from what Penny sends
+    (never typed here), and what your code runs. Two backends, not three (a database taught what the API does); the
+    answer waits for the press, and the code marks only the call that swaps."""
+    c = (ROOT / "web" / "learn" / "connect.html").read_text(encoding="utf-8")
+    seam = c.split("function seam(el)", 1)[1].split("\n  }\n", 1)[0]
+    assert 'A.tools.find((t) => t.name === "lookup_order").schema.function' in seam, "the model's card comes from /api/agent"
+    assert "What the model sees" in seam and "What your code runs" in seam
+    assert "signed-in customer" not in c, "the tool's description is read live, not typed into the unit"
+    assert "db.get_order" not in c and "A database" not in c
+    assert "a press swaps line 2" not in c, "the line under the code gave the answer before any press"
+    assert 'const after = seen.has("api")' in seam and "rs-same" in seam and "What it showed" in seam
+    task = c.split('id: "seam"', 1)[1].split('id: "inputs"', 1)[0]
+    assert 'e.seen.includes("api")' in task and "e.seen.length === 3" not in task
+    marks = (ROOT / "web" / "learn" / "marks.js").read_text(encoding="utf-8")
+    spec = marks.split('["connect", "seam", "Try it",', 1)[1].split("}] }],", 1)[0]
+    assert "key:" not in spec and "ctx\\.customer_id" not in spec and 'k: "hit"' in spec

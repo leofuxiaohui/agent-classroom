@@ -154,7 +154,7 @@ def test_connect_api_note_points_at_a_real_test():  # Whose orders, which key is
 
 
 def test_connect_fails_down_line_says_what_happened():
-    assert "The crash stopped the whole turn." in page("connect")
+    assert "Riley gets:</b> no reply. Penny never got anything to read" in page("connect")
     assert "The loop only catches a tool's wrong inputs, so this crash" not in page("connect")
 
 

@@ -122,7 +122,10 @@ def _pres():
     """The code each in-page mark is for, as the lesson builds it."""
     connect = (LEARN / "connect.html").read_text(encoding="utf-8")
     not_found = re.search(r"const NOT_FOUND = `([^`]*)`", connect).group(1)
-    backends = [c.replace("${NOT_FOUND}", not_found) for c in re.findall(r"code: `(def lookup_order[^`]*)`", connect)]
+    # the seam draws one body and swaps line 2's call: each backend is the body with its call filled in (2026-12-13)
+    body = re.search(r"const lookupBody = \(call\) => `(def lookup_order[^`]*)`", connect).group(1)
+    calls = re.findall(r'call: "([^"]+)"', connect.split("const BACKENDS = {", 1)[1].split("\n  };", 1)[0])
+    backends = [body.replace("${call}", c).replace("${NOT_FOUND}", not_found) for c in calls]
     sketch = re.search(r"const SKETCH = `([^`]*)`", connect).group(1)
     return {"def add_to_cart": [_source("agent/tools.py", "add_to_cart")], "def lookup_order": backends,
             "ORDERS_URL": [sketch], "You are {assistant_name}": [(ROOT / "agent" / "prompt.md").read_text(encoding="utf-8")]}
@@ -141,7 +144,7 @@ def test_every_course_mark_finds_its_lines():
         d = client.get("/api/learn/code", params={"file": file, "name": name}).json()
         peeks[f"{file}|{name}"] = d["source"]
     pres = _pres()
-    assert len(pres["def lookup_order"]) == 3
+    assert len(pres["def lookup_order"]) == 2  # a JSON file and an order API
     out = subprocess.run(["node", "-e", STUB, str(LEARN / "marks.js")], input=json.dumps({"peeks": peeks, "pres": pres}),
                          capture_output=True, text=True, encoding="utf-8", timeout=30)
     assert out.returncode == 0, out.stderr

@@ -2890,8 +2890,13 @@ tr.vl-on td { background: var(--brand-soft); }
     #f6f8fa; }
 /* JSON isn't Python: MCP's listing and its call envelopes wrap, so a long description stays on a phone's screen. */
 #rs-mcp .ag-pre.rs-wrap { white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f8fa; }
-/* The seam's three backends are read line by line: they wrap too, each line under its own indent (lines: true in marks.js). */
+/* The seam: Unit 4's two cards, what the model sees and what your code runs. The code is read line by line: it wraps
+   too, each line under its own indent (lines: true in marks.js). The ✓ shows on the model's card once the body swaps. */
 #rs-seam .ag-pre.cp-lines { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; background: #f6f8fa; }
+#rs-seam .rs-sides { margin-top: 12px; }
+#rs-seam .rs-sides .ag-pre { margin: 0; } #rs-seam .rs-code .ls-note { margin: 6px 0 0; }
+.rs-same { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 99px; background: #dcfce7; color: #166534;
+  font: 700 12px/18px system-ui, sans-serif; vertical-align: 1px; }
 #rs-mcp .ls-two .ls-note { margin: 6px 0 4px; }
 
 /* ---- Unit 20, Voice (vo-) ---- */
@@ -3010,7 +3015,7 @@ tr.vl-on td { background: var(--brand-soft); }
 .cp-mk { max-width: 100%; }
 /* lines: true in a CP_MARKS spec: code read line by line wraps on a phone, each line under its own indent (COURSE_SOP F10) */
 .cp-mk > pre.cp-lines { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; }
-.cp-lines .cp-ln { display: block; padding-left: calc(var(--in) + 8ch); text-indent: calc(-1 * (var(--in) + 8ch)); }  /* two levels in, so a wrapped line never sits where the body does (PEP 8) */
+.cp-lines .cp-ln { display: block; padding-left: calc(var(--in) + var(--hang, 8ch)); text-indent: calc(-1 * (var(--in) + var(--hang, 8ch))); }  /* a line that opens a block wraps two levels in, so it never sits where its body does (PEP 8); code.js gives any other --hang: 4ch */
 .cp-lines .cp-ln .hv-m::before { text-indent: 0; }
 .cp-mk > .hv-key.cp-key { margin: 0 0 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 .cp-wait { margin: 0; padding: 8px 12px; color: var(--muted); }

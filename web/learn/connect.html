@@ -77,35 +77,35 @@
     draw();
   }
 
-  // ---- 1. the seam: one function, three places the orders could live ------------------------------------
-  // The three share one shape, so a press swaps line 2 and nothing else: the student sees the change, not a new function.
-  // (A real order API's own code, the key and the filter, is A real order API's sketch.)
+  // ---- 1. the seam: what the model sees, and what your code runs ----------------------------------------
+  // Unit 4, lesson 2's two cards. The model's is lookup_order's label as Penny sends it (from /api/agent, never typed
+  // here); the code's is its body. A press swaps line 2 of the body and leaves the model's card as it was: that is the
+  // lesson, so the ✓ and What it showed come only after the press. (The order API's own code, the key and the filter,
+  // is A real order API's sketch; whose orders, ctx.customer_id, is that lesson's point too.)
   const NOT_FOUND = `{"error": "not_found: no order with that number on this account"}`;
   const BACKENDS = {
-    file: { label: "A JSON file (today)", code: `def lookup_order(ctx, order_id):
-    order = _order(ctx, order_id)      # reads data/orders.json
-    if order is None or order["customer_id"] != ctx.customer_id:
-        return NOT_FOUND
-    return {"order": _public(order)}` },
-    db: { label: "A database", code: `def lookup_order(ctx, order_id):
-    order = db.get_order(order_id)     # one SQL query
-    if order is None or order["customer_id"] != ctx.customer_id:
-        return NOT_FOUND
-    return {"order": _public(order)}` },
-    api: { label: "An order API", code: `def lookup_order(ctx, order_id):
-    order = orders_api.get(order_id)   # one web request
-    if order is None or order["customer_id"] != ctx.customer_id:
-        return NOT_FOUND
-    return {"order": _public(order)}` },
+    file: { label: "A JSON file (today)", call: "_order(ctx, order_id)", reads: "Line 2 reads <code>data/orders.json</code>." },
+    api: { label: "An order API", call: "orders_api.get(order_id)", reads: "Line 2 sends one web request to the order system." },
   };
+  const lookupBody = (call) => `def lookup_order(ctx, order_id):
+    order = ${call}
+    if order is None or order["customer_id"] != ctx.customer_id:
+        return NOT_FOUND
+    return {"order": _public(order)}`;
   function seam(el) {
+    const f = A.tools.find((t) => t.name === "lookup_order").schema.function;
+    const inputs = Object.keys(f.parameters.properties || {}).map((x) => `<code>${esc(x)}</code>`).join(", ");
     let on = "file";
     const seen = new Set([on]);
     const draw = () => {
+      const after = seen.has("api");
       el.innerHTML = `${pills(Object.entries(BACKENDS).map(([k, b]) => [k, b.label]), on, "data-b")}
-        ${pre(BACKENDS[on].code)}
-        <p class="ls-note">${seen.size < 3 ? `${seen.size} of 3 seen. Lines 1, 3, 4 and 5 are the same in all three: a press swaps line 2.`
-          : "All 3 seen. Only line 2 changed: the name, the inputs, the “only your own orders” check and the shape that comes back stayed put."}</p>`;
+        <div class="ls-two ls-cmp rs-sides">
+          <div class="rs-model"><h4>What the model sees${after ? ` <span class="rs-same">✓ unchanged</span>` : ""}</h4>
+            <dl><dt>Name</dt><dd><code>${esc(f.name)}</code></dd><dt>Description</dt><dd>${esc(f.description)}</dd><dt>Inputs</dt><dd>${inputs}</dd></dl></div>
+          <div class="rs-code"><h4>What your code runs</h4>${pre(lookupBody(BACKENDS[on].call))}<p class="ls-note">${BACKENDS[on].reads}</p></div>
+        </div>
+        ${after ? `<div class="fs-sum"><p class="fs-diff"><b>What it showed:</b> Only line 2 changed, and it's in your code. The model's card is the same.</p></div>` : ""}`;
     };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-b]");
@@ -218,8 +218,8 @@ def from_api(o):  # their names in, ours out: only what the model needs
       try {
         const [maya, riley] = (await Promise.all([run("cust_maya"), run("cust_you")])).map((r) => r.result);
         const hid = !!maya.order && !!riley.error;
-        out = `<div class="ls-two ls-cmp"><div><h4><span class="ab">A</span>What the order API sends back</h4>${maya.order ? pre(asApi(maya.order)) : pre(maya)}</div>
-          <div><h4><span class="ab ab-b">B</span>What lookup_order passes to the model</h4>${pre(brief(riley))}</div></div>
+        out = `<div class="ls-two ls-cmp"><div><h4><span class="ab">A</span>What the store's key can see</h4>${maya.order ? pre(asApi(maya.order)) : pre(maya)}</div>
+          <div><h4><span class="ab ab-b">B</span>What the model gets after your filter</h4>${pre(brief(riley))}</div></div>
           <div class="fs-sum"><p class="fs-diff"><b>What it showed:</b> ${hid ? "The store's key read Maya's whole order, address and all. Your code saw it isn't Riley's and passed on only “not found”."
             : "Riley should get “not found” here, and didn't. Check <code>lookup_order</code> in <code>agent/tools.py</code>."}</p></div>`;
         ran = true;
@@ -231,37 +231,38 @@ def from_api(o):  # their names in, ours out: only what the model needs
   }
 
   // ---- 4. when the system is down or slow ------------------------------------------------------------
-  // One look per case, A beside B: what the tool gives back and what Riley gets, with no time limit, where an error crashes the tool (A),
-  // and with a 5-second limit and the error passed back to the model (B). Unit 5's When it breaks walks a failed
-  // tool step by step already, so this lesson shows only the two ends. (A 4-step Lesson.play until 2026-12-13.)
+  // One look per case, A beside B: what lookup_order hands Penny, and what Riley gets. Each case has its own headings,
+  // naming the one thing that differs in it: a time limit when it's slow, where the error goes when it's down. B's
+  // last line says Penny reads the error, the step "passed back" used to hide. Unit 5's When it breaks walks a failed
+  // tool step by step already, so this lesson shows only the two ends. (A 4-step Lesson.play until 2026-12-13; an
+  // "It answers" case, two identical orders, and one pair of headings for both cases until 2026-12-13.)
   const SORRY = "“I can't check your order right now. Want me to pass this to a person, or try again in a few minutes?”";
-  const ORDER = { order: { id: "CP-1007", item: "Gooseneck Electric Kettle", status: "shipped", eta: "2 days" } };
   const CASES = {
-    answers: { label: "It answers",
-      a: { ret: ORDER, gets: "<b>Riley gets, in under a second:</b> “Your kettle is on its way with UPS, and should arrive in about 2 days.”" },
-      b: { ret: ORDER, gets: "<b>Riley gets, in under a second:</b> the same reply." },
-      sum: "When the order API answers, <b>A</b> and <b>B</b> are the same. The time limit and passing the error back act only when something goes wrong." },
     slow: { label: "It's slow",
-      a: { ret: "(nothing yet: still waiting for the API)", gets: "<b>Riley gets:</b> a chat that spins for as long as the API takes: 30 seconds, a minute, more." },
-      b: { ret: { error: "orders_unavailable: the order system didn't answer in 5 seconds" }, gets: `<b>Riley gets, after 5 seconds:</b> ${SORRY}` },
-      sum: "The same slow API. In <b>A</b>, Riley waits with no end in sight. In <b>B</b>, after 5 seconds, an honest answer and a person on offer." },
+      a: { head: "Waits as long as it takes", ret: "(nothing yet: still waiting for the order system)",
+        gets: "<b>Riley gets:</b> a chat that spins for as long as the order system takes: 30 seconds, a minute, more." },
+      b: { head: "Stops waiting after 5 seconds", ret: { error: "orders_unavailable: the order system didn't answer in 5 seconds" },
+        gets: `<b>Penny reads it, and tells Riley after 5 seconds:</b> ${SORRY}` },
+      sum: "The same slow system. The one difference is <b>a time limit</b>. In <b>A</b>, Riley waits as long as the system does. In <b>B</b>, the code stops at 5 seconds and hands Penny an error she can explain." },
     down: { label: "It's down",
-      a: { ret: "ConnectionError: the tool crashed", gets: "<b>Riley gets:</b> no reply. The crash stopped the whole turn." },
-      b: { ret: { error: "orders_unavailable: the order system is down" }, gets: `<b>Riley gets, in under a second:</b> ${SORRY}` },
-      sum: "The same outage. In <b>A</b>, Riley gets nothing. In <b>B</b>, an honest answer and a person on offer, in under a second." },
+      a: { head: "Lets the error stop the turn", ret: "(nothing: the error stopped the code before it could answer)",
+        gets: "<b>Riley gets:</b> no reply. Penny never got anything to read, so she had nothing to say." },
+      b: { head: "Hands the error to Penny as its answer", ret: { error: "orders_unavailable: the order system is down" },
+        gets: `<b>Penny reads it, and tells Riley in under a second:</b> ${SORRY}` },
+      sum: "The same outage. The one difference is <b>where the error goes</b>. In <b>A</b>, it stops the code, so Penny gets nothing and Riley gets no reply. In <b>B</b>, the code returns it as the tool's answer, so Penny reads it like any result and tells Riley." },
   };
   const ASK = "Where's my kettle, CP-1007?";
-  const side = (ab, head, s) => `<div><h4><span class="${ab === "B" ? "ab ab-b" : "ab"}">${ab}</span>${head}</h4>
-    <p class="ls-note">The tool gives back:</p>${pre(s.ret)}<p>${s.gets}</p></div>`;
+  const side = (ab, s) => `<div><h4><span class="${ab === "B" ? "ab ab-b" : "ab"}">${ab}</span>${s.head}</h4>
+    <p class="ls-note"><code>lookup_order</code> hands Penny:</p>${pre(s.ret)}<p>${s.gets}</p></div>`;
   function fails(el) {
     let at = "";
     const seen = new Set();
     const draw = () => {
       const c = CASES[at];
       el.innerHTML = `${pills(Object.entries(CASES).map(([k, x]) => [k, x.label]), at, "data-case")}
-        ${c ? `<div class="ls-two ls-cmp">${side("A", "No time limit, an error crashes it", c.a)}${side("B", "A 5-second limit, the error passed back", c.b)}</div>
+        ${c ? `<div class="ls-two ls-cmp">${side("A", c.a)}${side("B", c.b)}</div>
           <div class="fs-sum"><p class="fs-diff"><b>What it showed:</b> ${c.sum}</p></div>`
-          : `<pre class="ag-pre cp-empty">Pick what the order API does: <b>A</b> and <b>B</b> open here.</pre>`}`;
+          : `<pre class="ag-pre cp-empty">Pick what the order system does: <b>A</b> and <b>B</b> open here.</pre>`}`;
     };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-case]");
@@ -419,15 +420,15 @@ def from_api(o):  # their names in, ours out: only what the model needs
     steps: [
       { id: "seam", short: "🔌 The tool is a seam", title: "🔌 The tool is a seam",
         body: () => `<p>The model never opens your orders file. It sees a tool's name, description and inputs (${link(4, "Unit 4, lesson 2", "halves")}) and asks for it; your code runs the body, the function's own code. The tool is the <b>seam</b> where the two meet. Tomorrow the orders live in a real order system: what has to change?</p>`,
-        lab: { kind: "click to explore", do: "Here is <code>lookup_order</code>, written for three places the orders could live. Press each one.", html: `<div id="rs-seam"></div>` },
+        lab: { kind: "click to explore", do: "Here is <code>lookup_order</code> from both sides: what the model sees, and what your code runs. Press “An order API”: which side changes?", html: `<div id="rs-seam"></div>` },
         mount: (el) => seam(el.querySelector("#rs-seam")),
         task: {
-          goal: "Look at all three ways to write lookup_order.",
+          goal: "Move lookup_order to the order API, and see which side changes.",
           checks: [
-            { label: "you looked at all three backends", ok: (e) => e.kind === "seam" && e.seen.length === 3 },
+            { label: "you moved it to the order API", ok: (e) => e.kind === "seam" && e.seen.includes("api") },
           ],
-          hint: "Press each of the three buttons above the code.",
-          show: "Press “A database”, then “An order API”." },
+          hint: "Press the button above the two cards that isn't today's.",
+          show: "Press “An order API”." },
         note: `<li>The prompt and the loop never name the file, so a swap touches nothing they hold.</li><li>The “only your own orders” rule sits in <code>lookup_order</code> itself, so it moves with the body.</li><li>In <code>agent/tools.py</code>, <code>orders()</code> is where a real system would plug in.</li>`,
         idea: "The model sees only the schema. Swap the body behind it, keep the shape, and nothing else changes.",
         check: { q: "You move Penny's orders from a JSON file to a real order API. What else must change?", options: ["The prompt, so Penny knows about the API", "Only the body of lookup_order", "The loop, so it can make web requests"], answer: 1,
@@ -468,7 +469,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
 
       { id: "fails", short: "🚧 When it's down", title: "🚧 When it's down",
         body: () => `<p>A real order system is sometimes slow, and sometimes down, while a customer waits. What should ${esc(bot)} do then?</p>`,
-        lab: { kind: "compare", do: `Riley asks: “${ASK}” Press “It's slow”, then “It's down”. What does Riley get in <b>A</b>, and in <b>B</b>?`, html: `<div id="rs-fails"></div>` },
+        lab: { kind: "compare", do: `Riley asks: “${ASK}” Press “It's slow”, then “It's down”. Each shows two versions of <code>lookup_order</code>, <b>A</b> and <b>B</b>: what does Riley get from each?`, html: `<div id="rs-fails"></div>` },
         mount: (el) => fails(el.querySelector("#rs-fails")),
         task: {
           goal: "See the slow case and the down case.",

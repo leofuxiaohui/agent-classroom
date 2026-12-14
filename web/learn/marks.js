@@ -137,11 +137,10 @@
       key: [{ k: "no", sample: "added: False", text: "nothing changes: not found, or which color or size?" },
         { k: "rule", sample: "check_cart_item", text: "the code's limits: in stock, 1 to 10" },
         { k: "ok", sample: "added: True", text: "the only path that changes the cart" }] }],
+    // the seam marks only the call a press swaps, and keeps no key: the line under the code says what it reads, and the
+    // model's card beside it is the rest of the lesson (ctx.customer_id is lesson 3's point, not this one's)
     ["connect", "seam", "Try it", { pre: "def lookup_order", lines: true,
-      rows: [{ at: /(?<!\w)_order\(ctx, order_id\)|db\.get_order\(order_id\)|orders_api\.get\(order_id\)/, k: "hit" }, { at: /ctx\.customer_id/, k: "rule" }, { at: /return \{"order": /, k: "ok" }],
-      key: [{ k: "hit", sample: "where it reads", text: "the one part that changes with the backend" },
-        { k: "rule", sample: "ctx.customer_id", text: "only your own orders, the same check in all three" },
-        { k: "ok", sample: 'return {"order"', text: "the same shape comes back" }] }],
+      rows: [{ at: /(?<!\w)_order\(ctx, order_id\)|orders_api\.get\(order_id\)/, k: "hit" }] }],
     ["connect", "api", "Try it", { pre: "ORDERS_URL",
       rows: [{ at: /os\.environ\["ORDERS_(URL|KEY)"\]/, k: "rule" }, { at: /o\["customerId"\] != ctx\.customer_id/, k: "hit" }, { at: /timeout=5/, k: "hit" },
         { at: /"(id|item|status)":/, k: "ok" }],
