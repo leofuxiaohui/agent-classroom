@@ -124,7 +124,7 @@ def test_connect_fails_shows_each_case_as_a_and_b_not_a_walk():
     assert "passed back" not in block and "crash" not in block, "say where the error goes, in plain words"
     assert block.count("<b>Penny reads it, and tells Riley") == 2, "B shows the step where Penny reads the error"
     assert "<b>a time limit</b>" in block and "<b>where the error goes</b>" in block
-    assert "orders_unavailable" in block and "<code>lookup_order</code> hands Penny:" in block
+    assert "orders_unavailable" in block and "What ${esc(bot)} gets from <code>lookup_order</code>:" in block
     assert 'class="ls-two ls-cmp"' in block and "Lesson.play" not in block and "data-net" not in block
     assert "cp-empty" in block, "nothing picked on load: a dashed card says where A and B open (D12)"
 
@@ -143,7 +143,11 @@ def test_connect_retry_shows_a_beside_b_with_the_id_on_the_first_try():
     assert block.count('data-try="') == 1, "one press, no Give up pill and no button that replaces the two returns"
     first = block[block.index("1. "):block.index("rt-lost")]
     assert 'RID("ret-7f3a")' in first, "the first try carries its request ID before any press"
-    assert "RMA-91C0D4" in block and "Two returns for one pan" in block and "One return" in block
+    assert "<b>return 2042</b>" in block and "Two returns for one pan" in block and "One return" in block
+    # The cold read of 2026-12-14 mixed up ret-7f3a, RMA-7F3A21 and CP-1006: the first try says who made the request
+    # ID up, and the system's own numbers look nothing like it.
+    assert "(a tag your code made up)" in first and "under its own number, <b>return 2041</b>" in first
+    assert "RMA-" not in block, "a return number that reads like the request ID"
     assert "<b>the request ID on the retry</b>" in block
     assert "POST /returns" not in block and "Idempotency-Key" not in block and "Give up" not in block, "plain words"
     step = js[js.index('{ id: "retry"'):js.index('{ id: "mcp"')]

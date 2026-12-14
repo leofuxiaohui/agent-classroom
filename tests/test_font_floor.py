@@ -56,7 +56,7 @@ def test_shared_parts_are_raised_only_inside_a_lesson():
 def test_lesson_pages_keys_are_14px():
     """The keys under a figure (what each colour or mark means) are read as sentences, on every page that has one."""
     for page, sel in (("change", ".cs-grp"), ("tests", ".ft-key"), ("tests", ".gd-key"), ("vectors", ".vx-key"), ("loop", ".hv-key"),
-                      ("tools", ".hv-key"), ("skills", ".hv-key"), ("fix", ".hv-key"), ("connect", ".hv-key")):
+                      ("tools", ".hv-key"), ("skills", ".hv-key"), ("fix", ".hv-key"), ("connect", ".mp-legend")):
         css = (ROOT / "web" / "learn" / f"{page}.html").read_text(encoding="utf-8")
         assert size(sel, css) >= 14, f"{page}: {sel}"
 

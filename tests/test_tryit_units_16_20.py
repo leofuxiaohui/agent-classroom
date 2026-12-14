@@ -123,7 +123,25 @@ def test_the_mcp_marks_find_the_same_parts_in_both_wrappers():
         assert set(b["function"]) == {"name", "description", "parameters"}
         assert m["description"] == b["function"]["description"] and m["inputSchema"] == b["function"]["parameters"]
     c = page("connect")
-    assert '`${sp(2)}"type": "function"|${sp(2)}"function"|${sp(4)}"parameters"`' in c and '`${sp(2)}"inputSchema"`' in c
+    lst = c[c.index("const listing"):c.index("const legend")]
+    assert 'mk("wrap", \'"inputSchema"\')' in lst and all(f'mk("wrap", \'{w}\')' in lst for w in ('"type": "function"', '"function"', '"parameters"'))
+
+
+def test_mcp_step_1_is_four_lines_a_side_with_a_one_line_legend():
+    """The cold read of 2026-12-14 skipped lesson 6's two 20-line schemas, their numbered marks and the 4-line key, and
+    read only the summary. Each side is now four lines: what's the same in one green, the wrapper dashed, and the
+    inputs as one line. One legend line replaces each key, and the line on where the page got its data is gone."""
+    c = page("connect")
+    draw = c[c.index("async function mcp(el)"):]
+    draw = draw[:draw.index("\n  }\n")]
+    assert "key([" not in draw and "hv-key" not in c and "data-n" not in draw.split("const envelope")[0], "no numbered key"
+    assert "Live from" not in draw and "Built in the browser" not in draw
+    assert draw.count("${legend(") == 2 and '"The wrapper:"' in draw and '"The envelope:"' in draw
+    assert 'k: "name"' not in draw and 'k: "back"' not in draw, "step 2: one green for what's the same, like step 1"
+    assert "only the wrapper. <b>A</b> calls the inputs <code>inputSchema</code>" in c
+    lo = {t["name"]: t for t in TestClient(server.app).get("/api/learn/mcp").json()["result"]["tools"]}["lookup_order"]
+    assert lo["inputSchema"]["properties"]["order_id"]["type"] == "string" and lo["inputSchema"]["required"] == ["order_id"], \
+        'the one line the page draws: {"order_id": string, required}'
 
 
 def test_same_tools_over_mcp_says_why_and_draws_the_trip():
@@ -165,6 +183,8 @@ def test_which_tools_to_connect_draws_the_real_rule_beside_their_marked_text():
     pairs = re.findall(r'text: `(.*?)`, answer: \d, bad: "(.*?)"', theirs)
     assert len(pairs) == 2 and all(bad in text for text, bad in pairs), pairs
     assert "Nothing in it says whose words are whose." in c
+    # One box: a box for the server and an arrow into this one said again what the Do line and the rows say (2026-12-14).
+    assert "tf-them" not in c and "tf-arrow" not in c and "once you connect the gift-wrap server</p>" in c
 
 
 # ---- Unit 20 · The voice note ------------------------------------------------------------------------

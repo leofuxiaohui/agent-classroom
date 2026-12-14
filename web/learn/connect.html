@@ -1,14 +1,9 @@
 <div id="lesson">Loading…</div>
 <style>
-  /* Check the inputs and Same tools, over MCP: numbered color marks, the same as Unit 4's A tool's two halves, with a key. */
+  /* Check the inputs and Same tools, over MCP: color marks. MCP's two sides mark what's the same in one green and the
+     wrapper dashed, with a one-line legend under them (a numbered 4-line key until 2026-12-14). */
   .hv-m { border-radius: 3px; padding: 0 2px; }
-  .hv-n, .hv-m[data-n]::before { display: inline-block; min-width: 15px; height: 15px; margin-right: 3px; border-radius: 50%; background: var(--ink); color: #fff;
-    font: 600 10px/15px system-ui, sans-serif; font-style: normal; text-align: center; vertical-align: 1px; }
-  .hv-m[data-n]::before { content: attr(data-n); margin-left: -1px; }
-  .hv-key { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
-  .hv-key li { line-height: 1.45; }
-  .hv-key li:has(> .hv-m[data-k="wrap"]) { padding-left: 18px; }
-  .hv-key .hv-m { font: 12px ui-monospace, Menlo, monospace; }
+  .mp-legend { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--muted); }
   /* Check the inputs: the verdict under each call, a mark of the same kind as the one in the result, so the same color */
   .ar-verdict { margin: 8px 0 0; font-size: 14px; font-weight: 600; line-height: 1.45; }
   .ar-verdict .hv-m { display: block; padding: 6px 10px; border-radius: 8px; }
@@ -69,9 +64,10 @@
     .mp-back { margin: -10px 0 10px; }
   }
   /* Which outside tools to connect: where a stranger's text lands, next to your prompt in the one text Penny reads */
-  .tf-flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.6fr); gap: 10px; align-items: center; margin: 0 0 14px; }
+  /* One box, the server named in its heading: a box for the server and an arrow into this one said again what the
+     Do line and each row's "by a stranger" say (cut 2026-12-14). */
+  .tf-flow { display: grid; gap: 10px; margin: 0 0 14px; }
   .tf-box { border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.45; min-width: 0; }
-  .tf-them { border: 2px dashed #d97706; background: #fffbeb; }
   .tf-reads { border: 2px solid var(--ink); background: #fff; display: grid; gap: 8px; }
   .tf-lab { font-weight: 700; font-size: 13px; margin: 0 0 2px; }
   .tf-row { border-radius: 8px; padding: 6px 10px; overflow-wrap: anywhere; }
@@ -79,10 +75,7 @@
   .tf-you { border: 1.5px solid #0f766e; background: #f0fdfa; }
   .tf-their { border: 1.5px dashed #d97706; background: #fffbeb; }
   .tf-none { color: var(--muted); }
-  .tf-arrow { font-size: 22px; color: var(--muted); text-align: center; }
-  .tf-arrow span { display: block; font-size: 12px; }
-  .tf-cap { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--muted); }
-  @media (max-width: 700px) { .tf-flow { grid-template-columns: 1fr; } .tf-arrow b { display: none; } .tf-arrow::before { content: "↓"; } }
+  .tf-cap { margin: 0; font-size: 14px; color: var(--muted); }
 </style>
 <script>
 // Unit 19, APIs and MCP: Penny's tools are plain functions, and the model only ever sees their schema. So the JSON file
@@ -100,23 +93,19 @@
   const READ_ONLY = ["search_help_center", "search_products", "show_page", "list_my_orders", "lookup_order", "view_cart"];
   const pre = (x) => `<pre class="ag-pre">${esc(typeof x === "string" ? x : JSON.stringify(x, null, 2))}</pre>`;
   const pressed = (box, b) => box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
-  // paint() escapes the text and wraps what each rule's regex matches in a colored mark; the first of a kind gets its number.
+  // paint() escapes the text and wraps what each rule's regex matches in a colored mark (no numbers since 2026-12-14: a color and a legend line say each kind).
   const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  function paint(src, rules, seen, first) {
+  function paint(src, rules) {
     if (!rules.length) return esc(src);
     const all = new RegExp(rules.map((r) => `(${r.re})`).join("|"), "gm");
     let out = "", at = 0;
     for (const m of src.matchAll(all)) {
       const r = rules[m.slice(1).findIndex((g) => g !== undefined)];
-      const n = r.n && !seen.has(r.k) ? ` data-n="${r.n}"` : "";  // the number is drawn inside the mark, so a line can't split them
-      seen.add(r.k);
-      if (first && !(r.k in first)) first[r.k] = m[0];  // the legend names the line the number is on
-      out += esc(src.slice(at, m.index)) + `<mark class="hv-m" data-k="${r.k}"${n}>${esc(m[0])}</mark>`;
+      out += esc(src.slice(at, m.index)) + `<mark class="hv-m" data-k="${r.k}">${esc(m[0])}</mark>`;
       at = m.index + m[0].length;
     }
     return out + esc(src.slice(at));
   }
-  const key = (items) => `<ul class="hv-key">${items.map(([k, n, what, why]) => `<li data-k="${k}">${n ? `<i class="hv-n">${n}</i>` : ""}<mark class="hv-m" data-k="${k}">${what}</mark> ${why}</li>`).join("")}</ul>`;
   const pills = (items, on, attr) => `<div class="ls-pick">${items.map(([v, label]) =>
     `<button type="button" ${attr}="${esc(v)}" aria-pressed="${v === on}">${esc(label)}</button>`).join("")}</div>`;
 
@@ -225,7 +214,7 @@
       const [k, verdict] = argVerdict(a, r.result);
       const res = r.result.order ? { order: { id: r.result.order.id, item: r.result.order.item, status: r.result.order.status } } : r.result;
       // What came back: a tidied order number in amber, an error in red, the same colors as the verdict under it.
-      const back = paint(JSON.stringify(res, null, 2), [...(k === "fix" ? [{ k: "fix", re: `"id": ${STR}` }] : []), { k: "bad", re: `"error": ${STR}` }], new Set());
+      const back = paint(JSON.stringify(res, null, 2), [...(k === "fix" ? [{ k: "fix", re: `"id": ${STR}` }] : []), { k: "bad", re: `"error": ${STR}` }]);
       el.querySelector("#ar-out").classList.remove("cp-empty");
       el.querySelector("#ar-out").innerHTML = `<b>lookup_order(${esc(JSON.stringify(a.args))})</b>\n\n${back}`;
       el.querySelector("#ar-verdict").innerHTML = `<p class="ar-verdict" data-k="${k}"><mark class="hv-m" data-k="${k}">${verdict}</mark></p>`;
@@ -271,7 +260,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
         const hid = !!maya.order && !!riley.error;
         const sent = maya.order ? JSON.stringify(asApi(maya.order), null, 2) : JSON.stringify(maya, null, 2);
         out = `<div class="ls-two ls-cmp rs-flow"><div><h4>1. The order system sends your code</h4>
-            <pre class="ag-pre">${paint(sent, [{ k: "no", re: reEsc('"customerId": "cust_maya"') }], new Set())}</pre></div>
+            <pre class="ag-pre">${paint(sent, [{ k: "no", re: reEsc('"customerId": "cust_maya"') }])}</pre></div>
           <div><h4>2. Your code checks it, then tells the model</h4>
             <p class="rs-check">Is it Riley's? <mark class="hv-m" data-k="no">customerId</mark> is <code>cust_maya</code>, Riley is <mark class="hv-m" data-k="own">cust_you</mark>. ${hid ? "<b>No</b>, so the model gets:" : "The model gets:"}</p>
             ${pre(brief(riley))}</div></div>
@@ -308,7 +297,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
   };
   const ASK = "Where's my kettle, CP-1007?";
   const side = (ab, s) => `<div><h4><span class="${ab === "B" ? "ab ab-b" : "ab"}">${ab}</span>${s.head}</h4>
-    <p class="ls-note"><code>lookup_order</code> hands Penny:</p>${pre(s.ret)}<p>${s.gets}</p></div>`;
+    <p class="ls-note">What ${esc(bot)} gets from <code>lookup_order</code>:</p>${pre(s.ret)}<p>${s.gets}</p></div>`;
   function fails(el) {
     let at = "";
     const seen = new Set();
@@ -340,7 +329,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
     const f = loop.function || loop, same = JSON.stringify(canon(m.inputSchema)) === JSON.stringify(canon(f.parameters));
     const differ = [m.name !== f.name && "the name", m.description !== f.description && "the description", !same && "the inputs"].filter(Boolean);
     return differ.length ? `For <code>${esc(m.name)}</code>, ${and(differ)} ${differ.length === 1 ? "differs" : "differ"} between <b>A</b> and <b>B</b>.`
-      : `None in what the model learns: <b>A</b> and <b>B</b> carry the same name, description and inputs for <code>${esc(m.name)}</code>. Only the wrapper differs: <b>A</b> calls the inputs <code>inputSchema</code>, and <b>B</b> calls them <code>parameters</code>, inside <code>function</code>.`;
+      : `only the wrapper. <b>A</b> calls the inputs <code>inputSchema</code>; <b>B</b> calls them <code>parameters</code>, inside <code>function</code>.`;
   }
   // The Read's picture, why MCP exists: without it each agent writes its own lookup_order; with it, the function is
   // written once behind a server, and any agent lists and calls it with the same two calls. (Added 2026-12-13: the Read
@@ -375,35 +364,41 @@ def from_api(o):  # their names in, ours out: only what the model needs
   // JSON on one line, spaced the way Python prints it: {"a": 1, "b": [2]}
   const flat = (v) => JSON.stringify(v, null, 1).replace(/\n\s*/g, " ").replace(/([{[]) | ([}\]])/g, "$1$2");
   async function mcp(el) {
-    let list, live = true;
+    let list;
     try { list = (await Lesson.api("/api/learn/mcp")).result.tools; }
     catch {  // older server: build the same list in the browser, from the same schemas
-      live = false;
       list = READ_ONLY.filter((n) => byName[n]).map((n) => { const f = byName[n].schema.function; return { name: f.name, description: f.description, inputSchema: f.parameters }; });
     }
-    const m = list.find((t) => t.name === "lookup_order") || list[0], loop = byName[m.name]?.schema, ins = Object.keys(m.inputSchema?.properties || {});
+    const m = list.find((t) => t.name === "lookup_order") || list[0], loop = byName[m.name]?.schema;
     // On a phone the two sides stack past a screen, so a pick shows one at a time (I8); a laptop shows both.
     let step = "list", side = "a", back = null;
     const seen = new Set([step]);
-    // The same numbered colors as Unit 4's A tool's two halves, on both sides: 1 the name, 2 the description, 3 the inputs.
-    // The wrapper keys, the only part that differs, get a dashed box. A's keys sit 2 spaces in, B's 4 (inside "function").
-    const marked = (obj, d) => {
-      const inputs = Object.keys((d === 2 ? obj.inputSchema : obj.function?.parameters)?.properties || {}), sp = (n) => `(?<=^ {${n}})`;
-      return `<pre class="ag-pre rs-wrap">${paint(JSON.stringify(obj, null, 2), [
-        { k: "name", n: 1, re: `${sp(d)}"name": ${STR}` }, { k: "desc", n: 2, re: `${sp(d)}"description": ${STR}` },
-        { k: "wrap", re: d === 2 ? `${sp(2)}"inputSchema"` : `${sp(2)}"type": "function"|${sp(2)}"function"|${sp(4)}"parameters"` },
-        ...(inputs.length ? [{ k: "in", n: 3, re: `${sp(d + 4)}"(?:${inputs.map(reEsc).join("|")})"(?=: )` }] : [])], new Set())}</pre>`;
+    // Step 1, four lines a side: what the model learns (name, description, inputs) in one green where A and B agree, and
+    // the wrapper keys, the only part that differs, dashed. The inputs show as one line, "order_id": string, required.
+    // (Until 2026-12-14 each side was the whole 20-line schema, numbered 1 to 3, with a 4-line key: a cold read skipped it.)
+    const mk = (k, t) => k ? `<mark class="hv-m" data-k="${k}">${esc(t)}</mark>` : esc(t);
+    const shape = (sch) => { const p = sch?.properties || {}, req = sch?.required || [];
+      return `{${Object.keys(p).map((k) => `"${k}": ${p[k].type || "any"}${req.includes(k) ? ", required" : ""}`).join(", ")}}`; };
+    const listing = (side) => {
+      const f = loop?.function || {}, same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b)) ? "in" : "";
+      const nm = same(m.name, f.name), ds = same(m.description, f.description), sc = same(m.inputSchema, f.parameters);
+      const s = side === "a" ? m : f, ins = side === "a" ? m.inputSchema : f.parameters;
+      const name = mk(nm, `"name": ${JSON.stringify(s.name)}`), desc = mk(ds, `"description": ${JSON.stringify(s.description)}`), body = mk(sc, shape(ins));
+      return `<pre class="ag-pre rs-wrap">${side === "a"
+        ? `{${name},\n ${desc},\n ${mk("wrap", '"inputSchema"')}: ${body}}`
+        : `{${mk("wrap", '"type": "function"')},\n ${mk("wrap", '"function"')}: {${name},\n   ${desc},\n   ${mk("wrap", '"parameters"')}: ${body}}}`}</pre>`;
     };
-    // Step 2: the same call in two envelopes. The name, the input and the result are colored alike; the envelope is dashed.
+    const legend = (same, wrap) => `<p class="mp-legend">${mk("in", "Same in A and B:")} ${same} ${mk("wrap", wrap)} the only part that differs.</p>`;
+    // Step 2: the same call in two envelopes. The name, the input and the result are the same green; the envelope is dashed.
     const ID = "CP-1007";
     const envelope = (text, d) => {
       const call = d === "a" ? `{"method": "tools/call",\n "params": {"name": "lookup_order",\n   "arguments": ${flat({ order_id: ID })}}}`
         : `{"type": "function",\n "function": {"name": "lookup_order",\n   "arguments": ${JSON.stringify(flat({ order_id: ID }))}}}`;
       const reply = d === "a" ? `{"content": [{"type": "text",\n  "text": ${JSON.stringify(text)}}]}` : `{"role": "tool",\n "content": ${JSON.stringify(text)}}`;
-      return `<pre class="ag-pre rs-wrap">${paint(call, [{ k: "name", re: `"name": ${STR}` }, { k: "in", re: String.raw`\\?"order_id\\?": \\?"[\w-]+\\?"` },
-        { k: "wrap", re: d === "a" ? `"method"|"params"` : `"type": "function"|"function"(?=: \\{)` }], new Set())}</pre>
-        <p class="ls-note">and back:</p><pre class="ag-pre rs-wrap">${paint(reply, [{ k: "back", re: `(?<="(?:text|content)": )${STR}` },
-          { k: "wrap", re: d === "a" ? `"content"|"type": "text"|"text"` : `"role": "tool"|"content"` }], new Set())}</pre>`;
+      return `<pre class="ag-pre rs-wrap">${paint(call, [{ k: "in", re: `"name": ${STR}` }, { k: "in", re: String.raw`\\?"order_id\\?": \\?"[\w-]+\\?"` },
+        { k: "wrap", re: d === "a" ? `"method"|"params"` : `"type": "function"|"function"(?=: \\{)` }])}</pre>
+        <p class="ls-note">and back:</p><pre class="ag-pre rs-wrap">${paint(reply, [{ k: "in", re: `(?<="(?:text|content)": )${STR}` },
+          { k: "wrap", re: d === "a" ? `"content"|"type": "text"|"text"` : `"role": "tool"|"content"` }])}</pre>`;
     };
     const sides = (a, b) => `<div class="ls-pick rs-side" role="group" aria-label="Which side to show"><span>Show</span>${[["a", `<span class="ab">A</span>Over MCP`], ["b", `<span class="ab ab-b">B</span>${esc(bot)}'s loop`]].map(([v, l]) =>
         `<button type="button" data-side="${v}" aria-pressed="${side === v}">${l}</button>`).join("")}</div>
@@ -411,20 +406,15 @@ def from_api(o):  # their names in, ours out: only what the model needs
     const draw = () => {
       const head = pills([["list", "1 · List it (tools/list)"], ["call", "2 · Call it (tools/call)"]], step, "data-step");
       if (step === "list") {
-        el.innerHTML = `${head}${chain(step)}${sides(`<h4><span class="ab">A</span>Over MCP: tools/list</h4>${marked(m, 2)}`,
-            `<h4><span class="ab ab-b">B</span>What ${esc(bot)}'s loop sends the model</h4>${loop ? marked(loop, 4) : `<p class="ls-note">Not offered to the model right now.</p>`}`)}
-          ${key([["name", 1, "name", "in A and in B"], ["desc", 2, "description", "the same words in both"],
-            ["in", 3, ins.length ? esc(ins.join(", ")) : "no inputs", ins.length ? "the same inputs, field for field" : "in either: it just asks"],
-            ["wrap", 0, "the wrapper", "<code>inputSchema</code> in A; <code>type</code>, <code>function</code> and <code>parameters</code> in B"]])}
-          <div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${mcpDiff(m, loop)}</p></div>
-          <p class="ls-note">${live ? `Live from <code>/api/learn/mcp</code>: <code>${esc(m.name)}</code> is 1 of its ${list.length} read-only tools.` : "Built in the browser from the same schemas."}</p>`;
+        el.innerHTML = `${head}${chain(step)}${sides(`<h4><span class="ab">A</span>Over MCP: tools/list</h4>${listing("a")}`,
+            `<h4><span class="ab ab-b">B</span>What ${esc(bot)}'s loop sends the model</h4>${loop ? listing("b") : `<p class="ls-note">Not offered to the model right now.</p>`}`)}
+          ${legend("what the model learns, its name, description and inputs.", "The wrapper:")}
+          <div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${mcpDiff(m, loop)}</p></div>`;
         return;
       }
       el.innerHTML = `${head}${chain(step, ID)}${back === null ? `<pre class="ag-pre cp-empty">Asking for ${ID}, signed in as Riley…</pre>`
         : `${sides(`<h4><span class="ab">A</span>Over MCP: tools/call</h4>${envelope(back, "a")}`, `<h4><span class="ab ab-b">B</span>${esc(bot)}'s loop: a tool call</h4>${envelope(back, "b")}`)}
-          ${key([["name", 0, "lookup_order", "the same tool, by name"], ["in", 0, "order_id", "the same input"],
-            ["back", 0, "the result", `the same text: <code>lookup_order</code> ran once, as Riley`],
-            ["wrap", 0, "the envelope", "<code>method</code>, <code>params</code> and <code>content</code> in A; <code>function</code> and <code>role</code> in B"]])}
+          ${legend("the tool, its input and the result, from one run as Riley.", "The envelope:")}
           <div class="fs-sum"><p class="fs-diff"><b>The difference:</b> only the envelope. Both run the same <code>lookup_order</code>, so its “only your own orders” check runs either way.</p></div>`}`;
     };
     el.addEventListener("click", async (e) => {
@@ -456,9 +446,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
   // stranger's description and results. The card pressed last shows its description there, the instruction in it
   // (bad) marked: the picture is the Read's sentence, so it gives no card's answer away.
   const RULE = (A.prompt.filled.match(/Never invent prices[^.]*\./) || ["Never invent prices."])[0];
-  const flowOf = (c) => `<div class="tf-box tf-them"><p class="tf-lab">Gift-wrap MCP server</p>Someone else wrote it: its tool descriptions, and what its tools send back.</div>
-    <div class="tf-arrow" aria-hidden="true"><b>→</b><span>into</span></div>
-    <div class="tf-box tf-reads"><p class="tf-lab">What ${esc(bot)} reads, as one text</p>
+  const flowOf = (c) => `<div class="tf-box tf-reads"><p class="tf-lab">What ${esc(bot)} reads, as one text, once you connect the gift-wrap server</p>
       <div class="tf-row tf-you"><small>Your prompt · by you</small>“${esc(RULE)}”</div>
       <div class="tf-row tf-their" id="tf-desc"><small>Their description · by a stranger</small>${!c ? `<span class="tf-none">Press a tool below: its description shows here.</span>`
         : c.bad ? c.text.replace(c.bad, `<mark class="hv-m" data-k="bad">${c.bad}</mark>`) : c.text}</div>
@@ -480,10 +468,10 @@ def from_api(o):  # their names in, ours out: only what the model needs
   const RID = (id) => `<span class="rt-key">${id}</span>`;
   const RETRY = {
     a: { head: "Retries with a new request ID", id: "ret-91c0",
-      saves: "A new ID, so the system takes it as a new return and saves a second one, <b>RMA-91C0D4</b>.",
+      saves: "A new ID, so the system takes it as a new return and saves a second one, <b>return 2042</b>.",
       end: `<li class="rt-bad">✗ Two returns for one pan: two labels, and two refunds if no one spots it.</li>` },
     b: { head: "Retries with the same request ID", id: "ret-7f3a",
-      saves: "The system has seen this ID, so it sends back <b>RMA-7F3A21</b> and saves nothing new.",
+      saves: "The system has seen this ID, so it sends back <b>return 2041</b> and saves nothing new.",
       end: `<li class="rt-ok">✓ One return, and ${esc(bot)} gives Riley its number.</li>` },
   };
   const retrySide = (ab, s) => `<div><h4><span class="${ab === "B" ? "ab ab-b" : "ab"}">${ab}</span>${s.head}</h4>
@@ -491,7 +479,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
   function retry(el) {
     let sent = false;
     const draw = () => {
-      el.innerHTML = `<ol class="rt-line"><li>1. ${esc(bot)}'s code sends the returns system: return CP-1006, request ID ${RID("ret-7f3a")}.<br>The system saves the return as <b>RMA-7F3A21</b>.</li>
+      el.innerHTML = `<ol class="rt-line"><li>1. ${esc(bot)}'s code sends the returns system: return CP-1006, request ID ${RID("ret-7f3a")} (a tag your code made up).<br>The system saves it under its own number, <b>return 2041</b>.</li>
           <li class="rt-lost">⏱ The reply is lost on the way back: after 5 seconds, ${esc(bot)} sees only a timeout.</li></ol>
         ${sent ? `<div class="ls-two ls-cmp">${retrySide("A", RETRY.a)}${retrySide("B", RETRY.b)}</div>
           <div class="fs-sum"><p class="fs-diff"><b>What it showed:</b> The same lost reply. The one difference is <b>the request ID on the retry</b>: a new one looks like a new return, and the same one tells the system it already has this return.</p></div>`
@@ -541,7 +529,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
         body: () => `<p>The <b>schema</b>, the tool's inputs written out for the model, gives each <b>input</b> a name, a type and a required flag. The model fills them in, usually right but not always. With a real system behind the tool, what should the code do with a bad one?</p>`,
         lab: { kind: "click to explore", do: "Press each of the three. Which one does the code fix by itself, and which go back to the model?", html: `<div id="ar"></div>` },
         mount: (el) => inputs(el.querySelector("#ar")),
-        note: `<li>Code may fix a slip only when it has one right reading: “ cp-1006 ” can only mean CP-1006, and “$50” only 50.</li><li>A wrong name or a missing number has none, so it goes back as an error, not a guess.</li>`,
+        note: `<li>Code may fix a slip only when it has one right reading: “ cp-1006 ” can only mean CP-1006.</li><li>A wrong name or a missing number has none, so it goes back as an error, not a guess.</li>`,
         idea: "Code tidies a slip that has one right reading. Anything else goes back as an error the model can read.",
         check: { q: "The model sends lookup_order three order_ids. Which one should the code fix by itself?", options: ["“ cp-1007 ”, in lowercase, with spaces", "“CP-1007, CP-1006”, two order numbers", "“”, an empty order number"], answer: 0,
           miss: ["", "Two numbers have no one right reading: which order did Riley mean? It goes back as an error, and the model asks.", "An empty number has nothing to tidy. It goes back as an error, so the model can ask Riley for it."],

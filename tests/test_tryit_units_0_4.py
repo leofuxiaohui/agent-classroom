@@ -135,12 +135,14 @@ def test_two_halves_marks_each_part_the_same_on_both_sides(api):
 def test_a_marks_number_is_drawn_inside_its_mark():
     """A number badge used to be its own element before the mark, so on a phone a line could wrap between them and
     leave the 5 at the end of one line and "added" on the next. Now the number is the mark's data-n, drawn by CSS
-    inside it, on both pages that mark code."""
-    for name in ("tools", "connect"):
-        t = page(name)
-        assert '` data-n="${r.n}"`' in t and '<mark class="hv-m" data-k="${r.k}"${n}>' in t, name
-        assert '<i class="hv-n" aria-hidden="true">${r.n}</i>' not in t, name
-        assert ".hv-m[data-n]::before { content: attr(data-n);" in t, name
+    inside it. Unit 19 marked code with numbers too until 2026-12-14, when a color and a one-line legend took
+    their place, so its marks carry none."""
+    t = page("tools")
+    assert '` data-n="${r.n}"`' in t and '<mark class="hv-m" data-k="${r.k}"${n}>' in t
+    assert '<i class="hv-n" aria-hidden="true">${r.n}</i>' not in t
+    assert ".hv-m[data-n]::before { content: attr(data-n);" in t
+    c = page("connect")
+    assert "data-n" not in c and "hv-n" not in c and '<mark class="hv-m" data-k="${r.k}">' in c
 
 
 def test_the_yes_turn_holds_start_return_back(api, monkeypatch):
