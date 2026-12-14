@@ -125,6 +125,22 @@ def test_the_mcp_marks_find_the_same_parts_in_both_wrappers():
     assert '`${sp(2)}"type": "function"|${sp(2)}"function"|${sp(4)}"parameters"`' in c and '`${sp(2)}"inputSchema"`' in c
 
 
+
+def test_which_tools_to_connect_draws_the_real_rule_beside_their_marked_text():
+    """Which outside tools to connect draws one text Penny reads: her prompt's real rule beside a stranger's tool
+    description, with the instruction in it marked red. So the rule must still be in the prompt, each card's marked
+    words must be in its own text, and the title asks the lesson's question (COURSE_SOP G1)."""
+    c = page("connect")
+    assert 'title: "🛡️ Which outside tools to connect"' in c and 'short: "🛡️ Which tools to connect"' in c
+    assert "/Never invent prices[^.]*\\./" in c
+    rule = re.search(r"Never invent prices[^.]*\.", PROMPT)
+    assert rule and len(rule.group(0)) < 120, "the rule the picture quotes"
+    theirs = c[c.index("const THEIRS"):c.index("const RULE")]
+    pairs = re.findall(r'text: `(.*?)`, answer: \d, bad: "(.*?)"', theirs)
+    assert len(pairs) == 2 and all(bad in text for text, bad in pairs), pairs
+    assert "Nothing in it says whose words are whose." in c
+
+
 # ---- Unit 20 · The voice note ------------------------------------------------------------------------
 
 def test_the_default_question_is_answered_with_steps():

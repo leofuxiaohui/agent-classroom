@@ -1482,6 +1482,17 @@
         fbRedraw('[aria-pressed="true"][data-fb-face]');
       }
     }
+    // The certificate link on a passed end screen: only until you've opened that certificate (the certificate page saves
+    // its date the first time), so it's news once, not a banner on every unit after. The sidebar's Certificate link and
+    // the Continue card still lead there. It goes first, a row of its own, so Share and the retake stay one row of halves.
+    function certHtml() {
+      const seen = (k) => { try { return !!localStorage.getItem(k); } catch { return true; } };
+      if (advancedDone()) return seen("learn.cert.adv.date") ? ""
+        : `<a class="du-go big gold" href="/certificate?tier=advanced">${window.icon("trophy")} Every unit done: get your Advanced certificate →</a>`;
+      if (basicDone()) return seen("learn.cert.date") ? ""
+        : `<a class="du-go big gold" href="/certificate">${window.icon("cap")} Units 0 to 15 done: get your Basic certificate →</a>`;
+      return "";
+    }
     function endHtml() {
       const got = quizGot(), passed = got >= pass;
       const lv = window.XP.level(), mine = window.XP.total(`${L.id}:`);
@@ -1507,9 +1518,7 @@
           <button type="button" class="ls-link du-linkbtn" data-at="${i}">${esc(bare(st.short || st.title))}</button></li>` : "").join("")}</ol></section>` : ""}
         ${reviewHtml()}
         <div class="du-stats"><b id="du-mine" title="XP from this unit">${window.icon("bolt")} +<span class="du-xpn">${mine}</span> XP</b><span class="du-lvl">${levelHtml(lv)}</span></div>
-        <div class="du-endnav">${passed ? `<button type="button" class="du-go ghost" data-share>Share</button>` : ""}
-          ${!passed ? "" : advancedDone() ? `<a class="du-go big gold" href="/certificate?tier=advanced">${window.icon("trophy")} Every unit done: get your Advanced certificate →</a>`
-            : basicDone() ? `<a class="du-go big gold" href="/certificate">${window.icon("cap")} Units 0 to 15 done: get your Basic certificate →</a>` : ""}
+        <div class="du-endnav">${passed ? certHtml() : ""}${passed ? `<button type="button" class="du-go ghost" data-share>Share</button>` : ""}
           ${!passed && look.length ? `<button type="button" class="du-go" data-at="${look[0]}">Review Lesson ${look[0] + 1}</button>` : ""}
           <button type="button" class="du-go ghost" data-retry>${passed ? "Take the final check again" : "Try the final check again"}</button>
           <a class="du-out" href="/units">Back to Learn</a></div></div>`;
