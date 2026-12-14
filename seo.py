@@ -2179,6 +2179,21 @@ def blog_feed(request: Request):
     return Response(xml, media_type="application/atom+xml")
 
 
+def _after_first_section(body: str, line: str) -> str:
+    """The body with `line` just before its second ## heading (outside code), or at its end if it has fewer.
+
+    The course line goes here, not under the byline: an answer engine that met it first read the post as a course
+    pitch and passed it over, cited in 3 of 9 runs with it on top and 5 of 9 with it here (BLOG_SOP F4, 2026-12-13)."""
+    lines, fence, seen = body.split("\n"), False, 0
+    for i, l in enumerate(lines):
+        fence ^= l.startswith("```")
+        if not fence and l.startswith("## "):
+            seen += 1
+            if seen == 2:
+                return "\n".join(lines[:i] + [line, ""] + lines[i:])
+    return f"{body}\n\n{line}"
+
+
 def post_markdown(p: dict, base: str) -> str:
     """A post as one Markdown file: title, the short answer, the body, the FAQ, and where to try it."""
     body = _figures(p, _asides(p["body"], text=True), text=True, base=base).strip()
@@ -2194,7 +2209,7 @@ def post_markdown(p: dict, base: str) -> str:
         out += [f"- **{_num(c['n'])}** {_md_plain(c['text'])}" for c in p["cards"]] + [""]
     out += [
            f"By {OWNER} ({base}/about). Published {p['date'].isoformat()}, updated {p['updated'].isoformat()}. Source: {base}/blog/{p['slug']}", "",
-           cast_text(base), "", body]
+           _after_first_section(body, cast_text(base))]
     go = p.get("press")
     where = go and (f"Unit {go['n']}, Lesson {go['lesson'][0]} ({go['lesson'][1]})" if go["lesson"] else f"Unit {go['n']}, {go['name']}")
     if p.get("track") and go:

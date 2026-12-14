@@ -39,8 +39,7 @@ TASKS = {
     "knowledge.html": ["<b>A</b> gets your question alone, <b>B</b> gets it with Penny's top 3 chunks pasted in"],
     "memory.html": ["two ways: <b>A</b> as a new request, <b>B</b> with call 1 sent along"],
     "connect.html": ["asked for over MCP (<b>A</b>) and by ${esc(bot)}'s loop (<b>B</b>)",
-                     "two versions of <code>lookup_order</code>, <b>A</b> and <b>B</b>: what does Riley get from each?",
-                     "<b>A</b> is what the store's key gets back, <b>B</b> what your code passes to the model"],
+                     "two versions of <code>lookup_order</code>, <b>A</b> and <b>B</b>: what does Riley get from each?"],
     "beyond.html": ["Pick a part: <b>A</b> is ${esc(bot)}'s code, <b>B</b> the same part in the SDK"],
     "observe.html": ["each way: <b>A</b> inline, <b>B</b> in the background",
                      "<b>A</b> Skills off against <b>B</b> Skills on"],
@@ -118,3 +117,13 @@ def test_compare_prompts_names_both_sides_with_chips():
     for line in ("What's different from <b>A</b>", "Same as <b>A</b>.", "none yet: <b>B</b> is still <b>A</b>.",
                  '", like <b>A</b>"', "<b>B</b>'s dots bunch together", "The labels in <b>B</b>'s examples"):
         assert line in html, line
+
+
+def test_one_steps_two_ends_are_numbered_not_a_and_b():
+    # Unit 19, lesson 3 headed what the order system sends and what the model gets A and B, so they read as two
+    # versions, and the check between them was never on screen (2026-12-13). They're 1 and 2 now, with the check.
+    html = read("connect.html")
+    whose = html[html.index("function whose(el)"):html.index("// ---- 4. when the system is down")]
+    assert 'class="ab' not in whose and "<b>A</b>" not in whose
+    assert "<h4>1. The order system sends your code</h4>" in whose and "<h4>2. Your code checks it, then tells the model</h4>" in whose
+    assert 'class="rs-check"' in whose and "customerId</mark> is <code>cust_maya</code>" in whose

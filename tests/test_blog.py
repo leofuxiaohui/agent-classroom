@@ -299,16 +299,27 @@ def test_kickers_label_every_body_heading_in_order():  # R15, the owner 2026-12-
 def test_the_md_copy_says_whos_who_and_keeps_code_names():
     # Reader test, 2026-12-07: readers of the .md copy asked who Penny and Copper Pot are (the page's cast line was
     # missing), and figure text read `check_return` as "checkreturn" (underscores and backticks were stripped).
+    # The blog review, 2026-12-13 (F4): an answer engine that met the line before the answer read a course pitch, so
+    # it sits after the first section, never over the intro.
     for p in POSTS:
         md = client.get(f"/blog/{p['slug']}.md").text
         by, cast = md.find(f"By {seo.OWNER} ("), md.find("is a free course where you build Penny")
-        assert -1 < by < cast, p["slug"]
+        heads = [m.start() for m in re.finditer(r"^## ", md, re.M)]
+        assert -1 < by < heads[0] < cast < heads[1], p["slug"]
+        assert md.count("is a free course where you build Penny") == 1, p["slug"]
         assert "<a " not in md[by:cast + 300]
     md = client.get("/blog/mcp-for-ai-support-agents.md").text
     fig = md[md.index("**Figure: One tool request over MCP**"):]
     assert "`lookup_order`" in fig.split("\n\n\n")[0] and "`tools/list`" in fig
     assert not re.search(r"\b(lookuporder|checkreturn|startreturn|redactsecrets)\b", "".join(
         client.get(f"/blog/{p['slug']}.md").text for p in POSTS))
+
+
+def test_the_course_line_goes_before_the_second_section_outside_code():
+    body = "Intro.\n\n## One\n\nA.\n\n```\n## not a heading\n```\n\n## Two\n\nB."
+    assert seo._after_first_section(body, "CAST") == ("Intro.\n\n## One\n\nA.\n\n```\n## not a heading\n```\n\n"
+                                                      "CAST\n\n## Two\n\nB.")
+    assert seo._after_first_section("Intro.\n\n## One\n\nA.", "CAST") == "Intro.\n\n## One\n\nA.\n\nCAST"
 
 
 def jpeg_facts(path: Path) -> tuple[tuple[int, int], str]:

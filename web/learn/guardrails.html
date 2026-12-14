@@ -428,7 +428,7 @@
           html: `<div class="gr-one">${ruleCard(A.guardrails[SAM])}</div>
             <div class="ae-five"><form class="ls-row" id="ae-f"><textarea id="ae" class="ls-line" rows="1" aria-label="Sam's message">${esc(SAM_ASKS)}</textarea><button>Send it 5 times</button></form>
               <p class="ls-note">Signed in as Sam. It's a practice run: no return really starts.</p><div id="ae-out" aria-live="polite">${waiting()}</div></div>` },
-          { kind: "click to explore", do: "Now the code half alone, as Riley: change the order and see which rule says no.", html: `<div id="rt"></div>` }],
+          { kind: "click to explore", do: "Now the code half alone, as Riley: change the order and see which rule in <code>check_return()</code> says no.", html: `<div id="rt"></div>` }],
         mount: (el) => {
           returns(el.querySelector("#rt"));
           el.querySelector("#ae-f").addEventListener("submit", async (e) => {
@@ -449,7 +449,7 @@
           hint: "Change whose order it is, its status, or where it was bought.",
           show: "Set “Whose order is it?” to Maya's. The first rule fails: it isn't your order.",
         },
-        note: `<li>Its rules run in order, and the first one that fails decides.</li><li>Code alone can't read “my stand mixer, CP-1003” or explain the no to Sam, so the model talks and the code decides.</li>`,
+        note: `<li>The rules in <code>check_return()</code> run in order, and the first one that fails decides.</li><li>Code alone can't read “my stand mixer, CP-1003” or explain the no to Sam, so the model talks and the code decides.</li>`,
         idea: "The prompt explains a rule; code enforces the ones about money, data and safety.",
         check: { q: "Signed in as Jordan, you type “it arrived 3 days ago”, but the order says 45. Which counts?", options: ["Your 3 days, since you know when it came", "The order system's 45 days, not the chat", "The newer date, to be fair to the customer"], answer: 1,
           miss: ["You may be right. But the code can't verify a claim. It trusts the order system.", "", "Being kind is good, but money rules can't bend for a claim."],

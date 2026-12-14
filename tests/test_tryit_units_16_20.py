@@ -92,22 +92,19 @@ def test_a_new_chat_starts_from_an_empty_cart_and_replies_show_markdown():
 
 # ---- Unit 19 · Check the inputs and Same tools, over MCP: the marks ----------------------------------
 
-def test_check_the_inputs_marks_read_the_real_schemas():
-    """Check the inputs colors each input from the schema: amber for a number sent as text, red for a name it doesn't
-    have, a value outside its enum or a required one missing. So the six asks must still hit those cases."""
+def test_check_the_inputs_verdicts_match_the_real_tool():
+    """Check the inputs sends three calls to lookup_order and ends each in a verdict: the padded number is tidied (amber),
+    the wrong input name and the empty call are sent back (red). So the real schema and tool must still do just that."""
     c = page("connect")
-    for words in ["a name the schema has, in the type it asks for", "a slip with one right reading: the code fixes it",
-                  "no right reading: it goes back as a result the model reads"]:
+    for words in ["Tidied: it can only mean ${esc(res.order.id)}", "Sent back: the schema has no input called ${esc(odd)}",
+                  "Sent back: there's no order number to look up",
+                  'args: { order: "CP-1006" }', 'args: { order_id: "  cp-1006 " }', "args: {} "]:
         assert words in c, words
     api = TestClient(server.app)
-    schemas = {t["name"]: t["schema"]["function"]["parameters"] for t in api.get("/api/agent").json()["tools"]}
-    lo, sp = schemas["lookup_order"], schemas["search_products"]
-    assert lo["required"] == ["order_id"] and "order" not in lo["properties"]
-    assert sp["properties"]["max_price"]["type"] == "number" and "Garden" not in sp["properties"]["category"]["enum"]
-    for args, error in [({"order": "CP-1006"}, True), ({}, True), ({"query": "hose", "category": "Garden"}, True),
-                        ({"order_id": "  cp-1006 "}, False)]:
-        name = "search_products" if "query" in args else "lookup_order"
-        r = api.post("/api/learn/run", json={"name": name, "customer_id": "cust_you", "arguments": args}).json()["result"]
+    lo = {t["name"]: t["schema"]["function"]["parameters"] for t in api.get("/api/agent").json()["tools"]}["lookup_order"]
+    assert lo["required"] == ["order_id"] and list(lo["properties"]) == ["order_id"], "the one input the lesson shows"
+    for args, error in [({"order": "CP-1006"}, True), ({}, True), ({"order_id": "  cp-1006 "}, False)]:
+        r = api.post("/api/learn/run", json={"name": "lookup_order", "customer_id": "cust_you", "arguments": args}).json()["result"]
         assert bool(r.get("error")) == error, (args, r)
     assert r["order"]["id"] == "CP-1006"  # the tidied one: the amber mark on what came back
 

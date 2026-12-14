@@ -149,7 +149,7 @@ def test_every_course_mark_finds_its_lines():
                          capture_output=True, text=True, encoding="utf-8", timeout=30)
     assert out.returncode == 0, out.stderr
     got = json.loads(out.stdout)
-    assert len(got) == 56, len(got)  # 33 whole files, 19 names (check_return 4 times, chat 3, run_turn and drop_orders 2), 4 pres
+    assert len(got) == 55, len(got)  # 32 whole files, 19 names (check_return 4 times, chat 3, run_turn and drop_orders 2), 4 pres
     assert all(g["when"] == "function" for g in got)
     assert [g for g in got if g["bad"]] == []
 
@@ -163,17 +163,73 @@ def test_course_marks_name_real_lessons():
     assert srv.index('asset("learn/marks.js")') < srv.index('asset("learn/code.js")')
 
 
+def _literal(src: str, at: int) -> str:
+    """The JS string that opens at src[at]: a "..." one, or a `...` one with ${...} in it, nested ones too."""
+    if src[at] == '"':
+        return re.match(r'"((?:[^"\\]|\\.)*)"', src[at:]).group(1)
+    stack, i = ["`"], at + 1
+    while stack:
+        c, top = src[i], stack[-1]
+        if c == "\\":
+            i += 2; continue
+        if top == "`":
+            if c == "`":
+                stack.pop()
+            elif src.startswith("${", i):
+                stack.append("${"); i += 1
+        elif c == "`":
+            stack.append("`")
+        elif c == "{":
+            stack.append("{")
+        elif c == "}":
+            stack.pop()
+        i += 1
+    return src[at + 1:i - 1]
+
+
+def _block(page: str, lesson: str, blk: str) -> str:
+    """What a lesson writes into one block: the Takeaway's note and idea, the For builders fold's html. A Try it's
+    words come from widget code outside the lesson, so for it, for a block a widget fills (an empty <div id>) and for one
+    written another way, the whole page."""
+    keys = {"Takeaway": ("note", "idea"), "For builders": ("html",)}.get(blk)
+    start = page.find(f'{{ id: "{lesson}", short:')
+    if not keys or start < 0:
+        return page
+    nxt = re.compile(r'\{ id: "[\w-]+", short:').search(page, start + 1)
+    step = page[start:nxt.start() if nxt else None]
+    if blk == "For builders":
+        step = step[step.find("builders:"):] if "builders:" in step else ""
+    found = [_literal(step, m.end()) for k in keys for m in [re.search(rf"(?m)^\s*{k}: (?=[`\"])|[{{,] {k}: (?=[`\"])", step)] if m]
+    text = " ".join(found)
+    return page if not found or re.search(r'<(\w+) id="[^"]+"></\1>', text) else text
+
+
+def test_block_reads_one_lessons_takeaway_and_fold():
+    gr, host = GR, (LEARN / "host.html").read_text(encoding="utf-8")
+    assert "lookup_order" in _block(gr, "trick", "Takeaway") and "check_return" not in _block(gr, "trick", "Takeaway")
+    assert "docs/HOSTED.md" in _block(host, "host", "For builders") and "/shop" not in _block(host, "host", "For builders")
+    assert "${link(" in _block(gr, "trick", "Takeaway")  # a ${...} inside the note doesn't end it
+    assert _block(gr, "trick", "Try it") == gr
+    tests_page = (LEARN / "tests.html").read_text(encoding="utf-8")
+    assert _block(tests_page, "run", "For builders") == tests_page  # its fold is a widget's mount
+
+
 def test_every_course_mark_still_has_its_chip():
     """A lesson that drops a file's name drops its chip, and the mark marks nothing (row 358 caught Unit 12's ALERTS
-    and Unit 14's limits table a week late). Each file mark's page still names the file in code."""
-    rows = re.findall(r'\["(\w+)", "([\w-]+)", "[^"]+", \{ file: "([^"]+)"(?:, name: "([^"]+)")?', MARKS)
+    and Unit 14's limits table a week late). Each file mark's block still names the file in code: a Takeaway's note
+    or a fold's html in that lesson, since a page-wide look missed Guardrails' trick Takeaway and Host's dropping
+    drop_orders() and docs/HOSTED.md while another lesson on the page kept them (2026-12-13)."""
+    rows = re.findall(r'\["(\w+)", "([\w-]+)", "([^"]+)", \{ file: "([^"]+)"(?:, name: "([^"]+)")?', MARKS)
+    for blks, unit, lesson, file, name in re.findall(
+            r'\.\.\.\[([^\]]+)\]\.map\(\(blk\) => \["(\w+)", "([\w-]+)", blk, \{ file: "([^"]+)"(?:, name: "([^"]+)")?', MARKS):
+        rows += [(unit, lesson, b, file, name) for b in re.findall(r'"([^"]+)"', blks)]
     assert len(rows) > 20, rows
-    for unit, lesson, file, name in rows:
-        page = (LEARN / f"{unit}.html").read_text(encoding="utf-8")
+    for unit, lesson, blk, file, name in rows:
+        page = _block((LEARN / f"{unit}.html").read_text(encoding="utf-8"), lesson, blk)
         # a challenge's brief sits in its lesson's For builders fold too (workshop/challenges.py)
         page += "".join(str(challenges.for_page(d)) for d, at in learn.CHALLENGE.items() if at == (unit, lesson))
-        # web/learn/code.js makes a chip of the file's name, or of module.name (guardrails.drop_orders, Unit 19's last lesson)
-        dotted = bool(name) and f"<code>{file.rsplit('/', 1)[-1].removesuffix('.py')}.{name}" in page
-        assert f"<code>{file}</code>" in page or dotted, f"{unit}#{lesson}: no <code>{file}</code> left for its mark"
+        # web/learn/code.js makes a chip of the file's name, or of a function's, [module.]name[()], and finds its file
         if name:
-            assert re.search(rf"<code>[\w.]*{re.escape(name)}(\(\))?</code>", page), f"{unit}#{lesson}: no <code>{name}</code> left for its mark"
+            assert re.search(rf"<code>[\w.]*{re.escape(name)}(\(\))?</code>", page), f"{unit}#{lesson} {blk}: no <code>{name}</code> left for its mark"
+        else:
+            assert f"<code>{file}</code>" in page, f"{unit}#{lesson} {blk}: no <code>{file}</code> left for its mark"

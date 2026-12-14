@@ -143,7 +143,7 @@ def test_connect_api_sketch_has_the_key_and_the_filter_its_idea_names():
     idea = parts(lesson("connect", "api"))["idea"]
     assert "ORDERS_KEY" in sketch and "key" in idea
     # The API used to filter (params={"customer": ...}), so the sketch said the opposite of the idea (2026-12-13).
-    assert 'o["customerId"] != ctx.customer_id' in sketch and "your code still filters" in idea
+    assert 'o["customerId"] != ctx.customer_id' in sketch and "your code still checks whose order it is" in idea
     assert '"customer": ctx.customer_id' not in sketch
 
 

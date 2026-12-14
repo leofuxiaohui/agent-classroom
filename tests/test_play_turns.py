@@ -129,12 +129,34 @@ def test_connect_fails_shows_each_case_as_a_and_b_not_a_walk():
     assert "cp-empty" in block, "nothing picked on load: a dashed card says where A and B open (D12)"
 
 
+
+def test_connect_retry_shows_a_beside_b_with_the_id_on_the_first_try():
+    """The owner, 2026-12-13, didn't follow Retry without doubling: Give up, Send it again and a request ID button were
+    three states, the third replaced the two returns while Send it again still looked pressed, and the ID turned up on
+    the first try only then. Now the first try carries its request ID from the start, and one press opens a retry with
+    a new ID (A, two returns) beside one with the same ID (B, one return), each heading naming that one difference."""
+    js = src("connect")
+    block = js[js.index("// ---- 5. retry without doubling"):js.index("Lesson.start({")]
+    heads = re.findall(r'head: "([^"]+)"', block)
+    assert heads == ["Retries with a new request ID", "Retries with the same request ID"], heads
+    assert 'class="ls-two ls-cmp"' in block and "cp-empty" in block
+    assert block.count('data-try="') == 1, "one press, no Give up pill and no button that replaces the two returns"
+    first = block[block.index("1. "):block.index("rt-lost")]
+    assert 'RID("ret-7f3a")' in first, "the first try carries its request ID before any press"
+    assert "RMA-91C0D4" in block and "Two returns for one pan" in block and "One return" in block
+    assert "<b>the request ID on the retry</b>" in block
+    assert "POST /returns" not in block and "Idempotency-Key" not in block and "Give up" not in block, "plain words"
+    step = js[js.index('{ id: "retry"'):js.index('{ id: "mcp"')]
+    assert "giving up would tell Riley there's no return" in step, "the Note keeps why giving up is wrong too"
+    assert step.count("ok: (e)") == 1 and 'e.seen.includes("again")' in step
+
 def test_connect_says_each_side_in_plain_words():
     """The cold read of 2026-12-13 stumbled on three labels: "no catch" (a word from code, not from the page), a fold
     called only "A second tool" (what has it to do with this lesson?) and "wrap_status, a week later" (later than what?)."""
     js = src("connect")
     assert "catch" not in js[js.index("const CASES = {"):js.index("// ---- 6.")], "say what the error does, not the code word"
-    assert '<summary>The same checks on a second tool, search_products</summary>' in js
+    inputs = js[js.index("// ---- 2. inputs:"):js.index("// ---- 3. a real API:")]
+    assert "<details" not in inputs and '"search_products"' not in inputs, "Check the inputs has one tool, no fold (D11)"
     assert "<code>wrap_status</code>, updated a week later:" in js and "the updated wrap_status" in js
 
 

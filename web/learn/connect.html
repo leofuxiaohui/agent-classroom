@@ -9,6 +9,9 @@
   .hv-key li { line-height: 1.45; }
   .hv-key li:has(> .hv-m[data-k="wrap"]) { padding-left: 18px; }
   .hv-key .hv-m { font: 12px ui-monospace, Menlo, monospace; }
+  /* Check the inputs: the verdict under each call, a mark of the same kind as the one in the result, so the same color */
+  .ar-verdict { margin: 8px 0 0; font-size: 14px; font-weight: 600; line-height: 1.45; }
+  .ar-verdict .hv-m { display: block; padding: 6px 10px; border-radius: 8px; }
   /* Retry without doubling: one row a call, on the same scale as the outage lesson's flow */
   .rt-line { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
   .rt-line li { border: 2px solid var(--line); border-radius: 10px; padding: 6px 10px; background: #fff; font-size: 14px; line-height: 1.45; }
@@ -17,6 +20,8 @@
   .rt-line .rt-bad { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
   .rt-line .rt-ok { border-color: #86efac; background: #f0fdf4; color: #166534; }
   .rt-key { background: #fef3c7; color: #92400e; border-radius: 3px; padding: 0 3px; }
+  .rt-line b, .rt-key { white-space: nowrap; }
+  #rs-retry .ls-two { margin-top: 10px; }
 </style>
 <script>
 // Unit 19, Real systems: Penny's tools are plain functions, and the model only ever sees their schema. So the JSON file
@@ -118,68 +123,51 @@
   }
 
   // ---- 2. inputs: what the model may fill in, and what happens when it gets them wrong ---------------
+  // Three calls, each ending one way: a slip with one right reading the code tidies, and two with none, which go back
+  // as errors the model reads. The schema is one line, and each result says its verdict in words. (Until 2026-12-13:
+  // the whole schema as JSON, a Correct press, a ①②③ legend and two search_products calls in a fold.)
   const ARGS = [
-    { tool: "lookup_order", label: "Correct", args: { order_id: "CP-1006" } },
-    { tool: "lookup_order", label: "Lowercase, extra spaces", args: { order_id: "  cp-1006 " } },
-    { tool: "lookup_order", label: "Wrong name", args: { order: "CP-1006" } },
-    { tool: "lookup_order", label: "Missing", args: {} },
-    { tool: "search_products", label: "A price as text", args: { query: "mug", max_price: "$50" } },
-    { tool: "search_products", label: "A category we don't have", args: { query: "hose", category: "Garden" } },
+    { label: "“ cp-1006 ”", args: { order_id: "  cp-1006 " } },
+    { label: "A wrong input name", args: { order: "CP-1006" } },
+    { label: "Nothing sent", args: {} },
   ];
-  // Each input gets a color on both sides, from what the code did with it: 1 green sent right, 2 amber a slip the code
-  // tidied (one right reading), 3 red no right reading (an unknown name, a value the schema doesn't allow, or missing).
-  const NUM = { "ok": 1, "fix": 2, "bad": 3 };
-  function argStatus(a, res) {
-    const params = byName[a.tool].schema.function.parameters, props = params.properties, st = {};
-    for (const [k, v] of Object.entries(a.args)) {
-      const p = props[k];
-      st[k] = !p || (p.enum && !p.enum.includes(v)) ? "bad" : (p.type === "number" && typeof v !== "number") || (k === "order_id" && res.order && res.order.id !== v) ? "fix" : "ok";
-    }
-    for (const k of params.required || []) if (!(k in a.args)) st[k] = "bad";
-    return st;
+  // The schema's one input as a line: its name, its type in words, and whether it's required.
+  function schemaLine() {
+    const p = byName.lookup_order.schema.function.parameters, req = new Set(p.required || []);
+    return Object.entries(p.properties).map(([k, v]) => `"${esc(k)}": ${v.type === "string" ? "text" : esc(v.type)}${req.has(k) ? ", required" : ""}`).join("\n");
   }
-  const byStatus = (st, re) => Object.keys(NUM).filter((k) => Object.values(st).includes(k))
-    .map((k) => ({ k, n: NUM[k], re: re(Object.keys(st).filter((x) => st[x] === k).map(reEsc).join("|")) }));
-  const schemaOf = (tool, st = {}) => `<div class="ls-lab">The inputs ${esc(tool)} asks for</div><pre class="ag-pre">${paint(JSON.stringify(byName[tool].schema.function.parameters, null, 2),
-    byStatus(st, (names) => `(?<=^ {4})"(?:${names})"(?=: )`), new Set())}</pre>`;
+  // The verdict: tidied when an order came back for a typed id that wasn't its own, sent back when the tool gave an error.
+  function argVerdict(a, res) {
+    if (res.order) return a.args.order_id !== res.order.id ? ["fix", `Tidied: it can only mean ${esc(res.order.id)}`] : ["ok", "Sent right"];
+    const odd = Object.keys(a.args).find((k) => !(k in byName.lookup_order.schema.function.parameters.properties));
+    return ["bad", odd ? `Sent back: the schema has no input called ${esc(odd)}` : "Sent back: there's no order number to look up"];
+  }
   const STR = String.raw`"(?:[^"\\]|\\.)*"`;  // a JSON string, escapes and all
   const and = (xs) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs[0] || "";
-  // What this one run showed, from the real result: a tidied id, a clean find, a price read as a number, or an error the model can read.
+  // What this one run showed, from the real result, and what happens next: the model reads an error, it doesn't crash.
   function argShowed(a, res) {
-    const o = res.order, ps = res.products, typed = a.args.order_id;
-    if (o) return typed !== o.id ? `The code tidied “${esc(typed)}” to “${esc(o.id)}” before the lookup, and found the ${esc(o.item)}.` : `A clean call: it found ${esc(o.id)}, the ${esc(o.item)}.`;
-    if (ps?.length) return `${a.args.max_price ? `The code read “${esc(a.args.max_price)}” as a number: ` : ""}${ps.length} ${ps.length === 1 ? "product" : "products"}, the dearest at $${Math.max(...ps.map((x) => +x.price))}.`;
-    if (res.error && res.categories) return `No crash: the tool said “${esc(res.error)}” and listed the ${res.categories.length} categories the store has, so the model can pick one and search again.`;
-    if (res.error && !Object.keys(a.args).length) return `No crash: the code sent back “${esc(res.error)}” as the tool's result. The call had no order number in it, so there was nothing to retry with.`;
-    if (res.error) return `No crash: the code sent back “${esc(res.error)}” as the tool's result. The schema names the input <code>order_id</code>.`;
+    const o = res.order, typed = a.args.order_id;
+    if (o) return typed !== o.id ? `The code tidied “${esc(typed)}” to “${esc(o.id)}” before the lookup, and found the ${esc(o.item)}. No error, nothing for the model to fix.` : `A clean call: it found ${esc(o.id)}, the ${esc(o.item)}.`;
+    if (res.error && !Object.keys(a.args).length) return `No guess, no crash: the error goes back as the tool's result. The call had no order number in it, so there was nothing to retry with: the model asks Riley for it.`;
+    if (res.error) return `No guess, no crash: the error goes back as the tool's result. The schema names the input <code>order_id</code>, so the model reads the error and calls again with it.`;
     return "Nothing came back for that one.";
   }
-  // The four lookup_order calls lead; search_products' two wait in a fold, for whoever wants a second tool (I1).
   function inputs(el) {
-    const chip = (a, i) => `<button type="button" data-i="${i}">${esc(a.label)}</button>`;
-    el.innerHTML = `<div class="ls-two"><div id="ar-schema">${schemaOf("lookup_order")}</div>
-      <div><div class="ls-lab">The model fills them in. Try what a model might send:</div>
-        <div id="ar-pick"><div class="ls-pick">${ARGS.map((a, i) => a.tool === "lookup_order" ? chip(a, i) : "").join("")}</div>
-          <details class="ls-peek" id="ar-more"><summary>The same checks on a second tool, search_products</summary>
-            <div class="ls-pick">${ARGS.map((a, i) => a.tool === "lookup_order" ? "" : chip(a, i)).join("")}</div></details></div>
-        <pre class="ag-pre cp-empty" id="ar-out">Pick one.</pre></div></div><div id="ar-key"></div><div id="ar-sum"></div>`;
+    el.innerHTML = `<div class="ls-two"><div id="ar-schema"><div class="ls-lab">The one input lookup_order asks for</div><pre class="ag-pre">${schemaLine()}</pre></div>
+      <div><div class="ls-lab">What the model sent:</div>
+        <div id="ar-pick"><div class="ls-pick">${ARGS.map((a, i) => `<button type="button" data-i="${i}">${esc(a.label)}</button>`).join("")}</div></div>
+        <pre class="ag-pre cp-empty" id="ar-out">Pick one.</pre><div id="ar-verdict"></div></div></div><div id="ar-sum"></div>`;
     el.querySelector("#ar-pick").addEventListener("click", async (e) => {
       const b = e.target.closest("[data-i]"); if (!b) return;
       pressed(el.querySelector("#ar-pick"), b);
-      const a = ARGS[+b.dataset.i], r = await Lesson.api("/api/learn/run", { name: a.tool, customer_id: "cust_you", arguments: a.args });
-      const st = argStatus(a, r.result), seen = new Set();
-      el.querySelector("#ar-schema").innerHTML = schemaOf(a.tool, st);
-      const res = r.result.order ? { order: { id: r.result.order.id, item: r.result.order.item, status: r.result.order.status } }
-        : r.result.products?.length ? { products: r.result.products.map((x) => `${x.name}: $${x.price}`) } : r.result;
-      // The call: each input it sent, in its color. What came back: a tidied order number in amber, an error in red.
-      const sent = Object.fromEntries(Object.entries(st).filter(([k]) => k in a.args));
-      const call = paint(JSON.stringify(a.args), byStatus(sent, (names) => `"(?:${names})":(?:${STR}|[^,}]+)`), seen);
-      const back = paint(JSON.stringify(res, null, 2), [...(st.order_id === "fix" ? [{ k: "fix", n: 2, re: `"id": ${STR}` }] : []),
-        { k: "bad", n: 3, re: `"error": ${STR}` }], seen);
+      const a = ARGS[+b.dataset.i], r = await Lesson.api("/api/learn/run", { name: "lookup_order", customer_id: "cust_you", arguments: a.args });
+      const [k, verdict] = argVerdict(a, r.result);
+      const res = r.result.order ? { order: { id: r.result.order.id, item: r.result.order.item, status: r.result.order.status } } : r.result;
+      // What came back: a tidied order number in amber, an error in red, the same colors as the verdict under it.
+      const back = paint(JSON.stringify(res, null, 2), [...(k === "fix" ? [{ k: "fix", re: `"id": ${STR}` }] : []), { k: "bad", re: `"error": ${STR}` }], new Set());
       el.querySelector("#ar-out").classList.remove("cp-empty");
-      el.querySelector("#ar-out").innerHTML = `<b>${esc(a.tool)}(${call})</b>\n\n${back}`;
-      el.querySelector("#ar-key").innerHTML = key([["ok", 1, "sent right", "a name the schema has, in the type it asks for"],
-        ["fix", 2, "tidied", "a slip with one right reading: the code fixes it"], ["bad", 3, "an error", "no right reading: it goes back as a result the model reads"]]);
+      el.querySelector("#ar-out").innerHTML = `<b>lookup_order(${esc(JSON.stringify(a.args))})</b>\n\n${back}`;
+      el.querySelector("#ar-verdict").innerHTML = `<p class="ar-verdict" data-k="${k}"><mark class="hv-m" data-k="${k}">${verdict}</mark></p>`;
       el.querySelector("#ar-sum").innerHTML = `<div class="fs-sum"><p class="fs-diff"><b>What it showed:</b> ${argShowed(a, r.result)}</p></div>`;
     });
   }
@@ -201,8 +189,10 @@ def from_api(o):  # their names in, ours out: only what the model needs
     return {"id": o["orderNumber"], "item": o["lineItems"][0]["title"],
             "status": STATUS[o["fulfillment"]["state"]]}`;
 
-  // One press asks for Maya's order signed in as Riley. A is the order API's reply as the store's key gets it (made up,
-  // from Maya's real order); B is what the real lookup_order hands the model for Riley.
+  // One press asks for Maya's order signed in as Riley. The left side is the order API's reply as the store's key gets
+  // it (made up, from Maya's real order), its customerId marked; the right side is the check, then what the real
+  // lookup_order hands the model for Riley. Two ends of one step, not two versions, so no A and B (COURSE_SOP E5); the
+  // check sits on screen between them. (Headed A and B, with the check left to the Note, until 2026-12-13.)
   const brief = (r) => r.order ? { order: { id: r.order.id, item: r.order.item, status: r.order.status } } : r;
   const asApi = (o) => ({ orderNumber: o.id, customerId: "cust_maya", shipTo: "(Maya's street address)",
     lineItems: [{ title: o.item }], fulfillment: { state: String(o.status || "").toUpperCase() } });
@@ -210,7 +200,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
     let out = "", ran = false;
     const draw = () => {
       el.innerHTML = `<div class="ls-pick"><button type="button" class="ls-btn${ran ? "" : " main"}" data-maya>Ask the order API for CP-1001</button></div>
-        ${out || `<pre class="ag-pre cp-empty">Signed in as Riley. <b>A</b> and <b>B</b> open here.</pre>`}`;
+        ${out || `<pre class="ag-pre cp-empty">Signed in as Riley. The order system's reply and your code's check open here.</pre>`}`;
     };
     el.addEventListener("click", async (e) => {
       if (!e.target.closest("[data-maya]")) return;
@@ -218,9 +208,13 @@ def from_api(o):  # their names in, ours out: only what the model needs
       try {
         const [maya, riley] = (await Promise.all([run("cust_maya"), run("cust_you")])).map((r) => r.result);
         const hid = !!maya.order && !!riley.error;
-        out = `<div class="ls-two ls-cmp"><div><h4><span class="ab">A</span>What the store's key can see</h4>${maya.order ? pre(asApi(maya.order)) : pre(maya)}</div>
-          <div><h4><span class="ab ab-b">B</span>What the model gets after your filter</h4>${pre(brief(riley))}</div></div>
-          <div class="fs-sum"><p class="fs-diff"><b>What it showed:</b> ${hid ? "The store's key read Maya's whole order, address and all. Your code saw it isn't Riley's and passed on only “not found”."
+        const sent = maya.order ? JSON.stringify(asApi(maya.order), null, 2) : JSON.stringify(maya, null, 2);
+        out = `<div class="ls-two ls-cmp rs-flow"><div><h4>1. The order system sends your code</h4>
+            <pre class="ag-pre">${paint(sent, [{ k: "no", re: reEsc('"customerId": "cust_maya"') }], new Set())}</pre></div>
+          <div><h4>2. Your code checks it, then tells the model</h4>
+            <p class="rs-check">Is it Riley's? <mark class="hv-m" data-k="no">customerId</mark> is <code>cust_maya</code>, Riley is <mark class="hv-m" data-k="own">cust_you</mark>. ${hid ? "<b>No</b>, so the model gets:" : "The model gets:"}</p>
+            ${pre(brief(riley))}</div></div>
+          <div class="fs-sum"><p class="fs-diff"><b>What it showed:</b> ${hid ? "The store's key read Maya's whole order, address and all. Your code compared its customerId with Riley's and passed on only “not found”."
             : "Riley should get “not found” here, and didn't. Check <code>lookup_order</code> in <code>agent/tools.py</code>."}</p></div>`;
         ran = true;
         tried("api", { ran, hid });
@@ -371,36 +365,35 @@ def from_api(o):  # their names in, ours out: only what the model needs
   // cards here until 2026-12-13): one line under the cards points back to it.
 
   // ---- 5. retry without doubling: a write that timed out may have worked -----------------------------------
-  // Two choices on load; the request ID is offered only once the second return is on screen, so no label gives it away.
-  // ("Try again, same key" was a third pill until 2026-12-13, and "key" clashed with A real order API's key.)
-  const RETRY = { giveup: { label: "Give up" }, again: { label: "Send it again" } };
-  function retryRun(at) {
-    const k = at === "key" ? ` <span class="rt-key">Idempotency-Key: ret-7f3a</span>` : "";
-    const rows = [
-      `<li>1. <code>POST /returns {"order": "CP-1006"}</code>${k}<br>The system saves the return as <b>RMA-7F3A21</b>.</li>`,
-      `<li class="rt-lost">⏱ 5 seconds: no reply. ${esc(bot)} sees only a timeout.</li>`];
-    if (at === "giveup") rows.push(`<li class="rt-bad">✗ ${esc(bot)} says: “Sorry, I couldn't start your return.” One return is saved, and Riley was told there's none.</li>`);
-    if (at === "again") rows.push(`<li>2. <code>POST /returns {"order": "CP-1006"}</code><br>A new request to the system: it saves a second return, <b>RMA-91C0D4</b>.</li>`,
-      `<li class="rt-bad">✗ Two returns for one pan: two labels, and two refunds if no one spots it.</li>`);
-    if (at === "key") rows.push(`<li>2. <code>POST /returns {"order": "CP-1006"}</code>${k}<br>The system has seen this request ID, so it sends back <b>RMA-7F3A21</b> and saves nothing new.</li>`,
-      `<li class="rt-ok">✓ One return, and ${esc(bot)} gives Riley its number.</li>`);
-    const next = at === "again" ? `<p class="ls-note">What if both tries carried the same <b>request ID</b>?</p>
-      <button type="button" class="ls-btn main" data-try="key">Send both with one request ID</button>` : "";
-    return `<ol class="rt-line">${rows.join("")}</ol>${next}`;
-  }
+  // The first try, with its request ID on it from the start, then one press opens the two retries side by side: A
+  // sends a new request ID, B the same one (COURSE_SOP E15). Until 2026-12-13 it was three states (giving up, sending
+  // again, then a button that replaced the two returns), and the ID showed up on the first try only then.
+  const RID = (id) => `<span class="rt-key">${id}</span>`;
+  const RETRY = {
+    a: { head: "Retries with a new request ID", id: "ret-91c0",
+      saves: "A new ID, so the system takes it as a new return and saves a second one, <b>RMA-91C0D4</b>.",
+      end: `<li class="rt-bad">✗ Two returns for one pan: two labels, and two refunds if no one spots it.</li>` },
+    b: { head: "Retries with the same request ID", id: "ret-7f3a",
+      saves: "The system has seen this ID, so it sends back <b>RMA-7F3A21</b> and saves nothing new.",
+      end: `<li class="rt-ok">✓ One return, and ${esc(bot)} gives Riley its number.</li>` },
+  };
+  const retrySide = (ab, s) => `<div><h4><span class="${ab === "B" ? "ab ab-b" : "ab"}">${ab}</span>${s.head}</h4>
+    <ol class="rt-line"><li>2. The code sends it again: return CP-1006, request ID ${RID(s.id)}.<br>${s.saves}</li>${s.end}</ol></div>`;
   function retry(el) {
-    let at = "";
-    const seen = new Set();
+    let sent = false;
     const draw = () => {
-      el.innerHTML = `${pills(Object.entries(RETRY).map(([k, x]) => [k, x.label]), at === "key" ? "again" : at, "data-try")}
-        ${at ? retryRun(at) : `<p class="ls-note">Riley: “Please start a return on my pan, CP-1006.” Pick what the code does after the timeout.</p>`}`;
+      el.innerHTML = `<ol class="rt-line"><li>1. ${esc(bot)}'s code sends the returns system: return CP-1006, request ID ${RID("ret-7f3a")}.<br>The system saves the return as <b>RMA-7F3A21</b>.</li>
+          <li class="rt-lost">⏱ The reply is lost on the way back: after 5 seconds, ${esc(bot)} sees only a timeout.</li></ol>
+        ${sent ? `<div class="ls-two ls-cmp">${retrySide("A", RETRY.a)}${retrySide("B", RETRY.b)}</div>
+          <div class="fs-sum"><p class="fs-diff"><b>What it showed:</b> The same lost reply. The one difference is <b>the request ID on the retry</b>: a new one looks like a new return, and the same one tells the system it already has this return.</p></div>`
+          : `<p><button type="button" class="ls-btn main" data-try="again">Send it again</button></p>
+          <pre class="ag-pre cp-empty">Two ways to send it again, <b>A</b> and <b>B</b>, open here.</pre>`}`;
     };
     el.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-try]");
-      if (!b) return;
-      at = b.dataset.try; seen.add(at);
+      if (!e.target.closest("button[data-try]")) return;
+      sent = true;
       draw();
-      tried("retry", { at, seen: [...seen] });
+      tried("retry", { at: "again", seen: ["again"] });
     });
     draw();
   }
@@ -437,7 +430,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
 
       { id: "inputs", short: "🧾 Check the inputs", title: "🧾 Check the inputs",
         body: () => `<p>The <b>schema</b>, the tool's inputs written out for the model, gives each <b>input</b> a name, a type and a required flag. The model fills them in, usually right but not always. With a real system behind the tool, what should the code do with a bad one?</p>`,
-        lab: { kind: "click to explore", do: "Press “Lowercase, extra spaces”, then “Wrong name”, and see what the code gives back for each.", html: `<div id="ar"></div>` },
+        lab: { kind: "click to explore", do: "Press each of the three. Which one does the code fix by itself, and which go back to the model?", html: `<div id="ar"></div>` },
         mount: (el) => inputs(el.querySelector("#ar")),
         note: `<li>Code may fix a slip only when it has one right reading: “ cp-1006 ” can only mean CP-1006, and “$50” only 50.</li><li>A wrong name or a missing number has none, so it goes back as an error, not a guess.</li>`,
         idea: "Code tidies a slip that has one right reading. Anything else goes back as an error the model can read.",
@@ -446,23 +439,23 @@ def from_api(o):  # their names in, ours out: only what the model needs
           why: "“ cp-1007 ” can only mean CP-1007, so the code tidies it. The other two have no one right reading, so they go back as errors the model can read." } },
 
       { id: "api", short: "🌐 A real order API", title: "🌐 A real order API",
-        body: () => `<p>A real order system asks for a key, the store's password for the API. The key belongs to the store, and it can usually read every customer's orders. Say Riley types Maya's order number. What should come back?</p>`,
-        lab: { kind: "compare", do: "Press “Ask the order API for CP-1001”, signed in as Riley. <b>A</b> is what the store's key gets back, <b>B</b> what your code passes to the model.", html: `<div id="rs-proof"></div><div id="rs-sketch"></div>` },
+        body: () => `<p>A real order system asks for a key: a password your code sends with every call. The store has one key, and it reads every customer's orders. Riley is signed in and types CP-1001, which is Maya's order. What should ${esc(bot)} get back?</p>`,
+        lab: { kind: "click to explore", do: "Press “Ask the order API for CP-1001”, signed in as Riley. Follow the order: what the order system sends your code, then what your code tells the model.", html: `<div id="rs-proof"></div><div id="rs-sketch"></div>` },
         mount: (el) => {
           whose(el.querySelector("#rs-proof"));
           el.querySelector("#rs-sketch").innerHTML = `<details class="ls-peek"><summary>The code behind it</summary>
-            <p class="ls-note">A sketch, not in the repo: the order API is made up, and <b>B</b> is what the real <code>lookup_order</code> sent back.</p>${pre(SKETCH)}</details>`; },
+            <p class="ls-note">A sketch, not in the repo: the order API is made up, and what the model gets is what the real <code>lookup_order</code> sent back.</p>${pre(SKETCH)}</details>`; },
         task: {
           goal: "Ask the order API for Maya's order, signed in as Riley.",
           checks: [
             { label: "you asked for CP-1001 as Riley", ok: (e) => e.kind === "api" && e.ran },
           ],
           hint: "One button, under the instructions.",
-          show: "Press “Ask the order API for CP-1001” and compare A and B." },
+          show: "Press “Ask the order API for CP-1001” and follow the order from 1 to 2." },
         builders: { what: "Acting as the customer: OAuth",
           html: `<p>Here the store's key reads every order, and the code adds Riley's id. Many systems work the other way: each customer signs in, and the agent gets a token for them (OAuth): a key issued to one person, which expires. The agent calls as Riley, and the system itself hides Maya's orders. The token's scopes list what it may do: read orders, say, but not refund. On a client's first day, ask: whose permissions does the agent use?</p>` },
-        note: `<li>Your filter has a test: <code>test_lookup_hides_other_customers_orders</code> in <code>tests/test_agent.py</code>.</li><li>Ask for the narrowest key, read-only for lookups. A write still goes through <code>check_return</code> (${link(6, "Unit 6, lesson 1", "pairs")}) first.</li><li>A real reply has dozens of fields: <code>from_api()</code> hands the model only the few it needs.</li>`,
-        idea: "The store's key reads every order: ask for the narrowest one, and your code still filters.",
+        note: `<li>Your check has a test: <code>test_lookup_hides_other_customers_orders</code> in <code>tests/test_agent.py</code>.</li><li>Ask for the narrowest key, read-only for lookups. A write still goes through <code>check_return</code> (${link(6, "Unit 6, lesson 1", "pairs")}) first.</li><li>A real reply has dozens of fields: <code>from_api()</code> hands the model only the few it needs.</li>`,
+        idea: "The store's key reads every order: ask for the narrowest one, and your code still checks whose order it is.",
         check: { q: "Penny's key is now read-only: it can't change an order. Does lookup_order still need its “only your own orders” check?", options: ["No: a key that can't write can't do any harm", "Yes: it still reads everyone's orders", "No: the order system knows who is signed in"], answer: 1,
           miss: ["Reading is the harm here. A read-only key can still show Riley where Maya's kettle went.", "", "It knows the store's key, not who is chatting. Only your code knows Riley is signed in."],
           why: "A narrow key limits what a bug or a trick can do. Whose orders come back is still your code's check, on every lookup." } },
@@ -486,18 +479,17 @@ def from_api(o):  # their names in, ours out: only what the model needs
           why: "A plain “I can't check right now”, with a person on offer, beats a made-up status." } },
 
       { id: "retry", short: "🔁 Retry without doubling", title: "🔁 Retry without doubling",
-        body: () => `<p><span class="ls-from">A time limit turns a slow lookup into an error ${esc(bot)} can read.</span> A write, a call that changes something, is harder. Say returns live in the store's real system: Riley asks to return the pan, the system saves it, and its reply is lost on the way back. ${esc(bot)} sees only a timeout. What should the code do?</p>`,
-        lab: { kind: "click to explore", do: "Press “Send it again”, and count the returns.", html: `<div id="rs-retry"></div>` },
+        body: () => `<p><span class="ls-from">A time limit turns a slow lookup into an error ${esc(bot)} can read.</span> A write, a call that changes something, is harder. Riley asks to return the pan, and ${esc(bot)}'s code sends it to the store's returns system with a request ID, a tag it makes up for this one request. The system saves the return, but its reply is lost: ${esc(bot)} sees only a timeout. What should the code send next?</p>`,
+        lab: { kind: "compare", do: "Press “Send it again”. <b>A</b> sends a new request ID, <b>B</b> the same one: how many returns does each leave?", html: `<div id="rs-retry"></div>` },
         mount: (el) => retry(el.querySelector("#rs-retry")),
         task: {
-          goal: "Send it again, then send both with one request ID, and count the returns.",
+          goal: "Send it again, and count the returns in A and B.",
           checks: [
             { label: "you sent it again", ok: (e) => e.kind === "retry" && e.seen.includes("again") },
-            { label: "you sent both with one request ID", ok: (e) => e.kind === "retry" && e.seen.includes("key") },
           ],
-          hint: "Press “Send it again”, then the button under the two returns.",
-          show: "Press “Send it again”: two returns. Then “Send both with one request ID”: one." },
-        note: `<li>A timeout on a write doesn't say if it worked: here it saved, and only the reply was lost.</li><li>APIs call this ID an <b>idempotency key</b>: the same on every retry, so they send back the first result.</li><li>Reads, like <code>lookup_order</code>, are safe to retry. <code>check_return</code> ran before the write, so it can't catch a retry.</li>`,
+          hint: "Press “Send it again” under the first try.",
+          show: "Press “Send it again”: <b>A</b> leaves two returns, <b>B</b> one." },
+        note: `<li>A timeout on a write doesn't say if it worked: here it saved, so giving up would tell Riley there's no return.</li><li>APIs call this ID an <b>idempotency key</b>: the same on every retry, so they send back the first result.</li><li>Reads, like <code>lookup_order</code>, are safe to retry. <code>check_return</code> ran before the write, so it can't catch a retry.</li>`,
         idea: "A timed-out write may have worked: retry it only with the same request ID, so it can't happen twice.",
         check: { q: "Penny's refund request to the payment system times out. What should the retry send?", options: ["The same request, with the same request ID", "The same request, with a fresh ID to be safe", "Nothing, since a timeout means it failed"], answer: 0,
           miss: ["", "A new ID looks like a new refund to the payment system. If the first one saved, she pays twice.", "It may have saved and lost only the reply. A retry with the same request ID finds out safely."],

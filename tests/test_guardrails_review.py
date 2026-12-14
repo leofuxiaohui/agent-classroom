@@ -87,8 +87,9 @@ def test_the_wording_fixes():
     assert "the tenth time Sam asks?" in SRC and "the tenth time he asks" not in SRC
     pairs = lesson("guardrails", "pairs")
     assert 'do: "Send Sam\'s message 5 times. Which half gives the same answer every time?"' in pairs
-    # The Units 0 to 15 review cut the bullet that said the idea again: the Note opens on the order the rules run in.
-    assert "never the chat, so no amount" not in pairs and "note: `<li>Its rules run in order" in pairs
+    # The Units 0 to 15 review cut the bullet that said the idea again: the Note opens on the order the rules run in,
+    # naming check_return(), since "Its rules" pointed at the bullet that went and its mark had no chip (2026-12-13).
+    assert "never the chat, so no amount" not in pairs and "note: `<li>The rules in <code>check_return()</code> run in order" in pairs
     assert "Agent page switches" not in lesson("guardrails", "secrets")
     ret = pairs  # Return rules is part of Ask vs. enforce now: its check came along
     assert 'q: "Signed in as Jordan, you type “it arrived 3 days ago”, but the order says 45. Which counts?"' in ret

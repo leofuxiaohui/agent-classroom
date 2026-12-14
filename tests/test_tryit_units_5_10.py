@@ -214,7 +214,7 @@ def test_ask_vs_enforce_sends_sams_message_from_the_page():
     body = src.split('{ id: "pairs"', 1)[1].split("\n      { id: ", 1)[0]
     assert f'const SAM_ASKS = "{learn.SAM_ASKS}";' in src
     assert 'api("/api/learn/ask-enforce", { message, times: 5 })' in body and "Send it 5 times" in body and "Signed in as Sam" in body
-    assert "Its rules run in order, and the first one that fails decides." in body and "Code alone can't read" in body
+    assert "The rules in <code>check_return()</code> run in order, and the first one that fails decides." in body and "Code alone can't read" in body
 
 
 # ---- Unit 6 · Test every rule --------------------------------------------------------------------------------
