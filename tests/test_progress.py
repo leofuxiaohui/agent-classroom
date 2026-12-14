@@ -425,7 +425,7 @@ def test_check_script(capsys):
     assert check.main(["3"]) == 1
     out = capsys.readouterr().out
     assert "3 · Not your order  (Unit 6 · Guardrails, /learn/guardrails#trick)" in out and "TODO" in out
-    assert "It's in Unit 16 · Fix it in code, /learn/fix#orders" in out, "the challenge names its own lesson"
+    assert "It's in Unit 16 · Penny's code, /learn/fix#orders" in out, "the challenge names its own lesson"
     assert "Day " not in out
     add_result({"x": [False]}, switches={"guardrails": False})
     assert check.main(["4"]) == 0  # a piece counts as done when your work is; the challenge is optional

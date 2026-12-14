@@ -7,7 +7,7 @@
   .vl-madeup { margin: -4px 0 12px; padding: 8px 12px; border: 1.5px dashed #c9b994; border-radius: 8px; background: #fdfaf2; font-size: 14px; line-height: 1.45; color: #4a4336; }
 </style>
 <script>
-// Unit 15, Value: did Penny pay off? After launch, with numbers: count what she resolves (not what she touches)
+// Unit 15, ROI: did Penny pay off? After launch, with numbers: count what she resolves (not what she touches)
 // and take out the reopens, read CSAT with care, work out the cost per resolution against a person's, and write the
 // business case. The example weeks are made up and say so; the pilot numbers come from /api/monitor (evals/monitor.py).
 // Watching your own live Penny on Monitor is Unit 12's last lesson. No model calls.
@@ -227,14 +227,14 @@
   }
 
   Lesson.start({
-    id: "value", n: 15, name: "Value", title: "Value: did Penny pay off?",
+    id: "value", n: 15, name: "ROI", title: "ROI: did Penny pay off?",
     lead: `${esc(bot)} is live at ${esc(store)}.`,
     pov: `A month in, your dashboard says ${esc(bot)} handled every chat she touched. The owner asks a harder question: how many problems did she fix, and is she worth what she costs? Your answer decides whether she stays.`,
     guide: { who: "kai", asks: ["Why not just trust CSAT?", "How long a window for a reopen?", "Is cheaper per fix enough?"] },
     can: ["Count the problems she really fixed",
       "Read a survey score for what it does and doesn't say",
       "Work out what each fix costs next to a person, and make the case to the owner"],
-    next: { href: "/learn/fix", label: "Fix it in code" },
+    next: { href: "/learn/fix", label: "Penny's code" },
     steps: [
       { id: "resolved", short: "✅ Count what's fixed", title: "✅ Count what's fixed",
         body: () => `<p>In ${link(0, "Unit 0, lesson 4", "number")} you chose ${esc(bot)}'s one metric: <b>problems fixed</b>, here called the <b>resolution rate</b>. A chat that ends with "thanks" may come back. So use a rule code can check: if the same customer writes back about <b>the same thing within 48 hours</b>, the first chat was a <b>reopen</b>. Which of these chats really fixed something?</p>`,

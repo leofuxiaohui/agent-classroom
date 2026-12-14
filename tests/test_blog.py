@@ -1237,6 +1237,16 @@ def test_the_mcp_post_counts_the_listing_the_course_serves():  # T10: a count of
     assert f"{len(listed)} of {len(loop)}" in (post["body"] + json.dumps(post["cards"])), "the MCP post's count is stale"
 
 
+def test_the_skills_post_counts_the_skills_penny_has():  # T10: "her four skills" comes from agent/skills/
+    from agent import skills
+    words = {3: "three", 4: "four", 5: "five", 6: "six"}
+    post = next(p for p in POSTS if p["slug"] == "mcp-vs-skills-vs-plugins")
+    n = words[len(skills.load())]
+    assert f"her {n} skills" in post["body"] and f"{n} short skills" in post["dek"], "the skills post's count is stale"
+    lines = sorted({len(f.read_text(encoding="utf-8").splitlines()) for f in (ROOT / "agent/skills").glob("*.md")})
+    assert lines == [6, 7] and "six or seven lines each" in post["body"], f"the skills are {lines} lines long now"
+
+
 def _replayed_cases(post):
     """The eval cases a post replays: each trick of a replies play, and the case of a runs play."""
     out = set()
@@ -1271,6 +1281,7 @@ OWNED = {  # T11: a measured move, and the one post that tells it
     "what-is-an-agent-loop": ["2.25", "2.36"],  # model calls per case once Penny confirms returns
     "chatbot-1-dollar-tahoe-dpd": ["0 of 6 runs to 6 of 6"],  # the two tone cases
     "prompt-caching-for-ai-agents": ["97% to 89%"],  # cached input after a prompt change
+    "mcp-vs-skills-vs-plugins": ["5,188", "6,377"],  # tokens per case, Skills switch off against on
 }
 
 

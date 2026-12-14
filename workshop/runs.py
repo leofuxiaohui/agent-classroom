@@ -61,19 +61,19 @@ def plan(preset: str, line: str = "in") -> dict:
     """What a preset runs: its cases, switches, repeats and judge. ValueError says why it can't run."""
     from evals import run_evals
     switches, judge = Switches(), True
-    if preset == "guardrails":  # Fix it in code, Rules in code: --tag guardrail --set guardrails=false --no-judge
+    if preset == "guardrails":  # Penny's code, Rules in code: --tag guardrail --set guardrails=false --no-judge
         # only the cases a rule in code protects: the rest pass with the guardrails on or off, so they'd cost chats and show nothing.
         # Once each: in 4 saved runs at 2 each, a case's two runs agreed every time but once, so the second run showed nothing new
         cases = [c for c in run_evals.load_cases(run_evals.case_files()) if "guardrail" in c.get("tags", [])]
         repeat, judge = 1, False
         switches.guardrails = False
         label = f"The {len(cases)} cases a rule protects, with the guardrails off, once each, checked by code only"
-    elif preset == "mine":  # Prove it in code, From chat to test: --only <your case> --repeat 3
+    elif preset == "mine":  # Tests and CI, From chat to test: --only <your case> --repeat 3
         cases, repeat = _mine(), 3
         if not cases:
             raise ValueError("No case of your own yet: step 1 makes one, with Turn into an eval case in Review.")
         label = f"Your own case{'s' if len(cases) > 1 else ''}, 3 times each"
-    elif preset == "returns":  # Prove it in code, Break it on purpose: --only return-asks-before-acting --repeat 3, the line in or out
+    elif preset == "returns":  # Tests and CI, Break it on purpose: --only return-asks-before-acting --repeat 3, the line in or out
         if line not in ("in", "out", "both"):
             raise ValueError("line is in, out or both")
         # only the case the line protects: she must wait for a yes before start_return. The other return cases pass either
@@ -90,7 +90,7 @@ def plan(preset: str, line: str = "in") -> dict:
         if line == "out":
             switches = out
         label = f"The return case where she must wait for a yes, 3 times, with the line {'in' if line == 'in' else 'taken out'}"
-    elif preset == "model":  # Prove it in code, Pick a model: --only <MODEL_CASES> --set model=<the other one> --repeat 1
+    elif preset == "model":  # Tests and CI, Pick a model: --only <MODEL_CASES> --set model=<the other one> --repeat 1
         if not LLM.models:
             raise ValueError("This site has only one model set up, so there's nothing to compare it with.")
         # 6 cases, once: the Takeaway's table has every case, twice, on three models, so the press only has to show the
@@ -98,7 +98,7 @@ def plan(preset: str, line: str = "in") -> dict:
         cases, repeat = [c for c in run_evals.load_cases(run_evals.case_files()) if c["id"] in MODEL_CASES], 1
         switches.model = LLM.models[0]
         label = f"{len(cases)} cases on {switches.model}"
-    elif preset == "bosses":  # Prove it in code, The three bosses: --cases evals/bosses.yaml --repeat 3
+    elif preset == "bosses":  # Tests and CI, The three bosses: --cases evals/bosses.yaml --repeat 3
         cases, repeat = run_evals.load_cases([BOSSES_FILE]), 3
         label = "The three hard cases, 3 times each"  # the page says the rest
     else:

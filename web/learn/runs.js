@@ -1,4 +1,4 @@
-// The Run buttons and the article editor on the Advanced lessons (Fix it in code, Prove it in code). The course is
+// The Run buttons and the article editor on the Advanced lessons (Penny's code, Tests and CI). The course is
 // hosted and for people who don't code, so a lesson that said "run this in the terminal" or "edit this file" does it
 // here. The server side is workshop/runs.py: a run is a preset (never a command), one runs at a time, and its file
 // lands in evals/results/ like a terminal run, so the lesson's Your work check reads it. Your copy of an article is

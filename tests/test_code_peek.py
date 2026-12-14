@@ -153,7 +153,7 @@ def test_the_foot_says_no_coding_needed_until_the_units_in_your_editor():
     editor = re.search(r"const EDITOR = \[([^\]]*)\]", js).group(1)
     names = [u[0] for u in learn.UNITS]
     assert re.findall(r'"(\w+)"', editor) == names[15:]  # Units 16 to 20
-    assert learn.UNITS[15][1] == "Fix it in code" and "in Unit 16 (Fix it in code)." in js
+    assert learn.UNITS[15][1] == "Penny's code" and "in Unit 16 (Penny's code)." in js
     assert "Reading it is enough" in js and "Open in VS Code" in js
     assert "Open it in your editor to change it" not in js
 

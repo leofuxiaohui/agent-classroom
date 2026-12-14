@@ -106,7 +106,7 @@ def test_each_badge_links_to_the_lesson_that_earns_it():
 
 
 def test_continue_uses_todays_unit_number_not_the_saved_one():
-    # Units get renumbered (Go live on a host went from 16 to 18); a save from before must not say the old number.
+    # Units get renumbered (Deploy went from 16 to 18); a save from before must not say the old number.
     assert "L.units.find((u) => u.id === last.id)" in LANDING and "n: unit.n, name: unit.name" in LANDING
 
 

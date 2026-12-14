@@ -1668,7 +1668,7 @@ def get_config():
 
 @app.get("/health")
 def health():
-    """Is she alive? For an uptime checker outside, every minute or so (Unit 18, Go live on a host). It makes no model call,
+    """Is she alive? For an uptime checker outside, every minute or so (Unit 18, Deploy). It makes no model call,
     so it's cheap: it says the server is up and has what it needs, not that her answers are good (that's Monitor)."""
     checks = {"model_set": bool(LLM.model and LLM.base_url), "articles": len(list(Path(knowledge.ARTICLES_DIR).glob("*.md"))),
               "orders": len(tools.orders())}

@@ -111,7 +111,7 @@
 
   function foot(d) {
     const from = d.name ? `From <code>${esc(d.file)}</code>, line ${d.start} of ${d.total}.` : "The whole file.";
-    const say = !inEditor() ? "Reading it is enough: changing code is optional, in Unit 16 (Fix it in code)."
+    const say = !inEditor() ? "Reading it is enough: changing code is optional, in Unit 16 (Penny's code)."
       : d.path ? "To change it, open it in your editor." : `To change it, open <code>${esc(d.file)}</code> in ${copy(d)}.`;
     return `${from} ${say}${acts(vscode(d), github(d))}`;
   }

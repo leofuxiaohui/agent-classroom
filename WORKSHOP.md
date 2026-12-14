@@ -4,7 +4,7 @@ Copper Pot is a small, made-up home & kitchen store. **Penny** is the store's ne
 
 The course lives on the site. Units 0 to 15 take about 5½ hours, and with the nine Advanced units the whole course is about 11 hours, at your own pace. Short on time? Take the ★ **core path**, about 2 hours: Unit 0, a few starred lessons from Units 1 to 6, the Agent page, Unit 8's first lesson, then Units 9 and 15. Each unit's Intro stars its lessons on the path.
 
-This file is the reading for the two Advanced units that happen in your editor and terminal: **Unit 16, Fix it in code** (/learn/fix) and **Unit 17, Prove it in code** (/learn/prove). Each section below matches a lesson. The lesson on the site has the short version, a Try it and a quick check; this file has the long version, with every number we measured.
+This file is the reading for the two Advanced units that happen in your editor and terminal: **Unit 16, Penny's code** (/learn/fix) and **Unit 17, Tests and CI** (/learn/prove). Each section below matches a lesson. The lesson on the site has the short version, a Try it and a quick check; this file has the long version, with every number we measured.
 
 Each lesson that asks for your own work ends with a **Your work** block. It checks what you did (your chats, test runs, labels and tickets) live, and never calls a model, so it's free. The same checks run in the terminal: `uv run python scripts/check.py` lists them all, and `uv run python scripts/check.py N` runs one. Many lessons also have an optional **challenge**: a failing test in `challenges/` to make pass. Stuck? Each challenge has one answer in `solutions/`. (Once you solve one your own way, `uv run pytest` skips the test that checks its answer still applies. A skip there is fine.) Your badges, one for each piece of work, each challenge and each hard case, are on **Learn** (http://localhost:8800/units), under **You**.
 
@@ -26,7 +26,7 @@ Keep two windows open: the site (http://localhost:8800) and a terminal in this f
 
 ---
 
-## Unit 16 · Fix it in code
+## Unit 16 · Penny's code
 
 Every rule you tried on the site in Units 4 to 6 is a few lines of Python. This unit opens them.
 
@@ -137,7 +137,7 @@ To use a real help desk, replace `create_ticket()` with its API, and have the he
 
 ---
 
-## Unit 17 · Prove it in code
+## Unit 17 · Tests and CI
 
 The Pilot units showed you how to test an agent, on recorded chats. This unit runs the same tests from your terminal.
 
@@ -388,9 +388,9 @@ Before a real launch, run `uv run python scripts/go_live.py` and work through [G
 
 **Pilot.** Units 8 to 13 in the sidebar (*Pilot*: Tracing, Error analysis, Evals, LLM judge, Monitoring, Releases) use Penny's recorded pilot week (`evals/first_week/`: 153 conversations, a model outage on Wednesday, and a "snappier" prompt on Friday that looked faster and broke a rule). They show how to read a trace, do error analysis, turn failures into tests, check a judge against people, watch Monitor, and ship a change safely. No setup needed; the few buttons that call the model say how many calls they make.
 
-**Launch.** Unit 14, **Launch**: the launch gate, the limits in the code (a cap on steps, 20 messages a minute per customer in `agent/guardrails.py`, phone turns, a timeout), and what changes once the customers are real. Owners and PMs can read lessons 1 and 3. (The staged rollout with a stop rule is in Releases, Unit 13.) Unit 15, **Value**, is led by owners and PMs: resolved vs contained, reopens, CSAT, cost per resolution against a person's, and a one-page case. Every example number on it says so. Finish it and the Basic certificate unlocks.
+**Launch.** Unit 14, **Launch**: the launch gate, the limits in the code (a cap on steps, 20 messages a minute per customer in `agent/guardrails.py`, phone turns, a timeout), and what changes once the customers are real. Owners and PMs can read lessons 1 and 3. (The staged rollout with a stop rule is in Releases, Unit 13.) Unit 15, **ROI**, is led by owners and PMs: resolved vs contained, reopens, CSAT, cost per resolution against a person's, and a one-page case. Every example number on it says so. Finish it and the Basic certificate unlocks.
 
-**Grow** (for the Advanced certificate). Units 16 and 17 are this file. Unit 18, **Go live on a host**: the key in the host's secrets, which pages a stranger may reach, and `/health`. Unit 19, **APIs and MCP**: a real order API behind the same tool, MCP (`/api/learn/mcp`), and whose orders a key may see. Unit 20, **Voice**: the same loop out loud. The phone line is in [VOICE.md](VOICE.md). Unit 21, **Search by meaning**: vector search with a small embedding model on your machine (`uv sync --extra vectors`), where it slips, hybrid search, recall@3 on 20 labeled questions and three ways to chunk, a switch for Penny's search, a reranker that earns its place only on the top 3, members-only articles held back by a filter in the search, and a design for a customer. Unit 22, **Skills**, and Unit 23, **Observability**, follow. Unit 24, **Beyond one agent**: when to split into several agents, what frameworks call each of Penny's parts, Penny in a framework, and an agent that fills your own cart.
+**Grow** (for the Advanced certificate). Units 16 and 17 are this file. Unit 18, **Deploy**: the key in the host's secrets, which pages a stranger may reach, and `/health`. Unit 19, **APIs and MCP**: a real order API behind the same tool, MCP (`/api/learn/mcp`), and whose orders a key may see. Unit 20, **Voice**: the same loop out loud. The phone line is in [VOICE.md](VOICE.md). Unit 21, **Search by meaning**: vector search with a small embedding model on your machine (`uv sync --extra vectors`), where it slips, hybrid search, recall@3 on 20 labeled questions and three ways to chunk, a switch for Penny's search, a reranker that earns its place only on the top 3, members-only articles held back by a filter in the search, and a design for a customer. Unit 22, **Skills**, and Unit 23, **Observability**, follow. Unit 24, **Beyond one agent**: when to split into several agents, what frameworks call each of Penny's parts, Penny in a framework, and an agent that fills your own cart.
 
 ---
 

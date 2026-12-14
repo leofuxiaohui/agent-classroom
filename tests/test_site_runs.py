@@ -223,7 +223,7 @@ def test_data_mine_is_never_committed():
 
 
 def _mission_labs():
-    """Each lesson task (a Try it with work: { day: N }, not a challenge) in Fix it in code and Prove it in code."""
+    """Each lesson task (a Try it with work: { day: N }, not a challenge) in Penny's code and Tests and CI."""
     root = Path(__file__).resolve().parent.parent / "web" / "learn"
     import re
     for unit in ("fix", "prove"):

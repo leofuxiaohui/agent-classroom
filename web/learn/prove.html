@@ -1,6 +1,6 @@
 <div id="lesson">Loading…</div>
 <script>
-// Unit 17, Prove it in code (Advanced): the Pilot units (8 to 13) showed the ideas on recorded chats. This unit runs
+// Unit 17, Tests and CI (Advanced): the Pilot units (8 to 13) showed the ideas on recorded chats. This unit runs
 // the real evals against the real model: a real failure turned into a case, a test broken on purpose, simulated customers
 // played by a model and judged (evals/simulate.py, recorded), the same cases on a second model, and the three hard cases kept back for launch night (evals/bosses.yaml). The course is hosted and for
 // people who don't code, so each run is a Run button (web/learn/runs.js, workshop/runs.py), one press runs the prompt
@@ -17,12 +17,12 @@
     ...words.map((w) => ["mention", w]), ["from", back]]);
 
   Lesson.start({
-    id: "prove", n: 17, name: "Prove it in code", title: "Prove it in code: real failures, broken tests, simulated customers, a model and the gate",
+    id: "prove", n: 17, name: "Tests and CI", title: "Tests and CI: real failures, broken tests, simulated customers, a model and the gate",
     lead: `The Pilot units showed you how to test an agent, on recorded chats. This unit runs the real tests against the real model, with a Run button: a real failure turned into a test, a test you break on purpose, simulated customers read by a judge, the same tests on a second model, and three hard cases: test chats with hard customers, saved for a last check before launch. Each run calls the model many times, so it takes a few minutes and costs a little.`,
     pov: `The code is fixed. Launch night is close: a chat from pilot week still goes wrong, one line in the prompt does more than you think, and three hard customers are kept back for last. How do you prove ${esc(bot)} is ready, on the real model, and stays ready?`,
     guide: { who: "kai", asks: ["How do I turn a bad chat into a test?", "Why break a test on purpose?", "Is a bigger model worth the money?"] },
     can: ["Turn a real failure into an eval case, and check the test can catch its bug", "Play simulated customers against the agent, and judge the customer too", "Compare two models, then run the launch gate on three hard cases"],
-    next: { href: "/learn/host", label: "Go live on a host" },
+    next: { href: "/learn/host", label: "Deploy" },
     steps: [
       { id: "red", short: "🧪 From chat to test", title: "🧪 From chat to test", mins: 9,  // the rule's 3, a case made in Review, two 3-chat runs and a one-press article edit
         body: () => `<p>On the pilot's first day, before the week's fixes, thirty customers wrote in. Their chats are in <a href="/review">Review</a>, under <i>Pilot day one</i>. One of them, d25, asks “Do you ship to Canada?”, and the store's shipping article has the answer. Why didn't she find it, and how do you make sure she always does from now on?</p>`,

@@ -54,8 +54,8 @@ LESSONS = [("prompt", "LLM & prompt"), ("memory", "Memory"), ("knowledge", "Know
            ("loop", "Loop"), ("guardrails", "Guardrails")]  # in order; the Agent page comes last
 AFTER_LAUNCH = [("trace", "Tracing"), ("errors", "Error analysis"), ("tests", "Evals"),
                 ("judge", "LLM judge"), ("watch", "Monitoring"), ("change", "Releases")]  # Units 8 to 13: Pilot
-LAUNCH = [("launch", "Launch"), ("value", "Value")]  # Units 14 and 15: go live, then ask if it paid off
-GROW = [("fix", "Fix it in code"), ("prove", "Prove it in code"), ("host", "Go live on a host"),
+LAUNCH = [("launch", "Launch"), ("value", "ROI")]  # Units 14 and 15: go live, then ask if it paid off
+GROW = [("fix", "Penny's code"), ("prove", "Tests and CI"), ("host", "Deploy"),
         ("connect", "APIs and MCP"), ("voice", "Voice"), ("vectors", "Search by meaning"), ("skills", "Skills"),
         ("observe", "Observability"), ("beyond", "Beyond one agent")]  # Units 16 to 24,
 # Advanced: Penny's own code, then a host, real systems behind the tools, out loud, search by meaning, skills, observability, and beyond one agent. Optional

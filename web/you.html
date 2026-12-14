@@ -150,7 +150,7 @@
   const pathKey = () => { let k; try { k = localStorage.getItem("learn.path"); } catch {} return Object.hasOwn(ON, k || "") ? k : "builder"; };
   const unitOf = (key) => { const w = P.work?.[key]; return w ? P.lessons.find((x) => x.id === w.unit) : null; };
   const onPath = (b) => { const l = unitOf(b.key); return !l || ON[pathKey()](l); };
-  // The lesson behind a badge: "Unit 16 · Fix it in code", and the link to that lesson.
+  // The lesson behind a badge: "Unit 16 · Penny's code", and the link to that lesson.
   const where = (key) => {
     const w = P.work?.[key], l = w && P.lessons.find((x) => x.id === w.unit);
     return l ? { href: `${l.href}#${w.lesson}`, label: `Unit ${l.n} · ${l.name}` } : null;

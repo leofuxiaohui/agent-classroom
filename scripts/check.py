@@ -37,7 +37,7 @@ NAMES = dict(learn.UNITS)
 
 
 def where(unit_lesson: tuple[str, str]) -> str:
-    """The lesson that asks for a piece of work: "Unit 16 · Fix it in code, /learn/fix#page"."""
+    """The lesson that asks for a piece of work: "Unit 16 · Penny's code, /learn/fix#page"."""
     unit, lesson = unit_lesson
     return f"Unit {UNIT_NO[unit]} · {NAMES[unit]}, /learn/{unit}#{lesson}"
 

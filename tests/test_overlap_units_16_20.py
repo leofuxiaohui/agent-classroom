@@ -75,7 +75,7 @@ def test_the_right_option_is_not_the_longest(unit):
         assert right <= max(lens) and (right < max(lens) or lens.count(right) > 1 or right <= 1.1 * sorted(lens)[-2]), c["options"]
 
 
-# ---- Unit 16 · Fix it in code -------------------------------------------------------------------------
+# ---- Unit 16 · Penny's code -------------------------------------------------------------------------
 
 def test_fix_page_end_text_says_only_what_search_returned():
     text = page("fix")
@@ -95,7 +95,7 @@ def test_fix_rules_note_labels_the_measured_numbers_as_ours():
     assert note.startswith("In our run on ") and "2 of 8 cases (25%)" in note and "8 of 8" in note
 
 
-# ---- Unit 17 · Prove it in code -----------------------------------------------------------------------
+# ---- Unit 17 · Tests and CI -----------------------------------------------------------------------
 
 def test_prove_notes_label_results_the_student_did_not_see():
     for sid in ("red", "break", "bosses"):
@@ -122,7 +122,7 @@ def test_prove_checks_ask_what_the_unit_taught_once():
     assert "Your team wants 20 new eval cases" in quiz and "d25's chat" in quiz
 
 
-# ---- Unit 18 · Go live on a host ----------------------------------------------------------------------
+# ---- Unit 18 · Deploy ----------------------------------------------------------------------
 
 def test_host_alive_scenes_give_facts_not_verdicts():
     scenes = between(page("host"), "const SCENES = [", "];")

@@ -2,7 +2,7 @@
 
 Each was seen on the live site: a lock card whose "to go" disagreed with the unit it named, the Final check pill's
 flag white on pale yellow, "question" in the lesson header at 18px among 12px words, the Help desk asking for
-/static/art/%3F.svg, the Help desk's phone switch showing through its lock card, Value's Next link skipping two
+/static/art/%3F.svg, the Help desk's phone switch showing through its lock card, ROI's Next link skipping two
 units, and the course's copy still counting three Grow units when there are five.
 """
 import re

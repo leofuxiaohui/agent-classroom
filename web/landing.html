@@ -44,7 +44,7 @@
   .ld-btn.small { font-size: 14px; padding: 10px 18px; min-height: 42px; }
   .ld-btn .ld-ico { width: 18px; height: 18px; }
   .ld-btn .ico { width: 15px; height: 15px; }
-  /* A returning student's label (Continue Unit 18 · Go live on a host) can be wider than its box on a phone. These buttons
+  /* A returning student's label (Continue Unit 18 · Deploy) can be wider than its box on a phone. These buttons
      wrap it, balanced, still one button; a label that fits stays on one line. */
   .ld-ctas .ld-btn, .ld-end .ld-btn { max-width: 100%; white-space: normal; text-wrap: balance; }
   .ld-link { display: inline-flex; gap: 6px; align-items: center; font-weight: 750; color: var(--brand); font-size: 14px; background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; }
@@ -825,7 +825,7 @@
   const get = (k) => { try { return store?.getItem(k) ?? null; } catch { return null; } };
   let last = null;
   try { last = JSON.parse(get("learn.last") || "null"); } catch {}
-  // The number and name come from today's course, not the save: units get renumbered (Go live on a host was 16, now 18).
+  // The number and name come from today's course, not the save: units get renumbered (Deploy was 16, now 18).
   const unit = last && L.units.find((u) => u.id === last.id);
   if (unit) last = { ...last, n: unit.n, name: unit.name };
   // Counted like the sidebar: the required units (the Grow units are Advanced, for builders, and come after).

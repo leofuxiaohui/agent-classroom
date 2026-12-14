@@ -125,8 +125,8 @@
   const LESSONS = { 0: ["plan", "Plan the job"], 1: ["prompt", "LLM & prompt"], 2: ["memory", "Memory"], 3: ["knowledge", "Knowledge"], 4: ["tools", "Tools"],
     5: ["loop", "Loop"], 6: ["guardrails", "Guardrails"], 7: ["agent", "Agent"], 8: ["trace", "Tracing"], 9: ["errors", "Error analysis"],
     10: ["tests", "Evals"], 11: ["judge", "LLM judge"], 12: ["watch", "Monitoring"], 13: ["change", "Releases"],
-    14: ["launch", "Launch"], 15: ["value", "Value"], 16: ["fix", "Fix it in code"], 17: ["prove", "Prove it in code"],
-    18: ["host", "Go live on a host"], 19: ["connect", "APIs and MCP"], 20: ["voice", "Voice"], 21: ["vectors", "Search by meaning"], 22: ["skills", "Skills"],
+    14: ["launch", "Launch"], 15: ["value", "ROI"], 16: ["fix", "Penny's code"], 17: ["prove", "Tests and CI"],
+    18: ["host", "Deploy"], 19: ["connect", "APIs and MCP"], 20: ["voice", "Voice"], 21: ["vectors", "Search by meaning"], 22: ["skills", "Skills"],
     23: ["observe", "Observability"], 24: ["beyond", "Beyond one agent"] };
   // link(6, "Unit 6", "approve") opens that unit at its lesson; a lesson's words link each "(Unit 6)" and "(lesson 3)" this way.
   const link = (k, text = `Unit ${k}`, lesson = "") => LESSONS[k]
