@@ -328,7 +328,7 @@
   // and the slider moves it. The six are picked so the point shows: two off-topic questions score over two real ones.
   const PICKS = ["my mug came cracked", "do you sell cars", "can I swap it for another colour", "the box never turned up",
     "what's the weather tomorrow", "what's the capital of France"];
-  const TRIP = "what's the capital of France";
+  const TRIP = "do you sell cars";  // off-topic, yet over Penny's line: the trip opens on the line failing
   function cutoffLine(el) {
     let data = null, cut = null;
     const saw = { carsStopped: false, clean: 0 };  // ever stopped cars; the highest line that lost no real question
@@ -354,7 +354,7 @@
       const trip = fr ? `<div class="vx-trip" aria-label="One question, start to end">
           <div><small>1 · A customer asks</small>“${esc(fr.q)}”</div><span aria-hidden="true">→</span>
           <div><small>2 · Closest chunk, score <b>${n3(fr.score)}</b></small><q>${esc(fr.text)}</q></div><span aria-hidden="true">→</span>
-          <div class="end"><small>3 · ${esc(bot)}</small>${fr.score >= cut ? `Over ${line}, so it answers from that chunk.` : `With no line it would answer from that chunk. Under ${line}, it says it can't help.`}</div>
+          <div class="end"><small>3 · ${esc(bot)}</small>${fr.score >= cut ? `Over ${line}, so it answers from that chunk: the wrong answer.` : `Under ${line}, so it says it can't help.`}</div>
         </div>` : "";
       const tick = (n, all) => `<span class="${n ? "bad" : ""}">${n ? "✗" : "✓"} ${n} of ${all}</span>`;
       const dot = (c) => `<i class="vx-cdot" style="background:${c}"></i>`;
