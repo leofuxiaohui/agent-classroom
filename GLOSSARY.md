@@ -163,7 +163,7 @@ Plain meanings for the words in this workshop, in alphabetical order. Each says 
 | **Tool** | Something the model can ask the code to do: search the help center, look up an order, start a return, hand off (Unit 4). |
 | **Tool call** | A message from the model asking your code to run a tool, with its inputs. Your code runs it and sends back the result (Unit 4). |
 | **Tool description** | The text that tells the model what a tool is for. It's a prompt too: with a vague one, the model picks the wrong tool, or none (Unit 4). |
-| **Trace** | The record of one customer message and everything Penny did to answer it: every model call, tool call and result, in order. A conversation is several traces that share a conversation id. Tap Penny at the top of the chat to see how she decided her last answer, or her name and time under any reply for that one (Unit 8). |
+| **Trace** | The record of one customer message and everything Penny did to answer it: every model call, tool call and result, in order. A conversation is several traces that share a conversation id (Unit 8). |
 | **Twilio** | A phone service for programs: it answers Penny's phone number, passes each caller's words to the code and reads her replies back (Unit 20). |
 | **UAT** | User acceptance testing: a person tries the agent in the browser and decides whether the answers are good ([UAT.md](UAT.md)). |
 | **Unit test** | A small, fast check in code on one piece of the program, with no model: the same input gives the same answer every time. Penny's are in `tests/` (Unit 6). |

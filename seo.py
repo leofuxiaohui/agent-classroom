@@ -818,16 +818,19 @@ article h2 { scroll-margin-top: 76px; }
 """
 
 
+HERO_LINES = ("Build an AI agent.", "Break it.", "Prove it works.")  # the home page's hero, as its h1 says (tests/test_blog.py)
+HERO_LEDE = "Learn AI by building it."  # the start of the hero's lede
+
+
 def og_card(p: dict | str | None) -> dict:
-    """What a share picture says: the file name, the small line above the title, the title and its alt text.
-    scripts/make_og.py draws it and stamps the words into the JPEG, so tests/test_blog.py can tell a stale one."""
-    if p is None:  # the blog's own picture
-        return {"name": "blog", "eyebrow": "The blog", "title": "Build an AI support agent, break it, prove it works"}
-    if p == "home":  # the course's own picture: the home page, Learn, the glossary and About
-        return {"name": "home", "eyebrow": "In plain Python", "title": "Build an AI support agent, break it, prove it works"}
-    eyebrow = ("The guide" if p.get("pillar") else f"Unit {p['unit_n']} · {p['unit_name']}" if p.get("unit")
-               else track_line(p) if p.get("track") else f"{SITE_NAME} blog")
-    return {"name": p["slug"], "eyebrow": eyebrow, "title": p["title"]}
+    """What a share picture shows: the file name, its title (the alt text says it too), and for a post its hero print.
+    The home and blog cards are the hero's three lines. scripts/make_og.py draws it and stamps og_stamp into the JPEG,
+    so tests/test_blog.py can tell a stale one."""
+    if p is None or p == "home":  # the blog's own picture, and the course's: the home page, Learn, the glossary and About
+        return {"name": "blog" if p is None else "home", "kind": "hero", "lines": HERO_LINES, "lede": HERO_LEDE,
+                "title": " ".join(HERO_LINES), **({"chip": "Blog"} if p is None else {})}
+    s = hero_srcs(p)
+    return {"name": p["slug"], "kind": "post", "title": p["title"], "print": s[1].split("/static/art/", 1)[1] if s else ""}
 
 
 def og_cards() -> list[dict]:
@@ -836,7 +839,10 @@ def og_cards() -> list[dict]:
 
 
 def og_stamp(card: dict) -> str:
-    return f"{SITE_NAME} | {card['eyebrow']} | {card['title']}"  # the site's name too: a rename makes every picture stale
+    """The site's name (a rename makes every picture stale), what else is on the card, and the title. A post's print
+    carries its ?v= hash, so a redrawn print makes its card stale too."""
+    extra = card.get("print") or " / ".join(filter(None, [card.get("chip"), card.get("lede")]))
+    return f"{SITE_NAME} | {card['kind']} | {extra} | {card['title']}"
 
 
 def _og_tags(card: dict, base: str) -> str:
@@ -2569,6 +2575,12 @@ ABOUT_CSS = """
 .ab-work li { display: grid; grid-template-columns: 74px 1fr; gap: 2px 12px; align-items: baseline; }
 .ab-work b { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
 .ab-work span { grid-column: 2; color: var(--muted); font-size: .92rem; }
+/* the two ways into evals, after the paragraph that says you write one (the owner's pick, 2026-12-14) */
+.ab-more { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: -2px 0 18px; }
+.ab-more span { color: var(--muted); font-size: .95rem; }
+.ab-more a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; background: #fff;
+  border: var(--pw2) solid var(--ink); box-shadow: var(--sd2); color: var(--ink); font-weight: 650; font-size: .95rem; text-decoration: none; }
+.ab-more a:hover { background: #f3eee3; }
 .ab-go { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 6px; }
 .ab-go .bl-ghost { background: #fff; color: var(--ink); } .ab-go .bl-ghost:hover { background: #f3eee3; }
 @media (max-width: 560px) { .ab-in { min-height: 44px; padding: 0 18px 0 14px; } .ab-head { flex-direction: column; align-items: flex-start; gap: 14px; } .ab-head img { width: 112px; height: 112px; }
@@ -2590,7 +2602,7 @@ def _about_story() -> tuple[str, str]:
     """About's story, writing and buttons, with its words' cards (the dotted words, as in a post)."""
     story = f"""<p>By day I'm a product leader and builder at Salesforce. I work across the whole life of an AI agent: building it,
 writing the evals that check it, and making it better once real customers are talking to it. Sooner or later, almost every
-team I meet asks me the same thing: how do we know it works?</p>
+team I meet asks me the same thing: how do we know it works? <b>My answer is always the same: evals.</b></p>
 <p>If you've built an agent, you've probably had this moment. The demo goes great. It answers questions, looks up orders and
 sounds friendly. Then real people start using it. Someone asks for a refund the policy doesn't allow, and it says yes.
 Someone gives their order number early on, and five messages later it's forgotten. Someone asks something simple, and it
@@ -2598,12 +2610,13 @@ grabs the wrong tool. I've watched this happen to a lot of teams, and most tutor
 <p>So I built {COURSE_NAME} around what comes after the demo. You build Penny, a small service agent for a made-up kitchen
 store, in plain Python with no framework in the way. Then you break her on purpose, read the trace to see why, and write
 an eval that proves your fix holds. She's small enough to read end to end, so nothing is hidden.</p>
+<p class="ab-more"><span>New to evals?</span><a href="/learn/tests">Unit 10 · Evals →</a><a href="/blog/how-to-write-evals-for-an-ai-agent">How do you write evals for an AI agent? →</a></p>
 <p>I made it for the people I keep meeting, at work and outside it: developers building their first agent, product managers
 who have to say whether one is ready, and shop owners wondering if one could answer their customers at 2 a.m. You don't
 need to be an AI expert. If you can read a little Python, or want to learn, you can finish it.</p>
 <p>I care about this because agents are about to talk to a lot of people for a lot of businesses, and the ones people trust
-will be the ones somebody tested. Models and frameworks change every few months. Reading the trace, writing the case and
-proving the fix will still be the job.</p>
+will be the ones somebody tested. Models and frameworks change every few months. <b>Reading the trace, writing the case and
+proving the fix will still be the job.</b></p>
 <p>This is a personal project, not a Salesforce product, and the views here are my own.</p>
 <h2>Writing and talks</h2>
 <ul class="ab-work">{"".join(_work(w) for w in ABOUT_WORK)}</ul>

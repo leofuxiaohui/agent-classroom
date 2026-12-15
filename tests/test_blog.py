@@ -346,6 +346,15 @@ def test_share_pictures_are_drawn_and_current(card):  # F5
     assert path.stat().st_size < 150_000, "keep a share picture small: it loads in every link preview"
 
 
+def test_the_home_share_picture_says_the_hero():  # F6: home and blog share the hero's words, so a change to the hero redraws them
+    landing = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
+    h1 = re.search(r"<h1>(.*?)</h1>", landing, re.S).group(1)
+    assert tuple(re.findall(r"<span[^>]*>(.*?)</span>", h1)) == seo.HERO_LINES, "the hero changed: update seo.HERO_LINES and rerun scripts/make_og.py home blog"
+    lede = re.sub(r"<[^>]+>", "", re.search(r'id="ld-lede"[^>]*>(.*?)</p>', landing, re.S).group(1)).strip()
+    assert lede.startswith(seo.HERO_LEDE)
+    assert all(c["kind"] == "post" and c["print"] for c in seo.og_cards() if c["name"] not in ("home", "blog")), "every post card frames its print"
+
+
 def test_no_share_picture_without_a_post():
     names = {c["name"] for c in seo.og_cards()}
     assert {f.stem for f in seo.OG.iterdir()} <= names

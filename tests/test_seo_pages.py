@@ -97,6 +97,25 @@ def test_about_tells_why_and_lists_the_work():
     assert f'href="{seo.SF_AUTHOR}"' not in body, "the Salesforce blog link is gone from the page (sameAs keeps it)"
 
 
+def test_about_makes_evals_stand_out():
+    """The owner's picks, 2026-12-14 (B, C, D of the mock): paragraph 1's question gets a bold answer, the line about the job
+    is bold where it stands (no pull quote), and two links into evals follow the paragraph that says you write one."""
+    page = client.get("/about").text
+    body = page.split('<div class="ab-body">', 1)[1].split('<div class="ab-go">', 1)[0]
+    flat = re.sub(r"\s+", " ", body)
+    assert "how do we know it works? <b>My answer is always the same: evals.</b></p>" in flat
+    assert "<b>Reading the trace, writing the case and proving the fix will still be the job.</b></p>" in flat
+    assert "<blockquote" not in body and "ab-case" not in body, "no pull quote and no example box (the owner said no to A)"
+    more = re.search(r'<p class="ab-more">(.*?)</p>', body, re.S)
+    assert more, "the links row is on the page"
+    links = re.findall(r'<a href="([^"]+)">([^<]+)</a>', more.group(1))
+    assert links == [("/learn/tests", "Unit 10 · Evals →"), ("/blog/how-to-write-evals-for-an-ai-agent", "How do you write evals for an AI agent? →")]
+    assert body.index("so nothing is hidden.</p>") < body.index('class="ab-more"') < body.index("I made it for")
+    for url, _ in links:
+        assert client.get(url).status_code == 200, url
+    assert ".ab-more a {" in page and "min-height: 44px" in page.split(".ab-more a {", 1)[1].split("}", 1)[0], "a phone can press them"
+
+
 def test_about_says_what_ran_works_on():
     page = client.get("/about").text
     assert "Testing Center" not in seo.ABOUT_LINE and of(page, "ProfilePage")["mainEntity"]["jobTitle"] == "Product leader and builder"
