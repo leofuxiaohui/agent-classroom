@@ -54,6 +54,18 @@ def test_voice_has_one_lead_press():  # I2
 
 
 
+def test_voice_unit_asks_you_to_try_the_mic():  # row 635: say it to Penny in lesson 1, find it on Traces in lesson 6
+    src = page("voice")
+    same = src[src.index('id: "same"'):src.index("mount:", src.index('id: "same"'))]
+    first, second = same.split("\n          { kind:", 1)
+    assert "taskHere: true" in first, "the task checks the step-through, so it stays under it"
+    assert "waits: true" in second and 'href="/shop"' in second and "press the mic" in second, "a second Try it in the store, after the step-through"
+    assert "Chrome, Edge or Safari" in second, "say which browsers have the mic (Firefox has none)"
+    assert "C P one oh oh seven" in second and "return" not in second, "a lookup with a number, nothing that changes Riley's orders"
+    test = src[src.index('id: "test"'):src.index("lab:", src.index('id: "test"'))]
+    assert "marked <i>voice</i>" in test and "yours from the store" in test, "lesson 6 says your own voice turns are on Traces"
+
+
 def test_misheard_sort_has_one_card_per_pair():  # I11: two questions, a card for each pair of answers (2026-12-14)
     body = re.search(r"const HEARD = \[(.*?)\n  \];", page("voice"), re.S).group(1)
     heard = re.findall(r'text: "([^"]+)", answer: (\d)', body)

@@ -1702,7 +1702,8 @@ def list_traces(limit: int = 200, source: str = "chat", q: str = "", outcome: st
     source is a live set (chat, bench, eval, desk, all) or a recorded one (first_week, day_one, hazard).
     The filters run here, so a link from Monitor (/traces?source=first_week&day=2026-11-18&outcome=llm_error) works."""
     keep = ("trace_id", "source", "started_at", "conversation_id", "customer_id", "input", "answer", "outcome", "llm_calls", "tools_called",
-            "input_tokens", "output_tokens", "duration_ms", "switches", "model", "version", "variant")
+            "input_tokens", "output_tokens", "duration_ms", "switches", "model", "version", "variant",
+            "channel")  # voice or phone: the list marks the turn 🎙 or 📞 (row 635)
     rows = monitor.traces_for(source, 2000 if source in code_checks.SETS else limit)
     marks = online.score(rows)
     q = q.strip().lower()

@@ -318,7 +318,12 @@
     steps: [
       { id: "same", short: "🎙️ Same Penny, aloud", title: "🎙️ Same Penny, aloud",
         body: () => `<p>Riley presses the mic and asks “Where's my kettle?” out loud. A voice agent is three stages around the agent you already have. What happens in each one?</p>`,
-        lab: { kind: "step through", do: "Press Next to follow one spoken turn through all three stages.", html: `<div id="vo-turn"></div>` },
+        // The second Try it sends you to the store's mic (row 635): a lookup, so Riley's orders stay as they are. taskHere
+        // keeps the task under the step-through, which it checks.
+        lab: [{ kind: "step through", taskHere: true, do: "Press Next to follow one spoken turn through all three stages.", html: `<div id="vo-turn"></div>` },
+          { kind: "on the site", waits: true, do: `Now say it yourself, in the <a href="/shop">store</a> chat as Riley:`,
+            steps: [`In Chrome, Edge or Safari, press the mic in ${esc(bot)}'s chat and say “Where's my kettle?”. She answers out loud.`,
+              `Then say “Where's order C P one oh oh seven?”, and read what the chat wrote down for the number.`] }],
         mount: (el) => turn(el.querySelector("#vo-turn")),
         task: {
           goal: "Follow the turn through all three stages.",
@@ -409,7 +414,7 @@
           html: `<p><code>LLM_TIMEOUT</code> (<code>agent/config.py</code>) limits one model call. On the phone line, Twilio, the phone service, stops waiting for your server after about 15 seconds, so ${esc(bot)} says “One moment” at 9, with time to spare. Voice agents that serve real callers overlap the stages, so the first words play about a second after you stop. VOICE.md says more.</p>` } },
 
       { id: "test", short: "🧪 Test the voice", title: "🧪 Test the voice",
-        body: () => `<p>Every trace stores its channel, so you can read voice turns on the <a href="/traces">Traces</a> page, as in ${link(8, "Unit 8, lesson 1", "one")}, and see what was heard. How do you test a voice answer before a caller hears it?</p>`,
+        body: () => `<p>Every trace stores its channel, so you can read voice turns on the <a href="/traces">Traces</a> page, as in ${link(8, "Unit 8, lesson 1", "one")}, and see what was heard: each is marked <i>voice</i>, yours from the store too. How do you test a voice answer before a caller hears it?</p>`,
         lab: { kind: "compare", do: "Run the voice checks on three replies to a misheard return, then pick the one that passes.", html: `<div id="vo-test"></div>` },
         mount: (el) => voiceChecks(el.querySelector("#vo-test")),
         task: {

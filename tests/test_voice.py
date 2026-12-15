@@ -63,6 +63,8 @@ def test_a_voice_turn_adds_the_note_and_returns_speech(api, model):
     assert r["speech"] == "Your order C P 1 0 0 1 was delivered."
     assert "## This is a voice conversation" in model[0][0]["content"]
     assert trace.get(r["trace_id"])["channel"] == "voice"
+    listed = {t["trace_id"]: t for t in api.get("/api/traces").json()}
+    assert listed[r["trace_id"]]["channel"] == "voice", "the Traces list marks a voice turn 🎙, so the list carries its channel"
 
 
 def test_a_typed_turn_is_unchanged(api, model):
