@@ -208,7 +208,9 @@ def check_store() -> bool:
 
 
 def check_tests() -> bool:
-    result = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"],
+    import importlib.util
+    fast = ["-n", "auto", "--dist", "worksteal"] if importlib.util.find_spec("xdist") else []  # a process per core: about 3 times faster
+    result = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *fast],
                             cwd=ROOT, capture_output=True, text=True)
     last = (result.stdout.strip().splitlines() or ["no output"])[-1]
     if result.returncode != 0:

@@ -117,10 +117,14 @@ def test_refresh_says_it_ran():
 def test_unit_21_says_what_comes_next_and_names_its_lines():
     src = read("vectors.html")
     assert "Now pick a second sentence" in src, "one pick says what's next (numbers)"
-    assert "Over the line: ${esc(bot)} answers from the chunk" in src and "Under the line: ${esc(bot)} says she can't help" in src, \
-        "the line splits the list, each side named by what the bot does (cutoff, COURSE_SOP E18)"
-    assert '"wrong chunk" : "it had the answer"' in src and 'mistake${n > 1 ? "s" : ""}' in src, \
+    assert '<span class="q">Customer asks</span><span class="m">${esc(bot)} replies</span><span class="r">How close</span>' in src, \
+        "the columns are named, so a row is plainly a question and what the bot says back (cutoff, COURSE_SOP E18)"
+    assert "“Sorry, I can't help with that.”" in src and "Over the line:" not in src and 'class="vx-cex"' not in src, \
+        "the line flips the bot's reply; no side headers or proof sentence to decode (cutoff, COURSE_SOP E18)"
+    assert '"doesn\'t answer it" : "it had the answer"' in src and 'mistake${n > 1 ? "s" : ""}' in src, \
         "a row on the wrong side says why, and one count names the mistakes (cutoff, COURSE_SOP E18)"
+    assert """her prompt's rule does the rest, as in ${link(3, "Unit 3, lesson 2", "chunks")}""" in src, \
+        "the Note's fix for a wrong chunk over the line leads to Unit 3, lesson 2, where the student asks the model with that rule (cutoff)"
     assert "The dashed line is" not in src and "penny-at" not in src, "no second, dashed line to name (cutoff, COURSE_SOP E18)"
     assert 'class="nlab"' in src, "the three closest dots are numbered like the list (map)"
     assert "The two asks above don't change it" in src, "which control changes the store (switch)"

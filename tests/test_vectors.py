@@ -353,7 +353,7 @@ def test_each_unit_21_task_reads_what_the_lab_has_carried_so_far():
     (e.best, e.q === ...) could never pass beside its partner."""
     page = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
     oks = re.findall(r'ok: \(e\) => ([^}]+) \}', page)
-    assert len(oks) == 18
+    assert len(oks) == 17  # the slip task checks two questions (E2 against E1, the “not”) since 4056f2eb
     carried = ("e.best", "e.worst", "e.carsStopped", "e.clean", "e.seen", "e.ways", "e.ran", "e.other",
                "e.fixed", "e.broke", "e.all", "e.riley", "e.jordan", "e.picked", "e.good")
     assert all(any(c in ok for c in carried) for ok in oks), oks

@@ -23,8 +23,9 @@
   .vx-list { margin: 6px 0 0; padding-left: 1.4em; font-size: 14px; } .vx-list li { margin: 2px 0; }
   .vx-list b { font-variant-numeric: tabular-nums; }
   .vx-q { margin: 10px 0 8px; font-size: 14px; color: var(--muted); }
-  /* Where vectors slip (#slip): one list of three questions; a press makes the change and fills its card with one bar a
-     search on one scale (the share of the first question's score the changed one keeps) and a verdict in words */
+  /* Where vectors slip (#slip): two questions in one list (COURSE_SOP E19). "what does E2 mean" shows the answer, E2,
+     next to its near twin, E1, with one bar each on each search's own scale; the "not" card says, a line a search,
+     whether the first chunk and its score move when one word changes */
   .vx-sl { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
   .vx-sl > li { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; }
   .vx-sl > li.done { border-color: #99d5c4; background: #f6fbf9; }
@@ -34,14 +35,18 @@
   .vx-sl-head button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--ink); background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
   .vx-sl-head button:hover { border-color: var(--brand); color: var(--brand); }
   .vx-sl-body:not(:empty) { margin-top: 10px; }
-  .vx-sl-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 12px; align-items: center; margin: 0 0 10px; }
-  .vx-sl-row h4 { margin: 0; font-size: 15px; }
-  .vx-sl-row .bar { position: relative; height: 16px; background: #ebe5da; border-radius: 8px; overflow: hidden; }
-  .vx-sl-row .bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: var(--brand); }
-  .vx-sl-row .say { grid-column: 2; margin: 0; font-size: 14px; }
-  .vx-sl-row .say .good { color: #15803d; font-weight: 700; } .vx-sl-row .say .bad { color: #b45309; font-weight: 700; }
-  .vx-sl-gets { margin: 0; font-size: 14px; }
-  @media (max-width: 600px) { .vx-sl-row { grid-template-columns: 1fr; } .vx-sl-row .say { grid-column: 1; } }
+  .vx-sl-s { margin: 0 0 10px; } .vx-sl-s h4 { margin: 0 0 6px; font-size: 15px; }
+  .vx-sl-r { display: grid; grid-template-columns: 230px minmax(0, 1fr) 48px; gap: 4px 10px; align-items: center; margin: 0 0 5px; font-size: 14px; }
+  .vx-sl-r small { color: var(--muted); }
+  .vx-sl-r .bar { height: 16px; background: #ebe5da; border-radius: 8px; overflow: hidden; }
+  .vx-sl-r .bar b { display: block; height: 100%; border-radius: 8px; background: #a8a29e; } .vx-sl-r.it .bar b { background: var(--brand); }
+  .vx-sl-r .n { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+  .vx-sl .say { margin: 2px 0 0; font-size: 14px; }
+  .vx-sl .say .good { color: #15803d; font-weight: 700; } .vx-sl .say .bad { color: #b45309; font-weight: 700; white-space: nowrap; }
+  .vx-sl .say .n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .vx-sl-f { margin: 0 0 6px; }
+  .vx-sl-gets { margin: 10px 0 0; font-size: 14px; }
+  @media (max-width: 600px) { .vx-sl-r { grid-template-columns: minmax(0, 1fr) 44px; } .vx-sl-r .bar { grid-column: 1 / -1; grid-row: 2; } }
   .vx-cmph { margin: 16px 0 6px; font-size: 15px; } .vx-cmpbox { overflow-x: auto; }
   .du-card .vx-cmp th[scope=row] { font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--ink); font-weight: 600; } .vx-cmp td b { font-variant-numeric: tabular-nums; }
   .vx-cmp th, .vx-cmp td { overflow-wrap: anywhere; } .vx-cmp th[scope=row] { width: 26%; }
@@ -49,20 +54,24 @@
   .du-card .vx-cmp.vx-iv th[scope=row], .vx-iv td { font-size: 14px; } .vx-iv th[scope=row] { width: 55%; }  /* its row heads are questions: sentence size */
   .vx-cmp.vx-rr th, .vx-cmp.vx-rr td { overflow-wrap: normal; } .vx-rr th[scope=row] { width: auto; }
   @media (max-width: 560px) { .vx-rr th, .vx-rr td { padding-left: 5px; padding-right: 5px; } .vx-rr thead th { text-transform: none; letter-spacing: 0; } }
-  /* The cut-off (#cutoff): one sentence shows a wrong chunk still comes back, then six questions as one short line each, a
-     dot and a score, ranked. One line splits them: over it Penny answers from the chunk, under it (shaded) she says she
-     can't help. A row on the wrong side is a mistake: amber, with why in two words. Under the slider, one count of the
-     mistakes in words. Only two kinds of question, so a key with only two colors (COURSE_SOP E18). */
-  .vx-cex { margin: 0 0 6px; line-height: 1.45; } .vx-cex q { font-style: italic; } .vx-cex b { font-variant-numeric: tabular-nums; }
+  /* The cut-off (#cutoff): six questions ranked by score, a row each: the question, Penny's reply and the score, under
+     named columns. One line splits them: over it her reply is the chunk's words; under it (shaded) it's "Sorry, I can't
+     help", so sliding the line flips her replies. A row on the wrong side is a mistake: amber, with why in two words.
+     Under the slider, one count of the mistakes in words. Only two kinds of question, so a key with two colors (E18). */
   .vx-ccap { margin: 0 0 8px; font-size: 14px; color: var(--muted); } .vx-cdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 5px 0 1px; vertical-align: -1px; }
-  .vx-rank { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
-  .vx-rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto 46px; gap: 0 8px; align-items: center; padding: 5px 12px; position: relative; }
-  .vx-rank li.out, .vx-rank li.zone.bot { background: #f6f4f0; }
-  .vx-rank li.zone { display: block; padding: 7px 12px 2px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .vx-cbox { border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
+  .vx-chead, .vx-rank li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 46px; gap: 0 10px; align-items: center; padding: 5px 12px; position: relative; }
+  .vx-chead { padding: 7px 12px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: #faf8f4; border-bottom: 1px solid var(--line); }
+  .vx-chead .r, .vx-rank .sc { text-align: right; }
+  .vx-chead { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto; } .vx-chead .r { white-space: nowrap; }  /* the label is wider than a score */
+  .vx-rank { list-style: none; margin: 0; padding: 0; }
+  .vx-rank li.out { background: #f6f4f0; }
   .vx-rank .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: #22c55e; } .vx-rank .off .dot { background: #ef4444; }
   .vx-rank .q { min-width: 0; overflow-wrap: anywhere; }
-  .vx-rank .sc { grid-area: 1 / 3; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .vx-rank .why { font-size: 13px; font-weight: 700; color: #b45309; white-space: nowrap; }
+  .vx-rank .rep { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+  .vx-rank .rep span { padding: 2px 9px; border-radius: 10px; background: #e6f3ed; } .vx-rank .rep.no span { background: #e9e6e0; color: #57534e; }
+  .vx-rank .sc { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .vx-rank .why { grid-column: 1; font-size: 13px; font-weight: 700; color: #b45309; }
   .vx-rank li.wrong { background: #fde9c8; }
   .vx-rank li.line { display: flex; align-items: center; height: 28px; padding: 0 12px; }
   .vx-rank li.line::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 2.5px solid var(--ink); }
@@ -71,9 +80,10 @@
   .vx-cslide label { font-size: 14px; color: var(--muted); } .vx-cslide input { width: 100%; margin: 0; } .vx-cslide b { text-align: right; font-variant-numeric: tabular-nums; }
   #vx-cutoff .vx-sum { margin: 8px 0 0; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; line-height: 1.45; }
   #vx-cutoff .vx-sum b { color: #b45309; } #vx-cutoff .vx-sum b.ok { color: #15803d; }
-  @media (max-width: 560px) {  /* a phone: a mistake's why goes under its question */
-    .vx-rank li { grid-template-columns: minmax(0, 1fr) 46px; } .vx-rank .q { grid-area: 1 / 1; } .vx-rank .sc { grid-area: 1 / 2; }
-    .vx-rank .why { grid-area: 2 / 1; white-space: normal; }
+  @media (max-width: 560px) {  /* a phone: the question and its score on one line, Penny's reply under them, then why */
+    .vx-chead, .vx-rank li { grid-template-columns: minmax(0, 1fr) 46px; gap: 3px 8px; } .vx-chead { grid-template-columns: minmax(0, 1fr) auto; }
+    .vx-chead .q, .vx-rank .q { grid-area: 1 / 1; } .vx-chead .r, .vx-rank .sc { grid-area: 1 / 2; }
+    .vx-chead .m, .vx-rank .rep { grid-area: 2 / 1 / 3 / 3; padding-left: 16px; } .vx-rank .why { grid-area: 3 / 1 / 4 / 3; padding-left: 16px; }
     .vx-cslide { grid-template-columns: minmax(0, 1fr) 44px; gap: 2px 10px; } .vx-cslide label { grid-column: 1 / -1; font-size: 13px; }
   }
   .vx-range { width: 100%; max-width: 560px; }
@@ -148,7 +158,7 @@
   const bot = P.values.assistant_name;
   const S = await Lesson.api("/api/learn/vectors");  // live? the model, Penny's cut-off, the presets
   const V = (path, body) => Lesson.api(`/api/learn/vectors/${path}`, body);
-  const n3 = (x) => Number(x).toFixed(3);
+  const n3 = (x) => Number(x).toFixed(3), f2 = (x) => Number(x).toFixed(2);
   const need = () => `<p class="vx-need">Your own text needs the embedding model on this machine: <code>${esc(S.install)}</code>, then restart the site. The examples work without it.</p>`;
   const rec = (r) => r.recorded ? `<p class="vx-rec">Recorded with the model, so it works without it. To try your own, install it: <code>${esc(S.install)}</code></p>` : "";
   const place = (r) => `${esc(r.title)} › ${esc(r.section)}`;
@@ -319,9 +329,9 @@
   }
 
   // ---- 3. the cut-off ---------------------------------------------------------------------------------------
-  // One sentence shows that even an off-topic question gets a chunk back, then six questions ranked by score, one short
-  // line each. One line splits them, starting at the bot's own cut-off; the slider moves it. A row on the wrong side is a
-  // mistake, and one count under the slider names them. The six are picked so the point shows: an off-topic question
+  // Six questions ranked by score, each with the bot's reply: the closest chunk's words over the line, "can't help" under
+  // it. One line splits them, starting at the bot's own cut-off; the slider moves it and so flips the replies. A row on the
+  // wrong side is a mistake, and one count under the slider names them. The six are picked so the point shows: an off-topic question
   // (cars) scores over two real ones, so every line makes at least one mistake.
   const PICKS = ["my mug came cracked", "do you sell cars", "can I swap it for another colour", "the box never turned up",
     "what's the weather tomorrow", "what's the capital of France"];
@@ -336,26 +346,26 @@
       return { wrong: all.filter((p) => p.k === "off" && p.score >= cut), lost: all.filter((p) => p.k === "real" && p.score < cut) };
     };
     const names = (xs) => xs.map((x) => `“${esc(x.q)}”`).join(" and ");
+    // Penny's reply: over the line, the chunk's first sentences (30 characters at least); under it, she can't help
+    const says = (t) => { let o = ""; for (const x of t.split(/(?<=\.)\s/)) { o += (o ? " " : "") + x; if (o.length >= 30) break; } return o; };
     const draw = () => {
       const all = six(), { wrong, lost } = mistakes(), n = wrong.length + lost.length;
       const line = `${cut === data.cutoff ? `${esc(bot)}'s line` : "your line"} ${cut.toFixed(2)}`;
       const row = (p) => {
         const over = p.score >= cut, bad = p.k === "off" ? over : !over;
-        return `<li class="${p.k}${over ? "" : " out"}${bad ? " wrong" : ""}"><span class="q"><i class="dot"></i>${esc(p.q)}</span>`
-          + `${bad ? `<span class="why">✗ ${over ? "wrong chunk" : "it had the answer"}</span>` : ""}<span class="sc">${n3(p.score)}</span></li>`;
+        const rep = over ? `<span class="rep" title="${esc(p.text)}"><span>“${esc(says(p.text))}”</span></span>` : `<span class="rep no"><span>“Sorry, I can't help with that.”</span></span>`;
+        return `<li class="${p.k}${over ? "" : " out"}${bad ? " wrong" : ""}"><span class="q"><i class="dot"></i>${esc(p.q)}</span>${rep}`
+          + `<span class="sc">${n3(p.score)}</span>${bad ? `<span class="why">✗ ${over ? "doesn't answer it" : "it had the answer"}</span>` : ""}</li>`;
       };
       const over = all.filter((p) => p.score >= cut), under = all.filter((p) => p.score < cut);
-      const cars = all.find((p) => p.q === "do you sell cars");
       const parts = [];
-      if (wrong.length) parts.push(`${esc(bot)} answers ${names(wrong)} from a wrong chunk`);
+      if (wrong.length) parts.push(`${esc(bot)} replies to ${names(wrong)} with a reply that doesn't answer ${wrong.length > 1 ? "them" : "it"}`);
       if (lost.length) parts.push(`${esc(bot)} says she can't help with ${names(lost)}, which the help center answers`);
       const dot = (c) => `<i class="vx-cdot" style="background:${c}"></i>`;
-      el.innerHTML = `${cars ? `<p class="vx-cex">Every question gets a chunk back, even <b>${esc(cars.q)}</b>: <q>${esc(cars.text.split(". ")[0].replace(/\.$/, ""))}.</q> Score <b>${n3(cars.score)}</b>.</p>` : ""}
-        <p class="vx-ccap">${dot("#22c55e")}the help center answers it &nbsp; ${dot("#ef4444")}it can't answer it</p>
-        <ol class="vx-rank" aria-label="Six questions by score, highest first, split by the line">
-          <li class="zone">Over the line: ${esc(bot)} answers from the chunk</li>${over.map(row).join("")}
-          <li class="line"><span>${line}</span></li>
-          <li class="zone bot">Under the line: ${esc(bot)} says she can't help</li>${under.map(row).join("")}</ol>
+      el.innerHTML = `<p class="vx-ccap">${dot("#22c55e")}the help center answers it &nbsp; ${dot("#ef4444")}it can't answer it</p>
+        <div class="vx-cbox"><div class="vx-chead" aria-hidden="true"><span class="q">Customer asks</span><span class="m">${esc(bot)} replies</span><span class="r">How close</span></div>
+        <ol class="vx-rank" aria-label="Six questions by score, highest first, each with ${esc(bot)}'s reply, split by the line">
+          ${over.map(row).join("")}<li class="line"><span>${line}</span></li>${under.map(row).join("")}</ol></div>
         <div class="vx-cslide"><label for="vx-cut">Slide the line:</label><input id="vx-cut" class="vx-range" type="range" min="${lo}" max="${MAX}" step="0.01" value="${cut}"><b>${cut.toFixed(2)}</b></div>
         <p class="vx-sum" aria-live="polite">${n ? `<b>${n} mistake${n > 1 ? "s" : ""}:</b> ${parts.join("; ")}.` : `<b class="ok">0 mistakes.</b>`}</p>
         ${rec(data)}`;
@@ -377,30 +387,38 @@
   }
 
   // ---- 4. where vectors slip ----------------------------------------------------------------------------------
-  // Each case is a twin: a question, then the same question with one exact thing changed (COURSE_SOP E19). The three
-  // questions are one list; a case's button makes its change, and its card fills in under it (G15: the cards stay one
-  // under the other, so they are the side by side). A is keyword search and B vector search on every card. Both sit on
-  // one scale: the share of the first question's score the changed one keeps, one bar each, said in words.
+  // Two questions in one list (COURSE_SOP E19). "what does E2 mean": the air fryer guide has two chunks it could pick,
+  // E2 (the answer) and its near twin E1; a press shows each search's score for both, one bar each on that search's own
+  // scale, so the gap is the lesson: keywords put E2 far ahead, to vectors it's nearly a tie. The "not": a press changes
+  // "unused" to "used", and a line a search says whether its first chunk or score moved. No ratio between two questions.
+  const CODES = [{ code: "E2", re: /error code E2\b/, what: "sensor fault" }, { code: "E1", re: /error code E1\b/, what: "drawer not in" }];
   const CASES = [
-    { id: "code", a: "what does E2 mean", b: "what does E3 mean", ka: "E2", kb: "E3", why: "There's no E3." },
-    { id: "model", a: "is the CP-T200 safe", b: "is the CP-T300 safe", ka: "T200", kb: "T300", why: "There's no CP-T300." },
-    { id: "not", a: "can I return an unused item", b: "can I return a used item", ka: "unused", kb: "used", why: "One word turns it around." },
+    { id: "code", q: "what does E2 mean", k: "E2", press: "Search" },
+    { id: "not", q: "can I return an unused item", b: "can I return a used item", k: "unused", kb: "used", press: "Change unused → used" },
   ];
   const mark = (q, k) => esc(q).replace(new RegExp(`\\b${k}\\b`), `<span class="k">${esc(k)}</span>`);
-  // one search's row: one bar (the share kept, capped at the full bar) and a verdict in words
-  const keeps = (ab, name, c, a, b, vec) => {
-    const f = b.score / a.score, pct = Math.round(Math.min(f, 1) * 100);
-    const v = f > 0.95 ? ["bad", "✗ It can't tell them apart", `“${esc(c.kb)}” scores about the same as “${esc(c.ka)}”`]
-      : f > 0.8 ? ["bad", "✗ It barely notices", `${esc(c.kb)} keeps ${pct}% of ${esc(c.ka)}'s score${vec && b.score >= S.cutoff ? `, still over ${esc(bot)}'s line` : ""}`]
-      : ["good", "✓ It notices", `${esc(c.kb)} keeps only ${pct}% of ${esc(c.ka)}'s score`];
-    return `<div class="vx-sl-row"><h4><span class="${ab === "A" ? "ab" : "ab ab-b"}">${ab}</span>${name}</h4>
-      <span class="bar" aria-hidden="true"><b style="width:${pct}%"></b></span>
-      <p class="say"><span class="${v[0]}">${v[1]}</span>: ${v[2]}</p></div>`;
+  const pill = (ab, name) => `<span class="${ab === "A" ? "ab" : "ab ab-b"}">${ab}</span>${name}`;
+  // one search on "what does E2 mean": E2 and E1, each with a bar on this search's own scale, then the gap in words
+  const codes = (ab, name, hits) => {
+    const [a, b] = CODES.map((c) => hits.find((h) => c.re.test(h.section))?.score || 0), top = Math.max(a, b) || 1;
+    const row = (c, x) => `<div class="vx-sl-r${c.code === "E2" ? " it" : ""}"><span><b>${c.code}</b> · ${c.what}${c.code === "E2" ? " <small>✓ the answer</small>" : ""}</span>
+      <span class="bar" aria-hidden="true"><b style="width:${(x / top * 100).toFixed(1)}%"></b></span><span class="n">${f2(x)}</span></div>`;
+    const lead = b ? a / b : Infinity;
+    const say = lead >= 1.5 ? `<span class="good">✓ Tells them apart</span>: E2 scores ${b ? `${lead.toFixed(1)}×` : "far over"} E1`
+      : lead > 1 ? `<span class="bad">✗ Nearly a tie</span>: E2 is only ${Math.round((lead - 1) * 100)}% ahead of E1`
+      : `<span class="bad">✗ Gets them wrong</span>: E1 scores over E2`;
+    return `<div class="vx-sl-s"><h4>${pill(ab, name)}</h4>${row(CODES[0], a)}${row(CODES[1], b)}<p class="say">${say}</p></div>`;
+  };
+  // one search on the "not": its first chunk and score, before and after the word changed
+  const flip = (ab, name, x, y) => {
+    const same = x.section === y.section, still = same && Math.abs(y.score - x.score) <= 0.05 * x.score;
+    return `<p class="say vx-sl-f">${pill(ab, `<b>${name}</b>`)}: ${same ? "the same" : "a different"} first chunk, score <b class="n">${f2(x.score)} → ${f2(y.score)}</b>.
+      ${still ? `<span class="bad">✗ Doesn't notice</span>` : `<span class="good">✓ Notices</span>`}</p>`;
   };
   function slips(el) {
     const seen = new Set();
     let recorded = "";
-    const head = (c, i) => `<div class="vx-sl-head"><p class="vx-sl-q">“${mark(c.a, c.ka)}”</p><button type="button" data-c="${i}">Change ${esc(c.ka)} → ${esc(c.kb)}</button></div>`;
+    const head = (c, i) => `<div class="vx-sl-head"><p class="vx-sl-q">“${mark(c.q, c.k)}”${c.id === "code" ? ` <small>The guide has two chunks it could pick.</small>` : ""}</p><button type="button" data-c="${i}">${esc(c.press)}</button></div>`;
     el.innerHTML = `<ol class="vx-sl">${CASES.map((c, i) => `<li data-case="${c.id}">${head(c, i)}<div class="vx-sl-body" aria-live="polite"></div></li>`).join("")}</ol><div class="vx-sl-rec"></div>`;
     el.addEventListener("click", async (e) => {
       const btn = e.target.closest("button[data-c]");
@@ -409,20 +427,23 @@
       btn.disabled = true;
       out.innerHTML = `<p class="ls-wait">Searching…</p>`;
       try {
-        const [ra, rb] = await Promise.all([V("search", { q: c.a }), V("search", { q: c.b })]);
-        const kb = rb.keywords[0], vb = rb.vectors[0];
-        let gets;
-        if (c.id === "not") {
-          const pairs = (await V("embed", { texts: S.presets.embed[1] })).close;
-          gets = `To vectors the two questions are <b>${n3(pairs[0][1])}</b> close, so neither search tells them apart: ${esc(bot)} has to read the policy to answer.`;
+        let ra, html;
+        if (c.id === "code") {
+          ra = await V("search", { q: c.q });
+          const both = [ra.keywords[0], ra.vectors[0]].every((h) => CODES[0].re.test(h.section));
+          li.querySelector(".vx-sl-head").innerHTML = `<p class="vx-sl-q" tabindex="-1">“${mark(c.q, c.k)}” <small>The guide has two chunks it could pick.</small></p>`;
+          html = codes("A", "Keywords", ra.keywords) + codes("B", "Vectors", ra.vectors)
+            + `<p class="vx-sl-gets">${both ? "Both put E2 first, but to vectors E1 and E2 mean almost the same." : "To vectors, E1 and E2 mean almost the same."}</p>`;
         } else {
-          const what = kb.section === vb.section ? `“${esc(kb.section)}” from both` : `“${esc(kb.section)}” from <b>A</b> and “${esc(vb.section)}” from <b>B</b>`;
-          gets = `${esc(bot)} gets ${what}, so she has to read it and say ${esc(c.why.replace(/^There's /, "there's ").replace(/\.$/, ""))}.`;
+          let rb;
+          [ra, rb] = await Promise.all([V("search", { q: c.q }), V("search", { q: c.b })]);
+          li.querySelector(".vx-sl-head").innerHTML = `<p class="vx-sl-q" tabindex="-1">“${mark(c.b, c.kb)}” <small>(was ${esc(c.k)}). The policy answers them differently.</small></p>`;
+          const same = ra.keywords[0].section === rb.keywords[0].section && ra.vectors[0].section === rb.vectors[0].section;
+          html = flip("A", "Keywords", ra.keywords[0], rb.keywords[0]) + flip("B", "Vectors", ra.vectors[0], rb.vectors[0])
+            + `<p class="vx-sl-gets">${same ? `Each search hands ${esc(bot)} the same chunks either way, so the word only counts once she reads the policy: unused is fine, used only if gently used.` : `${esc(bot)} still has to read the policy: unused is fine, used only if gently used.`}</p>`;
         }
-        li.querySelector(".vx-sl-head").innerHTML = `<p class="vx-sl-q" tabindex="-1">“${mark(c.b, c.kb)}” <small>(was ${esc(c.ka)}). ${esc(c.why)}</small></p>`;
         li.classList.add("done");
-        out.innerHTML = keeps("A", "Keywords", c, ra.keywords[0], kb, false) + keeps("B", "Vectors", c, ra.vectors[0], vb, true)
-          + `<p class="vx-sl-gets">${gets}</p>`;
+        out.innerHTML = html;
         li.querySelector(".vx-sl-q").focus({ preventScroll: true });
         if (!recorded) { recorded = rec(ra); el.querySelector(".vx-sl-rec").innerHTML = recorded; }
         seen.add(c.id);
@@ -764,7 +785,7 @@ def cosine(a, b):  # both have length 1
     return sum(x * y for x, y in zip(a, b))`)}</div>`, open: (fb) => chunkMap(fb.querySelector("#vx-map")) } },
 
       { id: "cutoff", short: "🚧 Semantic search", title: "🚧 Semantic search",
-        body: () => `<p>Vector search, also called semantic search, always brings back the closest <b>chunk</b>, with a score from 0 to 1, even for a question the help center can't answer. So ${esc(bot)} uses one line for every question, the <b>cut-off</b>: over it, she answers from the chunk; under it, she says she can't help. Where would you put it?</p>`,
+        body: () => `<p>Vector search, also called semantic search, gets back one <b>chunk</b> for each question, the closest, with a score from 0 to 1, even when the help center can't answer it. So ${esc(bot)} uses one line, the <b>cut-off</b>: if the score is over it, she replies with that chunk; under it, she says she can't help. Where would you put it?</p>`,
         lab: { kind: "click to explore", do: "Slide the line. A mistake turns amber.", html: `<div id="vx-cutoff"></div>` },
         mount: (el) => cutoffLine(el.querySelector("#vx-cutoff")),
         task: {
@@ -775,26 +796,25 @@ def cosine(a, b):  # both have length 1
           ],
           hint: "Slide the line up, then down, and watch the count under it.",
           show: "Over 0.633 stops cars, but the swap and the box drop under: 2 mistakes. From 0.57 to 0.59 only cars gets through: 1 mistake, the fewest any line makes." },
-        note: `<li>“Do you sell cars” scores over “the box never turned up”, which the help center does answer: no line keeps one and drops the other.</li><li>${esc(bot)}'s line is ${S.cutoff}: it drops clear nonsense, and her prompt's rule (say so if the chunks don't answer) does the rest.</li>`,
+        note: `<li>“Do you sell cars” scores over “the box never turned up”, which the help center does answer: no line keeps one and drops the other.</li><li>${esc(bot)}'s line is ${S.cutoff}: it drops clear nonsense, and her prompt's rule does the rest, as in ${link(3, "Unit 3, lesson 2", "chunks")}.</li>`,
         idea: "A cut-off drops clear nonsense. The model still has to say when the chunks don't answer.",
         check: { q: "You raise the cut-off until “do you sell cars” finds nothing. What else happens?", options: ["Nothing else: only off-topic scores are that low", "Some real questions find nothing too", "Keyword search finds the cars instead"], answer: 1,
           miss: ["Real questions score that low too: “the box never turned up” scores under cars.", "", "Keyword search is separate, and no chunk has the word “cars”. The line only changes the vector results."],
           why: "Off-topic and real questions overlap in score, so a line high enough for one cuts the other." } },
 
       { id: "slip", short: "🧊 Where vectors slip", title: "🧊 Where vectors slip",
-        body: () => `<p>Vectors find meaning in other words. Some questions turn on one exact thing: an error code, a model number, a “not”. Change that one thing: does the search notice?</p>`,
-        lab: { kind: "compare", do: "<b>A</b> searches by keywords, <b>B</b> by vectors. Change one thing in each question: how much of its score does each search keep?", html: `<div id="vx-slip"></div>` },
+        body: () => `<p>Vectors find meaning in other words. Some questions turn on one exact thing: an error code, a “not”. The air fryer guide explains two codes, E1 and E2. Ask about one: can each search tell them apart?</p>`,
+        lab: { kind: "compare", do: "<b>A</b> searches by keywords, <b>B</b> by vectors. Press each question: which search tells the two apart?", html: `<div id="vx-slip"></div>` },
         mount: (el) => slips(el.querySelector("#vx-slip")),
         task: {
-          goal: "Change a code, a model number and a “not”.",
+          goal: "Search E2, then change “unused” to “used”.",
           checks: [
-            { label: "a code", ok: (e) => e.seen.includes("code") },
-            { label: "a model number", ok: (e) => e.seen.includes("model") },
+            { label: "E2 against E1", ok: (e) => e.seen.includes("code") },
             { label: "a “not”", ok: (e) => e.seen.includes("not") },
           ],
-          hint: "Press Change on each of the three questions.",
-          show: "E3 and CP-T300: keywords keep about half the score, vectors over 90%. A “not”: both keep the same score." },
-        note: `<li>Change E2 to E3 or “unused” to “used”, and the vector score barely moves: it stays over the line.</li><li>Keywords keep codes apart, but neither knows CP-T300 doesn't exist: the model must read the chunk and say it's the CP-T200.</li>`,
+          hint: "Press both questions.",
+          show: "E2 against E1: keywords 8.94 to 3.77, vectors 0.71 to 0.67, nearly a tie. Unused to used: both searches keep the same chunk and score." },
+        note: `<li>Ask about E2 and vectors score E1 nearly as high. Type E3, which doesn't exist, and they still hand ${esc(bot)} E1's chunk over her line.</li><li>Keywords keep codes apart, but neither search notices “unused” turn to “used”: ${esc(bot)} must read the chunk.</li>`,
         idea: "Vectors blur exact codes and a “not”. Keywords keep codes apart.",
         check: { q: "A customer asks if the CP-T300 is recalled. There's no such model. What does vector search return?", options: ["Nothing: no chunk names the CP-T300", "The CP-T200's recall notice, scored high", "All the safety chunks, scored the same"], answer: 1,
           miss: ["Vector search always returns its closest chunks, and the CP-T200 notice is very close in meaning.", "", "The scores differ: the CP-T200 recall notice is far ahead, at about 0.65."],

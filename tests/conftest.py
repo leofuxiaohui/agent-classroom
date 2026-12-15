@@ -27,7 +27,14 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "private: reads a maintainer-only file; skipped in the public copy")
 
 
+# The slowest tests, by --durations (2026-12-15): first in line, so a parallel run (`-n auto`, as the pre-push hook
+# runs it) starts them at once instead of finding them last. The order of the rest doesn't change.
+SLOW_FIRST = ("test_the_agent_tests_still_pass_with_every_solution", "test_each_challenge_fails_before_its_own_patch",
+              "test_the_docs_check_out", "test_every_challenge_fails_as_shipped_and_the_solutions_make_them_pass")
+
+
 def pytest_collection_modifyitems(config, items):
+    items.sort(key=lambda item: item.name not in SLOW_FIRST)  # a stable sort: False (slow) comes first
     if not MAINTAINER:
         skip = pytest.mark.skip(reason="reads a maintainer-only file (not in the public copy)")
         for item in items:

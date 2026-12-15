@@ -5,6 +5,7 @@ This works on a copy of the repo in a temp folder, so your own files are never t
 solved a challenge yourself, its patch won't apply to your files, and this test skips instead of failing.
 On CI (a fresh clone) nothing is solved, so a patch that doesn't apply fails: it needs updating.
 """
+import importlib.util
 import os
 import re
 import shutil
@@ -118,13 +119,18 @@ def test_each_challenge_fails_before_its_own_patch(copy):
             assert run_challenges(copy)[int(day)]["failed"] == 0, f"Day {day}'s patch doesn't make its tests pass"
 
 
+# The rerun below is the slowest test there is (100 s alone). pytest-xdist (in the dev group) spreads it over
+# 4 processes, 45 s; more buys little. Without it, it runs as before.
+PARALLEL = ["-n", "4"] if importlib.util.find_spec("xdist") else []
+
+
 def test_the_agent_tests_still_pass_with_every_solution(copy):
     for p in patches():
         if git_apply(copy, p, check=True).returncode != 0:
             doesnt_apply(f"{p.name} doesn't apply to your files.")
         git_apply(copy, p)
     r = subprocess.run([sys.executable, "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider", "-x",
-                        "--ignore=tests/test_challenges.py"], cwd=copy, capture_output=True, text=True, timeout=600)
+                        "--ignore=tests/test_challenges.py", *PARALLEL], cwd=copy, capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stdout[-3000:]
 
 

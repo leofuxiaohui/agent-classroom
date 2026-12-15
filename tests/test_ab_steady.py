@@ -26,27 +26,29 @@ def step(src, sid):
 
 def test_vectors_slip_keeps_a_keywords_and_b_vectors_on_every_case():
     s = fn(V, "slips")
-    # one pair of headings, used for all three cases: no case draws its own A and B
-    assert 'keeps("A", "Keywords"' in s and 'keeps("B", "Vectors"' in s and s.count("keeps(") == 2
-    # one list: every case stays, one under the other, in place of a table (G15)
+    # one pair of headings for each question's card: no card names A or B anything else
+    assert 'codes("A", "Keywords"' in s and 'codes("B", "Vectors"' in s
+    assert 'flip("A", "Keywords"' in s and 'flip("B", "Vectors"' in s
+    # one list: every card stays, one under the other, in place of a table (G15)
     assert 'class="vx-sl"' in s and "ls-pick" not in s and "<table" not in s
 
 
 def test_vectors_slip_task_line_says_what_a_and_b_are():
     st = step(V, "slip")
-    assert "<b>A</b> searches by keywords, <b>B</b> by vectors. Change one thing in each question: how much of its score does each search keep?" in st
+    assert "<b>A</b> searches by keywords, <b>B</b> by vectors. Press each question: which search tells the two apart?" in st
 
 
-def test_vectors_slip_cases_are_twins_on_one_scale():
-    # COURSE_SOP E19 (2026-12-15): each case changes one exact thing; both searches sit on one scale (the share of the
-    # first question's score the changed one keeps), one bar each with a verdict in words, never two scales or a ratio
+def test_vectors_slip_shows_the_answer_next_to_its_near_twin():
+    # COURSE_SOP E19 (2026-12-15, Option A): one question, "what does E2 mean", and the two chunks it could pick, E2
+    # and E1, a bar each on each search's own scale, so the gap is the lesson; the "not" says, a line a search, whether
+    # the first chunk and score move. Never a ratio between two questions' scores, and no CP-T300 twin.
     s = V[V.index("// ---- 4. where vectors slip"):V.index("// ---- 5. fuse")]
-    for a, b in (("what does E2 mean", "what does E3 mean"), ("is the CP-T200 safe", "is the CP-T300 safe"),
-                 ("can I return an unused item", "can I return a used item")):
-        assert f'a: "{a}", b: "{b}"' in s
-    assert "✓ It notices" in s and "✗ It barely notices" in s and "✗ It can't tell them apart" in s
-    assert "b.score / a.score" in s and "KMAX" not in s and "vx-tw" not in s
-    assert "Change ${esc(c.ka)} → ${esc(c.kb)}" in s, "the press is the change"
+    assert 'q: "what does E2 mean"' in s and 'q: "can I return an unused item", b: "can I return a used item"' in s
+    assert 'code: "E2"' in s and 'code: "E1"' in s
+    assert "✓ Tells them apart" in s and "✗ Nearly a tie" in s and "✗ Doesn't notice" in s
+    assert "b.score / a.score" not in s and "T300" not in s and "E3" not in s
+    st = step(V, "slip")
+    assert "The air fryer guide explains two codes, E1 and E2." in st and "model number" not in st
 
 
 def test_launch_limits_says_the_model_once():
