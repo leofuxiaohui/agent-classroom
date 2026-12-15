@@ -21,6 +21,9 @@ def test_the_lint_catches_each_kind_of_mistake():
                                 "`git apply solutions/day-42-challenge.patch`")
     assert len(found) == 3 and any("--nope" in f for f in found)
     assert lint.check_counts("We have 19 help articles.", {"help articles": 18}) == ["says 19 help articles, but there are 18"]
+    assert lint.check_counts("over 600 scenarios", {"scenarios": 615}) == [], "a growing count may round down"
+    assert lint.check_counts("over 600 scenarios", {"scenarios": 600}) == ["says over 600 scenarios, but there are 600: say over 500"]
+    assert lint.check_counts("over 600 scenarios", {"scenarios": 712}) == ["says over 600 scenarios, but there are 712: say over 700"]
 
 
 def test_headings_become_github_anchors():

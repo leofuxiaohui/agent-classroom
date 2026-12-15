@@ -17,7 +17,9 @@ client = TestClient(server.app)
 WORDS = ["US only", "U.S. only", "United States", "within the US"]
 
 
-def test_a_draft_takes_the_id_and_the_words():
+def test_a_draft_takes_the_id_and_the_words(monkeypatch, tmp_path):
+    # Your own evals/my_cases.yaml may hold this very id (it's the lesson's example): check against an empty one.
+    monkeypatch.setattr(review, "MY_CASES", tmp_path / "my_cases.yaml")
     draft = review.draft_case("day_one", "d25", "my-canada-shipping", WORDS)
     case, warnings = review.validate_case(draft)
     assert case["id"] == "my-canada-shipping" and case["expect"] == {"mentions_any": WORDS} and not warnings

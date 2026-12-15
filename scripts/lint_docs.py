@@ -128,10 +128,16 @@ def counts() -> dict[str, int]:
 
 
 def check_counts(text: str, actual: dict[str, int]) -> list[str]:
+    """A count a doc quotes must be the real one. "over N" is for a count that grows every day (UAT rows): it holds
+    while the real count is above N and under N + 100, so a new row doesn't need a README commit of its own."""
     out = []
-    for n, noun in re.findall(r"\b(\d+) (help articles|scenarios|recorded conversations|hand labels|badges|SVGs|challenges)\b", text):
-        if int(n) != actual[noun]:
-            out.append(f"says {n} {noun}, but there are {actual[noun]}")
+    nouns = "help articles|scenarios|recorded conversations|hand labels|badges|SVGs|challenges"
+    for over, n, noun in re.findall(rf"\b(over )?(\d+) ({nouns})\b", text):
+        real, n = actual[noun], int(n)
+        if over and not n < real < n + 100:
+            out.append(f"says over {n} {noun}, but there are {real}: say over {(real - 1) // 100 * 100}")
+        elif not over and n != real:
+            out.append(f"says {n} {noun}, but there are {real}")
     return out
 
 
