@@ -75,7 +75,7 @@
       ? `<p>Riley presses the mic on the store and says <i>where's my kettle</i>. The browser's speech service turns the sound into text, and the chat sends that text, with <code>channel: "voice"</code>, to <code>/api/chat</code>.</p>
          ${talk(say("c", "Riley", "<p>where's my kettle</p>"))}`
       : at === 1
-      ? `<p>The same <code>run_turn</code> as a typed chat: the same prompt plus the voice note (a few written lines on how to talk out loud), the same tools, the same guardrails, the same trace. ${esc(bot)} asks for <code>list_my_orders</code>, finds CP-1007, and writes an answer, for example:</p>
+      ? `<p>The same <code>run_turn</code> as a typed chat: the same prompt plus the voice note (a few written lines on how to talk out loud; lesson 2 shows it), the same tools, the same guardrails, the same trace. ${esc(bot)} asks for <code>list_my_orders</code>, finds CP-1007, and writes an answer, for example:</p>
          ${talk(say("p", bot, `<p>${esc(ANSWER)}</p>`))}`
       : at === 2
       ? `<p><code>speakable()</code> takes out what you can only see, and spells out the order number. Then the browser reads it aloud:</p>
@@ -314,7 +314,7 @@
     can: ["Follow one call from speech in, through the same Penny, to speech out",
       "Find where the silence comes from, and read a misheard number back before acting",
       "Test a voice answer before a caller hears it"],
-    next: { href: "/learn/vectors", label: "Search by meaning" },
+    next: { href: "/learn/vectors", label: "Vector search" },
     steps: [
       { id: "same", short: "🎙️ Same Penny, aloud", title: "🎙️ Same Penny, aloud",
         body: () => `<p>Riley presses the mic and asks “Where's my kettle?” out loud. A voice agent is three stages around the agent you already have. What happens in each one?</p>`,
@@ -360,7 +360,7 @@
       { id: "clean", short: "🧽 Clean it in code", title: "🧽 Clean it in code",
         body: () => `<p>The voice note in the prompt asks the model for plain speech. Then, before the voice reads an answer out, a small function in ${esc(bot)}'s code, <code>speakable()</code>, cleans it. Here's an answer a model wrote. What does the cleaning change?</p>`,
         lab: { kind: "edit and run", do: "Press <b>Clean it</b> and compare the two sides. Then edit the answer and clean it again.", html: `<div id="vo-clean"></div>` },
-        note: `<li>“One thousand and one” can't be checked against an email, and “C P 1 0 0 1” can, so <code>speakable()</code> spells ids.</li><li>It only takes out marks and spells ids, so the note still sets the length.</li><li>Why code, not a prompt line: Prompts vs. guardrails (${link(6, "Unit 6, lesson 1", "pairs")}). <code>tests/test_voice.py</code> pins each rule.</li>`,
+        note: `<li>All <code>speakable()</code> does: drops bold, headings, bullets and emoji, says a link's words, “the help center” for web addresses, “Step 1:” for <code>1.</code>, “, then” for an arrow, and spells ids.</li><li>Why code, not a prompt line: Prompts vs. guardrails (${link(6, "Unit 6, lesson 1", "pairs")}). <code>tests/test_voice.py</code> pins each rule.</li>`,
         mount: (el) => cleaner(el.querySelector("#vo-clean")),
         task: {
           goal: "Clean an answer that has an order number and a link.",
@@ -414,7 +414,7 @@
           html: `<p><code>LLM_TIMEOUT</code> (<code>agent/config.py</code>) limits one model call. On the phone line, Twilio, the phone service, stops waiting for your server after about 15 seconds, so ${esc(bot)} says “One moment” at 9, with time to spare. Voice agents that serve real callers overlap the stages, so the first words play about a second after you stop. VOICE.md says more.</p>` } },
 
       { id: "test", short: "🧪 Test the voice", title: "🧪 Test the voice",
-        body: () => `<p>Every trace stores its channel, so you can read voice turns on the <a href="/traces">Traces</a> page, as in ${link(8, "Unit 8, lesson 1", "one")}, and see what was heard: each is marked <i>voice</i>, yours from the store too. How do you test a voice answer before a caller hears it?</p>`,
+        body: () => `<p>Every trace stores its channel, so you can read voice turns on the <a href="/traces">Traces</a> page, as in ${link(8, "Unit 8, lesson 1", "one")}, and see what was heard: each is marked with a mic, yours from the store too. How do you test a voice answer before a caller hears it?</p>`,
         lab: { kind: "compare", do: "Run the voice checks on three replies to a misheard return, then pick the one that passes.", html: `<div id="vo-test"></div>` },
         mount: (el) => voiceChecks(el.querySelector("#vo-test")),
         task: {

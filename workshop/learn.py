@@ -56,7 +56,7 @@ AFTER_LAUNCH = [("trace", "Tracing"), ("errors", "Error analysis"), ("tests", "E
                 ("judge", "LLM judge"), ("watch", "Monitoring"), ("change", "Releases")]  # Units 8 to 13: Pilot
 LAUNCH = [("launch", "Launch"), ("value", "ROI")]  # Units 14 and 15: go live, then ask if it paid off
 GROW = [("fix", "Penny's code"), ("prove", "Tests and CI"), ("host", "Deploy"),
-        ("connect", "APIs and MCP"), ("voice", "Voice"), ("vectors", "Search by meaning"), ("skills", "Skills"),
+        ("connect", "APIs and MCP"), ("voice", "Voice"), ("vectors", "Vector search"), ("skills", "Skills"),
         ("observe", "Observability"), ("beyond", "Beyond one agent")]  # Units 16 to 24,
 # Advanced: Penny's own code, then a host, real systems behind the tools, out loud, search by meaning, skills, observability, and beyond one agent. Optional
 # for the Basic certificate (Units 0 to 15), needed for the Advanced one (all 25). The page calls them Advanced.

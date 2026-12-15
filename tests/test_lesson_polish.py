@@ -27,11 +27,12 @@ def test_the_feedback_bar_has_no_picture_and_penny_reads_on_a_miss():
 def test_a_level_up_quotes_someone_well_known_about_ai():
     # One short line about AI per level, from someone most students have heard of, with who said it and when.
     says = XP.split("const SAYS = {", 1)[1].split("\n  };", 1)[0]
-    rows = re.findall(r'(\d): \{ text: "([^"]+)", who: "([^"]+)", role: "([^"]+)", when: "(\d{4})" \}', says)
-    assert [int(r[0]) for r in rows] == [2, 3, 4, 5, 6, 7], says
-    assert len({r[2] for r in rows}) == 6, "a different person at each level"
-    # Turing's and Karpathy's lines are about AI without saying "AI": prompting a model in plain English, and the work ahead.
-    assert all("AI" in r[1] or r[2] in ("Alan Turing", "Andrej Karpathy") for r in rows)
+    rows = re.findall(r'(\d+): \{ text: "([^"]+)", who: "([^"]+)", role: "([^"]+)", when: "(\d{4})" \}', says)
+    assert [int(r[0]) for r in rows] == list(range(2, 11)), says
+    assert len({r[2] for r in rows}) == 9, "a different person at each level"
+    # Four lines are about AI without saying "AI": Turing's work ahead, Karpathy's prompting in plain English, Hinton's
+    # next word that takes intelligence to predict, and Hassabis's "solve intelligence" (DeepMind's mission).
+    assert all("AI" in r[1] or r[2] in ("Alan Turing", "Andrej Karpathy", "Geoffrey Hinton", "Demis Hassabis") for r in rows)
     assert all(len(r[1]) <= 140 for r in rows), "short enough to read at a glance"
     lv = XP.split("function levelUp(", 1)[1].split("\n  }", 1)[0]
     assert "Kai, your coach" not in lv and 'face("Kai"' not in lv, "the quote stands alone: no Kai face"

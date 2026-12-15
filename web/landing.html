@@ -261,8 +261,8 @@
   .ld .ld-aside h3 { font-size: 24px; margin: 0 0 12px; }
   .ld .ld-aside p { font-size: 15px; }
   .ld-times { margin: 20px 0 18px; display: grid; gap: 12px; padding: 0; }
-  .ld-times div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid #d8d2c2; padding-bottom: 8px; font-size: 14px; }
-  .ld-times dt { color: var(--body); text-wrap: balance; } .ld-nw { white-space: nowrap; } .ld-times dd { margin: 0; color: var(--brand); font-weight: 750; white-space: nowrap; }
+  .ld-times div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; border-bottom: 1px solid #d8d2c2; padding-bottom: 8px; font-size: 14px; }
+  .ld-times dt { color: var(--body); text-wrap: balance; } .ld-nw { white-space: nowrap; } .ld-times dd { margin: 0 0 0 auto; color: var(--brand); font-weight: 750; white-space: nowrap; }  /* a long name keeps its line; its hours go under it, at the right (G8) */
   .ld-aside .ld-micro { margin-top: 12px; }
   .ld-stages { display: flex; flex-direction: column; gap: 12px; position: relative; list-style: none; padding: 0; margin: 0; }
   /* the line: each stage draws its piece down to the next circle (gap 12 + to its middle), so it stops at the last one */
@@ -381,7 +381,15 @@
     .ld-wrap, .ld-top { padding: 0 28px; }
     .ld-hero-grid { gap: 35px; } .ld-hero h1 { font-size: clamp(40px, 5.8vw, 59px); }
     .ld-sec { padding: 66px 0; }
-    .ld-work { gap: 22px; } .ld-journey { gap: 30px; } .ld-why, .ld-princ { gap: 32px; } .ld-faq { gap: 36px; }
+    .ld-journey { gap: 30px; } .ld-why, .ld-princ { gap: 32px; } .ld-faq { gap: 36px; }
+    /* below 1000 the phone's layout holds for the workshop and a long name, so a tablet doesn't get a squeezed laptop (HOME_SOP D6, G8) */
+    .ld-work { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .ld-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ld-window { margin-right: 5px; order: -1; }  /* above the tabs, so a tap shows its clip on screen and its words stay big */
+    /* Penny's head: her pill on her name's line, and Service agent at Copper Pot on its own line under both */
+    .ld-try-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 0; align-items: center; }
+    .ld-try-head .ld-face { grid-row: span 2; } .ld-try-head .ld-who { display: contents; } .ld-try-head .ld-who b { grid-column: 2; grid-row: 1; }
+    .ld-try-head .ld-live { grid-column: 3; grid-row: 1; justify-self: end; } .ld-try-head .ld-who small { grid-column: 2 / 4; grid-row: 2; align-self: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ld-coach { grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 24px; } .ld-coach-art { width: 110px; }
     .ld-paths { gap: 12px; } .ld-path { padding: 19px; }
   }
@@ -406,19 +414,12 @@
     .ld-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
     .ld-skills li { gap: 10px; padding: 17px 0; flex-direction: column; }
     .ld .ld-skills h3 { font-size: 17px; margin-top: 3px; } .ld .ld-skills p { font-size: 14px; }
-    .ld-work { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-    .ld-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ld-work { gap: 18px; }
     .ld-tab { flex-direction: column; padding: 12px 12px 14px; gap: 8px; align-items: flex-start; }  /* icon over the words: the words get the whole cell */
     .ld-tab .ld-tile { width: 31px; height: 31px; border-radius: 8px; } .ld-tab .ld-tile .ld-ico { width: 17px; height: 17px; }
     .ld-tab strong { font-size: 15px; } .ld-tab small { font-size: 14px; }
     .ld-tab > .ld-ico { display: none; }
-    /* Penny's head: her pill on her name's line, and Service agent at Copper Pot on its own line under both */
-    .ld-try-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 0; align-items: center; }
-    .ld-try-head .ld-face { grid-row: span 2; } .ld-try-head .ld-who { display: contents; } .ld-try-head .ld-who b { grid-column: 2; grid-row: 1; }
-    .ld-try-head .ld-live { grid-column: 3; grid-row: 1; justify-self: end; } .ld-try-head .ld-who small { grid-column: 2 / 4; grid-row: 2; align-self: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ld-times div { flex-wrap: wrap; row-gap: 2px; } .ld-times dd { margin-left: auto; }  /* a long name keeps its line; its hours go under it, at the right */
     .ld-tprog { left: 10px; right: 10px; bottom: 5px; }
-    .ld-window { margin-right: 5px; order: -1; }  /* above the tabs, so a tap shows its clip on screen (HOME_SOP D6) */
     .ld-vpic video { aspect-ratio: 4 / 3; }  /* the phone clips are cut 4:3, so their words stay readable */
     .ld-wbar { padding: 9px 12px; } .ld-wbar strong { display: none; }  /* the link names the lesson; the bar keeps it and the button */
     .ld-wbar .ld-open { margin-left: auto; } .ld .ld-open { min-height: 32px; } .ld-pp { width: 32px; height: 32px; }
@@ -983,7 +984,7 @@
     // done; then the Advanced ones) and the lesson the button opens, labelled as the sidebar's Continue card does.
     const prog = $("#ld-prog"), adv = L.units.filter((u) => u.optional), isDone = (u) => !!get(`learn.done.${u.id}`);
     const block = (u) => `<i class="${[isDone(u) && "d", open && u.id === last.id && "at", u.optional && "adv"].filter(Boolean).join(" ")}"></i>`;
-    const left = open && last.left ? `, about\u00a0${esc(last.left)}\u00a0min\u00a0left` : "", next = open && last.where ? `Up next: ${esc(last.where)}${left}` : "";
+    const left = open && last.left ? `, about\u00a0${esc(last.left)}\u00a0min\u00a0left` : "", next = open && last.where ? `Up next: <span class="ld-nw">${esc(last.where)}</span>${left}` : "";
     const track = prog.querySelector(".ld-track"), line = prog.querySelector(".ld-prog-t");
     if (done === req.length) {  // Basic done: each half of the track says its own count under it
       const half = (us, label) => `<span class="ld-half"><span>${us.map(block).join("")}</span><small>${label}</small></span>`;

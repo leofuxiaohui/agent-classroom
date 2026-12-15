@@ -2,8 +2,10 @@
 // Each point is earned once, under a key like "prompt:s:dice" (a quick check) or "prompt:task:dice" (a task done).
 // The sidebar shows the total and the level; web/learn/lesson.js calls XP.earn().
 window.XP = (() => {
-  const LEVELS = [[0, "Newcomer"], [60, "Explorer"], [150, "Tinkerer"], [280, "Apprentice"],
-    [450, "Builder"], [650, "Pro"], [900, "Architect"]];
+  // Spread over the whole course: the top level comes with the last units, not a quarter of the way in, and finishing
+  // Basic (Units 0 to 15) lands on Pro. tests/test_xp_levels.py keeps the top in step with the XP the units can pay.
+  const LEVELS = [[0, "Newcomer"], [100, "Explorer"], [250, "Tinkerer"], [450, "Apprentice"], [750, "Builder"],
+    [1100, "Tester"], [1600, "Operator"], [2200, "Pro"], [2900, "Expert"], [3800, "Architect"]];
   const read = () => { try { return JSON.parse(localStorage.getItem("learn.xp") || "{}"); } catch { return {}; } };
   const total = (prefix = "") => Object.entries(read()).filter(([k]) => k.startsWith(prefix)).reduce((a, [, p]) => a + p, 0);
   function level(xp = total()) {
@@ -218,7 +220,10 @@ window.XP = (() => {
     4: { text: "You're not going to lose your job to an AI, but you're going to lose your job to someone who uses AI.", who: "Jensen Huang", role: "Nvidia CEO", when: "2025" },
     5: { text: "The hottest new programming language is English.", who: "Andrej Karpathy", role: "OpenAI co-founder", when: "2023" },
     6: { text: "AI is one of the most important things humanity is working on.", who: "Sundar Pichai", role: "Google CEO", when: "2018" },
-    7: { text: "We can only see a short distance ahead, but we can see plenty there that needs to be done.", who: "Alan Turing", role: "computing pioneer", when: "1950" },
+    7: { text: "Mark my words, AI is far more dangerous than nukes.", who: "Elon Musk", role: "Tesla CEO", when: "2018" },
+    8: { text: "You have to be really intelligent to predict the next word really accurately.", who: "Geoffrey Hinton", role: "Nobel laureate", when: "2023" },
+    9: { text: "Solve intelligence, and then use that to solve everything else.", who: "Demis Hassabis", role: "DeepMind co-founder", when: "2016" },
+    10: { text: "We can only see a short distance ahead, but we can see plenty there that needs to be done.", who: "Alan Turing", role: "computing pioneer", when: "1950" },
   };
   // A shower of paper over the whole page, for the big moments only: a perfect final check, a new level (behind its
   // card), a certificate. About 160 pieces in the site's colors fall for about 3 seconds, then fade. Never with reduce

@@ -1,5 +1,5 @@
 """Two certificates, like a course with levels: Basic for Units 0 to 15, Advanced for all 25 (adding the nine Grow
-units: Penny's code, Tests and CI, Deploy, APIs and MCP, Voice, Search by meaning, Skills,
+units: Penny's code, Tests and CI, Deploy, APIs and MCP, Voice, Vector search, Skills,
 Observability and Beyond one agent). The page is web/certificate.html; no browser here, so these read the code. UAT.md rows 37
 and 89 walk through it by hand.
 Run: uv run pytest -q tests/test_certificates.py
@@ -61,9 +61,9 @@ def test_the_end_of_a_unit_and_the_continue_card_know_both_levels():
     skills = (ROOT / "web" / "learn" / "skills.html").read_text(encoding="utf-8")
     assert 'next: { href: "/learn/observe"' in skills, "Skills leads on to Observability"
     voice = (ROOT / "web" / "learn" / "voice.html").read_text(encoding="utf-8")
-    assert 'next: { href: "/learn/vectors"' in voice, "Voice leads on to Search by meaning"
+    assert 'next: { href: "/learn/vectors"' in voice, "Voice leads on to Vector search"
     vectors = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
-    assert 'next: { href: "/learn/skills"' in vectors, "Search by meaning leads on to Skills"
+    assert 'next: { href: "/learn/skills"' in vectors, "Vector search leads on to Skills"
 
 
 def test_the_sidebar_tags_the_grow_units_advanced():

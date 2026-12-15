@@ -205,3 +205,17 @@ def test_the_voice_note_lesson_says_what_it_means_in_plain_words():
     assert "nothing to look at" not in c.lower() and "anything to look at" not in c.lower()
     assert '"no list, bold or link"' in c and "which a listener can't see, and <b>B</b> had none" in c
     assert "Try “${esc(ASK)}”, where a typed reply makes a list." in c
+
+
+def test_word_search_samples_show_every_stage():
+    """Unit 21, lesson 1 (D31): each sample is a customer's words, and the stages it steps through show a change.
+
+    Only the first chip trimmed a plural, so on the others step 3 repeated step 2; and one chip was a list of
+    keywords (descale order skillet pan) that no customer types (the owner, 2026-12-14)."""
+    page = (Path(__file__).parent.parent / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
+    qs = json.loads(re.search(r"const QS = (\[.*?\]);", page)[1])
+    words = {q: re.findall(r"[a-z0-9]+", q.lower()) for q in qs}
+    drops = [q for q, w in words.items() if any(x in knowledge.STOPWORDS for x in w)]
+    trims = [q for q, w in words.items() if any(t != x for t, x in zip(knowledge.tokenize(" ".join(w)), [x for x in w if x not in knowledge.STOPWORDS]))]
+    assert len(drops) >= 2 and len(trims) >= 2, (drops, trims)
+    assert "descale order skillet pan" not in qs and "can I pay with a gift card" not in qs

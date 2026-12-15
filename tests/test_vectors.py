@@ -367,3 +367,28 @@ def test_the_recorded_chunkings_and_reranker_say_what_unit_21_quotes():
     moved = {r["q"]: (r["hybrid"], r["reranked"]) for r in rr["rows"] if r["hybrid"] != r["reranked"]}
     assert sum(b < a for a, b in moved.values()) == 2 and sum(b > a for a, b in moved.values()) == 3
     assert moved["my mug came cracked"] == (1, 7)
+
+
+def test_text_as_numbers_draws_every_number_and_stacks_the_picked_pair():
+    """The Read says an embedding is a list of 384 numbers, so the Try it shows the list: a strip under each sentence,
+    the picked two stacked stripe against stripe, a key in words beside them (COURSE_SOP E17, UAT row 638)."""
+    page = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
+    body = page[page.index("function numbers(el)"):page.index("// ---- 2. the map")]
+    assert "strip(got.vectors[i])" in body, "a strip under each sentence"
+    assert '<div class="vx-pair">${strip(a)}${strip(b)}</div>' in body, "the picked pair, one strip over the other"
+    assert "above zero" in body and "below, paler near zero" in body, "the key says what a color means"
+    assert "Pick two sentences to compare their numbers." not in body, "the task line says it already"
+    assert "stripe by stripe" in body
+
+
+def test_the_recorded_strips_look_alike_only_for_the_close_pair():
+    """What the stacked strips show is true of the recorded vectors: the closest pair (0.878) shares its sign on far
+    more of the 384 numbers than the furthest pair (0.471)."""
+    rec = json.loads((ROOT / "workshop" / "vectors_recorded.json").read_text(encoding="utf-8"))
+    e = next(v for k, v in rec.items() if k.startswith("embed|") and "send it back" in k)
+    assert all(len(v) == 384 for v in e["vectors"])
+    same = lambda i, j: sum((a > 0) == (b > 0) for a, b in zip(e["vectors"][i], e["vectors"][j]))
+    pairs = sorted((e["close"][i][j], i, j) for i in range(4) for j in range(i + 1, 4))
+    (lo, *far), (hi, *near) = pairs[0], pairs[-1]
+    assert (round(hi, 3), round(lo, 3)) == (0.878, 0.471)
+    assert same(*near) - same(*far) >= 50, (same(*near), same(*far))

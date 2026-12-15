@@ -1,4 +1,4 @@
-"""Unit 21, Search by meaning: the API its lessons call (/api/learn/vectors...). No model calls, only the embedding model.
+"""Unit 21, Vector search: the API its lessons call (/api/learn/vectors...). No model calls, only the embedding model.
 
 With the vectors extra installed (uv sync --extra vectors), every answer is worked out live by agent/vectors.py, so
 your own sentence or question works too. Without it, the preset examples still answer, from

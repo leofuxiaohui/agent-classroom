@@ -142,7 +142,7 @@ def test_the_line_under_continue_shows_every_unit():  # A5: a block per unit, th
     # Basic done: each half of the track says its own count under it, and Up next has a line of its own (2026-12-11)
     assert 'half(req, "<b>Basic ✓</b>") + half(adv, `Advanced <b>${adv.filter(isDone).length} of ${adv.length}</b>`)' in js
     assert "line.innerHTML = next; line.hidden = !next;" in js and "certificate" not in js, "A6: no link and no empty line under the halves"
-    assert "of ${req.length}</b> units done${next ? ` · ${next}` : \"\"}" in js and "`Up next: ${esc(last.where)}${left}`" in js
+    assert "of ${req.length}</b> units done${next ? ` · ${next}` : \"\"}" in js and "`Up next: <span class=\"ld-nw\">${esc(last.where)}</span>${left}`" in js
     assert "about\\u00a0${esc(last.left)}\\u00a0min\\u00a0left" in js  # the time never splits
     assert ".ld-half { flex: 16 1 0; } .ld-half + .ld-half { flex: 9 1 0; }" in HTML, "on a phone the halves keep the blocks one width"
     assert ".ld-track i.at {" in HTML and "animation: ld-at 1.6s ease-in-out 3" in HTML
@@ -188,8 +188,7 @@ def test_each_tab_shows_how_it_works():  # D6: four things you do, as tabs besid
     assert [c["k"] for c in clips] == [k for _, _, k, _ in tabs] and all(len(c["label"]) > 20 for c in clips), clips
     assert sum(c["hidden"] for c in clips) == 3, "one clip shows at a time"
     assert 'role="tablist"' in HTML and 'role="tabpanel"' in HTML and '"ArrowDown"' not in HTML and "ArrowDown: 1" in HTML, "the arrow keys move between tabs"
-    phone = re.search(r"@media \(max-width: 760px\) \{(.*?)\n  \}", HTML, re.S).group(1)
-    assert ".ld-tabs { display: grid; grid-template-columns: 1fr 1fr;" in phone, "on a phone the four tabs are two by two, above the clip"
+    assert ".ld-tabs { display: grid; grid-template-columns: 1fr 1fr;" in narrow(), "below 1000 the four tabs are two by two, under the clip"
 
 
 def webp_width(path):
@@ -543,7 +542,7 @@ def test_the_papercut_review_fixes_hold():  # G8, G9, D2, D6, D8, D9: the second
         "HOME_SOP G8: a phone's words are never smaller than a laptop's"
     wrap = re.search(r"\.ld-wrap \{ max-width: (\d+)px; margin: 0 auto; padding: 0 (\d+)px; \}", css).groups()
     assert f".ld-top {{ gap: 18px; max-width: {wrap[0]}px; padding: 0 {wrap[1]}px;" in css, "HOME_SOP D9: the bar's edges are the page's own"
-    assert ".ld-window { margin-right: 5px; order: -1; }" in phone, "HOME_SOP D6: on a phone the window sits above the tabs"
+    assert ".ld-window { margin-right: 5px; order: -1; }" in narrow(), "HOME_SOP D6: on a phone (and a tablet) the window sits above the tabs"
     assert ".ld-link { min-height: 44px; }" in phone and ".ld-foot nav a { min-height: 44px; }" in css and "inset: -7px -3px" in phone, \
         "HOME_SOP D2: Open all 25 units, Ask Kai, the window's link and the footer's links are 44 px taps on a phone"
     assert ".ld .ld-jend { margin-top: 20px;" in css, "Known traps: .ld p { margin: 0 } beat .ld-jend, so the link touched the last stage"
@@ -566,9 +565,27 @@ def test_the_copy_cuts_and_papercuts_hold():  # A1, D6, G8, G9 (the owner, 2026-
     assert "<h2>Your own learning path.</h2>" in section("paths") and "Your ambition" not in HTML
     assert "ld-pfoot" not in HTML and "Times are estimates" not in HTML, "HOME_SOP G9: no line under the paths"
     assert "min-height: 210px" not in css, "Penny's chat fits her welcome: no blank under it"
-    assert ".ld-try-head .ld-who { display: contents; }" in phone and ".ld-try-head .ld-live { grid-column: 3; grid-row: 1;" in phone, \
-        "HOME_SOP G8: on a phone Penny's pill sits on her name's line"
+    assert ".ld-try-head .ld-who { display: contents; }" in narrow() and ".ld-try-head .ld-live { grid-column: 3; grid-row: 1;" in narrow(), \
+        "HOME_SOP G8: on a phone (and a tablet) Penny's pill sits on her name's line"
     assert section("paths").count('<div class="ld-what"><p class="ld-for">') == 3, "HOME_SOP G9: who it's for and what you do share a row, so no hole"
+
+
+def narrow():
+    """The landing page's @media (max-width: 1000px) block: what a tablet and a phone share."""
+    return re.search(r"@media \(max-width: 1000px\) \{(.*?)\n  \}", HTML, re.S).group(1)
+
+
+def test_a_tablet_gets_the_phone_layout():  # D6, G8, A6 (2026-12-14): 761 to 1000 wide got a squeezed laptop page
+    css = HTML[HTML.index("<style>"):HTML.index("</style>")]
+    tab = narrow()
+    assert ".ld-work { grid-template-columns: minmax(0, 1fr);" in tab and ".ld-window { margin-right: 5px; order: -1; }" in tab, \
+        "HOME_SOP D6: below 1000 the window sits above the tabs at full width, so a 16:11 clip's words stay as big as a laptop's"
+    assert ".ld-try-head { display: grid;" in tab and ".ld-try-head .ld-who small { grid-column: 2 / 4; grid-row: 2;" in tab, \
+        "HOME_SOP G8: below 1000 Service agent at Copper Pot gets its own line, under her name and pill"
+    times = re.search(r"\.ld-times div \{[^}]*\}", css).group(0)
+    assert "flex-wrap: wrap" in times and ".ld-times dd { margin: 0 0 0 auto;" in css, \
+        "HOME_SOP G8: at any width a certificate's hours go under its name when they don't fit, never its '· Units' half"
+    assert 'Up next: <span class="ld-nw">${esc(last.where)}</span>' in HTML, "HOME_SOP A6: the Up next line never splits the lesson's name"
 
 
 def test_the_bar_button_fits_itself():  # D7: measured, so a long unit name or another link can't push it out

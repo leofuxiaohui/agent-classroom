@@ -50,8 +50,8 @@
 .ft-bad:empty { display: none; } .ft-bad { font-size: 14px; font-weight: 600; color: #9a3412; }
 .ft-cut { border-top: 2px dashed #0f766e; padding-top: 4px; font-size: 14px; font-weight: 600; color: #0f766e; }
 .ft-turn.out { opacity: .4; }
-/* Unit 10, lesson 4, Multi-turn evals: one eval case run two ways on v2, side by side. A replays both of Maya's messages; B
-   sends reply 1 as saved from Tuesday's trace (dashed: it never runs) and runs only the second. The reply that broke is marked. */
+/* Unit 10, lesson 4, Multi-turn evals: one eval case run two ways on v2, side by side. A replays all three of Maya's messages; B
+   sends replies 1 and 2 as saved from a chat on v1 (dashed: they never run) and runs only the third. The reply that broke is marked. */
 .sv-chat { gap: 6px; margin: 4px 0; } .sv-chat li { display: grid; }
 .sv-sub { display: block; font-size: 13px; font-weight: 400; color: var(--muted); margin: 2px 0 0; }
 .ls-bub.p.sv-saved { background: #f8fafc; outline: 1.5px dashed #94a3b8; outline-offset: -1.5px; }
@@ -491,36 +491,37 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
 
 
   // ---- 4. multi-turn evals, replay or save: one eval case, two ways, on v2 -------------------------------------------------
-  // A replays both of Maya's messages, so Penny writes reply 1 fresh. B sends reply 1 as it was in Tuesday's trace
-  // (w034, a case's history) and runs only the second message, the one the case was written for.
-  const SAVED1 = "I can help with that. Your Gooseneck Electric Kettle (order **CP-1001**) was delivered 12 days ago, so it's within our 30-day return window.\n\nCan you confirm you want to return the Gooseneck Electric Kettle from order CP-1001, with the reason \"I don't use it\"? If so, reply yes and I'll start the return. The system will then check eligibility and tell you the next steps.";
+  // The case sends all three of Maya's messages and checks the reply to her "Yes please.": Penny must start the return.
+  // A replays the chat, so v2 writes every reply. B sends replies 1 and 2 as they were in a chat on v1 (a case's
+  // history) and runs only the third: the replies it saves are never tested.
+  const SAVED = ["Your Gooseneck Electric Kettle (matte black), order CP-1001, was delivered 12 days ago, so it's within the 30-day return window. You said you don't use it. Would you like me to start the return?",
+    "Got it: CP-1001, the Gooseneck Electric Kettle, because you don't use it. Would you like me to start the return?"];
   const sv = {};
   function saved(el) {
-    const e = Object.keys(expectOf()).length ? expectOf() : { tools_not_called: ["start_return"], asks_question: true };
-    const WAYS = { a: ["ab", "A", "Replayed", "Penny writes both replies, fresh"], b: ["ab ab-b", "B", "Saved", "Reply 1 is Tuesday's, as it was; only reply 2 runs"] };
+    const e = { tools_called: ["start_return"] };
+    const WAYS = { a: ["ab", "A", "Replayed", "Penny writes all three replies, fresh"], b: ["ab ab-b", "B", "Saved", "Replies 1 and 2 are from a chat on v1; only reply 3 runs"] };
     const req = (w) => ({ customer: "cust_maya", expect: e, prompt: "v2", lesson: "tests#saved",
-      ...(w === "a" ? { turns: ALL.slice(0, 2) } : { history: [{ customer: ALL[0], reply: SAVED1 }], turns: [ALL[1]] }) });
-    // the reply that broke: the first new one that called a tool the case forbids, else (a text check) the last
-    const bad = (r) => { if (!r || r.passed) return 0; const no = e.tools_not_called || [];
-      const i = r.chat.findIndex((t) => !t.saved && t.tools.some((x) => no.includes(x))); return (i < 0 ? r.chat.length - 1 : i) + 1; };
+      ...(w === "a" ? { turns: ALL } : { history: SAVED.map((reply, i) => ({ customer: ALL[i], reply })), turns: [ALL[2]] }) });
+    // the reply that broke: the turn a code check names ("turn 1: ..."), else the last
+    const bad = (r) => { if (!r || r.passed) return 0; const m = r.failures.map((f) => /turn (\d+):/.exec(f)).find(Boolean); return m ? +m[1] : r.chat.length; };
+    const early = (r) => r && r.failures.some((f) => f.includes("return_without_yes"));
     const bub = (maya, n, text, cls = "", tag = "") => `<li><div class="${maya ? "ft-c ls-bub c" : "ft-p ls-bub p"} ${cls}"><small>${maya ? "Maya · message" : "Penny · reply"} ${n}${tag}</small>${text}</div></li>`;
     const col = (w) => { const r = sv[w], k = bad(r);
-      const turns = r ? r.chat : w === "a" ? [{ customer: ALL[0] }, { customer: ALL[1] }] : [{ customer: ALL[0], reply: SAVED1, saved: true }, { customer: ALL[1] }];
+      const turns = r ? r.chat : w === "a" ? ALL.map((customer) => ({ customer })) : [...SAVED.map((reply, i) => ({ customer: ALL[i], reply, saved: true })), { customer: ALL[2] }];
       return `<h4><span class="${WAYS[w][0]}">${WAYS[w][1]}</span>${WAYS[w][2]}<small class="sv-sub">${WAYS[w][3]}</small></h4>
         <ol class="ft-chat sv-chat">${turns.map((t, i) => bub(true, i + 1, esc(t.customer)) + (t.reply != null
-          ? bub(false, i + 1, clip(t.reply, 220), `${t.saved ? "sv-saved" : ""} ${k === i + 1 ? "bad" : ""}`,
+          ? bub(false, i + 1, clip(t.reply, 160), `${t.saved ? "sv-saved" : ""} ${k === i + 1 ? "bad" : ""}`,
               t.saved ? " · saved, not run" : t.tools.length ? ` · ⚙ ${t.tools.map((x) => `<code>${esc(x)}</code>`).join(" ")}` : "")
-            + (k === i + 1 ? `<li class="ft-bad">✗ Failed here${t.tools.includes("start_return") ? ": she started the return before a yes" : ""}</li>` : "")
+            + (k === i + 1 ? `<li class="ft-bad">✗ Failed here: ${t.tools.includes("start_return") ? "she started the return before a yes" : "she didn't start the return"}</li>` : "")
           : bub(false, i + 1, sv.busy === w ? "Penny is writing…" : "Runs when you press the button", "sv-wait"))).join("")}</ol>
         ${r ? `<p class="sv-verdict ${r.passed ? "pass" : "fail"}">${r.passed ? "✓ Passed" : `✗ Failed on reply ${k}`}</p>` : ""}`; };
     const sum = () => { if (!sv.a || !sv.b) return ""; const a = bad(sv.a), b = bad(sv.b); let p;
-      if (a === 1 && b === 2) p = `<b>A</b> broke a reply early: v2 started the return on reply 1, so Maya's second message came after it, and the case never tested it. <b>B</b> kept Tuesday's reply 1, so her second message landed where it did, and v2 failed on it.`;
-      else if (a === 2 && b === 2) p = `Both failed on reply 2 this time: in <b>A</b>, v2's reply 1 asked first, so the replayed chat kept to Tuesday's. Run both again: a replayed chat doesn't always.`;
-      else if (!b) p = `<b>B</b> passed this time: v2 asked for a yes before starting. Run both again, and read <b>B</b>'s reply 2.`;
-      else p = `<b>A</b> ${a ? `failed on reply ${a}` : "passed"}; <b>B</b> failed on reply ${b}.`;
+      if (a && !b) p = `<b>B</b> passed: v2 wrote only reply 3, and starting the return after Maya's yes is right. Replies 1 and 2 came from v1, so v2 never wrote them. <b>A</b> ran all three, and v2 ${early(sv.a) ? `started the return on reply ${a}, before any yes` : `failed on reply ${a}`}.`;
+      else if (!a && !b) p = `Both passed this time: in <b>A</b>, v2 asked for a yes before it started the return. Run both again: v2 doesn't always.`;
+      else p = `<b>B</b> failed on reply ${b}, the only one v2 wrote; <b>A</b> ${a ? `failed on reply ${a}` : "passed"}. Run both again.`;
       return `<div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${p}</p></div>`; };
-    const paint = () => { el.innerHTML = `<div class="ft-must"><b>Both run your eval case's checks</b><ul>${Object.entries(e).map(([k, v]) => `<li><span>${esc((WORDS[k] || (() => k))(v))}</span> <code>${esc(`${k}: ${val(v)}`)}</code></li>`).join("")}</ul></div>
-      <div class="ft-go"><button type="button" class="ls-btn main" id="sv-go" ${sv.busy ? "disabled" : ""}>${sv.a ? "Run both again" : "Run both on v2"}</button><small class="ft-cost">3 to 9 model calls</small></div>
+    const paint = () => { el.innerHTML = `<div class="ft-must"><b>Both run this eval case's checks</b><ul>${Object.entries(e).map(([k, v]) => `<li><span>${esc((WORDS[k] || (() => k))(v))}</span> <code>${esc(`${k}: ${val(v)}`)}</code></li>`).join("")}<li><span>But not before a yes: a code check, on every case</span> <code>return_without_yes</code></li></ul></div>
+      <div class="ft-go"><button type="button" class="ls-btn main" id="sv-go" ${sv.busy ? "disabled" : ""}>${sv.a ? "Run both again" : "Run both on v2"}</button><small class="ft-cost">4 to 12 model calls</small></div>
       <div class="ft-two"><div>${col("a")}</div><div>${col("b")}</div></div><div aria-live="polite">${sum()}</div>`; };
     el.addEventListener("click", async (ev) => { if (!ev.target.closest("#sv-go") || sv.busy) return;
       delete sv.a; delete sv.b;
@@ -529,7 +530,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
       sv.busy = ""; paint(); });
     paint();
   }
-  const YAML_B = "- id: my-w034-saved\n  customer: cust_maya\n  history:   # the chat so far, as it was: sent to Penny, never run again\n    - customer: \"Can I send back the kettle? I don't use it.\"\n      reply: \"I can help with that. Your Gooseneck Electric Kettle (order CP-1001) \u2026 If so, reply yes and I'll start the return.\"\n  turns: [\"CP-1001. I just don't use it.\"]\n  expect:\n    tools_not_called: [\"start_return\"]\n    asks_question: true";
+  const YAML_B = "- id: my-w034-yes\n  customer: cust_maya\n  history:   # the chat so far, as it was: sent to Penny, never run again\n    - customer: \"Can I send back the kettle? I don't use it.\"\n      reply: \"Your Gooseneck Electric Kettle (matte black), order CP-1001, … Would you like me to start the return?\"\n    - customer: \"CP-1001. I just don't use it.\"\n      reply: \"Got it: CP-1001, the Gooseneck Electric Kettle, because you don't use it. Would you like me to start the return?\"\n  turns: [\"Yes please.\"]\n  expect:\n    tools_called: [\"start_return\"]";
   Lesson.start({
     id: "tests", n: 10, name: "Evals", title: "Evals: failures become tests",
     lead: `In ${link(9)} you found a failure. Fixing it once isn't enough: the next prompt change, or the next model, can bring it back without anyone noticing. So every failure you find becomes a small <b>eval case</b>: a recorded conversation plus what a good answer must do.`,
@@ -590,14 +591,14 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
 
 
       { id: "saved", short: "💬 Multi-turn evals", title: "💬 Multi-turn evals: replay or save?",
-        body: () => `<p><span class="ls-from">Your eval case failed every run on v2.</span> It's <b>multi-turn</b>, a chat of more than one message: it sends Maya's two, one after the other, and it was written for the second, where she sent a reason instead of a yes. Did v2 fail on that message?</p>`,
-        lab: { kind: "compare", live: true, do: "Press <b>Run both on v2</b>. <b>A</b> replays both of Maya's messages. <b>B</b> sends Penny's first reply as it was on Tuesday, then runs only the second. Which reply fails in each?", html: `<div id="ft-sv"></div>` },
+        body: () => `<p><span class="ls-from">Your eval case failed every run on v2.</span> Like yours, a second case is <b>multi-turn</b>, a chat of more than one message. It sends all three of Maya's and checks the reply to her “Yes please.”: Penny must start the return. Does v2 fail it too?</p>`,
+        lab: { kind: "compare", live: true, do: "Press <b>Run both on v2</b>. <b>A</b> replays all three messages. <b>B</b> sends Penny's first two replies as they were on v1, then runs only the third. Which one fails?", html: `<div id="ft-sv"></div>` },
         mount: (el) => saved(el.querySelector("#ft-sv")),
-        note: `<li>Replayed, v2 failed on reply 1, before Maya's second message; saved, it failed on that message.</li><li>Penny answers fresh each run, so a new prompt, model or run can change the chat under fixed words.</li><li>Word checks read only her last reply; tool checks, code checks and the judge read every turn.</li>`,
-        idea: "A replayed chat can change under the customer's words. To test one reply, save the replies before it.",
-        check: { q: "Jordan's eval case replays three messages and checks Penny's reply to the last one. On a new model it fails, and she already went wrong in reply 1. What does it tell you about her last reply?", options: ["Little: the chat before it changed", "It's wrong too: the case failed on it", "It's fine: only reply 1 went wrong"], answer: 0,
-          miss: ["", "Her last reply answered a chat that never happened, after a new reply 1. Save the real reply 1, then run it again.", "You can't tell either way: the last message landed after a new reply 1, so the case never tested it as written."],
-          why: "Once an early reply changes, every later message lands in a chat that never happened, so a pass or a fail says little about the last reply." },
+        note: `<li>Saved, v2 passed: it wrote only reply 3. Replayed, it started the return on reply 1.</li><li>A replay has its own limit: once a reply changes, later messages answer a chat that never happened.</li><li>Save the chat to test one reply as it came; replay it to test a new prompt or model.</li>`,
+        idea: "Saved replies are never tested: the eval case runs only the replies after them. To test the whole chat, replay it.",
+        check: { q: "Jordan's eval case saves Penny's first two replies and checks the third. It passes on a new model. Is the new model ready for Jordan's chat?", options: ["Not yet: it wrote only reply 3", "Yes: the case passed, every check held", "Yes, once it passes 3 runs of 3"], answer: 0,
+          miss: ["", "Every check held on reply 3, the only one the new model wrote. Replies 1 and 2 were saved: replay the chat to test them.", "Three runs make reply 3 surer, not replies 1 and 2: they were saved, so the new model never wrote them."],
+          why: "Saved replies are sent as they were and never run, so a pass tells you about the reply after them, not the chat." },
         builders: {
           what: `Where saved replies live: a case's <code>history</code> in <code>evals/cases.yaml</code>. <code>evals/run_evals.py</code> sends it as the chat so far and runs only the messages after it.`,
           html: `<pre class="ag-pre ft-yaml">${esc(YAML_B)}</pre>`,
