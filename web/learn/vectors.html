@@ -23,17 +23,25 @@
   .vx-list { margin: 6px 0 0; padding-left: 1.4em; font-size: 14px; } .vx-list li { margin: 2px 0; }
   .vx-list b { font-variant-numeric: tabular-nums; }
   .vx-q { margin: 10px 0 8px; font-size: 14px; color: var(--muted); }
-  /* Where vectors slip (#slip): each side's two scores as bars on its own scale, the twin's in amber, Penny's line a dashed mark on B */
-  .vx-tw { display: grid; grid-template-columns: 52px minmax(0, 1fr) 48px; gap: 2px 10px; align-items: center; margin: 0 0 8px; font-size: 14px; }
-  .vx-tw .lbl { font-weight: 700; overflow-wrap: anywhere; }
-  .vx-tw .bar { position: relative; height: 14px; background: #f1ede6; border-radius: 7px; }
-  .vx-tw .bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: var(--brand); }
-  .vx-tw.twin .bar b { background: #f59e0b; }
-  .vx-tw .bar i, .vx-tw-key i { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed var(--ink); }
-  .vx-tw .sc { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .vx-tw small { grid-column: 2 / 4; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .vx-tw-key { position: relative; margin: -4px 0 6px 62px; padding-left: 10px; font-size: 13px; color: var(--muted); } .vx-tw-key i { left: 0; top: 2px; bottom: 2px; }
-  .vx-say { margin: 2px 0 0; font-size: 14px; font-weight: 700; } .vx-say.good { color: #15803d; } .vx-say.bad { color: #b45309; }
+  /* Where vectors slip (#slip): one list of three questions; a press makes the change and fills its card with one bar a
+     search on one scale (the share of the first question's score the changed one keeps) and a verdict in words */
+  .vx-sl { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+  .vx-sl > li { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .vx-sl > li.done { border-color: #99d5c4; background: #f6fbf9; }
+  .vx-sl-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+  .vx-sl-q { margin: 0; font-size: 15px; } .vx-sl-q:focus { outline: none; }
+  .vx-sl-q .k { font-weight: 700; background: #fef3c7; border-radius: 4px; padding: 0 3px; } .vx-sl-q small { color: var(--muted); font-size: 14px; }
+  .vx-sl-head button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--ink); background: #fff; color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .vx-sl-head button:hover { border-color: var(--brand); color: var(--brand); }
+  .vx-sl-body:not(:empty) { margin-top: 10px; }
+  .vx-sl-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 12px; align-items: center; margin: 0 0 10px; }
+  .vx-sl-row h4 { margin: 0; font-size: 15px; }
+  .vx-sl-row .bar { position: relative; height: 16px; background: #ebe5da; border-radius: 8px; overflow: hidden; }
+  .vx-sl-row .bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: var(--brand); }
+  .vx-sl-row .say { grid-column: 2; margin: 0; font-size: 14px; }
+  .vx-sl-row .say .good { color: #15803d; font-weight: 700; } .vx-sl-row .say .bad { color: #b45309; font-weight: 700; }
+  .vx-sl-gets { margin: 0; font-size: 14px; }
+  @media (max-width: 600px) { .vx-sl-row { grid-template-columns: 1fr; } .vx-sl-row .say { grid-column: 1; } }
   .vx-cmph { margin: 16px 0 6px; font-size: 15px; } .vx-cmpbox { overflow-x: auto; }
   .du-card .vx-cmp th[scope=row] { font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--ink); font-weight: 600; } .vx-cmp td b { font-variant-numeric: tabular-nums; }
   .vx-cmp th, .vx-cmp td { overflow-wrap: anywhere; } .vx-cmp th[scope=row] { width: 26%; }
@@ -81,42 +89,37 @@
   .vx-cards li.right { border-color: #86efac; background: #f0fdf4; }
   .vx-cards li.cut { border-top: 3px dashed var(--brand); }
   .vx-cards small { display: block; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
-  /* Fuse two lists (#fuse, COURSE_SOP E20): the two lists side by side, every bar on one scale, then the merge as
-     stacked bars, what each list adds in its own color. Keywords orange, vectors purple. */
-  .vx-fu { --fk: #d97706; --fv: #6366f1; font-size: 14px; }
-  .vx-fu-cap { margin: 8px 0; font-size: 14px; color: var(--muted); }
-  .vx-fu-lists { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-  .vx-fu-col { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 8px 10px 6px; min-width: 0; }
-  .vx-fu h4 { margin: 0 0 4px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
-  .vx-fu h4 i, .vx-fu-key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-  .vx-fu ol { list-style: none; margin: 0; padding: 0; }
-  .vx-fu-col li { display: grid; grid-template-columns: 20px minmax(0, 1fr) 44px; grid-template-rows: auto 7px; gap: 1px 6px; align-items: center; padding: 3px 4px; border-radius: 6px; }
-  .vx-fu-col li .n { grid-row: 1 / 3; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
-  .vx-fu-col li .t { min-width: 0; font-size: 13px; line-height: 1.3; overflow: hidden; }
-  .vx-fu-col li .v { grid-row: 1 / 3; grid-column: 3; text-align: right; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .vx-fu-col li .bar { grid-column: 2; position: relative; height: 6px; background: #f1ede6; border-radius: 3px; }
-  .vx-fu-col li .bar b { position: absolute; left: 0; top: 0; bottom: 0; min-width: 2px; border-radius: 3px; }
-  .vx-fu li.right { background: #ecfdf5; box-shadow: inset 0 0 0 1.5px #16a34a; }
-  .vx-fu li.foil { background: #fffbeb; box-shadow: inset 0 0 0 1.5px #f59e0b; }
-  .vx-fu-more { margin: 0; padding: 2px 4px 0 30px; color: var(--muted); font-size: 12.5px; }
-  .vx-fu-arrow { margin: 8px 0 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
-  .vx-fu-merge { border: 2px solid var(--ink); border-radius: 12px; background: #fff; padding: 8px 10px; }
-  .vx-fu-merge li { display: grid; grid-template-columns: 20px minmax(0, 1fr) 64px; gap: 2px 8px; align-items: center; padding: 4px; border-radius: 6px; }
-  .vx-fu-merge li .n { font-weight: 700; color: var(--muted); }
-  .vx-fu-merge li .t { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .vx-fu-merge li .tot { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .vx-fu-merge li .stack { grid-column: 2 / 4; display: flex; height: 12px; background: #f1ede6; border-radius: 4px; overflow: hidden; }
-  .vx-fu-merge li .stack b { display: block; height: 100%; } .vx-fu-merge li .stack b + b { box-shadow: inset 2px 0 0 #fff; }
-  .vx-fu-merge li.cut { display: block; height: 0; padding: 0; margin: 12px 0 10px; border-top: 2px dashed var(--ink); position: relative; border-radius: 0; }
-  .vx-fu-merge li.cut span { position: absolute; right: 6px; top: -10px; padding: 0 6px; background: #fff; font-size: 12px; font-weight: 700; }
-  .vx-fu-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
-  .vx-fu-key i.ring { background: #fffbeb; box-shadow: inset 0 0 0 1.5px #f59e0b; }
-  .vx-fu-say { margin: 8px 0 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #faf8f4; }
+  /* Fuse two lists (#fuse, COURSE_SOP E20): one question, a table of the two chunks that tell the story, and the sum
+     each way written out in big numbers. Keywords orange, vectors purple. */
+  .vx-fu { --fk: #d97706; --fv: #6366f1; }
+  .vx-fu-q { margin: 2px 0 8px; }
+  .vx-fu-t { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
+  .vx-fu-t th, .vx-fu-t td { padding: 9px 12px; text-align: left; vertical-align: top; border-top: 1px solid #f1ede6; }
+  .vx-fu-t thead th { border-top: 0; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .vx-fu-t thead th i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .vx-fu-t th[scope=row] b { display: block; }
+  .vx-fu-t td { white-space: nowrap; font-variant-numeric: tabular-nums; } .vx-fu-t td b { font-size: 16px; }
+  .vx-fu-t small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+  .vx-fu-tag { display: inline-block; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 0 8px; margin-left: 4px; vertical-align: 1px; }
+  .vx-fu-tag.yes { background: #dcfce7; color: #166534; } .vx-fu-tag.no { background: #fee2e2; color: #991b1b; }
+  .vx-fu .ls-pick { margin: 12px 0 0; }
+  .vx-fu-out:not(:empty) { margin: 12px 0 0; border: 2px solid var(--ink); border-radius: 12px; background: #fff; padding: 10px 14px; }
+  .vx-fu-out h4 { margin: 0; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+  .vx-fu-how { margin: 2px 0 8px; font-weight: 700; }
+  .vx-fu-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 7px 8px; border-radius: 8px; }
+  .vx-fu-row + .vx-fu-row { margin-top: 4px; }
+  .vx-fu-row .who { font-weight: 700; } .vx-fu-row .sum { font-size: 16px; font-variant-numeric: tabular-nums; } .vx-fu-row .sum b { font-size: 18px; }
+  .vx-fu-row .stack { grid-column: 2 / 4; display: flex; height: 14px; background: #f1ede6; border-radius: 4px; overflow: hidden; }
+  .vx-fu-row .stack b { display: block; height: 100%; } .vx-fu-row .stack b + b { box-shadow: inset 2px 0 0 #fff; }
+  .vx-fu-row.win { background: #f8fafc; box-shadow: inset 0 0 0 2px var(--ink); }
+  .vx-fu-first { justify-self: end; font-size: 12.5px; font-weight: 700; background: var(--ink); color: #fff; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+  .vx-fu-say { margin: 10px 0 0; padding: 9px 12px; border-radius: 10px; }
+  .vx-fu-say.bad { background: #fef2f2; border: 1px solid #fecaca; } .vx-fu-say.good { background: #f0fdf4; border: 1px solid #bbf7d0; }
   @media (max-width: 600px) {
-    .vx-fu-lists { gap: 6px; } .vx-fu-col { padding: 6px 6px 4px; } .vx-fu-col li { grid-template-columns: 16px minmax(0, 1fr) 34px; gap: 1px 4px; }
-    .vx-fu-col li .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
-    .vx-fu-merge li .t { white-space: normal; line-height: 1.25; }
-    .vx-fu-col li .t { font-size: 12px; } .vx-fu-col li .v { font-size: 12px; } .vx-fu-more { padding-left: 20px; }
+    .vx-fu-t th, .vx-fu-t td { padding: 7px 8px; } .vx-fu-t td b { font-size: 15px; }
+    .vx-fu-tag { display: table; margin: 3px 0 2px; }
+    .vx-fu-row { grid-template-columns: minmax(0, 1fr) auto; } .vx-fu-row .sum { grid-column: 1 / 3; } .vx-fu-row .stack { grid-column: 1 / -1; }
+    .vx-fu-first { justify-self: start; }
   }
   .vx-grid { display: grid; gap: 10px; margin-top: 8px; }
   .vx-grid h4 { margin: 0 0 4px; font-size: 14px; }
@@ -394,157 +397,117 @@
   }
 
   // ---- 4. where vectors slip ----------------------------------------------------------------------------------
-  // Each case is a twin: a question, then the same question with one exact thing changed (COURSE_SOP E19). A is keyword
-  // search and B vector search on every case (G15). Each side draws its two top scores as bars on its own scale, so the
-  // two scales never meet: what the student reads is whether the bar drops. The table keeps a line per case picked.
+  // Each case is a twin: a question, then the same question with one exact thing changed (COURSE_SOP E19). The three
+  // questions are one list; a case's button makes its change, and its card fills in under it (G15: the cards stay one
+  // under the other, so they are the side by side). A is keyword search and B vector search on every card. Both sit on
+  // one scale: the share of the first question's score the changed one keeps, one bar each, said in words.
   const CASES = [
-    { id: "code", name: "A code: E2 → E3", a: "what does E2 mean", b: "what does E3 mean", ka: "E2", kb: "E3", why: "There's no E3." },
-    { id: "model", name: "A model: T200 → T300", a: "is the CP-T200 safe", b: "is the CP-T300 safe", ka: "T200", kb: "T300", why: "There's no CP-T300." },
-    { id: "not", name: "A “not”: unused → used", a: "can I return an unused item", b: "can I return a used item", ka: "unused", kb: "used", why: "One word turns it around." },
+    { id: "code", a: "what does E2 mean", b: "what does E3 mean", ka: "E2", kb: "E3", why: "There's no E3." },
+    { id: "model", a: "is the CP-T200 safe", b: "is the CP-T300 safe", ka: "T200", kb: "T300", why: "There's no CP-T300." },
+    { id: "not", a: "can I return an unused item", b: "can I return a used item", ka: "unused", kb: "used", why: "One word turns it around." },
   ];
-  const KMAX = 12;  // keyword scores here top out under 11: one fixed scale, so the bars compare across cases
-  // How far the twin's score moved from the real one's, in words: [verdict, short form for the table, good?]
-  const moved = (a, b, d) => {
-    const f = b.score / a.score;
-    if (f > 0.95) return ["About the same: it can't tell them apart", "about the same", false];
-    if (f > 0.8) return [`Barely moved${d && b.score >= S.cutoff ? `, still over ${esc(bot)}'s line` : ""}`, "barely moved", false];
-    return ["Fell by half: it notices", "fell by half", true];
+  const mark = (q, k) => esc(q).replace(new RegExp(`\\b${k}\\b`), `<span class="k">${esc(k)}</span>`);
+  // one search's row: one bar (the share kept, capped at the full bar) and a verdict in words
+  const keeps = (ab, name, c, a, b, vec) => {
+    const f = b.score / a.score, pct = Math.round(Math.min(f, 1) * 100);
+    const v = f > 0.95 ? ["bad", "✗ It can't tell them apart", `“${esc(c.kb)}” scores about the same as “${esc(c.ka)}”`]
+      : f > 0.8 ? ["bad", "✗ It barely notices", `${esc(c.kb)} keeps ${pct}% of ${esc(c.ka)}'s score${vec && b.score >= S.cutoff ? `, still over ${esc(bot)}'s line` : ""}`]
+      : ["good", "✓ It notices", `${esc(c.kb)} keeps only ${pct}% of ${esc(c.ka)}'s score`];
+    return `<div class="vx-sl-row"><h4><span class="${ab === "A" ? "ab" : "ab ab-b"}">${ab}</span>${name}</h4>
+      <span class="bar" aria-hidden="true"><b style="width:${pct}%"></b></span>
+      <p class="say"><span class="${v[0]}">${v[1]}</span>: ${v[2]}</p></div>`;
   };
-  const sc = (h, d) => d ? n3(h.score) : h.score;
   function slips(el) {
-    let at = -1, body = "";
-    const seen = new Set(), rows = {};
-    const table = () => {
-      const tr = CASES.filter((c) => rows[c.id]).map((c) => `<tr class="${c === CASES[at] ? "now" : ""}"><th scope="row">${esc(c.ka)} → ${esc(c.kb)}</th><td>${rows[c.id][0]}</td><td>${rows[c.id][1]}</td></tr>`).join("");
-      return tr ? `<h4 class="vx-cmph">The cases side by side</h4><div class="vx-cmpbox"><table class="ls-table vx-cmp">
-        <thead><tr><th scope="col">Case</th><th scope="col"><b>A</b> keywords</th><th scope="col"><b>B</b> vectors</th></tr></thead><tbody>${tr}</tbody></table></div>` : "";
-    };
-    const draw = () => {
-      el.innerHTML = `<div class="ls-pick" role="group" aria-label="Cases">${CASES.map((c, i) => `<button type="button" data-c="${i}" aria-pressed="${at === i}">${esc(c.name)}</button>`).join("")}</div>${body}${table()}`;
-    };
-    // one bar: its label (E2), the bar on this side's scale, the score, and the chunk it found under it
-    const bar = (lbl, h, w, twin, same, line) => `<div class="vx-tw ${twin ? "twin" : ""}"><span class="lbl">${esc(lbl)}</span>
-      <span class="bar" aria-hidden="true"><b style="width:${Math.min(100, w).toFixed(1)}%"></b>${line != null ? `<i style="left:${(line * 100).toFixed(1)}%"></i>` : ""}</span>
-      <span class="sc">${sc(h, line != null)}</span><small>${same ? "finds the same chunk" : `finds “${esc(h.section)}”`}</small></div>`;
+    const seen = new Set();
+    let recorded = "";
+    const head = (c, i) => `<div class="vx-sl-head"><p class="vx-sl-q">“${mark(c.a, c.ka)}”</p><button type="button" data-c="${i}">Change ${esc(c.ka)} → ${esc(c.kb)}</button></div>`;
+    el.innerHTML = `<ol class="vx-sl">${CASES.map((c, i) => `<li data-case="${c.id}">${head(c, i)}<div class="vx-sl-body" aria-live="polite"></div></li>`).join("")}</ol><div class="vx-sl-rec"></div>`;
     el.addEventListener("click", async (e) => {
       const btn = e.target.closest("button[data-c]");
       if (!btn) return;
-      at = +btn.dataset.c;
-      const c = CASES[at];
-      body = `<p class="ls-wait">Searching…</p>`;
-      draw();
+      const c = CASES[+btn.dataset.c], li = btn.closest("li"), out = li.querySelector(".vx-sl-body");
+      btn.disabled = true;
+      out.innerHTML = `<p class="ls-wait">Searching…</p>`;
       try {
         const [ra, rb] = await Promise.all([V("search", { q: c.a }), V("search", { q: c.b })]);
-        const ka = ra.keywords[0], kb = rb.keywords[0], va = ra.vectors[0], vb = rb.vectors[0];
-        const mk = moved(ka, kb, false), mv = moved(va, vb, true);
-        const side = (ab, name, a, b, m, d) => `<div><h4><span class="${ab === "A" ? "ab" : "ab ab-b"}">${ab}</span>${name}</h4>
-          ${bar(c.ka, a, d ? a.score * 100 : a.score / KMAX * 100, false, false, d ? S.cutoff : null)}
-          ${bar(c.kb, b, d ? b.score * 100 : b.score / KMAX * 100, true, a.section === b.section, d ? S.cutoff : null)}
-          ${d ? `<p class="vx-tw-key"><i></i>${esc(bot)}'s line, ${S.cutoff}</p>` : ""}
-          <p class="vx-say ${m[2] ? "good" : "bad"}">${m[0]}</p></div>`;
-        const sides = [side("A", "Keywords", ka, kb, mk, false), side("B", "Vectors", va, vb, mv, true)];
-        rows[c.id] = [`${sc(ka, false)} → <b>${sc(kb, false)}</b><br>${mk[1]}`, `${n3(va.score)} → <b>${n3(vb.score)}</b><br>${mv[1]}`];
-        const gets = kb.section === vb.section ? `Both still hand ${esc(bot)} “${esc(kb.section)}”` : `<b>A</b> hands ${esc(bot)} “${esc(kb.section)}” and <b>B</b> “${esc(vb.section)}”`;
-        let diff;
+        const kb = rb.keywords[0], vb = rb.vectors[0];
+        let gets;
         if (c.id === "not") {
           const pairs = (await V("embed", { texts: S.presets.embed[1] })).close;
-          diff = `neither tells them apart: ${ka.section === kb.section && va.section === vb.section ? "each keeps the same top chunk" : "the scores hardly move"}. To vectors the two questions are <b>${n3(pairs[0][1])}</b> close, so ${esc(bot)} has to read the policy to answer.`;
-        } else diff = `<b>A</b>'s score ${mk[2] ? "drops when the code matches nothing" : "hardly moves"}; <b>B</b>'s ${mv[2] ? "drops too" : "hardly moves"}. ${gets}, so she has to read it and say ${esc(c.why.replace(/^There's /, "there's ").replace(/\.$/, ""))}.`;
+          gets = `To vectors the two questions are <b>${n3(pairs[0][1])}</b> close, so neither search tells them apart: ${esc(bot)} has to read the policy to answer.`;
+        } else {
+          const what = kb.section === vb.section ? `“${esc(kb.section)}” from both` : `“${esc(kb.section)}” from <b>A</b> and “${esc(vb.section)}” from <b>B</b>`;
+          gets = `${esc(bot)} gets ${what}, so she has to read it and say ${esc(c.why.replace(/^There's /, "there's ").replace(/\.$/, ""))}.`;
+        }
+        li.querySelector(".vx-sl-head").innerHTML = `<p class="vx-sl-q" tabindex="-1">“${mark(c.b, c.kb)}” <small>(was ${esc(c.ka)}). ${esc(c.why)}</small></p>`;
+        li.classList.add("done");
+        out.innerHTML = keeps("A", "Keywords", c, ra.keywords[0], kb, false) + keeps("B", "Vectors", c, ra.vectors[0], vb, true)
+          + `<p class="vx-sl-gets">${gets}</p>`;
+        li.querySelector(".vx-sl-q").focus({ preventScroll: true });
+        if (!recorded) { recorded = rec(ra); el.querySelector(".vx-sl-rec").innerHTML = recorded; }
         seen.add(c.id);
-        body = `<p class="vx-q">Searching “${esc(c.a)}”, then “${esc(c.b)}”. ${esc(c.why)}</p><div class="ls-two vx-twins">${sides.join("")}</div>
-          <div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${diff}</p></div>${rec(ra)}`;
         tried("slip", { seen: [...seen] });
-      } catch (err) { body = Lesson.oops(err); }
-      draw();
+      } catch (err) { btn.disabled = false; out.innerHTML = Lesson.oops(err); }
     });
-    draw();
   }
 
   // ---- 5. fuse the two lists ------------------------------------------------------------------------------------
-  const FUSE = [
-    { q: "how long do I have to send it back", article: "returns-and-refunds", section: "How long do I have to return an item?" },
-    { q: "my mugs showed up smashed", article: "damaged-or-missing-items", section: "What if my Copper Pot item arrived damaged or defective?" },
-    { q: "what does E2 mean", article: "air-fryer-guide", section: "What does error code E2 mean?" },
-  ];
-  // Both ways from the same two lists. Vectors count only over Penny's cut-off, as in her hybrid search. Each row keeps
-  // what each list added to its total (add), so the merge draws it as two bars.
-  const fuseLists = (r) => ({ keywords: r.keywords, vectors: r.vectors.filter((h) => h.score >= r.cutoff) });
-  const fusePts = (i) => 1 / (S.rrf_k + i + 1);
-  function fused(r, way) {
-    const rows = new Map(), key = (h) => `${h.article}|${h.section}`;
-    for (const [name, list] of Object.entries(fuseLists(r))) list.forEach((h, i) => {
-      const row = rows.get(key(h)) || { ...h, keywords: null, vectors: null, total: 0 };
-      const add = way === "scores" ? h.score : fusePts(i);
-      row[name] = { rank: i + 1, score: h.score, add };
-      row.total += add;
-      rows.set(key(h), row);
-    });
-    return [...rows.values()].sort((a, b) => b.total - a.total);
-  }
+  // One question and only the two chunks that tell the story (COURSE_SOP E20): broken glass, 1st for keywords and far
+  // down the vectors, and the return window, the answer, high in both. Each way writes its sum out in big numbers and
+  // says which comes first. Vectors count only over Penny's cut-off, as in her hybrid search, so a vector place is out
+  // of the chunks over the line. Penny's code adds points for each place (RRF, in the Note); adding the places gives the
+  // same order here (tests/test_vectors_fuse.py). The way "ranks" is the places, the name saved progress keeps.
+  const FUSE = { q: "how long do I have to send it back", chunks: [
+    { name: "Broken glass", section: "Do I need to send back broken glass or ceramics?" },
+    { name: "Return window", section: "How long do I have to return an item?", right: true },
+  ] };
   const nth = (n) => n + ([, "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th");
-  // The math, drawn (COURSE_SOP E20): the two lists side by side, every bar on screen on one scale, and the merge as
-  // stacked bars, what each list added in its own color. Adding the scores, the vector bars are slivers, so keywords
-  // decide; adding the ranks, each bar is the points for its place, the same in both lists, and the chunk high in both
-  // comes first. The chunk adding the scores puts first, when ranks put another there, is ringed amber in every list.
+  const fuseTwo = (r) => {
+    const lists = { keywords: r.keywords, vectors: r.vectors.filter((h) => h.score >= r.cutoff) };
+    const at = (L, c) => { const i = L.findIndex((h) => h.section === c.section); return i < 0 ? null : { place: i + 1, score: +L[i].score.toFixed(2), of: L.length }; };
+    return FUSE.chunks.map((c) => ({ ...c, keywords: at(lists.keywords, c), vectors: at(lists.vectors, c) }));
+  };
   function fuse(el) {
-    let at = 0, way = "", r = null;
-    const ways = {};  // question -> the ways you've fused it
-    const key = (h) => `${h.article}|${h.section}`;
-    const draw = () => {
-      const f = FUSE[at], right = (h) => h.article === f.article && (!f.section || h.section === f.section);
-      const pick = `<div class="ls-pick" role="group" aria-label="Questions">${FUSE.map((x, i) => `<button type="button" data-f="${i}" aria-pressed="${at === i}">${esc(x.q)}</button>`).join("")}</div>
-        <div class="ls-pick" role="group" aria-label="Ways to merge"><button type="button" data-way="scores" aria-pressed="${way === "scores"}">Add the scores</button><button type="button" data-way="ranks" aria-pressed="${way === "ranks"}">Add the ranks</button></div>`;
-      if (!r) { el.innerHTML = `${pick}<p class="ls-wait">Searching…</p>`; return; }
-      const lists = fuseLists(r), ranks = way === "ranks";
-      const byScore = fused(r, "scores"), byRank = fused(r, "ranks"), merged = way ? (ranks ? byRank : byScore).slice(0, 5) : [];
-      const foilKey = way && key(byScore[0]) !== key(byRank[0]) && !right(byScore[0]) ? key(byScore[0]) : "";  // ringed once there's a merge, with its key
-      const foil = (h) => key(h) === foilKey, mk = (h) => right(h) ? "right" : foil(h) ? "foil" : "";
-      const val = (h, i) => ranks ? fusePts(i) : h.score;
-      const max = ranks ? 2 * fusePts(0) : byScore[0].total, w = (v) => `${Math.min(100, v / max * 100).toFixed(1)}%`;
-      const num = (h, i) => ranks ? `1/${S.rrf_k + i + 1}` : h.score >= 1 ? h.score.toFixed(2) : n3(h.score);
-      const row = (h, i, c) => `<li class="${mk(h)}"><span class="n">${i + 1}</span><span class="t">${esc(h.section)}${right(h) ? " ✓" : ""}</span>
-        <span class="v">${num(h, i)}</span><span class="bar" aria-hidden="true"><b style="width:${w(val(h, i))};background:${c}"></b></span></li>`;
-      const col = (name, label, c, foot) => {
-        const L = lists[name], ri = L.findIndex(right), fi = L.findIndex(foil);
-        const more = [...new Set([ri, fi])].filter((i) => i >= 5).sort((a, b) => a - b);
-        const gone = foilKey && fi < 0 ? `<p class="vx-fu-more">Not in this list: “${esc(byScore[0].section)}”</p>` : "";
-        return `<div class="vx-fu-col" data-list="${name}"><h4><i style="background:${c}" aria-hidden="true"></i>${label}</h4><ol>${L.slice(0, 5).map((h, i) => row(h, i, c)).join("")}</ol>
-          ${more.length ? `<p class="vx-fu-more" aria-hidden="true">⋮</p><ol>${more.map((i) => row(L[i], i, c)).join("")}</ol>` : ""}${gone}<p class="vx-fu-more">${foot(L.length)}</p></div>`;
-      };
-      const cap = ranks ? `Each bar is now the points for its place, 1 ÷ (${S.rrf_k} + place): the same in both lists.`
-        : `The two lists for this question. Each bar is a chunk's score, both lists on one scale.`;
-      const lists2 = `<p class="vx-fu-cap">${cap}</p><div class="vx-fu-lists">${col("keywords", "Keywords", "var(--fk)", (n) => `${n} chunks found`)}${col("vectors", "Vectors", "var(--fv)", (n) => `${n} over ${esc(bot)}'s line, ${S.cutoff}`)}</div>`;
-      if (!way) { el.innerHTML = `${pick}<div class="vx-fu">${lists2}<p class="vx-fu-say">✓ is the chunk that answers the question. Now merge the two lists into one: pick a way above.</p></div>${rec(r)}`; return; }
-      const places = (m) => [m.keywords ? `${nth(m.keywords.rank)} for keywords` : "not in the keyword list", m.vectors ? `${nth(m.vectors.rank)} for vectors` : "not in the vector list"].join(" and ");
-      const miss = merged.slice(0, 3).some(right) ? "" : ` The chunk that answers it (✓) doesn't make the top 3 this way.`;
-      const top = merged[0], fell = foilKey && byRank.findIndex(foil);
-      const say = ranks
-        ? `<b>High in both lists wins.</b> A place earns the same points in either list, so “${esc(top.section)}”, ${places(top)}, comes first${foilKey ? `, and “${esc(byScore[0].section)}”, ${places(byScore[0])}, falls to ${nth(fell + 1)}` : ""}.${miss}`
-        : `<b>Keywords decide.</b> Keyword scores reach ${lists.keywords[0].score.toFixed(2)} and vector scores stay under 1, so the purple barely counts: “${esc(top.section)}”${top.keywords ? `, ${nth(top.keywords.rank)} for keywords,` : ""} comes first.${miss}`;
-      const stack = (m) => `<span class="stack" aria-hidden="true">${m.keywords ? `<b style="width:${w(m.keywords.add)};background:var(--fk)"></b>` : ""}${m.vectors ? `<b style="width:${w(m.vectors.add)};background:var(--fv)"></b>` : ""}</span>`;
-      const adds = (m) => `<span class="sr">: keywords add ${m.keywords ? num(m.keywords, m.keywords.rank - 1) : "nothing"}, vectors add ${m.vectors ? num(m.vectors, m.vectors.rank - 1) : "nothing"}</span>`;
-      el.innerHTML = `${pick}<div class="vx-fu">${lists2}
-        <p class="vx-fu-arrow" aria-hidden="true">↓ ${ranks ? "add each chunk's points from the two lists" : "add each chunk's two scores"}</p>
-        <div class="vx-fu-merge"><h4>One list: what ${esc(bot)} reads</h4><ol>${merged.map((m, i) => `${i === 3 ? `<li class="cut"><span>${esc(bot)} reads the top 3</span></li>` : ""}
-          <li class="${mk(m)}"><span class="n">${i + 1}</span><span class="t">${esc(m.section)}${right(m) ? " ✓" : ""}</span>${adds(m)}<span class="tot">${ranks ? m.total.toFixed(4) : m.total.toFixed(2)}</span>${stack(m)}</li>`).join("")}</ol>
-          <p class="vx-fu-key"><span><i style="background:var(--fk)"></i>from keywords</span><span><i style="background:var(--fv)"></i>from vectors</span><span>✓ answers the question</span>${foilKey ? `<span><i class="ring"></i>first when you add the scores</span>` : ""}</p></div>
-        <p class="vx-fu-say">${say}</p></div>${rec(r)}`;
+    let r = null, two = null;
+    const ways = new Set();
+    const result = (way) => {
+      const places = way === "ranks";
+      const rows = two.map((c) => ({ ...c, total: places ? c.keywords.place + c.vectors.place : +(c.keywords.score + c.vectors.score).toFixed(2) }));
+      const win = rows.reduce((a, b) => (places ? b.total < a.total : b.total > a.total) ? b : a);
+      const max = Math.max(...rows.map((c) => c.total)), w = (x) => `${(x / max * 100).toFixed(1)}%`;
+      const sum = (c) => places ? `${nth(c.keywords.place)} + ${nth(c.vectors.place)} = <b>${c.total}</b>`
+        : `${c.keywords.score.toFixed(2)} + ${c.vectors.score.toFixed(2)} = <b>${c.total.toFixed(2)}</b>`;
+      const stack = (c) => places ? "" : `<span class="stack" aria-hidden="true"><b style="width:${w(c.keywords.score)};background:var(--fk)"></b><b style="width:${w(c.vectors.score)};background:var(--fv)"></b></span>`;
+      const [glass, ans] = rows;
+      const say = places
+        ? `<b>${win.right ? "The answer wins." : "The wrong chunk wins."}</b> A place means the same in both lists. ${glass.name} is ${nth(glass.keywords.place)} in one list but ${nth(glass.vectors.place)} in the other; the ${ans.name.toLowerCase()} is ${nth(ans.keywords.place)} and ${nth(ans.vectors.place)}, near the top of both.`
+        : `<b>${win.right ? "The answer wins." : "The wrong chunk wins."}</b> A vector score is under 1, so the purple barely moves the total: the keyword list decides on its own.`;
+      el.querySelector(".vx-fu-out").innerHTML = `<h4>${places ? "Add the places" : "Add the scores"}</h4>
+        <p class="vx-fu-how">The ${places ? "lower" : "higher"} total comes first.</p>
+        ${rows.map((c) => `<div class="vx-fu-row${c === win ? " win" : ""}"><span class="who">${esc(c.name)}</span><span class="sum">${sum(c)}</span>${c === win ? `<span class="vx-fu-first">${esc(bot)} reads it first</span>` : "<span></span>"}${stack(c)}</div>`).join("")}`;
+      el.querySelector(".vx-fu-say").outerHTML = `<p class="vx-fu-say ${win.right ? "good" : "bad"}" aria-live="polite">${say}</p>`;
+      el.querySelectorAll("[data-way]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.way === way));
+      return win;
     };
     const load = async () => {
-      r = null; draw();
-      try { r = await V("search", { q: FUSE[at].q }); } catch (err) { el.innerHTML = Lesson.oops(err); return false; }
-      draw(); return true;
+      el.innerHTML = `<p class="ls-wait">Searching…</p>`;
+      try { r = await V("search", { q: FUSE.q }); } catch (err) { el.innerHTML = Lesson.oops(err); return; }
+      two = fuseTwo(r);
+      if (two.some((c) => !c.keywords || !c.vectors)) { el.innerHTML = `<p class="ls-err">This search didn't find both chunks in both lists.</p>`; return; }
+      const cell = (x) => `<td><b>${nth(x.place)}</b><small>of ${x.of}</small><small>score ${x.score.toFixed(2)}</small></td>`;
+      el.innerHTML = `<div class="vx-fu"><p class="vx-fu-q">${esc(bot)} searches <b>“${esc(FUSE.q)}”</b>. Two of the chunks it finds:</p>
+        <table class="vx-fu-t"><thead><tr><th scope="col">Chunk</th><th scope="col"><i style="background:var(--fk)" aria-hidden="true"></i>Keywords</th><th scope="col"><i style="background:var(--fv)" aria-hidden="true"></i>Vectors</th></tr></thead><tbody>
+        ${two.map((c) => `<tr><th scope="row"><b>${esc(c.name)}<span class="vx-fu-tag ${c.right ? "yes" : "no"}">${c.right ? "✓ the answer" : "not the answer"}</span></b><small>${esc(c.section)}</small></th>${cell(c.keywords)}${cell(c.vectors)}</tr>`).join("")}
+        </tbody></table>
+        <div class="ls-pick" role="group" aria-label="Ways to merge"><button type="button" data-way="scores" aria-pressed="false">Add the scores</button><button type="button" data-way="ranks" aria-pressed="false">Add the places</button></div>
+        <div class="vx-fu-out"></div><p class="vx-fu-say" hidden></p></div>${rec(r)}`;
     };
-    el.addEventListener("click", async (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      if (b.dataset.f) { at = +b.dataset.f; if (!(await load())) return; }
-      if (b.dataset.way) { way = b.dataset.way; if (!r && !(await load())) return; draw(); }
-      if (way) {
-        const f = FUSE[at], top = fused(r, way);
-        (ways[f.q] ||= new Set()).add(way);
-        tried("fuse", { q: f.q, way, ways: [...ways[f.q]], first: top[0].article === f.article && (!f.section || top[0].section === f.section) });
-      }
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-way]");
+      if (!b || !two) return;
+      const win = result(b.dataset.way);
+      ways.add(b.dataset.way);
+      tried("fuse", { q: FUSE.q, way: b.dataset.way, ways: [...ways], first: !!win.right });
     });
     load();
   }
@@ -840,7 +803,7 @@ def cosine(a, b):  # both have length 1
 
       { id: "slip", short: "🧊 Where vectors slip", title: "🧊 Where vectors slip",
         body: () => `<p>Vectors find meaning in other words. Some questions turn on one exact thing: an error code, a model number, a “not”. Change that one thing: does the search notice?</p>`,
-        lab: { kind: "compare", do: "Pick each case: <b>A</b> searches by keywords, <b>B</b> by vectors, a question and then the same question with one thing changed. The table keeps every case you pick.", html: `<div id="vx-slip"></div>` },
+        lab: { kind: "compare", do: "<b>A</b> searches by keywords, <b>B</b> by vectors. Change one thing in each question: how much of its score does each search keep?", html: `<div id="vx-slip"></div>` },
         mount: (el) => slips(el.querySelector("#vx-slip")),
         task: {
           goal: "Change a code, a model number and a “not”.",
@@ -849,8 +812,8 @@ def cosine(a, b):  # both have length 1
             { label: "a model number", ok: (e) => e.seen.includes("model") },
             { label: "a “not”", ok: (e) => e.seen.includes("not") },
           ],
-          hint: "Tap each case above the two sides.",
-          show: "E3 and CP-T300: keywords fall by half, vectors barely move. A “not”: neither moves." },
+          hint: "Press Change on each of the three questions.",
+          show: "E3 and CP-T300: keywords keep about half the score, vectors over 90%. A “not”: both keep the same score." },
         note: `<li>Change E2 to E3 or “unused” to “used”, and the vector score barely moves: it stays over the line.</li><li>Keywords keep codes apart, but neither knows CP-T300 doesn't exist: the model must read the chunk and say it's the CP-T200.</li>`,
         idea: "Vectors blur exact codes and a “not”. Keywords keep codes apart.",
         check: { q: "A customer asks if the CP-T300 is recalled. There's no such model. What does vector search return?", options: ["Nothing: no chunk names the CP-T300", "The CP-T200's recall notice, scored high", "All the safety chunks, scored the same"], answer: 1,
@@ -859,17 +822,17 @@ def cosine(a, b):  # both have length 1
 
       { id: "fuse", short: "🔀 Fuse two lists", title: "🔀 Fuse two lists",
         body: () => `<p><b>Hybrid search</b> runs keyword and vector search and merges the two lists into one. Keyword scores here run up past 10; vector scores stay under 1. How do you merge them?</p>`,
-        lab: { kind: "click to explore", do: "Pick a question, then fuse its two lists each way.", html: `<div id="vx-fuse"></div>` },
+        lab: { kind: "click to explore", do: "Add up the two chunks each way. Which one does Penny read first?", html: `<div id="vx-fuse"></div>` },
         mount: (el) => fuse(el.querySelector("#vx-fuse")),
         task: {
-          goal: "For “how long do I have to send it back”, add the scores, then add the ranks.",
+          goal: "Add the scores, then add the places.",
           checks: [
-            { label: "added the scores", ok: (e) => e.q === "how long do I have to send it back" && e.ways.includes("scores") },
-            { label: "added the ranks", ok: (e) => e.q === "how long do I have to send it back" && e.ways.includes("ranks") },
+            { label: "added the scores", ok: (e) => (e.ways || []).includes("scores") },
+            { label: "added the places", ok: (e) => (e.ways || []).includes("ranks") },
           ],
-          hint: "Pick the question, then each of the two buttons under it.",
-          show: "Adding the scores gives the keyword order back, broken glass first. Adding the ranks puts the returns policy first." },
-        note: `<li><b>Reciprocal rank fusion</b> adds 1 ÷ (${S.rrf_k} + place) from each list, so only the order counts, and keywords can't outvote vectors.</li><li>The returns policy is 4th for keywords and 2nd for vectors: high in both beats 1st in one list and 12th in the other.</li>`,
+          hint: "Press each of the two buttons under the table.",
+          show: "Adding the scores puts broken glass first. Adding the places puts the return window first." },
+        note: `<li>The return window, 4th and 2nd, beats broken glass, 1st in one list and 12th in the other: high in both wins.</li><li>${esc(bot)}'s code does it more smoothly: <b>reciprocal rank fusion</b> adds 1 ÷ (${S.rrf_k} + place) from each list, and gives the same order here.</li>`,
         idea: "Hybrid search fuses the two lists by place, since their scores aren't on one scale.",
         check: { q: "Why does hybrid add places in each list, not the two scores?", options: ["The two scores aren't on one scale", "Places are faster to add than scores", "Scores change every time you search"], answer: 0,
           miss: ["", "Both take a moment. Speed isn't the point: keyword scores run past 10, so they'd win every sum.", "The same question gets the same scores every time. The trouble is that the two kinds are on different scales."],

@@ -1,6 +1,6 @@
-"""Unit 21, lesson 5 (Fuse two lists) draws the math (2026-12-15, COURSE_SOP E20, UAT row 642,
-scripts/uat/vectors_fuse_bars.py). The owner didn't follow it when the merged list was five cards with the math in
-small print: the two lists being fused never showed, and the scale clash was something to work out in your head.
+"""Unit 21, lesson 5 (Fuse two lists): one question, two chunks, two ways (2026-12-15, COURSE_SOP E20, UAT row 642,
+scripts/uat/vectors_fuse_two.py). The owner didn't follow it twice: as five cards of small print, then as two lists
+of 10 bars, a merged list of 5 and a key, three questions deep. The point lives in two chunks, so the Try it shows those.
 Run: uv run pytest -q tests/test_vectors_fuse.py
 """
 import json
@@ -12,58 +12,65 @@ from agent.vectors import CUTOFF, RRF_K
 ROOT = Path(__file__).resolve().parents[1]
 SRC = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
 FUSE = SRC[SRC.index("// ---- 5. fuse the two lists"): SRC.index("// ---- 6. measure it")]
+LESSON = SRC[SRC.index('id: "fuse"'): SRC.index('id: "measure"')]
 REC = json.loads((ROOT / "workshop" / "vectors_recorded.json").read_text(encoding="utf-8"))
-QS = re.findall(r'\{ q: "([^"]+)", article: "([^"]+)", section: "([^"]+)" \}', FUSE)
+Q = re.search(r'const FUSE = \{ q: "([^"]+)"', FUSE).group(1)
+CHUNKS = re.findall(r'\{ name: "([^"]+)", section: "([^"]+)"(, right: true)? \}', FUSE)
 
 
-def recorded(q):
-    return REC[f'search|{{"k": 20, "q": "{q}"}}']
+def lists():
+    r = REC[f'search|{{"k": 20, "q": "{Q}"}}']
+    return {"keywords": r["keywords"], "vectors": [h for h in r["vectors"] if h["score"] >= CUTOFF]}
 
 
-def fused(r, way):
-    """The page's fused(), in Python: vectors count only over Penny's line."""
-    rows = {}
-    for name, hits in (("keywords", r["keywords"]), ("vectors", [h for h in r["vectors"] if h["score"] >= CUTOFF])):
-        for i, h in enumerate(hits):
-            row = rows.setdefault((h["article"], h["section"]), {"section": h["section"], "total": 0.0})
-            row[name] = i + 1
-            row["total"] += h["score"] if way == "scores" else 1 / (RRF_K + i + 1)
-    return sorted(rows.values(), key=lambda x: -x["total"])
+def at(name, section):
+    L = lists()[name]
+    i = next(i for i, h in enumerate(L) if h["section"] == section)
+    return i + 1, round(L[i]["score"], 2), len(L)
 
 
-def test_the_try_it_draws_both_lists_and_the_merge_as_stacked_bars():
-    for part in ('class="vx-fu-lists"', 'data-list="${name}"', 'class="vx-fu-merge"', 'class="stack"', "reads the top 3",
-                 "from keywords", "from vectors", 'class="vx-fu-say"', 'aria-label="Ways to merge"'):
+def test_one_question_and_the_two_chunks_that_tell_the_story():
+    assert Q == "how long do I have to send it back"
+    assert [(n, bool(r)) for n, _, r in CHUNKS] == [("Broken glass", False), ("Return window", True)], "two chunks, the second the answer"
+    for gone in ("data-f=", "vx-fu-lists", "vx-fu-merge", "vx-fu-key", "reads the top 3", "foil"):
+        assert gone not in FUSE, f"cut: {gone}"
+    for part in ('class="vx-fu-t"', 'scope="row"', 'aria-label="Ways to merge"', ">Add the scores<", ">Add the places<",
+                 'The ${places ? "lower" : "higher"} total comes first.', "reads it first"):
         assert part in FUSE, part
-    assert "vx-cards" not in FUSE and "<small>" not in FUSE, "the math is drawn, not small print"
-    assert "max = ranks ? 2 * fusePts(0) : byScore[0].total" in FUSE, "every bar on screen on one scale"
-    assert '<span class="sr">: keywords add' in FUSE, "a screen reader hears what each list adds"
-    assert "load();\n  }" in FUSE, "the two lists show as the lesson opens, before you pick a way"
 
 
-def test_each_question_marks_one_section_and_it_is_in_the_recording():
-    """A ✓ on a whole article marked two chunks in a list, and gave the mugs question a ✓ on 'delivered but not received'."""
-    assert [q for q, _, _ in QS] == ["how long do I have to send it back", "my mugs showed up smashed", "what does E2 mean"]
-    for q, article, section in QS:
-        r = recorded(q)
-        assert any(h["article"] == article and h["section"] == section for h in r["keywords"] + r["vectors"]), q
+def test_the_recording_gives_the_places_and_scores_the_page_and_note_quote():
+    (_, glass, _), (_, ret, _) = CHUNKS
+    assert at("keywords", glass)[:2] == (1, 7.12) and at("vectors", glass)[:2] == (12, 0.69)
+    assert at("keywords", ret)[:2] == (4, 5.01) and at("vectors", ret)[:2] == (2, 0.73)
+    assert at("keywords", glass)[2] == at("vectors", glass)[2] == 20, "of 20 in both lists"
+    assert "The return window, 4th and 2nd, beats broken glass, 1st in one list and 12th in the other" in LESSON
 
 
-def test_the_recording_tells_the_story_the_task_and_note_tell():
-    q, _, right = QS[0]
-    r = recorded(q)
-    scores, ranks = fused(r, "scores"), fused(r, "ranks")
-    assert scores[0]["section"] == "Do I need to send back broken glass or ceramics?", "adding the scores: broken glass first"
-    assert ranks[0]["section"] == right and (ranks[0]["keywords"], ranks[0]["vectors"]) == (4, 2), "4th and 2nd wins"
-    glass = next(i for i, x in enumerate(ranks) if x["section"] == scores[0]["section"])
-    assert (ranks[glass]["keywords"], ranks[glass]["vectors"], glass) == (1, 12, 4), "1st and 12th falls to 5th"
-    lesson = SRC[SRC.index('id: "fuse"'): SRC.index('id: "measure"')]
-    assert "The returns policy is 4th for keywords and 2nd for vectors" in lesson, "the note quotes these places"
+def test_each_way_puts_the_chunk_first_the_task_and_lines_say():
+    (_, glass, _), (_, ret, _) = CHUNKS
+    g, r = [(at("keywords", s), at("vectors", s)) for s in (glass, ret)]
+    assert round(g[0][1] + g[1][1], 2) == 7.81 and round(r[0][1] + r[1][1], 2) == 5.74, "the sums the page writes"
+    assert g[0][1] + g[1][1] > r[0][1] + r[1][1], "adding the scores: broken glass first"
+    assert r[0][0] + r[1][0] == 6 < g[0][0] + g[1][0] == 13, "adding the places: the return window first"
+    assert "Adding the scores puts broken glass first. Adding the places puts the return window first." in LESSON
 
 
-def test_the_mugs_answer_misses_the_top_3_both_ways_and_the_page_says_so():
-    q, _, right = QS[1]
-    r = recorded(q)
-    for way in ("scores", "ranks"):
-        assert right not in [x["section"] for x in fused(r, way)[:3]], way
-    assert "doesn't make the top 3 this way" in FUSE
+def test_the_note_is_right_that_penny_s_fusion_gives_the_same_order():
+    (_, glass, _), (_, ret, _) = CHUNKS
+    rrf = lambda s: sum(1 / (RRF_K + at(n, s)[0]) for n in ("keywords", "vectors"))
+    assert rrf(ret) > rrf(glass), "reciprocal rank fusion agrees with adding the places"
+    assert "reciprocal rank fusion</b> adds 1 ÷ (${S.rrf_k} + place) from each list, and gives the same order here" in LESSON
+
+
+def test_the_task_needs_both_ways_and_keeps_the_saved_name():
+    assert 'data-way="ranks"' in FUSE and '(e.ways || []).includes("ranks")' in LESSON, "the places keep the saved name ranks"
+    assert '(e.ways || []).includes("scores")' in LESSON
+    assert 'do: "Add up the two chunks each way. Which one does Penny read first?"' in LESSON
+
+
+def test_a_press_redraws_only_the_result_so_focus_stays():
+    """The table and buttons are drawn once; a press fills the result and sets aria-pressed."""
+    result = FUSE[FUSE.index("const result = "): FUSE.index("const load = ")]
+    assert "el.innerHTML" not in result and 'querySelector(".vx-fu-out").innerHTML' in result
+    assert 'setAttribute("aria-pressed"' in result
