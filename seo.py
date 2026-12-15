@@ -15,7 +15,7 @@ blog says each unit's idea in plain HTML and links into the lesson that lets you
     /llms-full.txt        every post in full, in one Markdown file
 
 The posts are Markdown files in blog/ with YAML front matter (see blog/README.md for the fields). The site's address
-comes from SITE_URL in .env (for example https://agentclassroom.example), or from the request when it isn't set.
+comes from SITE_URL in .env (for example https://agentclassroom.dev), or from the request when it isn't set.
 """
 import hashlib
 import html
@@ -36,8 +36,8 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 
 ROOT = Path(__file__).resolve().parent
 BLOG = ROOT / "blog"
-SITE_NAME = "prek ai"  # the site, its domain: the home corner, the blog, the share pictures, search data
-COURSE_NAME = "Agent Classroom"  # the course on it: server.APP_NAME, the certificate, Kai and Penny say this one
+COURSE_NAME = "Agent Classroom"  # the course: server.APP_NAME, the certificate, Kai and Penny say this one
+SITE_NAME = COURSE_NAME  # the site (agentclassroom.dev): the corners, the blog, the share pictures, search data. One name since 2026-12-14 (the owner)
 SITE_LINE = "A free, hands-on course: build an AI customer support agent, break it, and prove it works."
 PUBLISHER = {"@type": "Organization", "name": SITE_NAME}
 OWNER, LINKEDIN = "Ran Fu", "https://www.linkedin.com/in/ran-fu/"  # who writes the posts and made the course: /about
@@ -710,8 +710,9 @@ details.vz-toc[open] summary { margin-bottom: 6px; } details.vz-toc[open] summar
 .vz-course .vz-k { display: block; margin-bottom: 4px; font-size: 12.5px; color: var(--muted); } .vz-course .vz-k b { display: inline; color: var(--ink); }
 .vz-course .vz-go { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
 .vz-course .vz-go a { margin: 0; font-weight: 650; }
-@supports (anchor-name: --a) {  /* under the word, flipped if it would leave the screen; else the browser centres it */
-  .vz-pop { position: absolute; inset: auto; top: anchor(bottom); left: anchor(left); margin: 6px 0 0;
+@supports (anchor-name: --a) {  /* under the word, flipped if it would leave the screen; else the browser centres it. Fixed,
+     not absolute: an absolute card checks the page's top screenful, so far down a page it never flipped (2026-12-14) */
+  .vz-pop { position: fixed; inset: auto; top: anchor(bottom); left: anchor(left); margin: 6px 0 0;
     position-try-fallbacks: flip-inline, flip-block; width: min(20rem, calc(100vw - 32px)); }
   @media (max-width: 600px) {  /* a phone has no room to flip: the box spans the screen, 16px in, under the word */
     .vz-pop { position: fixed; left: 16px; right: 16px; width: auto; max-width: none; position-try-fallbacks: flip-block; }
@@ -890,7 +891,7 @@ REPO = "https://github.com/leofuxiaohui/agent-classroom"  # the course's code, o
 # boxes (web/learn/code.js) and the home page's bar (web/landing.html).
 GH_MARK = '<svg class="vz-gitmark" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>'
 FOOT = (f'<footer class="bl-foot"><nav aria-label="Footer"><a href="/">Home</a><a href="/units">Course</a><a href="/glossary">Glossary</a>'
-        f'<a href="/about">About me</a><a class="bl-ghl" href="{REPO}" rel="noopener">{GH_MARK}Code on GitHub</a><a href="/blog/feed.xml">RSS feed</a></nav><p>{SITE_NAME} is the home of {COURSE_NAME}, {html.escape(SITE_LINE[0].lower() + SITE_LINE[1:])} Copper Pot, the store in the course, '
+        f'<a href="/about">About me</a><a class="bl-ghl" href="{REPO}" rel="noopener">{GH_MARK}Code on GitHub</a><a href="/blog/feed.xml">RSS feed</a></nav><p>{COURSE_NAME} is {html.escape(SITE_LINE[0].lower() + SITE_LINE[1:])} Copper Pot, the store in the course, '
         'is made up.</p></footer>')
 
 
@@ -1488,13 +1489,10 @@ TERMS_MAX = 6
 _SKIP = {"a", "code", "h1", "h2", "h3", "h4", "figure", "sup", "aside", "table", "pre", "button", "strong", "b", "blockquote"}
 
 
-def _glossary_terms() -> list[dict]:
+def _glossary_terms(words: tuple = TERMS) -> list[dict]:
     from server import _glossary  # the same words as the Glossary page (GLOSSARY.md)
     by = {g["word"].lower(): g for g in _glossary()}
-    return [by[t.lower()] for t in TERMS if t.lower() in by]
-
-
-COURSE_TERM = {"word": COURSE_NAME, "id": "course"}  # not a glossary word: its card says what the course is and starts it
+    return [by[t.lower()] for t in words if t.lower() in by]
 
 
 def _course_pop(gid: str) -> str:
@@ -1507,14 +1505,27 @@ def _course_pop(gid: str) -> str:
             f'<span class="vz-go"><a href="/learn/plan">Start the free course →</a><span>{n} units</span></span></div>')
 
 
-def _terms(body_html: str, title: str) -> tuple[str, str]:
+def _penny_pop(gid: str) -> str:
+    """The card for Penny on About (the owner, 2026-12-14): who she is and where to talk to her. Her avatar wears no skin."""
+    return (f'<div id="{gid}" popover class="vz-pop vz-course" role="note" style="position-anchor:--{gid}">'
+            '<span class="vz-k"><img src="/static/art/penny.svg" alt="" width="22" height="22"><b>Penny</b> · the agent you build</span>'
+            "She answers the store's customers: orders, returns, products and help pages, with a few tools and the rules in code."
+            '<span class="vz-go"><a href="/shop">Ask her in the store →</a></span></div>')
+
+
+# Not glossary words: each has a card of its own. Every post gets the course's; About gets Penny's too.
+COURSE_TERM = {"word": COURSE_NAME, "id": "course", "pop": _course_pop}
+PENNY_TERM = {"word": "Penny", "id": "penny", "pop": _penny_pop}
+
+
+def _terms(body_html: str, title: str, words: tuple = TERMS, cards: tuple = (COURSE_TERM,)) -> tuple[str, str]:
     """The first use of each glossary word in the body as a button that opens its meaning in a popover. The popovers
     go after the body, not inside the sentence, so a crawler and the .md copy read the paragraph as written. The
-    course's own name gets one too, outside the TERMS_MAX count, if the post names it in plain text."""
+    `cards` (the course's own name in a post) get one too, outside the TERMS_MAX count, if the body names them in
+    plain text. About passes its own short `words` and Penny's card."""
     title = title.lower()
-    left = [g for g in _glossary_terms() if g["word"].lower() not in title]
-    if COURSE_NAME.lower() not in title:
-        left.append(COURSE_TERM)
+    left = [g for g in _glossary_terms(words) if g["word"].lower() not in title]
+    left += [c for c in cards if c["word"].lower() not in title]
     pops, out, stack, n = [], [], [], 0  # n: the glossary words so far
     for part in re.split(r"(<[^>]+>)", body_html):
         if part.startswith("<"):
@@ -1532,7 +1543,7 @@ def _terms(body_html: str, title: str) -> tuple[str, str]:
             continue
         pieces = [part]  # plain text, and the buttons put in so far (which no later word may match inside)
         for g in sorted(left, key=lambda g: -len(g["word"])):  # "Offline eval" before "Eval"
-            course = g is COURSE_TERM
+            course = "pop" in g  # a card of its own, not a glossary word
             if not course and n >= TERMS_MAX:
                 continue
             w = re.escape(g["word"])
@@ -1548,7 +1559,7 @@ def _terms(body_html: str, title: str) -> tuple[str, str]:
             gid = f"g-{g['id']}"
             pieces[k:k + 1] = [piece[:m.start()], f'<button type="button" class="vz-term" popovertarget="{gid}" '
                                f'style="anchor-name:--{gid}">{m.group(1)}</button>', piece[m.end():]]
-            pops.append(_course_pop(gid) if course else
+            pops.append(g["pop"](gid) if course else
                         f'<div id="{gid}" popover class="vz-pop" role="note" style="position-anchor:--{gid}"><b>{g["html"]}</b> '
                         f'{g["meaning"]} <a href="/glossary#{g["id"]}">In the glossary</a></div>')
         part = "".join(pieces)
@@ -2289,7 +2300,7 @@ PRIVATE = ["/api/", "/phone/", "/desk", "/crm", "/traces", "/monitor", "/review"
 def robots(request: Request):
     base = base_url(request)
     named = "\n".join(f"User-agent: {a}" for a in AI_AGENTS)
-    return (f"# {SITE_NAME}, home of {COURSE_NAME}: a free course. Search engines, AI search and AI agents may read every page.\n"
+    return (f"# {SITE_NAME}: a free course. Search engines, AI search and AI agents may read every page.\n"
             f"{named}\nUser-agent: *\nAllow: /\n" + "".join(f"Disallow: {path}\n" for path in PRIVATE) + f"\nSitemap: {base}/sitemap.xml\n")
 
 
@@ -2553,6 +2564,7 @@ ABOUT_CSS = """
 .ab-body { max-width: 680px; }
 .ab-body p { margin: 0 0 14px; }
 .ab-body h2 { font-size: 1.15rem; margin: 30px 0 10px; }
+.vz-k img { width: 22px; height: 22px; margin-right: 6px; vertical-align: -6px; }  /* Penny, on her card */
 .ab-work { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 10px; }
 .ab-work li { display: grid; grid-template-columns: 74px 1fr; gap: 2px 12px; align-items: baseline; }
 .ab-work b { font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
@@ -2570,22 +2582,13 @@ def _work(w: tuple) -> str:
     return f'<li><b>{kind}</b><div><a href="{url}" rel="noopener">{html.escape(title)}</a></div><span>{html.escape(where)}</span></li>'
 
 
-def render_about(base: str) -> str:
-    url = f"{base}/about"
-    person = {**author(base), "@id": f"{url}#ran", "image": f"{base}/static/art/ran.jpg", "jobTitle": "Product leader and builder",
-              "worksFor": {"@type": "Organization", "name": "Salesforce"}, "description": ABOUT_LINE}
-    ld = _ld({"@context": "https://schema.org", "@type": "ProfilePage", "url": url, "name": f"About {OWNER}",
-              "mainEntity": person, "isPartOf": {"@type": "WebSite", "name": SITE_NAME, "url": f"{base}/"}},
-             _crumbs(base, ("Home", "/"), ("About me", "/about")))
-    return (_head(f"About {OWNER} | {SITE_NAME}", ABOUT_LINE, url, kind="profile", extra=f"<style>{ABOUT_CSS}</style>", ld=ld,
-                  image=_og_tags(og_card("home"), base))
-            + f"""<body>{_bar("about")}<main class="bl-wrap">
-<nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › About me</nav>
-<div class="ab-head"><img src="/static/art/ran.jpg" alt="Ran Fu" width="400" height="400">
-<div><h1>Hey, I'm Ran 👋</h1><p>I make AI agents work after the demo. This course shows you how.</p>
-<p class="ab-say"><span>I'd love to hear what you think of the course.</span><a class="ab-in" href="{LINKEDIN}" rel="me noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>Find me on LinkedIn</a></p></div></div>
-<div class="ab-body">
-<p>By day I'm a product leader and builder at Salesforce. I work across the whole life of an AI agent: building it,
+# The words on About that get a card (the owner, 2026-12-14): the two the story rests on, then the course and Penny.
+ABOUT_TERMS = ("Eval", "Trace")
+
+
+def _about_story() -> tuple[str, str]:
+    """About's story, writing and buttons, with its words' cards (the dotted words, as in a post)."""
+    story = f"""<p>By day I'm a product leader and builder at Salesforce. I work across the whole life of an AI agent: building it,
 writing the evals that check it, and making it better once real customers are talking to it. Sooner or later, almost every
 team I meet asks me the same thing: how do we know it works?</p>
 <p>If you've built an agent, you've probably had this moment. The demo goes great. It answers questions, looks up orders and
@@ -2605,7 +2608,27 @@ proving the fix will still be the job.</p>
 <h2>Writing and talks</h2>
 <ul class="ab-work">{"".join(_work(w) for w in ABOUT_WORK)}</ul>
 <div class="ab-go"><a class="bl-btn" href="/learn/plan">Start the free course</a><a class="bl-btn bl-ghost" href="/blog">Read the blog</a></div>
-</div></main>{FOOT}</body></html>""")
+"""
+    return _terms(story, f"About {OWNER}", ABOUT_TERMS, (COURSE_TERM, PENNY_TERM))
+
+
+def render_about(base: str) -> str:
+    story, pops = _about_story()
+    url = f"{base}/about"
+    person = {**author(base), "@id": f"{url}#ran", "image": f"{base}/static/art/ran.jpg", "jobTitle": "Product leader and builder",
+              "worksFor": {"@type": "Organization", "name": "Salesforce"}, "description": ABOUT_LINE}
+    ld = _ld({"@context": "https://schema.org", "@type": "ProfilePage", "url": url, "name": f"About {OWNER}",
+              "mainEntity": person, "isPartOf": {"@type": "WebSite", "name": SITE_NAME, "url": f"{base}/"}},
+             _crumbs(base, ("Home", "/"), ("About me", "/about")))
+    return (_head(f"About {OWNER} | {SITE_NAME}", ABOUT_LINE, url, kind="profile", extra=f"<style>{ABOUT_CSS}</style>", ld=ld,
+                  image=_og_tags(og_card("home"), base))
+            + f"""<body>{_bar("about")}<main class="bl-wrap">
+<nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › About me</nav>
+<div class="ab-head"><img src="/static/art/ran.jpg" alt="Ran Fu" width="400" height="400">
+<div><h1>Hey, I'm Ran 👋</h1><p>I make AI agents work after the demo. This course shows you how.</p>
+<p class="ab-say"><span>I'd love to hear what you think of the course.</span><a class="ab-in" href="{LINKEDIN}" rel="me noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>Find me on LinkedIn</a></p></div></div>
+<div class="ab-body">{story}
+</div>{pops}</main>{FOOT}</body></html>""")
 
 
 @router.get("/about", response_class=HTMLResponse)

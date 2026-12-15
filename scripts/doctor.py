@@ -228,7 +228,7 @@ def check_site_url(env=os.environ) -> bool:
     if not url:
         if hosted:
             show("warn", "SITE_URL", "not set on a hosted site",
-                 fix="Set it to the public address, e.g. SITE_URL=https://agentclassroom.example, or search engines\n"
+                 fix="Set it to the public address, e.g. SITE_URL=https://agentclassroom.dev, or search engines\n"
                      "and agents may be sent to the address your host's proxy uses inside.")
         return True
     parts = urllib.parse.urlsplit(url)

@@ -416,8 +416,8 @@ def test_the_core_time_is_said_at_most_twice():  # B1: the journey's times and t
 def test_the_page_says_what_it_costs():  # A4: the owner OK'd "Start the free course" on 2026-12-11
     hero = re.search(r'<section class="ld-hero[^"]*">(.*?)<div class="ld-try"', HTML, re.S).group(1)
     assert re.search(r'id="ld-go">Start the free course<', hero), "HOME_SOP A4: the hero's button says the course is free"
-    assert 'class="ld-btn small" href="/units" data-go><span>Start the <span class="ld-free">free </span>course</span><' in HTML, \
-        "the bar's button says it too (and drops free only where the menu wouldn't fit beside it, D7)"
+    assert 'class="ld-btn small" href="/units" data-go><span>Start<span class="ld-rest"> the <span class="ld-free">free </span>course</span></span><' in HTML, \
+        "the bar's button says it too (and drops free, then all but Start, only where the menu wouldn't fit beside it, D7)"
 
 
 HOME_TELLS = [  # lines the 2026-12-07 humanizer pass and cold reader called machine-made, rewritten the same day (HOME_SOP E3)
@@ -525,16 +525,17 @@ def test_the_copy_cuts_and_papercuts_hold():  # A1, D6, G8, G9 (the owner, 2026-
 
 
 def test_the_bar_button_fits_itself():  # D7: measured, so a long unit name or another link can't push it out
-    assert ".ld-top.fit0 .ld-free, .ld-top.fit1 .ld-more, .ld-top.fit2 .ld-unit { display: none; }" in HTML
+    assert ".ld-top.fit0 .ld-free, .ld-top.fit1 .ld-more, .ld-top.fit2 .ld-unit, .ld-top.fit3 .ld-rest, .ld-top.fit4 > .ld-btn svg, .ld-top.fit5 > .ld-btn { display: none; }" in HTML
     assert 'addEventListener("resize", fit)' in HTML and "document.fonts.ready.then(fit)" in HTML, \
         "HOME_SOP D7: the bar's button shortens itself when the bar is full, again on resize and once fonts load"
-    assert 'fitBar(["fit1", "fit2"])' in HTML and 'fitBar(["fit0", "tight"])' in HTML, \
-        "a returning learner's Continue drops the unit's name, then its number; a new visitor's button drops free (320 wide)"
+    assert 'fitBar(open ? ["fit1", "fit2", "tight", "fit4", "fit5"] : ["fit3", "tight", "fit4", "fit5"])' in HTML \
+        and 'fitBar(["fit0", "tight", "fit3"])' in HTML, \
+        "a returning learner's Continue drops the unit's name, its number, its icon, then hides at 320; a new visitor's drops free, then says Start"
 
 
 def test_the_corner_names_the_site_and_the_page_the_course():  # C4
-    """prek ai is the domain and may hold more than one course; Agent Classroom is this one. The corner says the first;
-    the footer says the second, under the same name (the comparison table that named it was cut, 2026-12-10)."""
+    """The site and its course share one name, Agent Classroom (the owner, 2026-12-14; it was prek ai and Agent Classroom).
+    The corner says it after Kai's face; the footer's line says what it is (the comparison table that named it was cut, 2026-12-10)."""
     import seo
     import server
     corner = re.search(r'<a class="ld-brand" href="/">(?:<img [^>]*alt=""[^>]*>)?([^<]+)</a>', HTML)  # Kai's face, then the name
@@ -544,4 +545,4 @@ def test_the_corner_names_the_site_and_the_page_the_course():  # C4
     # the blog foot's own words, but Penny is a service agent on this page (V1)
     assert f"<p>{line.replace('customer support agent', 'service agent')}</p>" in foot, \
         "HOME_SOP C4: the footer names the course, in the blog foot's words (the owner, 2026-12-11)"
-    assert line.startswith(f"{seo.SITE_NAME} is the home of {seo.COURSE_NAME}, a free")
+    assert line.startswith(f"{seo.COURSE_NAME} is a free, hands-on course:") and "home of" not in line

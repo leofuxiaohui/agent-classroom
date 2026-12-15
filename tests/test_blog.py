@@ -603,9 +603,9 @@ def test_every_blog_bar_links_about_me(path):  # F7, row 539
     assert ('<a href="/about" aria-current="page">About me</a>' in nav) == (path == "/about")
 
 
-def test_the_foot_names_the_site_and_the_course_together():  # F7: the bar says prek ai, the cast line Agent Classroom
+def test_the_foot_says_what_agent_classroom_is():  # F7: the bar and the foot say one name (2026-12-14)
     foot = re.search(r'<footer class="bl-foot">(.*?)</footer>', client.get("/blog").text, re.S).group(1)
-    assert f"<p>{seo.SITE_NAME} is the home of {seo.COURSE_NAME}, a free, hands-on course: build" in foot
+    assert f"<p>{seo.COURSE_NAME} is a free, hands-on course: build" in foot
 
 
 def test_the_blog_list_keeps_its_links_on_a_phone_and_a_post_does_not():  # F7
@@ -909,11 +909,31 @@ def test_the_course_name_opens_what_it_is_once():  # R4: the owner, 2026-12-11
     assert any("g-course" in client.get(f"/blog/{p['slug']}").text for p in POSTS), "no post names the course in plain text"
 
 
+def test_about_dots_evals_trace_the_course_and_penny_once():  # R4, row 622: the owner, 2026-12-14
+    # About's story leans on two words a newcomer may not know (evals, the trace) and two names (the course, Penny):
+    # each first mention is a dotted word with its card, in the order the story meets them, and nothing else is dotted.
+    page = client.get("/about").text
+    body = page.split('<div class="ab-body">', 1)[1].split('<div class="vz-pops">')[0]
+    terms = re.findall(r'<button type="button" class="vz-term" popovertarget="([\w-]+)"[^>]*>([^<]+)</button>', body)
+    assert terms == [("g-eval", "evals"), ("g-course", seo.COURSE_NAME), ("g-penny", "Penny"), ("g-trace", "trace")], terms
+    pops = page.split('<div class="vz-pops">', 1)[1]
+    for gid in ("g-eval", "g-trace"):
+        assert re.search(rf'<div id="{gid}" popover class="vz-pop"[^>]*>.*?<a href="/glossary#', pops, re.S), gid
+    penny = re.search(r'<div id="g-penny" popover class="vz-pop vz-course"[^>]*>(.*?)</div>', pops, re.S).group(1)
+    assert 'src="/static/art/penny.svg"' in penny and "the agent you build" in penny and 'href="/shop"' in penny
+    assert 'id="g-course"' in pops and "A free course where you build Penny" in pops
+    assert "g-penny" not in client.get(f"/blog/{POSTS[0]['slug']}").text, "Penny's card is About's own"
+
+
 def test_a_glossary_box_spans_a_phone_screen():  # R4
     # A 20rem box under a word near the right edge ran 25 to 185px off a 390px phone: there is no room to flip it,
     # so on a narrow screen it spans the screen 16px in. UAT row 451 opens every word on both devices.
     phone = seo.CSS.split("@supports (anchor-name: --a)", 1)[1].split("@media (max-width: 600px)", 1)[1].split("}\n  }", 1)[0]
     assert ".vz-pop" in phone and "left: 16px; right: 16px; width: auto; max-width: none" in phone
+    # Absolute, a card checked the page's first screenful, not the one in view: far down a post (or About) a word near
+    # the bottom of the screen opened its card off it, never flipped above (row 622, 2026-12-14). Fixed checks the screen.
+    laptop = seo.CSS.split("@supports (anchor-name: --a)", 1)[1].split("@media", 1)[0]
+    assert ".vz-pop { position: fixed;" in laptop and "flip-block" in laptop
 
 
 @pytest.mark.parametrize("p", POSTS, ids=IDS)

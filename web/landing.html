@@ -345,7 +345,8 @@
   .ld-foot nav .ld-ghl { display: inline-flex; align-items: center; gap: 6px; }  /* the GitHub mark, then Code on GitHub (HOME_SOP D7) */
   .ld-foot .ld-ghi { width: 16px; height: 16px; }
 
-  .ld-top.fit0 .ld-free, .ld-top.fit1 .ld-more, .ld-top.fit2 .ld-unit { display: none; }  /* fit0: a new visitor's button drops free on a small phone (360), where the menu wouldn't fit beside it */
+  .ld-top.fit0 .ld-free, .ld-top.fit1 .ld-more, .ld-top.fit2 .ld-unit, .ld-top.fit3 .ld-rest, .ld-top.fit4 > .ld-btn svg, .ld-top.fit5 > .ld-btn { display: none; }  /* fit3: just Start or Continue, beside the long name on a phone (2026-12-14); fit4: no play icon; fit5: no button at all on the smallest (320), where the hero's own is */
+   /* fit0: a new visitor's button drops free on a small phone (360), where the menu wouldn't fit beside it */
   .ld-top.tight { gap: 8px; } .ld-top.tight > .ld-btn.small { padding: 0 12px; }  /* and on the smallest (320), the bar closes up a little */
   /* set by fitBar(): the button drops the unit's name, then its number, when the bar is full */
   @media (max-width: 1100px) { .ld-nav, .ld-nav .ld-site { gap: 16px; } .ld-nav .ld-site { padding-left: 16px; } .ld-top { gap: 18px; } }
@@ -484,10 +485,10 @@
 
 <div class="ld-bar" id="ld-bar">
   <header class="ld-top">
-    <a class="ld-brand" href="/"><img class="ld-logo" src="/static/art/kai-paper.svg" alt="" width="28" height="28">prek ai</a>
+    <a class="ld-brand" href="/"><img class="ld-logo" src="/static/art/kai-paper.svg" alt="" width="28" height="28">Agent Classroom</a>
     <nav class="ld-nav" aria-label="Sections"><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a>
       <span class="ld-site"><a href="/blog">Blog</a><a href="/about">About me</a><a class="ld-gh" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub"><svg class="ld-ico ld-ghi"><use href="#i-github"/></svg></a></span></nav>
-    <a class="ld-btn small" href="/units" data-go><span>Start the <span class="ld-free">free </span>course</span></a>
+    <a class="ld-btn small" href="/units" data-go><span>Start<span class="ld-rest"> the <span class="ld-free">free </span>course</span></span></a>
     <details class="ld-menu" id="ld-menu"><summary aria-label="Menu"><svg class="ld-ico"><use href="#i-menu"/></svg></summary>
       <nav aria-label="Site"><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a><hr><a href="/units">All units</a><a href="/blog">Blog</a><a href="/glossary">Glossary</a><a href="/about">About me</a><a href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener">Code on GitHub</a></nav></details>
   </header>
@@ -652,7 +653,7 @@
 </main>
 <footer class="ld-foot"><div class="ld-wrap ld-foot-in">
   <nav aria-label="More"><a href="/units">All units</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a><a href="/blog">Blog</a><a href="/glossary">Glossary</a><a href="/about">About me</a><a class="ld-ghl" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener"><svg class="ld-ico ld-ghi" aria-hidden="true"><use href="#i-github"/></svg>Code on GitHub</a></nav>
-  <p>prek ai is the home of Agent Classroom, a free, hands-on course: build an AI service agent, break it, and prove it works. Copper Pot, the store in the course, is made up.</p>
+  <p>Agent Classroom is a free, hands-on course: build an AI service agent, break it, and prove it works. Copper Pot, the store in the course, is made up.</p>
 </div></footer>
 
 <script>
@@ -851,10 +852,12 @@
     const play = window.icon ? window.icon("play") : "";
     document.querySelectorAll("a[data-go]").forEach((a) => {
       a.href = href;
-      a.innerHTML = open && a.closest(".ld-top") ? `${play}<span>Continue<span class="ld-unit"> Unit ${esc(last.n)}</span><span class="ld-more"> · ${esc(last.name)}</span></span>` : `${play}${esc(words)}`;
+      a.innerHTML = !a.closest(".ld-top") ? `${play}${esc(words)}` : open ? `${play}<span>Continue<span class="ld-unit"> Unit ${esc(last.n)}</span><span class="ld-more"> · ${esc(last.name)}</span></span>`
+        : `${play}<span>Continue<span class="ld-rest"> the course</span></span>`;
     });
     // A long unit name doesn't fit beside the bar's links on a laptop: shorten the bar's button only as far as it must.
-    if (open) fitBar(["fit1", "fit2"]);
+    // On a phone, beside the name, it closes up too (tight); Continue the course just drops the course.
+    fitBar(open ? ["fit1", "fit2", "tight", "fit4", "fit5"] : ["fit3", "tight", "fit4", "fit5"]);
     // Under the button: a block per unit, then the count (the core units, as the sidebar counts them, until they're
     // done; then the Advanced ones) and the lesson the button opens, labelled as the sidebar's Continue card does.
     const prog = $("#ld-prog"), adv = L.units.filter((u) => u.optional), isDone = (u) => !!get(`learn.done.${u.id}`);
@@ -882,7 +885,7 @@
       li.querySelector("h3").insertAdjacentHTML("beforeend", `<em class="ld-here">You're on Unit ${esc(last.n)}</em>`);
     });
   } else {
-    fitBar(["fit0", "tight"]);  // a new visitor's Start the free course says Start the course where the menu wouldn't fit beside it (360 wide), and closes up at 320
+    fitBar(["fit0", "tight", "fit3"]);  // a new visitor's Start the free course says Start the course where the menu wouldn't fit beside it, closes up, then says Start
   }
   syncAll();
 

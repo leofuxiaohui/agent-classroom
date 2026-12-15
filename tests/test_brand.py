@@ -44,20 +44,22 @@ def test_the_sidebar_name_goes_home_to_the_landing_page():
     assert client.get("/").status_code == 200
 
 
-def test_the_site_is_prek_ai_and_the_course_agent_classroom():
+def test_the_site_and_the_course_are_both_agent_classroom():  # one name since 2026-12-14 (the owner): prek ai is gone
     import seo
-    assert seo.SITE_NAME == "prek ai" and seo.COURSE_NAME == server.APP_NAME == "Agent Classroom"
+    assert seo.SITE_NAME == seo.COURSE_NAME == server.APP_NAME == "Agent Classroom"
     blog = client.get("/blog").text
-    assert '<a class="bl-brand" href="/"><img src="/static/art/kai-paper.svg" alt="" width="28" height="28">prek ai</a>' in blog and '<meta property="og:site_name" content="prek ai">' in blog
+    assert '<a class="bl-brand" href="/"><img src="/static/art/kai-paper.svg" alt="" width="28" height="28">Agent Classroom</a>' in blog and '<meta property="og:site_name" content="Agent Classroom">' in blog
     about = client.get("/about").text
-    assert "So I built Agent Classroom around" in about and "I built prek ai" not in about  # Ran's own words name the course, not the domain
+    assert "So I built Agent Classroom around" in re.sub(r"<[^>]+>", "", about)  # the name may wear its card's button
+    for path in ("/", "/blog", "/blog/parts-of-an-ai-agent", "/about", "/glossary", "/robots.txt", "/llms.txt", "/blog/feed.xml", "/units", "/certificate"):
+        assert "prek" not in client.get(path).text.lower(), path
 
 
 def test_the_landing_page_and_the_certificate_say_agent_classroom():
     landing = read("landing.html")
-    assert '<a class="ld-brand" href="/"><img class="ld-logo" src="/static/art/kai-paper.svg" alt="" width="28" height="28">prek ai</a>' in landing and ".ld-brand .dot" not in landing
+    assert '<a class="ld-brand" href="/"><img class="ld-logo" src="/static/art/kai-paper.svg" alt="" width="28" height="28">Agent Classroom</a>' in landing and ".ld-brand .dot" not in landing
     assert "ld-kicker" not in landing  # the owner cut the kicker; the footer and the tab title name the course
-    assert "<p>prek ai is the home of Agent Classroom, a free, hands-on course:" in landing  # the footer names it, as the blog's does (HOME_SOP B2, C4)
+    assert "<p>Agent Classroom is a free, hands-on course:" in landing  # the footer names it, as the blog's does (HOME_SOP B2, C4)
     cert = read("certificate.html")
     assert cert.count("Agent Classroom · Copper Pot") == 2 and cert.count('<div class="ct-sign"><b>Agent Classroom</b><small>Issued by the course</small></div>') == 2
     assert "Kai, your coach" not in cert  # the course signs it, not the coach
