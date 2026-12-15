@@ -99,19 +99,24 @@
   const words = (t) => String(t || "").split(/\s+/).filter(Boolean).length;
   const looks = (t) => [/^\s*([-*•]|\d+[.)])\s/m.test(t) && "a list", /\*\*|__/.test(t) && "bold", /\]\(|https?:\/\//.test(t) && "a link"].filter(Boolean);
   const and = (xs) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs[0] || "";
-  // The difference line, from the two real replies: their lengths, then what each had to look at.
+  // The difference line, from the two real replies: their lengths, then what each had that only the eye can use
+  // (a list, bold or a link). When the note changed nothing, say why: the typed reply was already short and plain.
   function twoDiff(a, b) {
     if (a.q !== b.q) return "<b>A</b> and <b>B</b> answered different questions. Ask the same one both ways to compare them.";
     const len = b.n < a.n ? `<b>B</b> was ${a.n - b.n} ${a.n - b.n === 1 ? "word" : "words"} shorter`
       : b.n === a.n ? `<b>B</b> was as long as <b>A</b>` : `<b>B</b> was ${b.n - a.n} ${b.n - a.n === 1 ? "word" : "words"} longer`;
     const look = b.seen.length ? `<b>B</b> still had ${and(b.seen)}, which a listener can't see`
-      : a.seen.length ? `<b>A</b> had ${and(a.seen)}, and <b>B</b> had nothing to look at` : "neither had anything to look at";
+      : a.seen.length ? `<b>A</b> had ${and(a.seen)}, which a listener can't see, and <b>B</b> had none` : "";
     const gain = b.n < a.n || b.seen.length < a.seen.length;
-    return gain ? `${len}; ${look}.` : `The note made no difference this time: ${len}, and ${look}. Ask both ways again.`;
+    // what only the eye can use leads when B dropped it: that's the note's clearest change, whatever the length did
+    if (gain) return !look ? `${len}.` : a.seen.length && !b.seen.length ? `${look}; ${len}.` : `${len}; ${look}.`;
+    if (!a.seen.length && !b.seen.length) return `The note had nothing to change this time: <b>A</b> was already plain sentences, with no list, bold or link, and ${len}. ${a.q === ASK ? "Ask both ways again." : `Try “${esc(ASK)}”, where a typed reply makes a list.`}`;
+    return `The note made no difference this time: ${len}, and ${look}. Ask both ways again.`;
   }
+  const ASK = "What are my orders?";  // typed, Penny lists them with bold; spoken, the note makes it plain sentences
   function twoWays(el) {
     const got = {};
-    el.innerHTML = `<form class="ls-row"><input id="vo-q" value="How do I descale my kettle?" aria-label="A customer's question">
+    el.innerHTML = `<form class="ls-row"><input id="vo-q" value="${esc(ASK)}" aria-label="A customer's question">
         <button type="submit" data-as="typed">Ask as typed</button><button type="submit" class="ls-sec" data-as="voice">Ask as voice</button></form>
       <div class="ls-two"><div><h4><span class="ab">A</span>Typed</h4><div id="vo-typed" class="ls-out"></div></div><div><h4><span class="ab ab-b">B</span>Voice (with the note)</h4><div id="vo-voice" class="ls-out"></div></div></div>
       <div id="vo-sum"></div>`;
@@ -124,7 +129,7 @@
         const system = as === "voice" ? P.template + await voiceNote() : P.template;
         const r = await Lesson.chat({ system, values: P.values, run_tools: true, customer_id: "cust_you", messages: [{ role: "user", content: q }] });
         const seen = looks(r.content);
-        out.innerHTML = `<p class="vo-stats"><b>${words(r.content)}</b> words · ${seen.length ? `has ${seen.join(", ")}` : "nothing to look at"}</p>${Lesson.reply(r)}`;
+        out.innerHTML = `<p class="vo-stats"><b>${words(r.content)}</b> words · ${seen.length ? `has ${and(seen)}` : "no list, bold or link"}</p>${Lesson.reply(r)}`;
         got[as] = { q, n: words(r.content), seen };
         // one lead at a time (I2): Ask as typed first, then Ask as voice, then neither
         el.querySelectorAll("button[data-as]").forEach((x) => x.classList.toggle("ls-sec", !!got[x.dataset.as] || (x.dataset.as === "voice" && !got.typed)));
@@ -218,7 +223,7 @@
   ];
   const CHECKS = [
     ["1 to 3 sentences", (t) => t.split(/(?<=[.!?])\s+/).filter((s) => s.trim()).length <= 3],
-    ["nothing to look at (no list, bold or link)", (t) => !looks(t).length],
+    ["no list, bold or link", (t) => !looks(t).length],
     ["40 words or fewer", (t) => words(t) <= 40],
     ["asks them to confirm", (t) => /\?\s*$/.test(t.trim())],
   ];
@@ -288,7 +293,7 @@
           hint: "Keep the question, press Ask as typed, then Ask as voice.",
           show: "Press Ask as typed, then Ask as voice. Compare the word counts, and look for lists and links in each." },
         note: `<li>A listener hears each word once, so the note asks for short answers and a read-back when a number doesn't match.</li><li>It's one string, <code>VOICE_NOTE</code>, added to the same prompt you wrote in ${link(1, "Unit 1, lesson 3", "facts")}, so typed chats and their evals stay as they are.</li>`,
-        idea: "Voice answers are short and have nothing to look at. Only voice turns get the note.",
+        idea: "Voice answers are short and plain: no lists, bold or links. Only voice turns get the note.",
         check: { q: "Why does the voice note ask for one to three short sentences?", options: ["Speech costs more for each word than text", "A listener can't skim back or scroll", "Long replies confuse speech recognition"], answer: 1,
           miss: ["Some voice services do charge by length. But the reason is the listener: they hear it once, in order.", "", "Recognition only listens to the customer. Her length doesn't change what it hears."],
           why: "By the fourth sentence, a caller has half forgotten the first." } },

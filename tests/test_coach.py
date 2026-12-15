@@ -209,7 +209,7 @@ def test_penny_and_kai_share_one_voice_file():
     web = ROOT / "web"
     shared = (web / "speech.js").read_text(encoding="utf-8")
     assert "function quality(v)" in shared and "SpeechRecognition" in shared and "speechSynthesis" in shared
-    for name in ("widget.js", "kai.js"):
+    for name in ("widget.js", "kai.js", "landing.html"):  # the home page's two chats too (HOME_SOP D10)
         code = (web / name).read_text(encoding="utf-8")
         assert "Speech.listen(" in code and "Speech.say(" in code, name
         for copy in ("SpeechRecognition", "speechSynthesis", "SpeechSynthesisUtterance", "NOVELTY", "getVoices"):
@@ -219,7 +219,7 @@ def test_penny_and_kai_share_one_voice_file():
 
 
 def test_every_page_with_a_mic_loads_the_voice_file_first(api):
-    for path in ["/shop", "/agent", "/units"]:
+    for path in ["/shop", "/agent", "/units", "/"]:
         html = api.get(path).text
         assert "speech.js" in html, path
         for user in ("widget.js", "kai.js"):

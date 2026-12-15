@@ -1768,3 +1768,39 @@ def test_a_redrawn_hero_print_gets_a_new_url(tmp_path, monkeypatch):  # P11: the
     assert seo.stamp_art("/static/art/x-hero.webp") != before, "a new print, a new URL"
     assert seo.stamp_art("/static/art/x-hero.webp") == seo.stamp_art("/static/art/x-hero.webp"), "the same file, the same URL"
     assert seo.stamp_art("/static/art/missing.webp") == "/static/art/missing.webp", "a file that isn't there is left alone"
+
+
+@pytest.mark.parametrize("p", POSTS, ids=[p["slug"] for p in POSTS])
+def test_every_post_has_share_by_the_byline_and_after_the_try_it(p):  # F13, the owner, 2026-12-14
+    # A post had no way to share it. Now: a pill at the end of the byline, and a row after the Try it card (before the
+    # FAQ), with Copy link and plain links to each site's own share page: no script of theirs on the page.
+    page = client.get(f"/blog/{p['slug']}").text
+    art = re.search(r"<article>(.*?)</article>", page, re.S).group(1)
+    by = re.search(r'<p class="bl-by">(.*?)</p>', art, re.S).group(1)
+    assert by.endswith('Share</button>') and 'class="bl-sh" data-share aria-haspopup="menu"' in by, f"{p['slug']}: Share ends the byline (F13)"
+    row = re.search(r'<section class="bl-share" aria-label="Share this post">(.*?)</section>', art, re.S)
+    assert row, f"{p['slug']}: a share row (F13)"
+    after = art[row.end():]
+    assert "bl-try" not in after, f"{p['slug']}: the row comes after the Try it card, when the post has one (F13)"
+    assert not p.get("faq") or after.startswith('<section class="bl-faq">'), f"{p['slug']}: then the FAQ (F13)"
+    url = f"http://testserver/blog/{p['slug']}"
+    hrefs = [html.unescape(h) for h in re.findall(r'<a href="([^"]+)" data-to=', row.group(1))]
+    assert hrefs == [h for _, _, h in seo.share_links(url, p["title"])], f"{p['slug']}: the row's links name this post"
+    assert [h.split("?")[0] for h in hrefs] == ["https://www.linkedin.com/sharing/share-offsite/", "https://x.com/intent/post",
+                                              "https://bsky.app/intent/compose"]
+    assert "data-copy>" in row.group(1) and "Share this post</button>" in row.group(1)
+    for host in ("platform.linkedin.com", "platform.twitter.com", "widgets", "addthis", "sharethis"):
+        assert host not in page, f"{p['slug']}: no share script of theirs ({host})"
+    assert seo.SHARE_JS in page, "web/share.js is inlined"
+
+
+def test_the_share_menu_makes_the_same_links_as_the_row():  # F13: web/share.js and seo.share_links agree
+    js = (ROOT / "web" / "share.js").read_text(encoding="utf-8")
+    for start in ("https://www.linkedin.com/sharing/share-offsite/?url=", "https://www.linkedin.com/feed/?shareActive=true&text=",
+                  "https://x.com/intent/post?text=", "https://bsky.app/intent/compose?text="):
+        assert start in js, start
+    assert '"(pointer: coarse)"' in js and "navigator.share" in js, "a phone gets its own share sheet"
+    for say in ("Copy link", "Post on LinkedIn", "Post on X", "Post on Bluesky"):
+        assert say in js and say in seo.share_row("https://a.test/blog/x", "X"), say
+    # the phone's one button has a display of its own, which beat its hidden attribute: a laptop showed it under the row
+    assert ".bl-share:not(.sys) .bl-sh-sys { display: none; }" in seo.CSS

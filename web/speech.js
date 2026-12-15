@@ -1,4 +1,5 @@
-// The browser's voice, shared by Penny's chat (web/widget.js) and Kai's panel (web/kai.js), so the two never drift apart.
+// The browser's voice, shared by Penny's chat (web/widget.js), Kai's panel (web/kai.js) and the home page's two chats
+// (web/landing.html), so they never drift apart.
 // The browser does both ends: SpeechRecognition turns what you say into text, and speechSynthesis reads an answer aloud.
 // Chrome and Edge send your audio to their speech service; Safari uses Apple's. Firefox can't listen, so it gets no mic.
 // Nothing here calls the model: each page sends the words it heard to its own agent (/api/chat or /api/kai).
@@ -61,6 +62,9 @@ window.Speech = (() => {
     return true;
   }
   const stop = () => synth?.cancel();
+  // The words of an answer written in Markdown (Kai's, the home page's chats), to read aloud: no stars, links, list marks or emoji.
+  const plain = (text) => String(text ?? "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "").replace(/[*_`#>]/g, "")
+    .replace(/^\s*(?:[-•]|\d+[.)])\s+/gm, "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, "").replace(/\s+/g, " ").trim();
 
   // Listen for one thing you say. words(text) runs as you speak (to show it in the box), blocked() if the browser
   // has no permission for the mic, and done(text) once you stop. Returns the recogniser: .abort() drops it, .stop() sends.
@@ -76,5 +80,5 @@ window.Speech = (() => {
     return r;
   }
 
-  return { can, quality, voices, voice, say, stop, listen };
+  return { can, quality, voices, voice, say, stop, plain, listen };
 })();

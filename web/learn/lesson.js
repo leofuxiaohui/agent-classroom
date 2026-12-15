@@ -1518,7 +1518,7 @@
           <button type="button" class="ls-link du-linkbtn" data-at="${i}">${esc(bare(st.short || st.title))}</button></li>` : "").join("")}</ol></section>` : ""}
         ${reviewHtml()}
         <div class="du-stats"><b id="du-mine" title="XP from this unit">${window.icon("bolt")} +<span class="du-xpn">${mine}</span> XP</b><span class="du-lvl">${levelHtml(lv)}</span></div>
-        <div class="du-endnav">${passed ? certHtml() : ""}${passed ? `<button type="button" class="du-go ghost" data-share>Share</button>` : ""}
+        <div class="du-endnav">${passed ? certHtml() : ""}${passed ? `<button type="button" class="du-go ghost" data-share${window.Share && !window.Share.sys() ? ' aria-haspopup="menu" aria-expanded="false"' : ""}>Share</button>` : ""}
           ${!passed && look.length ? `<button type="button" class="du-go" data-at="${look[0]}">Review Lesson ${look[0] + 1}</button>` : ""}
           <button type="button" class="du-go ghost" data-retry>${passed ? "Take the final check again" : "Try the final check again"}</button>
           <a class="du-out" href="/units">Back to Learn</a></div></div>`;
@@ -1573,14 +1573,14 @@
       }).catch(() => { if (b) b.textContent = "Couldn't check: is the server running?"; });
     }
 
-    // Share a finished unit: the phone's share sheet where there is one, else the words go on the clipboard.
-    async function share(b) {
+    // Share a finished unit (web/share.js): the phone's share sheet on a touch screen, else the certificate's set in a
+    // menu: Copy link, then a post on LinkedIn, X or Bluesky with the words drafted and the unit's link.
+    function share(b) {
       const text = `I finished Unit ${L.n} · ${L.name || L.title} of the Agent Classroom, with ${quizGot()} of ${Q} in the final check. 🏆`;
-      try {
-        if (navigator.share) { await navigator.share({ title: "Agent Classroom", text }); return; }
-        await navigator.clipboard.writeText(text);
-        b.textContent = "✓ Copied: paste it anywhere";
-      } catch (e) { if (e?.name !== "AbortError") b.textContent = "Couldn't share from this browser"; }
+      const opt = { title: "Agent Classroom", text, url: location.origin + location.pathname };
+      if (window.Share) { window.Share.press(b, opt); return; }
+      navigator.clipboard?.writeText(`${text} ${opt.url}`).then(() => { b.textContent = "✓ Copied: paste it anywhere"; },
+        () => { b.textContent = "Couldn't share from this browser"; });
     }
 
     function choose(j) {

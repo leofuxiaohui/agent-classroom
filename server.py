@@ -225,7 +225,8 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
         return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{html.escape(title)}</title>{meta}{seo.FAVICON}{SSR}<link rel="stylesheet" href="{asset("style.css")}">
-<script src="{asset("faces.js")}"></script><script src="{asset("icons.js")}"></script><script src="{asset("touch.js")}"></script></head><body class="{body_class}">{body}</body></html>""")
+<script src="{asset("faces.js")}"></script><script src="{asset("icons.js")}"></script><script src="{asset("touch.js")}"></script>
+<script src="{asset("speech.js")}"></script></head><body class="{body_class}">{body}</body></html>""")
     store = html.escape(b["name"])
     current = ' aria-current="page"'
     lessons = [h for _, h, _ in _units()]  # numbered from 0, as the units are
@@ -1150,6 +1151,7 @@ def lesson_page(lesson: str, request: Request):
               f'<script>window.UNIT_MINS = {lesson_mins};</script>'
               f'<script>window.UNIT_FEEDBACK = {fb};</script>'
               f'<script>window.CHALLENGES = {chs};</script>'
+              f'<script src="{asset("share.js")}"></script>'  # Share on the end screen: the phone's sheet, else the menu
               f'<script src="{asset("learn/spec.js")}"></script><script src="{asset("learn/lesson.js")}"></script>'
               f'<script src="{asset("learn/runs.js")}"></script>'  # the Run buttons and article editor (workshop/runs.py)
               f'<script src="{asset("learn/marks.js")}" defer></script>'  # the lines each code peek marks

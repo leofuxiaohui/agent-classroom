@@ -189,10 +189,19 @@ def test_which_tools_to_connect_draws_the_real_rule_beside_their_marked_text():
 
 # ---- Unit 20 · The voice note ------------------------------------------------------------------------
 
-def test_the_default_question_is_answered_with_steps():
-    """Typed, Penny answers from numbered steps (a list); spoken, the note asks for plain sentences."""
-    q = re.search(r'<input id="vo-q" value="([^"]+)"', page("voice")).group(1)
-    assert q == "How do I descale my kettle?"
-    top = knowledge.index().search(q, k=1)[0][1]
-    assert top.slug == "gooseneck-kettle-guide" and "descale" in top.section.lower()
-    assert re.search(r"(?m)^\s*1\.\s", top.text), "the section's steps are a numbered list"
+def test_the_default_question_is_answered_with_a_list():
+    """Typed, Penny lists Riley's orders with bold; spoken, the note asks for plain sentences. The descale question was
+    the default until the model answered it typed in plain prose too, so the note had nothing to change (2026-12-14, D11)."""
+    c = page("voice")
+    assert 'const ASK = "What are my orders?";' in c and '<input id="vo-q" value="${esc(ASK)}"' in c
+    orders = json.loads((ROOT / "data" / "orders.json").read_text(encoding="utf-8"))["orders"]
+    mine = [o for o in (orders.values() if isinstance(orders, dict) else orders) if o.get("customer_id") == "cust_you"]
+    assert len(mine) >= 2, "two or more orders, so a typed answer makes a list"
+
+
+def test_the_voice_note_lesson_says_what_it_means_in_plain_words():
+    """“Nothing to look at” was the course's own shorthand; the page says no list, bold or link instead (2026-12-14, C3)."""
+    c = page("voice")
+    assert "nothing to look at" not in c.lower() and "anything to look at" not in c.lower()
+    assert '"no list, bold or link"' in c and "which a listener can't see, and <b>B</b> had none" in c
+    assert "Try “${esc(ASK)}”, where a typed reply makes a list." in c

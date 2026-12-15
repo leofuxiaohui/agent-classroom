@@ -129,7 +129,7 @@
     ["voice", "prompt", "Takeaway", { file: "agent/voice.py", name: "VOICE_NOTE",
       rows: [{ at: /one to three short sentences/, k: "hit", word: true }, { at: /no lists, bold, links or headings/, k: "hit", word: true },
         { at: /read back what you heard/, k: "hit", word: true }],
-      key: [{ k: "hit", sample: "short, nothing to look at, read back", text: "the three things the note changes" }] }],
+      key: [{ k: "hit", sample: "short, no lists or links, read back", text: "the three things the note changes" }] }],
 
     // ---- C: code written into the lesson ----
     ["tools", "changes", "For builders", { pre: "def add_to_cart",

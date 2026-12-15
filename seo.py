@@ -28,6 +28,7 @@ import textwrap
 from datetime import date, datetime, timezone
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote
 
 import markdown
 import yaml
@@ -331,6 +332,26 @@ article td code { overflow-wrap: anywhere; }
 .bl-pill.k-ask, .bl-stack td.k-ask::before { background: var(--sun); }
 .bl-pill.k-hold, .bl-stack td.k-hold::before { background: var(--mint); }
 .bl-pill.k-prove, .bl-stack td.k-prove::before { background: var(--brand-soft); }
+/* Share (BLOG_SOP F13): a pill at the end of the byline, and a row after the Try it card. web/share.js opens the phone's
+   share sheet on a touch screen, else the menu; the row's links are plain links to each site's own share page */
+.bl-sh { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; margin-left: 4px; vertical-align: middle;
+  border: 2px solid var(--ink); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 650; line-height: 1;
+  box-shadow: 2px 2px 0 var(--ink); cursor: pointer; white-space: nowrap; }
+.bl-sh:hover { background: #eef7f4; } .bl-sh[aria-expanded=true] { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+.bl-sh svg, .bl-share svg { width: 15px; height: 15px; flex: none; }
+.bl-share { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 30px 0;
+  padding: 16px 0; border-block: 2px solid var(--line); }
+.bl-share > p { margin: 0; font-size: 16px; } .bl-share > p b { font-weight: 750; }
+.bl-sh-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.bl-sh-row > *, .bl-sh-sys { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px; border: 2px solid var(--ink);
+  border-radius: 999px; background: var(--card); color: var(--ink); text-decoration: none; font: inherit; font-size: 14px; font-weight: 600; line-height: 1.2;
+  box-shadow: 2px 2px 0 var(--ink); cursor: pointer; box-sizing: border-box; }
+.bl-sh-row > *:hover, .bl-sh-sys:hover { background: #eef7f4; }
+.bl-sh-row .sh-in { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 3px; background: #0a66c2; color: #fff;
+  font: 800 12px/1 system-ui, sans-serif; }
+.bl-sh-row .sh-gl { width: 18px; text-align: center; font-size: 16px; font-weight: 700; }
+.bl-sh-sys { flex: 1 1 100%; justify-content: center; min-height: 44px; font-size: 15px; }
+.bl-share.sys .bl-sh-row, .bl-share:not(.sys) .bl-sh-sys { display: none; }  /* its display would show a hidden one */
 .bl-try { padding: 18px 20px; margin: 36px 0; box-shadow: 4px 4px 0 #bfeee5, 4px 4px 0 var(--pw) var(--ink); }
 .bl-try h2 { margin: 0 0 6px; font-size: 21px; }
 .bl-try p { margin: 0 0 14px; }
@@ -1818,6 +1839,17 @@ BLOG_JS = """
     card.querySelector('.pl-send').hidden = false; draw();
   });
 })();
+// Share (BLOG_SOP F13, web/share.js): the pill by the byline and the row after the Try it card. A phone gets one button
+// for its share sheet; Copy link puts the post's address on the clipboard.
+(() => {
+  if (!window.Share) return;
+  const post = { url: location.origin + location.pathname, title: document.querySelector('article h1')?.textContent.trim() || document.title };
+  document.querySelectorAll('[data-share]').forEach(b => Share.button(b, post));
+  document.querySelectorAll('.bl-share').forEach(row => {
+    if (Share.sys()) { row.classList.add('sys'); row.querySelector('.bl-sh-sys').hidden = false; }
+    row.querySelector('[data-copy]')?.addEventListener('click', e => Share.copy(post.url, e.currentTarget));
+  });
+})();
 """
 
 
@@ -1954,6 +1986,39 @@ def _unit_chips(p: dict) -> str:
 LOCKED = re.compile(r'href="(/agent|/review|/monitor|/desk)(#[\w-]+)?"')
 
 
+SHARE_JS = (ROOT / "web" / "share.js").read_text(encoding="utf-8")  # the menu and the phone's share sheet, inlined
+_UP = ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" '
+       'stroke-linejoin="round"><path d="M12 15V4m-4 4 4-4 4 4M6 12v7h12v-7"/></svg>')
+_LINK = ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" '
+         'stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>')
+
+
+def share_links(url: str, title: str) -> list[tuple[str, str, str]]:
+    """A post's share links, the same as web/share.js makes for its menu: each site's own share page, with the post's
+    address (LinkedIn and X show its share picture) and its title. No script of theirs on our page."""
+    q = lambda t: quote(t, safe="")  # noqa: E731
+    return [("li", "Post on LinkedIn", f"https://www.linkedin.com/sharing/share-offsite/?url={q(url)}"),
+            ("x", "Post on X", f"https://x.com/intent/post?text={q(title)}&url={q(url)}"),
+            ("bsky", "Post on Bluesky", f"https://bsky.app/intent/compose?text={q(title + ' ' + url)}")]
+
+
+def _share_btn() -> str:
+    """Share at the end of a post's byline (BLOG_SOP F13): web/share.js opens the menu or the phone's share sheet."""
+    return f' · <button type="button" class="bl-sh" data-share aria-haspopup="menu" aria-expanded="false">{_UP}Share</button>'
+
+
+def share_row(url: str, title: str) -> str:
+    """After the Try it card (before the FAQ when a post has none): Copy link and the three posts in a row, or on a
+    phone one button for its share sheet (BLOG_SOP F13)."""
+    icon = {"li": '<span class="sh-in" aria-hidden="true">in</span>', "x": '<b class="sh-gl" aria-hidden="true">𝕏</b>',
+            "bsky": '<span class="sh-gl" aria-hidden="true">🦋</span>'}
+    row = "".join(f'<a href="{html.escape(href)}" data-to="{k}" target="_blank" rel="noopener nofollow">{icon[k]}{label}</a>'
+                  for k, label, href in share_links(url, title))
+    return (f'<section class="bl-share" aria-label="Share this post"><p><b>Found this useful?</b> Pass it to someone building an agent.</p>'
+            f'<div class="bl-sh-row"><button type="button" data-copy>{_LINK}Copy link</button>{row}</div>'
+            f'<button type="button" class="bl-sh-sys" data-share hidden>{_UP}Share this post</button></section>')
+
+
 def render_post(p: dict, base: str) -> str:
     url = f"{base}/blog/{p['slug']}"
     all_posts = posts()
@@ -2054,10 +2119,10 @@ def render_post(p: dict, base: str) -> str:
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/blog">Blog</a> › {html.escape(p.get("crumb") or p["title"])}</nav>
 <div class="bl-post"><article>
 <h1>{html.escape(p["title"])}</h1>{f'<p class="bl-dek">{_inline(p["dek"])}</p>' if p.get("dek") else ""}
-<p class="bl-by">{f'<i>{html.escape(p["kind"])}</i> · ' if p.get("kind") else ""}By <a href="/about" rel="author">{OWNER}</a> · <time datetime="{p["date"].isoformat()}">{_when(p["date"])}</time> · {p["minutes"]} min read</p>
+<p class="bl-by">{f'<i>{html.escape(p["kind"])}</i> · ' if p.get("kind") else ""}By <a href="/about" rel="author">{OWNER}</a> · <time datetime="{p["date"].isoformat()}">{_when(p["date"])}</time> · {p["minutes"]} min read{_share_btn()}</p>
 {"" if p.get("dek") else f'<div class="bl-tldr"><b>In short</b><p>{_inline(p["tldr"])}</p></div>'}{_hero(p)}{_cards(p)}{toc_in}
-{body}{try_it}{faq}{further}{nxt}{pops}
-</article>{side}</div></main>{FOOT}<script>{BLOG_JS}</script></body></html>""")
+{body}{try_it}{share_row(url, p["title"])}{faq}{further}{nxt}{pops}
+</article>{side}</div></main>{FOOT}<script>{SHARE_JS}{BLOG_JS}</script></body></html>""")
 
 
 def _kickers(body: str, kicks: list) -> str:

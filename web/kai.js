@@ -301,9 +301,5 @@
   let voice = null;
   Speech.voice("kai", (v) => { voice = v; if (v.voice) mic.title = `Kai speaks with: ${v.voice.name}`; });
   function stopSpeaking() { Speech.stop(); }
-  function speak(text) {  // Kai writes Markdown: read the words, not the stars, links and emoji
-    const clean = text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/https?:\/\/\S+/g, "").replace(/[*_`#>]/g, "")
-      .replace(/^\s*(?:[-•]|\d+[.)])\s+/gm, "").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, "").replace(/\s+/g, " ").trim();
-    Speech.say(clean, voice);
-  }
+  function speak(text) { Speech.say(Speech.plain(text), voice); }  // Kai writes Markdown: read the words, not the stars, links and emoji
 })();

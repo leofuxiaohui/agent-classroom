@@ -342,6 +342,28 @@ def test_kais_questions_stay_and_the_answer_opens_at_the_question():  # D8 (2026
     assert "reveal(kLog, q);" in js, "an answer opens at the question, so no message is cut halfway"
 
 
+def test_penny_and_kai_talk_out_loud_one_at_a_time():  # D10 (2026-12-14): both chats have the mic, one voice at a time
+    import server
+    page = TestClient(server.app).get("/").text
+    assert page.index("speech.js") < page.index("window.LANDING"), "the voice file loads before the page's script"
+    for form in ("ld-form", "ld-k-form"):
+        f = re.search(rf'<form class="ld-form" id="{form}">(.*?)</form>', HTML, re.S).group(1)
+        assert re.search(r'<button type="button" class="ld-mic" id="[^"]+" aria-pressed="false" hidden>', f), form
+        assert f.index("ld-mic") < f.index("ld-btn small"), f"{form}: the mic sits between the box and the button"
+        assert 'class="stop"' in f, f"{form}: the mic turns into a stop button while the answer is read aloud"
+    js = HTML.split("// ---- voice: talk to Penny or Kai out loud", 1)[1]
+    assert 'Speech.voice("penny"' in js and 'Speech.voice("kai"' in js, "two voices, picked by web/speech.js"
+    assert 'e.key === "Escape") hush()' in js and "document.hidden) hush()" in js, "Esc and leaving the tab stop the voice"
+    assert "hush(stopPenny)" in js and "hush(stopKai)" in js, "starting one chat's mic stops the other"
+    assert "sandbox: true, channel }" in js and "d.speech ||" in js, "Penny's voice turns go as channel voice, as the store's"
+    assert "if (kWants) kSpeak(d.reply)" in js, "Kai answers out loud only when asked out loud, and not once stopped"
+    assert "if (!spoken) stopKai()" in js and 'if (channel !== "voice") stopPenny()' in js, "typing stops the voice"
+    css = re.search(r"<style>(.*?)</style>", HTML, re.S).group(1)
+    assert re.search(r"\.ld-mic \{[^}]*width: 44px; height: 44px", css), "D2: a 44 px tap"
+    calm = re.search(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n  \}", HTML, re.S).group(1)
+    assert ".ld-mic.on:not(.speaking) { animation: none; }" in calm, "no pulse with less motion"
+
+
 def test_the_faq_points_to_kai():  # D8: the FAQ's left column, empty before, sends you to Meet Kai
     faq = re.search(r'<section class="ld-sec white" id="faq">(.*?)<div class="ld-qs">', HTML, re.S).group(1)
     assert '<span>Not in the list? <a class="ld-link" href="#coach">Ask Kai ↑</a></span>' in faq
