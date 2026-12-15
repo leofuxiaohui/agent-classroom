@@ -16,7 +16,7 @@ keywords: [mcp vs skills, agent skills vs mcp, skills vs plugins, claude skills 
 about: How tools, skills, MCP servers and plugins differ for someone building an AI agent
 hero:
   file: mcp-vs-skills-vs-plugins-hero.html
-  text: "A wooden gold crate lies on its side, and out of it spill a folded paper booklet and a coiled green power cord with a plug."
+  text: "A wooden gold crate tagged Plugin lies on its side, and out of it spill a folded paper booklet tagged Skill and a coiled green power cord whose plug is tagged MCP tool."
 try: Pick what the model asks add_to_cart for, and watch the check in code decide.
 faq:
   - q: Is a skill just a long prompt?

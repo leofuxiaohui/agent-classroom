@@ -689,6 +689,14 @@ article .vz-pull { margin: 25px 0 30px; border-left: 4px solid var(--brand); pad
 .bl-hero { margin: 0 0 30px; background: #f1eee2;
   border: 1.5px solid #35423c; border-radius: 18px; box-shadow: 0 4px 0 #243631; overflow: hidden; }
 .bl-hero > img { display: block; width: 100%; height: auto; }
+/* a hero's word tags (BLOG_SOP P12): text over the print, each with a dotted line to its object; the post only */
+.bl-hero:has(.bl-tag) { position: relative; }
+.bl-hero .bl-tag-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bl-hero .bl-tag-lines line { stroke: #243631; stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.bl-hero .bl-tag-dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #243631; }
+.bl-hero .bl-tag { position: absolute; background: #fffdf5; color: var(--ink); border: 1.5px solid #243631; border-radius: 7px;
+  box-shadow: 2px 2px 0 #243631; font-size: 12px; line-height: 1.2; padding: 4px 8px; white-space: nowrap; }
+.bl-hero .bl-tag b { display: block; font-size: 13px; font-weight: 700; color: var(--brand); }
 /* where a guardrail lives: three layers, ask, hold and prove */
 .vz-layers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; font-size: 14px; line-height: 1.42; }
 /* each box spans four shared rows, so the three "In Penny" lines start on one line */
@@ -800,6 +808,9 @@ article h2 { scroll-margin-top: 76px; }
   .vz-layers { grid-template-columns: 1fr; }
   article .vz-pull { font-size: 1.12rem; }
   .bl-hero { margin-bottom: 25px; }
+  .bl-hero .bl-tag { font-size: 11px; padding: 2px 6px; border-radius: 5px; box-shadow: 1.5px 1.5px 0 #243631; }
+  .bl-hero .bl-tag b { font-size: 11.5px; }
+  .bl-hero .bl-tag i { display: none; }
   .bl-dek { font-size: 1.08rem; }
   article h2[data-kick]::before { font-size: 10px; letter-spacing: .08em; }
   .vz-msg { max-width: 92%; }

@@ -117,8 +117,10 @@ def test_refresh_says_it_ran():
 def test_unit_21_says_what_comes_next_and_names_its_lines():
     src = read("vectors.html")
     assert "Now pick a second sentence" in src, "one pick says what's next (numbers)"
-    assert "${line}: ${esc(bot)} reads what's over it" in src, "the one line is named on the list (cutoff)"
-    assert '<b>gets:</b> ${esc(p.text)}' in src, "each row shows the words of the chunk it gets, not an article's name (cutoff, COURSE_SOP E18)"
+    assert "Over the line: ${esc(bot)} answers from the chunk" in src and "Under the line: ${esc(bot)} says she can't help" in src, \
+        "the line splits the list, each side named by what the bot does (cutoff, COURSE_SOP E18)"
+    assert '"wrong chunk" : "it had the answer"' in src and 'mistake${n > 1 ? "s" : ""}' in src, \
+        "a row on the wrong side says why, and one count names the mistakes (cutoff, COURSE_SOP E18)"
     assert "The dashed line is" not in src and "penny-at" not in src, "no second, dashed line to name (cutoff, COURSE_SOP E18)"
     assert 'class="nlab"' in src, "the three closest dots are numbered like the list (map)"
     assert "The two asks above don't change it" in src, "which control changes the store (switch)"

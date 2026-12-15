@@ -1721,6 +1721,32 @@ def test_a_hero_is_a_drawing_with_its_words_and_no_credit_line():
         assert "credit" not in h and "bl-hero-by" not in page and "bl-hero-by" not in seo.CSS, f"{p['slug']}: no credit line"
 
 
+def test_hero_tags_are_words_over_the_print_in_the_post_only():
+    """P12: a hero may tag the objects that stand for its terms (the owner, 2026-12-15): one short tag each, as text
+    over the print, never drawn into it; the hero's words name every tag, since the frame is read as one picture; the
+    /blog card and the share picture keep the plain print."""
+    tagged = [p for p in POSTS if p.get("hero") and 'class="bl-tag"' in (seo.FIGURES / p["hero"]["file"]).read_text(encoding="utf-8")]
+    assert any(p["slug"] == "mcp-vs-skills-vs-plugins" for p in tagged), "the MCP vs skills vs plugins hero tags its three words"
+    listing = client.get("/blog").text
+    for p in tagged:
+        art = (seo.FIGURES / p["hero"]["file"]).read_text(encoding="utf-8")
+        tags = re.findall(r'<span class="bl-tag" style="left:[\d.]+%;top:[\d.]+%"><b>([^<]+)</b> <i>([^<]+)</i></span>', art)
+        assert len(tags) == art.count('class="bl-tag"') and 1 <= len(tags) <= 3, f"{p['slug']}: up to three tags, a word and a verb each"
+        assert art.count("<line ") == art.count('class="bl-tag-dot"') == len(tags), f"{p['slug']}: each tag has a line to a dot on its object"
+        for word, verb in tags:
+            assert len(word.split()) <= 2 and len(verb.split()) <= 3, f"{p['slug']}: a tag is a word or two, not a caption"
+            assert word.lower() in p["title"].lower(), f"{p['slug']}: the tag {word!r} is a word from the title"
+            assert word in p["hero"]["text"], f"{p['slug']}: the hero's words name the tag {word!r} for a screen reader"
+        page = client.get(f"/blog/{p['slug']}").text
+        hero = page[page.index('class="bl-hero"'):]
+        assert hero.index("<img") < hero.index('class="bl-tag"') < hero.index("</div>"), f"{p['slug']}: the tags sit in the hero, over the print"
+        card = listing[listing.index(f'href="/blog/{p["slug"]}"'):]
+        assert "bl-tag" not in card[:card.index("</li>")], f"{p['slug']}: the card keeps the plain print"
+        assert "bl-tag" not in str(seo.og_card(p)), f"{p['slug']}: the share picture keeps the plain print"
+    css = seo.CSS[seo.CSS.index("@media (max-width: 560px)"):]
+    assert ".bl-hero .bl-tag i { display: none; }" in css, "a phone keeps the word and drops the verb"
+
+
 def test_a_pull_quote_is_one_short_line_and_a_post_has_two_at_most():
     """R14: a pull quote lifts the post's own key line, on a brand bar at the left, bold, with no box around it."""
     for p in POSTS:
