@@ -66,7 +66,7 @@ def test_the_read_dots_only_an_earlier_units_words_and_three_at_most():
     assert "A setup and code word" in ASK and "w.length > 1" in ASK, "API, CRM, SDK match only in capitals"
     for skip in (".ls-say", ".ls-chat", "[tabindex]:not([tabindex='-1'])"):
         assert skip in ASK.split("SKIP = ")[1].split(";")[0], skip
-    for skip in ("a", "code", "pre", "button", "h2", ".ls-from"):
+    for skip in ("a", "code", "pre", "button", "h2", ".ls-from", "blockquote", ".ls-quoted"):  # a quoted chunk is the guide's words
         assert skip in [x.strip() for x in re.search(r'SKIP = "([^"]+)"', ASK).group(1).split(",")], skip
 
 

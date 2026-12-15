@@ -127,8 +127,9 @@
   // What this file adds to a lesson (a dotted word, the words split around it, a step's Ask Kai) isn't news: lesson.js's
   // follow never scrolls to it (UAT row 210).
   const tidied = (window.__duTidied ||= new WeakSet());
-  // Never inside a control, a file bar (.cp-fbar), a line to copy or type (.ls-say), a chat bubble (the model's or a customer's words) or anything you click.
-  const MOST = 3, SKIP = "a, code, kbd, pre, button, svg, .du-keys, .ka-term, .ls-from, .cp-fbar, h1, h2, h3, h4, label, summary, " +
+  // Never inside a control, a file bar (.cp-fbar), a line to copy or type (.ls-say), a chat bubble (the model's or a customer's words),
+  // words quoted from a help article (a chunk in a blockquote, or .ls-quoted: there "temperature" is a sensor's, not the model's) or anything you click.
+  const MOST = 3, SKIP = "a, code, kbd, pre, button, svg, blockquote, .ls-quoted, .du-keys, .ka-term, .ls-from, .cp-fbar, h1, h2, h3, h4, label, summary, " +
     "textarea, select, [role=button], [tabindex]:not([tabindex='-1']), [draggable=true], .ls-say, .ls-chat, .ls-msgs, .ls-reply, [class*='-msg'], [class*='-bub'], [class*='-chat']";
   const TRY = '[data-blk="Try it"]';
   const reOf = (w) => new RegExp(`(^|[^\\w-])(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:e?s)?)(?![\\w-])`, /^[A-Z ]+$/.test(w) && w.length > 1 ? "" : "i");

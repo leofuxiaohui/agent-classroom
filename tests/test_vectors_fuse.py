@@ -1,4 +1,4 @@
-"""Unit 21, lesson 5 (Fuse two lists): one question, two chunks, two ways (2026-12-15, COURSE_SOP E20, UAT row 642,
+"""Unit 21, lesson 5 (How hybrid search merges, once Fuse two lists): one question, two chunks, two ways (2026-12-15, COURSE_SOP E20, UAT row 642,
 scripts/uat/vectors_fuse_two.py). The owner didn't follow it twice: as five cards of small print, then as two lists
 of 10 bars, a merged list of 5 and a key, three questions deep. The point lives in two chunks, so the Try it shows those.
 Run: uv run pytest -q tests/test_vectors_fuse.py

@@ -1,7 +1,7 @@
 <div id="lesson">Loading…</div>
 <style>
   .fx-hit { display: grid; grid-template-columns: minmax(0, 1fr) auto 50px; gap: 4px 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
-  .fx-hit small { color: var(--muted); }
+  .fx-hit small { color: var(--muted); } .fx-hit .ls-chunk { grid-column: 1; justify-self: start; margin-top: 0; }
   @media (max-width: 760px) { .fx-hit { grid-template-columns: minmax(0, 1fr) 50px; } .fx-hit small { grid-column: 1; grid-row: 2; } .fx-hit .kn-score { grid-row: 1 / span 2; } }
   /* The loop in code: run_turn()'s peek marks the loop's four parts like the Loop unit's picture, after a tap: the model's
      one line in its purple, your code's lines in the harness's teal, the limit in red. */
@@ -137,7 +137,7 @@
   const kept = () => { try { return JSON.parse(localStorage.getItem(KEEP)) || null; } catch { return null; } };
   const keep = (hits) => { try { localStorage.setItem(KEEP, JSON.stringify(hits)); } catch { /* private window: Today shows the note */ } };
   const mine = (h) => h.article === SLUG && /wrong/i.test(h.section);
-  const hitList = (hits) => (hits.length ? hits.map((h, i) => `<div class="fx-hit${mine(h) ? " fx-mine" : ""}"><b>${i + 1}. ${esc(h.title)}</b> <small>${esc(h.section)}</small><b class="kn-score">${esc(h.score)}</b></div>`).join("")
+  const hitList = (hits) => (hits.length ? hits.map((h, i) => `<div class="fx-hit${mine(h) ? " fx-mine" : ""}" data-chunk-host><b>${i + 1}. ${esc(h.title)}</b> <small>${esc(h.section)}</small><b class="kn-score">${esc(h.score)}</b>${Chunk.button({ article: h.article, section: h.section, q: WRONG })}</div>`).join("")
     : `<p class="ls-note">Nothing came back, so ${esc(bot)} would say she couldn't find anything.</p>`);
   function pageBox(el) {
     const ADD = "Add the section and search again";

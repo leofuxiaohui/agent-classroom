@@ -110,9 +110,9 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
       const store = (slug, text) => `<a href="/articles/${encodeURIComponent(slug)}" target="_blank" rel="noopener">${text}</a>`;
       const nav = (at) => `<div class="kn-stages" role="group" aria-label="What the search does">${STAGES.map(([id, label], i) => `<button type="button" data-stage="${id}" aria-pressed="${id === at}"${!d.results.length && i > 1 ? " disabled" : ""}><b>${i + 1}</b> ${label}</button>`).join("")}</div>`;
       const moves = (i) => `<div class="kn-moves">${i ? `<button type="button" class="ls-btn" data-stage="${STAGES[i - 1][0]}">← ${STAGES[i - 1][1]}</button>` : "<span></span>"}${i < STAGES.length - 1 ? `<button type="button" class="ls-btn main" data-stage="${STAGES[i + 1][0]}">Next: ${STAGES[i + 1][1]} →</button>` : ""}</div>`;
-      const row = (r, i, k) => `<div class="kn-pc ${i < k ? "on" : ""}"><b class="kn-rk">${i + 1}</b>
+      const row = (r, i, k) => `<div class="kn-pc ${i < k ? "on" : ""}" data-chunk-host><b class="kn-rk">${i + 1}</b>
           <div><b>✂ ${esc(r.section)}</b> <small>${store(r.article, esc(r.title))}</small>
-          <p class="kn-parts">${r.parts.map((p) => `<span class="kn-pt"><b>${esc(p.term)}</b> ${pts(p.points)}</span>`).join(" + ")}${r.parts.length > 1 ? ` = ${pts(r.score)}` : ""}</p></div>
+          <p class="kn-parts">${r.parts.map((p) => `<span class="kn-pt"><b>${esc(p.term)}</b> ${pts(p.points)}</span>`).join(" + ")}${r.parts.length > 1 ? ` = ${pts(r.score)}` : ""}</p>${Chunk.button({ article: r.article, section: r.section, q })}</div>
           <em>${pts(r.score)} points${k === null ? "" : i < k ? " · sent" : " · not sent"}</em></div>`;
       // A long list folds after 6 rows (on Send, the slider plus 2) behind a button; 1 or 2 left over never fold.
       const fold = (k) => { const at = Math.max(6, k + 2); return d.results.length - at > 2 ? at : d.results.length; };
@@ -152,7 +152,8 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
       out.onclick = (e) => {
         const f = e.target.closest("[data-fold]");
         if (f) { if (f.dataset.fold) delete el.dataset.all; else el.dataset.all = "1"; const y = scrollY; show(el.dataset.stage); scrollTo(0, y); return; }
-        const b = e.target.closest("[data-stage]"); if (!b) return;
+        // A stage button only: the lesson itself keeps its stage in data-stage, so a tap anywhere else (Full chunk) redrew the view
+        const b = e.target.closest("button[data-stage]"); if (!b) return;
         show(b.dataset.stage);
         if (b.closest(".kn-moves")) out.querySelector(".kn-stages").scrollIntoView({ block: "nearest" });
       };

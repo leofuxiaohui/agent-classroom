@@ -11,6 +11,7 @@ the tools, the guardrails) so a unit shows what really happens, one part at a ti
     /api/learn/pick        which tool would the model ask for? (asked, never run)
     /api/learn/run         run a read-only tool as a signed-in customer (no model)
     /api/learn/chunks      one article split into chunks, the way the search index splits it
+    /api/learn/chunk       one chunk in full, members-only too, with a question's words to mark
     /api/learn/tokenize    a sentence turned into search words, step by step
     /api/learn/explain     a search, with the score of every word in every result
     /api/learn/context     what one recorded model call read, piece by piece in tokens, and what trimming each piece saves (no model)
@@ -285,6 +286,18 @@ def chunks(article: str = ""):
     return {"articles": [{"slug": a["slug"], "title": a["title"]} for a in arts], "article": pick["slug"],
             "title": pick["title"], "body": pick["body"], "total": len(knowledge.index().chunks),
             "chunks": [{"section": c.section, "text": c.text, "words": len(c.text.split())} for c in found]}
+
+
+@router.get("/chunk")
+def chunk(section: str, article: str = "", title: str = "", q: str = ""):
+    """One chunk in full, as the index keeps it, for a lesson row that names it by its heading (web/learn/chunk.js).
+    Found by article slug, or by the article's title where a recorded row keeps only that, members-only articles
+    included (Unit 21 shows them leak); terms are the question's words as the search reads them, to mark."""
+    for c in knowledge._chunks(guardrails.EVERYONE):
+        if c.section == section and (c.slug == article if article else c.title == title):
+            return {"article": c.slug, "title": c.title, "section": c.section, "text": c.text, "audience": c.audience,
+                    "terms": list(dict.fromkeys(knowledge.tokenize(q)))}
+    raise HTTPException(404, "No chunk with that heading")
 
 
 @router.get("/tokenize")

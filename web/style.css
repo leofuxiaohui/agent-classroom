@@ -1575,6 +1575,21 @@ div.ls-chat { display: grid; gap: 6px; margin: 6px 0 8px; min-width: 0; }  /* di
 }
 .ls-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .ls-pick button { font: inherit; font-size: 14.5px; font-weight: 600; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 5px 13px; cursor: pointer; }
 .ls-pick button:hover { border-color: #5eead4; }
+/* Full chunk (web/learn/chunk.js): a row that names a chunk by its heading opens to its whole text, the question's words marked */
+.ls-chunk { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; min-height: 32px; padding: 4px 12px 4px 10px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.ls-chunk::before { content: "\25B8"; color: var(--brand); transition: transform .15s; }
+.ls-chunk[aria-expanded="true"]::before { transform: rotate(90deg); }
+.ls-chunk:hover, .ls-chunk[aria-expanded="true"] { border-color: var(--brand); }
+@media (pointer: coarse) { .ls-chunk { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .ls-chunk::before { transition: none; } }
+.ls-chunk-row > td { white-space: normal; border-top: 0 !important; padding-top: 0 !important; }
+.ls-chunk-box { grid-column: 1 / -1; flex-basis: 100%; width: 100%; margin: 6px 0 4px; text-align: left; font-weight: 400; white-space: normal; }
+.ls-chunk-box blockquote { margin: 0; padding: 10px 14px; background: #faf8f4; border-left: 3px solid var(--line); border-radius: 0 8px 8px 0; font-size: 14.5px; line-height: 1.55; color: var(--ink); }
+.ls-chunk-box h5 { margin: 0 0 4px; font-size: 14.5px; }
+.ls-chunk-box blockquote p { margin: 0; font-size: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ls-chunk-box blockquote small { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
+.ls-chunk-box mark { background: color-mix(in srgb, #d97706 22%, transparent); box-shadow: inset 0 -2px 0 #d97706; color: inherit; border-radius: 2px; padding: 0 1px; }
+.ls-chunk-box .ls-chunk-key { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 .ls-pick button[aria-pressed="true"], .ls-pick button[aria-selected="true"] { background: #f0fdfa; color: var(--brand); border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
 /* Unit 12's What to watch on a phone (UAT.md row 482): a card's three buttons on one row, so seven cards aren't 3 screens */
 @media (max-width: 600px) { #wl-watch .ls-pick { flex-wrap: nowrap; gap: 4px; } #wl-watch .ls-pick button { flex: 1 1 auto; padding: 5px 7px; font-size: 13px; white-space: nowrap; } }

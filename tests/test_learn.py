@@ -322,3 +322,29 @@ def test_the_context_lesson_measures_a_real_call_and_its_trims(api):
     assert pick("earlier", "words")["text"].startswith(c["earlier"]) and "results" not in pick("earlier", "words")["text"]
     assert len(json.loads(pick("help", "top1")["text"])["results"]) == 1
     assert c["tools_today"] > len(pieces["tools"]["names"]) and c["tools_today_tokens"] > pieces["tools"]["tokens"]
+
+
+def test_full_chunk_opens_the_chunk_a_lesson_lists(api):
+    """A lesson that lists chunks by heading opens each one to its full text (web/learn/chunk.js, /api/learn/chunk)."""
+    q = "how long do I have to send it back"
+    c = api.get("/api/learn/chunk", params={"article": "returns-and-refunds", "section": "How long do I have to return an item?", "q": q}).json()
+    real = next(x for x in knowledge._chunks(knowledge.guardrails.EVERYONE) if x.slug == "returns-and-refunds" and x.section.startswith("How long"))
+    assert c["text"] == real.text and c["title"] == real.title and not c["audience"]
+    assert c["terms"] == list(dict.fromkeys(knowledge.tokenize(q)))
+    by_title = api.get("/api/learn/chunk", params={"title": real.title, "section": real.section}).json()
+    assert by_title["article"] == "returns-and-refunds" and by_title["terms"] == []
+    trade = api.get("/api/learn/chunk", params={"article": "trade-pricing", "section": "What discounts do trade accounts get?"}).json()
+    assert trade["audience"] == "trade", "the members-only lesson opens the chunk it warns about"
+    assert api.get("/api/learn/chunk", params={"article": "nope", "section": "Overview"}).status_code == 404
+    assert api.get("/api/learn/chunk", params={"article": "returns-and-refunds", "section": "Nope"}).status_code == 404
+
+
+def test_every_list_of_chunks_has_a_full_chunk_button(api):
+    page = api.get("/learn/vectors").text
+    assert "learn/chunk.js" in page
+    web = server.ROOT / "web" / "learn"
+    for unit, places in {"vectors": 8, "knowledge": 1, "fix": 1}.items():
+        assert (web / f"{unit}.html").read_text(encoding="utf-8").count("Chunk.button(") >= places, unit
+    slip = (web / "vectors.html").read_text(encoding="utf-8").split("const codes = ", 1)[1].split("};\n", 1)[0]
+    assert "Chunk.button({ article: h.article, title: h.title, section: h.section, q })" in slip and "data-chunk-host" in slip, \
+        "lesson 4's E2 and E1 rows open their chunks too"

@@ -1153,6 +1153,7 @@ def lesson_page(lesson: str, request: Request):
               f'<script>window.CHALLENGES = {chs};</script>'
               f'<script src="{asset("share.js")}"></script>'  # Share on the end screen: the phone's sheet, else the menu
               f'<script src="{asset("learn/spec.js")}"></script><script src="{asset("learn/lesson.js")}"></script>'
+              f'<script src="{asset("learn/chunk.js")}"></script>'  # Full chunk: a listed chunk opens to its whole text
               f'<script src="{asset("learn/runs.js")}"></script>'  # the Run buttons and article editor (workshop/runs.py)
               f'<script src="{asset("learn/marks.js")}" defer></script>'  # the lines each code peek marks
               f'<script src="{asset("learn/code.js")}" defer></script>'

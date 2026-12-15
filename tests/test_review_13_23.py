@@ -117,12 +117,14 @@ def test_refresh_says_it_ran():
 def test_unit_21_says_what_comes_next_and_names_its_lines():
     src = read("vectors.html")
     assert "Now pick a second sentence" in src, "one pick says what's next (numbers)"
-    assert '<span class="q">Customer asks</span><span class="m">${esc(bot)} replies</span><span class="r">How close</span>' in src, \
+    assert '<span class="q">Customer asks</span><span class="m">${esc(bot)} replies</span><span class="r">Cosine similarity</span>' in src, \
         "the columns are named, so a row is plainly a question and what the bot says back (cutoff, COURSE_SOP E18)"
     assert "“Sorry, I can't help with that.”" in src and "Over the line:" not in src and 'class="vx-cex"' not in src, \
         "the line flips the bot's reply; no side headers or proof sentence to decode (cutoff, COURSE_SOP E18)"
     assert '"doesn\'t answer it" : "it had the answer"' in src and 'mistake${n > 1 ? "s" : ""}' in src, \
         "a row on the wrong side says why, and one count names the mistakes (cutoff, COURSE_SOP E18)"
+    assert '<span class="m">${rep}${Chunk.button({ article: p.article, section: p.section, q: p.q })}</span>' in src, \
+        "each row's reply has its closest chunk's Full chunk, over the line or under it (cutoff, COURSE_SOP F33)"
     assert """her prompt's rule does the rest, as in ${link(3, "Unit 3, lesson 2", "chunks")}""" in src, \
         "the Note's fix for a wrong chunk over the line leads to Unit 3, lesson 2, where the student asks the model with that rule (cutoff)"
     assert "The dashed line is" not in src and "penny-at" not in src, "no second, dashed line to name (cutoff, COURSE_SOP E18)"

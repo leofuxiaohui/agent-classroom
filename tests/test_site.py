@@ -1241,6 +1241,7 @@ def test_a_touch_screen_says_tap_on_every_page_but_leaves_code_alone(api):
     js = (ROOT / "web" / "touch.js").read_text(encoding="utf-8")
     assert "pointer: coarse" in js and "MutationObserver" in js
     assert all(tag in js for tag in ("code", "pre", "kbd", "textarea")) and "right-" in js
+    assert "blockquote, .ls-quoted" in js, "a quoted chunk keeps the article's words: the drawer clicks in, on a phone too"
 
 
 def test_a_lesson_asks_before_you_skip_a_try_it_and_keeps_its_answer_above_the_bar():

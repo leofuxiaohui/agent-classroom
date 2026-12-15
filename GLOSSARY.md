@@ -28,7 +28,7 @@ Plain meanings for the words in this workshop, in alphabetical order. Each says 
 | **Context window** | The most a model can read in one call, counted in tokens: the prompt, the chat so far and every tool result together. Long before the limit, every token is paid for and can bury what matters (Unit 5). |
 | **Conversation id** | The id that ties the traces of one chat together. A trace id names one message (Unit 8). |
 | **Core path** ★ | The short way through the course, about 2 hours: Plan the job, a few starred lessons from each Build unit (Units 1 to 6), the Agent page, Error analysis and Value. The lessons on it have a ★ on their unit's Intro. The whole course takes about 10½ hours (Unit 0). |
-| **Cosine** | How close two embeddings are: multiply them number by number and add it up. 1 is the same meaning; unrelated texts score far lower (Unit 21). |
+| **Cosine similarity** | How close two embeddings are: multiply them number by number and add it up. 1 is the same meaning; unrelated texts score far lower (Unit 21). |
 | **Cost per resolution** | The total cost, model plus the people who took hand-offs, divided by the problems that got fixed. The hand-offs are most of it (Unit 15). |
 | **CRM** | Customer relationship management: the system that keeps each customer's record, with their details, orders and past chats. The store's is the CRM page, /crm (Unit 2). |
 | **CSAT** | Customer satisfaction: the score from a survey after a chat. Few answer, and not a fair few, so read it next to reopens (Unit 15). |

@@ -43,7 +43,7 @@ def test_pressed_tabs_keep_their_width():
 
 def test_dotted_words_and_step_buttons_are_not_news():
     # ask.js marks a lesson's new words with a dotted span and adds a step's Ask Kai a frame after a press: the follow
-    # took them for an answer and scrolled a phone 110px (Unit 21's Fuse two lists). Both files share one WeakSet.
+    # took them for an answer and scrolled a phone 110px (Unit 21's How hybrid search merges). Both files share one WeakSet.
     js, ak = read("learn/lesson.js"), read("learn/ask.js")
     assert "const tidied = (window.__duTidied ||= new WeakSet());" in js
     assert "const tidied = (window.__duTidied ||= new WeakSet());" in ak

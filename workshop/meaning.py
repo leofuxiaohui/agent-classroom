@@ -62,7 +62,7 @@ OFF_TOPIC = ["do you sell cars", "do you sell lawn mowers", "what's the weather 
 EMBED_PRESETS = [["How long do I have to send it back?", "How long do I have to return an item?",
                   "Can I get my money back?", "My kettle light is blinking amber."],
                  ["Can I return a used item?", "Can I return an unused item?", "Is it dishwasher safe?", "Is it not dishwasher safe?"]]
-SEARCH_PRESETS = ["how long do I have to send it back", "my mugs showed up smashed", "what does E2 mean", "do you sell cars",
+SEARCH_PRESETS = ["how long do I have to send it back", "my mugs showed up smashed", "what does E2 mean", "my air fryer says E2", "do you sell cars",
                   "my kettle light keeps flashing orange", "can I return a used item", "can I return an unused item",
                   "is the CP-T200 safe", "what does E3 mean", "is the CP-T300 safe"]
 FRESH_PRESETS = [{"article": "returns-and-refunds", "section": "How long do I have to return an item?",
