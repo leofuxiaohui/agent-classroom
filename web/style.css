@@ -236,6 +236,7 @@ body.kai-open #cl-hello { display: none; }
 .cl-form #cl-mic { background: transparent; color: var(--muted); border: 1px solid var(--line); }
 .cl-form #cl-mic:hover { color: var(--brand); border-color: var(--brand); }
 .cl-form #cl-mic.on { background: #c0392b; color: #fff; border-color: #c0392b; animation: cl-pulse 1.4s ease-in-out infinite; }
+.cl-form #cl-mic.speaking { animation: none; }  /* a stop square while she speaks; the pulse is for listening */
 .cl-form #cl-mic[hidden] { display: none; }
 @keyframes cl-pulse { 50% { box-shadow: 0 0 0 6px rgba(192,57,43,.18); } }
 @media (prefers-reduced-motion: reduce) { .cl-form #cl-mic.on { animation: none; } }
@@ -2404,6 +2405,7 @@ button.du-chip { cursor: pointer; } button.du-chip:hover { background: #e2e8f0; 
 .kai-title { flex: 1; line-height: 1.25; min-width: 0; }
 .kai-title b { display: block; font-size: 15px; }
 .kai-title span { font-size: 13px; color: var(--muted); }
+.kai-title span.kai-live { color: var(--brand); font-weight: 650; }  /* is listening, is thinking…, is speaking */
 .kai-x { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 10px; cursor: pointer; }
 .kai-x:hover { background: #eef2f6; color: var(--ink); }
 .kai-log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 4px; }
@@ -2436,6 +2438,7 @@ button.du-chip { cursor: pointer; } button.du-chip:hover { background: #e2e8f0; 
 .kai-btn:hover { color: var(--brand); border-color: var(--brand); }
 .kai-btn[hidden] { display: none; }
 .kai-btn.on { background: #c0392b; color: #fff; border-color: #c0392b; animation: cl-pulse 1.4s ease-in-out infinite; }
+.kai-btn.speaking { animation: none; }  /* a stop square while Kai speaks; the pulse is for listening */
 .kai-send { background: var(--brand); color: var(--brand-ink); border: 0; }
 .kai-send:disabled { background: #e3e7ee; color: #9aa4b5; cursor: default; }
 .kai-btn svg, .kai-send svg { width: 18px; height: 18px; }
@@ -2904,18 +2907,77 @@ tr.vl-on td { background: var(--brand-soft); }
 /* ---- Unit 20, Voice (vo-) ---- */
 /* Unit 20, Voice (web/learn/voice.html) */
 .vo-speech { margin: .5rem 0; padding: .6rem .8rem; border-left: 3px solid var(--brand); background: var(--card); color: var(--ink); font-style: italic; }
+/* Unit 20 lesson 3: the answer as typed (what only a screen can show, red) → speakable() → what the caller hears (green). */
+.vo-two { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: .6rem; align-items: stretch; margin: .3rem 0 .5rem; }
+.vo-side { border: 2px solid var(--line); border-radius: 10px; padding: .6rem .75rem; background: var(--card); min-width: 0; margin: .3rem 0; }
+.vo-two .vo-side { margin: 0; }
+.vo-raw { border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); }
+.vo-ok { border-color: color-mix(in srgb, var(--ok) 60%, var(--line)); }
+.vo-h { font-weight: 700; font-size: 14px; margin: 0 0 .35rem; }
+.vo-raw .vo-h { color: var(--bad); } .vo-ok .vo-h { color: var(--ok); }
+.vo-side pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.65 ui-monospace, Menlo, monospace; }
+.vo-side p { margin: 0; font-size: 15px; line-height: 1.65; color: var(--ink); }
+.vo-arrow { align-self: center; display: flex; flex-direction: column; align-items: center; gap: .2rem; color: var(--muted); }
+.vo-arrow b::before { content: "→"; font-size: 22px; color: var(--ink); }
+.vo-arrow code { font-size: 12px; }
+mark.vo-r, mark.vo-g { color: inherit; border-radius: 3px; padding: 0 2px; }
+mark.vo-r { background: color-mix(in srgb, var(--bad) 22%, transparent); }
+mark.vo-g { background: color-mix(in srgb, var(--ok) 26%, transparent); }
+.vo-key { font-size: 13px; color: var(--muted); margin: 0 0 .6rem; }
+@media (max-width: 700px) { .vo-two { grid-template-columns: minmax(0, 1fr); } .vo-arrow { flex-direction: row; justify-content: center; } .vo-arrow b::before { content: "↓"; font-size: 18px; } }
 .vo-stats { margin: .4rem 0; color: var(--muted); font-size: 14px; }
 .vo-stats b { color: var(--ink); }
-.vo-bar { position: relative; display: flex; gap: 2px; min-height: 3.2rem; margin: .8rem 0 .4rem; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.vo-seg { display: flex; align-items: flex-end; min-width: 0; padding: .25rem .3rem; background: var(--line); }
-.vo-seg small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: max(12px, .72em); color: var(--ink); }
-.vo-seg.model { background: color-mix(in srgb, var(--brand) 30%, var(--card)); }
-.vo-seg.code { background: color-mix(in srgb, var(--ok) 28%, var(--card)); }
-.vo-seg.around { background: color-mix(in srgb, var(--muted) 22%, var(--card)); }
-.vo-budget { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--bad); }
-.vo-checks { list-style: none; margin: .4rem 0; padding: 0; font-size: .92em; }
-.vo-checks li { margin: .15rem 0; }
-@media (max-width: 560px) { .vo-seg small { display: none; } }
+/* Unit 20 lesson 5: two lanes on one fixed time axis (COURSE_SOP I20), What you hear above What Penny does. */
+.vo-togs { display: flex; flex-wrap: wrap; gap: .5rem; margin: .2rem 0 .8rem; }
+.vo-tog { display: flex; flex: 1 1 15rem; align-items: center; gap: .6rem; min-height: 44px; padding: .5rem .8rem; text-align: left;
+  font: inherit; font-size: 15px; color: var(--ink); background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; }
+.vo-tog small { display: block; color: var(--muted); font-size: 13px; }
+.vo-tog[aria-pressed="true"] { border-color: var(--brand); }
+.vo-knob { position: relative; flex: none; width: 2.3rem; height: 1.3rem; border-radius: 99px; background: var(--line); }
+.vo-knob::after { content: ""; position: absolute; top: .15rem; left: .15rem; width: 1rem; height: 1rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0004; }
+.vo-tog[aria-pressed="true"] .vo-knob { background: var(--brand); }
+.vo-tog[aria-pressed="true"] .vo-knob::after { left: 1.15rem; }
+@media (prefers-reduced-motion: no-preference) { .vo-knob::after { transition: left .15s ease; } }
+.vo-lanes { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); row-gap: .35rem; margin: .4rem 0; }
+.vo-lane { align-self: center; font-weight: 700; font-size: 14px; }
+.vo-track { position: relative; height: 2.6rem; }
+.vo-axis { height: 1.2rem; }
+.vo-tick { position: absolute; top: 0; transform: translateX(-50%); font-size: 12px; color: var(--muted); }
+.vo-tick:first-child { transform: none; }
+.vo-tick.vo-2s { color: var(--bad); font-weight: 700; }
+.vo-blk { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; gap: .25rem; padding: 0 .4rem; overflow: hidden;
+  white-space: nowrap; font-size: 13px; color: var(--ink); border-radius: 6px; }
+.vo-t { overflow: hidden; }
+.vo-i.alt, .vo-blk.tight .vo-t { display: none; }
+.vo-blk.tight .vo-i.alt { display: inline; }
+.vo-quiet { color: var(--muted); border: 1px solid var(--line);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--muted) 14%, var(--card)) 0 6px, var(--card) 6px 12px); }
+.vo-quiet.long { color: var(--bad); font-weight: 600; border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--bad) 16%, var(--card)) 0 6px, var(--card) 6px 12px); }
+.vo-said { font-style: italic; border: 1.5px solid var(--brand); background: color-mix(in srgb, var(--brand) 18%, var(--card)); }
+.vo-ans { color: #fff; font-weight: 700; background: var(--brand); }
+.vo-box { background: color-mix(in srgb, var(--muted) 22%, var(--card)); }
+.vo-box.model { background: color-mix(in srgb, var(--brand) 30%, var(--card)); }
+.vo-box.code { background: color-mix(in srgb, var(--ok) 28%, var(--card)); }
+.vo-saved { color: var(--brand); font-weight: 700; border: 1.5px dashed var(--brand); }
+.vo-line { position: absolute; top: -.2rem; bottom: -.2rem; z-index: 1; width: 0; border-left: 2px dashed var(--bad); }
+.vo-key { margin: .2rem 0; color: var(--muted); font-size: 13px; }
+.vo-key span { white-space: nowrap; }
+.vo-res { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0 .3rem; }
+.vo-chip { padding: .3rem .7rem; border: 1.5px solid; border-radius: 99px; font-size: 14px; }
+.vo-chip.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
+.vo-chip.good { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 60%, var(--line)); }
+@media (max-width: 560px) { .vo-lanes { grid-template-columns: minmax(0, 1fr); } .vo-lanes > span:first-child { display: none; } .vo-lane { margin-top: .3rem; } }
+/* Voice's Test the voice: the four checks on one line under each reply, a score by its name, and the verdict for a
+   pick next to the button you pressed (it was under all three cards, off screen). */
+.vo-checks { list-style: none; margin: .45rem 0; padding: 0; font-size: .92em; display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; }
+.vo-checks li { margin: 0; }
+@media (max-width: 560px) { .vo-checks { display: block; } .vo-checks li { margin: .15rem 0; } }  /* a phone wrapped them 2, 1, 1: one a line reads cleaner */
+.vo-score { margin-left: .4rem; padding: .05rem .55rem; border: 1.5px solid; border-radius: 99px; font-size: 13px; font-weight: 700; vertical-align: 1px; }
+.vo-score.ok, .vo-verdict.ok { color: var(--ok); } .vo-score.no, .vo-verdict.no { color: var(--bad); }
+.vo-score.ok { border-color: color-mix(in srgb, var(--ok) 60%, var(--line)); } .vo-score.no { border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
+.vo-pick { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; }
+.vo-verdict { margin: 0; font-weight: 600; }
 
 /* One header for every workshop page: a kicker (the unit, or "Store tool"), the icon and the title on one row, a
    one-line lede, and the long explanation folded under "How it works" (server.py fills __UNIT:<id>__). */

@@ -40,8 +40,9 @@ def test_golden_dataset_follows_maya_s_case_and_did_it_happen_ends_the_unit():
     """COURSE_SOP G13: lessons on one case stay together, and the unit ends on the lead into Unit 11."""
     t, g = golden()
     ids = re.findall(r'\{\s*id:\s*"([\w-]+)",\s*short:', t)
-    assert ids == ["draft", "redgreen", "run", "golden"], ids  # 2026-12-11 (course-wide review): How sure is 3 of 3? is
-    # part of Run it again, and Fix or test? and Did it happen? moved to Unit 11, so the unit ends on the golden dataset
+    assert ids == ["draft", "redgreen", "run", "saved", "golden"], ids  # 2026-12-11 (course-wide review): How sure is 3 of 3?
+    # is part of Run it again, and Fix or test? and Did it happen? moved to Unit 11, so the unit ends on the golden dataset.
+    # 2026-12-14: Multi-turn evals (saved) follows Run it again: the same case, its replies replayed or saved
     j = read("web/learn/judge.html")
     assert re.findall(r'\{\s*id:\s*"([\w-]+)",\s*short:', j) == ["kinds", "need", "rubric", "labels", "break", "record"]
     assert 'moved: { sure: "run", kinds: "/learn/judge#kinds", record: "/learn/judge#record" }' in t

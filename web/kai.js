@@ -27,8 +27,6 @@
     <div class="kai-quoting" id="kai-quoting" hidden><blockquote></blockquote><button type="button" aria-label="Remove the quote">&#x2715;</button></div>
     <div class="kai-shot" id="kai-shot" hidden><img alt="Your screenshot, attached"><button type="button" aria-label="Remove the picture">&#x2715;</button></div>
     <form class="kai-form" id="kai-form">
-      <button type="button" class="kai-btn" id="kai-attach" aria-label="Attach a picture" title="Attach a picture (or paste one)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/></svg></button>
-      <input type="file" id="kai-file" accept="image/*" hidden>
       <button type="button" class="kai-btn" id="kai-mic" aria-label="Talk to Kai" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <textarea id="kai-in" rows="1" placeholder="Ask Kai a question…" aria-label="Your question for Kai"></textarea>
       <button type="submit" class="kai-send" id="kai-send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -37,7 +35,7 @@
   document.body.appendChild(panel);
   const $ = (id) => document.getElementById(id);
   const log = $("kai-log"), chips = $("kai-chips"), input = $("kai-in"), form = $("kai-form"), send = $("kai-send"),
-    mic = $("kai-mic"), shot = $("kai-shot"), fileIn = $("kai-file"), quoting = $("kai-quoting");
+    mic = $("kai-mic"), shot = $("kai-shot"), quoting = $("kai-quoting");
 
   // ---- the chat, kept in this tab ----
   // entries: [{ role: "user"|"assistant", text, img?, quote?, context?, welcome? }]. A welcome is shown but never sent to
@@ -49,7 +47,7 @@
     const keep = { ...S, entries: S.entries.map((e) => ({ ...e, img: undefined })) };  // pictures are too big to keep
     try { sessionStorage.setItem("kai.chat", JSON.stringify(keep)); } catch {}
   };
-  let attached = null, busy = false, spoken = false, listening = null;
+  let attached = null, busy = false, spoken = false, listening = null, talking = false;  // talking: a voice chat is on
 
   // ---- your progress, from this browser (the keys web/xp.js and web/learn/lesson.js write) ----
   function units() {
@@ -143,7 +141,7 @@
       tourOffer();
       draw();
       if (focus) typeHere();
-    } else { Sheet.shut("kai"); stopSpeaking(); listening?.abort(); if (focus) open.focus(); }
+    } else { Sheet.shut("kai"); stopTalk(); if (focus) open.focus(); }
     save();
   }
   // The welcome follows your progress: until you've asked something, it's made again each time the panel opens,
@@ -197,7 +195,7 @@
     }, 20000);
   }
   $("kai-close").addEventListener("click", () => show(false));
-  $("kai-new").addEventListener("click", () => { S.entries = []; attached = null; shot.hidden = true; unquote(); stopSpeaking(); show(true); });
+  $("kai-new").addEventListener("click", () => { S.entries = []; attached = null; shot.hidden = true; unquote(); stopTalk(); ready(); show(true); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.open) show(false); });
   chips.addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q); });
   // #kai or ?kai opens it. It also stays open across pages, but not on a phone, where it would cover the page you
@@ -211,7 +209,7 @@
   // box until you send, and goes with that question. Sent with the box empty, it asks what the words mean.
   const ABOUT = "What does this mean?";
   let quoted = null;
-  function unquote() { quoted = null; quoting.hidden = true; }
+  function unquote() { quoted = null; quoting.hidden = true; ready(); }
   quoting.querySelector("button").addEventListener("click", () => { unquote(); typeHere(); });
   async function ask(text, viaVoice = false, context = "", quote = "") {
     text = text.trim();
@@ -219,7 +217,7 @@
     if ((!text && !attached) || busy) return;
     if (!quote && quoted) ({ quote, context } = { quote: quoted.quote, context: [context, quoted.context].filter(Boolean).join("\n\n") });
     unquote();
-    stopSpeaking();
+    if (!viaVoice) stopTalk();  // typed, a chip or a question from the page: the voice chat ends
     spoken = viaVoice;
     const img = attached;
     S.entries.push({ role: "user", text: text || "What do you see here?", img, ...(quote ? { quote } : {}), ...(context ? { context } : {}) });
@@ -235,8 +233,9 @@
       if (spoken) speak(data.reply);
     } catch (err) {
       S.entries.push({ role: "assistant", text: `I couldn't answer just now. ${err.message || ""} Please try again in a moment.` });
+      if (spoken) stopTalk();
     }
-    busy = false; send.disabled = false; draw(); save(); typeHere();
+    busy = false; ready(); draw(); save(); typeHere();
   }
   form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
   // Other pages can hand Kai a question: "Ask Kai why" on a wrong answer in a lesson (web/learn/lesson.js). A code
@@ -247,17 +246,20 @@
     ask: (text, opts = {}) => { if (!S.open) show(true, false); ask(text, false, opts.context || "", opts.quote || ""); },
     quote: (words, opts = {}) => {
       quoted = { quote: words, context: opts.context || "" };
-      quoting.querySelector("blockquote").textContent = words; quoting.hidden = false;
+      quoting.querySelector("blockquote").textContent = words; quoting.hidden = false; ready();
       if (!S.open) show(true, false);
       input.focus();
     },
     open: () => { if (!S.open) show(true); },  // your team's Kai card on Your progress (web/you.html)
   };
-  const fit = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 120) + "px"; };
+  // The send arrow is grey until there's something to send (words, a quote or a screenshot), as on the store.
+  function ready() { send.disabled = busy || (!input.value.trim() && !attached && !quoted); }
+  const fit = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 120) + "px"; ready(); };
+  ready();
   input.addEventListener("input", fit);
   input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
 
-  // ---- pictures: attach or paste; shrunk to 1568 px on the long side, as a JPEG ----
+  // ---- pictures: paste a screenshot (no paperclip, so the box looks like Penny's); shrunk to 1568 px on the long side, as a JPEG ----
   async function shrink(file) {
     const bmp = await createImageBitmap(file), k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
     const c = document.createElement("canvas");
@@ -273,33 +275,64 @@
     if (!file || !file.type.startsWith("image/")) return;
     try {
       attached = await shrink(file);
-      shot.querySelector("img").src = attached; shot.hidden = false; typeHere();
+      shot.querySelector("img").src = attached; shot.hidden = false; ready(); typeHere();
     } catch { S.entries.push({ role: "assistant", text: "I couldn't read that picture. Try a PNG or JPEG screenshot." }); draw(); }
   }
-  $("kai-attach").addEventListener("click", () => fileIn.click());
-  fileIn.addEventListener("change", () => { attach(fileIn.files[0]); fileIn.value = ""; });
-  shot.querySelector("button").addEventListener("click", () => { attached = null; shot.hidden = true; typeHere(); });
+  shot.querySelector("button").addEventListener("click", () => { attached = null; shot.hidden = true; ready(); typeHere(); });
   document.addEventListener("paste", (e) => {
     if (!S.open) return;
     const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith("image/"));
     if (f) { e.preventDefault(); attach(f); }
   });
 
-  // ---- voice: the browser listens and reads the answer back (web/speech.js, shared with Penny's chat) ----
+  // ---- voice: the store's loop (web/widget.js), with web/speech.js shared with Penny's chat ----
+  // Press the mic and talk: Kai answers out loud, then listens again on his own, and saying nothing ends it. While he
+  // speaks the mic is a stop square; his header says what he's doing (is listening, is thinking…, is speaking).
   if (Speech.can) mic.hidden = false;
-  mic.addEventListener("click", () => {
-    if (listening) return listening.stop();
-    stopSpeaking();
-    mic.classList.add("on"); mic.setAttribute("aria-pressed", "true");
+  const sub = panel.querySelector(".kai-title span"), SUB = sub.textContent, ASK = input.placeholder, MIC = mic.innerHTML,
+    STOP = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>`;
+  function role(words) { sub.textContent = words || SUB; sub.classList.toggle("kai-live", !!words); }
+  function micSpeaks(on) {
+    mic.classList.toggle("speaking", on); mic.innerHTML = on ? STOP : MIC;
+    mic.setAttribute("aria-label", on ? "Stop Kai" : talking ? "Stop talking" : "Talk to Kai");
+  }
+  function setTalking(on) {
+    talking = on;
+    micSpeaks(false);
+    mic.classList.toggle("on", on); mic.setAttribute("aria-pressed", on);
+    input.placeholder = on ? "Listening…" : ASK;
+    if (!on) { listening?.abort(); listening = null; Speech.stop(); role(""); }
+  }
+  function stopTalk() { if (talking) setTalking(false); else Speech.stop(); }
+  function hear() {  // listen for one thing you say, then ask it
+    if (!talking) return;
+    micSpeaks(false);
+    input.placeholder = "Listening…"; role("is listening");
     listening = Speech.listen({
       words: (said) => { input.value = said; fit(); },
-      blocked: () => { S.entries.push({ role: "assistant", text: "The browser blocked the microphone. Allow it for this site, then press the mic again." }); draw(); },
-      done: (said) => { listening = null; mic.classList.remove("on"); mic.setAttribute("aria-pressed", "false"); if (said) ask(said, true); },
+      blocked: () => { S.entries.push({ role: "assistant", text: "The browser blocked the microphone. Allow it for this site, then press the mic again." }); draw(); setTalking(false); },
+      done: (said) => {
+        listening = null;
+        if (!talking) return;
+        input.value = ""; fit();
+        if (said) { input.placeholder = "Kai is answering…"; role("is thinking…"); ask(said, true); }
+        else setTalking(false);  // you said nothing: the voice chat ends, press the mic to start again
+      },
     });
+  }
+  mic.addEventListener("click", () => {
+    if (talking) return setTalking(false);  // press again to stop, even mid-sentence
+    if (busy) return;
+    setTalking(true);
+    hear();
   });
   // Kai's voice: just as good as Penny's, but never the same one, so you can tell coach and agent apart by ear.
   let voice = null;
   Speech.voice("kai", (v) => { voice = v; if (v.voice) mic.title = `Kai speaks with: ${v.voice.name}`; });
-  function stopSpeaking() { Speech.stop(); }
-  function speak(text) { Speech.say(Speech.plain(text), voice); }  // Kai writes Markdown: read the words, not the stars, links and emoji
+  function speak(text) {  // Kai writes Markdown: read the words, not the stars, links and emoji; then it's your turn again
+    if (!talking) return;
+    if (!Speech.say(Speech.plain(text), voice, hear)) return hear();
+    micSpeaks(true);
+    input.placeholder = "Kai is speaking…"; role("is speaking");
+  }
 })();

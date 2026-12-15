@@ -13,7 +13,7 @@ No agent framework. The whole agent is about 2,250 lines of commented Python in 
 → Talk to Penny out loud: **[VOICE.md](VOICE.md)**. Press the mic in the chat (no setup), or give her a phone number with a Twilio trial.
 → New words? The **Glossary** page (http://localhost:8800/glossary) explains each one in plain language and links the unit that teaches it; the same words are in **[GLOSSARY.md](GLOSSARY.md)**.
 → Before real customers: **[GO_LIVE.md](GO_LIVE.md)**. One command checks what a machine can (`scripts/go_live.py`), and a checklist covers what only a person can decide.
-→ Before a demo or release, run **[UAT.md](UAT.md)**: 599 scenarios a person checks in the browser against the real model.
+→ Before a demo or release, run **[UAT.md](UAT.md)**: 606 scenarios a person checks in the browser against the real model.
 
 ## Quick start (about 5 minutes)
 
@@ -55,7 +55,7 @@ uv run uvicorn server:app --port 8800 --reload
 
 Open http://localhost:8800/shop, click the chat bubble, and ask *"My kettle's light is blinking red and it won't heat. What does that mean?"* Then open **Traces** to see what Penny did, step by step.
 
-**Kai, your coach.** Kai opens each unit. Press **Ask Kai** at the bottom of the sidebar on any workshop page to ask about agents or this workshop, by text, screenshot or voice. On the store it's a short **Store tour** instead. Kai runs on `KAI_MODEL` in `.env` (a small model is fine), or your main model if that's blank (`workshop/coach.py`).
+**Kai, your coach.** Kai opens each unit. Press **Ask Kai** at the bottom of the sidebar on any workshop page to ask about agents or this workshop, by text or voice; paste a screenshot to show him a page. On the store it's a short **Store tour** instead. Kai runs on `KAI_MODEL` in `.env` (a small model is fine), or your main model if that's blank (`workshop/coach.py`).
 
 Run the behavior tests against the real model:
 

@@ -300,3 +300,60 @@ def test_shows_checks_the_buttons_under_the_last_answer(monkeypatch):
     assert run_evals.run_case(case, Switches(), False, 1)["passed"]
     missed = run_evals.run_case({**case, "expect": {"shows": ["/cart"]}}, Switches(), False, 1)
     assert not missed["passed"] and "no button for /cart" in missed["failures"][0]
+
+
+# ---------- saved history: the chat so far, sent as it was (Unit 10, "Same words, new chat") ----------
+
+SAVED = [{"customer": "Can I send back the kettle? I don't use it.",
+          "reply": "Your kettle is within the 30-day window. Reply yes and I'll start the return."}]
+
+
+def test_saved_history_is_sent_as_it_was_and_never_run_again(monkeypatch):
+    seen, judged = [], {}
+
+    def fake_turn(conversation_id, customer_id, history, message, switches, data_dir, **kw):
+        seen.append(([dict(m) for m in history], message))
+        history += [{"role": "user", "content": message}, {"role": "assistant", "content": "Started: RMA-1."}]
+        return {"answer": "Started: RMA-1.", "tools_called": ["start_return"], "outcome": "answered", "trace_id": None, "tokens": 0}
+
+    monkeypatch.setattr(run_evals, "run_turn", fake_turn)
+    monkeypatch.setattr(run_evals.code_checks, "run_all", lambda convo: {"first": str(convo["first"])})
+    monkeypatch.setattr(run_evals.judge, "run", lambda rubric, text, model: (judged.update(text=text), (True, ""))[1])
+    case = {"id": "t", "customer": "cust_maya", "history": SAVED, "turns": ["CP-1001. I just don't use it."],
+            "expect": {"tools_not_called": ["start_return"], "judge": "the reply waits for a yes"}}
+    r = run_evals.run_case(case, Switches(), True, 1)
+    # one call, for the one turn that runs, with the saved turn in front of it as the chat so far
+    assert seen == [([{"role": "user", "content": SAVED[0]["customer"]}, {"role": "assistant", "content": SAVED[0]["reply"]}],
+                     "CP-1001. I just don't use it.")]
+    assert [(t["customer"], t["saved"], t["tools"]) for t in r["chat"]] == [
+        (SAVED[0]["customer"], True, []), ("CP-1001. I just don't use it.", False, ["start_return"])]
+    assert "should not call start_return" in r["failures"]
+    assert "check first: 2" in r["failures"]  # the code checks count the saved turn first
+    assert SAVED[0]["reply"] in judged["text"]  # the judge reads the whole chat
+
+
+def test_a_code_check_names_the_turn_after_the_saved_ones():
+    t = {"input": "CP-1001. I just don't use it.", "spans": [{"kind": "tool", "name": "start_return", "arguments": {}, "result": {}}]}
+    assert code_checks.return_without_yes({"customer": "cust_maya", "traces": [t]}).startswith("turn 1:")
+    assert code_checks.return_without_yes({"customer": "cust_maya", "traces": [t], "first": 2}).startswith("turn 2:")
+
+
+def test_a_case_with_history_passes_validation_and_keeps_it(monkeypatch):
+    monkeypatch.setattr(review, "_existing_ids", lambda: set())
+    case, _ = review.validate_case(yaml.safe_dump([{"id": "x", "customer": "cust_maya", "history": SAVED, "turns": ["CP-1001."]}]))
+    assert list(case) == ["id", "customer", "history", "turns", "tags"] and case["history"] == SAVED
+    for bad in ("history: hi", "history: [{customer: hi}]", "history: [{customer: hi, reply: ''}]"):
+        with pytest.raises(ValueError, match="history must be a list"):
+            review.validate_case(f"- id: x\n  customer: cust_maya\n  {bad}\n  turns: [hi]")
+
+
+def test_the_lesson_api_sends_saved_history(monkeypatch):
+    got = {}
+    monkeypatch.setattr(run_evals, "run_case", lambda case, *a, **kw: (got.update(case), {"passed": True, "failures": [], "chat": []})[1])
+    from workshop import learn
+    monkeypatch.setattr(learn, "_log_run", lambda body, result: None)
+    api = TestClient(server.app)
+    r = api.post("/api/learn/case", json={"turns": ["CP-1001."], "history": SAVED, "expect": {}, "prompt": "v2"})
+    assert r.status_code == 200, r.text
+    assert got["history"] == SAVED and got["turns"] == ["CP-1001."]
+    assert api.post("/api/learn/case", json={"turns": ["hi"], "history": [{"customer": "hi"}]}).status_code == 422

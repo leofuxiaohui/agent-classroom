@@ -55,7 +55,7 @@ Plain meanings for the words in this workshop, in alphabetical order. Each says 
 | **FLAKY** | A case that passes some runs and fails others. A customer gets one try, so flaky counts as not passing (Unit 10). |
 | **Git** | The tool that keeps every saved version of a project's files. A copy of the repo carries its whole history, so a key saved once can still be read after you delete it. |
 | **`git apply`** | A command that applies a saved change (a *patch*) to the code. `git apply solutions/day-4-challenge.patch` adds the Final sale answer for you. |
-| **Golden dataset** | Every eval case you keep, rerun on each change so an old failure can't come back unnoticed. It has two lanes: cases that must stay green, and cases still climbing; a case moves to green once it passes every run. Each failure you find in Review or on Monitor joins it as a new case (Unit 10, lesson 4). |
+| **Golden dataset** | Every eval case you keep, rerun on each change so an old failure can't come back unnoticed. It has two lanes: cases that must stay green, and cases still climbing; a case moves to green once it passes every run. Each failure you find in Review or on Monitor joins it as a new case (Unit 10, lesson 5). |
 | **Guard number** | A number that must not get worse while you improve the main one: every hazard reaches a person, the cost of a chat, the wait (Unit 15). |
 | **Guardrails** | Rules in code, not in the prompt, that the model can't talk its way past: return rules, privacy, the safety reply (Unit 6). |
 | **Hallucination** | An answer that sounds sure but isn't backed by anything the model was given, like a return window it made up. The cure is to give it the facts, or to let it say it doesn't know (Unit 3). |
@@ -90,6 +90,7 @@ Plain meanings for the words in this workshop, in alphabetical order. Each says 
 | **Monitor** | The page that adds traces up by day and by version: health, cost and quality, with alerts. http://localhost:8800/monitor (Unit 12). |
 | **MRR** | Mean reciprocal rank: for each labeled question take 1 ÷ the place of the right answer (1st gives 1, 2nd ½, not found 0), then average. Unlike recall@k it counts how high, not only whether (Unit 21). |
 | **Multi-agent** | Two or more agents, each with its own prompt, tools and job, that pass a chat along (a hand-off) or ask each other (an agent as a tool). Split when the people, rules or tools differ, not for speed: each hand-off is another model call. Penny and Kai are two agents that never call each other (Unit 24). |
+| **Multi-turn eval** | An eval case that sends more than one customer message, one after the other. Replayed, Penny writes every reply fresh, so an early reply can change and the later messages land in a new chat; to test one reply where the real chat was, save the replies before it (a case's `history`, Unit 10). |
 | **NOT RUN** | A case with no counted eval run yet. Run the evals 3 times and it gets a result. |
 | **OAuth** | A standard way for a customer to sign in and hand an app a token of their own, so the app calls another system as that customer and sees only what they may see (Unit 19). |
 | **Offline eval** | Running saved eval cases before a change ships. An **online eval** scores real traffic after it ships, with code checks on every trace and a judge on a sample (Unit 12). |

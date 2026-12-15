@@ -342,26 +342,51 @@ def test_kais_questions_stay_and_the_answer_opens_at_the_question():  # D8 (2026
     assert "reveal(kLog, q);" in js, "an answer opens at the question, so no message is cut halfway"
 
 
-def test_penny_and_kai_talk_out_loud_one_at_a_time():  # D10 (2026-12-14): both chats have the mic, one voice at a time
+def test_penny_and_kai_talk_out_loud_one_at_a_time():  # D10 (2026-12-14): one box, the store's voice loop, one voice at a time
     import server
     page = TestClient(server.app).get("/").text
     assert page.index("speech.js") < page.index("window.LANDING"), "the voice file loads before the page's script"
     for form in ("ld-form", "ld-k-form"):
         f = re.search(rf'<form class="ld-form" id="{form}">(.*?)</form>', HTML, re.S).group(1)
+        box = re.search(r'<div class="ld-box">(.*)</div>', f, re.S)
+        assert box, f"{form}: one box holds the input, the mic and the send arrow"
+        assert box.group(1).index("<input") < box.group(1).index("ld-mic") < box.group(1).index("ld-send"), form
         assert re.search(r'<button type="button" class="ld-mic" id="[^"]+" aria-pressed="false" hidden>', f), form
-        assert f.index("ld-mic") < f.index("ld-btn small"), f"{form}: the mic sits between the box and the button"
+        assert "ld-btn" not in f, f"{form}: no Send or Ask pill beside the box: the arrow sits inside it, as on the store"
         assert 'class="stop"' in f, f"{form}: the mic turns into a stop button while the answer is read aloud"
     js = HTML.split("// ---- voice: talk to Penny or Kai out loud", 1)[1]
     assert 'Speech.voice("penny"' in js and 'Speech.voice("kai"' in js, "two voices, picked by web/speech.js"
     assert 'e.key === "Escape") hush()' in js and "document.hidden) hush()" in js, "Esc and leaving the tab stop the voice"
     assert "hush(stopPenny)" in js and "hush(stopKai)" in js, "starting one chat's mic stops the other"
     assert "sandbox: true, channel }" in js and "d.speech ||" in js, "Penny's voice turns go as channel voice, as the store's"
-    assert "if (kWants) kSpeak(d.reply)" in js, "Kai answers out loud only when asked out loud, and not once stopped"
+    assert "if (spoken) kSpeak(d.reply)" in js, "Kai answers out loud only when asked out loud"
+    assert "Speech.say(Speech.plain(text), kVoice, next)" in js and "kHear()" in js, "then Kai listens again, as Penny does"
+    assert js.count("is speaking") >= 2 and "is listening" in js and "is thinking…" in js, "each chat says what it's doing"
+    assert "${bot} is speaking…`" in js and "Kai is speaking…" in js and "(press" not in js, "short words: the mic is the stop"
     assert "if (!spoken) stopKai()" in js and 'if (channel !== "voice") stopPenny()' in js, "typing stops the voice"
     css = re.search(r"<style>(.*?)</style>", HTML, re.S).group(1)
-    assert re.search(r"\.ld-mic \{[^}]*width: 44px; height: 44px", css), "D2: a 44 px tap"
+    assert re.search(r"\.ld-mic \{[^}]*width: 36px; height: 36px", css) and re.search(r"\.ld-send \{[^}]*width: 36px; height: 36px", css)
+    assert re.search(r"\.ld-mic::after, \.ld-send::after \{[^}]*inset: -4px", css), "D2: a 44 px tap around each 36 px circle"
+    assert ".ld-mic::after { inset: -5px; }" in css, "D2: the mic's 1 px border would make its tap 42 px"
     calm = re.search(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n  \}", HTML, re.S).group(1)
     assert ".ld-mic.on:not(.speaking) { animation: none; }" in calm, "no pulse with less motion"
+
+
+def test_penny_types_her_hello_and_can_be_seen():  # D11 (2026-12-14): a 66 px face, a typed hello, air before the questions
+    css = re.search(r"<style>(.*?)</style>", HTML, re.S).group(1)
+    assert re.search(r"\.ld-face \{[^}]*width: 66px; height: 66px", css), "D11: at 50 px her moves read as a wobble"
+    assert ".ld-try .ld-log { padding-bottom: 34px; }" in css, "D11: air between her greeting and the questions"
+    assert "min-height" not in re.search(r"\.ld-try \.ld-log \{([^}]*)\}", css).group(1), "D11: never a blank strip (2026-12-11)"
+    js = HTML.split("// ---- Penny, live", 1)[1].split("// ---- Kai, live", 1)[0]
+    assert "if (!still.matches) {" in js and 'say("ld-msg bot wait hi-dots"' in js, "she types her hello, unless less motion"
+    assert 'hi.classList.add("hi-wait"); chips.classList.add("enter")' in js, "the greeting and questions are there, hidden: the box never jumps"
+    assert "setTimeout(() => land(), 900)" in js and js.index("land();") < js.index('if (channel !== "voice") stopPenny()'), \
+        "asking first lands it at once"
+    assert 'input.addEventListener("focus", () => land(), { once: true })' in js, "so does typing first"
+    calm = re.search(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n  \}", HTML, re.S).group(1)
+    assert ".ld-chips.landing button { animation: none !important; }" in calm, "less motion: the questions are there at once"
+    # Only a gesture's own end clears it: her breathing restarts with every gesture, and its old end used to cut the wave.
+    assert 'if (e.animationName !== "ld-breathe") face.classList.remove("hello", "pop", ...GESTURES)' in js, "her wave and hops play to their end"
 
 
 def test_the_faq_points_to_kai():  # D8: the FAQ's left column, empty before, sends you to Meet Kai

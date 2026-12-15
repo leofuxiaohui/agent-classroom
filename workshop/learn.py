@@ -860,9 +860,15 @@ def judge_size():
             "rubric": judge.load("hazard_reply")["prompt"]}
 
 
+class SavedTurn(BaseModel):
+    customer: str = Field(min_length=1, max_length=500)
+    reply: str = Field(min_length=1, max_length=2000)
+
+
 class CaseIn(BaseModel):
     customer: str = "cust_maya"
     turns: list[str] = Field(min_length=1, max_length=4)
+    history: list[SavedTurn] = Field(default_factory=list, max_length=4)  # the chat so far, sent as it was (Unit 10)
     expect: dict = Field(default_factory=dict)
     prompt: str = "v1"                         # v1 = agent/prompt.md (what's live now), v2 = Friday's "snappier" prompt
     lesson: str = Field("", max_length=40)     # the Try it that sent it, as unit#lesson: Fixer reads Unit 10's (progress.mission_6)
@@ -877,7 +883,8 @@ def run_case(body: CaseIn):
     if body.prompt not in ("v1", "v2"):
         raise HTTPException(400, "prompt is v1 or v2")
     switches = Switches(prompt=prompts()["v2"]) if body.prompt == "v2" else Switches()
-    case = {"id": f"learn-{body.prompt}", "customer": body.customer, "turns": [t[:500] for t in body.turns], "expect": body.expect}
+    case = {"id": f"learn-{body.prompt}", "customer": body.customer, "turns": [t[:500] for t in body.turns], "expect": body.expect,
+            "history": [h.model_dump() for h in body.history]}
     try:
         result = run_evals.run_case(case, switches, use_judge=False, run_no=1)
     except hosted.OverLimit:  # the hosted site's budget: its own words, a 429
@@ -893,7 +900,8 @@ def _log_run(body: CaseIn, result: dict) -> None:
     from datetime import datetime, timezone
     from workshop import progress
     row = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "lesson": body.lesson, "prompt": body.prompt,
-           "customer": body.customer, "turns": [t[:500] for t in body.turns], "passed": bool(result.get("passed"))}
+           "customer": body.customer, "turns": [t[:500] for t in body.turns], "saved": len(body.history),
+           "passed": bool(result.get("passed"))}
     runs = hosted.own(progress.LESSON_RUNS)  # on the hosted site, this visitor's
     runs.parent.mkdir(exist_ok=True)
     with runs.open("a", encoding="utf-8") as f:

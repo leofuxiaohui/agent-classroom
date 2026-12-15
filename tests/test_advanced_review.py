@@ -53,6 +53,16 @@ def test_voice_has_one_lead_press():  # I2
     assert "<table" not in misheard.split("lab:", 1)[0], "Misheard's Read asks; it doesn't hand over the table"
 
 
+
+def test_misheard_sort_has_one_card_per_pair():  # I11: two questions, a card for each pair of answers (2026-12-14)
+    body = re.search(r"const HEARD = \[(.*?)\n  \];", page("voice"), re.S).group(1)
+    heard = re.findall(r'text: "([^"]+)", answer: (\d)', body)
+    assert sorted(a for _, a in heard) == ["0", "0", "1", "1"], "two to act on, two to read back"
+    numbered = [(a, t) for t, a in heard if "C P" in t]
+    assert len(numbered) == 3, "a lesson on misheard numbers: three of four cards say one"
+    assert {a for a, _ in numbered} == {"0", "1"}, "a number that matches and changes nothing is acted on; one that would change something is read back"
+    assert not any("zero six zero" in t for _, t in numbered), "recognition drops or merges digits; it rarely swaps them"
+
 def test_host_sorts_keep_the_cards_that_teach():  # D7, I8
     h = page("host")
     assert cards(h, "KEYS") == 4 and cards(h, "PAGES") == 5

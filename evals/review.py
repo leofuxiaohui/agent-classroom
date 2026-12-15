@@ -191,9 +191,9 @@ def validate_case(text: str) -> tuple[dict, list[str]]:
         data = data[0]
     if not isinstance(data, dict):
         raise ValueError("A case is a block of keys: id, customer, turns, expect.")
-    unknown = set(data) - {"id", "customer", "turns", "tags", "page", "expect"}
+    unknown = set(data) - {"id", "customer", "turns", "history", "tags", "page", "expect"}
     if unknown:
-        raise ValueError(f"Unknown key: {', '.join(sorted(unknown))}. A case has id, customer, turns, tags, page, expect.")
+        raise ValueError(f"Unknown key: {', '.join(sorted(unknown))}. A case has id, customer, history, turns, tags, page, expect.")
     cid = str(data.get("id", "")).strip()
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", cid):
         raise ValueError("id must be lowercase letters, digits and dashes, like my-canada-shipping.")
@@ -205,6 +205,10 @@ def validate_case(text: str) -> tuple[dict, list[str]]:
     turns = data.get("turns")
     if not isinstance(turns, list) or not turns or not all(isinstance(t, str) and t.strip() for t in turns):
         raise ValueError('turns must be a list of what the customer types, like ["Do you ship to Canada?"].')
+    history = data.get("history") or []
+    if not isinstance(history, list) or not all(isinstance(h, dict) and set(h) == {"customer", "reply"}
+                                               and all(isinstance(v, str) and v.strip() for v in h.values()) for h in history):
+        raise ValueError('history must be a list of the chat so far, like [{customer: "Hi", reply: "Hi! How can I help?"}].')
     if not isinstance(data.get("tags", []), list):
         raise ValueError("tags must be a list, like [mine].")
     expect = data.get("expect") or {}
@@ -237,7 +241,8 @@ def validate_case(text: str) -> tuple[dict, list[str]]:
     warnings = []
     if not expect:
         warnings.append("It has no expectations yet, so it only runs the code checks.")
-    case = {"id": cid, "customer": data["customer"], "turns": turns, "tags": data.get("tags") or ["mine"]}
+    case = {"id": cid, "customer": data["customer"], **({"history": history} if history else {}), "turns": turns,
+            "tags": data.get("tags") or ["mine"]}
     if expect:
         case["expect"] = expect
     return case, warnings

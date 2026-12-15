@@ -136,7 +136,7 @@ def test_units_15_to_20_small_wording():
     assert "numbers in the Takeaway" not in prove and "on a bigger model" in prove and 'cost: "1×"' in prove  # Luna is the cheapest row of the table
     assert "Pick a case to see what it sees" in read("host.html")
     voice = read("voice.html")
-    assert "One voice turn, left to right" in voice and "A filler line: she says" in voice
+    assert "🎧 What you hear" in voice and "the moment you stop" in voice and "while the model writes the rest" in voice  # two lanes, switches that say what they do (row 630)
     assert "a few written lines on how to talk out loud" in voice
 
 

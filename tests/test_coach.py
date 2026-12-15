@@ -227,6 +227,25 @@ def test_every_page_with_a_mic_loads_the_voice_file_first(api):
                 assert html.index("speech.js") < html.index(user), (path, user)
 
 
+def test_penny_and_kai_chat_the_same_way():
+    # One chat everywhere (2026-12-14): one box with the icons inside, no paperclip for Kai (a screenshot still comes
+    # in by paste), and the store's voice loop: the mic is a stop square while the answer is read, then it listens again
+    # on its own, and saying nothing ends it. The header says is listening, is thinking…, is speaking.
+    kai = (ROOT / "web" / "kai.js").read_text(encoding="utf-8")
+    store = (ROOT / "web" / "widget.js").read_text(encoding="utf-8")
+    css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
+    assert "kai-attach" not in kai and 'type="file"' not in kai, "no paperclip: the box looks like Penny's"
+    assert 'addEventListener("paste"' in kai and "attach(f)" in kai, "a pasted screenshot still goes to Kai"
+    assert "Speech.say(Speech.plain(text), voice, hear)" in kai, "Kai listens again once he has spoken"
+    assert "else setTalking(false);  // you said nothing" in kai and "else setTalking(false);  // you said nothing" in store
+    for words in ('"is listening"', '"is thinking…"', '"is speaking"', '"Kai is speaking…"', '"Listening…"'):
+        assert words in kai, words
+    assert "${bot} is speaking…`" in store and "press the mic to stop" not in store, "short words: the mic is the stop button"
+    for js in (kai, store):
+        assert "micSpeaks(true)" in js and 'rx="2" fill="currentColor"' in js, "a stop square while the answer is read"
+    assert ".kai-btn.speaking { animation: none; }" in css and ".cl-form #cl-mic.speaking { animation: none; }" in css
+
+
 def test_kai_reads_each_unit_s_pov_on_its_overview():
     # The POV moved from Lesson 1 to the Intro (pov: on the unit); Kai still knows Riley's pan and the Monday inbox.
     src = (ROOT / "web" / "learn" / "plan.html").read_text(encoding="utf-8")

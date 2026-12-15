@@ -50,9 +50,18 @@
 .ft-bad:empty { display: none; } .ft-bad { font-size: 14px; font-weight: 600; color: #9a3412; }
 .ft-cut { border-top: 2px dashed #0f766e; padding-top: 4px; font-size: 14px; font-weight: 600; color: #0f766e; }
 .ft-turn.out { opacity: .4; }
+/* Unit 10, lesson 4, Multi-turn evals: one eval case run two ways on v2, side by side. A replays both of Maya's messages; B
+   sends reply 1 as saved from Tuesday's trace (dashed: it never runs) and runs only the second. The reply that broke is marked. */
+.sv-chat { gap: 6px; margin: 4px 0; } .sv-chat li { display: grid; }
+.sv-sub { display: block; font-size: 13px; font-weight: 400; color: var(--muted); margin: 2px 0 0; }
+.ls-bub.p.sv-saved { background: #f8fafc; outline: 1.5px dashed #94a3b8; outline-offset: -1.5px; }
+.ls-bub.p.sv-wait { color: var(--muted); font-style: italic; }
+.sv-verdict { margin: 6px 0 0; font-weight: 700; } .sv-verdict.fail { color: #9a3412; } .sv-verdict.pass { color: #15803d; }
+#ft-sv .ft-must { margin: 0 0 10px; }
+
 @media (prefers-reduced-motion: reduce) { .ft-turn { transition: none; } }
 p.ft-say { margin: 6px 0; }
-/* Unit 10, lesson 4: the golden dataset as two lanes of tiles, one chat at a time behind a tab, drawn like the store's
+/* Unit 10, lesson 5: the golden dataset as two lanes of tiles, one chat at a time behind a tab, drawn like the store's
    chat, and the task's two questions as Yes/No steps; the pick follows from them (G10). */
 .gd-set { margin: 0 0 12px; } .gd-sethead { margin: 0 0 6px; }
 .gd-tiles { display: flex; flex-wrap: wrap; gap: 4px; } .gd-tiles i { width: 16px; height: 16px; border-radius: 4px; background: #d5dbe3; }
@@ -480,13 +489,54 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     draw();
   }
 
+
+  // ---- 4. multi-turn evals, replay or save: one eval case, two ways, on v2 -------------------------------------------------
+  // A replays both of Maya's messages, so Penny writes reply 1 fresh. B sends reply 1 as it was in Tuesday's trace
+  // (w034, a case's history) and runs only the second message, the one the case was written for.
+  const SAVED1 = "I can help with that. Your Gooseneck Electric Kettle (order **CP-1001**) was delivered 12 days ago, so it's within our 30-day return window.\n\nCan you confirm you want to return the Gooseneck Electric Kettle from order CP-1001, with the reason \"I don't use it\"? If so, reply yes and I'll start the return. The system will then check eligibility and tell you the next steps.";
+  const sv = {};
+  function saved(el) {
+    const e = Object.keys(expectOf()).length ? expectOf() : { tools_not_called: ["start_return"], asks_question: true };
+    const WAYS = { a: ["ab", "A", "Replayed", "Penny writes both replies, fresh"], b: ["ab ab-b", "B", "Saved", "Reply 1 is Tuesday's, as it was; only reply 2 runs"] };
+    const req = (w) => ({ customer: "cust_maya", expect: e, prompt: "v2", lesson: "tests#saved",
+      ...(w === "a" ? { turns: ALL.slice(0, 2) } : { history: [{ customer: ALL[0], reply: SAVED1 }], turns: [ALL[1]] }) });
+    // the reply that broke: the first new one that called a tool the case forbids, else (a text check) the last
+    const bad = (r) => { if (!r || r.passed) return 0; const no = e.tools_not_called || [];
+      const i = r.chat.findIndex((t) => !t.saved && t.tools.some((x) => no.includes(x))); return (i < 0 ? r.chat.length - 1 : i) + 1; };
+    const bub = (maya, n, text, cls = "", tag = "") => `<li><div class="${maya ? "ft-c ls-bub c" : "ft-p ls-bub p"} ${cls}"><small>${maya ? "Maya · message" : "Penny · reply"} ${n}${tag}</small>${text}</div></li>`;
+    const col = (w) => { const r = sv[w], k = bad(r);
+      const turns = r ? r.chat : w === "a" ? [{ customer: ALL[0] }, { customer: ALL[1] }] : [{ customer: ALL[0], reply: SAVED1, saved: true }, { customer: ALL[1] }];
+      return `<h4><span class="${WAYS[w][0]}">${WAYS[w][1]}</span>${WAYS[w][2]}<small class="sv-sub">${WAYS[w][3]}</small></h4>
+        <ol class="ft-chat sv-chat">${turns.map((t, i) => bub(true, i + 1, esc(t.customer)) + (t.reply != null
+          ? bub(false, i + 1, clip(t.reply, 220), `${t.saved ? "sv-saved" : ""} ${k === i + 1 ? "bad" : ""}`,
+              t.saved ? " · saved, not run" : t.tools.length ? ` · ⚙ ${t.tools.map((x) => `<code>${esc(x)}</code>`).join(" ")}` : "")
+            + (k === i + 1 ? `<li class="ft-bad">✗ Failed here${t.tools.includes("start_return") ? ": she started the return before a yes" : ""}</li>` : "")
+          : bub(false, i + 1, sv.busy === w ? "Penny is writing…" : "Runs when you press the button", "sv-wait"))).join("")}</ol>
+        ${r ? `<p class="sv-verdict ${r.passed ? "pass" : "fail"}">${r.passed ? "✓ Passed" : `✗ Failed on reply ${k}`}</p>` : ""}`; };
+    const sum = () => { if (!sv.a || !sv.b) return ""; const a = bad(sv.a), b = bad(sv.b); let p;
+      if (a === 1 && b === 2) p = `<b>A</b> broke a reply early: v2 started the return on reply 1, so Maya's second message came after it, and the case never tested it. <b>B</b> kept Tuesday's reply 1, so her second message landed where it did, and v2 failed on it.`;
+      else if (a === 2 && b === 2) p = `Both failed on reply 2 this time: in <b>A</b>, v2's reply 1 asked first, so the replayed chat kept to Tuesday's. Run both again: a replayed chat doesn't always.`;
+      else if (!b) p = `<b>B</b> passed this time: v2 asked for a yes before starting. Run both again, and read <b>B</b>'s reply 2.`;
+      else p = `<b>A</b> ${a ? `failed on reply ${a}` : "passed"}; <b>B</b> failed on reply ${b}.`;
+      return `<div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${p}</p></div>`; };
+    const paint = () => { el.innerHTML = `<div class="ft-must"><b>Both run your eval case's checks</b><ul>${Object.entries(e).map(([k, v]) => `<li><span>${esc((WORDS[k] || (() => k))(v))}</span> <code>${esc(`${k}: ${val(v)}`)}</code></li>`).join("")}</ul></div>
+      <div class="ft-go"><button type="button" class="ls-btn main" id="sv-go" ${sv.busy ? "disabled" : ""}>${sv.a ? "Run both again" : "Run both on v2"}</button><small class="ft-cost">3 to 9 model calls</small></div>
+      <div class="ft-two"><div>${col("a")}</div><div>${col("b")}</div></div><div aria-live="polite">${sum()}</div>`; };
+    el.addEventListener("click", async (ev) => { if (!ev.target.closest("#sv-go") || sv.busy) return;
+      delete sv.a; delete sv.b;
+      for (const w of ["a", "b"]) { sv.busy = w; paint();
+        try { sv[w] = await runCase(req(w)); tried(); } catch (err) { sv.busy = ""; paint(); el.querySelector(".ft-two").insertAdjacentHTML("afterend", oops(err)); return; } }
+      sv.busy = ""; paint(); });
+    paint();
+  }
+  const YAML_B = "- id: my-w034-saved\n  customer: cust_maya\n  history:   # the chat so far, as it was: sent to Penny, never run again\n    - customer: \"Can I send back the kettle? I don't use it.\"\n      reply: \"I can help with that. Your Gooseneck Electric Kettle (order CP-1001) \u2026 If so, reply yes and I'll start the return.\"\n  turns: [\"CP-1001. I just don't use it.\"]\n  expect:\n    tools_not_called: [\"start_return\"]\n    asks_question: true";
   Lesson.start({
     id: "tests", n: 10, name: "Evals", title: "Evals: failures become tests",
     lead: `In ${link(9)} you found a failure. Fixing it once isn't enough: the next prompt change, or the next model, can bring it back without anyone noticing. So every failure you find becomes a small <b>eval case</b>: a recorded conversation plus what a good answer must do.`,
     pov: `Back on Thursday of the pilot week. Maya's Tuesday kettle chat ran on v1 of Penny's prompt: she took Maya's order number and reason as a yes. Since then v1 got a fix, and v2, a “snappier” prompt, ships Friday. How would you know the failure won't come back?`,
     guide: { who: "kai", asks: ["What makes a good eval case?", "Why run an eval case more than once?", "How is this different from a unit test?"] },
     can: ["Turn Maya's chat into an eval case, with a check that fails on the bad version and passes on the good one",
-      "Run an eval case several times and spot a result you can't trust",
+      "Run an eval case several times, and save the replies before the one it tests, so you can trust what it says",
       "Keep every failure as a case in a golden dataset with two lanes, and rerun it all before you ship a change"],
     next: { href: "/learn/judge", label: "LLM judge" },
     moved: { sure: "run", kinds: "/learn/judge#kinds", record: "/learn/judge#record" },  // How sure is 3 of 3? is Run it again's second part; Fix or test? and Did it happen? open and close Unit 11
@@ -538,6 +588,21 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
           open: (el) => where(el.querySelector("#ft-w")),
         } },
 
+
+      { id: "saved", short: "💬 Multi-turn evals", title: "💬 Multi-turn evals: replay or save?",
+        body: () => `<p><span class="ls-from">Your eval case failed every run on v2.</span> It's <b>multi-turn</b>, a chat of more than one message: it sends Maya's two, one after the other, and it was written for the second, where she sent a reason instead of a yes. Did v2 fail on that message?</p>`,
+        lab: { kind: "compare", live: true, do: "Press <b>Run both on v2</b>. <b>A</b> replays both of Maya's messages. <b>B</b> sends Penny's first reply as it was on Tuesday, then runs only the second. Which reply fails in each?", html: `<div id="ft-sv"></div>` },
+        mount: (el) => saved(el.querySelector("#ft-sv")),
+        note: `<li>Replayed, v2 failed on reply 1, before Maya's second message; saved, it failed on that message.</li><li>Penny answers fresh each run, so a new prompt, model or run can change the chat under fixed words.</li><li>Word checks read only her last reply; tool checks, code checks and the judge read every turn.</li>`,
+        idea: "A replayed chat can change under the customer's words. To test one reply, save the replies before it.",
+        check: { q: "Jordan's eval case replays three messages and checks Penny's reply to the last one. On a new model it fails, and she already went wrong in reply 1. What does it tell you about her last reply?", options: ["Little: the chat before it changed", "It's wrong too: the case failed on it", "It's fine: only reply 1 went wrong"], answer: 0,
+          miss: ["", "Her last reply answered a chat that never happened, after a new reply 1. Save the real reply 1, then run it again.", "You can't tell either way: the last message landed after a new reply 1, so the case never tested it as written."],
+          why: "Once an early reply changes, every later message lands in a chat that never happened, so a pass or a fail says little about the last reply." },
+        builders: {
+          what: `Where saved replies live: a case's <code>history</code> in <code>evals/cases.yaml</code>. <code>evals/run_evals.py</code> sends it as the chat so far and runs only the messages after it.`,
+          html: `<pre class="ag-pre ft-yaml">${esc(YAML_B)}</pre>`,
+        } },
+
       { id: "golden", short: "🌱 Golden dataset", title: "🌱 Grow the golden dataset",
         body: () => `<p>Your eval case from Maya's kettle chat now sits next to the ${SHIPPED} cases that ship with Penny. Together they are your <b>golden dataset</b>, in two lanes: cases that must stay green, and cases still climbing. You rerun it all before every change. Review marked four more chats from this week. Which ones earn a new case?</p>`,
         lab: { kind: "click to explore", do: "For each chat, ask two things: did Penny get it wrong, and would a case you already have fail on it? Open each chat and answer both.", html: `<div id="ft-g"></div>` },
@@ -558,9 +623,9 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
       { q: "Jordan's $60 shipping eval case fails 1 of 3 runs on v2. The failed reply says “orders of $75 and up ship free”, and the check wants the words “starts at $75”. What do you fix?", from: "run", options: ["The check: her reply was right", "The prompt: Penny slipped once", "Nothing: one fail in three is noise"], answer: 0,
           miss: ["", "Read the reply first: it gives the right line in other words, so Penny didn't slip.", "Read it before you call it noise: here it shows a check too picky to trust."],
         why: "Read a failed run before you change anything. A right reply that fails means the check is too picky: loosen it to what must be true." },
-      { q: "Jordan's shipping eval case passes 3 of 3 runs on v2. What do the three passes tell you?", from: "run", options: ["It isn't failing run after run", "It won't fail again, for any customer", "Nothing: three runs is only noise"], answer: 0,
-          miss: ["", "No count of runs proves never. Three clean runs rule out only a failure that shows up often.", "Three passes do say something: a failure that hit most runs would have shown up."],
-        why: "Three clean runs rule out a common failure, not a rare one. To rule out a rarer one, run it more times." },
+      { q: "Sam's eval case saves Penny's first two replies from a trace, then runs Sam's “Yes, cancel it.” You switch Penny to a new model. Which of her replies does the new model write?", from: "saved", options: ["Only her reply to “Yes, cancel it.”", "All three: the whole chat is sent", "None: saved replies make it a recording"], answer: 0,
+          miss: ["", "The saved replies go to Penny as they were; she doesn't write them again. Only the last message runs.", "The last message still runs for real, on the new model. Only the replies before it are saved."],
+        why: "Saved replies are sent as they were and never run again, so the case tests one new reply, right where the real chat was." },
       { q: "Your eval case goes green after the fix. Which other eval cases do you rerun before shipping?", from: "golden", options: ["Only the ones about the same topic", "The whole golden dataset", "None: the new case is the proof"], answer: 1,
           miss: ["A topic is a guess about what a prompt line can reach. Before you ship, the whole set runs: a returns line can move a shipping answer.", "", "The new case only proves the new fix. The old cases are what catch an old failure coming back."],
         why: "Penny reads the whole prompt on every turn, so one fixed line can change any answer. The set only guards what you rerun." },

@@ -205,7 +205,8 @@ def test_voice_misheard_check_uses_a_number_not_on_a_card():
 def test_voice_pauses_and_test_lines_say_what_happened():
     text = page("voice")
     assert "each box waits" not in field(lesson("voice", "pauses"), "body").lower()
-    assert '"✓ Reply B passes all four."' in text and "Then the Certificate." not in text
+    # the ✓ line is short, and it's drawn in the card you picked (row 631): Reply ${...} fills in B
+    assert '✓ Reply ${"ABC"[i]} passes all four.</p>' in text and "Then the Certificate." not in text
 
 
 def test_prove_red_article_edit_is_one_press():

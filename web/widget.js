@@ -47,6 +47,7 @@
     down: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`,
     mic: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
     steps: `<svg class="cl-steps-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,  // a magnifier: look into how she decided
+    stop: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>`,
     send: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`,
   };
 
@@ -686,8 +687,13 @@
   const mic = $("cl-mic");
   let talking = false, hearing = null;  // talking: a voice conversation is on; hearing: the recogniser listening now
   if (Speech.can) mic.hidden = false;
+  function micSpeaks(on) {  // while she reads her answer the mic is a stop square (Stop Penny); otherwise the mic
+    mic.classList.toggle("speaking", on); mic.innerHTML = on ? icon.stop : icon.mic;
+    mic.setAttribute("aria-label", on ? `Stop ${bot}` : talking ? "Stop talking" : `Talk to ${bot}`);
+  }
   function setTalking(on) {
     talking = on;
+    micSpeaks(false);
     mic.classList.toggle("on", on);
     mic.setAttribute("aria-pressed", on);
     mic.setAttribute("aria-label", on ? "Stop talking" : `Talk to ${bot}`);
@@ -699,6 +705,7 @@
   }
   function hear() {  // listen for one thing you say, then send it
     if (!talking) return;
+    micSpeaks(false);
     input.placeholder = "Listening…";
     show("idle", { pose: "glance", words: "is listening", motion: "listen" });
     hearing = Speech.listen({
@@ -725,7 +732,8 @@
     const next = () => (thenListen ? hear() : setTalking(false));
     if (!Speech.say(text, voice, next)) return next();
     show(owl?.dataset.state || "idle", { pose: owl?.dataset.pose, words: "is speaking", motion: "talk" });  // she bobs as she talks
-    input.placeholder = `${bot} is speaking… (press the mic to stop)`;
+    micSpeaks(true);
+    input.placeholder = `${bot} is speaking…`;  // short enough to fit: the mic is the stop button
   }
   mic.addEventListener("click", () => {
     if (talking) return setTalking(false);  // press again to stop, even mid-sentence

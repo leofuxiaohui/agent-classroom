@@ -169,7 +169,7 @@ def test_a_failed_run_says_so_in_plain_words_and_stays_on_screen():
     # that the run didn't finish, with the server's words in a fold, and Fail, then pass draws it after its paint.
     # The words and the fold are lesson.js oops(), shared by every unit (tests/test_failed_call.py).
     assert 'const oops = (err) => Lesson.oops(err, "Penny couldn\'t finish this run, so there\'s no result");' in T
-    assert len(re.findall(r"(?<![.\w])oops\(err\)", T)) == 2, "both runners use the plain line"
+    assert len(re.findall(r"(?<![.\w])oops\(err\)", T)) == 3, "every runner uses the plain line"  # Multi-turn evals', 2026-12-14
     rg = T[T.index("function redgreen("):T.index("function where(")]
     assert rg.index("paint(p); sum();") < rg.index("oops(err)"), "the error is drawn after paint, so it isn't hidden"
     assert "delete board[p]" in rg, "a failed rerun drops the old result, so the summary doesn't count it"

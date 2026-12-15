@@ -119,10 +119,10 @@
   .ld .ld-demo-label h3 { font-size: 21px; letter-spacing: -.03em; text-wrap: balance; }
   .ld .ld-demo-label h3 span { display: inline-block; }  /* a phone breaks after Meet Penny., never inside the second sentence */
   .ld-try { background: var(--white); border: 2px solid var(--ink); border-radius: 18px; box-shadow: 6px 7px 0 #bce3dd, 7.5px 8.5px 0 var(--ink); overflow: hidden; display: flex; flex-direction: column; }
-  .ld-try-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1.5px solid var(--ink); }
+  .ld-try-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1.5px solid var(--ink); }
   /* Penny is alive: she breathes and blinks, waves hello once, thinks while the model works, and shows what she
      did after (thumbs-up for your orders, the bulb for a help page). Less motion: she just changes pose. */
-  .ld-face { position: relative; width: 50px; height: 50px; flex: none; border-radius: 50%; background: #eef7f6; }
+  .ld-face { position: relative; width: 66px; height: 66px; flex: none; border-radius: 50%; background: #eef7f6; }  /* at 50 px her moves read as a wobble */
   .ld-face > span { position: absolute; inset: 0; transform-origin: 50% 88%; animation: ld-breathe 3.6s ease-in-out infinite; }
   .ld-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
   #ld-pose { transition: opacity .2s; } #ld-pose.off { opacity: 0; }
@@ -168,6 +168,11 @@
   .ld-msg.bot.wait { display: flex; align-items: center; gap: 4px; padding: 14px 16px; }
   .ld-msg.bot.wait span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: cl-dot 1.2s infinite ease-in-out; }
   .ld-msg.bot.wait span:nth-child(2) { animation-delay: .15s; } .ld-msg.bot.wait span:nth-child(3) { animation-delay: .3s; }
+  /* She types her hello: three dots where it will be, then it slides in as she waves and the questions follow one by one.
+     The greeting and the questions are on the page from the start (hidden, not missing), so the box never jumps. */
+  .ld-msg.hi-wait { opacity: 0; } .ld-msg.hi-dots { position: absolute; top: 16px; left: 18px; }
+  .ld-chips.enter button { opacity: 0; }
+  .ld-chips.landing button { animation: ld-in 260ms var(--ease-out) backwards; animation-delay: calc(350ms + var(--i) * 110ms); }
   .ld-msg.bot.wait em { font-style: normal; font-size: 12.5px; color: var(--muted); margin-left: 6px; font-variant-numeric: tabular-nums; }
   /* the pages she offers, as buttons that open the store in a new tab (the landing stays put) */
   .ld-links { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -186,17 +191,27 @@
   .ld-chips { display: flex; flex-wrap: wrap; gap: 7px; }
   .ld-chips button { border: 1.25px solid #91968d; background: #fff; border-radius: 30px; padding: 8px 12px; line-height: 1.25; font: inherit; font-size: 14px; font-weight: 650; text-align: left; color: var(--ink); cursor: pointer; min-height: 38px; transition: background-color 150ms, border-color 150ms; }
   .ld-chips button:hover { background: var(--soft); border-color: var(--brand); }
-  .ld-try .ld-chips { padding: 12px 18px 0; border-top: 1px solid var(--line); background: var(--white); }
+  .ld-try .ld-log { padding-bottom: 34px; }  /* room between her greeting and the questions, not a blank strip (HOME_SOP D11) */
+  .ld-try .ld-chips { padding: 14px 18px 0; border-top: 1px solid var(--line); background: var(--white); }
   .ld-try .ld-chips:empty { display: none; }
   .ld-chips.more button { min-height: 34px; padding: 6px 11px; font-size: 13px; color: var(--body); }  /* after the first answer: two, smaller */
   .ld-form { display: flex; gap: 8px; padding: 12px 18px 16px; margin: 0; background: var(--white); }
   .ld-chips:empty + .ld-form { border-top: 1px solid var(--line); }
-  .ld-form input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 9px 15px; border: 1.5px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); }
-  .ld-form input:focus { outline: 2px solid #99d5cf; border-color: var(--brand); }
+  /* one box, the icons inside (the store's and the course's chat): the words, the mic, then a round send arrow */
+  .ld-box { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 4px; border: 1.5px solid var(--ink); border-radius: 999px; background: #fff; }
+  .ld-box:focus-within { outline: 2px solid #99d5cf; border-color: var(--brand); }
+  .ld-form input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 7px 4px 7px 12px; border: 0; outline: 0; background: transparent; color: var(--ink); }
+  .ld-send { position: relative; flex: none; width: 36px; height: 36px; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: var(--brand); color: #fff; cursor: pointer; transition: background-color 150ms, color 150ms; }
+  .ld-send svg { width: 18px; height: 18px; }
+  .ld-box input:placeholder-shown ~ .ld-send { background: #e3e7ee; color: #8a93a3; cursor: default; }  /* grey until there's something to send */
+  @media (hover: hover) { .ld-box input:not(:placeholder-shown) ~ .ld-send:hover { background: var(--deep); } }
+  .ld-send:focus-visible { outline: 2px solid #99d5cf; outline-offset: 2px; }
+  .ld-mic::after, .ld-send::after { content: ""; position: absolute; inset: -4px; }  /* D2: a 44 px tap around the 36 px circle */
+  .ld-mic::after { inset: -5px; }  /* the mic has a 1 px border, and ::after starts inside it */
   /* the mic (web/speech.js): red while it listens or a voice chat is on, a stop square while the answer is read aloud */
-  .ld-mic { flex: none; width: 44px; height: 44px; padding: 0; display: inline-grid; place-items: center; border: 1.5px solid var(--ink); border-radius: 50%; background: #fff; color: var(--ink); cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; }
+  .ld-mic { position: relative; flex: none; width: 36px; height: 36px; padding: 0; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--ink); cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; }
   .ld-mic[hidden] { display: none; }
-  .ld-mic svg { width: 20px; height: 20px; }
+  .ld-mic svg { width: 18px; height: 18px; }
   .ld-mic .stop, .ld-mic.speaking .mic { display: none; }
   .ld-mic.speaking .stop { display: block; }
   @media (hover: hover) { .ld-mic:hover { color: var(--brand); border-color: var(--brand); background: var(--soft); } }
@@ -327,6 +342,7 @@
   .ld-kai .ld-msg.me { background: var(--soft); }
   .ld-kai .ld-form { padding: 10px 14px 14px; background: transparent; }
   .ld-kai .ld-form input { font-size: 16px; }
+  .ld-k-role { font-weight: 650; color: var(--brand); } .ld-k-role:not(:empty)::before { content: "· "; }  /* is speaking, is listening */
   .ld-kai-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #d7dace; font-size: 12.5px; font-weight: 750; }
 
   /* questions */
@@ -432,7 +448,7 @@
   }
   @media (max-width: 520px) {
     .ld .ld-form { gap: 6px; padding-left: 12px; padding-right: 12px; } .ld .ld-kai .ld-form { padding-left: 10px; padding-right: 10px; } .ld .ld-coach { padding-left: 14px; padding-right: 14px; }
-    .ld .ld-form input { padding: 9px 11px; } .ld .ld-form .ld-btn { padding-left: 13px; padding-right: 13px; }  /* the box's words fit beside the mic and the button */
+    .ld .ld-form input { padding-left: 10px; }  /* the box's words fit beside the mic and the arrow */
     .ld-top .ld-more { display: none; }  /* the bar's button says just "Continue Unit 5" on a phone */
     .ld-prog, .ld-track { align-self: stretch; } .ld-track i { flex: 1 1 0; width: auto; }
     .ld-half { flex: 16 1 0; } .ld-half + .ld-half { flex: 9 1 0; } }  /* the halves keep the blocks one width */
@@ -473,6 +489,7 @@
     .ld-btn:hover, .ld-btn:active { transform: none !important; }
     .ld-mic.on:not(.speaking) { animation: none; }  /* the mic doesn't pulse */
     .ld-msg.bot.wait span, .ld-face > span, .ld-live i::after, .ld-msg.in, .ld-track i.at { animation: none !important; }
+    .ld-chips.landing button { animation: none !important; }  /* her questions are there at once */
     .ld-top .ld-btn, .ld-bar.watch:not(.show) .ld-top > .ld-btn { transform: none; transition: none; } }
 </style>
 
@@ -524,7 +541,7 @@
         <div class="ld-try-head"><span class="ld-face hello" id="ld-face" data-pose="wave" aria-hidden="true"><span><img id="ld-pose" src="/static/art/penny/wave.webp" alt=""><img class="lid" id="ld-lid" src="/static/art/penny/wave-blink.webp" alt=""></span></span><div class="ld-who"><b id="ld-bot"></b><small id="ld-bot-role"></small></div><span class="ld-live" id="ld-live"><i></i>Live · real AI</span></div>
         <div class="ld-log" id="ld-log" aria-live="polite"></div>
         <div class="ld-chips" id="ld-chips" role="group" aria-label="Ask Penny"></div>
-        <form class="ld-form" id="ld-form"><input id="ld-in" autocomplete="off" maxlength="500" aria-label="Your message"><button type="button" class="ld-mic" id="ld-mic" aria-pressed="false" hidden><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg></button><button class="ld-btn small">Send</button></form>
+        <form class="ld-form" id="ld-form"><div class="ld-box"><input id="ld-in" autocomplete="off" maxlength="500" aria-label="Your message"><button type="button" class="ld-mic" id="ld-mic" aria-pressed="false" hidden><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg></button><button class="ld-send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></form>
       </div>
     </div>
   </div></section>
@@ -585,7 +602,7 @@
           <li class="ld-stage" data-g="launch"><span class="ld-num sky" aria-hidden="true">04</span><details><summary><span class="ld-st"><span class="ld-meta">UNITS 14 TO 15</span><h3>Launch</h3><p>Handoff, cost and business value</p><span class="ld-cert">Basic certificate</span></span><svg class="ld-ico ld-chev"><use href="#i-chev"/></svg></summary><ul class="ld-units"></ul></details></li>
           <li class="ld-stage" data-g="grow"><span class="ld-num mint" aria-hidden="true">05</span><details><summary><span class="ld-st"><span class="ld-meta">UNITS 16 TO 24 · ADVANCED</span><h3>Grow</h3><p>Python, MCP, voice, multi-agent</p><span class="ld-cert">Advanced certificate</span></span><svg class="ld-ico ld-chev"><use href="#i-chev"/></svg></summary><ul class="ld-units"></ul></details></li>
         </ol>
-        <p class="ld-jend"><button type="button" class="ld-link" id="ld-all" aria-expanded="false">Open all 25 units <svg class="ld-ico ld-chev"><use href="#i-chev"/></svg></button><span class="ld-micro">122 lessons, plus the Agent page and Penny's store</span></p>
+        <p class="ld-jend"><button type="button" class="ld-link" id="ld-all" aria-expanded="false">Open all 25 units <svg class="ld-ico ld-chev"><use href="#i-chev"/></svg></button><span class="ld-micro">123 lessons, plus the Agent page and Penny's store</span></p>
       </div>
     </div>
   </div></section>
@@ -635,9 +652,9 @@
         <p class="ld-k-try" id="ld-k-try">Try asking</p>
         <div class="ld-chips ld-k-qs" id="ld-k-chips" role="group" aria-labelledby="ld-k-try"></div></div>
       <div class="ld-kai" id="ld-kai" aria-label="Ask Kai, on the real model">
-        <div class="ld-kai-head"><span>Ask Kai</span><span class="ld-live" id="ld-k-live"><i></i>Live · real AI</span></div>
+        <div class="ld-kai-head"><span>Ask Kai <small class="ld-k-role" id="ld-k-role"></small></span><span class="ld-live" id="ld-k-live"><i></i>Live · real AI</span></div>
         <div class="ld-log" id="ld-k-log" aria-live="polite"></div>
-        <form class="ld-form" id="ld-k-form"><input id="ld-k-in" autocomplete="off" maxlength="500" aria-label="Your question for Kai" placeholder="Ask Kai a question"><button type="button" class="ld-mic" id="ld-k-mic" aria-pressed="false" hidden><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg></button><button class="ld-btn small">Ask</button></form>
+        <form class="ld-form" id="ld-k-form"><div class="ld-box"><input id="ld-k-in" autocomplete="off" maxlength="500" aria-label="Your question for Kai" placeholder="Ask Kai a question"><button type="button" class="ld-mic" id="ld-k-mic" aria-pressed="false" hidden><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg></button><button class="ld-send" aria-label="Ask Kai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></form>
       </div>
     </div>
   </div></section>
@@ -746,7 +763,9 @@
     if (fade && !still.matches) { pose.classList.add("off"); fading = setTimeout(go, 200); } else go();
     if (hold) rest = setTimeout(() => setPose("wave", 0, fade), hold);
   };
-  face.addEventListener("animationend", () => face.classList.remove("hello", "pop", ...GESTURES));
+  // Only a gesture's own end: a new gesture restarts her breathing, and the old breath's end used to remove the gesture
+  // on its first frame, so her wave and hops were cut short.
+  face.addEventListener("animationend", (e) => { if (e.animationName !== "ld-breathe") face.classList.remove("hello", "pop", ...GESTURES); });
   (function blink() {
     setTimeout(() => {
       if (BLINKS.includes(face.dataset.pose) && !still.matches) { face.classList.add("blink"); setTimeout(() => face.classList.remove("blink"), 150); }
@@ -755,9 +774,25 @@
   })();
   const pop = () => { face.classList.remove("pop"); void face.offsetWidth; face.classList.add("pop"); };
 
-  say("ld-msg bot", `<p>Hi ${esc(L.me)}! I'm ${esc(bot)}, the service agent at ${esc(shop)}. I can see your ${esc(L.my_orders)}. What can I help with?</p>`);
-  const draw = (list, more) => { chips.classList.toggle("more", !!more); chips.innerHTML = list.map((q) => `<button type="button">${esc(q)}</button>`).join(""); };
+  const hi = say("ld-msg bot", `<p>Hi ${esc(L.me)}! I'm ${esc(bot)}, the service agent at ${esc(shop)}. I can see your ${esc(L.my_orders)}. What can I help with?</p>`);
+  const draw = (list, more) => { chips.classList.remove("enter", "landing"); chips.classList.toggle("more", !!more);
+    chips.innerHTML = list.map((q, i) => `<button type="button" style="--i: ${i}">${esc(q)}</button>`).join(""); };
   draw(L.ask);
+  // She types her hello (0.9 s of dots), then it lands as she waves and the questions follow. Less motion: all there at once.
+  // Asking or typing first lands it at once, so nothing waits on the show.
+  let land = () => {};
+  if (!still.matches) {
+    hi.classList.remove("in"); hi.classList.add("hi-wait"); chips.classList.add("enter"); face.classList.remove("hello");
+    const dots = say("ld-msg bot wait hi-dots", "<span></span><span></span><span></span>");
+    const timer = setTimeout(() => land(), 900);
+    land = () => {
+      land = () => {}; clearTimeout(timer); dots.remove();
+      hi.classList.remove("hi-wait"); hi.classList.add("in");
+      chips.classList.replace("enter", "landing");
+      face.classList.remove("hello"); void face.offsetWidth; face.classList.add("hello");
+    };
+    input.addEventListener("focus", () => land(), { once: true });
+  }
   // What she used, as tags named after the parts you build: a tool, a help page or product page, a rule in code, a person.
   const tags = (d) => {
     const out = [...new Set(d.tools_called || [])].filter((t) => t !== "handoff_to_human").map((t) => ["tool", `Tool · <code>${esc(t)}</code>`]);
@@ -796,6 +831,7 @@
   async function send(text, channel = "text") {
     text = text.trim();
     if (!text || busy) return;
+    land();
     if (channel !== "voice") stopPenny();  // typed or a chip while she's talking: the voice chat ends
     let spoken = null;
     busy = true; input.value = ""; chips.innerHTML = "";
@@ -878,7 +914,7 @@
     if (!talking) return;
     const next = () => { if (talking) thenListen ? hear() : stopPenny(); };
     if (!Speech.say(text, pVoice, next)) return next();
-    micIs("speaking"); role.textContent = "is speaking"; input.placeholder = "Press ■ to stop";  // short enough for a phone; the line under her name says she's speaking
+    micIs("speaking"); role.textContent = "is speaking"; input.placeholder = `${bot} is speaking…`;  // short enough for a phone: the mic is the stop button
   }
   mic.addEventListener("click", () => {
     if (talking) return stopPenny();  // press again to stop, even mid-sentence
@@ -1079,8 +1115,7 @@
   async function ask(text, spoken = false) {
     text = text.trim();
     if (!text || kBusy) return;
-    if (!spoken) stopKai();  // typed or a question from the list: he stops reading the last answer
-    kWants = spoken;
+    if (!spoken) stopKai();  // typed or a question from the list: the voice chat ends
     kBusy = true; kIn.value = ""; kChips.querySelectorAll("button").forEach((b) => { b.disabled = true; });
     kMsgs.push({ role: "user", content: text });
     const q = kSay("ld-msg me", `<p>${esc(text)}</p>`), wait = kSay("ld-msg bot wait", "<span></span><span></span><span></span>");
@@ -1093,9 +1128,9 @@
       wait.remove();
       kMsgs.push({ role: "assistant", content: d.reply });
       kSay("ld-msg bot", md(d.reply));
-      if (kWants) kSpeak(d.reply);  // asked out loud: he answers out loud, unless you stopped him while he thought
+      if (spoken) kSpeak(d.reply);  // asked out loud: he answers out loud, unless you stopped him while he thought
     } catch (e) {
-      wait.remove(); kMsgs.pop();
+      wait.remove(); kMsgs.pop(); if (spoken) stopKai();
       kSay("ld-did", esc(e.message || "Kai can't reach the model right now. Try again in a minute."));
     }
     kLive.classList.remove("busy"); kBusy = false;
@@ -1105,42 +1140,48 @@
   }
   kChips.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) ask(b.textContent); });
 
-  // Kai's mic works as the course's Ask Kai: press, ask one question, and he answers out loud in his own voice (never
-  // Penny's). Press while he listens to send what you said; press while he reads (a stop button) to stop him.
-  const kMic = $("#ld-k-mic"), K_HINT = kIn.placeholder;
-  let kHearing = null, kSpeaking = false, kWants = false, kVoice = null;
+  // Kai's mic works as Penny's: press once and it's a voice chat. He listens, answers out loud in his own voice (never
+  // Penny's), then listens again, until you say nothing or press the mic (a stop button while he speaks).
+  const kMic = $("#ld-k-mic"), kRole = $("#ld-k-role"), K_HINT = kIn.placeholder;
+  let kTalking = false, kHearing = null, kVoice = null;
   if (Speech.can) kMic.hidden = false;
   const kMicIs = (state) => setMic(kMic, state, "Kai", kVoice);
   kMicIs("");
-  Speech.voice("kai", (v) => { kVoice = v; if (!kHearing && !kSpeaking) kMicIs(""); });
-  function stopKai() {
-    const h = kHearing; kHearing = null; h?.abort();
-    if (kSpeaking) { kSpeaking = false; Speech.stop(); }
-    kWants = false; kMicIs(""); kIn.placeholder = K_HINT;
+  Speech.voice("kai", (v) => { kVoice = v; if (!kTalking) kMicIs(""); });
+  function kSetTalking(on) {
+    kTalking = on;
+    kMicIs(on ? "on" : ""); kIn.placeholder = on ? "Listening…" : K_HINT;
+    if (!on) { const h = kHearing; kHearing = null; h?.abort(); Speech.stop(); kRole.textContent = ""; }
   }
+  const stopKai = () => { if (kTalking) kSetTalking(false); };
   hushers.push(stopKai);
-  function kSpeak(text) {
-    hush(stopKai);
-    const done = () => { if (!kSpeaking) return; kSpeaking = false; kMicIs(""); kIn.placeholder = K_HINT; };
-    kSpeaking = Speech.say(Speech.plain(text), kVoice, done);
-    if (kSpeaking) { kMicIs("speaking"); kIn.placeholder = "Press ■ to stop"; }
-  }
-  kMic.addEventListener("click", () => {
-    if (kHearing) return kHearing.stop();  // done listening: send what you said
-    if (kSpeaking) return stopKai();
-    if (kBusy) return;
-    hush(stopKai);
-    kMicIs("on"); kIn.placeholder = "Listening…";
+  function kHear() {  // listen for one thing you say, then ask it
+    if (!kTalking) return;
+    kMicIs("on"); kIn.placeholder = "Listening…"; kRole.textContent = "is listening";
     const h = Speech.listen({
       words: (said) => { if (kHearing === h) kIn.value = said; },
-      blocked: () => { kSay("ld-did", BLOCKED); reveal(kLog); },
+      blocked: () => { kSay("ld-did", BLOCKED); reveal(kLog); stopKai(); },
       done: (said) => {
         if (kHearing !== h) return;  // stopped
-        kHearing = null; kIn.value = ""; kMicIs(""); kIn.placeholder = K_HINT;
-        if (said) ask(said, true);
+        kHearing = null; kIn.value = "";
+        if (said) { kIn.placeholder = "Kai is answering…"; kRole.textContent = "is thinking…"; ask(said, true); }
+        else stopKai();  // you said nothing: the voice chat ends, press the mic to start again
       },
     });
     kHearing = h;
+  }
+  function kSpeak(text) {  // read the answer without its Markdown, then it's your turn again
+    if (!kTalking) return;
+    const next = () => { if (kTalking) kHear(); };
+    if (!Speech.say(Speech.plain(text), kVoice, next)) return next();
+    kMicIs("speaking"); kRole.textContent = "is speaking"; kIn.placeholder = "Kai is speaking…";
+  }
+  kMic.addEventListener("click", () => {
+    if (kTalking) return stopKai();  // press again to stop, even mid-sentence
+    if (kBusy) return;
+    hush(stopKai);
+    kSetTalking(true);
+    kHear();
   });
   $("#ld-k-form").addEventListener("submit", (e) => { e.preventDefault(); ask(kIn.value); });
 })();

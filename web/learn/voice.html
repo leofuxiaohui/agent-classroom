@@ -1,12 +1,4 @@
 <div id="lesson">Loading…</div>
-<style>
-  /* The key under the timing bar: each box's color, its name and its time. */
-  .vo-key { list-style: none; max-width: 28em; margin: .3rem 0 .5rem; padding: 0; font-size: 14px; }
-  .vo-key li { display: grid; grid-template-columns: 1.1em 1fr auto; gap: .55em; align-items: center; margin: .15rem 0; }
-  .vo-key .vo-sw { display: block; height: .9em; padding: 0; border-radius: 3px; }
-  .vo-key .vo-sw-line { justify-self: center; width: 0; height: 1.1em; border-left: 2px dashed var(--bad); border-radius: 0; }
-  .vo-key b { font-variant-numeric: tabular-nums; }
-</style>
 <script>
 // Unit 20, Voice: the same Penny, out loud. Speech in, the same run_turn, speech out (agent/voice.py).
 // Two lessons call real code: the voice note and speakable() (POST /api/learn/voice), and one asks the model the
@@ -21,11 +13,25 @@
   let pennyVoice = null;
   const canSay = !!(window.Speech && window.speechSynthesis);
   if (canSay) Speech.voice("penny", (v) => { pennyVoice = v; });
-  const sayBtn = (text) => canSay ? `<button type="button" class="ls-btn" data-say="${esc(text)}">Read it aloud</button>` : "";
+  // While it reads, the button says Stop; a second press, a redraw or another lesson stops it.
+  const sayBtn = (text) => canSay ? `<button type="button" class="ls-btn" data-say="${esc(text)}" aria-pressed="false">Read it aloud</button>` : "";
+  let saying = null;  // the button whose words are being read
+  const hush = () => {
+    if (!saying) return;
+    saying.textContent = "Read it aloud"; saying.setAttribute("aria-pressed", "false"); saying = null;
+  };
+  const quiet = () => { if (canSay) Speech.stop(); hush(); };
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-say]");
-    if (b) Speech.say(b.dataset.say, pennyVoice);
+    if (!b) return;
+    const again = b === saying;
+    quiet();
+    if (again) return;
+    saying = b; b.textContent = "Stop"; b.setAttribute("aria-pressed", "true");
+    if (!Speech.say(b.dataset.say, pennyVoice, () => { if (saying === b) hush(); })) hush();
   });
+  addEventListener("hashchange", quiet);
+  addEventListener("pagehide", quiet);
 
   // The exact note the loop adds to the prompt on a voice turn, and speakable() on any text.
   const clean = (text) => Lesson.api("/api/learn/voice", { text });
@@ -82,6 +88,7 @@
     el.addEventListener("click", async (e) => {
       const b = e.target.closest("button[data-go]");
       if (!b) return;
+      quiet();  // Back or Next redraws: the Read it aloud it was reading goes
       at = Math.max(0, Math.min(2, at + +b.dataset.go));
       seen.add(at);
       if (at === 2 && !speech) failed = "";  // a try after a failed one shows Cleaning… again
@@ -145,65 +152,105 @@
 
   // ---- 3. clean it in code ---------------------------------------------------------------------------
   const DRAFT = "**Your return for order CP-1006 is started.**\n1. Pack the pan in its box.\n2. Print the label from [Returns](/help/returns).\nQuestions? See https://copperpot.example/help";
-  // What speakable() will change in this text, counted with its own patterns (agent/voice.py).
-  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  function cleaned(t) {
-    const n = (re) => (t.match(re) || []).length, ids = t.match(/\b[A-Z]{1,3}-[A-Z0-9]{3,}\b/g) || [], said = [];
-    if (ids.length) said.push(`${ids[0]} was spelled “${ids[0].replace("-", "").split("").join(" ")}”${ids.length > 1 ? `, and ${plural(ids.length - 1, "more id", "more ids")} the same way` : ""}`);
-    const links = n(/\[[^\]]+\]\([^)]+\)/g), urls = n(/https?:\/\/\S+/g), bold = n(/\*\*(.+?)\*\*|__(.+?)__/g), steps = n(/^\s*\d+\.\s+/gm);
-    const marks = n(/^\s*#+\s*/gm) + n(/^\s*[-*•]\s+/gm), breaks = n(/\n+/g);
-    if (links) said.push(`${plural(links, "link", "links")} became ${links === 1 ? "its words" : "their words"}`);
-    if (urls) said.push(`${plural(urls, "web address", "web addresses")} became “the help center”`);
-    if (bold) said.push(`${plural(bold, "bold part", "bold parts")} lost ${bold === 1 ? "its" : "their"} stars`);
-    if (marks) said.push(`${plural(marks, "heading or bullet mark", "heading and bullet marks")} came out`);
-    if (steps) said.push(steps === 1 ? "a numbered line became “Step 1:”" : `${steps} numbered lines each got a “Step N:” in front`);
-    if (breaks) said.push(`${plural(breaks, "line break", "line breaks")} became ${breaks === 1 ? "a pause" : "pauses"}`);
-    return said.length ? `${and(said)}.` : "Nothing to clean this time: the answer was plain speech already. Add a link or an order number, like CP-1006, and clean it again.";
+  // Without vs with (I19): the answer as typed, with what only makes sense on a screen in red, beside what the caller
+  // hears, the words the code put in its place in green. Found with speakable()'s own patterns (agent/voice.py), so a
+  // mark only shows for something the answer really had; the green side is the server's real text.
+  const EYE = /(\[[^\]]+\]\([^)]+\))|(https?:\/\/\S+)|(\*\*|__)|(\b[A-Z]{1,3}-[A-Z0-9]{3,}\b)|(^[ \t]*#+[ \t]*)|(^[ \t]*[-*•](?=[ \t]))|(^[ \t]*\d+\.(?=[ \t]))|(→|->)|(\n)/gm;
+  const red = (t) => `<mark class="vo-r">${esc(t)}</mark>`;
+  function asTyped(t) {
+    let html = "", at = 0, n = 0;
+    for (const m of t.matchAll(EYE)) {
+      html += esc(t.slice(at, m.index)) + (m[9] ? `<mark class="vo-r" aria-label="line break">↵</mark>\n` : esc(m[0].match(/^[ \t]*/)[0]) + red(m[0].trim() || m[0]));
+      at = m.index + m[0].length; n++;
+    }
+    return { html: html + esc(t.slice(at)), n };
+  }
+  function asHeard(t, speech) {
+    const words = [
+      ...[...t.matchAll(/\b([A-Z]{1,3})-([A-Z0-9]{3,})\b/g)].map((m) => (m[1] + m[2]).split("").join(" ")),
+      ...[...t.matchAll(/^\s*(\d+)\.\s+/gm)].map((m) => `Step ${m[1]}:`),
+      ...[...t.matchAll(/\[([^\]]+)\]\([^)]+\)/g)].map((m) => m[1]),
+      .../https?:\/\//.test(t) ? ["the help center"] : [], .../→|->/.test(t) ? [", then"] : [],
+    ];
+    const spans = [];  // each word's first place in the speech that no other mark has taken
+    for (const w of words) {
+      for (let i = speech.indexOf(w); i >= 0; i = speech.indexOf(w, i + 1)) {
+        if (!spans.some(([a, b]) => i < b && i + w.length > a)) { spans.push([i, i + w.length]); break; }
+      }
+    }
+    spans.sort((x, y) => x[0] - y[0]);
+    let html = "", at = 0;
+    for (const [a, b] of spans) { html += esc(speech.slice(at, a)) + `<mark class="vo-g">${esc(speech.slice(a, b))}</mark>`; at = b; }
+    return html + esc(speech.slice(at));
   }
   function cleaner(el) {
     el.innerHTML = `<label class="ls-lab">An answer, as the model wrote it <i>(edit me)</i><textarea id="vo-in" rows="5" class="ls-input">${esc(DRAFT)}</textarea></label>
       <div class="ls-pick"><button type="button" class="ls-btn main" data-clean>Clean it</button></div><div id="vo-out" class="ls-out" aria-live="polite"></div>`;
     el.querySelector("[data-clean]").addEventListener("click", async () => {
       const out = el.querySelector("#vo-out");
+      quiet();  // the answer it was reading is about to go
       try {
-        const r = await clean(el.querySelector("#vo-in").value);
-        out.innerHTML = `<div class="ls-lab">What the caller hears</div><p class="vo-speech">${esc(r.speech)}</p>${sayBtn(r.speech)}
-          <div class="fs-sum"><p class="fs-diff"><b>What it showed:</b> ${esc(cleaned(el.querySelector("#vo-in").value))}</p></div>`;
+        const t = el.querySelector("#vo-in").value, r = await clean(t), typed = asTyped(t);
+        out.innerHTML = typed.n
+          ? `<div class="vo-two"><div class="vo-side vo-raw"><div class="vo-h">✗ Read as typed, a voice gets</div><pre>${typed.html}</pre></div>
+              <div class="vo-arrow" aria-hidden="true"><b></b><code>speakable()</code></div>
+              <div class="vo-side vo-ok"><div class="vo-h">✓ Cleaned, the caller hears</div><p>${asHeard(t, r.speech)}</p></div></div>
+            <p class="vo-key">Red only makes sense on a screen: the code drops it, or says the green words in its place.</p>${sayBtn(r.speech)}`
+          : `<p class="ls-note">Nothing to clean this time: the answer was plain speech already. Add a link or an order number, like CP-1006, and clean it again.</p>
+            <div class="vo-side vo-ok"><div class="vo-h">✓ The caller hears</div><p>${esc(r.speech)}</p></div>${sayBtn(r.speech)}`;
       } catch (err) { out.innerHTML = Lesson.oops(err); }
     });
   }
 
   // ---- 4. misheard -----------------------------------------------------------------------------------
+  // One card per case: does the number match one of Riley's orders, and does the move change anything?
+  // No number, nothing changes · matches, nothing changes · matches nothing, a return · matches, a return.
   const HEARD = [
     { text: "where's my kettle", answer: 0, why: `${esc(bot)} lists Riley's own orders with a tool. Nothing to mishear, and nothing changes.` },
-    { text: "start a return on order C P one zero six zero", answer: 1, why: "No CP-1060 on Riley's account; CP-1006, a pan, is close." },
-    { text: "is the carbon steel pan oven safe", answer: 0, why: "A product question from the catalog. Nothing to confirm." },
-    { text: "return the pan on my order please", answer: 1, why: "Probably CP-1006. Before starting a return, say which order and item, and wait for a yes." },
+    { text: "where's order C P one zero zero seven", answer: 0, why: "CP-1007 is Riley's kettle, and a lookup changes nothing. Her answer names the order, so a wrong one shows at once." },
+    { text: "start a return on order C P one oh six", answer: 1, why: "No CP-106 on Riley's account: an “oh” got lost. CP-1006, a pan, is close." },
+    { text: "return the pan on order C P one zero zero six", answer: 1, why: "CP-1006 is Riley's pan, but a return changes something. Say the order and item back, and wait for a yes." },
   ];
 
   // ---- 5. where the pauses come from -----------------------------------------------------------------
   // Example numbers, not measured: they show the shape of the wait, not your setup's real timings.
-  const T = { end: 600, stt: 300, call1: 1100, tool: 150, call2: 1300, first: 400, tts: 300 };
+  // Two lanes on one fixed time axis, so each switch moves something you can see (COURSE_SOP I20): the filler line
+  // drops into the silence in What you hear, and streaming shortens a box in What Penny does and pulls the answer
+  // left, with the time it saved left as a dashed box. A bar that stretched to full width hid both.
+  const T = { end: 600, stt: 300, call1: 1100, tool: 150, call2: 1300, first: 400, tts: 300, filler: 1000 }, AXIS = 5000;
   function budget(el) {
     let filler = false, stream = false;  // one question, kettle: it has a tool call, so the wait is long enough to fix
+    const pc = (ms) => `${(ms / AXIS) * 100}%`, sec = (ms) => (ms / 1000).toFixed(1);
+    const blk = (cls, from, to, inner, title) => `<span class="vo-blk ${cls}" style="left:${pc(from)};width:calc(${pc(to - from)} - 2px)"${title ? ` title="${esc(title)}"` : ""}>${inner}</span>`;
+    const tog = (k, on, name, what) => `<button type="button" class="vo-tog" data-t="${k}" aria-pressed="${on}"><span class="vo-knob" aria-hidden="true"></span><span><b>${name}</b><small>${what}</small></span></button>`;
+    const chip = (good, what, ms, goal) => `<span class="vo-chip ${good ? "good" : "bad"}">${good ? "✓" : "✗"} ${what}: <b>${sec(ms)} s</b> · goal under ${goal} s</span>`;
     const draw = () => {
-      const segs = [["Hearing you stop", T.end, "around"], ["Speech → text", T.stt, "around"]];
-      segs.push(["Model call 1: asks for a tool", T.call1, "model"], ["Tool runs", T.tool, "code"]);
-      segs.push([stream ? "Model call: first sentence" : "Model call: the whole answer", stream ? T.first : T.call2, "model"], ["Voice starts", T.tts, "around"]);
-      const answer = segs.reduce((s, x) => s + x[1], 0), first = filler ? T.end + T.stt + T.tts : answer, total = Math.max(answer, 3000);
-      el.innerHTML = `<div class="ls-pick"><button type="button" data-t="filler" aria-pressed="${filler}">Say a filler line</button><button type="button" data-t="stream" aria-pressed="${stream}">Stream the answer</button></div>
-        <p class="ls-note">A filler line: she says “Let me check that” as soon as you stop. Streaming: the voice starts as soon as the model's first sentence is in.</p>
-        <p class="ls-note vo-cap">One voice turn, left to right, from when you stop talking to when her voice starts:</p>
-        <div class="vo-bar" role="img" aria-label="Time to the answer: ${(answer / 1000).toFixed(1)} seconds">${segs.map(([l, ms, ring]) =>
-          `<span class="vo-seg ${ring}" style="flex:${ms}" title="${esc(l)}: ${ms} ms"><small>${esc(l)}</small></span>`).join("")}
-          <i class="vo-budget" style="left:${(2000 / total) * 100}%" title="2 second budget"></i></div>
-        <ul class="vo-key" aria-label="What each box is">${segs.map(([l, ms, ring]) =>
-          `<li><span class="vo-seg ${ring} vo-sw" aria-hidden="true"></span><span>${esc(l)}</span><b>${(ms / 1000).toFixed(1)} s</b></li>`).join("")}
-          <li><span class="vo-sw vo-sw-line" aria-hidden="true"></span><span>The dashed line: 2 s, the budget for the first word</span><b></b></li></ul>
-        <p class="vo-stats">First word: <b>${(first / 1000).toFixed(1)} s</b>${filler ? " (the filler line)" : ""} · the answer starts: <b>${(answer / 1000).toFixed(1)} s</b> · budget for the first word: 2 s</p>
-        <p class="ls-note">Example numbers, not measured. Each box waits for the one before it.</p>`;
+      const segs = [["👂", "Hearing", T.end, ""], ["📝", "To text", T.stt, ""], ["🧠", "asks for a tool", T.call1, "model"], ["🔧", "Tool", T.tool, "code"],
+        ["🧠", stream ? "sentence 1" : "writes the answer", stream ? T.first : T.call2, "model"], ["🔊", "Voice", T.tts, ""]];
+      let at = 0;
+      const work = segs.map(([ic, l, ms, ring]) => { const b = blk(`vo-box ${ring}`, at, at + ms, `<span class="vo-i" aria-hidden="true">${ic}</span><span class="vo-t">${l}</span>`, `${l}: ${sec(ms)} s`); at += ms; return b; }).join("");
+      const answer = at, whole = answer - T.first + T.call2, said = T.end + T.stt + T.tts, first = filler ? said : answer, done = said + T.filler;
+      const line = `<i class="vo-line" style="left:${pc(2000)}" aria-hidden="true"></i>`;
+      const hear = (filler
+        ? blk("vo-quiet", 0, said, `<span class="vo-t">silence</span>`) + blk("vo-said", said, done, `<span class="vo-i alt" aria-hidden="true">💬</span><span class="vo-t">“Let me check…”</span>`)
+          + blk("vo-quiet", done, answer, `<span class="vo-t">waiting</span>`)
+        : blk(`vo-quiet${answer > 2000 ? " long" : ""}`, 0, answer, `<span class="vo-t">silence · ${sec(answer)} s</span>`))
+        + blk("vo-ans", answer, AXIS, `<span class="vo-i alt" aria-hidden="true">🔊</span><span class="vo-t">“It's on its way…”</span>`);
+      const saved = stream ? blk("vo-saved", answer, whole, `<span class="vo-i alt">${sec(whole - answer)} s</span><span class="vo-t">${sec(whole - answer)} s sooner</span>`) : "";
+      el.innerHTML = `<div class="vo-togs">${tog("filler", filler, "Say a filler line", "“Let me check that” the moment you stop")}${tog("stream", stream, "Stream the answer", "She says sentence 1 while the model writes the rest")}</div>
+        <div class="vo-lanes" role="img" aria-label="One voice turn. You hear ${filler ? `a filler line at ${sec(said)} s, then ` : ""}the answer at ${sec(answer)} s.">
+          <span></span><div class="vo-track vo-axis" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<span class="vo-tick${i === 2 ? " vo-2s" : ""}" style="left:${pc(i * 1000)}">${i} s</span>`).join("")}</div>
+          <span class="vo-lane">🎧 What you hear</span><div class="vo-track vo-hear">${hear}${line}</div>
+          <span class="vo-lane">⚙️ What ${esc(bot)} does</span><div class="vo-track vo-work">${work}${saved}${line}</div></div>
+        <p class="vo-key">${["👂 hears you stop", "📝 speech → text", "🧠 model call", "🔧 tool runs", "🔊 voice starts", "💬 filler line"].map((k) => `<span>${k}</span>`).join(" · ")}</p>
+        <div class="vo-res" aria-live="polite">${chip(first < 2000, "First word", first, 2)}${chip(answer < 3000, "Answer starts", answer, 3)}</div>
+        <p class="ls-note">Example numbers, not measured. Each box waits for the one before it. The red line is 2 s: longer silence on a call feels broken.</p>`;
+      fit();
       return { first, answer };
     };
+    // a label that doesn't fit its box goes, and the box keeps its icon (the key says what each one means): no "Mod…"
+    const fit = () => el.querySelectorAll(".vo-blk").forEach((b) => { b.classList.remove("tight"); const t = b.querySelector(".vo-t"); if (t && t.scrollWidth > t.clientWidth + 1) b.classList.add("tight"); });
+    new ResizeObserver(fit).observe(el);  // fits again once the block opens (a phone shows a lesson one block at a time) and on a turn
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-t]");
       if (!b) return;
@@ -211,6 +258,7 @@
       else stream = !stream;
       const { first, answer } = draw();
       tried("pauses", { q: "kettle", first, answer, filler, stream });
+      el.querySelector(`button[data-t="${b.dataset.t}"]`).focus();  // the redraw replaced the button: keep the keyboard on it
     });
     draw();
   }
@@ -229,16 +277,22 @@
   ];
   function voiceChecks(el) {
     let ran = false, open = false, pick = -1;  // ran: the checks have run once; open: they show now (the button folds them)
+    // The verdict for a pick sits next to the button you pressed, in that card: under all three it was off screen, so
+    // This one passes seemed to do nothing (COURSE_SOP section 3: a press changes something you see from where you pressed).
+    const verdict = (i, ok) => {
+      if (ok.every(Boolean)) return `<p class="vo-verdict ok" role="status">✓ Reply ${"ABC"[i]} passes all four.</p>`;
+      const failed = CHECKS.filter((_, j) => !ok[j]).map(([l]) => `“${esc(l)}”`).join(" and ");
+      return `<p class="vo-verdict no" role="status">✗ Not this one: it fails ${failed}.</p>`;
+    };
     const draw = () => {
       el.innerHTML = `${talk(say("c", "Riley", "<p>I want to return my pan, order C P one zero six zero.</p>"))}
         <div class="ls-pick"><button type="button" class="ls-btn${ran ? "" : " main"}" data-run aria-expanded="${open}">${Lesson.foldText(open, ran ? "Show the checks" : "Run the checks", "Hide the checks")}</button></div>
         <ol class="pl-cards">${REPLIES.map((t, i) => {
-          const ok = CHECKS.map(([, f]) => f(t)), all = ok.every(Boolean);
-          return `<li class="pl-card ${pick === i ? (all ? "is-ok" : "is-no") : ""}"><h4>Reply ${"ABC"[i]}</h4>${talk(say("p", bot, `<p>${esc(t)}</p>`))}
+          const ok = CHECKS.map(([, f]) => f(t)), all = ok.every(Boolean), n = ok.filter(Boolean).length;
+          return `<li class="pl-card ${pick === i ? (all ? "is-ok" : "is-no") : ""}"><h4>Reply ${"ABC"[i]}${open ? ` <span class="vo-score ${all ? "ok" : "no"}">${n} of 4</span>` : ""}</h4>${talk(say("p", bot, `<p>${esc(t)}</p>`))}
             ${open ? `<ul class="vo-checks">${CHECKS.map(([l], j) => `<li class="${ok[j] ? "ok" : "no"}">${ok[j] ? "✓" : "✗"} ${esc(l)}</li>`).join("")}</ul>` : ""}
-            ${ran ? `<button type="button" class="ls-btn" data-pick="${i}" aria-pressed="${pick === i}">This one passes</button>` : ""}</li>`;
-        }).join("")}</ol>
-        ${pick >= 0 ? `<p class="${pick === 1 ? "ok" : "no"}">${pick === 1 ? "✓ Reply B passes all four." : "✗ Not this one. Run the checks and look for a reply that passes all four."}</p>` : ""}`;
+            ${ran ? `<div class="vo-pick"><button type="button" class="ls-btn" data-pick="${i}" aria-pressed="${pick === i}">This one passes</button>${pick === i ? verdict(i, ok) : ""}</div>` : ""}</li>`;
+        }).join("")}</ol>`;
     };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-run], button[data-pick]");
@@ -246,7 +300,7 @@
       const run = b.dataset.run !== undefined;
       if (run) { ran = true; open = !open; } else pick = +b.dataset.pick;
       draw();
-      if (run) el.querySelector("[data-run]").focus();  // drawn again: keep the keyboard on the button
+      el.querySelector(run ? "[data-run]" : `[data-pick="${pick}"]`).focus();  // drawn again: keep the keyboard on the button
       tried("test", { ran, pick });
     });
     draw();
@@ -299,8 +353,8 @@
           why: "By the fourth sentence, a caller has half forgotten the first." } },
 
       { id: "clean", short: "🧽 Clean it in code", title: "🧽 Clean it in code",
-        body: () => `<p>Before an answer is read aloud, <code>speakable()</code> cleans it, on top of what the prompt asks for. What does it change?</p>`,
-        lab: { kind: "edit and run", do: "Press Clean it, then change the answer and clean it again. Read it aloud if your browser can.", html: `<div id="vo-clean"></div>` },
+        body: () => `<p>The voice note in the prompt asks the model for plain speech. Then, before the voice reads an answer out, a small function in ${esc(bot)}'s code, <code>speakable()</code>, cleans it. Here's an answer a model wrote. What does the cleaning change?</p>`,
+        lab: { kind: "edit and run", do: "Press <b>Clean it</b> and compare the two sides. Then edit the answer and clean it again.", html: `<div id="vo-clean"></div>` },
         note: `<li>“One thousand and one” can't be checked against an email, and “C P 1 0 0 1” can, so <code>speakable()</code> spells ids.</li><li>It only takes out marks and spells ids, so the note still sets the length.</li><li>Why code, not a prompt line: Prompts vs. guardrails (${link(6, "Unit 6, lesson 1", "pairs")}). <code>tests/test_voice.py</code> pins each rule.</li>`,
         mount: (el) => cleaner(el.querySelector("#vo-clean")),
         task: {
@@ -327,7 +381,7 @@
             { label: "all of them are right", ok: (e) => e.kind === "misheard" && e.right === e.total },
           ],
           hint: "Is there a number that doesn't match, or would the answer change something? Then read back first.",
-          show: "Act on it: the kettle and the oven-safe pan. Read back first: CP-1060 and the pan return." },
+          show: "Act on it: the kettle and CP-1007. Read back first: CP-106 and the pan return on CP-1006." },
         note: `<li>Order numbers go wrong most: a word can be guessed from the words around it, and a digit can't.</li><li>With guardrails on, <code>lookup_order</code> only finds the signed-in customer's orders, so a misheard number can't reach someone else's (${link(6, "Unit 6, lesson 1", "pairs")}).</li>`,
         idea: "If a number doesn't match, or the move changes something, read it back and wait for a yes.",
         check: { q: "A caller asks to return order “C P one zero zero eight”. Riley has no CP-1008. What should Penny do?", options: ["Return the closest one, CP-1007", "Read the number back and ask if it's right", "Say there's no such order, and end the call"], answer: 1,
@@ -335,8 +389,8 @@
           why: "A number that matches nothing is most likely misheard. Read it back, and suggest the close match, but act only on a yes." } },
 
       { id: "pauses", short: "⏱️ Where pauses come", title: "⏱️ Where pauses come",
-        body: () => `<p><span class="ls-from">When a number doesn't match, she reads it back and waits for a yes.</span> Reading back takes time, and on a call two seconds of silence feels broken. The bar below is one voice turn for “Where's my kettle?”. Where does the wait come from, and what gets her first word out sooner?</p>`,
-        lab: { kind: "click to explore", do: "Turn the filler line and streaming on and off. Watch the first word and the answer.", html: `<div id="vo-time"></div>` },
+        body: () => `<p><span class="ls-from">When a number doesn't match, she reads it back and waits for a yes.</span> Reading back takes time, and on a call two seconds of silence feels broken. The chart below is one voice turn for “Where's my kettle?”. Where does the wait come from, and what gets her first word out sooner?</p>`,
+        lab: { kind: "click to explore", do: "Turn each one on. Watch when you first hear her, and when the answer starts.", html: `<div id="vo-time"></div>` },
         mount: (el) => budget(el.querySelector("#vo-time")),
         task: {
           goal: "Get the first word under 2 s and the answer under 3 s.",
@@ -346,7 +400,7 @@
           ],
           hint: "One switch fills the silence; the other brings the answer forward. You need both.",
           show: "Turn on Say a filler line and Stream the answer." },
-        note: `<li>The bar is the trace's timeline from ${link(8, "Unit 8, lesson 2", "time")}, with an ear and a voice added.</li><li>The voice can start on the first sentence while the model writes the rest: streaming helps.</li><li>A speech-to-speech model skips the text: faster, but your code never sees the words to check them.</li>`,
+        note: `<li>The lower lane is the trace's timeline from ${link(8, "Unit 8, lesson 2", "time")}, with an ear and a voice added.</li><li>The voice can start on the first sentence while the model writes the rest: streaming helps.</li><li>A speech-to-speech model skips the text: faster, but your code never sees the words to check them.</li>`,
         idea: "A filler line fills the silence. Only streaming or fewer model calls bring the answer itself forward.",
         check: { q: "Penny says “Let me check that order” at once. What does that change?", options: ["The answer itself arrives a lot sooner", "The silence is filled; the answer is as late", "Nothing much: callers ignore short lines"], answer: 1,
           miss: ["The work behind it takes as long as before. Only streaming or fewer model calls bring the answer forward.", "", "Silence on a call feels broken. A short line tells the caller someone is still there."],
@@ -382,9 +436,9 @@
       { q: "On a call, Penny's answer starts 4 seconds after the caller stops talking. Which change brings the answer itself sooner?", from: "pauses", options: ["A filler line, said right away", "Speaking as the model writes", "A faster reading voice"], answer: 1,
         miss: ["A filler ends the silence, but the answer behind it is as late as before.", "", "Reading speed changes how long the answer takes to say, not when it starts."],
         why: "With streaming she starts on sentence one before the model has finished the rest." },
-      { q: "A caller says “return order C P one zero zero six”, and the number matches an order. What does Penny do before she starts the return?", from: "misheard", options: ["Starts it: the number matched", "Says it back and waits for a yes", "Asks the caller to spell it again"], answer: 1,
-        miss: ["A match can still be another order misheard, and a return changes something. She confirms first.", "", "She heard a number that matches. Saying it back is quicker than having it spelled out."],
-        why: "A wrong lookup costs a moment; a return on the wrong order costs money. So a yes comes before any change." },
+      { q: "On a call, Riley asks for “fifteen dollars” of store credit on her pan order. What does Penny do before she asks for it?", from: "misheard", options: ["Asks for it: it is her order", "Says the amount back, waits for a yes", "Asks Riley to say it a second time"], answer: 1,
+        miss: ["It is her order, but fifteen and fifty sound alike, and credit moves money. She confirms first.", "", "Said twice, it can be misheard twice. Reading it back lets Riley hear what she heard."],
+        why: "A wrong lookup costs a moment; credit for the wrong amount costs money. So a yes comes before any change." },
       { q: "A speech-to-speech model skips the text in the middle. What do you give up?", options: ["Voices that sound as good as the browser's", "Your code no longer sees the words", "Any way for the model to call tools"], answer: 1,
         miss: ["They often sound better than the browser, and they're faster.", "", "Many of them can call tools. The catch is that your guardrails have no text to check."],
         why: "Faster, but the safety words, secret redaction and the return check need text to run on. That's the trade-off to ask a vendor about." },

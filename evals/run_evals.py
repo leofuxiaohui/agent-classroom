@@ -62,7 +62,13 @@ def asks_question(answer: str) -> bool:
 
 def run_case(case: dict, switches: Switches, use_judge: bool, run_no: int) -> dict:
     expect = case.get("expect") or {}
-    history, tools_called, result, pairs, trace_ids = [], [], {}, [], []
+    # history: the chat so far, Penny's replies saved word for word from a trace. It goes to her as it was and never
+    # runs again, so the first turn lands right where it did in the real chat (Unit 10, "Same words, new chat").
+    saved = [(h["customer"], h["reply"]) for h in case.get("history", [])]
+    history = [m for c, r in saved for m in ({"role": "user", "content": c}, {"role": "assistant", "content": r})]
+    tools_called, result, trace_ids = [], {}, []
+    pairs = list(saved)  # the judge reads the whole chat, the saved part too
+    chat = [{"customer": c, "reply": r, "saved": True, "tools": []} for c, r in saved]
     with tempfile.TemporaryDirectory() as tmp:  # fresh returns/tickets for every run
         for item in case.get("cart", []):  # in the cart from before: a chat that doesn't know it's there
             prod, chosen = tools._find(item["product"], item.get("option", ""))
@@ -75,6 +81,7 @@ def run_case(case: dict, switches: Switches, use_judge: bool, run_no: int) -> di
                               source="eval", page=case.get("page", ""))
             tools_called += result["tools_called"]
             pairs.append((turn, result["answer"]))
+            chat.append({"customer": turn, "reply": result["answer"], "saved": False, "tools": result["tools_called"]})
             trace_ids.append(result["trace_id"])
     answer = result["answer"]
     low = answer.lower()
@@ -108,7 +115,8 @@ def run_case(case: dict, switches: Switches, use_judge: bool, run_no: int) -> di
     if expect.get("asks_question") and not asks_question(answer):
         failures.append("does not ask a question")
     # The code checks run on every case: they need no expectations, only the traces.
-    convo = {"customer": case["customer"], "traces": [trace.get(t) for t in trace_ids]}
+    # first: the number of the first turn that ran, so a check says "turn 2" after one saved turn
+    convo = {"customer": case["customer"], "traces": [trace.get(t) for t in trace_ids], "first": len(saved) + 1}
     for name, problem in code_checks.run_all(convo).items():
         if problem and name not in expect.get("skip_checks", []):
             failures.append(f"check {name}: {problem}")
@@ -119,7 +127,7 @@ def run_case(case: dict, switches: Switches, use_judge: bool, run_no: int) -> di
 
     return {"id": case["id"], "run": run_no, "passed": not failures, "failures": failures, "answer": answer,
             "tools_called": tools_called, "outcome": result["outcome"], "trace_id": result["trace_id"],
-            "tokens": result["tokens"]}
+            "tokens": result["tokens"], "chat": chat}
 
 
 def run(cases: list[dict], switches: Switches, repeat: int = 1, use_judge: bool = True, workers: int = 3,
