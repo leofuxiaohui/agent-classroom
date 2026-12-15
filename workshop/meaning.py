@@ -7,7 +7,7 @@ answer that comes from there says "recorded": true. Anything else says how to in
 
     POST /api/learn/vectors/embed     a few sentences as numbers, and how close each pair is
     POST /api/learn/vectors/search    one question, three ways: keywords, vectors and hybrid, each with ranks
-    POST /api/learn/vectors/cutoff    the best vector score for questions the help center answers, and for ones it can't
+    POST /api/learn/vectors/cutoff    the closest chunk, its words and score, for questions the help center answers and ones it can't
     POST /api/learn/vectors/measure   recall@3: the labeled questions, where each search ranks the right article
     POST /api/learn/vectors/fresh     add a line to one chunk: how many embed again, and how long (Design for a customer's 10 ms)
     POST /api/learn/vectors/members   one question for Riley or Jordan: every article's top 3, and the top 3 of what they may read
@@ -144,6 +144,22 @@ def search(body: SearchIn):
     return _answer("search", {"q": q, "k": body.k}, lambda: search_three_ways(q, body.k))
 
 
+def gist(text: str, most: int = 200) -> str:
+    """A chunk's words as one plain line for a list: a table's rows read "cell: cell.", its header row dropped."""
+    lines = []
+    for ln in text.splitlines():
+        if ln.strip().startswith("|"):
+            cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+            if all(set(c) <= set("-: ") for c in cells):  # the |---|---| under a header: drop the header too
+                lines.pop()
+                continue
+            lines.append(": ".join(c.rstrip(".") for c in cells if c) + ".")
+        else:
+            lines.append(ln)
+    words = " ".join(" ".join(lines).replace("**", "").split())
+    return words if len(words) <= most else words[:most].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
 class CutoffIn(BaseModel):
     q: str = Field("", max_length=200)  # your own question, added to the dots
 
@@ -154,7 +170,7 @@ def cutoff(body: CutoffIn):
 
     def top(question: str) -> dict:
         s, c = vectors.search(question, 1, cutoff=None)[0]
-        return {"q": question, "score": round(s, 3), "section": c.section, "article": c.slug}
+        return {"q": question, "score": round(s, 3), "section": c.section, "article": c.slug, "text": gist(c.text)}
 
     def live():
         return {"cutoff": vectors.CUTOFF, "answered": [{**top(x), "group": g} for g, x, _ in SET],

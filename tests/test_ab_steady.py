@@ -26,28 +26,28 @@ def step(src, sid):
 
 def test_vectors_slip_keeps_a_keywords_and_b_vectors_on_every_case():
     s = fn(V, "slips")
-    # one pair of headings, used for all four cases: no case draws its own A and B
-    assert s.count('<span class="ab">A</span>') == 1 and s.count('<span class="ab ab-b">B</span>') == 1
-    assert '<span class="ab">A</span>Keywords</h4>' in s and '<span class="ab ab-b">B</span>Vectors</h4>' in s
-    assert "Searching ${q}" in s, "every case says the question it searched"
-    # the "not" case's second question sits under each list, not as a side of its own
-    assert 'class="vx-also"' in s and "c.other" in s
+    # one pair of headings, used for all three cases: no case draws its own A and B
+    assert s.count('"ab" : "ab ab-b"') == 1 and 'side("A", "Keywords"' in s and 'side("B", "Vectors"' in s
+    assert "Searching “${esc(c.a)}”, then “${esc(c.b)}”" in s, "every case says both questions it searched"
     assert "The cases side by side" in s and 'class="ls-table vx-cmp"' in s
     assert 'role="group" aria-label="Cases"' in s
 
 
 def test_vectors_slip_task_line_says_what_a_and_b_are():
     st = step(V, "slip")
-    assert "<b>A</b> searches by keywords, <b>B</b> by vectors, the same question each time" in st
+    assert "<b>A</b> searches by keywords, <b>B</b> by vectors, a question and then the same question with one thing changed" in st
     assert "The table keeps every case you pick" in st
-    # the not case's difference still compares the two questions' closeness, with both sides named for what they are
-    d = s_not()
-    assert "<b>A</b> ${sameK ? `gives the very same list" in d and "<b>B</b>" in d
 
 
-def s_not():
-    s = fn(V, "slips")
-    return s[s.index("neither tells them apart"):][:400]
+def test_vectors_slip_cases_are_twins_read_as_bars_and_words():
+    # COURSE_SOP E19 (2026-12-14): each case changes one exact thing; each side's two scores are bars on its own
+    # scale with what moved said in words, never a ratio the student works out
+    s = V[V.index("// ---- 4. where vectors slip"):V.index("// ---- 5. fuse")]
+    for a, b in (("what does E2 mean", "what does E3 mean"), ("is the CP-T200 safe", "is the CP-T300 safe"),
+                 ("can I return an unused item", "can I return a used item")):
+        assert f'a: "{a}", b: "{b}"' in s
+    assert "Fell by half: it notices" in s and "Barely moved" in s and "it can't tell them apart" in s
+    assert "times its second" not in s and "top3(" not in s
 
 
 def test_launch_limits_says_the_model_once():

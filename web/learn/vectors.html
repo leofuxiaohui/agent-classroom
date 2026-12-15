@@ -22,7 +22,18 @@
   .vx-map .nlab { text-anchor: middle; dominant-baseline: central; font-size: 3.6px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: .9px; pointer-events: none; }
   .vx-list { margin: 6px 0 0; padding-left: 1.4em; font-size: 14px; } .vx-list li { margin: 2px 0; }
   .vx-list b { font-variant-numeric: tabular-nums; }
-  .vx-q { margin: 10px 0 0; font-size: 14px; color: var(--muted); } .vx-also { margin: 6px 0 0; font-size: 14px; }
+  .vx-q { margin: 10px 0 8px; font-size: 14px; color: var(--muted); }
+  /* Where vectors slip (#slip): each side's two scores as bars on its own scale, the twin's in amber, Penny's line a dashed mark on B */
+  .vx-tw { display: grid; grid-template-columns: 52px minmax(0, 1fr) 48px; gap: 2px 10px; align-items: center; margin: 0 0 8px; font-size: 14px; }
+  .vx-tw .lbl { font-weight: 700; overflow-wrap: anywhere; }
+  .vx-tw .bar { position: relative; height: 14px; background: #f1ede6; border-radius: 7px; }
+  .vx-tw .bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: var(--brand); }
+  .vx-tw.twin .bar b { background: #f59e0b; }
+  .vx-tw .bar i, .vx-tw-key i { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed var(--ink); }
+  .vx-tw .sc { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .vx-tw small { grid-column: 2 / 4; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vx-tw-key { position: relative; margin: -4px 0 6px 62px; padding-left: 10px; font-size: 13px; color: var(--muted); } .vx-tw-key i { left: 0; top: 2px; bottom: 2px; }
+  .vx-say { margin: 2px 0 0; font-size: 14px; font-weight: 700; } .vx-say.good { color: #15803d; } .vx-say.bad { color: #b45309; }
   .vx-cmph { margin: 16px 0 6px; font-size: 15px; } .vx-cmpbox { overflow-x: auto; }
   .du-card .vx-cmp th[scope=row] { font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--ink); font-weight: 600; } .vx-cmp td b { font-variant-numeric: tabular-nums; }
   .vx-cmp th, .vx-cmp td { overflow-wrap: anywhere; } .vx-cmp th[scope=row] { width: 26%; }
@@ -30,35 +41,39 @@
   .du-card .vx-cmp.vx-iv th[scope=row], .vx-iv td { font-size: 14px; } .vx-iv th[scope=row] { width: 55%; }  /* its row heads are questions: sentence size */
   .vx-cmp.vx-rr th, .vx-cmp.vx-rr td { overflow-wrap: normal; } .vx-rr th[scope=row] { width: auto; }
   @media (max-width: 560px) { .vx-rr th, .vx-rr td { padding-left: 5px; padding-right: 5px; } .vx-rr thead th { text-transform: none; letter-spacing: 0; } }
-  /* The cut-off (#cutoff): every question ranked by its best score, by name, and one line cutting the list. A row under the line fades;
-     a row on the wrong side of it (a real question dropped, an off-topic one kept) turns amber and says so in words on the row: only
-     two kinds of question, so a key with only two colors (COURSE_SOP E18). */
-  #vx-cutoff { --bw: 220px; }  /* the bars' width, shared by the list and the slider under it */
-  .vx-rank { list-style: none; margin: 6px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; font-size: 14px; }
-  .vx-rank li { display: grid; grid-template-columns: 12px minmax(0, 1fr) var(--bw) 44px; gap: 2px 10px; align-items: center; padding: 5px 12px; border-top: 1px solid #f1ede6; position: relative; overflow: hidden; }
+  /* The cut-off (#cutoff): one question's trip first (it asks, the closest chunk and its score, what Penny does), then six
+     questions ranked by score, each with the words of the chunk it gets and what Penny does with it, and one line through
+     the list. A row under the line fades; a row on the wrong side turns amber and says so in words: only two kinds of
+     question, so a key with only two colors (COURSE_SOP E18). */
+  .vx-trip { display: grid; grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1.5fr) 16px minmax(0, 1.3fr); gap: 6px; margin: 0 0 10px; font-size: 14px; }
+  .vx-trip > div { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 7px 10px; line-height: 1.35; }
+  .vx-trip > span { align-self: center; text-align: center; color: var(--muted); font-weight: 700; }
+  .vx-trip small { display: block; color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+  .vx-trip .end { background: #fffbeb; } .vx-trip b { font-variant-numeric: tabular-nums; }
+  .vx-ccap { margin: 0 0 6px; font-size: 14px; } .vx-cdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 1px; vertical-align: -1px; }
+  .vx-rank { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; font-size: 14px; }
+  .vx-rank li { display: grid; grid-template-columns: 12px minmax(0, 1fr) 44px; gap: 1px 10px; align-items: start; padding: 6px 12px; border-top: 1px solid #f1ede6; position: relative; }
   .vx-rank li:first-child { border-top: 0; }
-  .vx-rank .dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; } .vx-rank .off .dot, .vx-rank .off .bar b { background: #ef4444; }
-  .vx-rank .you .dot, .vx-rank .you .bar b { background: #6d28d9; } .vx-rank .bar b { background: #22c55e; }
-  .vx-rank .q { min-width: 0; line-height: 1.3; overflow-wrap: anywhere; } .vx-rank .q small { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .vx-rank .bar { position: relative; height: 10px; background: #f1ede6; border-radius: 5px; }
-  .vx-rank .bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
-  .vx-rank .bar::after { content: ""; position: absolute; left: var(--at); top: -3px; bottom: -3px; border-left: 2px solid var(--ink); }  /* where the line falls on each bar */
-  .vx-rank .sc { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
-  .vx-rank li.out { opacity: .42; } .vx-rank li.wrong { opacity: 1; background: #fffbeb; }
-  .vx-rank .q small.miss { color: #b45309; font-weight: 600; }
-  .vx-rank li.fold { display: block; color: var(--muted); font-size: 13px; background: #faf8f4; }
-  .vx-rank li.line { display: flex; align-items: center; height: 28px; padding: 0 12px; border: 0; overflow: visible; }
+  .vx-rank .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: #22c55e; } .vx-rank .off .dot { background: #ef4444; } .vx-rank .you .dot { background: #6d28d9; }
+  .vx-rank .q { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  .vx-rank .sc { grid-row: 1; grid-column: 3; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .vx-rank .ch { grid-column: 2; color: var(--muted); font-size: 13px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .vx-rank .ch b { color: var(--ink); font-weight: 600; }
+  .vx-rank .do { grid-column: 2; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .vx-rank li.out { color: #9a948b; } .vx-rank li.out .q { font-weight: 500; }
+  .vx-rank li.wrong { background: #fffbeb; } .vx-rank li.wrong .do { color: #b45309; }
+  .vx-rank li.line { display: flex; align-items: center; height: 28px; padding: 0 12px; border: 0; }
   .vx-rank li.line::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 2.5px solid var(--ink); }
   .vx-rank li.line span { position: relative; margin-left: 22px; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 700; padding: 2px 10px; border-radius: 999px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .vx-ccap { margin: 4px 0 0; font-size: 14px; } .vx-cdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 1px; vertical-align: -1px; }
-  .vx-cslide { display: grid; grid-template-columns: minmax(0, 1fr) var(--bw) 44px; gap: 10px; align-items: center; margin: 8px 0 0; padding: 0 13px; }
-  .vx-cslide label { font-size: 14px; color: var(--muted); text-align: right; } .vx-cslide input { width: 100%; margin: 0; } .vx-cslide b { text-align: right; font-variant-numeric: tabular-nums; }
+  .vx-cslide { display: grid; grid-template-columns: auto minmax(0, 1fr) 44px; gap: 10px; align-items: center; margin: 8px 0 0; padding: 0 12px; }
+  .vx-cslide label { font-size: 14px; color: var(--muted); } .vx-cslide input { width: 100%; margin: 0; } .vx-cslide b { text-align: right; font-variant-numeric: tabular-nums; }
   .vx-sum .bad { color: #b45309; font-weight: 700; }
-  @media (max-width: 560px) {  /* a phone: each bar on its own line under its question, as wide as the slider under the list */
-    .vx-rank li { grid-template-columns: 12px minmax(0, 1fr) 44px; } .vx-rank .bar { grid-column: 2 / 3; grid-row: 2; }
-    .vx-rank .sc { grid-row: 1; grid-column: 3; }
-    .vx-rank li { padding: 4px 12px; } .vx-rank li.line span { margin-left: 0; font-size: 12px; } .vx-rank .q small.miss { white-space: normal; }
-    .vx-cslide { grid-template-columns: minmax(0, 1fr) 44px; gap: 2px 10px; padding: 0 13px 0 35px; } .vx-cslide label { grid-column: 1 / -1; text-align: left; }
+  @media (max-width: 560px) {  /* a phone: the trip's three numbered steps stack, and the form keeps to one row */
+    .vx-trip { grid-template-columns: minmax(0, 1fr); gap: 4px; } .vx-trip > div { padding: 5px 10px; } .vx-trip > span { display: none; }
+    #vx-cutoff .vx-form { flex-wrap: nowrap; } #vx-cutoff .vx-form input { flex-basis: 0; } #vx-cutoff .vx-form button { flex: none; }
+    .vx-trip q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .vx-rank li { padding: 5px 12px; } .vx-rank li.line span { margin-left: 0; font-size: 12px; }
+    .vx-cslide { grid-template-columns: minmax(0, 1fr) 44px; gap: 2px 10px; } .vx-cslide label { grid-column: 1 / -1; font-size: 13px; }
   }
   .vx-range { width: 100%; max-width: 560px; }
   .vx-cards { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
@@ -66,6 +81,43 @@
   .vx-cards li.right { border-color: #86efac; background: #f0fdf4; }
   .vx-cards li.cut { border-top: 3px dashed var(--brand); }
   .vx-cards small { display: block; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  /* Fuse two lists (#fuse, COURSE_SOP E20): the two lists side by side, every bar on one scale, then the merge as
+     stacked bars, what each list adds in its own color. Keywords orange, vectors purple. */
+  .vx-fu { --fk: #d97706; --fv: #6366f1; font-size: 14px; }
+  .vx-fu-cap { margin: 8px 0; font-size: 14px; color: var(--muted); }
+  .vx-fu-lists { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .vx-fu-col { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 8px 10px 6px; min-width: 0; }
+  .vx-fu h4 { margin: 0 0 4px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+  .vx-fu h4 i, .vx-fu-key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .vx-fu ol { list-style: none; margin: 0; padding: 0; }
+  .vx-fu-col li { display: grid; grid-template-columns: 20px minmax(0, 1fr) 44px; grid-template-rows: auto 7px; gap: 1px 6px; align-items: center; padding: 3px 4px; border-radius: 6px; }
+  .vx-fu-col li .n { grid-row: 1 / 3; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .vx-fu-col li .t { min-width: 0; font-size: 13px; line-height: 1.3; overflow: hidden; }
+  .vx-fu-col li .v { grid-row: 1 / 3; grid-column: 3; text-align: right; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .vx-fu-col li .bar { grid-column: 2; position: relative; height: 6px; background: #f1ede6; border-radius: 3px; }
+  .vx-fu-col li .bar b { position: absolute; left: 0; top: 0; bottom: 0; min-width: 2px; border-radius: 3px; }
+  .vx-fu li.right { background: #ecfdf5; box-shadow: inset 0 0 0 1.5px #16a34a; }
+  .vx-fu li.foil { background: #fffbeb; box-shadow: inset 0 0 0 1.5px #f59e0b; }
+  .vx-fu-more { margin: 0; padding: 2px 4px 0 30px; color: var(--muted); font-size: 12.5px; }
+  .vx-fu-arrow { margin: 8px 0 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .vx-fu-merge { border: 2px solid var(--ink); border-radius: 12px; background: #fff; padding: 8px 10px; }
+  .vx-fu-merge li { display: grid; grid-template-columns: 20px minmax(0, 1fr) 64px; gap: 2px 8px; align-items: center; padding: 4px; border-radius: 6px; }
+  .vx-fu-merge li .n { font-weight: 700; color: var(--muted); }
+  .vx-fu-merge li .t { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vx-fu-merge li .tot { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .vx-fu-merge li .stack { grid-column: 2 / 4; display: flex; height: 12px; background: #f1ede6; border-radius: 4px; overflow: hidden; }
+  .vx-fu-merge li .stack b { display: block; height: 100%; } .vx-fu-merge li .stack b + b { box-shadow: inset 2px 0 0 #fff; }
+  .vx-fu-merge li.cut { display: block; height: 0; padding: 0; margin: 12px 0 10px; border-top: 2px dashed var(--ink); position: relative; border-radius: 0; }
+  .vx-fu-merge li.cut span { position: absolute; right: 6px; top: -10px; padding: 0 6px; background: #fff; font-size: 12px; font-weight: 700; }
+  .vx-fu-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+  .vx-fu-key i.ring { background: #fffbeb; box-shadow: inset 0 0 0 1.5px #f59e0b; }
+  .vx-fu-say { margin: 8px 0 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #faf8f4; }
+  @media (max-width: 600px) {
+    .vx-fu-lists { gap: 6px; } .vx-fu-col { padding: 6px 6px 4px; } .vx-fu-col li { grid-template-columns: 16px minmax(0, 1fr) 34px; gap: 1px 4px; }
+    .vx-fu-col li .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+    .vx-fu-merge li .t { white-space: normal; line-height: 1.25; }
+    .vx-fu-col li .t { font-size: 12px; } .vx-fu-col li .v { font-size: 12px; } .vx-fu-more { padding-left: 20px; }
+  }
   .vx-grid { display: grid; gap: 10px; margin-top: 8px; }
   .vx-grid h4 { margin: 0 0 4px; font-size: 14px; }
   .vx-sq { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
@@ -271,44 +323,53 @@
   }
 
   // ---- 3. the cut-off ---------------------------------------------------------------------------------------
-  // Every question ranked by its best score, by name, with one line through the list: it starts at the bot's own cut-off and the slider
-  // moves it. The 13 real questions over 0.70 fold into one row, since the slider stops at 0.70 and they're always kept.
+  // One question's trip, then six questions ranked by score: each shows the words of the chunk it gets back, so the student
+  // can read whether it answers, and what the bot does with it. One line through the list starts at the bot's own cut-off,
+  // and the slider moves it. The six are picked so the point shows: two off-topic questions score over two real ones.
+  const PICKS = ["my mug came cracked", "do you sell cars", "can I swap it for another colour", "the box never turned up",
+    "what's the weather tomorrow", "what's the capital of France"];
+  const TRIP = "what's the capital of France";
   function cutoffLine(el) {
     let data = null, cut = null;
     const saw = { carsStopped: false, clean: 0 };  // ever stopped cars; the highest line that lost no real question
-    const lo = 0.4, hi = 0.9, MAX = 0.7, at = (s) => `${((Math.min(hi, Math.max(lo, s)) - lo) / (hi - lo) * 100).toFixed(1)}%`;
-    const title = (slug) => { const t = slug.replace(/-/g, " "); return t[0].toUpperCase() + t.slice(1); };
+    const lo = 0.4, MAX = 0.7;
+    const shown = () => ({ real: data.answered.filter((r) => PICKS.includes(r.q)), off: data.off_topic.filter((o) => PICKS.includes(o.q)) });
     const draw = () => {
-      const real = data.answered, off = data.off_topic;
+      const { real, off } = shown();
       const lost = real.filter((r) => r.score < cut), through = off.filter((o) => o.score >= cut);
       const all = [...real.map((r) => ({ ...r, k: "real" })), ...off.map((o) => ({ ...o, k: "off" })), ...(data.yours ? [{ ...data.yours, k: "you" }] : [])]
         .sort((a, b) => b.score - a.score);
-      const top = all.filter((p) => p.k === "real" && p.score >= MAX), rest = all.filter((p) => !top.includes(p));
+      const line = `${cut === data.cutoff ? `${esc(bot)}'s line` : "your line"} ${cut.toFixed(2)}`;
       const row = (p) => {
         const kept = p.score >= cut, wrong = p.k === "real" ? !kept : p.k === "off" && kept;
-        const chunk = `“${esc(title(p.article))}”`;
-        const note = p.k === "real" ? (wrong ? "✗ dropped, but the help center answers it" : "")
-          : p.k === "off" ? (wrong ? `✗ kept, so ${esc(bot)} gets ${chunk}` : `✓ dropped, so ${esc(bot)} never sees ${chunk}`)
-          : `yours: ${kept ? `kept, so ${esc(bot)} gets` : `dropped, so ${esc(bot)} never sees`} ${chunk}`;
-        return `<li class="${p.k}${kept ? "" : " out"}${wrong ? " wrong" : ""}"><span class="dot"></span><span class="q">${esc(p.q)}${note ? `<small${wrong ? ` class="miss"` : ""}>${note}</small>` : ""}</span>`
-          + `<span class="bar"><b style="width:${at(p.score)}"></b></span><span class="sc">${n3(p.score)}</span></li>`;
+        const does = p.k === "you" ? `yours: ${kept ? `${esc(bot)} answers from this chunk` : `${esc(bot)} says it can't help`}`
+          : kept ? `${wrong ? "✗" : "✓"} ${esc(bot)} answers from this chunk`
+          : wrong ? `✗ ${esc(bot)} says it can't help, but this chunk answers it` : `✓ ${esc(bot)} says it can't help`;
+        return `<li class="${p.k}${kept ? "" : " out"}${wrong ? " wrong" : ""}"><span class="dot"></span><span class="q">${esc(p.q)}</span>`
+          + `<span class="sc">${n3(p.score)}</span><span class="ch"><b>gets:</b> ${esc(p.text)}</span><span class="do">${does}</span></li>`;
       };
-      const rows = rest.map(row), i = rest.findIndex((p) => p.score < cut);
-      rows.splice(i < 0 ? rows.length : i, 0, `<li class="line"><span>${cut === data.cutoff ? `${esc(bot)}'s line` : "your line"} ${cut.toFixed(2)}: keep above, drop below</span></li>`);
+      const rows = all.map(row), i = all.findIndex((p) => p.score < cut);
+      rows.splice(i < 0 ? rows.length : i, 0, `<li class="line"><span>${line}: ${esc(bot)} reads what's over it</span></li>`);
+      const fr = off.find((o) => o.q === TRIP);
+      const trip = fr ? `<div class="vx-trip" aria-label="One question, start to end">
+          <div><small>1 · A customer asks</small>“${esc(fr.q)}”</div><span aria-hidden="true">→</span>
+          <div><small>2 · Closest chunk, score <b>${n3(fr.score)}</b></small><q>${esc(fr.text)}</q></div><span aria-hidden="true">→</span>
+          <div class="end"><small>3 · ${esc(bot)}</small>${fr.score >= cut ? `Over ${line}, so it answers from that chunk.` : `With no line it would answer from that chunk. Under ${line}, it says it can't help.`}</div>
+        </div>` : "";
       const tick = (n, all) => `<span class="${n ? "bad" : ""}">${n ? "✗" : "✓"} ${n} of ${all}</span>`;
       const dot = (c) => `<i class="vx-cdot" style="background:${c}"></i>`;
-      el.innerHTML = `<p class="vx-ccap">Each row is a question sent to ${esc(bot)}: ${dot("#22c55e")}green if the help center answers it, ${dot("#ef4444")}red if it's off-topic${data.yours ? `, ${dot("#6d28d9")}purple for yours` : ""}. The score is how close its best chunk is, from 0 to 1.</p>
-        <ol class="vx-rank" style="--at:${at(cut)}" aria-label="Each question's best score, highest first, and the line"><li class="fold">▸ ${top.length} more questions the help center answers, ${n3(top.at(-1).score)} to ${n3(top[0].score)}: all kept</li>${rows.join("")}</ol>
+      el.innerHTML = `${trip}<p class="vx-ccap">Each row: a question, the chunk it gets back and its score. ${dot("#22c55e")}Green if the chunk answers it, ${dot("#ef4444")}red if not${data.yours ? `, ${dot("#6d28d9")}purple for yours` : ""}. ${esc(bot)} sees only the score, so one line decides for all.</p>
+        <ol class="vx-rank" aria-label="Each question, the chunk it gets and its score, highest first, and the line">${rows.join("")}</ol>
         <div class="vx-cslide"><label for="vx-cut">Slide the line:</label><input id="vx-cut" class="vx-range" type="range" min="${lo}" max="${MAX}" step="0.01" value="${cut}"><b>${cut.toFixed(2)}</b></div>
-        <div class="vx-sum"><p>${tick(lost.length, real.length)} real questions dropped${lost.length ? `: ${lost.map((l) => `“${esc(l.q)}”`).join(", ")}` : ""}.</p>
-          <p>${tick(through.length, off.length)} off-topic ones kept${through.length ? `: ${through.map((o) => `“${esc(o.q)}”`).join(", ")}` : ""}.</p></div>
+        <div class="vx-sum"><p>${tick(lost.length, real.length)} questions the help center answers get “can't help”${lost.length ? `: ${lost.map((l) => `“${esc(l.q)}”`).join(", ")}` : ""}.</p>
+          <p>${tick(through.length, off.length)} off-topic ones get an answer from a wrong chunk${through.length ? `: ${through.map((o) => `“${esc(o.q)}”`).join(", ")}` : ""}.</p></div>
         ${rec(data)}
-        <form class="vx-form"><input id="vx-cq" placeholder="Your own question, as a purple row" aria-label="Your own question"><button type="submit" class="ls-btn">Add my question</button></form>
+        <form class="vx-form"><input id="vx-cq" placeholder="Your own question, as a purple row" aria-label="Your own question"><button type="submit" class="ls-btn">Add it</button></form>
         <div id="vx-cq-out"></div>`;
     };
     const say = () => {
       const cars = data.off_topic.find((o) => o.q === "do you sell cars");
-      const lost = data.answered.filter((r) => r.score < cut).length;
+      const lost = shown().real.filter((r) => r.score < cut).length;
       saw.carsStopped ||= cars.score < cut;
       if (!lost) saw.clean = Math.max(saw.clean, cut);
       tried("cutoff", { cut, lost, ...saw });
@@ -333,58 +394,65 @@
   }
 
   // ---- 4. where vectors slip ----------------------------------------------------------------------------------
+  // Each case is a twin: a question, then the same question with one exact thing changed (COURSE_SOP E19). A is keyword
+  // search and B vector search on every case (G15). Each side draws its two top scores as bars on its own scale, so the
+  // two scales never meet: what the student reads is whether the bar drops. The table keeps a line per case picked.
   const CASES = [
-    { id: "e2", name: "E2, a real code", q: "what does E2 mean" },
-    { id: "e3", name: "E3, no such code", q: "what does E3 mean" },
-    { id: "t300", name: "CP-T300, no such model", q: "is the CP-T300 safe", real: "is the CP-T200 safe" },
-    { id: "not", name: "A “not”", q: "can I return a used item", other: "can I return an unused item" },
+    { id: "code", name: "A code: E2 → E3", a: "what does E2 mean", b: "what does E3 mean", ka: "E2", kb: "E3", why: "There's no E3." },
+    { id: "model", name: "A model: T200 → T300", a: "is the CP-T200 safe", b: "is the CP-T300 safe", ka: "T200", kb: "T300", why: "There's no CP-T300." },
+    { id: "not", name: "A “not”: unused → used", a: "can I return an unused item", b: "can I return a used item", ka: "unused", kb: "used", why: "One word turns it around." },
   ];
-  const top3 = (list, d) => `<ol class="vx-list">${list.slice(0, 3).map((h) => `<li>${place(h)}: <b>${d ? n3(h.score) : h.score}</b></li>`).join("")}</ol>`;
-  const top1 = (h, d) => `${esc(h.section)} <b>${d ? n3(h.score) : h.score}</b>`;
-  // A is keyword search and B vector search on every case (COURSE_SOP G15); the "not" case adds the other question
-  // under each list. The table keeps each case you've picked, A's top chunk next to B's.
+  const KMAX = 12;  // keyword scores here top out under 11: one fixed scale, so the bars compare across cases
+  // How far the twin's score moved from the real one's, in words: [verdict, short form for the table, good?]
+  const moved = (a, b, d) => {
+    const f = b.score / a.score;
+    if (f > 0.95) return ["About the same: it can't tell them apart", "about the same", false];
+    if (f > 0.8) return [`Barely moved${d && b.score >= S.cutoff ? `, still over ${esc(bot)}'s line` : ""}`, "barely moved", false];
+    return ["Fell by half: it notices", "fell by half", true];
+  };
+  const sc = (h, d) => d ? n3(h.score) : h.score;
   function slips(el) {
     let at = -1, body = "";
     const seen = new Set(), rows = {};
     const table = () => {
-      const tr = CASES.filter((c) => rows[c.id]).map((c) => `<tr class="${c === CASES[at] ? "now" : ""}"><th scope="row">${esc(c.name)}</th><td>${rows[c.id][0]}</td><td>${rows[c.id][1]}</td></tr>`).join("");
+      const tr = CASES.filter((c) => rows[c.id]).map((c) => `<tr class="${c === CASES[at] ? "now" : ""}"><th scope="row">${esc(c.ka)} → ${esc(c.kb)}</th><td>${rows[c.id][0]}</td><td>${rows[c.id][1]}</td></tr>`).join("");
       return tr ? `<h4 class="vx-cmph">The cases side by side</h4><div class="vx-cmpbox"><table class="ls-table vx-cmp">
-        <thead><tr><th scope="col">Case</th><th scope="col"><b>A</b> keywords' top chunk</th><th scope="col"><b>B</b> vectors' top chunk</th></tr></thead><tbody>${tr}</tbody></table></div>` : "";
+        <thead><tr><th scope="col">Case</th><th scope="col"><b>A</b> keywords</th><th scope="col"><b>B</b> vectors</th></tr></thead><tbody>${tr}</tbody></table></div>` : "";
     };
     const draw = () => {
       el.innerHTML = `<div class="ls-pick" role="group" aria-label="Cases">${CASES.map((c, i) => `<button type="button" data-c="${i}" aria-pressed="${at === i}">${esc(c.name)}</button>`).join("")}</div>${body}${table()}`;
     };
+    // one bar: its label (E2), the bar on this side's scale, the score, and the chunk it found under it
+    const bar = (lbl, h, w, twin, same, line) => `<div class="vx-tw ${twin ? "twin" : ""}"><span class="lbl">${esc(lbl)}</span>
+      <span class="bar" aria-hidden="true"><b style="width:${Math.min(100, w).toFixed(1)}%"></b>${line != null ? `<i style="left:${(line * 100).toFixed(1)}%"></i>` : ""}</span>
+      <span class="sc">${sc(h, line != null)}</span><small>${same ? "finds the same chunk" : `finds “${esc(h.section)}”`}</small></div>`;
     el.addEventListener("click", async (e) => {
-      const b = e.target.closest("button[data-c]");
-      if (!b) return;
-      at = +b.dataset.c;
+      const btn = e.target.closest("button[data-c]");
+      if (!btn) return;
+      at = +btn.dataset.c;
       const c = CASES[at];
       body = `<p class="ls-wait">Searching…</p>`;
       draw();
       try {
-        const r = await V("search", { q: c.q });
-        const [k1, k2] = r.keywords, [v1, v2] = r.vectors;
-        let sides = [top3(r.keywords, false), top3(r.vectors, true)], diff, q = `“${esc(c.q)}”`;
-        rows[c.id] = [top1(k1, false), top1(v1, true)];
+        const [ra, rb] = await Promise.all([V("search", { q: c.a }), V("search", { q: c.b })]);
+        const ka = ra.keywords[0], kb = rb.keywords[0], va = ra.vectors[0], vb = rb.vectors[0];
+        const mk = moved(ka, kb, false), mv = moved(va, vb, true);
+        const side = (ab, name, a, b, m, d) => `<div><h4><span class="${ab === "A" ? "ab" : "ab ab-b"}">${ab}</span>${name}</h4>
+          ${bar(c.ka, a, d ? a.score * 100 : a.score / KMAX * 100, false, false, d ? S.cutoff : null)}
+          ${bar(c.kb, b, d ? b.score * 100 : b.score / KMAX * 100, true, a.section === b.section, d ? S.cutoff : null)}
+          ${d ? `<p class="vx-tw-key"><i></i>${esc(bot)}'s line, ${S.cutoff}</p>` : ""}
+          <p class="vx-say ${m[2] ? "good" : "bad"}">${m[0]}</p></div>`;
+        const sides = [side("A", "Keywords", ka, kb, mk, false), side("B", "Vectors", va, vb, mv, true)];
+        rows[c.id] = [`${sc(ka, false)} → <b>${sc(kb, false)}</b><br>${mk[1]}`, `${n3(va.score)} → <b>${n3(vb.score)}</b><br>${mv[1]}`];
+        const gets = kb.section === vb.section ? `Both still hand ${esc(bot)} “${esc(kb.section)}”` : `<b>A</b> hands ${esc(bot)} “${esc(kb.section)}” and <b>B</b> “${esc(vb.section)}”`;
+        let diff;
         if (c.id === "not") {
-          const r2 = await V("search", { q: c.other });
           const pairs = (await V("embed", { texts: S.presets.embed[1] })).close;
-          const [kb, vb] = [r2.keywords[0], r2.vectors[0]];
-          const also = (h, h2, d) => `<p class="vx-also">For “${esc(c.other)}”: ${h.section === h2.section ? "the same top chunk" : `“${esc(h2.section)}” first`}, <b>${d ? n3(h2.score) : h2.score}</b>.</p>`;
-          sides = [sides[0] + also(k1, kb, false), sides[1] + also(v1, vb, true)];
-          q = `“${esc(c.q)}”, then “${esc(c.other)}”`;
-          const sameK = r.keywords.slice(0, 3).every((h, i) => h.section === r2.keywords[i]?.section && h.score === r2.keywords[i].score);
-          rows[c.id] = [`${top1(k1, false)}<br>“unused”: ${k1.section === kb.section ? "the same" : esc(kb.section)}`, `${top1(v1, true)}<br>“unused”: ${v1.section === vb.section ? "the same" : esc(vb.section)}`];
-          diff = `${k1.section === kb.section && v1.section === vb.section ? "neither tells them apart: both keep the same top chunk" : "the top chunks differ"}. <b>A</b> ${sameK ? `gives the very same list, ${k1.score} both times` : `moves from ${k1.score} to ${kb.score}`}; <b>B</b> moves from ${n3(v1.score)} to ${n3(vb.score)}. The two questions are <b>${n3(pairs[0][1])}</b> close, and “${esc(S.presets.embed[1][2])}” and “${esc(S.presets.embed[1][3])}” are <b>${n3(pairs[2][3])}</b>.`;
-        } else if (c.id === "e2") diff = `both put E2 first. <b>A</b>'s top score is ${(k1.score / k2.score).toFixed(1)} times its second; <b>B</b> scores E2 ${n3(v1.score)} and E1 ${n3(v2.score)}, nearly a tie.`;
-        else if (c.id === "e3") diff = `there's no E3, and both put “${esc(k1.section)}” first anyway. <b>A</b> matched only the word “mean”; <b>B</b> scored it ${n3(v1.score)}, over ${esc(bot)}'s line of ${S.cutoff}.`;
-        else {
-          const real = await V("search", { q: c.real });
-          diff = `there's no CP-T300, and both return the CP-T200's recall notice. <b>A</b>'s score fell from ${real.keywords[0].score} to ${k1.score}, as the code matched nothing; <b>B</b>'s barely moved, ${n3(real.vectors[0].score)} to ${n3(v1.score)}.`;
-        }
+          diff = `neither tells them apart: ${ka.section === kb.section && va.section === vb.section ? "each keeps the same top chunk" : "the scores hardly move"}. To vectors the two questions are <b>${n3(pairs[0][1])}</b> close, so ${esc(bot)} has to read the policy to answer.`;
+        } else diff = `<b>A</b>'s score ${mk[2] ? "drops when the code matches nothing" : "hardly moves"}; <b>B</b>'s ${mv[2] ? "drops too" : "hardly moves"}. ${gets}, so she has to read it and say ${esc(c.why.replace(/^There's /, "there's ").replace(/\.$/, ""))}.`;
         seen.add(c.id);
-        body = `<p class="vx-q">Searching ${q}</p><div class="ls-two"><div><h4><span class="ab">A</span>Keywords</h4>${sides[0]}</div><div><h4><span class="ab ab-b">B</span>Vectors</h4>${sides[1]}</div></div>
-          <div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${diff}</p></div>${rec(r)}`;
+        body = `<p class="vx-q">Searching “${esc(c.a)}”, then “${esc(c.b)}”. ${esc(c.why)}</p><div class="ls-two vx-twins">${sides.join("")}</div>
+          <div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${diff}</p></div>${rec(ra)}`;
         tried("slip", { seen: [...seen] });
       } catch (err) { body = Lesson.oops(err); }
       draw();
@@ -394,51 +462,91 @@
 
   // ---- 5. fuse the two lists ------------------------------------------------------------------------------------
   const FUSE = [
-    { q: "how long do I have to send it back", article: "returns-and-refunds" },
-    { q: "my mugs showed up smashed", article: "damaged-or-missing-items" },
+    { q: "how long do I have to send it back", article: "returns-and-refunds", section: "How long do I have to return an item?" },
+    { q: "my mugs showed up smashed", article: "damaged-or-missing-items", section: "What if my Copper Pot item arrived damaged or defective?" },
     { q: "what does E2 mean", article: "air-fryer-guide", section: "What does error code E2 mean?" },
   ];
-  // Both ways from the same two lists. Vectors count only over Penny's cut-off, as in her hybrid search.
+  // Both ways from the same two lists. Vectors count only over Penny's cut-off, as in her hybrid search. Each row keeps
+  // what each list added to its total (add), so the merge draws it as two bars.
+  const fuseLists = (r) => ({ keywords: r.keywords, vectors: r.vectors.filter((h) => h.score >= r.cutoff) });
+  const fusePts = (i) => 1 / (S.rrf_k + i + 1);
   function fused(r, way) {
     const rows = new Map(), key = (h) => `${h.article}|${h.section}`;
-    const lists = { keywords: r.keywords, vectors: r.vectors.filter((h) => h.score >= r.cutoff) };
-    for (const [name, list] of Object.entries(lists)) list.forEach((h, i) => {
+    for (const [name, list] of Object.entries(fuseLists(r))) list.forEach((h, i) => {
       const row = rows.get(key(h)) || { ...h, keywords: null, vectors: null, total: 0 };
-      row[name] = { rank: i + 1, score: h.score };
-      row.total += way === "scores" ? h.score : 1 / (S.rrf_k + i + 1);
+      const add = way === "scores" ? h.score : fusePts(i);
+      row[name] = { rank: i + 1, score: h.score, add };
+      row.total += add;
       rows.set(key(h), row);
     });
     return [...rows.values()].sort((a, b) => b.total - a.total);
   }
+  const nth = (n) => n + ([, "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "th");
+  // The math, drawn (COURSE_SOP E20): the two lists side by side, every bar on screen on one scale, and the merge as
+  // stacked bars, what each list added in its own color. Adding the scores, the vector bars are slivers, so keywords
+  // decide; adding the ranks, each bar is the points for its place, the same in both lists, and the chunk high in both
+  // comes first. The chunk adding the scores puts first, when ranks put another there, is ringed amber in every list.
   function fuse(el) {
     let at = 0, way = "", r = null;
     const ways = {};  // question -> the ways you've fused it
+    const key = (h) => `${h.article}|${h.section}`;
     const draw = () => {
       const f = FUSE[at], right = (h) => h.article === f.article && (!f.section || h.section === f.section);
-      const list = r && way ? fused(r, way).slice(0, 5) : [];
-      const was = (x) => x ? `#${x.rank} (${x.score})` : "not in its list";
-      el.innerHTML = `<div class="ls-pick">${FUSE.map((x, i) => `<button type="button" data-f="${i}" aria-pressed="${at === i}">${esc(x.q)}</button>`).join("")}</div>
-        <div class="ls-pick"><button type="button" data-way="scores" aria-pressed="${way === "scores"}">Add the scores</button><button type="button" data-way="ranks" aria-pressed="${way === "ranks"}">Add the ranks</button></div>
-        ${list.length ? `<ol class="vx-cards">${list.map((h, i) => `<li class="${right(h) ? "right" : ""} ${i === 3 ? "cut" : ""}">${i + 1}. ${place(h)}${right(h) ? " ✓" : ""}
-            <small>keywords ${was(h.keywords)} · vectors ${was(h.vectors)} · ${way === "scores" ? "sum" : "fused"} <b>${way === "scores" ? h.total.toFixed(2) : h.total.toFixed(4)}</b></small></li>`).join("")}</ol>
-          <p class="vx-key">${esc(bot)} gets the top 3, above the dashed line. ✓ is the chunk that answers it.</p>${rec(r)}` : `<p class="vx-key">Pick a way to fuse the two lists.</p>`}`;
+      const pick = `<div class="ls-pick" role="group" aria-label="Questions">${FUSE.map((x, i) => `<button type="button" data-f="${i}" aria-pressed="${at === i}">${esc(x.q)}</button>`).join("")}</div>
+        <div class="ls-pick" role="group" aria-label="Ways to merge"><button type="button" data-way="scores" aria-pressed="${way === "scores"}">Add the scores</button><button type="button" data-way="ranks" aria-pressed="${way === "ranks"}">Add the ranks</button></div>`;
+      if (!r) { el.innerHTML = `${pick}<p class="ls-wait">Searching…</p>`; return; }
+      const lists = fuseLists(r), ranks = way === "ranks";
+      const byScore = fused(r, "scores"), byRank = fused(r, "ranks"), merged = way ? (ranks ? byRank : byScore).slice(0, 5) : [];
+      const foilKey = way && key(byScore[0]) !== key(byRank[0]) && !right(byScore[0]) ? key(byScore[0]) : "";  // ringed once there's a merge, with its key
+      const foil = (h) => key(h) === foilKey, mk = (h) => right(h) ? "right" : foil(h) ? "foil" : "";
+      const val = (h, i) => ranks ? fusePts(i) : h.score;
+      const max = ranks ? 2 * fusePts(0) : byScore[0].total, w = (v) => `${Math.min(100, v / max * 100).toFixed(1)}%`;
+      const num = (h, i) => ranks ? `1/${S.rrf_k + i + 1}` : h.score >= 1 ? h.score.toFixed(2) : n3(h.score);
+      const row = (h, i, c) => `<li class="${mk(h)}"><span class="n">${i + 1}</span><span class="t">${esc(h.section)}${right(h) ? " ✓" : ""}</span>
+        <span class="v">${num(h, i)}</span><span class="bar" aria-hidden="true"><b style="width:${w(val(h, i))};background:${c}"></b></span></li>`;
+      const col = (name, label, c, foot) => {
+        const L = lists[name], ri = L.findIndex(right), fi = L.findIndex(foil);
+        const more = [...new Set([ri, fi])].filter((i) => i >= 5).sort((a, b) => a - b);
+        const gone = foilKey && fi < 0 ? `<p class="vx-fu-more">Not in this list: “${esc(byScore[0].section)}”</p>` : "";
+        return `<div class="vx-fu-col" data-list="${name}"><h4><i style="background:${c}" aria-hidden="true"></i>${label}</h4><ol>${L.slice(0, 5).map((h, i) => row(h, i, c)).join("")}</ol>
+          ${more.length ? `<p class="vx-fu-more" aria-hidden="true">⋮</p><ol>${more.map((i) => row(L[i], i, c)).join("")}</ol>` : ""}${gone}<p class="vx-fu-more">${foot(L.length)}</p></div>`;
+      };
+      const cap = ranks ? `Each bar is now the points for its place, 1 ÷ (${S.rrf_k} + place): the same in both lists.`
+        : `The two lists for this question. Each bar is a chunk's score, both lists on one scale.`;
+      const lists2 = `<p class="vx-fu-cap">${cap}</p><div class="vx-fu-lists">${col("keywords", "Keywords", "var(--fk)", (n) => `${n} chunks found`)}${col("vectors", "Vectors", "var(--fv)", (n) => `${n} over ${esc(bot)}'s line, ${S.cutoff}`)}</div>`;
+      if (!way) { el.innerHTML = `${pick}<div class="vx-fu">${lists2}<p class="vx-fu-say">✓ is the chunk that answers the question. Now merge the two lists into one: pick a way above.</p></div>${rec(r)}`; return; }
+      const places = (m) => [m.keywords ? `${nth(m.keywords.rank)} for keywords` : "not in the keyword list", m.vectors ? `${nth(m.vectors.rank)} for vectors` : "not in the vector list"].join(" and ");
+      const miss = merged.slice(0, 3).some(right) ? "" : ` The chunk that answers it (✓) doesn't make the top 3 this way.`;
+      const top = merged[0], fell = foilKey && byRank.findIndex(foil);
+      const say = ranks
+        ? `<b>High in both lists wins.</b> A place earns the same points in either list, so “${esc(top.section)}”, ${places(top)}, comes first${foilKey ? `, and “${esc(byScore[0].section)}”, ${places(byScore[0])}, falls to ${nth(fell + 1)}` : ""}.${miss}`
+        : `<b>Keywords decide.</b> Keyword scores reach ${lists.keywords[0].score.toFixed(2)} and vector scores stay under 1, so the purple barely counts: “${esc(top.section)}”${top.keywords ? `, ${nth(top.keywords.rank)} for keywords,` : ""} comes first.${miss}`;
+      const stack = (m) => `<span class="stack" aria-hidden="true">${m.keywords ? `<b style="width:${w(m.keywords.add)};background:var(--fk)"></b>` : ""}${m.vectors ? `<b style="width:${w(m.vectors.add)};background:var(--fv)"></b>` : ""}</span>`;
+      const adds = (m) => `<span class="sr">: keywords add ${m.keywords ? num(m.keywords, m.keywords.rank - 1) : "nothing"}, vectors add ${m.vectors ? num(m.vectors, m.vectors.rank - 1) : "nothing"}</span>`;
+      el.innerHTML = `${pick}<div class="vx-fu">${lists2}
+        <p class="vx-fu-arrow" aria-hidden="true">↓ ${ranks ? "add each chunk's points from the two lists" : "add each chunk's two scores"}</p>
+        <div class="vx-fu-merge"><h4>One list: what ${esc(bot)} reads</h4><ol>${merged.map((m, i) => `${i === 3 ? `<li class="cut"><span>${esc(bot)} reads the top 3</span></li>` : ""}
+          <li class="${mk(m)}"><span class="n">${i + 1}</span><span class="t">${esc(m.section)}${right(m) ? " ✓" : ""}</span>${adds(m)}<span class="tot">${ranks ? m.total.toFixed(4) : m.total.toFixed(2)}</span>${stack(m)}</li>`).join("")}</ol>
+          <p class="vx-fu-key"><span><i style="background:var(--fk)"></i>from keywords</span><span><i style="background:var(--fv)"></i>from vectors</span><span>✓ answers the question</span>${foilKey ? `<span><i class="ring"></i>first when you add the scores</span>` : ""}</p></div>
+        <p class="vx-fu-say">${say}</p></div>${rec(r)}`;
+    };
+    const load = async () => {
+      r = null; draw();
+      try { r = await V("search", { q: FUSE[at].q }); } catch (err) { el.innerHTML = Lesson.oops(err); return false; }
+      draw(); return true;
     };
     el.addEventListener("click", async (e) => {
       const b = e.target.closest("button");
       if (!b) return;
-      if (b.dataset.f) { at = +b.dataset.f; r = null; }
-      if (b.dataset.way) way = b.dataset.way;
-      if (!r) {
-        try { r = await V("search", { q: FUSE[at].q }); } catch (err) { el.innerHTML = Lesson.oops(err); return; }
-      }
-      draw();
+      if (b.dataset.f) { at = +b.dataset.f; if (!(await load())) return; }
+      if (b.dataset.way) { way = b.dataset.way; if (!r && !(await load())) return; draw(); }
       if (way) {
         const f = FUSE[at], top = fused(r, way);
         (ways[f.q] ||= new Set()).add(way);
         tried("fuse", { q: f.q, way, ways: [...ways[f.q]], first: top[0].article === f.article && (!f.section || top[0].section === f.section) });
       }
     });
-    draw();
+    load();
   }
 
   // ---- 6. measure it --------------------------------------------------------------------------------------------
@@ -713,7 +821,7 @@ def cosine(a, b):  # both have length 1
     return sum(x * y for x, y in zip(a, b))`)}</div>`, open: (fb) => chunkMap(fb.querySelector("#vx-map")) } },
 
       { id: "cutoff", short: "🚧 Semantic search", title: "🚧 Semantic search",
-        body: () => `<p>Keyword search finds nothing when no word matches. Vector search, also called semantic search, always returns its closest chunk: asked “what's the capital of France”, it hands ${esc(bot)} the stand mixer's speeds. So ${esc(bot)} keeps only chunks that score at or over a line, the <b>cut-off</b>. Each row below is a question and its best score. Where would you draw the line?</p>`,
+        body: () => `<p>When a customer asks ${esc(bot)} something, ${esc(bot)} searches the help center and gets back the closest <b>chunk</b>, with a score from 0 to 1. Vector search, also called semantic search, always returns a closest chunk, even when nothing fits. So ${esc(bot)} reads a chunk only if it scores at or over one line, the <b>cut-off</b>, the same for every question. Where would you draw it?</p>`,
         lab: { kind: "click to explore", do: "Slide the line and count what it stops and what it loses.", html: `<div id="vx-cutoff"></div>` },
         mount: (el) => cutoffLine(el.querySelector("#vx-cutoff")),
         task: {
@@ -723,27 +831,27 @@ def cosine(a, b):  # both have length 1
             { label: "no real question lost, at 0.58 or higher", ok: (e) => e.clean >= 0.58 },
           ],
           hint: "A question gets through when its score is at or over the line. Watch the ✓ and ✗ under the list.",
-          show: "Stopping cars takes a line over 0.633, which loses real questions. 0.59 loses none and stops 4 of the 6 off-topic ones." },
-        note: `<li>“Do you sell lawn mowers” and “cars” score over “the box never turned up”, which the help center does answer.</li><li>${esc(bot)}'s line is ${S.cutoff}: it drops clear nonsense, and her prompt's rule (say so if the chunks don't answer) does the rest.</li>`,
+          show: "Stopping cars takes a line over 0.633, which loses “can I swap it for another colour” and “the box never turned up”. 0.59 loses none and stops the weather and France." },
+        note: `<li>“Do you sell cars” scores over “the box never turned up”, which the help center does answer: no line keeps one and drops the other.</li><li>${esc(bot)}'s line is ${S.cutoff}: it drops clear nonsense, and her prompt's rule (say so if the chunks don't answer) does the rest.</li>`,
         idea: "A cut-off drops clear nonsense. The model still has to say when the chunks don't answer.",
         check: { q: "You raise the cut-off until “do you sell cars” finds nothing. What else happens?", options: ["Nothing else: only off-topic scores are that low", "Some real questions find nothing too", "Keyword search finds the cars instead"], answer: 1,
           miss: ["Real questions score that low too: “the box never turned up” scores under cars.", "", "Keyword search is separate, and no chunk has the word “cars”. The line only changes the vector results."],
           why: "Off-topic and real questions overlap in score, so a line high enough for one cuts the other." } },
 
       { id: "slip", short: "🧊 Where vectors slip", title: "🧊 Where vectors slip",
-        body: () => `<p>Vectors find meaning in other words. Some questions turn on one exact thing: an error code, a model number, a “not”. Do vectors keep those straight?</p>`,
-        lab: { kind: "compare", do: "Pick each case: <b>A</b> searches by keywords, <b>B</b> by vectors, the same question each time. The table keeps every case you pick.", html: `<div id="vx-slip"></div>` },
+        body: () => `<p>Vectors find meaning in other words. Some questions turn on one exact thing: an error code, a model number, a “not”. Change that one thing: does the search notice?</p>`,
+        lab: { kind: "compare", do: "Pick each case: <b>A</b> searches by keywords, <b>B</b> by vectors, a question and then the same question with one thing changed. The table keeps every case you pick.", html: `<div id="vx-slip"></div>` },
         mount: (el) => slips(el.querySelector("#vx-slip")),
         task: {
-          goal: "Look at a code that exists, one that doesn't, and a “not”.",
+          goal: "Change a code, a model number and a “not”.",
           checks: [
-            { label: "a code that exists", ok: (e) => e.seen.includes("e2") },
-            { label: "a code or model that doesn't", ok: (e) => e.seen.includes("e3") || e.seen.includes("t300") },
+            { label: "a code", ok: (e) => e.seen.includes("code") },
+            { label: "a model number", ok: (e) => e.seen.includes("model") },
             { label: "a “not”", ok: (e) => e.seen.includes("not") },
           ],
-          hint: "Tap each case above the two lists.",
-          show: "E2: both right, vectors only just. E3 and CP-T300: both return a neighbor. A “not”: 0.97 close." },
-        note: `<li>E2 and E1 sit nearly on top of each other, and a “not” barely moves the numbers.</li><li>Keywords keep codes apart, but neither knows CP-T300 doesn't exist: the model must read the chunk and say it's the CP-T200.</li>`,
+          hint: "Tap each case above the two sides.",
+          show: "E3 and CP-T300: keywords fall by half, vectors barely move. A “not”: neither moves." },
+        note: `<li>Change E2 to E3 or “unused” to “used”, and the vector score barely moves: it stays over the line.</li><li>Keywords keep codes apart, but neither knows CP-T300 doesn't exist: the model must read the chunk and say it's the CP-T200.</li>`,
         idea: "Vectors blur exact codes and a “not”. Keywords keep codes apart.",
         check: { q: "A customer asks if the CP-T300 is recalled. There's no such model. What does vector search return?", options: ["Nothing: no chunk names the CP-T300", "The CP-T200's recall notice, scored high", "All the safety chunks, scored the same"], answer: 1,
           miss: ["Vector search always returns its closest chunks, and the CP-T200 notice is very close in meaning.", "", "The scores differ: the CP-T200 recall notice is far ahead, at about 0.65."],

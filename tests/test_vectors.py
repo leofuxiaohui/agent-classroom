@@ -239,6 +239,7 @@ def test_the_api_works_everything_out_live_when_the_model_is_installed(fake):
     assert [r["rank"] for r in s["vectors"]] == list(range(1, vectors.DEPTH + 1))
     c = api.post("/api/learn/vectors/cutoff", json={"q": "do you sell boats"}).json()
     assert len(c["answered"]) == len(meaning.SET) and len(c["off_topic"]) == len(meaning.OFF_TOPIC) and c["yours"]["q"] == "do you sell boats"
+    assert all(r["text"] for r in c["answered"] + c["off_topic"] + [c["yours"]]), "each question comes with its chunk's words"
     m = api.post("/api/learn/vectors/measure", json={"q": "can I send it back", "article": "returns-and-refunds"}).json()
     assert len(m["rows"]) == 20 and set(m["totals"]) == set(knowledge.SEARCHES) and m["yours"]["ranks"]
     assert api.post("/api/learn/vectors/measure", json={"q": "x", "article": "no-such-article"}).status_code == 400
@@ -280,12 +281,23 @@ def test_without_the_model_the_presets_answer_from_the_recording(no_model):
     assert own["needs_install"] and own["install"] == "uv sync --extra vectors"
 
 
+def test_a_chunk_reads_as_one_plain_line():
+    """The cut-off lesson shows the words of the chunk each question gets: a table reads row by row, a long chunk ends on a word."""
+    table = "| Light | What it means |\n|---|---|\n| Solid white | The kettle is heating. |\n| Solid green | Ready. |"
+    assert meaning.gist(table) == "Solid white: The kettle is heating. Solid green: Ready."
+    assert meaning.gist("Do **this** first.\n1. Wait.\n2. Look.") == "Do this first. 1. Wait. 2. Look."
+    long = meaning.gist("word " * 80)
+    assert len(long) <= 201 and long.endswith("word…")
+
+
 def test_the_recording_is_whole_and_claims_no_time():
     rec = meaning._recorded()
     assert all(0 <= x <= 1 for c in rec["map"]["chunks"] for x in c["at"])
     m = rec[meaning._key("measure", {"q": "", "article": ""})]
     assert [(r["group"], r["q"], r["article"]) for r in m["rows"]] == [tuple(x) for x in meaning.SET]
     assert all("ms" not in v for k, v in rec.items() if k != "map"), "recorded answers don't claim a time"
+    c = rec[meaning._key("cutoff", {"q": ""})]
+    assert all(r["text"] for r in c["answered"] + c["off_topic"]), "the recorded cut-off has each chunk's words (run scripts/vector_examples.py)"
 
 
 def test_the_recording_matches_the_articles_as_they_are():
