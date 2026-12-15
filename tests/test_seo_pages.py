@@ -73,6 +73,15 @@ def test_the_glossary_is_in_the_page():
     assert all(t["url"].endswith(f"/glossary#{i}") for t, i in zip(terms, ids))
 
 
+def test_no_footer_says_the_store_is_made_up():
+    """The owner, 2026-12-14: the foot ends on what the course is; the store's Demo store pill and Penny say it's made up."""
+    for path, foot in (("/about", "footer"), ("/blog", "footer"), ("/blog/how-to-write-evals-for-an-ai-agent", "footer"), ("/", "footer")):
+        page = client.get(path).text
+        end = page.split(f"<{foot}", 1)[1].split(f"</{foot}>", 1)[0]
+        assert "made up" not in end and "Copper Pot" not in end, path
+        assert "is a free, hands-on course" in end and "prove it works.</p>" in end, path
+
+
 def test_the_about_page():
     page = client.get("/about").text
     assert "<h1>Hey, I'm Ran 👋</h1>" in page
