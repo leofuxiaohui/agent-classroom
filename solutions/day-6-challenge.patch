@@ -1,14 +1,16 @@
 diff --git a/evals/run_evals.py b/evals/run_evals.py
-index fc94958..84ab3e6 100644
+index b8ad86c..2898244 100644
 --- a/evals/run_evals.py
 +++ b/evals/run_evals.py
-@@ -44,10 +44,14 @@ def load_cases(paths: list[Path]) -> list[dict]:
+@@ -54,10 +54,16 @@ def load_cases(paths: list[Path]) -> list[dict]:
      return cases
  
  
-+# A request for information, even without a "?": "please tell me why", "could you tell me:", "please send ..."
++# A request for information, even without a "?": "please tell me why", "could you tell me:", "please send ...",
++# and a request for a yes: "reply yes and I'll start the return"
 +ASKING = re.compile(r"\b(please (tell|send|share|confirm|let me know)|(could|can|would) you (please )?(tell|send|share|"
-+                    r"confirm|let me know)|let me know (which|what|if|whether)|tell me (which|what|why))\b", re.I)
++                    r"confirm|let me know)|let me know (which|what|if|whether)|tell me (which|what|why)|"
++                    r"reply \W{0,3}yes)\b", re.I)
 +
 +
  def asks_question(answer: str) -> bool:

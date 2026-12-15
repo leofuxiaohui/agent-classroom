@@ -30,10 +30,36 @@
   .du-card .vx-cmp.vx-iv th[scope=row], .vx-iv td { font-size: 14px; } .vx-iv th[scope=row] { width: 55%; }  /* its row heads are questions: sentence size */
   .vx-cmp.vx-rr th, .vx-cmp.vx-rr td { overflow-wrap: normal; } .vx-rr th[scope=row] { width: auto; }
   @media (max-width: 560px) { .vx-rr th, .vx-rr td { padding-left: 5px; padding-right: 5px; } .vx-rr thead th { text-transform: none; letter-spacing: 0; } }
-  .vx-line { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-  .vx-line .real { fill: #22c55e; } .vx-line .off { fill: #ef4444; } .vx-line .you { fill: #6d28d9; }
-  .vx-line .cut { stroke: var(--ink); stroke-width: 2; } .vx-line .penny { stroke: var(--brand); stroke-width: 1.5; stroke-dasharray: 4 3; }
-  .vx-line text { font: 11px system-ui, sans-serif; fill: var(--muted); }
+  /* The cut-off (#cutoff): every question ranked by its best score, by name, and one line cutting the list. A row under the line fades;
+     a row on the wrong side of it (a real question dropped, an off-topic one kept) turns amber and says so in words on the row: only
+     two kinds of question, so a key with only two colors (COURSE_SOP E18). */
+  #vx-cutoff { --bw: 220px; }  /* the bars' width, shared by the list and the slider under it */
+  .vx-rank { list-style: none; margin: 6px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; font-size: 14px; }
+  .vx-rank li { display: grid; grid-template-columns: 12px minmax(0, 1fr) var(--bw) 44px; gap: 2px 10px; align-items: center; padding: 5px 12px; border-top: 1px solid #f1ede6; position: relative; overflow: hidden; }
+  .vx-rank li:first-child { border-top: 0; }
+  .vx-rank .dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; } .vx-rank .off .dot, .vx-rank .off .bar b { background: #ef4444; }
+  .vx-rank .you .dot, .vx-rank .you .bar b { background: #6d28d9; } .vx-rank .bar b { background: #22c55e; }
+  .vx-rank .q { min-width: 0; line-height: 1.3; overflow-wrap: anywhere; } .vx-rank .q small { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vx-rank .bar { position: relative; height: 10px; background: #f1ede6; border-radius: 5px; }
+  .vx-rank .bar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
+  .vx-rank .bar::after { content: ""; position: absolute; left: var(--at); top: -3px; bottom: -3px; border-left: 2px solid var(--ink); }  /* where the line falls on each bar */
+  .vx-rank .sc { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+  .vx-rank li.out { opacity: .42; } .vx-rank li.wrong { opacity: 1; background: #fffbeb; }
+  .vx-rank .q small.miss { color: #b45309; font-weight: 600; }
+  .vx-rank li.fold { display: block; color: var(--muted); font-size: 13px; background: #faf8f4; }
+  .vx-rank li.line { display: flex; align-items: center; height: 28px; padding: 0 12px; border: 0; overflow: visible; }
+  .vx-rank li.line::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 2.5px solid var(--ink); }
+  .vx-rank li.line span { position: relative; margin-left: 22px; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 700; padding: 2px 10px; border-radius: 999px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .vx-ccap { margin: 4px 0 0; font-size: 14px; } .vx-cdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 1px; vertical-align: -1px; }
+  .vx-cslide { display: grid; grid-template-columns: minmax(0, 1fr) var(--bw) 44px; gap: 10px; align-items: center; margin: 8px 0 0; padding: 0 13px; }
+  .vx-cslide label { font-size: 14px; color: var(--muted); text-align: right; } .vx-cslide input { width: 100%; margin: 0; } .vx-cslide b { text-align: right; font-variant-numeric: tabular-nums; }
+  .vx-sum .bad { color: #b45309; font-weight: 700; }
+  @media (max-width: 560px) {  /* a phone: each bar on its own line under its question, as wide as the slider under the list */
+    .vx-rank li { grid-template-columns: 12px minmax(0, 1fr) 44px; } .vx-rank .bar { grid-column: 2 / 3; grid-row: 2; }
+    .vx-rank .sc { grid-row: 1; grid-column: 3; }
+    .vx-rank li { padding: 4px 12px; } .vx-rank li.line span { margin-left: 0; font-size: 12px; } .vx-rank .q small.miss { white-space: normal; }
+    .vx-cslide { grid-template-columns: minmax(0, 1fr) 44px; gap: 2px 10px; padding: 0 13px 0 35px; } .vx-cslide label { grid-column: 1 / -1; text-align: left; }
+  }
   .vx-range { width: 100%; max-width: 560px; }
   .vx-cards { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
   .vx-cards li { border: 2px solid var(--line); border-radius: 12px; padding: 7px 10px; background: #fff; font-size: 14px; }
@@ -245,28 +271,39 @@
   }
 
   // ---- 3. the cut-off ---------------------------------------------------------------------------------------
+  // Every question ranked by its best score, by name, with one line through the list: it starts at the bot's own cut-off and the slider
+  // moves it. The 13 real questions over 0.70 fold into one row, since the slider stops at 0.70 and they're always kept.
   function cutoffLine(el) {
-    let data = null, cut = 0.5;
+    let data = null, cut = null;
     const saw = { carsStopped: false, clean: 0 };  // ever stopped cars; the highest line that lost no real question
-    const lo = 0.4, hi = 0.8, W = 560, x = (s) => 20 + (Math.min(hi, Math.max(lo, s)) - lo) / (hi - lo) * (W - 40);
+    const lo = 0.4, hi = 0.9, MAX = 0.7, at = (s) => `${((Math.min(hi, Math.max(lo, s)) - lo) / (hi - lo) * 100).toFixed(1)}%`;
+    const title = (slug) => { const t = slug.replace(/-/g, " "); return t[0].toUpperCase() + t.slice(1); };
     const draw = () => {
-      const real = data.answered, off = data.off_topic, cars = off.find((o) => o.q === "do you sell cars");
+      const real = data.answered, off = data.off_topic;
       const lost = real.filter((r) => r.score < cut), through = off.filter((o) => o.score >= cut);
-      const row = (list, cls, y) => list.map((d) => `<circle class="${cls}" cx="${x(d.score).toFixed(1)}" cy="${y}" r="6"><title>${esc(d.q)}: ${n3(d.score)}</title></circle>`).join("");
-      el.innerHTML = `<svg class="vx-line" viewBox="0 0 ${W} 166" role="img" aria-label="The best score of each question, with the cut-off line">
-          <text x="20" y="16">answered by an article</text><text x="20" y="66">off-topic</text>${data.yours ? `<text x="20" y="116">yours</text>` : ""}
-          ${row(real, "real", 36)}${row(off, "off", 86)}${data.yours ? row([data.yours], "you", 136) : ""}
-          <line class="penny" x1="${x(data.cutoff)}" x2="${x(data.cutoff)}" y1="22" y2="146"/><text class="penny-at" ${cut > data.cutoff ? `x="${x(data.cutoff) - 4}" text-anchor="end"` : `x="${x(data.cutoff) + 4}"`} y="146">${esc(bot)} ${data.cutoff}</text>
-          <line class="cut" x1="${x(cut)}" x2="${x(cut)}" y1="22" y2="146"/>
-          ${[0.4, 0.5, 0.6, 0.7, 0.8].map((t) => `<text x="${x(t) - 8}" y="162" style="opacity:.6">${t.toFixed(1)}</text>`).join("")}
-        </svg>
-        <p class="vx-key">The dashed line is ${esc(bot)}'s own cut-off, ${data.cutoff}. The solid one is yours to slide.</p>
-        <label class="vx-key" for="vx-cut">The line: keep a chunk only if it scores <b>${cut.toFixed(2)}</b> or more</label>
-        <input id="vx-cut" class="vx-range" type="range" min="${lo}" max="0.75" step="0.01" value="${cut}">
-        <div class="vx-sum"><p><b>${lost.length}</b> of ${real.length} real questions find nothing${lost.length ? `: ${lost.map((l) => `“${esc(l.q)}”`).join(", ")}` : ""}.</p>
-          <p><b>${off.length - through.length}</b> of ${off.length} off-topic ones stopped. “do you sell cars” scores ${n3(cars.score)}: ${cars.score >= cut ? "it gets through" : "stopped"}.</p></div>
+      const all = [...real.map((r) => ({ ...r, k: "real" })), ...off.map((o) => ({ ...o, k: "off" })), ...(data.yours ? [{ ...data.yours, k: "you" }] : [])]
+        .sort((a, b) => b.score - a.score);
+      const top = all.filter((p) => p.k === "real" && p.score >= MAX), rest = all.filter((p) => !top.includes(p));
+      const row = (p) => {
+        const kept = p.score >= cut, wrong = p.k === "real" ? !kept : p.k === "off" && kept;
+        const chunk = `“${esc(title(p.article))}”`;
+        const note = p.k === "real" ? (wrong ? "✗ dropped, but the help center answers it" : "")
+          : p.k === "off" ? (wrong ? `✗ kept, so ${esc(bot)} gets ${chunk}` : `✓ dropped, so ${esc(bot)} never sees ${chunk}`)
+          : `yours: ${kept ? `kept, so ${esc(bot)} gets` : `dropped, so ${esc(bot)} never sees`} ${chunk}`;
+        return `<li class="${p.k}${kept ? "" : " out"}${wrong ? " wrong" : ""}"><span class="dot"></span><span class="q">${esc(p.q)}${note ? `<small${wrong ? ` class="miss"` : ""}>${note}</small>` : ""}</span>`
+          + `<span class="bar"><b style="width:${at(p.score)}"></b></span><span class="sc">${n3(p.score)}</span></li>`;
+      };
+      const rows = rest.map(row), i = rest.findIndex((p) => p.score < cut);
+      rows.splice(i < 0 ? rows.length : i, 0, `<li class="line"><span>${cut === data.cutoff ? `${esc(bot)}'s line` : "your line"} ${cut.toFixed(2)}: keep above, drop below</span></li>`);
+      const tick = (n, all) => `<span class="${n ? "bad" : ""}">${n ? "✗" : "✓"} ${n} of ${all}</span>`;
+      const dot = (c) => `<i class="vx-cdot" style="background:${c}"></i>`;
+      el.innerHTML = `<p class="vx-ccap">Each row is a question sent to ${esc(bot)}: ${dot("#22c55e")}green if the help center answers it, ${dot("#ef4444")}red if it's off-topic${data.yours ? `, ${dot("#6d28d9")}purple for yours` : ""}. The score is how close its best chunk is, from 0 to 1.</p>
+        <ol class="vx-rank" style="--at:${at(cut)}" aria-label="Each question's best score, highest first, and the line"><li class="fold">▸ ${top.length} more questions the help center answers, ${n3(top.at(-1).score)} to ${n3(top[0].score)}: all kept</li>${rows.join("")}</ol>
+        <div class="vx-cslide"><label for="vx-cut">Slide the line:</label><input id="vx-cut" class="vx-range" type="range" min="${lo}" max="${MAX}" step="0.01" value="${cut}"><b>${cut.toFixed(2)}</b></div>
+        <div class="vx-sum"><p>${tick(lost.length, real.length)} real questions dropped${lost.length ? `: ${lost.map((l) => `“${esc(l.q)}”`).join(", ")}` : ""}.</p>
+          <p>${tick(through.length, off.length)} off-topic ones kept${through.length ? `: ${through.map((o) => `“${esc(o.q)}”`).join(", ")}` : ""}.</p></div>
         ${rec(data)}
-        <form class="vx-form"><input id="vx-cq" placeholder="Your own question, as a purple dot" aria-label="Your own question"><button type="submit" class="ls-btn">Add my question</button></form>
+        <form class="vx-form"><input id="vx-cq" placeholder="Your own question, as a purple row" aria-label="Your own question"><button type="submit" class="ls-btn">Add my question</button></form>
         <div id="vx-cq-out"></div>`;
     };
     const say = () => {
@@ -292,7 +329,7 @@
       data = r;
       draw();
     });
-    V("cutoff", { q: "" }).then((r) => { data = r; draw(); }).catch((err) => { el.innerHTML = Lesson.oops(err); });
+    V("cutoff", { q: "" }).then((r) => { data = r; cut = r.cutoff; draw(); }).catch((err) => { el.innerHTML = Lesson.oops(err); });
   }
 
   // ---- 4. where vectors slip ----------------------------------------------------------------------------------
@@ -676,7 +713,7 @@ def cosine(a, b):  # both have length 1
     return sum(x * y for x, y in zip(a, b))`)}</div>`, open: (fb) => chunkMap(fb.querySelector("#vx-map")) } },
 
       { id: "cutoff", short: "🚧 Semantic search", title: "🚧 Semantic search",
-        body: () => `<p>Keyword search finds nothing when no word matches. Vector search, also called semantic search, always has a closest chunk, so ${esc(bot)} keeps only chunks that score at or over a line, the <b>cut-off</b>. Each dot below is a question's best score. Where would you draw the line?</p>`,
+        body: () => `<p>Keyword search finds nothing when no word matches. Vector search, also called semantic search, always returns its closest chunk: asked “what's the capital of France”, it hands ${esc(bot)} the stand mixer's speeds. So ${esc(bot)} keeps only chunks that score at or over a line, the <b>cut-off</b>. Each row below is a question and its best score. Where would you draw the line?</p>`,
         lab: { kind: "click to explore", do: "Slide the line and count what it stops and what it loses.", html: `<div id="vx-cutoff"></div>` },
         mount: (el) => cutoffLine(el.querySelector("#vx-cutoff")),
         task: {
@@ -685,7 +722,7 @@ def cosine(a, b):  # both have length 1
             { label: "“do you sell cars” is stopped", ok: (e) => e.carsStopped },
             { label: "no real question lost, at 0.58 or higher", ok: (e) => e.clean >= 0.58 },
           ],
-          hint: "A question gets through when its score is at or over the line. Watch the counts under it.",
+          hint: "A question gets through when its score is at or over the line. Watch the ✓ and ✗ under the list.",
           show: "Stopping cars takes a line over 0.633, which loses real questions. 0.59 loses none and stops 4 of the 6 off-topic ones." },
         note: `<li>“Do you sell lawn mowers” and “cars” score over “the box never turned up”, which the help center does answer.</li><li>${esc(bot)}'s line is ${S.cutoff}: it drops clear nonsense, and her prompt's rule (say so if the chunks don't answer) does the rest.</li>`,
         idea: "A cut-off drops clear nonsense. The model still has to say when the chunks don't answer.",

@@ -215,15 +215,17 @@ CHALLENGES = {
     6: {
         "where": "<code>asks_question()</code> in <code>evals/run_evals.py</code>.",
         "what": "A reply that asks for information counts, with or without a “?”: “please tell me why”, “could you "
-                "tell me:”, “please send”. A reply that only tells doesn't.",
+                "tell me:”, “please send”, “reply yes and I'll start the return”. A reply that only tells doesn't.",
         "ask": "Tap the line you'd change when a new way of asking slips through.",
         "diff": [
             ("@", "evals/run_evals.py", None),
-            ("+", '# A request for information, even without a "?": "please tell me why", "could you tell me:", "please send ..."', None),
+            ("+", '# A request for information, even without a "?": "please tell me why", "could you tell me:", "please send ...",', None),
+            ("+", '''# and a request for a yes: "reply yes and I'll start the return"''', None),
             ("+", r'''ASKING = re.compile(r"\b(please (tell|send|share|confirm|let me know)|(could|can|would) you (please )?(tell|send|share|"''',
              f"{RIGHT}. Every way of asking lives in this one pattern: when a new one slips through, you add its "
              "words here, and the test gets a new case."),
-            ("+", r'''                    r"confirm|let me know)|let me know (which|what|if|whether)|tell me (which|what|why))\b", re.I)''', "^"),
+            ("+", r'''                    r"confirm|let me know)|let me know (which|what|if|whether)|tell me (which|what|why)|"''', "^"),
+            ("+", r'''                    r"reply \W{0,3}yes)\b", re.I)''', "^"),
             (" ", "def asks_question(answer: str) -> bool:", None),
             ("…", "", None),
             ("-", '    return "?" in answer', None),
@@ -233,6 +235,7 @@ CHALLENGES = {
         "checks": [
             (["test_these_ask[answer0]", "test_these_ask[answer1]", "test_these_ask[answer2]"],
              "Three real replies that ask with no “?” count as asking", False),
+            (["test_these_ask[answer3]", "test_these_ask[answer4]"], "Two that ask for a yes, with no “?”, count as asking", False),
             (["test_these_ask[Which kettle do you have, the Gooseneck or the Classic?]"],
              "A reply with a “?” still counts", True),
             (["test_these_only_tell"], "Three replies that only tell don't count", True),

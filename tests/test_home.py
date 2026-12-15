@@ -287,7 +287,7 @@ def test_the_journey_lists_every_unit_by_stage():  # D6: five stages, each opens
     units = server._units()
     for g, _, _, meta, _ in stages:  # each stage's range is the units the sidebar has in that group
         ns = [i for i, (group, _, _) in enumerate(units) if group == g]
-        want = f"UNIT {ns[0]}" if len(ns) == 1 else f"UNITS {ns[0]} TO {ns[-1]}"
+        want = f"UNIT {ns[0]}" if len(ns) == 1 else f"UNITS {ns[0]} {'AND' if len(ns) == 2 else 'TO'} {ns[-1]}"  # two units say AND
         assert meta.startswith(want), f"{g}: says {meta!r}, the sidebar has {want}"
     data = TestClient(server.app).get("/").text
     sent = re.search(r"window.LANDING = (\{.*?\});</script>", data).group(1)
@@ -587,6 +587,15 @@ def test_a_tablet_gets_the_phone_layout():  # D6, G8, A6 (2026-12-14): 761 to 10
         "HOME_SOP G8: at any width a certificate's hours go under its name when they don't fit, never its '· Units' half"
     assert 'Up next: <span class="ld-nw">${esc(last.where)}</span>' in HTML, "HOME_SOP A6: the Up next line never splits the lesson's name"
 
+
+
+def test_the_open_items_hold():  # D6, G8 (2026-12-14): the owner's "Ship 1 and 2A" on the tablet review's open items
+    assert '<span class="ld-meta">UNITS 14 AND 15</span>' in HTML and "14 TO 15" not in HTML, \
+        "HOME_SOP D6: Launch is two units, so its label says AND; TO is only for three or more"
+    phone = re.search(r"@media \(max-width: 760px\) \{(.*?)\n  \}", HTML, re.S).group(1)
+    assert ".ld-vs { grid-template-columns: minmax(0, 1fr); }" in phone and "border-top: 1.5px solid var(--ink)" in phone, \
+        "HOME_SOP G8: on a phone Using AI sits over Building AI, so each line fits on one"
+    assert ".ld-vs { display: grid; grid-template-columns: 1fr 1fr;" in HTML, "a laptop keeps the two side by side"
 
 def test_the_bar_button_fits_itself():  # D7: measured, so a long unit name or another link can't push it out
     assert ".ld-top.fit0 .ld-free, .ld-top.fit1 .ld-more, .ld-top.fit2 .ld-unit, .ld-top.fit3 .ld-rest, .ld-top.fit4 > .ld-btn svg, .ld-top.fit5 > .ld-btn { display: none; }" in HTML

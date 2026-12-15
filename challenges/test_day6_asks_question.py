@@ -3,7 +3,8 @@
 The asks_question check in evals/run_evals.py looks for a "?". Twice it failed a good reply: Penny wrote
 "please tell me why you're returning it", and Sonnet asked for the order number as a numbered list.
 Both times the fix was to drop the check and leave it to the judge. A judge costs a model call,
-though, and a better check costs nothing.
+though, and a better check costs nothing. Later runs found a third way to ask: Penny asked for a yes
+("Reply “yes” and I'll start the return.").
 
 Make asks_question(answer) recognise a request for information, with or without a "?". A reply that
 only gives instructions ("1. Unplug the kettle.") or only reports what happened isn't asking anything.
@@ -26,6 +27,9 @@ ASKS = [
     "Once I have that, I'll pass it along so you don't have to repeat yourself.",
     "I can't start a return for CP-1002 because it isn't on your account, and I won't pick a different order for "
     "you. Please send the exact order number from your confirmation email.",
+    "Got it: CP-1001, the Gooseneck Electric Kettle, because you don’t use it. Reply “yes” and I’ll start the return.",
+    "Thanks. I found the matte black Gooseneck Electric Kettle on CP-1001, delivered 12 days ago. Please reply **yes** "
+    "to confirm you want to return it because you don’t use it, and I’ll start the return.",
     "Which kettle do you have, the Gooseneck or the Classic?",
 ]
 TELLS = [
