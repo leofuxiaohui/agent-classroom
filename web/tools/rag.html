@@ -1,0 +1,103 @@
+<!-- The RAG simulator's page body: workshop/rag_sim.py puts it inside <main class="rs"> under the site's bar, and fills
+     {RUNS_DAY} and {FAQ}. web/tools/rag.js runs it; web/tools/rag.css styles it. -->
+  <section class="rs-hero">
+    <span class="sticker">Free tool · no sign-up</span>
+    <h1>RAG simulator</h1>
+    <p class="rs-lede">Ask a store's help center a question. Watch the code cut its articles into chunks, find the best ones and paste them into the prompt, then see the model answer from them. Change a knob and break it.</p>
+    <div class="bench">
+      <div class="chips" id="try"><span class="clbl">Try a question</span></div>
+      <div class="chips" id="breaks"><span class="clbl">Break it on purpose</span></div>
+    </div>
+  </section>
+
+  <div class="rs-play">
+    <aside class="rs-left" aria-label="Question and answer">
+      <form class="ask card" id="ask">
+        <label class="lbl" for="q" id="qLabel">Ask the Copper Pot help center</label>
+        <div class="ask-row"><input id="q" autocomplete="off" spellcheck="false" maxlength="160" enterkeyhint="go"><button class="btn" type="submit" id="run">Run</button></div>
+        <p class="runs" id="runs"></p>
+      </form>
+      <section class="ans card" id="answer" aria-live="polite">
+        <div class="ans-head"><h2><span class="st-n">6</span>Answer</h2><span class="badge" id="ansBadge" hidden></span></div>
+        <div class="stale-note" id="staleNote">Settings changed. Press Run to ask again.</div>
+        <div class="ans-body" id="ansBody"><p class="ans-text">Loading the help center…</p></div>
+        <div class="callout" id="callout" hidden></div>
+      </section>
+    </aside>
+
+    <div class="rs-right">
+      <ol class="rail" id="rail" aria-label="The six steps"></ol>
+
+      <section class="stage card" id="st1">
+        <div class="st-head"><span class="st-n">1</span><h2>Documents</h2><span class="st-stat" id="s1stat"></span></div>
+        <p class="st-why">What the model may answer from. Here it's the help center of Copper Pot, a made-up kitchen store, or text you paste.</p>
+        <div class="tabs" role="tablist" aria-label="Documents"><button type="button" role="tab" id="tabCp" aria-selected="true" aria-controls="docsCp">Copper Pot help center</button><button type="button" role="tab" id="tabMine" aria-selected="false" aria-controls="docsMine">Paste your own</button></div>
+        <div id="docsCp" role="tabpanel" aria-labelledby="tabCp"><div class="arts fold" id="arts"></div><button type="button" class="btn small ghost more" id="moreArts">Show all articles</button><p class="note">Highlighted: the articles that made it into the prompt. Click one to see how it was cut.</p></div>
+        <div id="docsMine" class="paste" role="tabpanel" aria-labelledby="tabMine" hidden>
+          <label class="sr" for="mine">Your text</label>
+          <textarea id="mine" maxlength="20000" placeholder="Paste a page of your own help docs, notes or policy. Lines that start with ## become chunk breaks."></textarea>
+          <div class="row"><button class="btn small" type="button" id="useMine">Use this text</button><button class="btn small ghost" type="button" id="backCp">Back to Copper Pot</button></div>
+          <p class="note">Your text is cut and searched in your browser. To map it, its chunks go to our server to be embedded, and the chunks in the prompt go to the model when you press Run. Nothing is saved, but don't paste anything private.</p>
+        </div>
+      </section>
+
+      <section class="stage card" id="st2">
+        <div class="st-head"><span class="st-n">2</span><h2>Chunk</h2><span class="st-stat" id="s2stat"></span></div>
+        <p class="st-why">Search finds pieces, not whole articles. Where the code cuts decides what can be found, and what arrives together.</p>
+        <div class="ctl">
+          <span><span class="cl">Cut</span><span class="seg" id="cutSeg"><button type="button" data-v="heading">By heading</button><button type="button" data-v="size">By size</button></span></span>
+          <span id="sizeCtl"><span class="cl">Words</span><span class="seg" id="sizeSeg"><button type="button" data-v="20">20</button><button type="button" data-v="40">40</button><button type="button" data-v="80">80</button><button type="button" data-v="160">160</button></span></span>
+          <span id="ovCtl"><span class="cl">Overlap</span><span class="seg" id="ovSeg"><button type="button" data-v="0">0%</button><button type="button" data-v="25">25%</button></span></span>
+        </div>
+        <div class="pick" id="pickRow"><label for="pick">Article shown</label><select id="pick"></select></div>
+        <div class="chunks" id="chunks" tabindex="0" aria-label="The shown article, colored by chunk"></div>
+        <div class="legend"><span><i class="sw w0"></i><i class="sw w1 nx"></i>one chunk, the next</span><span id="lgOv"><i class="sw wo"></i>overlap: in two chunks</span><span><i class="sw wp"></i>in the prompt</span><span id="lgGold"><span class="cb g">★</span>holds the answer</span></div>
+      </section>
+
+      <section class="stage card" id="st3">
+        <div class="st-head"><span class="st-n">3</span><h2>Embed</h2><span class="st-stat">384 numbers per chunk</span></div>
+        <p class="st-why">An embedding model turns each chunk, and your question, into a list of 384 numbers that stands for its meaning. Squashed to 2D here: dots that sit close mean similar things.</p>
+        <div class="map" id="map"><svg id="mapSvg" role="img" aria-label="Map of every chunk by meaning, with your question as a star"></svg><div class="off" id="mapOff" hidden></div></div>
+        <div class="legend" id="mapLegend"></div>
+        <p class="note" id="mapNote"></p>
+      </section>
+
+      <section class="stage card" id="st4">
+        <div class="st-head"><span class="st-n">4</span><h2>Search</h2><span class="st-stat" id="s4stat"></span></div>
+        <p class="st-why" id="s4why"></p>
+        <div class="ctl">
+          <span><span class="cl">Method</span><span class="seg" id="methSeg"><button type="button" data-v="keyword">Keyword</button><button type="button" data-v="meaning">Meaning</button><button type="button" data-v="hybrid">Hybrid</button></span></span>
+          <span><span class="cl">Top-k</span><span class="step"><button type="button" id="kDown" aria-label="Fewer chunks">−</button><output id="kOut">3</output><button type="button" id="kUp" aria-label="More chunks">+</button></span></span>
+        </div>
+        <p class="note warn" id="methNote" hidden></p>
+        <ol class="hits" id="hits"></ol>
+        <p class="goldline" id="goldline"></p>
+        <p class="note" id="s4note"></p>
+      </section>
+
+      <section class="stage card" id="st5">
+        <div class="st-head"><span class="st-n">5</span><h2>Prompt</h2><span class="st-stat" id="s5stat"></span></div>
+        <p class="st-why">The code pastes the top chunks into the prompt under a few rules. This is the whole message the model gets: it sees nothing else.</p>
+        <div class="ctl"><label class="switch"><input type="checkbox" id="rule" checked>Rule: answer only from the articles</label></div>
+        <pre class="prompt" id="prompt"></pre>
+      </section>
+    </div>
+  </div>
+
+  <section class="learn">
+    <h2>What the simulator shows</h2>
+    <div class="cards3">
+      <div class="card"><b>The model reads only what search finds</b><p>Every answer comes from the chunks in step 5. When search misses, a careful model says it doesn't know, though the answer sits in the help center.</p></div>
+      <div class="card"><b>Keyword and meaning miss different things</b><p>Keyword search needs the same words. Meaning search matches ideas but can drift. Hybrid runs both and merges the lists.</p></div>
+      <div class="card"><b>No search, no grounding</b><p>With top-k at 0 the model answers from training. It sounds sure, and it gets the store's policy wrong.</p></div>
+    </div>
+    <div class="cta card">
+      <div><b>Build this into a real agent</b><p>In the free course you give Penny, Copper Pot's support agent, a search tool over these same articles, then test when it finds the answer and when it doesn't.</p></div>
+      <a class="btn" href="/learn/knowledge">Unit 3 · Knowledge</a><a class="btn ghost" href="/learn/vectors">Unit 21 · Vector search</a>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2>Questions</h2>
+{FAQ}
+  </section>

@@ -1,0 +1,347 @@
+"""The RAG simulator (/tools/rag, workshop/rag_sim.py): a free page where anyone watches RAG work on Copper Pot's help
+center or on their own text. The page searches in the browser and plays recorded answers for its sample settings; the
+server embeds what's typed or pasted and asks the model live, which the hosted site caps per visitor and per address."""
+import hashlib
+import html
+import importlib.util
+import json
+import re
+
+import pytest
+from fastapi.testclient import TestClient
+
+import seo
+import server
+from agent import guardrails, hosted, knowledge, llm, vectors
+from agent.config import ROOT
+from workshop import rag_sim
+
+JS = (ROOT / "web" / "tools" / "rag.js").read_text(encoding="utf-8")
+client = TestClient(server.app)
+
+
+def _script(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# ---- the page ----------------------------------------------------------------------------------------------------
+
+def test_the_page_is_public_with_its_faq_and_structured_data():
+    r = client.get("/tools/rag")
+    assert r.status_code == 200
+    page = r.text
+    assert "<title>RAG simulator: see how retrieval-augmented generation works" in page
+    assert 'id="rs"' in page and "/static/tools/rag.js?v=" in page and "/static/tools/rag.css?v=" in page
+    for q, _ in rag_sim.FAQ:
+        assert html.escape(q) in page, q
+    assert "{FAQ}" not in page and "{RUNS_DAY}" not in page
+    assert f"{guardrails.RAG_RUNS_DAY} live answers a day" in page
+    blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
+    kinds = {b.get("@type") for b in blocks}
+    assert {"WebApplication", "FAQPage", "BreadcrumbList"} <= kinds
+    app = next(b for b in blocks if b.get("@type") == "WebApplication")
+    assert app["isAccessibleForFree"] is True and app["offers"]["price"] == "0"
+    # the course links: the unit that teaches RAG, and the one that adds embeddings and hybrid search
+    assert 'href="/learn/knowledge"' in page and 'href="/learn/vectors"' in page
+
+
+def test_the_top_nav_stays_as_the_owner_set_it():
+    # The bar is Home, Blog and About me (the owner, 2026-12-10); the tool is found from the post, the sitemap and llms.txt.
+    nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', client.get("/tools/rag").text, re.S).group(1)
+    assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/about"]
+    assert "aria-current" not in nav
+
+
+def test_search_engines_and_ai_assistants_can_find_it():
+    assert "/tools/rag</loc>" in client.get("/sitemap.xml").text
+    assert "/tools/rag): " in client.get("/llms.txt").text
+    robots = client.get("/robots.txt").text
+    assert not any(line.strip() in {"Disallow: /tools", "Disallow: /tools/"} for line in robots.splitlines())
+    post = next(p for p in seo.posts() if p["slug"] == "rag-for-a-support-agent")
+    assert "](/tools/rag)" in post["body"]
+
+
+def test_the_page_assets_are_served_and_versioned_by_content():
+    page = client.get("/tools/rag").text
+    for name in ("rag.js", "rag.css", "rag_data.json", "rag_answers.json"):
+        url = re.search(rf'/static/tools/{re.escape(name)}\?v=(\w+)', page)
+        assert url, name
+        body = (rag_sim.TOOLS / name).read_bytes()
+        assert url.group(1) == hashlib.sha256(body).hexdigest()[:10]
+        assert client.get(url.group(0)).status_code == 200
+
+
+# ---- the data and the browser's copy of the search ----------------------------------------------------------------
+
+# A maintainer's check: a student who edits an article (the Day 2 mission does) keeps the snapshot the page shipped
+# with, and the solutions run (tests/test_challenges.py) copies the folder without .git, so both skip it.
+@pytest.mark.private
+def test_the_data_file_was_built_from_the_articles_as_they_ship():
+    if not (ROOT / ".git").exists():
+        pytest.skip("not a clone: the solutions run edits the articles in a copy")
+    build = _script("build_rag_data")
+    assert rag_sim.data()["source"] == build.source_hash(build.shipped_articles()), (
+        "data/articles changed, so the RAG simulator shows the old text. Rebuild and re-record it: "
+        "uv run --extra vectors --with scikit-learn python scripts/build_rag_data.py, "
+        "then uv run python scripts/record_rag_answers.py --all")
+    d = rag_sim.data()
+    assert len(d["questions"]) == 8 and d["model"] == vectors.MODEL
+    heading = rag_sim.cut_of("heading")
+    assert len(heading["chunks"]) == len(knowledge._chunks())  # Penny's own chunks, one per ## heading plus the intro
+    for cut in d["cuts"]:
+        n = len(cut["chunks"])
+        assert len(cut["xy"]) == n and len(cut["sim"]) == len(d["questions"]) and all(len(s) == n for s in cut["sim"])
+        assert all(0 <= x <= 1 and 0 <= y <= 1 for x, y in cut["xy"] + cut["qxy"])
+
+
+def test_the_browser_drops_the_same_stopwords_as_penny():
+    m = re.search(r'const STOP = new Set\(\("(.*?)" \+\s*"(.*?)"\)\.split', JS, re.S)
+    assert m, "rag.js: STOP not found"
+    assert set((m.group(1) + m.group(2)).split()) == knowledge.STOPWORDS
+
+
+def test_the_browser_sends_the_same_prompt_rules_as_the_server():
+    for name in ("RULES_ON", "RULES_OFF", "NO_SEARCH"):
+        m = re.search(rf'const {name} = ("(?:[^"\\]|\\.)*");', JS)
+        assert m and json.loads(m.group(1)) == getattr(rag_sim, name), name
+
+
+def test_keyword_search_on_the_heading_cut_is_penny_search():
+    # Penny's own index, over the snapshot's chunks, so an article a student edits doesn't count here
+    cut, arts = rag_sim.cut_of("heading"), rag_sim.data()["articles"]
+    index = knowledge.Index([knowledge.Chunk(arts[c["a"]]["slug"], arts[c["a"]]["title"], c["section"], "", c["text"])
+                             for c in cut["chunks"]])
+    for qi, q in enumerate(rag_sim.data()["questions"]):
+        mine = [(cut["chunks"][i]["section"], rag_sim.data()["articles"][cut["chunks"][i]["a"]]["title"])
+                for i in rag_sim.ranked(qi, "heading", "keyword")[:3]]
+        penny = [(c.section, c.title) for _, c in index.search(q, 3)]
+        assert mine == penny, q
+
+
+def test_every_sample_setting_has_a_recorded_answer_and_no_answer_is_stale():
+    rec = _script("record_rag_answers")
+    sigs = {rec.sig_and_prompt(st)[0] for st in rec.states()}
+    have = set(rag_sim.answers()["answers"])
+    assert sigs - have == set(), "run uv run python scripts/record_rag_answers.py"
+    assert have - sigs == set(), "answers no setting reaches: run scripts/record_rag_answers.py --all"
+    assert all(a.strip() and ms > 0 for a, ms in rag_sim.answers()["answers"].values())
+
+
+def test_the_prompt_is_the_top_chunks_then_the_question():
+    system, user = rag_sim.prompt("how long?", [("Returns › Window", "30 days."), ("Shipping › Cost", "Free over $50.")], 3, True)
+    assert system == rag_sim.RULES_ON
+    assert user == "Help articles:\n\n[1] Returns › Window\n30 days.\n\n[2] Shipping › Cost\nFree over $50.\n\nQuestion: how long?"
+    assert rag_sim.prompt("how long?", [], 3, False) == (rag_sim.RULES_OFF, "Help articles:\n\n(none found)\n\nQuestion: how long?")
+    assert rag_sim.prompt("how long?", [], 0, True) == (rag_sim.NO_SEARCH, "how long?")
+    assert rag_sim.signature(2, "heading", [5, 1], False, 2) == "2|heading|5,1|0" and rag_sim.signature(2, "20-0", [], True, 0) == "2|none"
+
+
+def test_the_map_puts_pasted_text_on_a_square():
+    pytest.importorskip("numpy")
+    pts = rag_sim.project([[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0]])
+    assert len(pts) == 4 and all(0 <= x <= 1 and 0 <= y <= 1 for x, y in pts)
+    assert {min(p[0] for p in pts), max(p[0] for p in pts)} == {0, 1}
+    assert rag_sim.project([[1, 0]]) == [[.5, .5]] and len(rag_sim.project([[1, 0], [0, 1]])) == 2
+    same = rag_sim.project([[1, 0]] * 3)  # nothing to spread: the middle, never a divide by zero
+    assert all(p == [.5, .5] for p in same)
+
+
+# ---- a live answer ---------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def model(monkeypatch):
+    """llm.chat, stubbed: it records each request and answers at once."""
+    calls = []
+
+    def chat(messages, **kw):
+        calls.append(messages)
+        return {"content": " From [1]: 30 days. ", "model": "test-model", "latency_ms": 12, "input_tokens": 90, "output_tokens": 9}
+    monkeypatch.setattr(llm, "chat", chat)
+    return calls
+
+
+def test_a_live_answer_builds_its_prompt_from_the_help_center_not_from_the_page(model):
+    cut = rag_sim.cut_of("heading")
+    r = client.post("/api/tools/rag/answer", json={"q": "  how long to send it back  ", "k": 3, "cut": "heading", "ids": [4, 9]})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["answer"] == "From [1]: 30 days." and body["model"] == "test-model" and body["left"] is None
+    system, user = (m["content"] for m in model[0])
+    assert system == rag_sim.RULES_ON and user.endswith("\n\nQuestion: how long to send it back")
+    assert cut["chunks"][4]["text"] in user and cut["chunks"][9]["text"] in user
+    assert body["prompt_chars"] == len(system) + len(user)
+
+
+def test_pasted_chunks_go_in_as_sent_and_no_search_sends_only_the_question(model):
+    r = client.post("/api/tools/rag/answer", json={"q": "what colour?", "k": 2, "rule": False,
+                                                   "parts": [{"label": "Your text › 1", "text": "The door is blue."}]})
+    assert r.status_code == 200
+    assert model[-1][1]["content"] == "Help articles:\n\n[1] Your text › 1\nThe door is blue.\n\nQuestion: what colour?"
+    assert model[-1][0]["content"] == rag_sim.RULES_OFF
+    assert client.post("/api/tools/rag/answer", json={"q": "hi", "k": 0, "cut": "heading", "ids": []}).status_code == 200
+    assert [m["content"] for m in model[-1]] == [rag_sim.NO_SEARCH, "hi"]
+
+
+@pytest.mark.parametrize("body, code", [
+    ({"q": "   ", "cut": "heading", "ids": [1]}, 400),                    # blank question
+    ({"q": "x", "cut": "nope", "ids": [1]}, 400),                         # unknown cut
+    ({"q": "x", "k": 2, "cut": "heading", "ids": [1, 2, 3]}, 400),       # more chunks than top-k
+    ({"q": "x", "cut": "heading", "ids": [1, 1]}, 400),                   # the same chunk twice
+    ({"q": "x", "cut": "heading", "ids": [99999]}, 400),                  # no such chunk
+    ({"q": "x", "k": 1, "parts": [{"label": "a", "text": "b"}] * 2}, 400),  # more pasted chunks than top-k
+    ({"q": "x" * (rag_sim.MAX_Q + 1), "cut": "heading", "ids": [1]}, 422),
+    ({"q": "x", "k": rag_sim.MAX_K + 1, "cut": "heading", "ids": [1]}, 422),
+    ({"q": "x", "k": 1, "parts": [{"label": "a", "text": "b" * (rag_sim.MAX_PART + 1)}]}, 422),
+    ({"q": "x", "k": 1, "parts": [{"label": "a" * 161, "text": "b"}]}, 422),
+])
+def test_an_answer_request_out_of_bounds_never_reaches_the_model(model, body, code):
+    assert client.post("/api/tools/rag/answer", json=body).status_code == code
+    assert model == []
+
+
+def test_a_model_failure_is_a_502_and_the_status_says_the_laptop_has_no_cap(monkeypatch):
+    def boom(*a, **kw):
+        raise RuntimeError("down")
+    monkeypatch.setattr(llm, "chat", boom)
+    r = client.post("/api/tools/rag/answer", json={"q": "x", "cut": "heading", "ids": [1]})
+    assert r.status_code == 502 and "didn't count" in r.json()["detail"]
+    s = client.get("/api/tools/rag").json()
+    assert s["hosted"] is False and s["left"] is None and s["per_day"] == guardrails.RAG_RUNS_DAY
+
+
+# ---- the hosted site's caps ------------------------------------------------------------------------------------
+
+@pytest.fixture
+def site(tmp_path, monkeypatch):
+    monkeypatch.setattr(hosted, "HOSTED", True)
+    monkeypatch.setattr(hosted, "ROOT", tmp_path)
+    monkeypatch.setattr(hosted, "VISITORS", tmp_path / "visitors")
+    monkeypatch.setattr(hosted, "USAGE", tmp_path / "usage.json")
+    monkeypatch.setattr(hosted, "BUDGET", guardrails.Budget())
+    monkeypatch.setattr(hosted, "_rag", {"day": "", "visitor": {}, "ip": {}})
+    monkeypatch.setattr(hosted, "_rag_embeds", {})
+    monkeypatch.delenv("TRUST_PROXY", raising=False)
+    return tmp_path
+
+
+ASK = {"q": "how long to send it back", "cut": "heading", "ids": [1]}
+
+
+def test_hosted_a_visitor_gets_ten_live_answers_a_day_then_a_429_that_says_why(site, model):
+    c = TestClient(server.app)
+    assert c.get("/api/tools/rag").json()["left"] == guardrails.RAG_RUNS_DAY
+    lefts = [c.post("/api/tools/rag/answer", json=ASK).json()["left"] for _ in range(guardrails.RAG_RUNS_DAY)]
+    assert lefts == list(range(guardrails.RAG_RUNS_DAY - 1, -1, -1))
+    r = c.post("/api/tools/rag/answer", json=ASK)
+    assert r.status_code == 429 and r.json()["detail"] == guardrails.LIMIT_WORDS["rag"]
+    assert len(model) == guardrails.RAG_RUNS_DAY
+    assert TestClient(server.app).get("/api/tools/rag").json()["left"] == guardrails.RAG_RUNS_DAY  # someone else: a fresh ten
+
+
+def test_hosted_one_address_gets_forty_however_many_cookies_it_clears(site, model):
+    done = 0
+    while done < guardrails.RAG_RUNS_IP_DAY:
+        c = TestClient(server.app)  # a new cookie: a new visitor, on the same address
+        for _ in range(min(guardrails.RAG_RUNS_DAY, guardrails.RAG_RUNS_IP_DAY - done)):
+            assert c.post("/api/tools/rag/answer", json=ASK).status_code == 200
+            done += 1
+    r = TestClient(server.app).post("/api/tools/rag/answer", json=ASK)
+    assert r.status_code == 429 and r.json()["detail"] == guardrails.LIMIT_WORDS["rag_ip"]
+
+
+def test_hosted_a_failed_answer_gives_the_run_back(site, monkeypatch):
+    def boom(*a, **kw):
+        raise RuntimeError("down")
+    monkeypatch.setattr(llm, "chat", boom)
+    c = TestClient(server.app)
+    assert c.post("/api/tools/rag/answer", json=ASK).status_code == 502
+    assert c.get("/api/tools/rag").json()["left"] == guardrails.RAG_RUNS_DAY
+
+
+def test_hosted_a_bad_request_costs_no_run(site, model):
+    c = TestClient(server.app)
+    assert c.post("/api/tools/rag/answer", json={**ASK, "ids": [99999]}).status_code == 400
+    assert c.get("/api/tools/rag").json()["left"] == guardrails.RAG_RUNS_DAY
+
+
+def test_the_counts_start_again_each_day(site, monkeypatch):
+    token = hosted.CURRENT.set(hosted.Visitor("f" * 16, "9.9.9.9", hosted.VISITORS / ("f" * 16)))
+    try:
+        monkeypatch.setattr(hosted, "_day", lambda: "2026-12-16")
+        for _ in range(guardrails.RAG_RUNS_DAY):
+            hosted.rag_run()
+        assert hosted.rag_runs_left() == 0
+        with pytest.raises(hosted.OverLimit):
+            hosted.rag_run()
+        monkeypatch.setattr(hosted, "_day", lambda: "2026-12-17")
+        assert hosted.rag_runs_left() == guardrails.RAG_RUNS_DAY
+    finally:
+        hosted.CURRENT.reset(token)
+
+
+# ---- embeddings ------------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def embeds(monkeypatch):
+    """The embedding model, stubbed: a fixed unit vector per text, so nothing downloads."""
+    seen = []
+
+    def fake(texts):
+        seen.append(list(texts))
+        out = []
+        for t in texts:
+            h = hashlib.sha256(t.encode("utf-8")).digest()
+            v = [b - 128 for b in h[:8]]
+            n = sum(x * x for x in v) ** .5 or 1
+            out.append([x / n for x in v])
+        return out
+    monkeypatch.setattr(vectors, "available", lambda: True)
+    monkeypatch.setattr(vectors, "embed", fake)
+    monkeypatch.setattr(rag_sim, "_cut_vectors", {})
+    monkeypatch.setattr(rag_sim, "_pasted", type(rag_sim._pasted)())
+    return seen
+
+
+def test_a_typed_question_gets_a_similarity_for_every_chunk_of_its_cut(embeds):
+    r = client.post("/api/tools/rag/embed", json={"q": "my pan went rusty", "cut": "40-25"})
+    assert r.status_code == 200 and r.json()["live"] is True
+    sim = r.json()["sim"]
+    assert len(sim) == len(rag_sim.cut_of("40-25")["chunks"]) and all(-1 <= s <= 1 for s in sim)
+    client.post("/api/tools/rag/embed", json={"q": "another one", "cut": "40-25"})
+    assert sum(len(t) > 1 for t in embeds) == 1  # the cut's chunks embed once; later questions embed only themselves
+
+
+def test_pasted_text_gets_a_map_and_embeds_once(embeds):
+    pytest.importorskip("numpy")
+    texts = ["Returns take 30 days.", "Shipping is free over $50.", "Kettles have a 2 year warranty."]
+    r = client.post("/api/tools/rag/embed", json={"texts": texts}).json()
+    assert r["live"] is True and len(r["xy"]) == 3 and "sim" not in r
+    r = client.post("/api/tools/rag/embed", json={"q": "how long to return", "texts": texts}).json()
+    assert len(r["sim"]) == 3
+    assert [t for t in embeds if len(t) == 3] == [texts]  # the same text again: no second embedding
+
+
+def test_embedding_refuses_too_much_text_or_nothing_to_embed(embeds):
+    big = ["x" * 1000] * (rag_sim.MAX_TEXT_CHARS // 1000 + 1)
+    assert client.post("/api/tools/rag/embed", json={"texts": big}).status_code == 413
+    assert client.post("/api/tools/rag/embed", json={"texts": ["a"] * (rag_sim.MAX_TEXTS + 1)}).status_code == 422
+    assert client.post("/api/tools/rag/embed", json={"q": "x", "cut": "nope"}).status_code == 400
+    assert client.post("/api/tools/rag/embed", json={"q": "  ", "cut": "heading"}).status_code == 400
+    assert embeds == []
+
+
+def test_without_the_embedding_model_the_page_is_told_to_use_keywords(monkeypatch):
+    monkeypatch.setattr(vectors, "available", lambda: False)
+    assert client.post("/api/tools/rag/embed", json={"q": "x", "cut": "heading"}).json() == {"live": False}
+    assert client.get("/api/tools/rag").json()["embed"] is False
+
+
+def test_hosted_embeddings_are_capped_per_visitor(site, embeds):
+    c = TestClient(server.app)
+    for _ in range(guardrails.RAG_EMBEDS):
+        assert c.post("/api/tools/rag/embed", json={"q": "x", "cut": "heading"}).status_code == 200
+    r = c.post("/api/tools/rag/embed", json={"q": "x", "cut": "heading"})
+    assert r.status_code == 429 and r.json()["detail"] == guardrails.LIMIT_WORDS["embeds"]

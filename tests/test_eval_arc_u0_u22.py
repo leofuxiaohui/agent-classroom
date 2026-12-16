@@ -51,4 +51,6 @@ def test_unit_22_pick_lesson_words():
     assert "does a skill fit, which, did she fill in the tool's inputs right, and how did it end?" in s
     assert "levels 2 and 3 fail" in s and "a chat that fails a level" in s
     assert "Test a skill at three levels" in s
-    assert "The whole chat" in SKILLS and "Which level fails?" in SKILLS
+    # The questions name a level for a new chat (Unit 22 review, 2026-12-16): the inputs, then the pick.
+    assert SKILLS.count("Which level fails first?") == 2 and "The inputs: no order, no details" in SKILLS
+    assert "The pick: store_credit fits it" in SKILLS

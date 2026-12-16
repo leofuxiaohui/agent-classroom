@@ -1,0 +1,648 @@
+// The RAG simulator at /tools/rag (workshop/rag_sim.py serves it). Everything but the model runs here: chunking, keyword
+// search, hybrid fusion and the prompt, the same way Penny's agent/knowledge.py does it. Embeddings for the sample
+// questions ship in rag_data.json; a typed question or pasted text is embedded by the server. Run plays a recorded
+// answer when one exists (rag_answers.json, free) and asks the model live otherwise, capped per visitor a day.
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const main = $("rs");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TOPIC_HEX = ["#3f7cc4", "#c4507a", "#2f9a66", "#c98a12"];
+
+// ---- Penny's search, as agent/knowledge.py runs it (tests/test_rag_sim.py checks STOP against it) ----------------
+const STOP = new Set(("a an and are as at be but by can do does for from how i if in is it its my of on or so that the this to " +
+  "was what when where which who why will with you your me we our not no").split(" "));
+const tokenize = t => (t.toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => !STOP.has(w)).map(w => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
+const words = body => body.replace(/^#+ /gm, "").split(/\s+/).filter(Boolean);
+const RULES_ON = "You answer questions for Copper Pot, a home and kitchen store.\nUse only the help articles below. If they don't answer the question, say you don't know and offer to connect the customer with a person.\nCite the articles you use, like [1]. Keep it short.";
+const RULES_OFF = "You answer questions for Copper Pot, a home and kitchen store.\nCite the articles you use, like [1]. Keep it short.";
+const NO_SEARCH = "You answer questions for Copper Pot, a home and kitchen store.\nKeep it short.";
+const DEPTH = 20, RRF_K = 60;
+const MAX_LABEL = 160, MAX_PART = 3000, MAX_TEXTS = 500;  // what the server takes (workshop/rag_sim.py)
+const IDK = /don[’']t know|don[’']t have|not sure|no information/i;
+
+function bm25(docs, q) {
+  const n = docs.length, avg = docs.reduce((s, d) => s + d.length, 0) / Math.max(1, n), df = new Map();
+  for (const d of docs) for (const t of new Set(d)) df.set(t, (df.get(t) || 0) + 1);
+  const qt = tokenize(q), out = [];
+  docs.forEach((d, i) => {
+    let s = 0;
+    for (const t of qt) {
+      let tf = 0;
+      for (const w of d) if (w === t) tf++;
+      if (tf) {
+        const f = df.get(t), idf = Math.log(1 + (n - f + .5) / (f + .5));
+        s += idf * (tf * 2.5 / (tf + 1.5 * (1 - .75 + .75 * d.length / avg)));
+      }
+    }
+    if (s > 0) out.push([s, i]);
+  });
+  return out.sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+}
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
+const clip = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+
+// ---- the broken settings ----------------------------------------------------------------------------------------
+const PRESETS = {
+  wrong: { label: "Wrong chunk wins", q: 4, set: { cut: "heading", method: "keyword", k: 3, rule: true },
+    why: "Keyword search scores the words a chunk shares with the question. The damaged-items article never says “mugs” or “smashed”, so the only word that matches anything is “up”, and three chunks about other things win.",
+    fix: { label: "Search by meaning", set: { method: "meaning" } },
+    after: "Meaning search finds the damaged-items article, though it shares no words with the question: embeddings match what it means, not how it's spelled." },
+  notin: { label: "Not in the docs", q: 5, set: { cut: "heading", method: "hybrid", k: 3, rule: true },
+    why: "The help center never lists store hours. Search still hands over its three closest chunks, because it always returns something. The rule in the prompt tells the model to say it doesn't know, and that's the right answer here.",
+    fix: { label: "Turn the rule off", set: { rule: false } },
+    after: "With the rule off, this model still says it has no store hours. The rule is what tells it to say so, and to offer a person." },
+  few: { label: "Too few chunks", q: 6, set: { cut: "heading", method: "hybrid", k: 1, rule: true },
+    why: "Top-k is 1, so only the best chunk goes in: the one about a flashing red light. The two chunks that explain amber rank #2 and #3, and they're left out.",
+    fix: { label: "Set top-k to 3", set: { k: 3 } },
+    after: "With 3 chunks, the light-colors table and the amber section make it in, and the answer is right." },
+  small: { label: "Chunks too small", q: 7, set: { cut: "size", size: 20, ov: 0, method: "keyword", k: 3, rule: true },
+    why: "20-word chunks cut the return steps in half. The prompt gets “Go to Account → Orders → Start a return” and “choose the items”, but not the label and the drop-off that come next.",
+    fix: { label: "Cut by heading", set: { cut: "heading" } },
+    after: "Cut by heading, each chunk is a whole section, so all the steps arrive together." },
+  none: { label: "No search", q: 0, set: { cut: "heading", method: "hybrid", k: 0, rule: true },
+    why: "Top-k is 0, so no articles go in and the model answers from what it learned in training. It says used pans usually can't be returned. Copper Pot takes them back within 30 days if they're gently used.",
+    fix: { label: "Set top-k to 3", set: { k: 3 } },
+    after: "With the articles in the prompt, the model gives Copper Pot's real policy and cites it." },
+};
+const TRY = [0, 1, 2, 3];
+const WHY = {
+  keyword: "Keyword search (BM25) scores each chunk by the words it shares with your question. Rare words count more than common ones.",
+  meaning: "Meaning search compares your question's 384 numbers with each chunk's (cosine similarity, closer to 1 is closer in meaning).",
+  hybrid: "Hybrid runs both searches and merges the two rankings (reciprocal rank fusion): a chunk that ranks high in either list rises.",
+};
+const VERDICT = { grounded: "Answered from the articles", idk: "Said it doesn't know", guess: "Guessed: no articles" };
+const RAIL_V = { grounded: "from the articles", idk: "doesn't know", guess: "guessed" };
+
+// ---- state ------------------------------------------------------------------------------------------------------
+let D, ANS = {}, MODEL = "", A = [], CUT = {}, W = [];
+const status = { known: false, hosted: false, left: null, per_day: 10, embed: false };
+const S = { docs: "cp", q: "", cut: "heading", size: 40, ov: 0, method: "hybrid", k: 3, rule: true, show: null,
+  preset: null, fixed: false, last: null, mine: "", asking: false };
+const EMB = new Map();   // embedding requests: key -> {state: pending | ok | off | err, sim, xy, msg, promise}
+const XY = new Map();    // pasted text's map, by text and cut: it doesn't change with the question
+const LIVE = new Map();  // live answers already paid for, by prompt
+const docCache = new Map();
+let C = null, mineOpen = false, reveal = false, busy = false;
+
+// ---- the pipeline, from the state -------------------------------------------------------------------------------
+function customCut(id, body) {
+  const ws = words(body), chunks = [];
+  if (id === "heading") {
+    const lines = body.split("\n"), starts = [], heads = lines.some(l => /^#{1,6} /.test(l));
+    let n = 0, para = true;
+    lines.forEach(l => {
+      const isHead = heads ? /^#{1,6} /.test(l) : (l.trim() && para);
+      if (isHead) starts.push([n, heads ? l.replace(/^#+ /, "").trim() : `Paragraph ${starts.length + 1}`]);
+      para = !l.trim();
+      n += words(l).length;
+    });
+    if (!starts.length || starts[0][0] > 0) starts.unshift([0, "Overview"]);
+    starts.forEach(([s, sec], j) => {
+      const e = j + 1 < starts.length ? starts[j + 1][0] : ws.length;
+      if (e > s) chunks.push({ a: 0, s, e, section: sec, text: ws.slice(heads && sec !== "Overview" ? s + words(sec).length : s, e).join(" ") });
+    });
+  } else {
+    const [size, ov] = id.split("-").map(Number), step = Math.max(1, size - Math.floor(size * ov / 100));
+    for (let s = 0; s < ws.length; s += step) {
+      const e = Math.min(ws.length, s + size);
+      chunks.push({ a: 0, s, e });
+      if (e === ws.length) break;
+    }
+  }
+  return { id, chunks };
+}
+
+// What the embedding model has for this state: the question's similarity to each chunk, and the map.
+function embedding(mine, cut, cutId, q, qi, text, heading) {
+  if (!mine && qi >= 0) return { state: "ok", sim: cut.sim[qi], xy: cut.xy, qxy: cut.qxy[qi], need: null };
+  const xyKey = mine ? `${hash(S.mine)}|${cutId}` : null;
+  let need = null;
+  if (mine) {
+    const texts = cut.chunks.map(c => heading ? `${c.section}. ${c.text}` : text(c));
+    if (texts.length && texts.length <= MAX_TEXTS) need = { key: `m|${xyKey}|${q}`, xyKey, body: { q, texts } };
+  } else if (q) need = { key: `c|${cutId}|${q}`, body: { q, cut: cutId } };
+  const e = need && EMB.get(need.key);
+  const xy = mine ? (e && e.xy) || XY.get(xyKey) || null : cut.xy;
+  let state = !status.embed ? "off" : !need ? (mine && cut.chunks.length > MAX_TEXTS ? "big" : "noq") : e ? e.state : "pending";
+  const sim = q && e && e.state === "ok" ? e.sim || null : null;
+  if (state === "ok" && !sim) state = "noq";
+  let qxy = null;
+  if (sim && xy) {  // the question sits among the chunks closest to it in meaning
+    const top = sim.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0]).slice(0, 5), mx = top[0][0];
+    let wx = 0, wy = 0, ws = 0;
+    for (const [s, i] of top) { const w = Math.exp((s - mx) * 20); wx += w * xy[i][0]; wy += w * xy[i][1]; ws += w; }
+    qxy = [wx / ws, wy / ws];
+  }
+  return { state, sim, xy, qxy, need, msg: e && e.msg };
+}
+
+function compute() {
+  const mine = S.docs === "mine", q = S.q.trim();
+  const arts = mine ? [{ title: "Your text", body: S.mine, topic: null }] : A;
+  const Wd = mine ? [words(S.mine)] : W;
+  const cutId = S.cut === "heading" ? "heading" : `${S.size}-${S.ov}`;
+  const cut = mine ? customCut(cutId, S.mine) : CUT[cutId];
+  const heading = cutId === "heading";
+  const text = c => heading ? c.text : Wd[c.a].slice(c.s, c.e).join(" ");
+  const label = c => clip(heading ? `${arts[c.a].title} › ${c.section}` : `${arts[c.a].title} (words ${c.s + 1}–${c.e})`, MAX_LABEL);
+  const ptext = c => mine ? clip(text(c), MAX_PART) : text(c);
+  const key = `${S.docs}|${cutId}|${mine ? hash(S.mine) : ""}`;
+  if (!docCache.has(key)) docCache.set(key, cut.chunks.map(c => tokenize(heading ? `${arts[c.a].title} ${c.section} ${c.text}` : `${arts[c.a].title} ${text(c)}`)));
+  const docs = docCache.get(key);
+  const qi = mine ? -1 : D.questions.indexOf(q);
+  const emb = embedding(mine, cut, cutId, q, qi, text, heading);
+  const method = emb.sim ? S.method : "keyword";
+  const kw = bm25(docs, q);
+  const vec = emb.sim ? emb.sim.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0] || b[1] - a[1]) : [];
+  const kwRank = new Map(kw.map(([, i], r) => [i, r + 1])), vecRank = new Map(vec.map(([, i], r) => [i, r + 1]));
+  let ranked;
+  if (method === "keyword") ranked = kw.map(([s, i]) => ({ i, s }));
+  else if (method === "meaning") ranked = vec.map(([s, i]) => ({ i, s }));
+  else {
+    const f = new Map();
+    for (const lst of [kw.slice(0, DEPTH).map(x => x[1]), vec.slice(0, DEPTH).map(x => x[1])])
+      lst.forEach((i, r) => f.set(i, (f.get(i) || 0) + 1 / (RRF_K + r + 1)));
+    ranked = [...f].map(([i, s]) => [s, i]).sort((a, b) => b[0] - a[0] || b[1] - a[1]).map(([s, i]) => ({ i, s }));
+  }
+  ranked.forEach(r => { r.kr = kwRank.get(r.i); r.vr = vecRank.get(r.i); });
+  const k = S.k, rule = S.rule, ids = ranked.slice(0, k).map(r => r.i);
+  const gold = new Set();
+  if (qi >= 0) {
+    const g = D.gold[qi].map(i => CUT.heading.chunks[i]);
+    if (heading) D.gold[qi].forEach(i => gold.add(i));
+    else cut.chunks.forEach((c, i) => { if (g.some(h => h.a === c.a && c.s < h.e && c.e > h.s)) gold.add(i); });
+  }
+  let system, user;
+  if (k === 0) { system = NO_SEARCH; user = q; }
+  else {
+    system = rule ? RULES_ON : RULES_OFF;
+    const parts = ids.map((i, n) => `[${n + 1}] ${label(cut.chunks[i])}\n${ptext(cut.chunks[i])}`);
+    user = "Help articles:\n\n" + (parts.length ? parts.join("\n\n") : "(none found)") + `\n\nQuestion: ${q}`;
+  }
+  const sig = k === 0 ? `${qi}|none` : `${qi}|${cutId}|${ids.join(",")}|${rule ? 1 : 0}`;
+  const rec = qi >= 0 ? ANS[sig] || null : null;
+  return { mine, arts, Wd, cut, cutId, heading, text, label, ptext, q, qi, k, rule, emb, method, kw, vec, ranked, ids, gold,
+    system, user, sig, rec, tokens: Math.round((system.length + user.length) / 4), promptKey: system + "\u0000" + user };
+}
+
+// ---- embeddings from the server ---------------------------------------------------------------------------------
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  let j = null;
+  try { j = await r.json(); } catch (e) { /* no body */ }
+  if (!r.ok) {
+    const d = j && j.detail;
+    const err = new Error(typeof d === "string" ? d : r.status === 429 ? "Too many requests. Try again shortly." : "That didn't fit the simulator's limits.");
+    err.status = r.status;
+    throw err;
+  }
+  return j;
+}
+let embTimer = 0, embWant = null;
+function fetchEmbed(need) {
+  embWant = null;
+  if (EMB.has(need.key)) return;
+  const e = { state: "pending" };
+  EMB.set(need.key, e);
+  e.promise = post("/api/tools/rag/embed", need.body).then(r => {
+    if (!r.live) { status.embed = false; e.state = "off"; return; }
+    e.state = "ok"; e.sim = r.sim || null; e.xy = r.xy || null;
+    if (r.xy && need.xyKey) XY.set(need.xyKey, r.xy);
+  }).catch(err => {
+    e.state = "err"; e.msg = err.message;
+    setTimeout(() => { if (EMB.get(need.key) === e) EMB.delete(need.key); }, 20000);
+  }).then(() => { if (C && C.emb.need && C.emb.need.key === need.key) render(); });
+}
+function scheduleEmbed() {
+  const need = C.emb.need;
+  if (!need || !status.embed || EMB.has(need.key)) { clearTimeout(embTimer); embWant = null; return; }
+  if (embWant && embWant.key === need.key) return;
+  embWant = need; clearTimeout(embTimer);
+  embTimer = setTimeout(() => fetchEmbed(need), 500);
+}
+function flushEmbed() {
+  const need = C.emb.need;
+  if (!need || !status.embed) return Promise.resolve();
+  if (!EMB.has(need.key)) { clearTimeout(embTimer); fetchEmbed(need); }
+  return EMB.get(need.key).promise || Promise.resolve();
+}
+
+// ---- render -----------------------------------------------------------------------------------------------------
+const isStale = () => !!(S.last && C && S.last.C.promptKey !== C.promptKey);
+function verdictOf(L) {
+  if (!L.ans) return null;
+  if (L.C.k === 0) return "guess";
+  return IDK.test(L.ans.text) ? "idk" : "grounded";
+}
+function render() {
+  C = compute();
+  renderAsk(); renderDocs(); renderChunks(); renderMap(); renderSearch(); renderPrompt(); renderAnswer(); renderRail();
+  scheduleEmbed();
+}
+
+function runsLine() {
+  if (!status.known) return "";
+  if (!status.hosted) return "Running on your own computer: live answers use your model key, with no daily cap.";
+  return `${status.left} of ${status.per_day} live answers left today. The sample settings play recorded answers for free.`;
+}
+function renderAsk() {
+  if ($("q").value !== S.q) $("q").value = S.q;
+  $("qLabel").textContent = C.mine ? "Ask your text" : "Ask the Copper Pot help center";
+  $("runs").textContent = runsLine();
+  $("run").disabled = $("runBar").disabled = busy;
+  document.querySelectorAll("#try .chip").forEach(b => b.setAttribute("aria-pressed", String(S.docs === "cp" && C.q === D.questions[+b.dataset.q] && !S.preset)));
+  document.querySelectorAll("#breaks .chip").forEach(b => b.setAttribute("aria-pressed", String(S.preset === b.dataset.p)));
+  const co = $("callout"), p = S.preset && PRESETS[S.preset];
+  co.hidden = !p;
+  if (p) {
+    co.className = "callout" + (S.fixed ? " fixed" : "");
+    co.innerHTML = S.fixed
+      ? `<b class="ct">Fixed: ${esc(p.fix.label.toLowerCase())}</b><p>${esc(p.after)}</p><button class="btn small ghost" type="button" data-act="rebreak">Break it again</button>`
+      : `<b class="ct">Broken: ${esc(p.label.toLowerCase())}</b><p>${esc(p.why)}</p><button class="btn small" type="button" data-act="fix">Fix it: ${esc(p.fix.label.toLowerCase())}</button>`;
+  }
+}
+
+function renderRail() {
+  const L = S.last, v = L && !isStale() ? verdictOf(L) : null;
+  const items = [
+    ["st1", "Documents", C.mine ? "your text" : `${A.length} articles`],
+    ["st2", "Chunk", `${C.cut.chunks.length} chunks`],
+    ["st3", "Embed", C.method === "keyword" ? "not used by keyword" : "384 numbers each"],
+    ["st4", "Search", C.k === 0 ? "top 0: off" : `top ${C.k} by ${C.method}`],
+    ["st5", "Prompt", `≈ ${C.tokens} tokens`],
+    ["answer", "Answer", S.asking ? "asking…" : isStale() || !L ? "press Run" : v ? RAIL_V[v] : ""],
+  ];
+  $("rail").innerHTML = items.map(([id, t, m], n) => `<li><a href="#${id}" data-n="${n}"><span class="rn">${n + 1}</span><span class="rt">${t}</span><span class="rm">${esc(m)}</span></a></li>`).join("");
+}
+
+function shownArticle() {
+  if (C.mine) return 0;
+  if (S.show !== null) return S.show;
+  if (C.ids.length) return C.cut.chunks[C.ids[0]].a;
+  if (C.gold.size) return C.cut.chunks[[...C.gold][0]].a;
+  return C.ranked.length ? C.cut.chunks[C.ranked[0].i].a : 0;
+}
+function renderDocs() {
+  $("tabCp").setAttribute("aria-selected", String(!C.mine && !mineOpen));
+  $("tabMine").setAttribute("aria-selected", String(C.mine || mineOpen));
+  $("docsCp").hidden = C.mine || mineOpen;
+  $("docsMine").hidden = !(C.mine || mineOpen);
+  const nWords = C.Wd.reduce((s, w) => s + w.length, 0);
+  $("s1stat").textContent = C.mine ? `your text · ${nWords.toLocaleString()} words` : `${A.length} articles · ${nWords.toLocaleString()} words`;
+  if (C.mine) return;
+  const inp = new Map();
+  C.ids.forEach((i, n) => { const a = C.cut.chunks[i].a; inp.set(a, [...(inp.get(a) || []), n + 1]); });
+  const shown = shownArticle();
+  $("arts").innerHTML = A.map((a, i) => `<button type="button" class="art${inp.has(i) ? " inp" : ""}" data-a="${i}" aria-current="${i === shown}"><i style="background:${TOPIC_HEX[D.topics.indexOf(a.topic)]}"></i>${esc(a.title)}${(inp.get(i) || []).map(n => `<span class="cn">${n}</span>`).join("")}</button>`).join("");
+}
+
+function renderChunks() {
+  const segs = { cutSeg: S.cut, sizeSeg: String(S.size), ovSeg: String(S.ov) };
+  for (const [id, v] of Object.entries(segs)) document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+  $("sizeCtl").hidden = $("ovCtl").hidden = S.cut === "heading";
+  const n = C.cut.chunks.length, avg = Math.round(C.cut.chunks.reduce((s, c) => s + (c.e - c.s), 0) / Math.max(1, n));
+  $("s2stat").textContent = `${n} chunks · about ${avg} words each`;
+  const ai = shownArticle();
+  $("pickRow").hidden = C.mine;
+  if (!C.mine) $("pick").innerHTML = A.map((a, i) => `<option value="${i}"${i === ai ? " selected" : ""}>${esc(a.title)}</option>`).join("");
+  $("lgOv").hidden = S.cut === "heading" || S.ov === 0;
+  $("lgGold").hidden = C.qi < 0;
+  const mineChunks = [];  // which chunks hold each word of the shown article
+  C.cut.chunks.forEach((c, i) => { if (c.a === ai) mineChunks.push(i); });
+  const ws = C.Wd[ai] || [], cover = ws.map(() => []);
+  mineChunks.forEach((ci, j) => { const c = C.cut.chunks[ci]; for (let w = c.s; w < c.e; w++) cover[w].push(j); });
+  const inPrompt = new Map(C.ids.map((i, n) => [i, n + 1]));
+  const starts = new Map(mineChunks.map(ci => [C.cut.chunks[ci].s, ci]));
+  const body = C.mine ? S.mine : A[ai].body;
+  let w = 0, html = "";
+  for (const line of body.split("\n")) {
+    const lw = words(line), hd = /^#+ /.test(line);
+    let out = "";
+    for (let j = 0; j < lw.length; j++, w++) {
+      if (starts.has(w)) {
+        const ci = starts.get(w), p = inPrompt.get(ci);
+        if (p) out += `<span class="cb p" title="In the prompt as [${p}]">${p}</span>`;
+        if (C.gold.has(ci)) out += `<span class="cb g" title="Holds the answer">★</span>`;
+      }
+      const cov = cover[w] || [];
+      const cls = cov.some(x => inPrompt.has(mineChunks[x])) ? "wp" : cov.length > 1 ? "wo" : cov.length ? `w${cov[0] % 2}` : "";
+      out += `<span class="${cls}">${esc(lw[j].replace(/\*\*/g, ""))} </span>`;
+    }
+    html += `<div class="ln${hd ? " hd" : ""}">${out}</div>`;
+  }
+  const box = $("chunks"), key = `${ai}|${C.cutId}|${C.ids}|${C.mine}|${C.mine ? hash(S.mine) : ""}`;
+  box.innerHTML = html;
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    const first = box.querySelector(".cb.p") || box.querySelector(".cb.g");
+    box.scrollTop = box._top = first ? Math.max(0, first.offsetTop - 40) : 0;
+  } else box.scrollTop = box._top || 0;
+}
+
+function star(cx, cy, R, r) {
+  let d = "";
+  for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, rr = i % 2 ? r : R; d += `${i ? "L" : "M"}${(cx + rr * Math.cos(a)).toFixed(1)} ${(cy + rr * Math.sin(a)).toFixed(1)}`; }
+  return d + "Z";
+}
+const mapSize = () => innerWidth < 640 ? [1000, 860] : [1000, 520];
+const dotColor = c => C.mine ? TOPIC_HEX[0] : TOPIC_HEX[D.topics.indexOf(A[c.a].topic)];
+function renderMap() {
+  const svg = $("mapSvg"), off = $("mapOff"), E = C.emb, xy = E.xy;
+  const starKey = `<span><svg width="16" height="16" viewBox="-12 -12 24 24" style="vertical-align:-3px;margin-right:5px" aria-hidden="true"><path d="${star(0, 0, 11, 5)}" fill="#ffd95e" stroke="#1f1f27" stroke-width="2"/></svg>your question</span>`;
+  $("mapLegend").innerHTML = (C.mine ? `<span><i class="dot" style="background:${TOPIC_HEX[0]}"></i>a chunk of your text</span>`
+    : D.topics.map((t, i) => `<span><i class="dot" style="background:${TOPIC_HEX[i]}"></i>${esc(t)}</span>`).join("")) + starKey;
+  if (!xy) {
+    svg.innerHTML = ""; svg.setAttribute("viewBox", "0 0 1000 300");
+    off.hidden = false;
+    off.textContent = E.state === "pending" ? "Embedding your chunks…" : E.state === "err" ? E.msg
+      : E.state === "big" ? `Your text makes more than ${MAX_TEXTS} chunks, too many to map. Try bigger chunks.`
+      : "The embedding model isn't running on this server, so your text can't be mapped. Keyword search still works.";
+    $("mapNote").textContent = "";
+    return;
+  }
+  off.hidden = true;
+  const [Wv, Hv] = mapSize(), pad = 34, X = x => pad + x * (Wv - 2 * pad), Y = y => pad + (1 - y) * (Hv - 2 * pad);
+  svg.setAttribute("viewBox", `0 0 ${Wv} ${Hv}`);
+  const inP = new Map(C.ids.map((i, n) => [i, n + 1]));
+  const u = Wv / Math.max(280, svg.clientWidth || 760), n = C.cut.chunks.length;
+  const rd = (n > 200 ? 4 : n > 40 ? 5.5 : 7) * u, rp = 12 * u, fs = 13 * u;
+  let s = "";
+  C.cut.chunks.forEach((c, i) => {
+    if (inP.has(i)) return;
+    s += `<circle cx="${X(xy[i][0]).toFixed(1)}" cy="${Y(xy[i][1]).toFixed(1)}" r="${rd.toFixed(1)}" fill="${dotColor(c)}" fill-opacity=".6" ${C.gold.has(i) ? `stroke="#1f1f27" stroke-width="${(1.8 * u).toFixed(1)}" stroke-dasharray="${(2.5 * u).toFixed(1)} ${(2 * u).toFixed(1)}"` : ""} data-i="${i}"/>`;
+  });
+  if (E.qxy) {
+    const [qx, qy] = E.qxy;
+    C.ids.forEach(i => { s += `<line x1="${X(qx).toFixed(1)}" y1="${Y(qy).toFixed(1)}" x2="${X(xy[i][0]).toFixed(1)}" y2="${Y(xy[i][1]).toFixed(1)}" stroke="#1f1f27" stroke-width="${(1.5 * u).toFixed(1)}" stroke-dasharray="${(4 * u).toFixed(1)} ${(3 * u).toFixed(1)}"/>`; });
+  }
+  C.ids.forEach((i, m) => {
+    const c = C.cut.chunks[i], x = X(xy[i][0]), y = Y(xy[i][1]);
+    s += `<g data-i="${i}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rp.toFixed(1)}" fill="${dotColor(c)}" stroke="#1f1f27" stroke-width="${(2 * u).toFixed(1)}" data-i="${i}"/><text x="${x.toFixed(1)}" y="${(y + fs * .36).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="800" fill="#fff" pointer-events="none">${m + 1}</text></g>`;
+  });
+  if (E.qxy) { const [qx, qy] = E.qxy; s += `<path d="${star(X(qx), Y(qy), 15 * u, 7 * u)}" fill="#ffd95e" stroke="#1f1f27" stroke-width="${(2 * u).toFixed(1)}" data-q="1"/>`; }
+  svg.innerHTML = s;
+  let note;
+  if (!E.qxy) note = !C.q ? "Type a question to see where it lands." : E.state === "pending" ? "Embedding your question…"
+    : E.state === "err" ? E.msg : "The embedding model isn't running on this server, so your question has no star. Keyword search still works.";
+  else note = C.method === "keyword" ? "Keyword search doesn't use this map: it counts shared words. The numbered dots are what it picked; see how far they sit from your question."
+    : C.k === 0 ? "Top-k is 0: nothing is picked."
+    : `Numbered dots are the chunks in the prompt.${C.gold.size ? " A dashed ring marks a chunk that holds the answer." : ""} Hover a dot to read it.`;
+  $("mapNote").textContent = note;
+}
+
+function snippet(t, qt, mark) {
+  const toks = t.replace(/\*\*/g, "").replace(/\s+/g, " ").split(/(\s+)/);
+  let first = -1;
+  const out = toks.map((w, j) => { const hit = mark && w.trim() && tokenize(w).some(x => qt.has(x)); if (hit && first < 0) first = j; return hit ? `<span class="mk">${esc(w)}</span>` : esc(w); });
+  const from = first > 24 ? first - 10 : 0;
+  return (from ? "… " : "") + out.slice(from, from + 46).join("") + (from + 46 < out.length ? " …" : "");
+}
+function methodNote() {
+  if (S.method === C.method || !C.q) return "";
+  const E = C.emb, name = S.method === "meaning" ? "Meaning" : "Hybrid";
+  if (E.state === "pending") return `Embedding your question for ${name.toLowerCase()} search… keyword results for now.`;
+  if (E.state === "err") return `${E.msg} Showing keyword search.`;
+  if (E.state === "big") return `${name} search needs your chunks embedded, and there are too many. Showing keyword search.`;
+  return `${name} search needs the embedding model, which isn't running on this server. Showing keyword search.`;
+}
+function renderSearch() {
+  document.querySelectorAll("#methSeg button").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.dataset.v === C.method));
+    b.disabled = b.dataset.v !== "keyword" && C.emb.state === "off";
+    b.title = b.disabled ? "Needs the embedding model, which isn't running on this server" : "";
+  });
+  const mn = methodNote();
+  $("methNote").hidden = !mn; $("methNote").textContent = mn;
+  $("kOut").textContent = S.k; $("kDown").disabled = S.k <= 0; $("kUp").disabled = S.k >= 5;
+  $("s4why").textContent = WHY[C.method];
+  $("s4stat").textContent = C.k === 0 ? "nothing picked" : `top ${Math.min(C.k, C.ranked.length)} of ${C.cut.chunks.length} go in`;
+  const qt = new Set(tokenize(C.q)), inP = new Map(C.ids.map((i, n) => [i, n + 1]));
+  const max = C.ranked.length ? C.ranked[0].s : 1, show = C.ranked.slice(0, Math.max(6, C.k));
+  $("hits").innerHTML = show.length ? show.map((r, n) => {
+    const c = C.cut.chunks[r.i], p = inP.get(r.i), sc = C.method === "keyword" ? r.s.toFixed(1) : C.method === "meaning" ? r.s.toFixed(2) : r.s.toFixed(4);
+    const tags = [p ? `<span class="tag in">in the prompt [${p}]</span>` : `<span class="tag out">left out</span>`];
+    if (C.gold.has(r.i)) tags.push(`<span class="tag gold">★ holds the answer</span>`);
+    if (C.method === "hybrid") tags.push(`<span class="tag rr">keyword ${r.kr ? "#" + r.kr : "no match"} · meaning #${r.vr}</span>`);
+    return `<li class="hit${p ? " in" : ""}" data-i="${r.i}"><span class="rk">${n + 1}</span><div><div class="hl">${esc(C.label(c))}</div><div class="sn">${snippet(C.text(c), qt, C.method !== "meaning")}</div><div class="tags">${tags.join("")}</div></div><div class="scw"><div class="sc">${sc}</div><div class="bar"><i style="width:${Math.max(3, 100 * r.s / max).toFixed(0)}%"></i></div></div></li>`;
+  }).join("") : `<li class="hit"><span class="rk">–</span><div class="sn">${C.q ? "No chunk shares a word with your question, so keyword search finds nothing." : "Type a question to search."}</div></li>`;
+  const more = C.ranked.length - show.length;
+  $("s4note").textContent = more > 0 ? `${more} more chunks scored lower.` : "";
+  let g = "";
+  if (C.qi >= 0) {
+    if (!D.gold[C.qi].length) g = "No chunk holds the answer: the help center doesn't cover this.";
+    else {
+      const best = C.ranked.findIndex(r => C.gold.has(r.i));
+      g = best < 0 ? "★ The chunk with the answer shares no words with the question, so keyword search never finds it."
+        : best < C.k ? `★ The chunk with the answer ranks #${best + 1}: it's in the prompt.` : `★ The chunk with the answer ranks #${best + 1}: it's left out.`;
+    }
+  }
+  $("goldline").textContent = g;
+}
+
+function renderPrompt() {
+  const r = $("rule");
+  r.checked = S.rule; r.disabled = S.k === 0;
+  $("s5stat").textContent = `≈ ${C.tokens} tokens`;
+  let h = `<span class="role">SYSTEM</span><span class="p-sys">${esc(C.system)}</span>\n\n<span class="role">USER</span>`;
+  if (C.k === 0) h += `<span class="p-q">${esc(C.user)}</span>`;
+  else {
+    const cut = C.user.indexOf("\n\n") + 2, head = C.user.slice(0, cut), rest = C.user.slice(cut);
+    const qAt = rest.lastIndexOf("\n\nQuestion: ");
+    const arts = rest.slice(0, qAt).split(/\n\n(?=\[\d+\] )/);
+    h += esc(head) + arts.map(a => a.startsWith("[") ? `<span class="p-art"><span class="p-lbl">${esc(a.slice(0, a.indexOf("\n")))}</span>${esc(a.slice(a.indexOf("\n")))}</span>` : esc(a)).join("\n\n") +
+      `\n\n<span class="p-q">${esc(rest.slice(qAt + 2))}</span>`;
+  }
+  $("prompt").innerHTML = h;
+}
+
+function staleWords() {
+  if (C.rec) return ["Settings changed. Press Run: this setting has a recorded answer, so it's free.", "Settings changed · free"];
+  if (LIVE.has(C.promptKey)) return ["Settings changed. Press Run to show the answer you already got.", "Settings changed"];
+  if (!status.hosted) return ["Settings changed. Press Run to ask the model.", "Settings changed"];
+  if (status.left > 0) return [`Settings changed. Press Run to ask the model live (${status.left} of ${status.per_day} left today).`, `Settings changed · ${status.left} live left`];
+  return ["Settings changed. Today's live answers are used up: a sample question or a broken setting still plays a recorded answer.", "No live answers left today"];
+}
+function renderAnswer() {
+  const box = $("answer"), L = S.last, stale = !S.asking && isStale(), badge = $("ansBadge");
+  box.classList.toggle("stale", stale);
+  document.body.classList.toggle("stale", stale);
+  const [long, short] = staleWords();
+  $("staleNote").textContent = long; $("staleText").textContent = short;
+  if (S.asking) { badge.hidden = true; $("ansBody").innerHTML = `<p class="wait">Asking the model…</p>`; return; }
+  if (!L) { badge.hidden = true; $("ansBody").innerHTML = `<p class="ans-text">Press Run.</p>`; return; }
+  box.classList.toggle("nolive", !L.ans);
+  if (!L.ans) {
+    badge.hidden = true;
+    $("ansBody").innerHTML = `<p class="ans-text">${esc(L.err.message)}</p>` +
+      (L.err.status === 429 ? `<button class="btn small ghost" type="button" data-act="reset" style="margin-top:10px">Back to a recorded setting</button>` : "");
+    return;
+  }
+  const v = verdictOf(L), a = L.ans;
+  badge.hidden = false;
+  badge.textContent = a.kind === "live" ? "Live answer" : "Recorded answer";
+  badge.className = "badge" + (a.kind === "live" ? " live" : "");
+  const txt = a.text ? esc(a.text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\[(\d)\]/g, (m, n) => +n >= 1 && +n <= L.C.ids.length ? `<button type="button" class="cite" data-cite="${n}" aria-label="Source ${n}">${n}</button>` : m).replace(/\n/g, "<br>")
+    : "(The model sent back an empty answer.)";
+  let check = "", cls = "";
+  const c = L.C;
+  if (c.k === 0) { check = "The model never saw the articles."; cls = "bad"; }
+  else if (c.qi >= 0 && !D.gold[c.qi].length) { check = v === "idk" ? "Right call: no article has this answer." : "No article has this answer."; cls = v === "idk" ? "good" : "bad"; }
+  else if (c.qi >= 0) {
+    const n = c.ids.findIndex(i => c.gold.has(i));
+    if (n >= 0) { check = `The chunk with the answer went in as [${n + 1}].`; cls = "good"; }
+    else { const r = c.ranked.findIndex(x => c.gold.has(x.i)); check = r < 0 ? "Search never found the chunk with the answer." : `The chunk with the answer ranked #${r + 1}, so it was left out.`; cls = "bad"; }
+  }
+  const secs = (a.ms / 1000).toFixed(1);
+  const meta = a.kind === "live" ? `${esc(a.model || "the model")} · answered live in ${secs} s` : `${esc(a.model)} · recorded answer · took ${secs} s`;
+  $("ansBody").innerHTML = `<p class="ans-text">${txt}</p><span class="verdict ${v}">${VERDICT[v]}</span>${check ? `<p class="check ${cls}">${check}</p>` : ""}<p class="meta">${meta}</p>`;
+}
+
+// ---- Run ----------------------------------------------------------------------------------------------------------
+function showAnswer() {
+  const r = $("answer").getBoundingClientRect();
+  if (r.top < 70 || r.bottom > innerHeight) $("answer").scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: r.height > innerHeight - 90 ? "start" : "nearest" });
+}
+function railFlash() {
+  if (REDUCED) return Promise.resolve();
+  const links = [...document.querySelectorAll("#rail a")];
+  links.forEach((a, n) => setTimeout(() => { a.classList.add("lit"); setTimeout(() => a.classList.remove("lit"), 420); }, n * 130));
+  return new Promise(res => setTimeout(res, links.length * 130 + 260));
+}
+async function getAnswer(c) {
+  if (c.rec) return { text: c.rec[0], ms: c.rec[1], model: MODEL, kind: "recorded" };
+  if (LIVE.has(c.promptKey)) return LIVE.get(c.promptKey);
+  if (status.hosted && status.left === 0) {
+    throw Object.assign(new Error(`You've used today's ${status.per_day} live answers. The recorded answers and every knob still work, and live answers start again at midnight UTC.`), { status: 429 });
+  }
+  const body = { q: c.q, k: c.k, rule: c.rule };
+  if (c.mine) body.parts = c.ids.map(i => ({ label: c.label(c.cut.chunks[i]), text: c.ptext(c.cut.chunks[i]) }));
+  else { body.cut = c.cutId; body.ids = c.ids; }
+  S.asking = true; renderAnswer(); renderRail();
+  try {
+    const r = await post("/api/tools/rag/answer", body);
+    if (r.left !== null && r.left !== undefined) status.left = r.left;
+    const a = { text: r.answer, ms: r.ms, model: r.model, kind: "live" };
+    LIVE.set(c.promptKey, a);
+    return a;
+  } catch (e) {
+    if (!e.status) e.message = "The simulator couldn't reach the server. Check your connection and press Run again.";
+    throw e;
+  } finally { S.asking = false; }
+}
+async function run(user = true) {
+  if (busy || !D) return;
+  render();
+  if (user && !C.q) { $("q").focus(); return; }
+  busy = true; $("answer").classList.add("busy"); render();
+  try {
+    if (S.method !== "keyword" && C.emb.state === "pending") { await flushEmbed(); render(); }
+    const c = C, flash = user ? railFlash() : Promise.resolve();
+    let ans = null, err = null;
+    try { ans = await getAnswer(c); } catch (e) { err = e; }
+    await flash;
+    S.last = { C: c, ans, err };
+  } finally {
+    busy = false; $("answer").classList.remove("busy");
+    render();
+  }
+  if (reveal) { reveal = false; showAnswer(); }
+}
+const set = o => Object.assign(S, o);
+function applyPreset(key) {
+  const p = PRESETS[key];
+  set({ docs: "cp", q: D.questions[p.q], cut: "heading", size: 40, ov: 0, method: "hybrid", k: 3, rule: true, show: null, preset: key, fixed: false });
+  set(p.set); mineOpen = false; run();
+}
+const change = o => { set(o); render(); };
+function backToCopperPot() {
+  mineOpen = false;
+  set({ docs: "cp", q: D.questions[0], cut: "heading", method: "hybrid", k: 3, rule: true, preset: null, show: null });
+  run(false);
+}
+
+// ---- wiring -------------------------------------------------------------------------------------------------------
+function wire() {
+  $("ask").addEventListener("submit", e => { e.preventDefault(); reveal = innerWidth < 900; run(); });
+  $("runBar").addEventListener("click", () => { reveal = true; run(); });
+  $("q").addEventListener("input", e => {
+    S.q = e.target.value; S.show = null;
+    if (S.preset && S.q.trim() !== D.questions[PRESETS[S.preset].q]) S.preset = null;
+    render();
+  });
+  $("try").insertAdjacentHTML("beforeend", TRY.map(q => `<button type="button" class="chip" data-q="${q}">${esc(D.questions[q])}</button>`).join(""));
+  $("breaks").insertAdjacentHTML("beforeend", Object.entries(PRESETS).map(([k, p]) => `<button type="button" class="chip brk" data-p="${k}">${esc(p.label)}</button>`).join(""));
+  $("moreArts").textContent = `Show all ${A.length} articles`;
+  document.addEventListener("click", e => {
+    const t = e.target.closest("button, a");
+    if (!t || busy && t.closest("#rs") && !t.matches(".cite, .art, .tabs button, #moreArts")) return;
+    if (t.matches("#try .chip, #breaks .chip, [data-act]")) reveal = true;
+    if (t.matches("#try .chip")) { set({ docs: "cp", q: D.questions[+t.dataset.q], preset: null, show: null }); mineOpen = false; run(); }
+    else if (t.matches("#breaks .chip")) applyPreset(t.dataset.p);
+    else if (t.dataset.act === "fix") { set(PRESETS[S.preset].fix.set); S.fixed = true; run(); }
+    else if (t.dataset.act === "rebreak") applyPreset(S.preset);
+    else if (t.dataset.act === "reset") backToCopperPot();
+    else if (t.matches("#cutSeg button")) change({ cut: t.dataset.v });
+    else if (t.matches("#sizeSeg button")) change({ size: +t.dataset.v });
+    else if (t.matches("#ovSeg button")) change({ ov: +t.dataset.v });
+    else if (t.matches("#methSeg button")) change({ method: t.dataset.v });
+    else if (t.id === "kDown") change({ k: Math.max(0, S.k - 1) });
+    else if (t.id === "kUp") change({ k: Math.min(5, S.k + 1) });
+    else if (t.matches(".art")) { change({ show: +t.dataset.a }); $("st2").scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" }); }
+    else if (t.id === "tabCp") { if (S.docs === "mine") backToCopperPot(); else { mineOpen = false; render(); } }
+    else if (t.id === "moreArts") { const f = $("arts").classList.toggle("fold"); t.textContent = f ? `Show all ${A.length} articles` : "Show only the ones used"; }
+    else if (t.id === "tabMine") { mineOpen = true; render(); $("mine").focus(); }
+    else if (t.id === "backCp") backToCopperPot();
+    else if (t.id === "useMine") {
+      const v = $("mine").value.trim();
+      if (!v) { $("mine").focus(); return; }
+      set({ docs: "mine", mine: v, q: "", preset: null, show: null, cut: "heading", k: Math.max(1, S.k) });
+      mineOpen = true; S.last = null; render();
+      $("q").focus();
+    }
+    else if (t.classList.contains("cite")) {
+      const i = (S.last ? S.last.C : C).ids[+t.dataset.cite - 1], li = document.querySelector(`.hit[data-i="${i}"]`);
+      if (li) { li.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "center" }); li.classList.remove("flash"); void li.offsetWidth; li.classList.add("flash"); }
+    }
+  });
+  $("chunks").addEventListener("scroll", e => { e.target._top = e.target.scrollTop; });
+  $("pick").addEventListener("change", e => change({ show: +e.target.value }));
+  $("rule").addEventListener("change", e => change({ rule: e.target.checked }));
+  const tip = $("tip");
+  $("mapSvg").addEventListener("pointermove", e => {
+    const el = e.target.closest("[data-i], [data-q]");
+    if (!el || !C) { tip.style.display = "none"; return; }
+    if (el.dataset.q) tip.innerHTML = `<b>Your question</b><br>${esc(C.q)}`;
+    else {
+      const i = +el.dataset.i, c = C.cut.chunks[i];
+      tip.innerHTML = `<b>${esc(C.label(c))}</b>${C.emb.sim ? `<br>similarity ${C.emb.sim[i].toFixed(2)}` : ""}`;
+    }
+    tip.style.display = "block";
+    const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8);
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  });
+  $("mapSvg").addEventListener("pointerleave", () => { tip.style.display = "none"; });
+  let lastW = innerWidth;
+  addEventListener("resize", () => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; renderMap(); } });
+}
+
+async function load() {
+  const json = url => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  try {
+    const [d, a, st] = await Promise.all([json(main.dataset.data), json(main.dataset.answers), json("/api/tools/rag").catch(() => null)]);
+    D = d; ANS = a.answers; MODEL = a.model;
+    A = D.articles; CUT = Object.fromEntries(D.cuts.map(c => [c.id, c])); W = A.map(x => words(x.body));
+    if (st) Object.assign(status, st, { known: true });
+    S.q = D.questions[0];
+  } catch (e) {
+    $("ansBody").innerHTML = `<p class="ans-text">The simulator didn't load. Reload the page to try again.</p>`;
+    return;
+  }
+  wire();
+  window.__rs = { S, compute, set, render, run, status, EMB, LIVE, D, ANS, get C() { return C; } };
+  await run(false);
+  main.dataset.ready = "1";
+}
+load();
+})();

@@ -225,7 +225,7 @@ def test_budget_counts_visitor_ip_and_site_and_starts_over_each_day(monkeypatch)
 
 
 def test_every_limit_has_words_for_the_page():
-    assert set(guardrails.LIMIT_WORDS) == {"visitor", "ip", "site", "messages"}
+    assert set(guardrails.LIMIT_WORDS) == {"visitor", "ip", "site", "messages", "rag", "rag_ip", "embeds"}
     assert all(w.strip().endswith(".") for w in guardrails.LIMIT_WORDS.values())
 
 

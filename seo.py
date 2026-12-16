@@ -2406,12 +2406,12 @@ def blog_post(slug: str, request: Request):
     return HTMLResponse(render_post(p, base_url(request)), headers={"Vary": "Accept"})
 
 
-# Pages worth finding, besides the blog: the front door, the course map, each unit, the glossary and the store.
+# Pages worth finding, besides the blog: the front door, the course map, each unit, the glossary, the store and the free tools.
 # The Help desk, CRM, Traces, Monitor and Review are tools with made-up data, so they stay out of the sitemap.
 def public_pages() -> list[str]:
     from workshop import learn  # here, so this module loads without the course
     return ["/", "/units", "/learn/plan", *(f"/learn/{k}" for k, _ in learn.LESSONS), "/agent",
-            *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/shop"]
+            *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/shop", "/tools/rag"]
 
 
 @router.get("/sitemap.xml")
@@ -2462,6 +2462,7 @@ def llms_txt(base: str) -> str:
     lines += [f"- [Unit {p['unit_n']}: {p['title']}]({base}/blog/{p['slug']}.md): {p['description']}" for p in posts() if p.get("unit")]
     lines += ["", "## The course", "", f"- [Roadmap]({base}/units): every unit in order, and where you are", f"- [Glossary]({base}/glossary): every term the course uses",
               f"- [About]({base}/about): who made the course, {OWNER}",
+              f"- [RAG simulator]({base}/tools/rag): a free tool to see chunking, search and the prompt in RAG, and break each on purpose",
               f"- [The code on GitHub]({REPO}): the agent, the site and the course, to clone and run",
               f"- [Unit 0: Plan the job]({base}/learn/plan.md)"]
     lines += [f"- [Unit {i}: {name}]({base}/learn/{k}.md)" for i, (k, name) in enumerate(learn.LESSONS, 1)]

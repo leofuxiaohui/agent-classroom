@@ -240,6 +240,64 @@ def messages_ok(now: float | None = None) -> bool:
         return False
 
 
+# ---- the RAG simulator's live answers: a count a day, per visitor and per address (guardrails.RAG_RUNS_DAY) -----
+_rag = {"day": "", "visitor": {}, "ip": {}}
+_rag_embeds: dict[str, list[float]] = {}
+
+
+def _rag_today() -> None:
+    day = _day()
+    if _rag["day"] != day:
+        _rag.update(day=day, visitor={}, ip={})
+
+
+def rag_runs_left() -> int | None:
+    """How many live answers this visitor has left today. None on a laptop, where your own key pays and nothing counts."""
+    v = CURRENT.get()
+    if not HOSTED or v is None:
+        return None
+    with _budget_lock:
+        _rag_today()
+        return max(0, min(guardrails.RAG_RUNS_DAY - _rag["visitor"].get(v.id, 0),
+                          guardrails.RAG_RUNS_IP_DAY - _rag["ip"].get(v.ip, 0)))
+
+
+def rag_run() -> None:
+    """Before a live answer: count it, or raise OverLimit if this visitor or their address has used today's."""
+    v = CURRENT.get()
+    if not HOSTED or v is None:
+        return
+    with _budget_lock:
+        _rag_today()
+        if _rag["visitor"].get(v.id, 0) >= guardrails.RAG_RUNS_DAY:
+            raise OverLimit(guardrails.LIMIT_WORDS["rag"])
+        if _rag["ip"].get(v.ip, 0) >= guardrails.RAG_RUNS_IP_DAY:
+            raise OverLimit(guardrails.LIMIT_WORDS["rag_ip"])
+        _rag["visitor"][v.id] = _rag["visitor"].get(v.id, 0) + 1
+        _rag["ip"][v.ip] = _rag["ip"].get(v.ip, 0) + 1
+
+
+def rag_refund() -> None:
+    """The model failed, so the run gave nothing: it doesn't count."""
+    v = CURRENT.get()
+    if not HOSTED or v is None:
+        return
+    with _budget_lock:
+        for table, who in ((_rag["visitor"], v.id), (_rag["ip"], v.ip)):
+            if table.get(who, 0) > 0:
+                table[who] -= 1
+
+
+def rag_embed_ok(now: float | None = None) -> bool:
+    """One more embedding for this visitor? guardrails.RAG_EMBEDS in any 10 minutes."""
+    v = CURRENT.get()
+    if not HOSTED or v is None:
+        return True
+    with _budget_lock:
+        return guardrails.rate_ok(_rag_embeds.setdefault(v.id, []), time.time() if now is None else now,
+                                  guardrails.RAG_EMBEDS, guardrails.VISITOR_WINDOW)
+
+
 # ---- the owner's numbers: data/usage.json ---------------------------------------------------------------------
 # {"2026-12-08": {"tokens": 81234, "calls": 40, "cost": 0.11, "visitors": ["3f2a...", ...], "models": {...}}}
 # A visitor is kept as a hash of their id, never the id itself: the id is the key to their copy.

@@ -124,7 +124,7 @@ The same piece says a knowledge base under 200,000 tokens can skip RAG and go wh
 
 [fig: bm25]
 
-The articles in `data/articles/` come to 124 chunks, about 33,000 characters, and `search_help_center()` in `agent/tools.py` sends the top `k=3`. The [Chunks & top-k lesson](/learn/knowledge#chunks) steps through Cut, Words, Score and Send for any question.
+The articles in `data/articles/` come to 124 chunks, about 33,000 characters, and `search_help_center()` in `agent/tools.py` sends the top `k=3`. The [Chunks & top-k lesson](/learn/knowledge#chunks) steps through Cut, Words, Score and Send for any question. The free [RAG simulator](/tools/rag) runs the whole loop on her articles: change the chunk size, the search or top-k, and watch which chunks reach the model and how the answer changes.
 
 On 2026-12-06 we ran her search code with two questions. "my pan went rusty" returned the store credit overview, the cast iron section on cracks and warping, and the product safety section on smoke, but not the cast iron section on rust spots. "send it back" returned the damaged-items and dinnerware sections, but not the returns article. Product search tells the same story. Sam, shopping for a gift, typed "gift for someone who loves coffee" and missed the mugs until their description said "for coffee or tea".
 

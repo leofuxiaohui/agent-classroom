@@ -43,7 +43,7 @@ from agent import loop as agent_loop
 from evals import code_checks, monitor, online
 from evals import report as eval_report
 from evals import review
-from workshop import challenges, coach, feedback, learn, meaning, observe_lab, progress, runs, skill_lab, story
+from workshop import challenges, coach, feedback, learn, meaning, observe_lab, progress, rag_sim, runs, skill_lab, story
 
 app = FastAPI(title="Agent Classroom")
 app.middleware("http")(hosted.middleware)  # the hosted site: a cookie per visitor and a folder each (agent/hosted.py); off on a laptop
@@ -63,6 +63,7 @@ app.include_router(meaning.router)  # Unit 21's API: embeddings, three searches,
 app.include_router(skill_lab.router)  # Unit 22's API: Penny's skills, which one she loads, what the code still checks (workshop/skill_lab.py)
 app.include_router(observe_lab.router)  # Unit 23's API: Penny's spans, Phoenix, the pilot week's questions, what leaves the laptop (workshop/observe_lab.py)
 app.include_router(observe_lab.receiver)  # Unit 23's own OTLP receiver at /otlp, so Trace export needs nothing installed
+app.include_router(rag_sim.router)  # the free RAG simulator at /tools/rag and its capped API (workshop/rag_sim.py)
 app.include_router(runs.router)  # the Run buttons and article editor on the Advanced lessons (workshop/runs.py)
 
 SWITCHES = hosted.VisitorSwitches(Switches())  # one set on a laptop; one per visitor on the hosted site

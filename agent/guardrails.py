@@ -295,6 +295,13 @@ VISITOR_TOKENS_DAY = 1_000_000    # about 5 eval runs and 100 chat answers
 IP_TOKENS_DAY = 3_000_000         # a classroom on one network shares an address
 SITE_TOKENS_DAY = 20_000_000      # the most the owner pays in a day, whoever spends it
 
+# The RAG simulator (/tools/rag, workshop/rag_sim.py) is open to anyone, with no course and no sign-up, so its live
+# answers get a count of their own: RAG_RUNS_DAY a visitor and RAG_RUNS_IP_DAY an address, a UTC day. A run is about
+# 400 tokens. Its sample settings play back recorded answers, which cost nothing and count nothing.
+RAG_RUNS_DAY = 10
+RAG_RUNS_IP_DAY = 40              # a new cookie doesn't start a new count
+RAG_EMBEDS = 60                   # embeddings of a typed question or pasted text, in any 10 minutes
+
 
 # ---- the model: only the ones set up in .env --------------------------------------
 # A request may name a model (the Agent page's Model switch, a lesson's call, the judge lesson), but only one
@@ -315,6 +322,11 @@ LIMIT_WORDS = {
     "ip": "Your network has used today's model budget. It starts again at midnight UTC.",
     "site": "The course has used today's model budget for everyone. It starts again at midnight UTC; the pages still work.",
     "messages": "You've been chatting a lot. Try again in a few minutes.",
+    "rag": f"You've used today's {RAG_RUNS_DAY} live answers. The recorded answers and every knob still work, and live "
+           "answers start again at midnight UTC.",
+    "rag_ip": "Your network has used today's live answers. The recorded answers and every knob still work, and live "
+              "answers start again at midnight UTC.",
+    "embeds": "That's a lot of searches in a few minutes. Try again shortly; keyword search still works.",
 }
 
 
