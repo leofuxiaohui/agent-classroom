@@ -539,6 +539,28 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     can: ["Turn Maya's chat into an eval case, with a check that fails on the bad version and passes on the good one",
       "Run an eval case several times, and save the replies before the one it tests, so you can trust what it says",
       "Keep every failure as a case in a golden dataset with two lanes, and rerun it all before you ship a change"],
+    map: {
+      "can": "Turn a failure into an eval case, prove it can fail, and keep every case in a set you rerun.",
+      "nodes": {
+        "errors": { "t": "Failure groups", "s": "notes sorted into kinds, each with a yes-or-no question", "unit": [9, "group"] },
+        "golden": { "t": "Golden dataset", "s": "every failure kept as a case, rerun before each change ships", "at": "golden" },
+        "case": { "t": "Eval case", "s": "the messages up to the failure, and what a good reply must do", "at": "draft" },
+        "judge": { "t": "LLM judge", "s": "a model that grades a rule no code can see in the reply", "unit": [11, "need"] },
+        "rg": { "t": "Red, then green", "s": "fails on the bad version first, and passes after the fix", "at": "redgreen" },
+        "flaky": { "t": "Repeated runs", "s": "a case run several times, since one run proves little", "at": "run" },
+        "saved": { "t": "Saved replies", "s": "earlier turns kept as written: only the replies after them run", "at": "saved" }
+      },
+      "laptop": {
+        "size": [864, 272],
+        "box": { "errors": [128, 0, 176, 56], "golden": [560, 0, 176, 56], "case": [344, 108, 176, 56], "judge": [668, 108, 176, 56], "rg": [128, 216, 176, 56], "flaky": [344, 216, 176, 56], "saved": [560, 216, 176, 56] },
+        "edges": [["errors", "case", "turns into"], ["case", "golden", "kept in"], ["case", "judge", ""], ["case", "rg", "must go"], ["case", "flaky", "needs"], ["case", "saved", "uses"]]
+      },
+      "phone": {
+        "size": [340, 252],
+        "box": { "errors": [10, 0, 150, 52], "golden": [180, 0, 150, 52], "case": [10, 100, 150, 52], "judge": [180, 100, 150, 52], "rg": [10, 200, 100, 52], "flaky": [120, 200, 100, 52], "saved": [230, 200, 100, 52] },
+        "edges": [["errors", "case", "turns into"], ["case", "golden", "kept in"], ["case", "judge", ""], ["case", "rg", "must go"], ["case", "flaky", "needs"], ["case", "saved", "uses"]]
+      }
+    },
     next: { href: "/learn/judge", label: "LLM judge" },
     moved: { sure: "run", kinds: "/learn/judge#kinds", record: "/learn/judge#record" },  // How sure is 3 of 3? is Flaky evals' second part; Fix or test? and Did it happen? open and close Unit 11
     steps: [

@@ -22,6 +22,29 @@
     pov: `The code is fixed. Launch night is close: a chat from pilot week still goes wrong, one line in the prompt does more than you think, and three hard customers are kept back for last. How do you prove ${esc(bot)} is ready, on the real model, and stays ready?`,
     guide: { who: "kai", asks: ["How do I turn a bad chat into a test?", "Why break a test on purpose?", "Is a bigger model worth the money?"] },
     can: ["Turn a real failure into an eval case, and check the test can catch its bug", "Play simulated customers against the agent, and judge the customer too", "Compare two models, then run the launch gate on three hard cases"],
+    map: {
+      "can": "Turn real failures into tests that can catch them, add simulated customers, and pass the hard-case gate.",
+      "nodes": {
+        "errs": { "t": "Error notes", "s": "reading chats and writing down the first thing that went wrong", "unit": [9, "read"] },
+        "red": { "t": "Regression test", "s": "a test written from a real failure: red for a real bug is good", "at": "red" },
+        "break": { "t": "Coverage check", "s": "take a prompt line out: if no case goes red, nothing tests it", "at": "break" },
+        "golden": { "t": "Golden dataset", "s": "every failure kept as a case, rerun before a change ships", "unit": [10, "golden"] },
+        "bench": { "t": "Model benchmark", "s": "the same evals on two models: pass rate, cost and speed", "at": "model" },
+        "gate": { "t": "Hard-case gate", "s": "the hardest customers you can think of get a good answer every run", "at": "bosses" },
+        "sim": { "t": "Simulated customer", "s": "a model playing a customer, judged before you trust its test", "at": "simulate" },
+        "launch": { "t": "Launch gate", "s": "hard cases 3 of 3, no FAIL, each WARN decided, a person checks", "unit": [14, "gate"] }
+      },
+      "laptop": {
+        "size": [864, 380],
+        "box": { "errs": [20, 0, 176, 56], "red": [344, 0, 176, 56], "break": [668, 0, 176, 56], "golden": [344, 108, 176, 56], "bench": [128, 216, 176, 56], "gate": [560, 216, 176, 56], "sim": [344, 324, 176, 56], "launch": [560, 324, 176, 56] },
+        "edges": [["errs", "red", "becomes"], ["red", "golden", "joins"], ["break", "golden", "probes"], ["golden", "bench", "runs in"], ["golden", "gate", "includes"], ["sim", "gate", "plays"], ["gate", "launch", "feeds"]]
+      },
+      "phone": {
+        "size": [340, 452],
+        "box": { "errs": [10, 0, 150, 52], "red": [10, 100, 150, 52], "break": [180, 100, 150, 52], "golden": [95, 200, 150, 52], "bench": [10, 300, 150, 52], "gate": [180, 300, 150, 52], "sim": [10, 400, 150, 52], "launch": [180, 400, 150, 52] },
+        "edges": [["errs", "red", "becomes"], ["red", "golden", "joins"], ["break", "golden", "probes"], ["golden", "bench", "runs in"], ["golden", "gate", "includes"], ["sim", "gate", "plays"], ["gate", "launch", "feeds"]]
+      }
+    },
     next: { href: "/learn/host", label: "Deploy" },
     steps: [
       { id: "red", short: "🧪 Regression test", title: "🧪 Regression test", mins: 9,  // the rule's 3, a case made in Review, two 3-chat runs and a one-press article edit

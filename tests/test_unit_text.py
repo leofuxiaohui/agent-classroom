@@ -28,3 +28,13 @@ def test_nested_template_strings_keep_their_code_out():
     text = unit_text("launch")
     assert "The cap saves the bill, but the script spent it before your customers woke up, so the chat is off for them all day. Tick the rate limit too." in text.splitlines()
     assert "!rate" not in text and "!cap" not in text
+
+
+def test_no_count_reads_as_a_unit_number():
+    """COURSE_SOP C18: "this unit's 20" (its 20 test questions) read as Unit 20 to the owner."""
+    import re
+    for page in sorted((ROOT / "web" / "learn").glob("*.html")):
+        if page.stem in {"index"}:
+            continue
+        hits = re.findall(r"\b(?:unit|lesson)'s \d", unit_text(page.stem), re.I)
+        assert not hits, (page.name, hits)

@@ -234,6 +234,28 @@
     can: ["Count the problems she really fixed",
       "Read a survey score for what it does and doesn't say",
       "Work out what each fix costs next to a person, and make the case to the owner"],
+    map: {
+      "can": "Count the problems the agent really fixed, read the survey with care, and make the case in money.",
+      "nodes": {
+        "metric": { "t": "Success metric", "s": "problems fixed: today's number and a goal, written down first", "unit": [0, "number"] },
+        "res": { "t": "Resolved", "s": "a problem fixed: no chat back about it within 48 hours", "at": "resolved" },
+        "csat": { "t": "CSAT", "s": "the survey score: few answer, so read it next to the reopens", "at": "csat" },
+        "turn": { "t": "Cost per turn", "s": "tokens per turn, turned into dollars by the model's price", "unit": [12, "cost"] },
+        "cpr": { "t": "Cost per resolution", "s": "model and hand-offs together, divided by the problems fixed", "at": "cost" },
+        "hand": { "t": "Hand-offs", "s": "chats a person takes over: most of what the agent costs", "at": "cost" },
+        "case": { "t": "Business case", "s": "one page: the job, the number, the results, and when to stop", "at": "case" }
+      },
+      "laptop": {
+        "size": [864, 272],
+        "box": { "metric": [20, 0, 176, 56], "res": [344, 0, 176, 56], "csat": [668, 0, 176, 56], "turn": [20, 108, 176, 56], "cpr": [344, 108, 176, 56], "hand": [128, 216, 176, 56], "case": [560, 216, 176, 56] },
+        "edges": [["metric", "res", "counts"], ["res", "csat", "paired with"], ["res", "cpr", "feeds"], ["turn", "cpr", "adds to"], ["hand", "cpr", "adds to"], ["cpr", "case", "goes into"]]
+      },
+      "phone": {
+        "size": [340, 452],
+        "box": { "metric": [10, 0, 150, 52], "csat": [180, 0, 150, 52], "res": [95, 100, 150, 52], "turn": [10, 200, 150, 52], "hand": [180, 200, 150, 52], "cpr": [95, 300, 150, 52], "case": [95, 400, 150, 52] },
+        "edges": [["metric", "res", "counts"], ["res", "csat", "paired with"], ["res", "cpr", "feeds", [[170, 190]]], ["turn", "cpr", "adds to"], ["hand", "cpr", "adds to"], ["cpr", "case", "goes into"]]
+      }
+    },
     next: { href: "/learn/fix", label: "Penny's code" },
     steps: [
       { id: "resolved", short: "✅ Count what's fixed", title: "✅ Count what's fixed",

@@ -407,6 +407,30 @@
     can: ["Show how Penny finds the kettle when the model can't open anything",
       "Explain why the model picks a tool by its label alone",
       "Decide which tools need a rule in code, and cut each to the least it needs"],
+    map: {
+      "can": "Give the agent tools to read and change things, and code that keeps each tool safe to use.",
+      "nodes": {
+        "faq": { "t": "FAQ bot", "s": "a bot that says where to click, and can open nothing", "at": "doer" },
+        "agent": { "t": "Agent", "s": "a model with tools, so it reads your data and does the job", "at": "doer" },
+        "schema": { "t": "Tool schema", "s": "a tool's name, label and inputs: all the model ever sees", "at": "halves" },
+        "out": { "t": "Structured output", "s": "a reply in a fixed shape that code reads, its values still checked", "at": "shape" },
+        "least": { "t": "Least privilege", "s": "each tool gets only the job and the data it needs", "at": "least" },
+        "fn": { "t": "Function", "s": "the code that runs when the model asks for a tool by name", "at": "halves" },
+        "signin": { "t": "Sign-in", "s": "who the customer is, from the login and never from the chat", "at": "who" },
+        "risky": { "t": "Risky tool", "s": "a tool that changes things, like a refund, checked in code first", "at": "changes", "kind": "warn" },
+        "approve": { "t": "Human in the loop", "s": "a person says yes before a bigger action goes ahead", "unit": [6, "approve"] }
+      },
+      "laptop": {
+        "size": [864, 380],
+        "box": { "faq": [20, 0, 176, 56], "agent": [344, 0, 176, 56], "schema": [236, 108, 176, 56], "out": [560, 108, 176, 56], "least": [20, 216, 176, 56], "fn": [344, 216, 176, 56], "signin": [128, 324, 176, 56], "risky": [398, 324, 176, 56], "approve": [668, 324, 176, 56] },
+        "edges": [["faq", "agent", "gets tools"], ["agent", "schema", "chooses via"], ["agent", "out", "replies in"], ["schema", "fn", "names"], ["least", "fn", ""], ["fn", "signin", "reads"], ["fn", "risky", "can be"], ["risky", "approve", "may need"]]
+      },
+      "phone": {
+        "size": [340, 552],
+        "box": { "faq": [95, 0, 150, 52], "agent": [95, 100, 150, 52], "schema": [10, 200, 150, 52], "out": [180, 200, 150, 52], "least": [10, 300, 150, 52], "fn": [180, 300, 150, 52], "signin": [10, 400, 150, 52], "risky": [180, 400, 150, 52], "approve": [180, 500, 150, 52] },
+        "edges": [["faq", "agent", "gets tools"], ["agent", "schema", "chooses via"], ["agent", "out", "replies in"], ["schema", "fn", "names"], ["least", "fn", ""], ["fn", "signin", "reads"], ["fn", "risky", "can be"], ["risky", "approve", "may need"]]
+      }
+    },
     next: { href: "/learn/loop", label: "Loop" },
     moved: { pick: "halves" },  // Which tool? is part of Schema vs function now
     steps: [

@@ -368,6 +368,30 @@
     can: ["Read a turn as spans, the shape every tracing tool reads",
       "Send her traces to Phoenix or Langfuse, and find a week's worst turns",
       "Send live without slowing a turn, and keep customers' details out"],
+    map: {
+      "can": "Read a turn as spans, send a week of traces to a tool made for many, and keep customers' details out.",
+      "nodes": {
+        "trace": { "t": "Trace", "s": "a record of one message, every step from the question to the reply", "unit": [8, "one"] },
+        "span": { "t": "Span tree", "s": "the turn on top, its steps under it, in names every tool reads", "at": "spans" },
+        "redact": { "t": "Redaction", "s": "choose what leaves: masked patterns, or no words at all", "at": "redact" },
+        "export": { "t": "Trace export", "s": "traces sent once, to a tool that reads the whole week", "at": "send" },
+        "live": { "t": "Live sending", "s": "sent off to the side, so a down tool never makes anyone wait", "at": "live" },
+        "tool": { "t": "Phoenix or Langfuse", "s": "tools made to read thousands of traces together", "at": "send" },
+        "evals": { "t": "Golden dataset", "s": "every failure kept as a case, rerun before a change ships", "unit": [10, "golden"] },
+        "find": { "t": "Filter & sort", "s": "one filter or sort that answers a question about the week", "at": "find" },
+        "runs": { "t": "Run compare", "s": "the same eval cases run both ways, compared case by case", "at": "runs" }
+      },
+      "laptop": {
+        "size": [864, 380],
+        "box": { "trace": [20, 0, 176, 56], "span": [344, 0, 176, 56], "redact": [668, 0, 176, 56], "export": [344, 108, 176, 56], "live": [128, 216, 176, 56], "tool": [452, 216, 176, 56], "evals": [668, 216, 176, 56], "find": [344, 324, 176, 56], "runs": [560, 324, 176, 56] },
+        "edges": [["trace", "span", "shaped as"], ["span", "export", "sent by"], ["redact", "export", "cleans"], ["export", "live", "runs as"], ["export", "tool", "lands in"], ["tool", "find", "offers"], ["tool", "runs", "shows"], ["evals", "runs", "run twice in"]]
+      },
+      "phone": {
+        "size": [340, 552],
+        "box": { "trace": [10, 0, 150, 52], "span": [10, 100, 150, 52], "redact": [180, 100, 150, 52], "export": [95, 200, 150, 52], "live": [10, 300, 150, 52], "tool": [180, 300, 150, 52], "find": [10, 400, 150, 52], "runs": [180, 400, 150, 52], "evals": [180, 500, 150, 52] },
+        "edges": [["trace", "span", "shaped as"], ["span", "export", "sent by"], ["redact", "export", "cleans"], ["export", "live", "runs as"], ["export", "tool", "lands in"], ["tool", "find", "offers"], ["tool", "runs", "shows"], ["evals", "runs", "run twice in"]]
+      }
+    },
     next: { href: "/learn/beyond", label: "Beyond one agent" },
     moved: { swap: "send" },  // Switch tools is a Note line in Trace export now, and its .env builder sits in that fold
     steps: [

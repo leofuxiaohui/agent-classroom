@@ -200,6 +200,28 @@
     can: ["Read launch night's checks and decide what holds the launch",
       "Choose the limits that keep your worst day small",
       "Say what changes once customers are real, and which numbers to read each day"],
+    map: {
+      "can": "Decide what holds a launch, set limits that keep a bad day small, and read the right numbers in week one.",
+      "nodes": {
+        "evals": { "t": "Golden dataset", "s": "every failure kept as a case, rerun before a change ships", "unit": [10, "golden"] },
+        "gate": { "t": "Launch gate", "s": "hard cases 3 of 3, no FAIL, each WARN decided, a person checks", "at": "gate" },
+        "host": { "t": "Public URL", "s": "strangers get the store, the chat and only their own data", "unit": [18, "host"] },
+        "real": { "t": "Production", "s": "the same agent, with real money, real people and real data", "at": "real" },
+        "limits": { "t": "Limits & caps", "s": "max steps stops a loop, a rate limit one sender, a cap the bill", "at": "limits" },
+        "read": { "t": "Daily reading", "s": "every safety hand-off and flagged turn, read the same day", "at": "monitor" },
+        "alert": { "t": "Alert line", "s": "a threshold that fires on the bad day and stays quiet otherwise", "unit": [12, "alerts"] }
+      },
+      "laptop": {
+        "size": [864, 380],
+        "box": { "evals": [20, 0, 176, 56], "gate": [344, 0, 176, 56], "real": [344, 108, 176, 56], "host": [668, 108, 176, 56], "limits": [128, 216, 176, 56], "read": [560, 216, 176, 56], "alert": [560, 324, 176, 56] },
+        "edges": [["evals", "gate", "feeds"], ["gate", "real", "opens"], ["real", "host", "runs at"], ["real", "limits", "bounded by"], ["real", "read", "checked by"], ["read", "alert", "tunes"]]
+      },
+      "phone": {
+        "size": [340, 452],
+        "box": { "evals": [10, 0, 150, 52], "gate": [10, 100, 150, 52], "host": [180, 100, 150, 52], "real": [95, 200, 150, 52], "limits": [10, 300, 150, 52], "read": [180, 300, 150, 52], "alert": [180, 400, 150, 52] },
+        "edges": [["evals", "gate", "feeds"], ["gate", "real", "opens"], ["real", "host", "runs at"], ["real", "limits", "bounded by"], ["real", "read", "checked by"], ["read", "alert", "tunes"]]
+      }
+    },
     next: { href: "/learn/value", label: "ROI" },
     steps: [
       { id: "gate", short: "🚪 The gate", title: "🚪 The gate",

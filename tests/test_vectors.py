@@ -355,7 +355,7 @@ def test_each_unit_21_task_reads_what_the_lab_has_carried_so_far():
     oks = re.findall(r'ok: \(e\) => ([^}]+) \}', page)
     assert len(oks) == 17  # the slip task checks two questions (E2 against E1, the “not”) since 4056f2eb; measure: scores, the evals
     carried = ("e.best", "e.worst", "e.carsStopped", "e.clean", "e.seen", "e.ways", "e.ran", "e.evals",
-               "e.fixed", "e.broke", "e.all", "e.riley", "e.jordan", "e.picked", "e.good")
+               "e.fixed", "e.broke", "e.all", "e.riley", "e.jordan", "e.million", "e.small")
     assert all(any(c in ok for c in carried) for ok in oks), oks
     assert "saw.best ||=" in page and "dropped.add(q)" in page
     assert "ran: true, evals: ev" in page
@@ -519,3 +519,42 @@ def test_measure_runs_the_evals_after_recall_and_asks_both_ways_as_sam():
     assert view.count('tried("measure"') == 1, "every press sends the same state"
     assert 'customer_id: "cust_sam"' in both and 'data-as="hybrid"' in both and 'data-as="vectors"' not in both
 
+
+def test_the_interview_map_links_each_lesson_by_the_title_it_opens_under():
+    """The design lesson's fold names the lesson that answers each interview question, as a link that turns to it."""
+    src = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
+    titles = {i: t.split(" ", 1)[1] for i, s, t in re.findall(r'^      \{ id: "([a-z0-9]+)", short: "([^"]+)", title: "([^"]+)"', src, re.M)}
+    ivmap = src[src.index("const IVMAP = "):src.index("const ivLessons")]
+    named = re.findall(r'\["([a-z0-9]+)", "([^"]+)"\]', ivmap)
+    assert len(named) >= 8 and {i for i, _ in named} >= {"search", "slip", "fuse", "measure", "rerank", "members", "design"}
+    wrong = [(i, n, titles.get(i)) for i, n in named if titles.get(i) != n]
+    assert not wrong, f"the map names a lesson by a title it doesn't open under: {wrong}"
+    assert '<a href="#${id}">${esc(name)}</a>' in src, "each lesson in the map is a link that turns to it"
+    assert "<th scope=\"col\">Interview question</th><th scope=\"col\">Answered in</th>" in src
+
+
+def test_the_design_lesson_says_how_much_one_call_reads_and_the_articles_fit():
+    """The Quick check says 40 pages fit in the prompt, so the lesson gives the numbers: one call reads 200,000 tokens
+    or more, and the 21 articles are about 8,000 (characters / 4)."""
+    src = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
+    arts = sorted((ROOT / "data" / "articles").glob("*.md"))
+    tokens = sum(len(p.read_text(encoding="utf-8")) for p in arts) / 4
+    assert len(arts) == 21 and 7_000 <= tokens <= 9_500, (len(arts), tokens)
+    lesson = src[src.index('{ id: "design"'):]
+    assert "21 articles (8,000) fit" in lesson and "200,000" in lesson
+    assert "About 8,000 tokens, well under the 200,000 or more one call reads" in src, "the switch's green prompt line"
+
+
+def test_the_design_lesson_switches_to_copper_pots_size_and_the_check_asks_a_new_one():
+    """The Try it marked All in the prompt red every time, and the check asked about 40 pages that fit, so it taught
+    one thing and asked the other (UAT row 648). A switch replays the four needs at Copper Pot's 21 articles with this
+    unit's numbers, the task wants both sizes, and the check moves past any call's reach (B3: not the Try it's result)."""
+    src = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
+    lesson = src[src.index('{ id: "design"'):src.index("quiz: [", src.index('{ id: "design"'))]
+    sizes = src[src.index("const SIZES"):src.index("function design")]
+    assert '"A million documents", "Copper Pot\'s 21 articles"' in sizes and "124 chunks" in sizes
+    assert "124 compares at 8 µs" in sizes and "10.6 ms a chunk" in sizes, "the small size uses the unit's own numbers"
+    assert 'data-size="${k}"' in src and "won[size] = true" in src
+    assert "e.million" in lesson and "e.small" in lesson, "the task wants all four ways working at both sizes"
+    assert "7.5 million tokens" in lesson and "40 pages" not in lesson
+    assert 'answer: 1' in lesson and '"Search, then read the top 3"' in lesson

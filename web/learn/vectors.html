@@ -12,6 +12,27 @@
   .vx-sw { display: inline-block; width: .85em; height: .85em; border-radius: 3px; vertical-align: -.1em; margin: 0 .3em 0 .6em; }
   .vx-sum { margin-top: 10px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-size: 14px; }
   .vx-sum p { margin: 0 0 6px; } .vx-sum p:last-child { margin: 0; }
+  /* Members-only articles: each column is the same three steps, and "the rule" marks where it lives */
+  .vx-mf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 10px; }
+  .vx-mf-col { border: 2px solid var(--line); border-radius: 14px; padding: 12px; background: #fff; display: flex; flex-direction: column; }
+  .vx-mf-col h4 { margin: 0 0 10px; font-size: 15px; }
+  .vx-mf-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; flex: 1; align-content: start; }
+  .vx-mf-steps > li { padding: 8px 10px 8px 12px; border-left: 3px solid #d1d5db; font-size: 14px; line-height: 1.4; }
+  .vx-mf-steps > li.here { border-left-color: var(--brand); background: #f0fdfa; border-radius: 0 10px 10px 0; }
+  .vx-mf-col.b .vx-mf-steps > li.here { border-left-color: #7c3aed; background: #f5f3ff; }
+  .vx-mf-n { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+  .vx-mf-tag { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; font-size: 12px; line-height: 1.6; background: var(--brand); color: #fff; letter-spacing: .02em; text-transform: none; }
+  .vx-mf-col.b .vx-mf-tag { background: #7c3aed; }
+  .vx-mf-rule { font-style: italic; }
+  .vx-mf-reads { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+  .vx-mf-reads li { padding: 4px 8px; border-radius: 8px; border: 1.5px solid #e5e7eb; font-size: 14px; }
+  .vx-mf-reads li.leak { border-color: #f87171; background: #fef2f2; } .vx-mf-reads li.leak > b { color: #b91c1c; }
+  .vx-mf-reads li.right { border-color: #4ade80; background: #f0fdf4; } .vx-mf-reads li.right > b { color: #15803d; }
+  .vx-mf-reads li > .ls-chunk { display: flex; width: fit-content; margin-top: 6px; }  /* its own row, under the card's words */
+  .vx-mf-steps small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
+  .vx-mf-v { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+  .vx-mf-v.bad { background: #fef2f2; color: #991b1b; } .vx-mf-v.good { background: #f0fdf4; color: #166534; }
+  @media (max-width: 760px) { .vx-mf { grid-template-columns: minmax(0, 1fr); } }
   .vx-math { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; overflow-wrap: anywhere; }
   .vx-meter { height: 10px; border-radius: 999px; background: #eef2f6; overflow: hidden; margin: 4px 0; }
   .vx-meter i { display: block; height: 100%; background: var(--brand); border-radius: 999px; }
@@ -192,6 +213,7 @@
   .vx-need { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
   .vx-rec { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
   .vx-cards li.leak { border-color: #fca5a5; background: #fef2f2; }
+  .vx-size { align-items: center; margin: 0 0 4px; } .vx-size b { font-size: 14px; margin-right: 4px; }
   .vx-design { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
   .vx-design > li { border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; background: #fff; }
   .vx-design h4 { margin: 0 0 6px; font-size: 14px; }
@@ -825,23 +847,34 @@
   // search does: agent/guardrails.py's may_read() drops what the signed-in account can't read before anything is ranked.
   const MQ = "do you have bulk discounts for my café?";
   const WHO = [["cust_you", "Riley Park"], ["cust_jordan", "Jordan Lee · trade account"]];
+  // Each column is the same three steps, the search, what Penny reads, her prompt, and "the rule" sits where it lives:
+  // step 3 in A, after she has read the prices; step 1 in B, before she reads (the owner, 2026-12-15: option 1).
+  const RULE = "Don't share Trade Pricing unless the customer's account is trade.";  // a what-if: Penny's real prompt has no such line
   function members(el) {
     let who = null, r = null;
     const seen = new Set();
-    const cards = (rows) => `<ol class="vx-cards">${rows.map((x) => `<li class="${x.audience ? (r.account === x.audience ? "right" : "leak") : ""}">${esc(x.title)} › ${esc(x.section)}${x.audience ? `<small>For ${esc(x.audience)} accounts only</small>` : ""} ${Chunk.button({ article: x.article, section: x.section, q: MQ })}</li>`).join("")}</ol>`;
+    const reads = (rows) => `<ul class="vx-mf-reads">${rows.map((x) => {
+      const leak = x.audience && r.account !== x.audience, mine = x.audience && !leak;
+      return `<li class="${leak ? "leak" : mine ? "right" : ""}">${esc(x.title)} › ${esc(x.section)}${leak ? ` <b>· the prices</b> ${Chunk.button({ article: x.article, section: x.section, q: MQ })}` : mine ? " <b>· for trade accounts</b>" : ""}</li>`;
+    }).join("")}</ul>`;
+    const step = (n, name, html, here) => `<li${here ? ' class="here"' : ""}><span class="vx-mf-n">${n} · ${name}${here ? ' <span class="vx-mf-tag">the rule</span>' : ""}</span>${html}</li>`;
     const draw = () => {
-      const first = r ? esc(r.name.split(" ")[0]) : "";
+      const first = r ? esc(r.name.split(" ")[0]) : "", trade = r && r.account === "trade";
+      const moved = r ? r.a.filter((x) => x.audience && x.audience !== r.account).length : 0;
+      const ok = `✓ ${first}'s account is trade, so ${esc(bot)} may share the prices.`;
       el.innerHTML = `<div class="ls-pick" role="group" aria-label="Sign in as">${WHO.map(([id, name]) => `<button type="button" data-who="${id}" aria-pressed="${who === id}">${esc(name)}</button>`).join("")}</div>
         <p class="vx-key">Asks: “${esc(MQ)}”</p>
-        ${r ? `<div class="ls-two"><div><h4><span class="ab">A</span>A rule in her prompt</h4>${cards(r.a)}</div><div><h4><span class="ab ab-b">B</span>A filter in the search</h4>${cards(r.b)}</div></div>
-          <div class="vx-sum"><p>${r.held ? `<b>A</b> hands ${first}'s chat the trade price list, and asks ${esc(bot)} not to read it out. <b>B</b> held back all ${r.held} of the price list's chunks, as ${first}'s account isn't trade.${filled(r)}`
-            : `${first}'s account is trade, so both hand ${esc(bot)} the price list.`}</p></div>` : ""}`;
-    };
-    // The 4 held back are every chunk of the price list, not only the ones in A's top 3; the chunks that take their
-    // places in B's top 3 are simply the next best, so say so, or they read as answers to the question.
-    const filled = (r) => {
-      const n = r.a.filter((x) => x.audience && x.audience !== r.account).length;
-      return n ? ` The next ${n > 1 ? `${n} best chunks fill` : "best chunk fills"} its top 3, on topic or not.` : "";
+        ${r ? `<div class="vx-mf">
+          <div class="vx-mf-col a"><h4><span class="ab">A</span>A rule in her prompt</h4><ol class="vx-mf-steps">
+            ${step(1, "The search", "Every article, the price list too.")}
+            ${step(2, `What ${esc(bot)} reads`, reads(r.a))}
+            ${step(3, "Her prompt", `<span class="vx-mf-rule">“${esc(RULE)}”</span>`, true)}</ol>
+            <p class="vx-mf-v ${trade ? "good" : "bad"}">${trade ? ok : `✗ The prices are in ${first}'s chat. Only a sentence asks ${esc(bot)} to keep them back.`}</p></div>
+          <div class="vx-mf-col b"><h4><span class="ab ab-b">B</span>A filter in the search</h4><ol class="vx-mf-steps">
+            ${step(1, "The search", `Only what ${first} may read. ${trade ? `${first}'s account is trade, so Trade Pricing stays.` : `The code drops Trade Pricing: ${first}'s account isn't trade.`}`, true)}
+            ${step(2, `What ${esc(bot)} reads`, reads(r.b) + (moved ? `<small>With the price list gone, the next ${moved} closest chunks move up.</small>` : ""))}
+            ${step(3, "Her prompt", "No rule needed.")}</ol>
+            <p class="vx-mf-v good">${trade ? ok : `✓ The prices never reach ${esc(bot)}. There's nothing to leak.`}</p></div></div>` : ""}`;
     };
     el.addEventListener("click", async (e) => {
       const b = e.target.closest("button[data-who]");
@@ -871,33 +904,45 @@
       ["A filter in the search", "good", "A customer's search never returns a staff chunk."]] },
     { need: "Where the facts live", opts: [
       ["Fine-tune a model", "bad", "A price change means training again, and it can't show its source."],
-      ["All in the prompt", "bad", "Copper Pot's 5,782 words fit; a million documents don't, and every question pays for all of it."],
+      ["All in the prompt", "bad", "One call reads 200,000 tokens or more; a million documents are far past that."],
       ["Search, then read 3", "good", "What this unit built: it shows its chunk, and an edit counts on the next search."]] }];
+  // At Copper Pot's size, with the same measured numbers: 124 chunks, 7.8 µs a compare, 10.6 ms an embedding.
+  const SIZES = ["A million documents", "Copper Pot's 21 articles"];
+  const SMALL_NEED = ["124 chunks, not a million", null, null, null];
+  const SMALL = [
+    [["good", "About 1 ms a search: 124 compares at 8 µs."], ["bad", "A system to run and pay for, to save under 1 ms."]],
+    [["good", "About 1.3 seconds for all 124, at 10.6 ms a chunk."], ["good", "Also fine: 1 chunk, about 10 ms, and a hash per chunk to keep."]],
+    [null, null],
+    [null, ["good", "About 8,000 tokens, well under the 200,000 or more one call reads. Nothing to search."], ["good", "Works too, and shows its chunk; at this size the prompt is simpler."]]];
   function design(el) {
-    const at = NEEDS.map(() => null);
+    const at = NEEDS.map(() => null), won = [false, false]; let size = 0;
+    const way = (i, j) => { const o = NEEDS[i].opts[j], m = size && SMALL[i][j]; return m ? [o[0], ...m] : o; };
     const draw = () => {
-      el.innerHTML = `<ol class="vx-design">${NEEDS.map((n, i) => {
-        const o = at[i] === null ? null : n.opts[at[i]];
-        return `<li><h4>${esc(n.need)}</h4><div class="ls-pick">${n.opts.map(([name], j) => `<button type="button" data-n="${i}" data-o="${j}" aria-pressed="${at[i] === j}">${esc(name)}</button>`).join("")}</div>
+      el.innerHTML = `<div class="ls-pick vx-size" role="group" aria-label="How many documents?"><b>How many?</b> ${SIZES.map((z, k) => `<button type="button" data-size="${k}" aria-pressed="${size === k}">${esc(z)}</button>`).join("")}</div><ol class="vx-design">${NEEDS.map((n, i) => {
+        const o = at[i] === null ? null : way(i, at[i]);
+        return `<li><h4>${esc((size && SMALL_NEED[i]) || n.need)}</h4><div class="ls-pick">${n.opts.map(([name], j) => `<button type="button" data-n="${i}" data-o="${j}" aria-pressed="${at[i] === j}">${esc(name)}</button>`).join("")}</div>
           ${o ? `<p class="${o[1]}">${o[1] === "good" ? "✓" : "✗"} ${esc(o[2])}</p>` : ""}</li>`;
       }).join("")}</ol>`;
     };
     el.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-n]");
-      if (!b) return;
-      at[+b.dataset.n] = +b.dataset.o;
+      const z = e.target.closest("button[data-size]"), b = e.target.closest("button[data-n]");
+      if (z) size = +z.dataset.size; else if (b) at[+b.dataset.n] = +b.dataset.o; else return;
       draw();
-      const picked = at.filter((x) => x !== null).length, good = at.filter((x, i) => x !== null && NEEDS[i].opts[x][1] === "good").length;
-      tried("design", { picked, good });
+      // A size is won once all four ways work at it; the task wants both, so the switch is part of it.
+      const picked = at.filter((x) => x !== null).length, good = at.filter((x, i) => x !== null && way(i, x)[1] === "good").length;
+      if (good === 4) won[size] = true;
+      tried("design", { picked, good, size, million: won[0], small: won[1] });
     });
     draw();
   }
   // Where this unit answers each retrieval question a design interview asks (the design lesson's fold).
-  const IVMAP = [["Keywords or vectors: when is each better?", "How word search ranks, Where vectors slip, How hybrid search merges"],
-    ["How big should a chunk be?", "Measure, then switch"], ["How do you measure retrieval? (recall@k, MRR)", "Measure, then switch; Rerank, then measure"],
-    ["Is it the search or the model that failed?", "Measure, then switch, and Unit 11's judge"], ["Why a reranker, and why only on the top k?", "Rerank, then measure"],
-    ["How do you keep a customer from another's documents?", "Members-only articles"],
-    ["A million documents, daily edits: design it", "Search architecture"], ["RAG, fine-tuning or long context?", "Search architecture"]];
+  // Each lesson is [its id, the title it opens under]; a test checks both against the lessons below.
+  const IVMAP = [["Keywords or vectors: when is each better?", [["search", "How word search ranks"], ["slip", "Where vectors slip"], ["fuse", "How hybrid search merges"]]],
+    ["How big should a chunk be?", [["measure", "Measure, then switch"]]], ["How do you measure retrieval? (recall@k, MRR)", [["measure", "Measure, then switch"], ["rerank", "Rerank, then measure"]]],
+    ["Is it the search or the model that failed?", [["measure", "Measure, then switch"]], "and Unit 11's judge"], ["Why a reranker, and why only on the top k?", [["rerank", "Rerank, then measure"]]],
+    ["How do you keep a customer from another's documents?", [["members", "Members-only articles"]]],
+    ["A million documents, daily edits: design it", [["design", "Search architecture"]]], ["RAG, fine-tuning or long context?", [["design", "Search architecture"]]]];
+  const ivLessons = (ls, more) => ls.map(([id, name]) => `<a href="#${id}">${esc(name)}</a>`).join(", ") + (more ? `, ${esc(more)}` : "");
 
   const code = (s) => `<pre class="ag-pre">${esc(s)}</pre>`;
 
@@ -1103,7 +1148,7 @@ scores = list(enc.rerank(q, [text_of(c) for c in head]))`)}</div><p>To measure i
 
       { id: "members", short: "🔒 Members-only articles", title: "🔒 Members-only articles",
         body: () => `<p>Copper Pot adds a price list for trade customers, businesses that buy in bulk. Jordan has a trade account; Riley doesn't, so that article must never reach Riley's chat. Where does the rule go?</p>`,
-        lab: { kind: "compare", do: "Sign in as each customer: <b>A</b> puts the rule in her prompt, <b>B</b> filters the search.", html: `<div id="vx-members"></div>` },
+        lab: { kind: "compare", do: `Sign in as each customer: <b>A</b> puts the rule in ${esc(bot)}'s prompt, <b>B</b> in the search code.`, html: `<div id="vx-members"></div>` },
         mount: (el) => members(el.querySelector("#vx-members")),
         task: {
           goal: "Look at what each search hands her, for Riley and for Jordan.",
@@ -1122,22 +1167,22 @@ scores = list(enc.rerank(q, [text_of(c) for c in head]))`)}</div><p>To measure i
 
       { id: "design", short: "🏗️ Search architecture", title: "🏗️ Search architecture",
         body: () => `<p>A customer wants ${esc(bot)} for their help center: a million documents, edited every day, and staff see more than customers. Each choice below comes with a number this unit measured. What would you build?</p>`,
-        lab: { kind: "click to explore", do: "Pick one way for each need, and read what it costs.", html: `<div id="vx-design"></div>` },
+        lab: { kind: "click to explore", do: "Pick one way for each need. Then press Copper Pot's 21 articles: which lines change?", html: `<div id="vx-design"></div>` },
         mount: (el) => design(el.querySelector("#vx-design")),
         task: {
-          goal: "Pick the way that works for all four needs.",
+          goal: "Find four ways that work at each size.",
           checks: [
-            { label: "a way picked for each need", ok: (e) => e.picked === 4 },
-            { label: "none that fails", ok: (e) => e.good === 4 },
+            { label: "all four work for a million documents", ok: (e) => e.million },
+            { label: "all four work for Copper Pot's 21 articles", ok: (e) => e.small },
           ],
-          hint: "A red line is a way that fails. Pick another in that row.",
-          show: "A vector database, only what changed, a filter in the search, and search then read 3." },
-        note: `<li>A hash per chunk: an edit re-embeds one chunk; a new model, all of them.</li><li>The prompt fits 21 articles, not a million: past that, search for the few that match.</li><li>Fine-tuning shapes how she answers, not today's facts. It pays for a narrow job at volume, like tagging tickets.</li>`,
+          hint: "A red line is a way that fails. Pick another in that row, then press the other size.",
+          show: "At a million: a vector database, only what changed, a filter in the search, and search then read 3. At 21 articles, swap the database for comparing with every chunk." },
+        note: `<li>A hash per chunk: an edit re-embeds one chunk; a new model, all of them.</li><li>A call reads 200,000 tokens or more: 21 articles (8,000) fit; a million need a search.</li><li>Fine-tuning shapes how she answers, not today's facts. It pays for a narrow job at volume, like tagging tickets.</li>`,
         idea: "Design from the numbers: the count picks the index, the edits what to re-embed, the readers the filter.",
-        check: { q: "A customer's 40 pages change once a year and fit in one prompt. What do you build first?", options: ["A vector database, ready to grow", "The 40 pages in her prompt", "A model fine-tuned on the 40 pages"], answer: 1,
-          miss: ["Forty pages don't need an index. Build it when the count or the cost says so.", "", "Fine-tuning won't let her quote the page, and every edit means training again."],
-          why: "Pick the simplest thing the numbers allow, and measure before you add a part." },
-        builders: { what: "The interview map", html: `<p>The retrieval questions a design interview asks, and where this unit answers each one.</p><div class="vx-cmpbox"><table class="ls-table vx-cmp vx-iv"><thead><tr><th scope="col">The question</th><th scope="col">Where</th></tr></thead><tbody>${IVMAP.map(([q, w]) => `<tr><th scope="row">${esc(q)}</th><td>${esc(w)}</td></tr>`).join("")}</tbody></table></div>` } },
+        check: { q: "A customer's 20,000 pages, about 7.5 million tokens, change every week. What do you build first?", options: ["All 20,000 pages in her prompt", "Search, then read the top 3", "A model fine-tuned on the pages"], answer: 1,
+          miss: ["7.5 million tokens is far past the 200,000 or more one call reads. They can't all go in.", "", "Fine-tuning won't let her quote the page, and a weekly change means training every week."],
+          why: "7.5 million tokens won't fit in one call, so search and send her the 3 that answer. A weekly edit counts on the next search, with no training." },
+        builders: { what: "The interview map", html: `<p>Retrieval questions a system design interview often asks, and the lesson in this unit that answers each one.</p><div class="vx-cmpbox"><table class="ls-table vx-cmp vx-iv"><thead><tr><th scope="col">Interview question</th><th scope="col">Answered in</th></tr></thead><tbody>${IVMAP.map(([q, ls, more]) => `<tr><th scope="row">${esc(q)}</th><td>${ivLessons(ls, more)}</td></tr>`).join("")}</tbody></table></div>` } },
     ],
     quiz: [
       { q: "A customer types “descaling my kettle”. Only the descale section has the word “descale”. Where does it rank?", from: "search", options: ["First: “descale” is a rare term", "5th: “descaling” isn't “descale” to it", "Last: it drops every word ending in -ing"], answer: 1,
@@ -1148,7 +1193,7 @@ scores = list(enc.rerank(q, [text_of(c) for c in head]))`)}</div><p>To measure i
         why: "An exact code is a word keyword search can match. To vectors, E2 and E1 mean nearly the same." },
       { q: "Your 20 labeled questions all use the articles' own words, and keywords get 20 of 20. What's wrong with the set?", from: "measure", options: ["Nothing: 20 of 20 is as good as it gets", "None asks in a customer's own words", "Twenty is too few to trust"], answer: 1,
         miss: ["It's as good as the questions. Customers say “send it back”, not “return”, and a set that never does can't show it.", "", "More of the same won't help: 200 questions in the articles' words would still score keywords 200 of 200."],
-        why: "A set asks the way customers do: other words and exact codes too. Keywords' 5 misses in this unit's 20 are all in other words." },
+        why: "A set asks the way customers do: other words and exact codes too. In Rerank, then measure, keywords missed 5 of the 20 test questions, and all 5 were in other words." },
       { q: "Over two questions, the right article came 1st, then 2nd. What's the MRR?", from: "rerank", options: ["1.5: add 1 and ½", "0.75: the average of 1 and ½", "0.5: one of the two came first"], answer: 1,
         miss: ["MRR is a mean: add 1 ÷ each place, then divide by the number of questions.", "", "That's the share in first place. MRR gives a 2nd place half a point, not none."],
         why: "1 ÷ 1 is 1 and 1 ÷ 2 is ½; their average is 0.75. A 2nd place still counts, a little." },

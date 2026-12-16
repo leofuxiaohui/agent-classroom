@@ -461,6 +461,30 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
     can: ["Follow a question from Riley's words to the article Penny answers from",
       "Spot why a search misses when the words don't match the article's",
       "Say how to fix a missed search, and check which article she answered from"],
+    map: {
+      "can": "Follow a question to the article the agent answers from, and fix the search when it misses.",
+      "nodes": {
+        "hall": { "t": "Hallucination", "s": "a sure-sounding guess when the answer is only in your articles", "at": "unread", "kind": "warn" },
+        "art": { "t": "Help articles", "s": "the store's own pages on returns, shipping, care and warranty", "at": "chunks" },
+        "chunk": { "t": "Chunks", "s": "an article cut into sections, the pieces a search returns", "at": "chunks" },
+        "tool": { "t": "Search tool", "s": "the model writes the query, and the code runs the search", "at": "tool" },
+        "tools": { "t": "Tools", "s": "actions the model asks for by name, and your code runs", "unit": [4, "halves"] },
+        "kw": { "t": "Keyword search", "s": "scores each chunk by the words it shares with the question", "at": "misses" },
+        "topk": { "t": "Top-k", "s": "the few best chunks that reach the model, 3 unless you change it", "at": "chunks" },
+        "miss": { "t": "Synonym miss", "s": "“smashed” finds nothing when the article says “damaged”", "at": "misses", "kind": "warn" },
+        "vec": { "t": "Vector search", "s": "search by meaning, so a different word can still find it", "unit": [21, "numbers"] }
+      },
+      "laptop": {
+        "size": [864, 380],
+        "box": { "hall": [128, 0, 176, 56], "tools": [560, 0, 176, 56], "art": [128, 108, 176, 56], "tool": [560, 108, 176, 56], "chunk": [128, 216, 176, 56], "kw": [560, 216, 176, 56], "topk": [20, 324, 176, 56], "miss": [344, 324, 176, 56], "vec": [668, 324, 176, 56] },
+        "edges": [["hall", "art", "prevented by"], ["art", "chunk", "cut into"], ["tool", "tools", "is one of"], ["chunk", "kw", "scored by"], ["tool", "kw", "runs"], ["kw", "topk", "returns"], ["kw", "miss", "causes"], ["miss", "vec", "fixed by"]]
+      },
+      "phone": {
+        "size": [340, 552],
+        "box": { "hall": [10, 0, 150, 52], "art": [10, 100, 150, 52], "tools": [180, 100, 150, 52], "chunk": [10, 200, 150, 52], "tool": [180, 200, 150, 52], "kw": [95, 300, 150, 52], "topk": [10, 400, 150, 52], "miss": [180, 400, 150, 52], "vec": [180, 500, 150, 52] },
+        "edges": [["hall", "art", "prevented by"], ["art", "chunk", "cut into"], ["tool", "tools", "is one of"], ["chunk", "kw", "scored by"], ["tool", "kw", "runs"], ["kw", "topk", "returns"], ["kw", "miss", "causes"], ["miss", "vec", "fixed by"]]
+      }
+    },
     next: { href: "/learn/tools", label: "Tools" },
     steps: [
       { id: "unread", short: "🙈 Why models hallucinate", title: "🙈 Why models hallucinate",

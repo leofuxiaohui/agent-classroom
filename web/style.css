@@ -2234,16 +2234,17 @@ main.is-later .ag-bench { display: none; }  /* locked: no Penny behind the card 
 .mp-box marker path { fill: #94a3b8; }
 .mp-say rect { fill: #fff; stroke: #e2e8f0; } .mp-say text { font: 600 11px system-ui, sans-serif; fill: #64748b; text-anchor: middle; }
 .mp-n { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 1px; overflow: hidden;
-  padding: 0.35em 0.65em; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; color: inherit; text-align: left; text-decoration: none;
+  padding: 0.35em 0.65em; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; color: inherit; text-align: center; text-decoration: none;
   font: inherit; font-size: min(15px, calc(13.5 * 100cqw / var(--w))); line-height: 1.25; cursor: pointer; }
 .mp-n:hover { border-color: #c026d3; background: #fdf4ff; }
 .mp-n:focus-visible { outline: 3px solid #c026d3; outline-offset: 2px; z-index: 1; }
-.mp-t { display: flex; align-items: center; gap: 0.4em; min-width: 0; } .mp-t b { font-weight: 700; }
+/* a box holds its name only, so the name sits in the middle; another unit's number stays in front of it, the two centered as one */
+.mp-t { display: flex; align-items: center; justify-content: center; gap: 0.4em; min-width: 0; } .mp-t b { font-weight: 700; }
 .mp-pill { flex: none; display: inline-grid; place-items: center; min-width: 1.35em; height: 1.35em; padding: 0 0.3em; box-sizing: border-box; border-radius: 999px;
   background: #f1f5f9; color: #475569; font: 700 0.78em/1 system-ui, sans-serif; font-style: normal; }
 .mp-n.done { border-color: #0f766e; background: #f0fdfa; overflow: visible; }
 /* a done lesson: a ✓ on the box's top right corner, half over its edge, so it takes no room from the words and every
-   box's name starts at the same left edge (a pill in front of the name pushed it right, box by box) */
+   box's name stays in its middle (a pill in front of the name pushed it right, box by box) */
 .mp-ok { position: absolute; top: -0.55em; right: -0.55em; display: grid; place-items: center; width: 1.35em; height: 1.35em; border-radius: 50%;
   background: #0f766e; color: #fff; box-shadow: 0 0 0 2px #fff; font: 700 0.78em/1 system-ui, sans-serif; font-style: normal; z-index: 1; }
 .mp-n.warn { border: 1.5px dashed #f59e0b; background: #fffbeb; }
@@ -2253,7 +2254,7 @@ main.is-later .ag-bench { display: none; }  /* locked: no Penny behind the card 
 .mp-lane { position: absolute; box-sizing: border-box; border: 1.5px solid #bae6fd; border-radius: 14px; background: #f0f9ff; color: #475569;
   padding: 0.3em 0.75em; font-size: min(14px, calc(12.5 * 100cqw / var(--w))); line-height: 1.3; white-space: nowrap; overflow: hidden; }
 .mp-lane b { color: #0369a1; font-weight: 800; }
-.mp-lane.vec { border-color: #c7d2fe; background: #eef2ff; } .mp-lane.vec b { color: #4338ca; }
+.mp-lane.vec, .mp-lane.two { border-color: #c7d2fe; background: #eef2ff; } .mp-lane.vec b, .mp-lane.two b { color: #4338ca; }
 .mp-lane.bottom { display: flex; align-items: flex-end; gap: 0.3em; }  /* a flex row drops the space between name and words */
 .mp-lane.end { text-align: right; }
 .phone .mp-lane span { display: none; }  /* a narrow lane has room for its name only */
@@ -2269,11 +2270,12 @@ main.is-later .ag-bench { display: none; }  /* locked: no Penny behind the card 
 .mp-ed.hot .mp-say rect { stroke: #f0abfc; } .mp-ed.hot .mp-say text { fill: #a21caf; }
 @media (prefers-reduced-motion: reduce) { .mp-n, .mp-ed, .mp-lane { transition: none; } }
 /* what the box you point at is, under the map: room for one line on a laptop, two on a phone, so nothing jumps */
-/* sticks just above the sticky footer while the map is on screen (lesson.js sets --du-foot-h): on a phone the map is
-   taller than the screen, so the line under it would sit out of sight when you tap a box near the top */
-.mp-def { position: sticky; bottom: calc(var(--du-foot-h, 0px) + 8px); z-index: 2; margin: 10px -6px 0; padding: 6px; min-height: 1.45em; font-size: 15px; line-height: 1.45; color: #5c677d;
+/* while a box is traced, the line sticks just above the sticky footer (lesson.js sets --du-foot-h): on a phone the map is
+   taller than the screen, so the line under it would sit out of sight when you tap a box near the top. At rest it stays
+   in its place, or the hint would cover the map's middle; and the mouse goes through it, so a box it slides over stays traced */
+.mp-def { position: relative; z-index: 2; margin: 10px -6px 0; padding: 6px; min-height: 1.45em; font-size: 15px; line-height: 1.45; color: #5c677d;
   background: var(--card, #fff); border-radius: 8px; }
-.mp-box.tracing ~ .mp-def { box-shadow: 0 -6px 14px -8px rgba(15, 23, 42, .25); }
+.mp-box.tracing ~ .mp-def { position: sticky; bottom: calc(var(--du-foot-h, 0px) + 8px); pointer-events: none; box-shadow: 0 -6px 14px -8px rgba(15, 23, 42, .25); }
 .mp-def b { color: var(--ink, #1f2937); }
 @container (max-width: 639px) { .mp-def { min-height: 2.9em; } }
 .mp-can { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed #f0abfc; }

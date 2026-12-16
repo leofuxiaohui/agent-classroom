@@ -564,6 +564,28 @@
     can: ["Say where a model's words come from, and why the same question can get two answers",
       "Turn the model into Penny with a system prompt and examples",
       "Tell which facts can live in the prompt and which she must look up"],
+    map: {
+      "can": "Say where a model's words come from, and turn the model into your agent with a prompt you can test.",
+      "nodes": {
+        "tok": { "t": "Next token", "s": "the piece of a word the model writes next, picked by weighted dice", "at": "next" },
+        "tmpl": { "t": "Prompt template", "s": "code fills in this store and this customer just before each call", "at": "blanks" },
+        "sys": { "t": "System prompt", "s": "the instructions sent ahead of the chat that set who the model is", "at": "narrow" },
+        "cmp": { "t": "Compare prompts", "s": "change one thing, then run both on the same messages", "at": "playground" },
+        "ex": { "t": "Examples", "s": "sample replies that set the format better than rules can", "at": "narrow" },
+        "facts": { "t": "Store facts", "s": "rules can go in the prompt; an order is looked up when needed", "at": "facts" },
+        "tools": { "t": "Tools", "s": "actions the agent takes, like looking up an order or a return", "unit": [4, "doer"] }
+      },
+      "laptop": {
+        "size": [864, 380],
+        "box": { "tok": [344, 0, 176, 56], "tmpl": [20, 108, 176, 56], "sys": [344, 108, 176, 56], "cmp": [668, 108, 176, 56], "ex": [236, 216, 176, 56], "facts": [452, 216, 176, 56], "tools": [452, 324, 176, 56] },
+        "edges": [["tok", "sys", "steered by"], ["tmpl", "sys", "fills in"], ["cmp", "sys", ""], ["sys", "ex", "holds"], ["sys", "facts", "holds"], ["facts", "tools", "come from"]]
+      },
+      "phone": {
+        "size": [340, 352],
+        "box": { "tmpl": [10, 0, 150, 52], "tok": [180, 0, 150, 52], "cmp": [10, 100, 150, 52], "sys": [180, 100, 150, 52], "ex": [10, 200, 150, 52], "facts": [180, 200, 150, 52], "tools": [180, 300, 150, 52] },
+        "edges": [["tok", "sys", "steered by"], ["tmpl", "sys", "fills in"], ["cmp", "sys", ""], ["sys", "ex", "holds"], ["sys", "facts", "holds"], ["facts", "tools", "come from"]]
+      }
+    },
     next: { href: "/learn/memory", label: "Memory" },
     steps: [
       { id: "next", short: "🔮 Guess the next word", title: "🔮 Guess the next word",

@@ -314,6 +314,30 @@
     can: ["Follow one call from speech in, through the same Penny, to speech out",
       "Find where the silence comes from, and read a misheard number back before acting",
       "Test a voice answer before a caller hears it"],
+    map: {
+      "can": "Follow one call from speech in to speech out, catch a misheard number, and test what callers hear.",
+      "nodes": {
+        "stt": { "t": "Speech to text", "s": "the caller's words turned into text before the agent reads them", "at": "same" },
+        "note": { "t": "Voice note", "s": "a prompt line for voice turns only: short and plain, no lists", "at": "prompt" },
+        "read": { "t": "Read-back", "s": "a number said back to the caller, then a wait for a yes", "at": "misheard" },
+        "loop": { "t": "Agent loop", "s": "call the model, run the tool it asks for, call again, then reply", "unit": [5, "cycle"] },
+        "filler": { "t": "Filler line", "s": "a short line that fills the silence while the model works", "at": "pauses" },
+        "clean": { "t": "Spoken cleanup", "s": "code takes out what you can only see, and spells out ids", "at": "clean" },
+        "tts": { "t": "Text to speech", "s": "the cleaned reply, read aloud in a voice", "at": "same" },
+        "vevals": { "t": "Voice evals", "s": "the checks a typed reply gets, plus checks for the ear", "at": "test" },
+        "evals": { "t": "Eval case", "s": "the messages up to the failure, and what a good reply must do", "unit": [10, "draft"] }
+      },
+      "laptop": {
+        "size": [864, 380],
+        "box": { "stt": [20, 0, 176, 56], "loop": [344, 0, 176, 56], "note": [668, 0, 176, 56], "read": [20, 108, 176, 56], "clean": [344, 108, 176, 56], "filler": [668, 108, 176, 56], "tts": [344, 216, 176, 56], "evals": [128, 324, 176, 56], "vevals": [560, 324, 176, 56] },
+        "edges": [["stt", "read", "may need"], ["stt", "loop", "feeds"], ["note", "loop", "steers"], ["loop", "filler", "covered by"], ["loop", "clean", "passes to"], ["clean", "tts", "feeds"], ["vevals", "tts", "checks"], ["evals", "vevals", "extended by"]]
+      },
+      "phone": {
+        "size": [340, 552],
+        "box": { "stt": [10, 0, 150, 52], "note": [180, 0, 150, 52], "read": [10, 100, 150, 52], "loop": [180, 100, 150, 52], "filler": [10, 200, 150, 52], "clean": [180, 200, 150, 52], "tts": [180, 300, 150, 52], "vevals": [10, 400, 150, 52], "evals": [10, 500, 150, 52] },
+        "edges": [["stt", "read", "may need"], ["stt", "loop", "feeds"], ["note", "loop", "steers"], ["loop", "filler", "covered by"], ["loop", "clean", "passes to"], ["clean", "tts", "feeds"], ["vevals", "tts", "checks"], ["evals", "vevals", "extended by"]]
+      }
+    },
     next: { href: "/learn/vectors", label: "Vector search" },
     steps: [
       { id: "same", short: "🎙️ Same Penny, aloud", title: "🎙️ Same Penny, aloud",

@@ -495,6 +495,35 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
     can: ["Tell a failure to fix from one to test, and a rule code can check from one that needs a judge",
       "Read the rubric a judge follows, and score the judge on its two mistakes: misses and false alarms",
       "Tune a rubric on one set of cases, and keep another for an honest score"],
+    map: {
+      "can": "Tell a rule code can check from one that needs a judge, and score the judge before you trust it.",
+      "lanes": {
+        "code": { "t": "Code checks", "s": "code can see it", "has": ["code", "record"] },
+        "two": { "t": "Judge", "s": "a reader has to", "has": ["judge", "dev", "miss"] }
+      },
+      "nodes": {
+        "flaky": { "t": "Flaky behavior", "s": "what the agent gets right only sometimes: test it, then fix it", "at": "kinds" },
+        "evals": { "t": "Eval case", "s": "the messages up to the failure, and what a good reply must do", "unit": [10, "draft"] },
+        "rubric": { "t": "Rubric", "s": "one yes-or-no question per check, for code or for a judge", "at": "rubric" },
+        "code": { "t": "Code check", "s": "a rule code can see in the reply, like a link or a price", "at": "kinds" },
+        "record": { "t": "Store record", "s": "what the store has on file, the proof a job was really done", "at": "record" },
+        "judge": { "t": "LLM judge", "s": "a model that grades the rules no code can see in a reply", "at": "need" },
+        "dev": { "t": "Dev set", "s": "the cases you tune the rubric on, kept apart from the score", "at": "break" },
+        "miss": { "t": "Misses & false alarms", "s": "the judge's two mistakes, each one counted on its own", "at": "labels" }
+      },
+      "laptop": {
+        "size": [864, 518],
+        "lanes": { "code": [116, 246, 200, 184, "bottom"], "two": [548, 246, 200, 272, "bottom"] },
+        "box": { "flaky": [20, 0, 176, 56], "evals": [344, 0, 176, 56], "rubric": [344, 108, 176, 56], "code": [128, 256, 176, 56], "judge": [560, 256, 176, 56], "record": [128, 344, 176, 56], "dev": [560, 344, 176, 56], "miss": [560, 432, 176, 56] },
+        "edges": [["flaky", "evals", "kept as"], ["evals", "rubric", "scored with"], ["rubric", "code", "graded by"], ["rubric", "judge", "graded by"], ["code", "record", "reads"], ["judge", "dev", "tuned on"], ["dev", "miss", "counts"]]
+      },
+      "phone": {
+        "size": [340, 608],
+        "lanes": { "code": [3, 316, 164, 192], "two": [173, 316, 164, 292] },
+        "box": { "flaky": [95, 0, 150, 52], "evals": [95, 100, 150, 52], "rubric": [95, 200, 150, 52], "code": [15, 346, 140, 52], "judge": [185, 346, 140, 52], "record": [15, 446, 140, 52], "dev": [185, 446, 140, 52], "miss": [185, 546, 140, 52] },
+        "edges": [["flaky", "evals", "kept as"], ["evals", "rubric", "scored with"], ["rubric", "code", "graded by"], ["rubric", "judge", "graded by"], ["code", "record", "reads"], ["judge", "dev", "tuned on"], ["dev", "miss", "counts"]]
+      }
+    },
     next: { href: "/learn/watch", label: "Monitoring" },
     steps: [
       { id: "kinds", short: "🧰 Fix or test?", title: "🧰 Fix or test?",

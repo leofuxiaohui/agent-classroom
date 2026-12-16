@@ -541,6 +541,29 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
     can: ["Follow one message to its answer, step by step",
       "Trim what the model reads on each call, and keep what it needs",
       "Cap what one message costs, and say every way a turn can end"],
+    map: {
+      "can": "Follow one message through the agent loop, and keep each turn cheap, short and safe to end.",
+      "nodes": {
+        "loop": { "t": "Agent loop", "s": "call the model, run the tool it asks for, call again, then reply", "at": "walk" },
+        "model": { "t": "Model", "s": "decides the next step: reply, or ask for a tool", "at": "cycle" },
+        "harness": { "t": "Harness", "s": "your code around the model: it runs tools and keeps the messages", "at": "cycle" },
+        "msgs": { "t": "Messages", "s": "everything the model reads on the next call, tool results too", "at": "calls" },
+        "limit": { "t": "Loop limit", "s": "a cap on model calls for one message, set in code", "at": "limit" },
+        "ctx": { "t": "Context window", "s": "what one call reads: give it what it needs, and trim the rest", "at": "context" },
+        "err": { "t": "Fallback", "s": "an error the model can read, or a polite reply in its place", "at": "wrong", "kind": "warn" },
+        "trace": { "t": "Trace", "s": "a record of every step of a turn, and of how the turn ended", "unit": [8, "ends"] }
+      },
+      "laptop": {
+        "size": [864, 380],
+        "box": { "loop": [344, 0, 176, 56], "model": [128, 108, 176, 56], "harness": [560, 108, 176, 56], "msgs": [128, 216, 176, 56], "limit": [560, 216, 176, 56], "ctx": [128, 324, 176, 56], "err": [398, 324, 176, 56], "trace": [668, 324, 176, 56] },
+        "edges": [["loop", "model", "calls"], ["loop", "harness", "lives in"], ["model", "msgs", "reads"], ["harness", "msgs", "keeps"], ["harness", "limit", "enforces"], ["msgs", "ctx", "must fit"], ["limit", "err", "ends in"], ["err", "trace", "named in"]]
+      },
+      "phone": {
+        "size": [340, 452],
+        "box": { "loop": [95, 0, 150, 52], "model": [10, 100, 150, 52], "harness": [180, 100, 150, 52], "msgs": [10, 200, 150, 52], "limit": [180, 200, 150, 52], "ctx": [10, 300, 150, 52], "err": [180, 300, 150, 52], "trace": [180, 400, 150, 52] },
+        "edges": [["loop", "model", "calls"], ["loop", "harness", "lives in"], ["model", "msgs", "reads"], ["harness", "msgs", "keeps"], ["harness", "limit", "enforces"], ["msgs", "ctx", "must fit"], ["limit", "err", "ends in"], ["err", "trace", "named in"]]
+      }
+    },
     next: { href: "/learn/guardrails", label: "Guardrails" },
     steps: [
       { id: "cycle", short: "🧩 Model + harness", title: "🧩 Model + harness",

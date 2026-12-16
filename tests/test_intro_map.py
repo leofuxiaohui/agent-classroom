@@ -1,9 +1,9 @@
-"""A unit's Intro can show a concept map in the Goal's place: its terms as boxes, the verbs that join them as arrows,
-and each box opens the lesson that teaches it (COURSE_SOP B9). Unit 21 has one. The map is data, `map:` in the unit,
+"""Every unit's Intro shows a concept map in the Goal's place: its terms as boxes, the verbs that join them as arrows,
+and each box opens the lesson that teaches it (COURSE_SOP B9). Unit 21 had the first. The map is data, `map:` in the unit,
 in strict JSON, and lesson.js draws it (mapHtml), so these checks read the data: every lesson has a box, every box
 opens a lesson that exists, and in each layout every box sits inside the picture, apart from the others, joined to
 one. Lanes group the boxes of each way to search (keyword, vector), and a box opened from the map comes back to it
-on Back. UAT.md row 647, scripts/uat/intro_map.py.
+on Back. UAT.md rows 647 (Unit 21, scripts/uat/intro_map.py) and 649 (the rest, scripts/uat/intro_maps.py).
 Run: uv run pytest -q tests/test_intro_map.py
 """
 import json
@@ -37,6 +37,13 @@ MAPPED = [f.stem for f in sorted(LEARN.glob("*.html")) if "\n    map: {" in f.re
 
 def test_unit_21_has_a_map():
     assert "vectors" in MAPPED
+
+
+def test_every_unit_with_a_page_has_a_map():
+    """Every Intro shows its map (B9), after the owner asked for one on all of them; Unit 7 has no page here."""
+    pages = [f for f in UNITS.values() if (LEARN / f"{f}.html").exists()]
+    assert len(pages) == 24
+    assert [f for f in pages if f not in MAPPED] == []
 
 
 @pytest.mark.parametrize("unit", MAPPED)
@@ -185,6 +192,9 @@ def test_a_box_shows_its_name_and_tracing_it_says_what_it_is():
             assert len(c["s"].split()) >= 6, f"{unit}: {k}'s line {c['s']!r} is a hint, not what it is"
             assert not re.search(r"\b(Penny|she|her)\b", c["s"]), f"{unit}: {k}'s line names the agent, who may have been renamed"
     css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
-    assert ".mp-def { position: sticky; bottom: calc(var(--du-foot-h, 0px) + 8px);" in css, "on a tall map the line stays in sight, above the sticky footer"
+    assert ".mp-def { position: relative;" in css, "at rest the line stays under the map: stuck, the hint covered the map's middle"
+    assert ".mp-box.tracing ~ .mp-def { position: sticky; bottom: calc(var(--du-foot-h, 0px) + 8px); pointer-events: none;" in css, \
+        "while a box is traced on a tall map, the line stays in sight above the sticky footer, and lets the mouse through"
+    assert "color: inherit; text-align: center;" in css and ".mp-t { display: flex; align-items: center; justify-content: center;" in css, "a box holds its name only, so the name sits in its middle"
     assert 'root.style.setProperty("--du-foot-h"' in JS and "footSize?.disconnect();" in JS, "each draw's footer is measured, the last one let go"
     assert ".mp-box.tracing .mp-n:not(.near) { opacity: 0.3; }" in css and "@media (prefers-reduced-motion: reduce) { .mp-n, .mp-ed, .mp-lane { transition: none; } }" in css

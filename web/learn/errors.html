@@ -347,6 +347,29 @@
     can: ["Pick which chats to read when you can't read them all",
       "Read a chat, write what went wrong in your own words, and group your notes",
       "Decide which problem to fix first, and where its fix goes: the prompt, code or knowledge"],
+    map: {
+      "can": "Read real chats, write down what went wrong, group it, and pick the fix that matters most.",
+      "nodes": {
+        "sample": { "t": "Random sample", "s": "chats picked by chance, to find failures you didn't know about", "at": "sample" },
+        "read": { "t": "Reading chats", "s": "shows the failures no dashboard was built to count", "at": "why" },
+        "flag": { "t": "Flagged chats", "s": "chats a customer or a check marked, for failures you already know", "at": "sample" },
+        "note": { "t": "Open notes", "s": "the first thing that went wrong, in your own words", "at": "read" },
+        "sat": { "t": "Saturation", "s": "reading batch after batch until one shows no new kind of failure", "at": "real" },
+        "group": { "t": "Failure groups", "s": "notes sorted into kinds, each named for what should happen", "at": "group" },
+        "evals": { "t": "Eval case", "s": "the messages up to the failure, and what a good reply must do", "unit": [10, "draft"] },
+        "layer": { "t": "Fix layer", "s": "where the fix goes: code for money, the prompt, or the articles", "at": "fix" }
+      },
+      "laptop": {
+        "size": [864, 380],
+        "box": { "sample": [20, 0, 176, 56], "read": [344, 0, 176, 56], "flag": [668, 0, 176, 56], "note": [344, 108, 176, 56], "sat": [668, 108, 176, 56], "group": [344, 216, 176, 56], "evals": [128, 324, 176, 56], "layer": [560, 324, 176, 56] },
+        "edges": [["sample", "read", "feeds"], ["flag", "read", "feeds"], ["read", "note", "yields"], ["read", "sat", "stops at"], ["note", "group", "sorted into"], ["group", "evals", "becomes"], ["group", "layer", "each gets a"]]
+      },
+      "phone": {
+        "size": [340, 452],
+        "box": { "sample": [10, 0, 150, 52], "flag": [180, 0, 150, 52], "read": [95, 100, 150, 52], "note": [10, 200, 150, 52], "sat": [180, 200, 150, 52], "group": [10, 300, 150, 52], "evals": [10, 400, 150, 52], "layer": [180, 400, 150, 52] },
+        "edges": [["sample", "read", "feeds"], ["flag", "read", "feeds"], ["read", "note", "yields"], ["read", "sat", "stops at"], ["note", "group", "sorted into"], ["group", "evals", "becomes"], ["group", "layer", "each gets a"]]
+      }
+    },
     next: { href: "/learn/tests", label: "Evals" },
     moved: { checks: "fix" },  // the checks lesson was cut (Random vs flagged teaches it)
     steps: [

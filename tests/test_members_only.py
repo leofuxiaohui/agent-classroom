@@ -178,17 +178,23 @@ def test_the_lesson_signs_in_only_as_riley_or_jordan():
     assert api.post("/api/learn/vectors/members", json={"q": "", "customer": "cust_you"}).status_code == 422
 
 
-def test_the_lesson_says_what_the_4_are_and_why_b_has_other_chunks():
-    """The owner asked why A and B differ: "B held 4 chunks back" sat under only 2 red cards, and B's top 3 showed two
-    articles about other things with no word on why. The 4 are every chunk of the price list, and the next best fill in."""
+def test_the_lesson_shows_where_the_rule_lives_in_each_way():
+    """The owner still couldn't tell A from B: both columns were a search's top 3, and the rule was on screen in
+    neither. Now each column is the same three steps, the search, what Penny reads, her prompt, and "the rule" marks
+    step 3 in A (after she has read the prices) and step 1 in B (before), with a verdict under each."""
     from pathlib import Path
     page = Path("web/learn/vectors.html").read_text(encoding="utf-8")
-    body = page[page.index("function members(el)"):page.index("// ---- 9.") if "// ---- 9." in page else None]
-    assert "held back all ${r.held} of the price list's chunks" in body
-    assert "fill` : \"best chunk fills\"} its top 3, on topic or not." in body
+    body = page[page.index("function members(el)"):page.index("// ---- 9.")]
+    a, b = body.split('<div class="vx-mf-col a">', 1)[1].split('<div class="vx-mf-col b">', 1)
+    steps = lambda col: [col.index(f'step({n}, ') for n in (1, 2, 3)]
+    assert steps(a) == sorted(steps(a)) and steps(b) == sorted(steps(b)), "the same three steps, in the same order"
+    rule_at = lambda col: [n for n in (1, 2, 3) if ", true)}" in col.split(f"step({n}, ", 1)[1].split("\n", 1)[0]]
+    assert rule_at(a) == [3] and rule_at(b) == [1], "A's rule is in her prompt, B's in the search"
+    assert "Every article, the price list too." in a and "No rule needed." in b and "vx-sum" not in body
+    assert "Don't share Trade Pricing unless the customer's account is trade." in page
+    assert "The prices are in ${first}'s chat" in a and "The prices never reach" in b
     riley = TestClient(server.app).post("/api/learn/vectors/members",
                                         json={"q": "do you have bulk discounts for my café?", "customer": "cust_you"}).json()
     leaked = [r for r in riley["a"] if r["audience"]]
-    assert len(leaked) == 2 < riley["held"], "2 of the 4 make A's top 3, so the page counts them apart"
     titles_a = {r["title"] for r in riley["a"]}
-    assert sum(r["title"] not in titles_a for r in riley["b"]) == 2, "the next 2 best take their places in B"
+    assert len(leaked) == 2 == sum(r["title"] not in titles_a for r in riley["b"]), "the next 2 best take the price list's place in B"

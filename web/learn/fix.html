@@ -196,6 +196,28 @@
     pov: `Advanced replays Penny's road, pilot to live, in code. It opens the code behind what you built. Customers type order numbers their own way and hear the order doesn't exist. A firm “my manager said it's fine” still returns Sam's final-sale mugs. Where in the code do you close both?`,
     guide: { who: "kai", asks: ["Where does the loop decide to stop?", "Why don't tools take a customer id?", "How do I know my fix worked?"] },
     can: ["Read the agent loop and change how it runs a tool", "Fill a gap in the help center, with a test that keeps it filled", "Decide what an order tool should refuse, and close a gap the prompt can't hold alone"],
+    map: {
+      "can": "Change the agent's own code: how the loop runs, a missing page, an order tool, and rules held in code.",
+      "nodes": {
+        "loop": { "t": "Agent loop", "s": "call the model, run the tool it asks for, call again, then reply", "unit": [5, "cycle"] },
+        "run": { "t": "run_turn()", "s": "the code that runs the loop, and can stop a wasted call", "at": "loop" },
+        "art": { "t": "Help articles", "s": "the store's own pages on returns, shipping, care and warranty", "unit": [3, "chunks"] },
+        "orders": { "t": "Order check", "s": "tidy the number, and say only “not found” for someone else's", "at": "orders" },
+        "rules": { "t": "Rule in code", "s": "a money, data or safety rule the code holds, not the prompt alone", "at": "rules" },
+        "hand": { "t": "Hand-off", "s": "a change of owner: one call reaches the help desk", "at": "handoff" },
+        "page": { "t": "Missing page", "s": "a fact no article holds: no prompt fixes it, so write the page", "at": "page" }
+      },
+      "laptop": {
+        "size": [864, 184],
+        "box": { "loop": [20, 0, 176, 56], "run": [344, 0, 176, 56], "art": [668, 0, 176, 56], "orders": [20, 128, 176, 56], "rules": [236, 128, 176, 56], "hand": [452, 128, 176, 56], "page": [668, 128, 176, 56] },
+        "edges": [["loop", "run", "lives in"], ["run", "art", "searches"], ["run", "orders", "calls"], ["run", "rules", "holds"], ["run", "hand", "ends in"], ["art", "page", "lacks a"]]
+      },
+      "phone": {
+        "size": [340, 252],
+        "box": { "loop": [10, 0, 150, 52], "art": [180, 0, 150, 52], "run": [10, 100, 150, 52], "page": [180, 100, 150, 52], "orders": [10, 200, 100, 52], "rules": [120, 200, 100, 52], "hand": [230, 200, 100, 52] },
+        "edges": [["loop", "run", "lives in"], ["run", "art", "searches"], ["run", "orders", "calls"], ["run", "rules", "holds"], ["run", "hand", "ends in"], ["art", "page", "lacks a"]]
+      }
+    },
     next: { href: "/learn/prove", label: "Tests and CI" },
     steps: [
       { id: "loop", short: "🔁 The loop in code", title: "🔁 The loop in code", mins: 5,  // the rule's 3, and reading run_turn()'s code

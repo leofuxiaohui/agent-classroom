@@ -344,6 +344,35 @@
     can: ["Pick what goes in a request, and by which way in",
       "Tell a tool from a skill, and say which a job needs",
       "Write a skill she loads only when a message needs it, and say what it can't do"],
+    map: {
+      "can": "Pick each fact's way into a request, tell a tool from a skill, and write a skill loaded only when needed.",
+      "lanes": {
+        "code": { "t": "In code", "s": "does it", "has": ["tool", "enf"] },
+        "two": { "t": "In words", "s": "says how", "has": ["skill", "label", "body"] }
+      },
+      "nodes": {
+        "trim": { "t": "Context trimming", "s": "keeping only the latest messages: cheaper, but the rest is gone", "unit": [2, "long"] },
+        "ctx": { "t": "Context engineering", "s": "each fact's way in: the prompt, a tool, a search, or never", "at": "ctx" },
+        "pick": { "t": "Skill test", "s": "did it pick the skill, fill it in right, and end the chat well", "at": "pick" },
+        "tool": { "t": "Tool", "s": "code the agent calls to do something, like look up an order", "at": "sort" },
+        "skill": { "t": "Skill", "s": "written know-how that tells the agent how to do one job", "at": "sort" },
+        "enf": { "t": "Code rules", "s": "a skill changes what is said; code still decides what may happen", "at": "enforce" },
+        "label": { "t": "Skill label", "s": "the one line read on every turn, saying when the skill applies", "at": "label" },
+        "body": { "t": "Skill lines", "s": "the steps for how, read only once the skill is loaded", "at": "write" }
+      },
+      "laptop": {
+        "size": [864, 430],
+        "lanes": { "code": [116, 138, 200, 184, "bottom"], "two": [548, 138, 200, 292, "bottom"] },
+        "box": { "trim": [20, 0, 176, 56], "ctx": [344, 0, 176, 56], "pick": [668, 0, 176, 56], "tool": [128, 148, 176, 56], "skill": [560, 148, 176, 56], "enf": [128, 236, 176, 56], "label": [560, 236, 176, 56], "body": [560, 344, 176, 56] },
+        "edges": [["trim", "ctx", "half of"], ["ctx", "tool", "picks"], ["ctx", "skill", "picks"], ["skill", "pick", "tested by"], ["tool", "enf", "checked by"], ["skill", "enf", "can't skip"], ["skill", "label", "shows only"], ["label", "body", "loads"]]
+      },
+      "phone": {
+        "size": [340, 608],
+        "lanes": { "code": [3, 216, 164, 192], "two": [173, 216, 164, 392, "end"] },
+        "box": { "trim": [10, 0, 150, 52], "ctx": [10, 100, 150, 52], "pick": [180, 100, 150, 52], "tool": [15, 246, 140, 52], "skill": [185, 246, 140, 52], "enf": [15, 346, 140, 52], "label": [185, 446, 140, 52], "body": [185, 546, 140, 52] },
+        "edges": [["trim", "ctx", "half of"], ["ctx", "tool", "picks"], ["ctx", "skill", "picks"], ["skill", "pick", "tested by"], ["tool", "enf", "checked by"], ["skill", "enf", "can't skip"], ["skill", "label", "shows only"], ["label", "body", "loads"]]
+      }
+    },
     next: { href: "/learn/observe", label: "Observability" },
     moved: { vague: "write" },  // A vague label is how Write a skill opens now: its box starts on “Helpful info”
     steps: [

@@ -28,9 +28,9 @@
   .mp-ph b { display: block; color: var(--ink); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
   .mp-rows { display: grid; gap: 6px; }
   .mp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
-  .mp-box { display: block; border-radius: 10px; padding: 5px 8px; font-size: 14px; line-height: 1.35; text-align: center; min-width: 0; }
-  .mp-box b { display: block; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
-  .mp-box small { display: block; color: var(--muted); font-size: 12.5px; }
+  :is(.mp-why, .mp-chain) .mp-box { display: block; border-radius: 10px; padding: 5px 8px; font-size: 14px; line-height: 1.35; text-align: center; min-width: 0; }
+  :is(.mp-why, .mp-chain) .mp-box b { display: block; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
+  :is(.mp-why, .mp-chain) .mp-box small { display: block; color: var(--muted); font-size: 12.5px; }
   .mp-loop { background: #f0fdfa; border: 2px dashed #0f766e; } .mp-loop b { color: #0f766e; }
   .mp-other { background: #fff; border: 1.5px solid #cbd5e1; }
   .mp-srv { background: #f8fafc; border: 1.5px solid #94a3b8; } .mp-srv b { color: #334155; }
@@ -503,6 +503,30 @@ def from_api(o):  # their names in, ours out: only what the model needs
     can: ["Swap where a tool's data comes from, and check what goes in before it's sent",
       "Keep the key and the “whose orders” guardrail in code, and decide what Riley hears when it's down",
       "Offer the same tools over MCP, and vet someone else's before you connect them"],
+    map: {
+      "can": "Swap a tool's data for a real API, keep the checks in code, and offer or vet tools over MCP.",
+      "nodes": {
+        "schema": { "t": "Tool schema", "s": "a tool's name, label and inputs: all the model ever sees", "unit": [4, "halves"] },
+        "inputs": { "t": "Input check", "s": "code tidies a slip with one right reading, else returns an error", "at": "inputs" },
+        "mcp": { "t": "MCP server", "s": "lists tools and runs them on request: the same code, wrapped", "at": "mcp" },
+        "seam": { "t": "Tool body", "s": "the code behind the schema: swap it, and keep the shape", "at": "seam" },
+        "trust": { "t": "Tool vetting", "s": "someone else's tool text is data: read it before you connect", "at": "trust" },
+        "api": { "t": "Order API", "s": "the store's real order system, read with the narrowest key", "at": "api" },
+        "inj": { "t": "Prompt injection", "s": "a trick, in the chat or in a tool's result, that steers the model", "unit": [6, "trick"] },
+        "fails": { "t": "Timeout", "s": "give up fast, return the error as data, and offer a person", "at": "fails" },
+        "retry": { "t": "Request ID", "s": "one ID for each write, so a retry can't happen twice", "at": "retry" }
+      },
+      "laptop": {
+        "size": [864, 488],
+        "box": { "schema": [128, 0, 176, 56], "inputs": [560, 0, 176, 56], "mcp": [128, 108, 176, 56], "seam": [560, 108, 176, 56], "trust": [128, 216, 176, 56], "api": [560, 216, 176, 56], "inj": [128, 324, 176, 56], "fails": [560, 324, 176, 56], "retry": [560, 432, 176, 56] },
+        "edges": [["schema", "mcp", "offered by"], ["schema", "seam", "backed by"], ["inputs", "seam", "guards"], ["mcp", "trust", "needs"], ["seam", "api", "calls"], ["trust", "inj", "blocks"], ["api", "fails", "may hit"], ["fails", "retry", "retried with"]]
+      },
+      "phone": {
+        "size": [340, 452],
+        "box": { "schema": [10, 0, 150, 52], "inputs": [180, 0, 150, 52], "mcp": [10, 100, 150, 52], "seam": [180, 100, 150, 52], "trust": [10, 200, 150, 52], "api": [180, 200, 150, 52], "inj": [10, 300, 150, 52], "fails": [180, 300, 150, 52], "retry": [180, 400, 150, 52] },
+        "edges": [["schema", "mcp", "offered by"], ["schema", "seam", "backed by"], ["inputs", "seam", "guards"], ["mcp", "trust", "needs"], ["seam", "api", "calls"], ["trust", "inj", "blocks"], ["api", "fails", "may hit"], ["fails", "retry", "retried with"]]
+      }
+    },
     next: { href: "/learn/voice", label: "Voice" },
     // How word search ranks (BM25) opens Unit 21 now, and the last four lessons are Unit 24's. Whose orders, which key
     // is part of A real order API since 2026-12-11.

@@ -247,6 +247,28 @@
     can: ["Find out how she knew what “the pan” meant, in Behind the scenes",
       "Say what a long chat costs, and what trimming it makes her lose",
       "Choose what to remember across chats, and what to look up instead"],
+    map: {
+      "can": "See how an agent remembers a chat, what that costs, and what to keep from one chat to the next.",
+      "nodes": {
+        "model": { "t": "Stateless model", "s": "the model keeps nothing between calls: it reads only what is sent", "at": "forget" },
+        "chat": { "t": "Chat history", "s": "every message so far, which the code sends again on each turn", "at": "forget" },
+        "cost": { "t": "Token cost", "s": "each turn resends a longer chat, so each one costs a bit more", "at": "long" },
+        "trim": { "t": "Context trimming", "s": "keeping only the latest messages: cheaper, but the rest is gone", "at": "long" },
+        "ctx": { "t": "Context window", "s": "everything the model reads on one call, and what to leave out", "unit": [5, "context"] },
+        "ltm": { "t": "Long-term memory", "s": "small facts kept across chats, the ones a customer wants kept", "at": "across" },
+        "tools": { "t": "Tools", "s": "lookups that read an order fresh from the store's system", "unit": [4, "doer"] }
+      },
+      "laptop": {
+        "size": [864, 272],
+        "box": { "model": [20, 0, 176, 56], "chat": [344, 0, 176, 56], "ltm": [668, 0, 176, 56], "cost": [344, 108, 176, 56], "tools": [668, 108, 176, 56], "trim": [344, 216, 176, 56], "ctx": [668, 216, 176, 56] },
+        "edges": [["model", "chat", "needs"], ["chat", "cost", "raises"], ["cost", "trim", "cut by"], ["trim", "ctx", ""], ["chat", "ltm", "outlasted by"], ["tools", "ltm", "instead of"]]
+      },
+      "phone": {
+        "size": [340, 452],
+        "box": { "model": [95, 0, 150, 52], "chat": [95, 100, 150, 52], "cost": [10, 200, 150, 52], "ltm": [180, 200, 150, 52], "trim": [10, 300, 150, 52], "tools": [180, 300, 150, 52], "ctx": [10, 400, 150, 52] },
+        "edges": [["model", "chat", "needs"], ["chat", "cost", "raises"], ["cost", "trim", "cut by"], ["trim", "ctx", ""], ["chat", "ltm", "outlasted by"], ["tools", "ltm", "instead of"]]
+      }
+    },
     next: { href: "/learn/knowledge", label: "Knowledge" },
     steps: [
       { id: "forget", short: "🔁 Conversation memory", title: "🔁 Conversation memory",

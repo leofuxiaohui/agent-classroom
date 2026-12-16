@@ -231,6 +231,29 @@
     can: ["Read a prompt change line by line and ask what each cut line protected",
       "Know the habits that make a release safe: one change at a time, evals first, a version on every trace",
       "Release a change in stages, with a rule for when to stop and roll back"],
+    map: {
+      "can": "Read a prompt change line by line, release it in stages, and know when to roll it back.",
+      "nodes": {
+        "prompt": { "t": "System prompt", "s": "the instructions sent ahead of the chat that set who the model is", "unit": [1, "narrow"] },
+        "diff": { "t": "Prompt diff", "s": "the change line by line: ask what each cut line protected", "at": "diff" },
+        "alert": { "t": "Alert line", "s": "a threshold that fires on the bad day and stays quiet otherwise", "unit": [12, "alerts"] },
+        "evals": { "t": "Golden dataset", "s": "every failure kept as a case, rerun before a change ships", "unit": [10, "golden"] },
+        "ver": { "t": "Version tag", "s": "a version on every trace, so you know which prompt said what", "at": "release" },
+        "stage": { "t": "Staged rollout", "s": "a few customers first, then more, one change at a time", "at": "release" },
+        "stop": { "t": "Stop rule", "s": "the number, written before you start, that halts the rollout", "at": "release" },
+        "back": { "t": "Rollback", "s": "the old prompt back at once, which stops the harm right away", "at": "back" }
+      },
+      "laptop": {
+        "size": [864, 380],
+        "box": { "prompt": [20, 0, 176, 56], "diff": [344, 0, 176, 56], "alert": [668, 0, 176, 56], "evals": [344, 108, 176, 56], "ver": [20, 216, 176, 56], "stage": [344, 216, 176, 56], "stop": [668, 216, 176, 56], "back": [668, 324, 176, 56] },
+        "edges": [["prompt", "diff", "changed in"], ["diff", "evals", "run against"], ["evals", "stage", "clears"], ["stage", "ver", "tags with"], ["stage", "stop", "watched by"], ["alert", "stop", "trips"], ["stop", "back", "calls for"]]
+      },
+      "phone": {
+        "size": [340, 552],
+        "box": { "prompt": [95, 0, 150, 52], "diff": [95, 100, 150, 52], "evals": [95, 200, 150, 52], "stage": [95, 300, 150, 52], "ver": [10, 400, 150, 52], "stop": [180, 400, 150, 52], "back": [10, 500, 150, 52], "alert": [180, 500, 150, 52] },
+        "edges": [["prompt", "diff", "changed in"], ["diff", "evals", "run against"], ["evals", "stage", "clears"], ["stage", "ver", "tags with"], ["stage", "stop", "watched by"], ["alert", "stop", "trips"], ["stop", "back", "calls for"]]
+      }
+    },
     next: { href: "/learn/launch", label: "Launch" },
     moved: { evals: "release" },  // The missing eval ran the kettle case from Unit 10 again; habit 2 links it, and its check is the Final check's
     steps: [
