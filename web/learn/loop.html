@@ -575,7 +575,7 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
           miss: ["", "Then the model would never learn the lookup failed. “Not found” is a result like any other, and it goes in.", "A retry with nothing new would ask the same thing again. Call 2 adds what the tool said, even a miss."],
           why: "Between the two calls, the chat gains the model's tool request, then what the tool said, “not found” too. So she can tell the customer, or ask for the number again." } },
 
-      { id: "walk", short: "🔢 Calls per message", title: "🔢 Calls per message",
+      { id: "walk", short: "🔢 The agent loop", title: "🔢 The agent loop",
         body: () => `<p>Riley asks three questions. How many model calls does each one take?</p>`,
         lab: { kind: "ask the model", live: true, do: `Run it as Riley, with ${esc(bot)}'s real prompt and tools. Run each question and compare how many calls it takes.`, html: `<div id="lv-box"></div>` },
         note: "<li>Every call starts with the same prompt and tools, so a <b>prompt cache</b> at the company that runs the model bills that start for a fraction of the price.</li><li>The model can also ask for two tools <b>at once</b>, which saves a call.</li>",

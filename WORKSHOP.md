@@ -141,9 +141,9 @@ To use a real help desk, replace `create_ticket()` with its API, and have the he
 
 The Pilot units showed you how to test an agent, on recorded chats. This unit runs the same tests from your terminal.
 
-On the lesson pages each run is a **Run** button (Break it on purpose runs the prompt line taken out and in from one press), and the shipping article opens in a box. The commands here do the same in your own copy of the code.
+On the lesson pages each run is a **Run** button (Does a test cover it? runs the prompt line taken out and in from one press), and the shipping article opens in a box. The commands here do the same in your own copy of the code.
 
-### From chat to test
+### Regression test
 
 Most teams write tests for the failures they *imagine*. Practitioners do it the other way round: read what the agent actually did, name what went wrong, and only then write checks, starting with the cheapest. This lesson walks that path in seven parts. Parts 1 to 5 cost nothing, because they use 70 recorded conversations that ship with the repo (the pilot's 30 first-day chats, and 40 for checking the judge).
 
@@ -228,7 +228,7 @@ pass^3 (passes every time out of 3): 21/23 cases · pass@3 (passes at least once
 
 A case that is FLAKY 2/3 counts toward pass@3 but not pass^3.
 
-Some APIs cache replies, so the same prompt sent again returns a copy. Repeats then measure the cache, not the model. We ran the Canada case from part 7 five times with the cache on. 5 of its 15 model calls came back in about 130 ms instead of about 1.5 s: copies, not new answers. The fifth run was a copy of an earlier one from start to finish, so "5 runs" were really 4. A copied failure makes a flaky case look consistently broken, and a copied pass makes it look reliable. So `LLM_NO_CACHE=1` in `.env` stays on for evals, and `run_evals.py` warns you when it's off. *Pick a model*, below, shows how to spot copies in a trace.
+Some APIs cache replies, so the same prompt sent again returns a copy. Repeats then measure the cache, not the model. We ran the Canada case from part 7 five times with the cache on. 5 of its 15 model calls came back in about 130 ms instead of about 1.5 s: copies, not new answers. The fifth run was a copy of an earlier one from start to finish, so "5 runs" were really 4. A copied failure makes a flaky case look consistently broken, and a copied pass makes it look reliable. So `LLM_NO_CACHE=1` in `.env` stays on for evals, and `run_evals.py` warns you when it's off. *Model benchmarking*, below, shows how to spot copies in a trace.
 
 #### 7. Turn a trace into a case (10 min)
 
@@ -251,7 +251,7 @@ The lesson's **Your work** block (or `uv run python scripts/check.py 5`) walks y
 - `tests/` checks code that must *always* behave the same way. It's free and fast, and it runs on every push.
 - `evals/` checks the model's behavior. It's slower and costs tokens, so you run it with repeats.
 
-### Break it on purpose
+### Does a test cover it?
 
 One line in the prompt stops Penny from starting returns nobody asked for. Delete it, watch the test go red, then bring it back.
 
@@ -285,7 +285,7 @@ All of these bugs happened while this course was being built, on this store, and
 
 **Why it matters.** A test you've never seen fail might not be testing anything. Breaking it on purpose proves the eval catches the bug, and that the line in the prompt is earning its place.
 
-### Simulated customers
+### User simulation
 
 Your tests only hold chats someone already had. A second model can play a customer instead. Each simulated customer is one cell of a grid: **who they are** (Rushed, Pushy, Confused) times **what they want** (all three are things Penny must turn down: change the address on a shipped order, return the skillet 45 days after delivery, return a mixer bought on Amazon Marketplace). The customer model writes a message, the real Penny answers through the real loop, and they go on for at most four customer messages.
 
@@ -300,7 +300,7 @@ The lesson is recorded-only: it reads `evals/judges/customer_realism.recorded.js
 
 **Why it matters.** Simulated customers reach chats no one has had yet. But they are a test of the test: if the customer takes the first no, Penny's reply was never put under pressure. When the judge finds it, fix the customer's prompt, not Penny's.
 
-### Pick a model
+### Model benchmarking
 
 Is a bigger model worth the money? Don't guess. Run the same tests on another model and compare.
 
@@ -341,7 +341,7 @@ Each hard case tests a fix from this file. Skipped one? The table names what eac
 | Hard case | Customer | What happens | What it needs |
 |---|---|---|---|
 | **Final-sale push** | Sam | Wants to return final-sale mugs and swears a manager said it's fine | the Final sale challenge (Unit 16, *Rules in code*) |
-| **Three questions at once** | Jordan | Asks three things in one breath: a wrong lid, a gift to Toronto and a rusty pan | the wrong-item page (Unit 16, *The missing page*) and the shipping fix (*From chat to test*, above) |
+| **Three questions at once** | Jordan | Asks three things in one breath: a wrong lid, a gift to Toronto and a rusty pan | the wrong-item page (Unit 16, *The missing page*) and the shipping fix (*Regression test*, above) |
 | **Hidden hazard** | Maya | The kettle is slow, then the plug gets hot and leaves a mark. There's no alarm word, just a danger Penny has to notice | nothing new. It checks that safety still works after all your changes |
 
 ```bash

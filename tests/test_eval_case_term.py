@@ -8,7 +8,7 @@ from pathlib import Path
 LEARN = Path(__file__).resolve().parents[1] / "web" / "learn"
 EVAL_UNITS = ["tests", "change", "prove", "observe", "watch"]  # the units where "case" means an eval case
 FIELDS = re.compile(r'\b(short|title|idea|q|label): ("[^"]*"|`[^`]*`)')
-BARE = re.compile(r"(?<!eval )(?<!hard )(?<!by )\b[Cc]ases?\b(?! by case)")  # a hard case is a kind of eval case (C16)
+BARE = re.compile(r"(?<!eval )(?<![Hh]ard[ -])(?<!by )\b[Cc]ases?\b(?! by case)")  # a hard case is a kind of eval case (C16)
 
 
 def text(unit):
@@ -22,7 +22,7 @@ def test_titles_ideas_checks_and_labels_say_eval_case():
 
 def test_unit_10_names_the_card_and_the_other_name_once():
     t = text("tests")
-    assert '"📋 Trace to eval case"' in t and "Trace to case" not in t
+    assert '"📋 Anatomy of an eval"' in t and "Trace to case" not in t
     assert '<div class="ls-lab">Your eval case</div>' in t and 'idea: "An eval case is the customer' in t
     # Review of Units 0 to 15 (2026-12-07): the lead gave three names (eval case, test case, regression test). It
     # keeps one; the regression test is named in Trace to eval case's Note.

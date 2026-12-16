@@ -816,7 +816,7 @@ SIMULATE_RECORDED = PROMPT_FILE.parent.parent / "evals" / "judges" / "customer_r
 
 @router.get("/simulate/recorded")
 def simulate_recorded():
-    """Unit 17's Simulated customers: the chats a model played as a customer against the real Penny, each read by the
+    """Unit 17's User simulation: the chats a model played as a customer against the real Penny, each read by the
     customer_realism judge, recorded by evals/simulate.py. The lesson shows these with no model calls."""
     return json.loads(SIMULATE_RECORDED.read_text(encoding="utf-8"))
 

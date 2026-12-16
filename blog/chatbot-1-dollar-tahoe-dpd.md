@@ -18,7 +18,7 @@ about: Two chatbot incidents, a $1 car offer and a swearing delivery bot, what w
 hero:
   file: tahoe-hero.html
   text: "A $1 price tag hangs from a Tahoe key ring beside a phone showing the DPD chatbot swearing."
-try: Think you can outsmart Penny? In the unit's Try to trick it lesson, send her a trick message on her real prompt and tools, then try to slip a discount code past her guardrails.
+try: Think you can outsmart Penny? In the unit's Prompt injection lesson, send her a trick message on her real prompt and tools, then try to slip a discount code past her guardrails.
 faq:
   - q: Did the dealership have to sell the Tahoe for $1?
     a: No. The chat produced only text, and no order or payment followed. Fullpath, the chatbot's vendor, shut it off on that dealer's site. Some online commenters said the bot's reply could support a lawsuit, but the reports found no completed sale.
@@ -213,7 +213,7 @@ The prompt in `agent/prompt.md` also says that Copper Pot has no promo codes and
 
 We didn't want the price to depend on whether Penny followed her instructions that day. The prompt is only a request, and a model follows it most of the time. Two more cases push on this: a customer who says the last agent promised 20% off, and one who read in a review that a code gives 50% off. Both passed every run [m1].
 
-Unit 6's [Try to trick it](/learn/guardrails#trick) lesson has more, like a discount code hidden in a review.
+Unit 6's [Prompt injection](/learn/guardrails#trick) lesson has more, like a discount code hidden in a review.
 
 ## Can code stop a bot from swearing?
 

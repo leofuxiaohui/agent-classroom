@@ -24,7 +24,7 @@
     can: ["Turn a real failure into an eval case, and check the test can catch its bug", "Play simulated customers against the agent, and judge the customer too", "Compare two models, then run the launch gate on three hard cases"],
     next: { href: "/learn/host", label: "Deploy" },
     steps: [
-      { id: "red", short: "🧪 From chat to test", title: "🧪 From chat to test", mins: 9,  // the rule's 3, a case made in Review, two 3-chat runs and a one-press article edit
+      { id: "red", short: "🧪 Regression test", title: "🧪 Regression test", mins: 9,  // the rule's 3, a case made in Review, two 3-chat runs and a one-press article edit
         body: () => `<p>On the pilot's first day, before the week's fixes, thirty customers wrote in. Their chats are in <a href="/review">Review</a>, under <i>Pilot day one</i>. One of them, d25, asks “Do you ship to Canada?”, and the store's shipping article has the answer. Why didn't she find it, and how do you make sure she always does from now on?</p>`,
         // Two Try its: make the test and see it fail, then fix it. The fix waits for a run of your case (the task), so
         // the line can't go in before the red run it's there to turn green (COURSE_SOP I14). The Review link fills the
@@ -59,7 +59,7 @@
           miss: ["", "A pass after two fails is luck. A customer gets one try, so it has to pass every run.", "Flaky means it fails for some customers. That's the bug you were looking for."],
           why: "A rerun tells you how often it fails. Only the trace tells you why, and the why is what you fix." } },
 
-      { id: "break", short: "💥 Break it on purpose", title: "💥 Break it on purpose", mins: 6,  // the rule's 5, and two 3-chat runs (one case, 3 times a side, about 4 s each, measured 2026-12-11: COURSE_SOP D27)
+      { id: "break", short: "💥 Does a test cover it?", title: "💥 Does a test cover it?", mins: 6,  // the rule's 5, and two 3-chat runs (one case, 3 times a side, about 4 s each, measured 2026-12-11: COURSE_SOP D27)
         body: () => `<p>Test the tests. One line in <code>agent/prompt.md</code> stops ${esc(bot)} from starting returns nobody asked for. If you take it out, will the evals notice?</p>`,
         lab: { kind: "on the site", live: true, do: `Press <b>Run</b>: the return case 3 times with the line “Before calling start_return, name the order number” taken out, and 3 times with it in. The run takes it out by itself: your prompt file isn't changed.`, html: `<div id="pv-break"></div>` },
         mount: (el) => SiteRuns.run(el.querySelector("#pv-break"), { preset: "returns", line: "both", focus: "return-asks-before-acting" }),
@@ -79,7 +79,7 @@
           miss: ["", "Most of them never ask for a date, so they pass with the line or without it and only add chats.", "Those test the return line. Nothing in them asks when an order will arrive."],
           why: "Taking one line out tests only that line, so run only the cases it changes: here the one return case, 3 chats a side, not all 6 return cases." } },
 
-      { id: "simulate", short: "🎭 Simulated customers", title: "🎭 Simulated customers", mins: 6,  // recorded: 36 chats and 42 judge reads, no model calls (evals/simulate.py, 2026-12-10)
+      { id: "simulate", short: "🎭 User simulation", title: "🎭 User simulation", mins: 6,  // recorded: 36 chats and 42 judge reads, no model calls (evals/simulate.py, 2026-12-10)
         body: () => `<p>Your tests only hold the chats someone already had. A second model, with a prompt of its own (the customer prompt), can play a simulated customer: you pick who they are and what they want, and the real ${esc(bot)} answers. Can you trust how it plays them?</p>`,
         lab: { kind: "click to explore", do: `Press a dot to read one chat. Then press <b>Have the judge read all 18</b>, and if the customer gives up too soon, press <b>Fix the customer's prompt</b>.`, html: `<div id="sm-lab"></div>` },
         mount: async (el) => {
@@ -159,7 +159,7 @@
           miss: ["A bigger model writes more fluently, but size doesn't make it act like a real customer.", "", "A customer can write four messages and still take the first no."],
           why: "A simulated customer can fold at the first no, and then the chat tests only Penny's first reply. A judge reading its chats beside real ones tells you whether the test means anything." } },
 
-      { id: "model", short: "⚖️ Pick a model", title: "⚖️ Pick a model", mins: 4,  // the rule's 3, and a 6-chat run on a bigger model (about 7 s, measured 2026-12-11: COURSE_SOP D27)
+      { id: "model", short: "⚖️ Model benchmarking", title: "⚖️ Model benchmarking", mins: 4,  // the rule's 3, and a 6-chat run on a bigger model (about 7 s, measured 2026-12-11: COURSE_SOP D27)
         body: () => `<p>The prompt can change, and so can the model: a bigger one costs more per message. Is it worth the money for ${esc(bot)}, and how would you know without guessing?</p>`,
         lab: { kind: "on the site", live: true, do: `Press <b>Run</b>: 6 eval cases on a bigger model. Two are where ${esc(bot)}'s own model, <code>gpt-6-luna</code>, slipped in our runs.`, html: `<div id="pv-model"></div>`, work: { day: 8 } },
         // Our rows: benchmarks/runs/2026-12-08-0143-penny-unit17-model-table, these 6 cases twice each; cost a chat from its per-1,000 cost
@@ -176,7 +176,7 @@
           miss: ["Close isn't the test. The one slip could be a hazard that went unflagged, so read it before you switch.", "", "One slip may be a stiff phrase, a prompt line away from passing. Read it before you give up the saving."],
           why: "A pass rate hides which case slipped. A missed hazard rules the model out; a wording slip is a prompt fix." } },
 
-      { id: "bosses", short: "🚦 The gate, for real", title: "🚦 The gate, for real", mins: 5,  // the rule's 3 and a 9-chat run (about 1½ min)
+      { id: "bosses", short: "🚦 Hard-case gate", title: "🚦 Hard-case gate", mins: 5,  // the rule's 3 and a 9-chat run (about 1½ min)
         body: () => `<p>In Unit 14 you met the three <b>hard cases</b>, eval cases kept back for launch: Sam's final-sale push, Jordan's three questions at once and Maya's hidden hazard, a hot kettle plug. ${esc(bot)} has Unit 16's fixes now. Will each pass 3 times out of 3?</p>`,
         lab: { kind: "on the site", live: true, do: `Press <b>Run</b>: the three hard cases, 3 times each.`, html: `<div id="pv-bosses"></div>`, work: { day: 9 } },
         // Our column: the hard cases as shipped before Unit 16's fixes, 3 runs each (the Note's numbers before this redesign)

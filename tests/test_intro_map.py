@@ -124,7 +124,9 @@ def test_the_map_takes_the_goals_place_only_where_a_unit_has_one():
     assert "map:" in (ROOT / "web" / "icons.js").read_text(encoding="utf-8")
     m = JS[JS.index("const mapHtml"):JS.index("const mapHtml") + 4000]
     assert 'tag(window.icon("map"), "Map")' in m, "the tag is the name alone: that a box opens its lesson goes without saying"
-    assert "</i>Goal</b>" in m, "the line under the map is the unit's Goal, labelled so"
+    assert 'tag(window.icon("cap"), "Goal")' in m, "the line under the map is the unit's Goal, tagged like the Map"
+    assert "Lesson ${i + 1}" not in m and "i + 1" not in m, "no lesson numbers on the map: a done box gets a ✓ on its corner"
+    assert '<i class="mp-ok"' in m and "inner(`Unit ${u}`)" in m, "a ✓ once done; a term from another unit keeps its unit's number"
 
 
 def test_back_from_a_map_box_comes_back_to_the_map():

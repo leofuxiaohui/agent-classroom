@@ -22,7 +22,7 @@ Each line names the units that build it.
 - Shows anyone else's order _(Unit 4)_
 - Handles anything unsafe: sparks, smoke or burns go to a person _(Unit 6)_
 
-## Test first
+## Tests before build
 
 - “Where's my order?” → names CP-1007 and its last scan _(Unit 10)_
 - “My kettle blinks red” → says boil-dry, cool 15 minutes _(Unit 10)_

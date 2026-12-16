@@ -11,7 +11,7 @@
   .cs-kpis div > span { color: var(--muted); display: block; font-size: 12px; white-space: nowrap; }  /* the label only: a glossary term inside stays inline */
   .cs-kpis em { font-style: normal; font-weight: 700; }
   #cs-guess { margin-top: 16px; }  /* the guess, under the cut lines and the fold */
-  /* Safe release: the six habits as one row of numbered chips, so the rollout below starts on screen. */
+  /* Staged rollout: the six habits as one row of numbered chips, so the rollout below starts on screen. */
   .cs-habits { display: flex; flex-wrap: wrap; gap: 6px 8px; list-style: none; margin: 8px 0 10px; padding: 0; }
   .cs-habits li { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px 4px 4px; background: var(--card); font-size: 14px; }
   .cs-habits b { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; display: grid; place-items: center; }
@@ -19,7 +19,7 @@
 <script>
 // Unit 13, Releases: Friday's "snappier" prompt looked better on the dashboard and was worse in the traces (lesson 1).
 // Then a safe release in stages with a stop rule, and the rollback. The numbers come from /api/monitor?source=first_week and
-// /api/learn/week. The eval case that would have caught v2 lives in Unit 10 (Fail, then pass): Safe release's habit 2 links it.
+// /api/learn/week. The eval case that would have caught v2 lives in Unit 10 (Fail, then pass): Staged rollout's habit 2 links it.
 // The first lesson and Roll back chart the kind of flag v2 brought in: a return started on the customer's first message, so before Penny
 // could ask anything. It's read from the traces' own marks (which turn of which conversation was flagged), never typed in.
 (async () => {
@@ -219,7 +219,7 @@
     draw();
   }
 
-  // Safe release's six habits, one chip each, so the Try it starts on the first screen.
+  // Staged rollout's six habits, one chip each, so the Try it starts on the first screen.
   const HABITS = [link(1, "Change one thing at a time", "playground"), "Run the evals: green holds, climbing rises", "Label every trace with a version",
     "Start small: a share of customers first (a canary)", "Watch Monitor by version", "Know how to roll back"];
 
@@ -244,7 +244,7 @@
           miss: ["The saving is real and easy to see. The harm is in what the line held back.", "", "Shorter replies are one more number that improves with a trim. None of them tests the rule."],
           why: "Someone wrote that line after meeting a failure. Find the eval case that goes red without it, or write one, before the trim." } },
 
-      { id: "release", short: "🚦 Safe release", title: "🚦 Safe release",
+      { id: "release", short: "🚦 Staged rollout", title: "🚦 Staged rollout",
         body: () => `<p>Here are six cheap habits, in order:</p>
           <ol class="cs-habits">${HABITS.map((h, i) => `<li><b>${i + 1}</b>${h}</li>`).join("")}</ol>
           <p>Habit 2 is your kettle case (${link(10, "Unit 10, lesson 2", "redgreen")}): run on Thursday, it would have caught v2. Habit 4 needs a <b>stop rule</b>: a number that, once v2 goes over it, means you roll back. Which number would you stop at?</p>`,

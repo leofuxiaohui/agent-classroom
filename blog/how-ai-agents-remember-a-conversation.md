@@ -137,7 +137,7 @@ Call 2 reads everything from scratch too, so the first tool result is sent again
 
 Agents send only the newest messages, and the model can't use anything the code dropped. Every model has a limit on how much it can read at once, and a long chat costs more each turn anyway. The LangChain guide names two fixes: cut old messages, or summarize them. OpenAI's [cookbook on session memory](https://developers.openai.com/cookbook/examples/agents_sdk/session_memory) weighs them. Cutting adds no model calls but lets earlier IDs and decisions vanish, and summarizing keeps more but needs another call and can drop a detail.
 
-The course's [Trim long chats lesson](/learn/memory#long) uses Jordan's 11-message chat about a chipped skillet (made up for the lesson). Slide it yourself below to see what the model loses. A second made-up chat shows the same loss: a customer names the stand mixer in message 1 and asks "how heavy is it?" in message 12. Keeping the newest 4 messages leaves "it" with no product. Four short messages are far under any model's limit, so the cut came from the trimming setting in the code. The model could have read them all.
+The course's [Context trimming lesson](/learn/memory#long) uses Jordan's 11-message chat about a chipped skillet (made up for the lesson). Slide it yourself below to see what the model loses. A second made-up chat shows the same loss: a customer names the stand mixer in message 1 and asks "how heavy is it?" in message 12. Keeping the newest 4 messages leaves "it" with no product. Four short messages are far under any model's limit, so the cut came from the trimming setting in the code. The model could have read them all.
 
 [play: trim]
 
@@ -149,7 +149,7 @@ Papers like [Lost in the Middle](https://arxiv.org/abs/2307.03172) show models u
 
 Penny, our support agent, carries nothing from one chat into the next. The code saves each chat (the newest 200) so a customer can pick it up again, but a new chat starts empty. When Riley, a customer whose kettle is on its way, asks days later whether the kettle is here, Penny looks the order up right then.
 
-Memory across chats is a choice you make fact by fact, and in the [Across chats lesson](/learn/memory#across) you sort six things Riley said into look it up, keep or forget. [What a support agent should remember, and what it should forget](/blog/what-should-an-ai-agent-remember) goes through those three piles, what the law asks of a saved profile, and what a stale fact does to an answer. Memory also feeds the next unit, where the model finds an answer it was never trained on: [how RAG works for a support agent](/blog/rag-for-a-support-agent). The unit before it covered [how a system prompt steers an LLM](/blog/how-a-system-prompt-steers-an-llm).
+Memory across chats is a choice you make fact by fact, and in the [Long-term memory lesson](/learn/memory#across) you sort six things Riley said into look it up, keep or forget. [What a support agent should remember, and what it should forget](/blog/what-should-an-ai-agent-remember) goes through those three piles, what the law asks of a saved profile, and what a stale fact does to an answer. Memory also feeds the next unit, where the model finds an answer it was never trained on: [how RAG works for a support agent](/blog/rag-for-a-support-agent). The unit before it covered [how a system prompt steers an LLM](/blog/how-a-system-prompt-steers-an-llm).
 
 ## What should you check in your own agent's memory?
 

@@ -110,7 +110,7 @@ Without it, a model asked about the red light has no article in the request, so 
 
 [fig: bm25]
 
-The articles in `data/articles/` come to 124 chunks. The [How search finds it lesson](/learn/knowledge#chunks) in the course has you step through Cut, Words, Score and Send for any question, then ask the model twice: A with your question alone, B with Penny's top 3 chunks pasted in.
+The articles in `data/articles/` come to 124 chunks. The [Chunks & top-k lesson](/learn/knowledge#chunks) in the course has you step through Cut, Words, Score and Send for any question, then ask the model twice: A with your question alone, B with Penny's top 3 chunks pasted in.
 
 Each chunk is read alone. A section that says "it's covered for 2 years" and never names the product is useless once it is cut out. Anthropic's [contextual retrieval piece](https://www.anthropic.com/research/contextual-retrieval) makes the same point and prepends context to every chunk by machine. We write the product name into each answer.
 

@@ -1178,7 +1178,7 @@ html:has(body.learn) { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 
 /* A Try it's ready words (lesson.js SAY): what it asks you to type, then Open (a fresh chat with them typed in) and Copy,
    or Add this line for a box on the lesson. A chat message reads as a quote; a value to paste, as code (UAT row 355). */
 .ls-says { display: grid; gap: 6px; margin: 0 0 10px; max-width: 68ch; }
-/* Items with a step: a numbered list, each step's words under it (Unit 6, A person steps in; UAT row 362). */
+/* Items with a step: a numbered list, each step's words under it (Unit 6, Human in the loop; UAT row 362). */
 .ls-says.ls-steps { display: block; padding-left: 1.5em; }
 .ls-steps > li + li { margin-top: 12px; }
 .ls-steps > li::marker { font-weight: 700; color: var(--brand); }
@@ -2093,7 +2093,7 @@ a.tm-lesson { white-space: nowrap; }
 .cs-diff.cut li { background: #fdecec; border-color: #b91c1c; }
 .cs-diff.cut li[aria-expanded] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; cursor: pointer; } .cs-diff.cut li[aria-expanded="true"] { display: block; }
 .cs-diff.cut li[aria-expanded]:hover, .cs-diff.cut li[aria-expanded]:focus-visible { outline: 1px solid #fca5a5; } .ls-lab small { font-size: inherit; font-weight: 500; color: var(--muted); } .cs-diff.add li { background: #e8f6ec; border-color: #15803d; }
-.cs-base { margin: 0 0 8px; padding: 6px 10px; border-left: 3px solid #0f766e; background: #f1faf5; border-radius: 0 8px 8px 0; }  /* v1's rate, the number a stop rule is set against (Unit 13, Safe release) */
+.cs-base { margin: 0 0 8px; padding: 6px 10px; border-left: 3px solid #0f766e; background: #f1faf5; border-radius: 0 8px 8px 0; }  /* v1's rate, the number a stop rule is set against (Unit 13, Staged rollout) */
 .cs-full { margin-top: 10px; font-size: 14px; } .cs-full summary { cursor: pointer; color: var(--muted); }
 .cs-ex h4 { font-size: 13px; margin: 0 0 6px; } .cs-why { font-size: 12px; color: #8a1c1c; margin: 4px 0 0; }
 .cs-case { background: #f6f8fa; border-radius: 8px; padding: 8px 12px; font-size: 14px; } .cs-case p { margin: 4px 0; }
@@ -2242,7 +2242,11 @@ main.is-later .ag-bench { display: none; }  /* locked: no Penny behind the card 
 .mp-n small { font-size: 0.85em; color: #5c677d; }
 .mp-pill { flex: none; display: inline-grid; place-items: center; min-width: 1.35em; height: 1.35em; padding: 0 0.3em; box-sizing: border-box; border-radius: 999px;
   background: #f1f5f9; color: #475569; font: 700 0.78em/1 system-ui, sans-serif; font-style: normal; }
-.mp-n.done { border-color: #0f766e; background: #f0fdfa; } .mp-n.done .mp-pill { background: #0f766e; color: #fff; }
+.mp-n.done { border-color: #0f766e; background: #f0fdfa; overflow: visible; }
+/* a done lesson: a ✓ on the box's top right corner, half over its edge, so it takes no room from the words and every
+   box's name starts at the same left edge (a pill in front of the name pushed it right, box by box) */
+.mp-ok { position: absolute; top: -0.55em; right: -0.55em; display: grid; place-items: center; width: 1.35em; height: 1.35em; border-radius: 50%;
+  background: #0f766e; color: #fff; box-shadow: 0 0 0 2px #fff; font: 700 0.78em/1 system-ui, sans-serif; font-style: normal; z-index: 1; }
 .mp-n.warn { border: 1.5px dashed #f59e0b; background: #fffbeb; }
 .mp-n.away { border-style: dashed; background: #f8fafc; }
 .mp-n.rail { background: #faf5ff; border-color: #e9d5ff; } .laptop .mp-n.rail { flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6em; }
@@ -2254,10 +2258,10 @@ main.is-later .ag-bench { display: none; }  /* locked: no Penny behind the card 
 .mp-lane.bottom { display: flex; align-items: flex-end; gap: 0.3em; }  /* a flex row drops the space between name and words */
 .mp-lane.end { text-align: right; }
 .phone .mp-lane span { display: none; }  /* a narrow lane has room for its name only */
-.mp-can { margin: 10px 0 0; font-size: 15.5px; line-height: 1.45; }
-.mp-can b { display: inline-flex; align-items: center; gap: 7px; margin-right: 6px; vertical-align: 1px; color: #a21caf;
-  font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; }
-.mp-can b i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: #c026d3; color: #fff; }
+/* the Goal under the map: tagged like the Map above it, on its own line, its words under the tag at the same left edge */
+.mp-can { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed #f0abfc; }
+.mp-can > .du-lbl { color: #a21caf; margin-bottom: 6px; } .mp-can > .du-lbl i { background: #c026d3; }
+.mp-can p { margin: 0; font-size: 15.5px; line-height: 1.45; }
 /* Penny's spec (web/learn/spec.js): written in Unit 0 and shown on its end screen; each line tagged
    with the units that build it, solid once they're done. Later units name their parts on the Intro, in one line. */
 .du-output { max-width: 640px; margin: 18px auto 0; text-align: left; scroll-margin-top: 90px; }
@@ -2902,7 +2906,7 @@ body.desk #cl-launch { display: none; }
 tr.vl-on td { background: var(--brand-soft); }
 .vl-big { font-size: 1.05rem; margin: 10px 0; }
 .vl-big b { font-size: 1.2rem; }
-/* Unit 15, Cost per resolution: the agent's cost per fix and a person's per ticket as two bars on one scale. */
+/* Unit 15, Unit economics: the agent's cost per fix and a person's per ticket as two bars on one scale. */
 .vl-vs { display: grid; gap: 6px; margin: 4px 0 6px; max-width: 560px; }
 .vl-vs-row { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; }
 .vl-vs-row > b { font-variant-numeric: tabular-nums; }
@@ -3019,7 +3023,7 @@ mark.vo-g { background: color-mix(in srgb, var(--ok) 26%, transparent); }
 .vo-chip.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
 .vo-chip.good { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 60%, var(--line)); }
 @media (max-width: 560px) { .vo-lanes { grid-template-columns: minmax(0, 1fr); } .vo-lanes > span:first-child { display: none; } .vo-lane { margin-top: .3rem; } }
-/* Voice's Test the voice: the four checks on one line under each reply, a score by its name, and the verdict for a
+/* Voice's Voice evals: the four checks on one line under each reply, a score by its name, and the verdict for a
    pick next to the button you pressed (it was under all three cards, off screen). */
 .vo-checks { list-style: none; margin: .45rem 0; padding: 0; font-size: .92em; display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; }
 .vo-checks li { margin: 0; }
@@ -3191,7 +3195,7 @@ mark.vo-g { background: color-mix(in srgb, var(--ok) 26%, transparent); }
 .sr-n { font-variant-numeric: tabular-nums; color: var(--muted); }
 @media (pointer: coarse) { .sr-run .ls-pick button, .sr-run .ls-row button, .sr-acts button { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .sr-bar i { transition: none; } }
-/* One dot a chat (web/learn/runs.js): Break it's two sides, the gate's grid, Pick a model's table (UAT rows 315, 568) */
+/* One dot a chat (web/learn/runs.js): Break it's two sides, the gate's grid, Model benchmarking's table (UAT rows 315, 568) */
 .sr-dots { display: inline-flex; gap: 5px; vertical-align: middle; }
 .sr-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); box-sizing: border-box; }
 .sr-dots i.ok { background: var(--ok); border-color: var(--ok); } .sr-dots i.no { background: var(--bad); border-color: var(--bad); }
@@ -3373,7 +3377,7 @@ ol.ls-says.ls-steps { max-width: none; }
 .ch-tests td + td, .ch-tests th + th { width: 4.5em; text-align: center; }
 .ch-tests .no { color: #b91c1c; font-weight: 700; } .ch-tests .yes { color: #15803d; font-weight: 700; }
 .ch-steps small.ch-why { display: block; margin: 6px 0 0; color: var(--muted); font-size: 13px; }
-/* Unit 17, Simulated customers (prove#simulate): who plays whom, the who x what grid, the judge's question and the fix paragraph */
+/* Unit 17, User simulation (prove#simulate): who plays whom, the who x what grid, the judge's question and the fix paragraph */
 .sm-cast { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
 .sm-cast > div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--card); min-width: 0; }
 .sm-cast > div.you { border: 2px solid var(--brand); }

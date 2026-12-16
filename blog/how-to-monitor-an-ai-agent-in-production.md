@@ -122,7 +122,7 @@ Only a change in what each turn reads or writes moves that number: a longer prom
 
 Count what customers and the code did, and use the counts to pick which chats to open. `evals/online.py` defines six signals: the customer asked for a person, said it again in other words, was handed off, hit a safety hand-off, saw an error, or hit the loop limit. In the pilot week, 14 customers asked for a person and 5 rephrased. Asking is read from the customer's words, while a hand-off is what Penny did. The week had 10 hand-off turns.
 
-On top of those, the five free code checks in `evals/code_checks.py` run on every trace. They test rules the code should never let break, such as starting a return before the customer says yes. A signal counts what happened and not why. When Maya writes "No, I mean the napkins, not the kettle" (an example from [Unit 12's Quality signals lesson](/learn/watch#quality)), she may have been vague, and Penny may have fixed it on the next turn. The signal can't tell you which. One read of the conversation can.
+On top of those, the five free code checks in `evals/code_checks.py` run on every trace. They test rules the code should never let break, such as starting a return before the customer says yes. A signal counts what happened and not why. When Maya writes "No, I mean the napkins, not the kettle" (an example from [Unit 12's Smoke, not fire lesson](/learn/watch#quality)), she may have been vague, and Penny may have fixed it on the next turn. The signal can't tell you which. One read of the conversation can.
 
 ## Should an LLM judge score every turn?
 

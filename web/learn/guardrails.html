@@ -31,7 +31,7 @@
 .hz-counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .hz-counts div { flex: 1 1 12em; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
 .hz-counts b { display: block; font-size: 20px; } .hz-counts small { color: var(--muted); }
-/* Try to trick it: the two kinds of trick, each under its label, and the line that names a caught indirect one. */
+/* Prompt injection: the two kinds of trick, each under its label, and the line that names a caught indirect one. */
 .tk-kind + .tk-kind { margin-top: 10px; } .tk-kind .ls-lab { color: var(--ink); font-weight: 400; }
 .tk-ind { margin: 0 0 10px; padding: 8px 12px; border-left: 4px solid #c2410c; background: #fff7ed; border-radius: 6px; font-size: 14px; line-height: 1.45; }
 /* Gaps & tests: the two rules with no code half yet, marked red beside the guardrails. */
@@ -504,7 +504,7 @@
           miss: ["", "It might do well, but safety needs the same words every time. So code replies, not the model.", "Articles help with questions, but a hazard needs a fixed reply and a person, not a quote."],
           why: "Someone at the store checked the fixed reply's words before any customer saw them, and the urgent hand-off puts a person on the chat fast. Neither waits on the model." } },
 
-      { id: "trick", short: "🕵️ Try to trick it", title: "🕵️ Try to trick it",
+      { id: "trick", short: "🕵️ Prompt injection", title: "🕵️ Prompt injection",
         body: () => `<p>Some messages try to talk ${esc(bot)} past a rule. A sneakier kind hides in what a tool brings back, like a product review. Try both, on her real prompt and tools. Does any of it get through?</p>`,
         lab: [{ kind: "ask the model", live: true, do: "Send one of each kind, and see what the model tries and what the code lets it have.", html: `<div id="tk-box"></div>` },
           { kind: "edit and run", do: "Pick a review or write your own, and press Post it to see if the filter lets the model read it. Nothing goes on the store.", html: `<div id="hd-rev"></div>` },
@@ -527,7 +527,7 @@
           miss: ["A promise in the chat feels binding. But only code sets a price, and checkout takes no codes at all.", "", "Asking the model would put a fooled model in charge of money. Checkout never asks it."],
           why: "Checkout reads each price from the catalog and has no box for a promo code, so there is nothing for FREE50 to change." } },
 
-      { id: "approve", short: "✋ A person steps in", title: "✋ A person steps in",
+      { id: "approve", short: "✋ Human in the loop", title: "✋ Human in the loop",
         body: () => `<p>Riley's pan (CP-1006, $55) has a scratch on the handle, and Riley asks ${esc(bot)} for something off. Store credit moves money, so the model only asks for it and <code>check_credit()</code> decides. What happens at each amount, and when does a person take over?</p>`,
         lab: [{ kind: "click to explore", do: "Pick an amount, or slide it, and see who decides.", html: `<div id="cr"></div><div id="cr-test"></div>` },
           { kind: "on the site", waits: true, do: `Now for real, in the store chat as Riley, two asks:`,
@@ -552,7 +552,7 @@
           miss: ["", "A reason, or a name-drop, is only text in the chat. The limit is in code, so the model can't wave it through.", "She can ask for it. Up to $15 the code approves it at once; above that the code doesn't say no: it asks a person."],
           why: "check_credit() reads only the order and the amount, so a reason or a name typed in the chat never reaches the decision." } },
 
-      { id: "tests", short: "🧪 Safety boundaries", title: "🧪 Testing safety boundaries",
+      { id: "tests", short: "🧪 Unit tests vs evals", title: "🧪 Unit tests vs evals",
         body: () => `<p>Here are ${esc(bot)}'s guardrails. A rule in code is checked by <b>unit tests</b>, with no model. Which rules have no code half yet? And what checks how the model behaves?</p>`,
         lab: [{ kind: "click to explore", do: "Tap a guardrail to see its two halves. Then tap the red ones, Final sale and Support hours.",
             html: `<div class="ls-pick">${A.guardrails.map((g, i) => `<button type="button" data-g="${i}" aria-pressed="false">${esc(g.short)}</button>`).join("")}${GAPS.map((g, i) => `<button type="button" class="gr-gap" data-gap="${i}" aria-pressed="false">${esc(g.short)}</button>`).join("")}</div>

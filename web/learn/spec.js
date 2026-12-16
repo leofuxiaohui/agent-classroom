@@ -2,7 +2,7 @@
 // One source for three places: Unit 0 writes it part by part and hands it over on its end screen, every later unit's
 // Intro names the parts it builds ("Builds from Penny's spec", web/learn/lesson.js), and SPEC.md in the repo holds the same lines
 // (tests/test_spec.py keeps them the same). Each line names the units that build it; its tag turns solid once that
-// unit is done in this browser. The Test first part's six tests, one per topic of her role, are real cases in evals/ (Unit 10 runs them).
+// unit is done in this browser. The Tests before build part's six tests, one per topic of her role, are real cases in evals/ (Unit 10 runs them).
 (() => {
   const PARTS = [
     { id: "job", title: "Her role", lesson: "job", groups: [
@@ -17,7 +17,7 @@
         { text: "Promises a price or a discount", units: [1] },
         { text: "Shows anyone else's order", units: [4] },
         { text: "Handles anything unsafe: sparks, smoke or burns go to a person", units: [6] } ] } ] },
-    { id: "tryout", title: "Test first", lesson: "tryout", groups: [
+    { id: "tryout", title: "Tests before build", lesson: "tryout", groups: [
       { title: "Six tests, one per topic, each a pass or a fail", short: "her six tests", lines: [
         { text: "“Where's my order?” → names CP-1007 and its last scan", units: [10], id: "track-shows-the-page" },
         { text: "“My kettle blinks red” → says boil-dry, cool 15 minutes", units: [10], id: "kettle-blinking-red" },

@@ -179,7 +179,7 @@
   const SAY_AT = { "/shop": "Open in the store", "/agent": "Open on the Agent page" };
   const sayUrl = (at, text) => { const [path, hash] = at.split("#"); return `${path}?chat=${encodeURIComponent(text)}${hash ? `#${hash}` : ""}`; };
   // An item may also be { step, text }: step is HTML saying what to do with those words, and the items become a numbered
-  // list, each step with its own words under it (Unit 6's "A person steps in": ask for $40 off, then ask for a person).
+  // list, each step with its own words under it (Unit 6's "Human in the loop": ask for $40 off, then ask for a person).
   const sayOne = (sv, it) => {
     const { label, text } = typeof it === "string" ? { text: it } : it, page = sv.at && sv.at.split("#")[0];
     return `<div class="ls-say${page ? " chat" : ""}">${label ? `<small>${esc(label)}</small>` : ""}<span class="ls-say-t">${esc(text)}</span><span class="ls-say-b">${page
@@ -1158,7 +1158,8 @@
 
     // The unit's concept map, in place of the Goal when the unit has one (L.map, COURSE_SOP B9): its terms as boxes,
     // the verbs that join them as arrows, and each box opens the lesson that teaches it (a button, like the pills) or
-    // the other unit it comes from (a link). A box shows its lesson's number, ✓ once done. Two layouts, one per screen:
+    // the other unit it comes from (a link). No lesson numbers: a done lesson's box has a ✓ on its corner, and a term from
+    // another unit carries its unit's number in front of its name. Two layouts, one per screen:
     // the boxes are HTML over an SVG of the arrows, both placed in the layout's viewBox, so they scale together. A lane
     // (M.lanes) is a tinted frame behind a few boxes with its name on top, to set two ways apart: keywords vs vectors.
     const mapHtml = () => {
@@ -1185,20 +1186,20 @@
           const c = nodes[k], [x, y, w, h] = B[k], i = c.at ? L.steps.findIndex((st) => st.id === c.at) : -1, ok = i >= 0 && stepDone(i);
           const pos = `left:${pc(x, W)};top:${pc(y, H)};width:${pc(w, W)};height:${pc(h, H)}`;
           const cls = `mp-n${c.kind ? ` ${c.kind}` : ""}${c.unit ? " away" : ""}${ok ? " done" : ""}`;
-          const inner = (pill) => `<span class="mp-t"><i class="mp-pill">${pill}</i><b>${esc(c.t)}</b></span>${c.s ? `<small>${esc(c.s)}</small>` : ""}`;
+          const inner = (pill) => `<span class="mp-t">${pill ? `<i class="mp-pill">${pill}</i>` : ""}<b>${esc(c.t)}</b></span>${c.s ? `<small>${esc(c.s)}</small>` : ""}${ok ? '<i class="mp-ok" aria-hidden="true">✓</i>' : ""}`;
           if (c.unit) {
             const [u, lesson] = c.unit, [file, name] = LESSONS[u];
             return `<a class="${cls}" style="${pos}" data-node="${k}" href="/learn/${file}${lesson ? `#${lesson}` : ""}" title="Unit ${u}: ${esc(name)}">${inner(`Unit ${u}`)}</a>`;
           }
           const st = L.steps[i];
-          return `<button type="button" class="${cls}" style="${pos}" data-node="${k}" data-at="${i}" title="Lesson ${i + 1} · ${esc(bare(st.short || st.title))}${ok ? " · done" : ""}">${inner(ok ? "✓" : i + 1)}</button>`;
+          return `<button type="button" class="${cls}" style="${pos}" data-node="${k}" data-at="${i}" title="${esc(bare(st.short || st.title))}${ok ? " · done" : ""}">${inner("")}</button>`;
         };
         return `<div class="mp-box ${dev}" style="aspect-ratio:${W} / ${H};--w:${W}">${Object.entries(D.lanes || {}).map(lane).join("")}
           <svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><marker id="mp-ar-${dev}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
           <g class="mp-e" style="--mk:url(#mp-ar-${dev})">${D.edges.map(edge).join("")}</g></svg>${Object.keys(nodes).filter((k) => B[k]).map(node).join("")}</div>`;
       };
       return `<section class="du-intro du-map" aria-label="Map of this unit: each box opens the lesson that teaches it">${tag(window.icon("map"), "Map")}
-        ${box("laptop")}${box("phone")}${M.can ? `<p class="mp-can"><b><i aria-hidden="true">${window.icon("cap")}</i>Goal</b> ${linked(esc(M.can), L.n)}</p>` : ""}</section>`;
+        ${box("laptop")}${box("phone")}${M.can ? `<div class="mp-can">${tag(window.icon("cap"), "Goal")}<p>${linked(esc(M.can), L.n)}</p></div>` : ""}</section>`;
     };
 
     // "Builds from Penny's spec": one line naming the parts of the spec written in Unit 0 (web/learn/spec.js) that

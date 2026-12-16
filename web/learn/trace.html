@@ -278,7 +278,7 @@
           miss: ["A guardrail checks rules like the 30-day window. It can't know what the customer meant.", "", "Models guess too. Here it read an order number as a yes."],
           why: "Spans run in order. The guardrail ran after the model asked for start_return, so it could only check that request against the rules. It never saw whether Maya meant yes." } },
 
-      { id: "ends", short: "🧭 Other shapes", title: "🧭 Other shapes",
+      { id: "ends", short: "🧭 Trace shapes", title: "🧭 Trace shapes",
         body: () => `<p>Maya's traces have the usual shape: context, model calls, tools. Below are three from the pilot that don't: an outage, a safety stop and a card number. What does each one's shape tell you?</p>`,
         lab: { kind: "click to explore", do: "Pick one, and read what its spans tell you.", html: `<div id="rt-x"></div>` },
         mount: (el) => ends(el.querySelector("#rt-x")),

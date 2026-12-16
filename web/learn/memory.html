@@ -274,7 +274,7 @@
           miss: ["That's what the model gets with the switch off. With memory on, it gets more.", "", "The model can't write notes for later. Nothing it says is kept unless the code sends it back."],
           why: "Nothing carries over inside the model, so turn 3's request has to hold turns 1 and 2 itself." } },
 
-      { id: "long", short: "✂️ Trim long chats", title: "✂️ Trim long chats",
+      { id: "long", short: "✂️ Context trimming", title: "✂️ Context trimming",
         body: () => `<p>Every turn makes the chat longer. A long chat costs more each turn, and every model has a limit on how much it can read at once, so agents with long chats send only the newest messages. What does that cost?</p>`,
         lab: { kind: "click to explore", do: `Jordan's ${LONG.length}-message chat about a chipped skillet ends with a question. Slide to keep fewer messages, and see what the model loses.`, html: `<div id="tr-box"></div>` },
         mount: (el) => trimmer(el.querySelector("#tr-box")),
@@ -283,7 +283,7 @@
         check: { q: "A customer asks about the stand mixer in message 1. In message 12 they ask “how heavy is it?”, and you keep only the newest 4. Why is the model lost?", options: ["4 messages is more than the model can read", "The mixer was named in a message left out", "The model deletes old messages by itself"], answer: 1,
           miss: ["Four short messages are far under any limit. The code made the cut.", "", "The model deletes nothing. The code chose what to send, and left message 1 out."],
           why: "The newest 4 are messages 9 to 12, so “it” arrives without the product it means." } },
-      { id: "across", short: "🗂️ Across chats", title: "🗂️ Across chats",
+      { id: "across", short: "🗂️ Long-term memory", title: "🗂️ Long-term memory",
         body: () => `<p>A new chat drops everything. Two weeks later Riley opens a <b>New chat</b>: “Hi again, is my kettle here yet?” No earlier messages are sent, yet ${esc(bot)} answers right. An agent can keep a fact in a <b>long-term memory</b> for the next chat, look it up, or forget it. Which should each fact get?</p>`,
         lab: [// The sort comes first: its three cards say what each pile means. Then the Look it up pile at work, then the Remember one.
           { kind: "click to explore", do: "Sort six things Riley said in past chats into the three piles.", taskHere: true,

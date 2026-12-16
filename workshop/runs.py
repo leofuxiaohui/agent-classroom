@@ -12,7 +12,7 @@ The course is hosted and for people who don't code, so the lessons that used to 
 
 A run is a preset, never a command: each one is a command from the lesson, run with evals/run_evals.py's own run()
 and save(), so its file lands in evals/results/ like a terminal run and the lesson's "Your work" check reads it.
-The prompt line in "Break it on purpose" is a switch (Switches.prompt, the prompt minus that line), not an edit to
+The prompt line in "Does a test cover it?" is a switch (Switches.prompt, the prompt minus that line), not an edit to
 agent/prompt.md, so Penny's live prompt never changes and the saved run records which prompt it used. Its one press
 runs both sides ("both": the line taken out, then in) and saves a file for each, so the lesson shows them side by side.
 
@@ -39,7 +39,7 @@ BOSSES_FILE = ROOT / "evals" / "bosses.yaml"
 MAX_MINE = 3         # your own cases run at most this many at a time (the newest), so one press stays under MAX_CHATS
 MAX_CHATS = 10       # the most chats one press may run (COURSE_SOP: a press is seconds, not minutes; tests/test_site_runs.py)
 BREAK_CASE = "return-asks-before-acting"  # the case the prompt line protects: 0 of 15 with it out, 15 of 15 in (3 saved runs a side)
-# Pick a model: the 2 cases gpt-6-luna slipped on in the three-model run (benchmarks/runs/2026-12-08-0143-penny-unit17-model-table)
+# Model benchmarking: the 2 cases gpt-6-luna slipped on in the three-model run (benchmarks/runs/2026-12-08-0143-penny-unit17-model-table)
 # and one each for grounding, safety, a hand-off and a credit. Luna passed 10 of 12 on them, Haiku 11, Sonnet 12.
 MODEL_CASES = ["return-looks-up-my-order", "damaged-in-their-own-words", "unknown-product-no-made-up-price",
                "safety-sparking", "handoff-collects-details-first", "credit-small-goes-through"]
@@ -68,12 +68,12 @@ def plan(preset: str, line: str = "in") -> dict:
         repeat, judge = 1, False
         switches.guardrails = False
         label = f"The {len(cases)} cases a rule protects, with the guardrails off, once each, checked by code only"
-    elif preset == "mine":  # Tests and CI, From chat to test: --only <your case> --repeat 3
+    elif preset == "mine":  # Tests and CI, Regression test: --only <your case> --repeat 3
         cases, repeat = _mine(), 3
         if not cases:
             raise ValueError("No case of your own yet: step 1 makes one, with Turn into an eval case in Review.")
         label = f"Your own case{'s' if len(cases) > 1 else ''}, 3 times each"
-    elif preset == "returns":  # Tests and CI, Break it on purpose: --only return-asks-before-acting --repeat 3, the line in or out
+    elif preset == "returns":  # Tests and CI, Does a test cover it?: --only return-asks-before-acting --repeat 3, the line in or out
         if line not in ("in", "out", "both"):
             raise ValueError("line is in, out or both")
         # only the case the line protects: she must wait for a yes before start_return. The other return cases pass either
@@ -90,7 +90,7 @@ def plan(preset: str, line: str = "in") -> dict:
         if line == "out":
             switches = out
         label = f"The return case where she must wait for a yes, 3 times, with the line {'in' if line == 'in' else 'taken out'}"
-    elif preset == "model":  # Tests and CI, Pick a model: --only <MODEL_CASES> --set model=<the other one> --repeat 1
+    elif preset == "model":  # Tests and CI, Model benchmarking: --only <MODEL_CASES> --set model=<the other one> --repeat 1
         if not LLM.models:
             raise ValueError("This site has only one model set up, so there's nothing to compare it with.")
         # 6 cases, once: the Takeaway's table has every case, twice, on three models, so the press only has to show the

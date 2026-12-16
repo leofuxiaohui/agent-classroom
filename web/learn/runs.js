@@ -117,7 +117,7 @@
           <span role="cell" class="you">${c ? `${dots(c.passed, c.runs)}<em>${c.passed}/${c.runs}</em>` : `${dots(0, r.runs, true)}<em>–</em>`}</span></div>`; }).join("")}</div>
       ${job ? `${job.cases.filter((c) => c.why && c.passed < c.runs).map((c) => `<p class="sr-why"><b>${esc(recorded.find((r) => r.case === c.id)?.name || c.id)}</b>: ${esc(c.why)}</p>`).join("")}${sum(job, false)}${saved(job)}` : ""}`;
   };
-  // Pick a model: your run as a row in our table, under the model it ran on.
+  // Model benchmarking: your run as a row in our table, under the model it ran on.
   const table = (cmp, job) => {
     const bar = (passed, runs) => `<span class="sr-bar sr-pass"><i style="width:${Math.round(100 * passed / Math.max(runs, 1))}%"></i></span>`;
     const row = (r, you) => `<tr${you ? ' class="you"' : ""}><td>${you ? "Your run: " : ""}<code>${esc(r.model).replace(/^claude-/, "claude-<wbr>")}</code>${r.name ? ` ${esc(r.name)}` : ""}</td><td>${bar(r.passed, r.runs)}${r.passed} of ${r.runs}</td><td>${esc(r.cost || "–")}</td></tr>`;
@@ -131,7 +131,7 @@
     if (job.state === "failed") return `<p class="ls-err">${esc(job.error)}</p>`;
     if (job.sides) return sides(job);
     if (o.recorded) return grid(o.recorded, job);
-    // Pick a model: the table is the result; under it, only why a case slipped (no PASS list that repeats it).
+    // Model benchmarking: the table is the result; under it, only why a case slipped (no PASS list that repeats it).
     if (o.compare) return `${table(o.compare, job)}${job.cases.filter((c) => c.why && c.passed < c.runs).map((c) => `<p class="sr-why"><code>${esc(c.id)}</code> ${c.passed}/${c.runs}: ${esc(c.why)}</p>`).join("")}${sum(job, false)}${saved(job)}`;
     const rows = [...job.cases].sort((x, y) => (x.id === focus ? -1 : y.id === focus ? 1 : 0) || x.passed / x.runs - y.passed / y.runs);
     return `${sum(job)}

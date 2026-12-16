@@ -280,7 +280,7 @@
     draw();
   }
 
-  // ---- 2b. another tool: the .env lines, built here, in Send the week's fold ---------------------------------------------------------------
+  // ---- 2b. another tool: the .env lines, built here, in Trace export's fold ---------------------------------------------------------------
   // Each tool's OTLP address. Langfuse takes its two keys as HTTP Basic auth; LangSmith takes one key. The page builds
   // the lines in your browser: the keys you type aren't sent or saved anywhere.
   const TOOLS = [
@@ -369,9 +369,9 @@
       "Send her traces to Phoenix or Langfuse, and find a week's worst turns",
       "Send live without slowing a turn, and keep customers' details out"],
     next: { href: "/learn/beyond", label: "Beyond one agent" },
-    moved: { swap: "send" },  // Switch tools is a Note line in Send the week now, and its .env builder sits in that fold
+    moved: { swap: "send" },  // Switch tools is a Note line in Trace export now, and its .env builder sits in that fold
     steps: [
-      { id: "spans", short: "🧩 A turn as spans", title: "🧩 A turn as spans",
+      { id: "spans", short: "🧩 OpenTelemetry spans", title: "🧩 OpenTelemetry spans",
         body: () => `<p>${link(8, "Unit 8, lesson 1", "one")} showed what one of her turns holds. Tracing tools don't read ${esc(bot)}'s JSON, the text format her traces are saved in. They read OpenTelemetry: timed pieces of work called spans, each with a parent. Where does each of her fields end up?</p>`,
         lab: { kind: "read a trace", do: "Pick a turn, then press the turn and a step under it, and compare the two sides.", html: `<div id="ob-spans"></div>` },
         mount: (el) => spans(el.querySelector("#ob-spans")),
@@ -390,7 +390,7 @@
           miss: ["The turn is a span too: the root, with the steps under it.", "", "Every step is a span: the model, the guardrail and the tool."],
           why: "The turn is the root, and each of its five steps sits under it: six in all." } },
 
-      { id: "send", short: "📤 Send the week", title: "📤 Send the week", mins: 10,  // two terminals, and a 540 MB download the first time
+      { id: "send", short: "📤 Trace export", title: "📤 Trace export", mins: 10,  // two terminals, and a 540 MB download the first time
         body: () => `<p>Phoenix is free and runs on your laptop, so no account and nothing leaves it. The pilot week goes in: the same 202 traces as Units 8 and 9, moved so the week ends today. What does it take to get them there?</p>`,
         lab: { kind: "in your code", do: "Run both commands in a terminal in the repo folder, then press <b>Check Phoenix</b>. No terminal? Read them and go on: lessons 4 to 6 run on this page.",
           say: { items: [
@@ -467,7 +467,7 @@
           miss: ["Tools hold as many datasets as you like. With different cases, a change in score could just be different questions.", "", "It won't: answers vary run to run, which is why each case runs 3 times."],
           why: "With the same cases, a change in a case's score comes from the change you made." } },
 
-      { id: "redact", short: "🔐 What leaves the laptop", title: "🔐 What leaves the laptop",
+      { id: "redact", short: "🔐 Trace redaction", title: "🔐 Trace redaction",
         body: () => `<p><span class="ls-from">A hosted tool keeps her traces on someone else's server.</span> Customers write emails, phone numbers and addresses into the chat. <code>TRACE_CONTENT</code> in <code>.env</code> says which words a span carries: <code>full</code>, <code>redacted</code> or <code>none</code>. What reaches the tool at each?</p>`,
         lab: { kind: "edit and run", do: "Pick a sample or write your own, then compare the three levels.", html: `<div id="ob-redact"></div>` },
         mount: (el) => redact(el.querySelector("#ob-redact")),

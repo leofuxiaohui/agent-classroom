@@ -25,7 +25,7 @@
 .ea-tr .wf-row.ea-bad { box-shadow: inset 3px 0 0 var(--bad, #b42318); } .ea-tr .wf-row.ea-bad .wf-name { padding-left: 9px; } .ea-tr .wf-row.ea-bad .wf-hint { color: var(--bad, #b42318); font-weight: 600; }
 .ea-wrong { color: var(--bad, #b42318); margin: 4px 0 8px; font-size: 14px; }
 .ea-tr .rt-detail ul { margin: 4px 0; padding-left: 18px; } .ea-tr .ag-pre { max-height: 180px; margin: 4px 0 0; }
-/* Pick a sample: each chat ID opens that chat and its trace in a row under it. Its 44 pt box reaches into the cell's
+/* Random vs flagged: each chat ID opens that chat and its trace in a row under it. Its 44 pt box reaches into the cell's
    padding (the -12px margin), so the ID lines up with the row's other words. The row's box is sticky at the left and
    as wide as the scroll box, so on a phone the chat reads in place while the table itself scrolls sideways. */
 .ea-open { font: inherit; font-weight: 700; color: #4f46e5; background: none; border: 0; padding: 0 4px; margin: -12px -4px; min-height: 44px; min-width: 44px; cursor: pointer; white-space: nowrap; text-align: left; }
@@ -37,7 +37,7 @@
 @media (max-width: 600px) { .ea-sample td:last-child { min-width: 15em; } }  /* a phone: the message scrolls with the table, so a row stays one or two lines tall */
 .ea-pk { position: sticky; left: 12px; max-width: 100%; box-sizing: border-box; white-space: normal; }
 .ea-pk .rt-txt { display: inline; -webkit-line-clamp: unset; line-clamp: none; }  /* to judge the chat, read all of Penny's reply */
-/* Pick a sample: who adds the marks (the key), and on an open chat, which message set each one off and why */
+/* Random vs flagged: who adds the marks (the key), and on an open chat, which message set each one off and why */
 .ea-key { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 0 0 10px; font-size: 14px; line-height: 1.5; background: var(--card, #fff); }
 .ea-key p { margin: 2px 0; } .ea-key .mk { margin-right: 4px; } .ea-kp { display: inline-block; margin-right: 14px; }  /* a chip stays with its words */
 .ea-mkwhy { margin: 6px 0 10px; font-size: 14px; line-height: 1.5; padding: 6px 10px; border-left: 3px solid #93c5fd; background: #eff6ff; border-radius: 4px; }
@@ -145,7 +145,7 @@
     else if (s.kind === "error") body = `<p>${esc(s.error)}</p>`;
     return `<div class="rt-detail"><p class="rt-head"><span class="${pill ? "wf-kind " + pill : "mk signal"}">${esc(W.LABEL[s.kind] || s.kind)}</span> <b>${esc(s.name)}</b> · ${WHAT[s.kind] || ""}</p>${body}</div>`;
   }
-  // With { marks: true } (Pick a sample) each message's tab carries its marks, and the message says what set each one off.
+  // With { marks: true } (Random vs flagged) each message's tab carries its marks, and the message says what set each one off.
   const READS_WORDS = new Set(["asked_for_person", "rephrased"]);  // these two read only what the customer wrote
   const marksOf = (c, t) => c.marks?.[t.trace_id] || { flags: {}, signals: [], signal_why: {} };
   const chipsOf = (m) => Object.keys(m.flags).map((f) => `<span class="mk flag">${esc(f)}</span>`).join("")
@@ -348,7 +348,7 @@
       "Read a chat, write what went wrong in your own words, and group your notes",
       "Decide which problem to fix first, and where its fix goes: the prompt, code or knowledge"],
     next: { href: "/learn/tests", label: "Evals" },
-    moved: { checks: "fix" },  // the checks lesson was cut (Pick a sample teaches it)
+    moved: { checks: "fix" },  // the checks lesson was cut (Random vs flagged teaches it)
     steps: [
       { id: "why", short: "📖 Why read chats", title: "📖 Why read chats",
         body: () => `<p>The numbers below are Penny's pilot week, as a dashboard would show them. Below them are three chats from the same week. Do the numbers tell you what went wrong in them?</p>`,
@@ -360,7 +360,7 @@
           miss: ["It would be nice. But “answered” means Penny replied with words, good or bad.", "", "Fewer hand-offs can push the number up, but the number can't say whether they were needed. Read the chats to find out."],
           why: "The loop sets “answered” the moment the model replies in words. It can't tell a right reply from a wrong one, so a wrong answer is counted as answered too." } },
 
-      { id: "sample", short: "🎲 Pick a sample", title: "🎲 Pick a sample",
+      { id: "sample", short: "🎲 Random vs flagged", title: "🎲 Random vs flagged",
         body: () => `<p>You can't read all ${n(week.length)} chats from the week, so pick about 10. ${count(marked)} carry a mark. Is reading just those enough?</p>`,
         lab: { kind: "click to explore", do: "Draw a sample of 10, then draw again. Open a chat that says no mark.", html: `<div id="ea-sm"></div>` },
         mount: (el) => sample(el.querySelector("#ea-sm")),
@@ -407,7 +407,7 @@
           miss: ["That names a topic. “Did this chat have a shipping problem?” has no clear yes or no.", "", "That is a wish. No single chat answers it with a yes or a no."],
           why: "“Did she quote the shipping fee from the article?” gets a yes or a no on one chat, so it can pass or fail. That makes it an eval you can run." } },
 
-      { id: "fix", short: "🧰 Fix at the source", title: "🧰 Fix at the source",
+      { id: "fix", short: "🧰 Fix the right layer", title: "🧰 Fix the right layer",
         body: () => `<p><span class="ls-from">The week had ${FINAL_SALE.length} final-sale returns, and no code check flagged one: nobody had written that check.</span> Each kind of failure has a place where its fix belongs. Where would you put each one?</p>`,
         lab: { kind: "click to explore", do: "Choose where each fix belongs.", html: `<div id="ea-f"></div>` },
         mount: (el) => fix(el.querySelector("#ea-f")),

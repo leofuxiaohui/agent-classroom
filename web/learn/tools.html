@@ -31,7 +31,7 @@
   .ct-verdict { border-left: 4px solid var(--line); }
   .ct-verdict.ok { border-left-color: var(--ok); }
   .ct-verdict.no { border-left-color: var(--bad); }
-  /* A tool's two halves: each part a numbered color, the same on both sides, and a key under each block. */
+  /* Schema vs function: each part a numbered color, the same on both sides, and a key under each block. */
   .hv-cards dl { grid-template-columns: auto minmax(0, 1fr); } .hv-cards dd code { overflow-wrap: anywhere; }
   .hv-cards p { margin: 0 0 6px; } .hv-fold { margin-top: 10px; } .hv-fold .hv-two { margin-top: 10px; }
   .hv-more { font: inherit; font-size: 14.5px; font-weight: 600; border: 1px dashed var(--line); background: none; color: var(--muted); border-radius: 999px; padding: 5px 13px; cursor: pointer; }
@@ -279,7 +279,7 @@
         const asked = `add_to_cart(product="${KETTLE}", option="${c.option}", quantity=${c.quantity})`;
         const back = r.ok ? { added: true, item: `${c.quantity} x ${KETTLE} (${c.option})` } : { added: false, reason: r.reason };
         const tries = Object.keys(seen).length, let_ = Object.values(seen).filter(Boolean).length;
-        // The same numbered colors as A tool's two halves: 3 the inputs, 4 what the rule caught (in the ask, the verdict and
+        // The same numbered colors as Schema vs function: 3 the inputs, 4 what the rule caught (in the ask, the verdict and
         // the reason), 5 what goes back. The input the check stopped turns red; one seen set, so each number shows once.
         const caught = { bad_quantity: "quantity", out_of_stock: "option" }[r.rule], marks = new Set();
         const arg = (k) => `\\b${k}=(?:"[^"]*"|\\d+)`;
@@ -408,7 +408,7 @@
       "Explain why the model picks a tool by its label alone",
       "Decide which tools need a rule in code, and cut each to the least it needs"],
     next: { href: "/learn/loop", label: "Loop" },
-    moved: { pick: "halves" },  // Which tool? is part of A tool's two halves now
+    moved: { pick: "halves" },  // Which tool? is part of Schema vs function now
     steps: [
       { id: "doer", short: "🧭 FAQ bot vs agent", title: "🧭 FAQ bot vs agent",
         body: () => `<p>Riley asks “Where's my kettle?”. An FAQ bot has one tool, <code>search_help_center</code>, a help article search; ${esc(bot)} has all ${TOOLS.length}. Both run on the same model and prompt, with you signed in as Riley. What can ${esc(bot)} do that the FAQ bot can't?</p>`,
@@ -432,7 +432,7 @@
           miss: ["", "Here both bots run on the same model. The only difference is which tools each one is offered.", "The prompt has your name, not your orders. The tracking comes from list_my_orders, when she asks for it."],
           why: "No prompt can make the FAQ bot know where your kettle is: without a tool that reads orders, the facts never reach it." } },
 
-      { id: "halves", short: "🪞 A tool's two halves", title: "🪞 A tool's two halves", mins: 7,  // two Try its: the rule counts one
+      { id: "halves", short: "🪞 Schema vs function", title: "🪞 Schema vs function", mins: 7,  // two Try its: the rule counts one
         body: () => `<p>${esc(bot)} read your order, yet a model can only write words. It asks for a tool by its label, and your code does the work. If the code behind two labels traded places, would the model notice?</p>`,
         lab: [{ kind: "click to explore", do: `${esc(bot)} has ${TOOLS.length} tools. Pick one and compare what the model sees with what your code runs.`, html: `${fewPills(TOOLS.map((t) => t.name), "lookup_order")}<div id="hv-out"></div>` },
           { kind: "ask the model", live: true, do: `Now ask one message twice: <b>A</b> as shipped, and <b>B</b> with the code behind two labels traded. Each side outlines the label the model asks for (shown, <b>not run</b>), and its arrow points to the code behind it.`, html: `<div id="pk"></div>` }],
@@ -507,7 +507,7 @@
           miss: ["", "The model might believe it and ask for 12. That's why the limit lives in code: the check never reads the message, only the number.", "The model may ask for 12, but asking isn't adding. The check runs before anything goes in the cart, and stops anything over 10."],
           why: "A customer can argue with a model, but not with a check that only looks at the quantity." } },
 
-      { id: "least", short: "🔑 Only what it needs", title: "🔑 Only what it needs",
+      { id: "least", short: "🔑 Least privilege", title: "🔑 Least privilege",
         body: () => `<p>A check in code only covers what someone thought of, and a tool can do anything its code can. A teammate has six ideas for new tools. For each one, if the model is fooled, what's the worst it can do?</p>`,
         lab: { kind: "click to explore", do: "For each of the six ideas: give it as it is, narrow it first (less data or a smaller job), or don't build it at all?", html: `<div id="lp-sort"></div>` },
         mount: (el) => sorter(el.querySelector("#lp-sort"), { cards: IDEAS, buckets: ["Give it", "Narrow it", "Don't"], kind: "least" }),

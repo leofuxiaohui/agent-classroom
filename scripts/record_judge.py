@@ -2,7 +2,7 @@
 
 Unit 11 (web/learn/judge.html) shows three recorded runs, each with a button to run it live instead:
   - Read the rubric: one kettle reply (h18_day_one) graded 5 times by A, the shipped rubric, and B, a vague one.
-  - Score the judge: the shipped rubric on the 16 test replies.
+  - Judge the judge: the shipped rubric on the 16 test replies.
   - Break the judge: A, the shipped rubric, and B, the same rubric without the troubleshooting rule, on the 26 dev replies.
 
 Each is run 3 times (COURSE_SOP D19). The page shows the first run, and the file keeps every run's counts, so a test

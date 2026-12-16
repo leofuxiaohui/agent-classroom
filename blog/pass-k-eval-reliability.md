@@ -16,7 +16,7 @@ about: Why repeated runs and pass^k matter when testing an AI support agent
 hero:
   file: pass-k-eval-reliability-hero.html
   text: "A row of nine coins, eight of them gold with a sun on the face and one dark green with a leaf."
-try: In the unit's third lesson, Run it again, run your eval case three times on a weaker prompt and see whether all three runs agree.
+try: In the unit's third lesson, Flaky evals, run your eval case three times on a weaker prompt and see whether all three runs agree.
 faq:
   - q: What is the difference between pass@k and pass^k?
     a: pass@k is the chance that at least one of k attempts succeeds. pass^k is the chance that all k attempts succeed. Code generation often uses pass@k because one working answer is enough. A support agent answers each customer once, so pass^k fits.
@@ -150,7 +150,7 @@ Penny's evals show the same shape on a real change. Before the one-line prompt e
 
 [course]
 
-Unit 10's "Run it again" lesson makes this concrete. It uses v2, the shorter Friday prompt from Penny's recorded pilot week that broke a rule. You run your own eval case on it, press Run 3 times and see whether the runs agree. A mixed result is the lesson: the case is flaky, and the agent is not reliable yet. [Unit 10's run lesson](/learn/tests#run) is where it happens.
+Unit 10's "Flaky evals" lesson makes this concrete. It uses v2, the shorter Friday prompt from Penny's recorded pilot week that broke a rule. You run your own eval case on it, press Run 3 times and see whether the runs agree. A mixed result is the lesson: the case is flaky, and the agent is not reliable yet. [Unit 10's run lesson](/learn/tests#run) is where it happens.
 
 ## What did pass^k find on Penny?
 
@@ -158,7 +158,7 @@ It caught one case a single run would likely have missed: Maya's kettle return, 
 
 [fig: w034]
 
-The course's evals unit has a Run it again lesson that replays this chat, `w034`, from Penny's recorded pilot week. A student pressed the replay against the real model. v1, Penny's full prompt, failed 3 of 3 presses, when the lesson expected v1 to pass and v2 to fail. We reran the lesson's default case on v1, and it passed two of three times.
+The course's evals unit has a Flaky evals lesson that replays this chat, `w034`, from Penny's recorded pilot week. A student pressed the replay against the real model. v1, Penny's full prompt, failed 3 of 3 presses, when the lesson expected v1 to pass and v2 to fail. We reran the lesson's default case on v1, and it passed two of three times.
 
 We wrote the benchmark case first. `w034-reason-is-not-yes` replays the chat's first two messages, and on the old prompt it passed 1 of 3 runs. Then we added one line to `agent/prompt.md`: an order number or a reason is not a yes, and only a clear go-ahead is.
 

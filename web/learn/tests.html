@@ -1,11 +1,11 @@
 <style>
-/* Unit 10, Run it again: the line on record for Jordan's case, and the note under two or more tallies. */
+/* Unit 10, Flaky evals: the line on record for Jordan's case, and the note under two or more tallies. */
 .ft-rec { margin: 6px 0 8px; padding: 8px 12px; border-left: 3px solid #94a3b8; background: #f8fafc; border-radius: 6px; font-size: 14px; }
 .ft-apart { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
 .ft-agree { margin: 8px 0; } .ft-agree .ft-rec { margin-top: 0; }
 @media (pointer: coarse) { .ft-agree .ls-btn { min-height: 44px; } }
 #ft-out .ft-sum { margin: 0; }
-/* Unit 10, Run it again, second part: how many runs passed, and the worst failure rate they can't rule out, as a bar of 100
+/* Unit 10, Flaky evals, second part: how many runs passed, and the worst failure rate they can't rule out, as a bar of 100
    customers. The bar shrinks as the runs grow. */
 .su-out { margin: 10px 0 4px; display: grid; gap: 6px; max-width: 68ch; }
 .su-out p { margin: 0; } .su-big { font-size: 18px; } .su-big b { color: #9a3412; }
@@ -14,7 +14,7 @@
 @media (prefers-reduced-motion: reduce) { .su-track i { transition: none; } }
 .su-key { font-size: 13px; color: var(--muted); }
 .su-fold { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); } .su-rule { margin: 8px 0 0; max-width: 68ch; }
-/* Unit 10, Run it again: the case as it will run, in one card (the messages as the store draws them, then what must
+/* Unit 10, Flaky evals: the case as it will run, in one card (the messages as the store draws them, then what must
    be true in words, each line under it); its edits fold under it. Each run sits under the line that counts it. */
 .ft-mini { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
 .ft-mini li { display: flex; justify-content: flex-end; }
@@ -231,7 +231,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
   const caseHtml = (label, who, ts, e) => `<div class="ls-lab">${label}</div>
         ${ts.length ? `<ol class="ft-mini">${ts.map((t) => `<li><div class="ft-c ls-bub c"><small>${esc(who)}</small>${esc(t)}</div></li>`).join("")}</ol>` : `<p class="ls-note">No messages: add one under “Change the messages”.</p>`}
         <div class="ft-must"><b>It passes if</b>${Object.keys(e).length ? `<ul>${Object.entries(e).map(([k, v]) => `<li><span>${esc((WORDS[k] || (() => k))(v))}</span> <code>${esc(`${k}: ${val(v)}`)}</code></li>`).join("")}</ul>`
-          : `<p class="ls-note">No checks ticked yet: tick them in “Trace to eval case”, the first lesson.</p>`}</div>`;
+          : `<p class="ls-note">No checks ticked yet: tick them in “Anatomy of an eval”, the first lesson.</p>`}</div>`;
   // One case card on top (who writes, their messages, what must be true), one button, on v2: the prompt that went red. Changing
   // the messages or running Jordan's case waits in a fold under the card. Each run sits under the line that counts it.
   function runner(el) {
@@ -254,7 +254,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     // The case as it will run: the customer's messages as the store draws them, then what must be true, in words.
     const now = () => {
       const who = q("#ft-c").selectedOptions[0].textContent, e = expect(), ts = lines();
-      q("#ft-now").innerHTML = `${caseHtml(from === "jordan" ? "Jordan's eval case · one that ships with Penny" : "Your eval case · from Trace to eval case", who, ts, e)}
+      q("#ft-now").innerHTML = `${caseHtml(from === "jordan" ? "Jordan's eval case · one that ships with Penny" : "Your eval case · from Anatomy of an eval", who, ts, e)}
         ${from === "jordan" ? `<p class="ft-rec" id="ft-rec">On record, on v1, with the fix, this case passed <b>${JORDAN_REC.passed} of ${JORDAN_REC.runs}</b> runs. Each of its ${JORDAN_REC.runs - JORDAN_REC.passed} misses came in a set of three where the other two passed. One miss asked first and never named the warranty: “${esc(JORDAN_REC.miss)}”</p>` : ""}`;
       labels();
     };
@@ -321,7 +321,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     // Results belong to the case they ran: change it in lesson 1, come back, and both sides start over.
     const key = JSON.stringify([S.customer, S.turns, expectOf()]);
     if (board.key !== key) { delete board.v1; delete board.v2; board.key = key; }
-    el.innerHTML = `<div class="ft-case">${caseHtml("Your eval case · from Trace to eval case", WHO[S.customer] || S.customer, S.turns, expectOf())}</div>
+    el.innerHTML = `<div class="ft-case">${caseHtml("Your eval case · from Anatomy of an eval", WHO[S.customer] || S.customer, S.turns, expectOf())}</div>
       <div class="ft-go"><button type="button" class="ls-btn main" id="ft-both" ${none ? "disabled" : ""}>Run both</button><small class="ft-cost">${k * 2} to ${k * 6} model calls</small></div>
       <div class="ft-two">${["v1", "v2"].map((p) => `<div><h4 id="ft-h-${p}"></h4><div id="ft-b-${p}"></div><button type="button" class="ls-btn ft-again" data-p="${p}" hidden>Run ${SIDE[p][1]} again</button></div>`).join("")}</div>
       <div id="ft-rg-sum" aria-live="polite"></div>`;
@@ -334,7 +334,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
       let p;
       if (a.passed && !b.passed) p = `<b>B</b> (v2) went red on ${broke(b)}, and <b>A</b> (v1) went green. Your case tells the two prompts apart.`;
       else if (a.passed && b.passed) p = `Both went green this time, so this run didn't tell v1 from v2. Run <b>B</b> again, and read its reply.`;
-      else if (!a.passed && !b.passed && S.called) p = `Both went red. Your case says “Penny must start a return”, so a good reply fails it too. Untick that check in <a href="#draft">Trace to eval case</a>, then run both again.`;
+      else if (!a.passed && !b.passed && S.called) p = `Both went red. Your case says “Penny must start a return”, so a good reply fails it too. Untick that check in <a href="#draft">Anatomy of an eval</a>, then run both again.`;
       else if (!a.passed && !b.passed) p = `Both went red: <b>A</b> (v1) on ${broke(a)}, <b>B</b> (v2) on ${broke(b)}. A case that fails on the good prompt too can't tell them apart yet. Run <b>A</b> again, and read which check broke.`;
       else p = `The other way round: <b>A</b> (v1) went red on ${broke(a)}, and <b>B</b> (v2) went green. Read <b>A</b>'s failures before you trust either.`;
       box.innerHTML = `<div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${p}</p></div>`;
@@ -463,7 +463,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     });
   }
 
-  // ---- Run it again's fold (How sure is 3 of 3?, a lesson of its own until 2026-12-11, the lesson's second press until 2026-12-13,
+  // ---- Flaky evals' fold (How sure is 3 of 3?, a lesson of its own until 2026-12-11, the lesson's second press until 2026-12-13,
   // when the course review found it a second idea): every run passed. The worst failure rate those runs can't rule out, 95% sure, is
   // 1 - 0.05^(1/n): 63 in 100 after 3, 26 after 10, about 10 after 30, 3 after 100, 1 after 300. Worked out, not measured.
   const RUNS = [3, 10, 30, 100, 300];
@@ -540,9 +540,9 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
       "Run an eval case several times, and save the replies before the one it tests, so you can trust what it says",
       "Keep every failure as a case in a golden dataset with two lanes, and rerun it all before you ship a change"],
     next: { href: "/learn/judge", label: "LLM judge" },
-    moved: { sure: "run", kinds: "/learn/judge#kinds", record: "/learn/judge#record" },  // How sure is 3 of 3? is Run it again's second part; Fix or test? and Did it happen? open and close Unit 11
+    moved: { sure: "run", kinds: "/learn/judge#kinds", record: "/learn/judge#record" },  // How sure is 3 of 3? is Flaky evals' second part; Fix or test? and Did it happen? open and close Unit 11
     steps: [
-      { id: "draft", short: "📋 Trace to eval case", title: "📋 Trace to eval case",
+      { id: "draft", short: "📋 Anatomy of an eval", title: "📋 Anatomy of an eval",
         body: () => `<p>Review can turn Maya's kettle chat (${chatLink("w034")}) into an <b>eval case</b>, a test Penny's replies must pass. Which of Maya's messages go in it, and what should it check?</p>`,
         lab: [{ kind: "click to explore", do: "Click <b>End here</b> on the message the case should end on.", html: `<div id="ft-s"></div>` },
           { kind: "click to explore", do: "Now tick the checks you'd use. Each one adds its line under <code>expect</code> in your case and shows whether it would catch Maya's early return.", html: `<div id="ft-x"></div>` },
@@ -564,7 +564,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
           miss: ["It feels like good news. But a case that never failed can't prove it would.", "", "A pass is the goal after a fix. Before it, a pass can mean the case is blind."],
           why: "Seeing it go red on v2 is the only proof it looks at the thing that broke." } },
 
-      { id: "run", short: "▶️ Run it again", title: "▶️ Run it again",
+      { id: "run", short: "▶️ Flaky evals", title: "▶️ Flaky evals",
         body: () => `<p><span class="ls-from">You ran your eval case once on each prompt.</span> Maya won't be the only customer to send those messages to Friday's v2. Does one run on v2 tell you how all of them would go?</p>`,
         lab: { kind: "ask the model", live: true, do: "Press <b>Run 3 times on v2</b>: do all three runs agree?", html: `<div id="ft-r"></div><details class="ls-peek su-fold"><summary>How many passes are enough? The rule of three</summary><div id="su-r"></div></details>` },
         note: `<li>The model picks each word by weighted chance, so the same eval case can pass one run and fail the next.</li><li>A failed run may be a picky check. If Penny slipped, it counts: a customer gets one run, so 1 of 3 is a fail.</li><li>Score each job apart: a total hides one that always fails.</li>`,
@@ -576,15 +576,15 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
             { label: "the eval case expects no start_return", ok: (e) => (e.request.expect.tools_not_called || []).includes("start_return") },
             { label: "the run came back with a result", ok: (e) => typeof e.reply.passed === "boolean" },
           ],
-          hint: "It runs on v2. The checks come from “Trace to eval case”.",
-          show: "Keep tools_not_called ticked in “Trace to eval case”, then press Run 3 times on v2.",
+          hint: "It runs on v2. The checks come from “Anatomy of an eval”.",
+          show: "Keep tools_not_called ticked in “Anatomy of an eval”, then press Run 3 times on v2.",
         },
         idea: "One run proves little: a mixed result means flaky, and 3 passes rule out only a common failure.",
         check: { q: "An eval case passes 2 of 3 runs. Is it fixed?", options: ["Yes: most of the runs passed", "No: it is flaky, so Penny isn't reliable yet", "No: any failed run means the case itself is wrong"], answer: 1,
           miss: ["Two of three feels like a pass. But one customer in three would get the failure.", "", "The case may be fine. A flaky result means the behavior is unsteady, not that the test is broken."],
           why: "A customer gets one run, not the best of three. Call it fixed only when every run passes." },
         builders: {
-          what: `Where an eval case lives: a few lines of YAML in <code>evals/cases.yaml</code>, and <code>evals/run_evals.py</code> runs them all. To turn a real failed chat into a case of your own, open <a href="/learn/prove#red">Unit 17, lesson 1: From chat to test</a> (Advanced, for builders).`,
+          what: `Where an eval case lives: a few lines of YAML in <code>evals/cases.yaml</code>, and <code>evals/run_evals.py</code> runs them all. To turn a real failed chat into a case of your own, open <a href="/learn/prove#red">Unit 17, lesson 1: Regression test</a> (Advanced, for builders).`,
           html: `<div id="ft-w"></div>`,
           open: (el) => where(el.querySelector("#ft-w")),
         } },

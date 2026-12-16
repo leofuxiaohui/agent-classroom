@@ -9,7 +9,7 @@ API. It's optional: `uv sync --extra vectors` installs it, and the model downloa
 time it runs. Without it, `available()` is False and Penny's search stays on keywords.
 
 Each chunk's vector is kept in data/vectors/chunks.json under a hash of the text it was made from, so when an article
-changes, only the chunks whose text changed are embedded again (Unit 21, "Design for a customer").
+changes, only the chunks whose text changed are embedded again (Unit 21, "Search architecture").
 No numpy: it's a few loops you can read, and 124 chunks take about a millisecond.
 """
 import hashlib

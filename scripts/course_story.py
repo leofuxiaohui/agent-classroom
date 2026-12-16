@@ -2,7 +2,7 @@
 
 A review walks a unit lesson by lesson, and each Read can pass every rule on its own while the thread between them
 breaks: a name that stands for two things, or a change the page never mentions. Found 2026-12-03 in Unit 10: the POV
-showed Tuesday's recorded chat failing on v1, then Run it again ran today's v1, fixed since, and passed, with no word
+showed Tuesday's recorded chat failing on v1, then Flaky evals ran today's v1, fixed since, and passed, with no word
 on the page that v1 had changed. Read this printout top to bottom as a student would, and ask of each Read: does it
 follow from the one before, and is every version, customer and day it names the same one as before?
 

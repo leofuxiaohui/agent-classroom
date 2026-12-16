@@ -65,7 +65,7 @@ def test_score_the_judge_says_what_each_number_counts():
     # 2026-12-06 (row 415, COURSE_SOP G1, G8): "People label first" had the student label nothing, put 42, 10, dev 26
     # and test 16 in one Read without saying what each counted, and asked "why both scores?" under a dev/test bar.
     s = step("labels")
-    assert '"🎯 Score the judge", title: "🎯 Score the judge"' in s and "People label first" not in J
+    assert '"🎯 Judge the judge", title: "🎯 Judge the judge"' in s and "People label first" not in J
     body = s[s.index("body:"):s.index("lab:")]
     assert "jj-split" not in body and body.count("?") == 1
 

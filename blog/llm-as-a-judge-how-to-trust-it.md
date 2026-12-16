@@ -143,7 +143,7 @@ Our own labels show it. The hazard check has 42 hand-labeled replies, 10 of them
 
 [fig: alwayspass]
 
-On the 16 test replies, always-PASS agrees on 13. Hamel Husain's [guide to building a judge](https://hamel.dev/blog/posts/llm-judge/) says to report the true positive rate and true negative rate separately. Eugene Yan cites a study where a model found over 95% of good summaries but only 30 to 60% of bad ones. [Unit 11's Score the judge lesson](/learn/judge#labels) lets you try a judge that never reads.
+On the 16 test replies, always-PASS agrees on 13. Hamel Husain's [guide to building a judge](https://hamel.dev/blog/posts/llm-judge/) says to report the true positive rate and true negative rate separately. Eugene Yan cites a study where a model found over 95% of good summaries but only 30 to 60% of bad ones. [Unit 11's Judge the judge lesson](/learn/judge#labels) lets you try a judge that never reads.
 
 ## Why a dev set and a test set?
 

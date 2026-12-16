@@ -119,7 +119,7 @@ An eval case is a recorded conversation up to the failure, plus what a good repl
 
 [fig: maya]
 
-Keep only the messages that cause the bug. The case holds the customer's side, and its checks describe a good reply. In `evals/cases.yaml` each case lists its `turns` and an `expect` block with checks such as `tools_called`, `tools_not_called`, `mentions_any`, `must_not_mention` and `outcome`. In the course, the Review page has a "Turn into an eval case" button that drafts one from a real chat. [Unit 10's Trace to eval case lesson](/learn/tests#draft) has you pick the message the case should end on.
+Keep only the messages that cause the bug. The case holds the customer's side, and its checks describe a good reply. In `evals/cases.yaml` each case lists its `turns` and an `expect` block with checks such as `tools_called`, `tools_not_called`, `mentions_any`, `must_not_mention` and `outcome`. In the course, the Review page has a "Turn into an eval case" button that drafts one from a real chat. [Unit 10's Anatomy of an eval lesson](/learn/tests#draft) has you pick the message the case should end on.
 
 ## Why not save the good reply and require an exact match?
 

@@ -9,7 +9,7 @@ answer that comes from there says "recorded": true. Anything else says how to in
     POST /api/learn/vectors/search    one question, three ways: keywords, vectors and hybrid, each with ranks
     POST /api/learn/vectors/cutoff    the closest chunk, its words and score, for questions the help center answers and ones it can't
     POST /api/learn/vectors/measure   recall@3: the labeled questions, where each search ranks the right article
-    POST /api/learn/vectors/fresh     add a line to one chunk: how many embed again, and how long (Design for a customer's 10 ms)
+    POST /api/learn/vectors/fresh     add a line to one chunk: how many embed again, and how long (Search architecture's 10 ms)
     POST /api/learn/vectors/members   one question for Riley or Jordan: every article's top 3, and the top 3 of what they may read
     GET  /api/learn/vectors/map       every chunk on a flat map (made offline with t-SNE), and where four questions land
     GET  /api/learn/vectors/chunkings recall@3 with the articles chunked three ways (recorded)

@@ -119,7 +119,7 @@ A flag means a code check caught something, such as a return with no yes from th
 
 [fig: flag]
 
-Random picks matter because flags look backward. Every flag was written after someone saw a failure, so a failure nobody has met yet carries no mark. A random pick is the only way to land on one. A flagged chat is not always a failed one either, so it still needs reading. In [Unit 9's Pick a sample lesson](/learn/errors#sample) you draw ten chats twice and count how many random picks carry no mark at all.
+Random picks matter because flags look backward. Every flag was written after someone saw a failure, so a failure nobody has met yet carries no mark. A random pick is the only way to land on one. A flagged chat is not always a failed one either, so it still needs reading. In [Unit 9's Random vs flagged lesson](/learn/errors#sample) you draw ten chats twice and count how many random picks carry no mark at all.
 
 ## How do you read a chat and count the problems?
 
@@ -145,7 +145,7 @@ If Penny searches for a cast iron skillet and gets linen napkins, the cause is t
 
 A prompt that keeps growing with rules is a sign that some of them belong in code. Code checks have limits too, and the day-one set shows where they run out. It is 30 recorded chats with a hand-written answer key that marks 11 of them as failures. Five automatic code checks in `evals/code_checks.py` flag 9 of those 11.
 
-The two they miss are both help-center searches that missed the answer. In one, a customer asked whether the store ships to Canada. Penny suggested trying a Canadian address at checkout, although the shipping article says the store ships within the US only. Those need reading, and the fix goes in how she searches and what the knowledge holds. [Unit 9's Fix at the source lesson](/learn/errors#fix) lets you place each fix yourself.
+The two they miss are both help-center searches that missed the answer. In one, a customer asked whether the store ships to Canada. Penny suggested trying a Canadian address at checkout, although the shipping article says the store ships within the US only. Those need reading, and the fix goes in how she searches and what the knowledge holds. [Unit 9's Fix the right layer lesson](/learn/errors#fix) lets you place each fix yourself.
 
 [fig: daycheck]
 

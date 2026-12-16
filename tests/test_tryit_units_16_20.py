@@ -175,7 +175,7 @@ def test_which_tools_to_connect_draws_the_real_rule_beside_their_marked_text():
     description, with the instruction in it marked red. So the rule must still be in the prompt, each card's marked
     words must be in its own text, and the title asks the lesson's question (COURSE_SOP G1)."""
     c = page("connect")
-    assert 'title: "🛡️ Which outside tools to connect"' in c and 'short: "🛡️ Which tools to connect"' in c
+    assert 'title: "🛡️ Which tools to trust?"' in c and 'short: "🛡️ Which tools to trust?"' in c
     assert "/Never invent prices[^.]*\\./" in c
     rule = re.search(r"Never invent prices[^.]*\.", PROMPT)
     assert rule and len(rule.group(0)) < 120, "the rule the picture quotes"

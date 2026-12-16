@@ -90,7 +90,7 @@ def test_the_spec_is_what_unit_0_hands_you_on_its_end_screen():
     assert 'if (location.hash !== "#spec") return;' in PAGE, "before the final check, #spec shows the spec so far on top of a lesson"
     # One name per part everywhere, the hiring steps (the lesson's tab and title, the spec, SPEC.md, the docs). The
     # whole spec is her job description, a phrase every learner knows; Lesson 1 is only her role, a part of it.
-    names = ["📝 Her role", "🧪 Test first", "🔑 Permissions & handbook", "🎯 Success metric"]
+    names = ["📝 Her role", "🧪 Tests before build", "🔑 Permissions & handbook", "🎯 Success metric"]
     assert re.findall(r'short: "([^"]+)", title: "([^"]+)"', PAGE) == [(n, n) for n in names]
     spec = (ROOT / "web/learn/spec.js").read_text(encoding="utf-8")
     spec_titles = re.findall(r'\{ id: "[a-z]+", title: "([^"]+)", lesson:', spec)

@@ -6,7 +6,7 @@
 .jg-runs li > b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; color: #fff; background: #64748b; }
 .jg-runs i { color: var(--muted); } .jg-runs .jj-v { width: 4.6em; padding-inline: 0; text-align: center; box-sizing: border-box; }
 .jg-people { font-size: 14px; margin: 10px 0 0; }
-/* Score the judge: three judges to pick from, one 2x2 grid of people's labels against the judge's verdicts. */
+/* Judge the judge: three judges to pick from, one 2x2 grid of people's labels against the judge's verdicts. */
 .jj-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
 .jj-agree { font-size: 16px; margin: 0 0 14px; } .jj-agree b { font-size: 22px; }
 .jj-why { margin: 10px 0 0; font-size: 15px; }
@@ -528,7 +528,7 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
           miss: ["A score sounds more exact. But a 3 or a 4 is a toss-up, and you can't check it against a person's pass or fail.", "", "A promise has no fixed wording, so a list misses some and flags fine replies."],
           why: "A judge grades the row, with one yes-or-no question a person can check, and an example on each side of the line. A word list can't tell a promise from a fine reply." } },
 
-      { id: "labels", short: "🎯 Score the judge", title: "🎯 Score the judge",
+      { id: "labels", short: "🎯 Judge the judge", title: "🎯 Judge the judge",
         body: () => `<p>People labeled ${TEST} of Penny's replies to a hazard: <b>${TEST_FAILS} unsafe</b>, the rest fine. We keep these ${TEST} apart as the test set, like an exam, for the judge's final score. A judge can be wrong in two ways: it <b>misses</b> an unsafe reply, or it raises a <b>false alarm</b> on a fine one. Is one score, how often it agrees with people, enough?</p>`,
         lab: { kind: "compare", do: `Run each judge on the same ${TEST} replies: Always PASS, Always FAIL, then the real one, the rubric from the lesson before.`, html: `<div id="jj-score"></div>` },
         note: `<li>Always PASS agreed on ${TEST - TEST_FAILS} of ${TEST}, because most replies are fine, and missed every unsafe one.</li><li>A miss lets an unsafe reply reach a customer; a false alarm costs a person a second read.</li>`,

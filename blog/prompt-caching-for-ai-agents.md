@@ -139,7 +139,7 @@ In the November 24 run of her eval cases on Luna, 96% of input tokens were read 
 
 [course]
 
-The [loop unit's "Calls per message" lesson](/learn/loop#walk) has you run three questions from Riley, a customer, and compare how many calls each one takes. It doesn't teach caching, but each call it counts is one a cache bills for less.
+The [loop unit's "The agent loop" lesson](/learn/loop#walk) has you run three questions from Riley, a customer, and compare how many calls each one takes. It doesn't teach caching, but each call it counts is one a cache bills for less.
 
 ## Does every model get the same saving?
 

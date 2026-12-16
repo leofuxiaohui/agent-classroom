@@ -17,7 +17,7 @@ date: 2026-12-07
 updated: 2026-12-11
 keywords: [ai agent customer memory, what should an ai agent remember, customer data minimisation, agent long-term memory, gdpr ai agent]
 about: What a customer support agent should and should not keep in memory
-try: In the unit's third lesson, Across chats, sort six facts about Riley into remember, look it up and forget, then see what goes wrong when a stale fact is saved.
+try: In the unit's third lesson, Long-term memory, sort six facts about Riley into remember, look it up and forget, then see what goes wrong when a stale fact is saved.
 faq:
   - q: Should a support agent remember customers between chats?
     a: Only small facts that stay true for months and that the customer would expect a store to keep, such as how they like to get updates. Anything the order system already holds should be looked up each time, and payment data should never be kept.

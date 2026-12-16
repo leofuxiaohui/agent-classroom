@@ -38,7 +38,7 @@ def options(src: str) -> list[str]:
 
 def test_calls_per_message_is_the_live_run_alone():
     walk = step(LOOP, "walk")
-    assert 'title: "🔢 Calls per message"' in walk
+    assert 'title: "🔢 The agent loop"' in walk
     assert 'lab: { kind: "ask the model", live: true,' in walk, "one Try it, the live run"
     assert "#wk" not in LOOP and "function states()" not in LOOP and "function walk(" not in LOOP, "the step-through is gone"
     assert "<p>Riley asks three questions. How many model calls does each one take?</p>" in walk

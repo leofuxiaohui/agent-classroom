@@ -112,7 +112,7 @@
 
   // ---- 3. cost per resolution ------------------------------------------------------------------------
   // The model's cost per chat: from Monitor if prices are set in .env (LLM_PRICE_IN, LLM_PRICE_OUT), else the
-  // measured Luna figure (about $0.12 per 1,000 conversations, WORKSHOP.md, Pick a model).
+  // measured Luna figure (about $0.12 per 1,000 conversations, WORKSHOP.md, Model benchmarking).
   let PILOT = null;
   try { PILOT = (await Lesson.api("/api/monitor?source=first_week")).total; } catch { PILOT = null; }
   if (PILOT && PILOT.cost != null && PILOT.conversations) { S.model = PILOT.cost / PILOT.conversations; S.modelFrom = "pilot"; }
@@ -272,7 +272,7 @@
           miss: ["It's tempting to read it for everyone. But 92% didn't answer, and the quietly stuck mostly don't.", "", "It isn't worthless: the answers and the low scores are real. It just doesn't speak for the 92%."],
           why: "4.6 is an average of the 8% who chose to answer: true of them, and silent about the 92% who didn't." } },
 
-      { id: "cost", short: "💰 Cost per resolution", title: "💰 Cost per resolution",
+      { id: "cost", short: "💰 Unit economics", title: "💰 Unit economics",
         body: () => `<p>Reopens and CSAT say how well she does. To see what each fixed problem costs, add up what ${esc(bot)} costs in a month (the model, plus the chats she hands to a person), and divide by the chats she <b>resolved</b>. Is that more or less than what a person costs per ticket?</p>`,
         lab: { kind: "click to explore", do: "Type your own team's figure in the last box, A person's cost per ticket. Then press Every chat to compare.", html: `<div id="vl-cost"></div>` },
         note: `<li>A person's minute costs more than the model does for thousands of chats, at about a hundredth of a cent each.</li><li>So a good hand-off (the order number already asked for) saves more than any cheaper model could.</li><li>A chat that fixed nothing still costs money and buys nothing.</li>`,

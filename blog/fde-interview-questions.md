@@ -152,12 +152,12 @@ They ask how you'd run an agent for real: a test set as the gate, safe actions, 
 
 | Question | A strong answer | Where to practice |
 |---|---|---|
-| How do you know a prompt change is safe? | A fixed eval set, run several times, as the gate. Count the cases that pass every run, as [pass^k](/blog/pass-k-eval-reliability) does | [Unit 10: Run it again](/learn/tests#run) |
-| Which model would you pick? | The cheapest that passes your evals, with the hard turns routed to a bigger one | [Unit 17: Pick a model](/learn/prove#model) |
-| Can you trust an LLM judge? | Only once it agrees with people on cases you labeled yourself | [Unit 11: Score the judge](/learn/judge#labels) |
-| How does the agent act safely? | The model picks, code checks: the least access, a person's yes before a risky write, a trail | [Unit 6: A person steps in](/learn/guardrails#approve) |
-| Where does customer data go? | Mask what you can before a trace leaves, and read the model provider's terms on retention | [Unit 23: What leaves the laptop](/learn/observe#redact) |
-| How would you design the search? | Chunks, a hybrid search and a recall test, measured before you switch | [Unit 21: Design for a customer](/learn/vectors#design) |
+| How do you know a prompt change is safe? | A fixed eval set, run several times, as the gate. Count the cases that pass every run, as [pass^k](/blog/pass-k-eval-reliability) does | [Unit 10: Flaky evals](/learn/tests#run) |
+| Which model would you pick? | The cheapest that passes your evals, with the hard turns routed to a bigger one | [Unit 17: Model benchmarking](/learn/prove#model) |
+| Can you trust an LLM judge? | Only once it agrees with people on cases you labeled yourself | [Unit 11: Judge the judge](/learn/judge#labels) |
+| How does the agent act safely? | The model picks, code checks: the least access, a person's yes before a risky write, a trail | [Unit 6: Human in the loop](/learn/guardrails#approve) |
+| Where does customer data go? | Mask what you can before a trace leaves, and read the model provider's terms on retention | [Unit 23: Trace redaction](/learn/observe#redact) |
+| How would you design the search? | Chunks, a hybrid search and a recall test, measured before you switch | [Unit 21: Search architecture](/learn/vectors#design) |
 
 The search row has a number behind it. In Unit 21 the whole-article search made Penny read 816 words a question, against about a sixth of that with chunks.
 
