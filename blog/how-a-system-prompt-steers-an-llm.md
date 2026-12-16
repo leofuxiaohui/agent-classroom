@@ -98,7 +98,7 @@ figures:
 ---
 You type "never put a cast iron pan in the" into a language model, and it writes "dishwasher". Nobody taught it the Copper Pot care guide. The word is a likely continuation of that phrase in the text it learned from.
 
-Copper Pot is a made-up kitchen store, and Penny is the support agent you build for it in the course. How do you get a model that guesses likely words to answer as her?
+Copper Pot is a made-up kitchen store, and Penny is the service agent you build for it in the course. How do you get a model that guesses likely words to answer as her?
 
 A system prompt does it, with no guarantee. We tried it on Penny. When Riley, a customer, typed just "do you sell", she answered "What are you looking for?" and nothing else, though her prompt says what the store sells. Only 2 of 10 runs named the range. One new prompt line took it to 10 of 10, but a vaguer line only reached 5.
 
@@ -163,7 +163,7 @@ For why ten runs and not one, see [pass^k](/blog/pass-k-eval-reliability). Saved
 
 ## What should you check in your own prompt?
 
-Start from the job and the nevers (what the agent must never do) you wrote down first, in [how to write a spec for an AI agent](/blog/how-to-write-a-spec-for-an-ai-agent). Then sort each thing you need into the place that suits it, with Penny, our support agent, as the example:
+Start from the job and the nevers (what the agent must never do) you wrote down first, in [how to write a spec for an AI agent](/blog/how-to-write-a-spec-for-an-ai-agent). Then sort each thing you need into the place that suits it, with Penny, our service agent, as the example:
 
 | You need | Where it goes | Penny's example |
 |---|---|---|

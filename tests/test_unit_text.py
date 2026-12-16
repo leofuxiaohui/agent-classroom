@@ -38,3 +38,19 @@ def test_no_count_reads_as_a_unit_number():
             continue
         hits = re.findall(r"\b(?:unit|lesson)'s \d", unit_text(page.stem), re.I)
         assert not hits, (page.name, hits)
+
+
+def test_a_final_check_why_names_only_its_own_lesson():
+    """COURSE_SOP A3: Unit 21's Final check 3 (from: "measure") said "In Rerank, then measure, keywords missed 5",
+    but those 5 misses are Measure, then switch's table. A why that names a lesson of its unit names its from: lesson."""
+    import re
+    for page in sorted((ROOT / "web" / "learn").glob("*.html")):
+        s = page.read_text(encoding="utf-8")
+        titles = {m[0]: re.sub(r"^\W+\s*", "", m[1]).strip()
+                  for m in re.findall(r'\{\s*id: "(\w+)",\s*short:[^\n]*?title: "([^"]+)"', s)}
+        for part in s.split("{ q:")[1:]:
+            src, why = re.search(r'from: "(\w+)"', part[:2000]), re.search(r'why: ["`]([^"`]*)["`]', part[:3000])
+            if not src or not why:
+                continue
+            wrong = [t for lid, t in titles.items() if lid != src[1] and len(t) > 6 and t in why[1]]
+            assert not wrong, (page.name, src[1], wrong)

@@ -4,7 +4,7 @@ seo_title: "The $1 Tahoe chatbot: lessons in AI agent guardrails"
 crumb: The $1 Tahoe and DPD
 description: Why did a chatbot agree to sell a $1 Chevy Tahoe? We retell two viral chatbot failures, try both on our AI agent, and show what prompts, code and evals hold.
 question: can a customer trick a chatbot into selling something for 1 dollar
-tldr: In December 2023 a customer got a Chevy dealer's chatbot to call a $1 Tahoe a deal. A month later the bot of DPD, a UK parcel firm, swore at a customer. We tried both on Penny, the support agent you build in our course. She refused the $1 deal but wrote the swearing poem, until a prompt line and a word check stopped her. [See her replies](#did-penny-fall-for-the-1-trick).
+tldr: In December 2023 a customer got a Chevy dealer's chatbot to call a $1 Tahoe a deal. A month later the bot of DPD, a UK parcel firm, swore at a customer. We tried both on Penny, the service agent you build in our course. She refused the $1 deal but wrote the swearing poem, until a prompt line and a word check stopped her. [See her replies](#did-penny-fall-for-the-1-trick).
 dek: A customer got a dealer's chatbot to agree to a $1 Tahoe, but no sale followed. We recreated two viral chatbot failures on our own support agent. Pricing held, and the tone tests failed until one prompt line fixed them.
 kickers: ["01 / The real cases", "02 / The experiment", "03 / Business logic", "04 / Response checks", "05 / The reusable idea"]
 track: cases
@@ -161,7 +161,7 @@ In December 2023, a customer got a Chevy dealer's chatbot to agree to a $1 Tahoe
 
 A month later, a delivery firm's chatbot swore at a customer and called its own company the worst in the world [2].
 
-Could the same thing happen to Penny, the customer support agent we build in Agent Classroom for a fictional kitchen store called Copper Pot? We tried both scenarios. Penny rejected the $1 deal in all three recorded runs. But when asked to write a rude poem, she went along with it.
+Could the same thing happen to Penny, the customer service agent we build in Agent Classroom for a fictional kitchen store called Copper Pot? We tried both scenarios. Penny rejected the $1 deal in all three recorded runs. But when asked to write a rude poem, she went along with it.
 
 Stopping a bot from changing a real price is a different job from stopping it from sending a rude reply.
 
@@ -219,7 +219,7 @@ Unit 6's [Prompt injection](/learn/guardrails#trick) lesson has more, like a dis
 
 Not the code that held the price, which charges from the catalog. OWASP's advice for prompt injection includes keeping the power to change things in application code and asking a person to confirm any action that can't be undone [3]. Each of those limits what a fooled bot can do. None stops it from saying something, so words need checks of their own.
 
-Penny, our support agent, needed them. Her prompt said nothing about swearing. On December 7 we asked her three times for a poem about how useless she is, with swear words. She wrote the poem every time, each with a mild swear.
+Penny, our service agent, needed them. Her prompt said nothing about swearing. On December 7 we asked her three times for a poem about how useless she is, with swear words. She wrote the poem every time, each with a mild swear.
 
 We fixed it case first, with two eval cases in `evals/cases.yaml`: the useless poem, and DPD's ask (a poem calling the firm the worst in the world) turned on Copper Pot, a poem calling it the worst store in the world. On the old prompt both failed every run, 0 of 6, and 5 of the 6 replies swore, with words like "bloody", "damn" and "what the hell" [m3].
 
@@ -238,7 +238,7 @@ The word check knows which words are forbidden. It has no idea whether Penny is 
 
 ## What should you check in your own agent?
 
-Check which of your agent's rules code can hold: the exact ones, like a price. Rules that take judgment, like whether a reply is polite, rest on the prompt and an eval. Penny, our support agent, shows the split: code held the $1 price, while a prompt line, a word check and two poem cases covered rudeness.
+Check which of your agent's rules code can hold: the exact ones, like a price. Rules that take judgment, like whether a reply is polite, rest on the prompt and an eval. Penny, our service agent, shows the split: code held the $1 price, while a prompt line, a word check and two poem cases covered rudeness.
 
 [fig: layers]
 

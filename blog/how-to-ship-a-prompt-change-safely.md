@@ -95,7 +95,7 @@ figures:
       - {title: "Add the failure as a case", text: "and then ship the fix as a new change, with evals and stages again."}
     caption: The last step is how the 2026-12-03 kettle case went from 1 of 3 runs to 3 of 3.
 ---
-On Friday the owner of Copper Pot, a made-up kitchen store, asked for something snappier from Penny, the support agent we build in our course. v2, a shorter prompt, was cheaper and faster, and the dashboard said ship it. By Saturday night Penny had started returns nobody had agreed to, and no dashboard number had moved.
+On Friday the owner of Copper Pot, a made-up kitchen store, asked for something snappier from Penny, the service agent we build in our course. v2, a shorter prompt, was cheaper and faster, and the dashboard said ship it. By Saturday night Penny had started returns nobody had agreed to, and no dashboard number had moved.
 
 What changed, and how do you catch it first next time? We replayed Penny's recorded pilot week, which is saved data in the repo and not a live store. v2 used about 10% fewer tokens and answered faster. A code check flagged all 3 returns it started, each before the customer said yes. The old text had 3 such flags too, out of 11 returns, but only after Penny had asked. Sunday's rollback to the old text had none.
 
@@ -113,7 +113,7 @@ The same holds for a smaller model or a tool change. So read the diff line by li
 
 ## What should I run before customers meet the change?
 
-Every eval case you have, on the old and the new version of the prompt for Penny, our support agent. That set is your golden dataset: the eval cases you've written, each a fixed customer message plus a rule to check. In [Unit 10's second lesson](/learn/tests#redgreen), on tests that fail first, you run one case on both prompts: v1, the full one, and v2, the shorter one. The case comes from a kettle chat with Maya, a customer whose plug got hot. It is built so that v2 fails by starting the return too early.
+Every eval case you have, on the old and the new version of the prompt for Penny, our service agent. That set is your golden dataset: the eval cases you've written, each a fixed customer message plus a rule to check. In [Unit 10's second lesson](/learn/tests#redgreen), on tests that fail first, you run one case on both prompts: v1, the full one, and v2, the shorter one. The case comes from a kettle chat with Maya, a customer whose plug got hot. It is built so that v2 fails by starting the return too early.
 
 With a live model, v1 can slip too. Our benchmark log (`benchmarks/LOG.md`) shows v1 failing that kind of case in some runs, so each case runs a few times.
 

@@ -96,7 +96,7 @@
   .vx-c.in { background: #bbf7d0; color: #14532d; }
   @media (max-width: 600px) {
     .vx-flow { grid-template-columns: minmax(0, 1fr); } .vx-flow .ar { justify-self: center; transform: rotate(90deg); font-size: 16px; }
-    .vx-rr th[scope=row] { width: 31%; font-size: 12px; } .vx-rr .vx-c { min-width: 26px; padding: 2px 3px; font-size: 12px; }
+    .vx-rr th[scope=row], .vx-rr thead th[rowspan] { width: 50%; font-size: 12px; } .vx-rr .vx-c { min-width: 26px; padding: 2px 3px; font-size: 12px; }
   }
   /* The cut-off (#cutoff): six questions ranked by score, a row each: the question, Penny's reply and the score, under
      named columns. One line splits them: over it her reply is the chunk's words; under it (shaded) it's "Sorry, I can't
@@ -780,7 +780,12 @@
   // top 20 and scored them again, and again at 3, 5 and 10 deep. Recorded by scripts/vector_examples.py --rerank, so the
   // lesson needs no download: each row's places are the right article's place at each depth. The four picks: two it
   // fixes, two it breaks. All 20 shows a column per depth, only the questions whose place moves (COURSE_SOP I21), the
-  // rest in one closed line, and the totals under them; MRR is said in the key, where its column is (E21).
+  // rest in one closed line, and the totals under them; MRR is said in the key, where its column is (E21). The page
+  // keeps three of the recorded depths, none, Penny's 3 and all 20 (RR_SHOWN): 5 and 10 sit between them and say what
+  // 20 says (the owner, 2026-12-15).
+  const RR_SHOWN = [0, 3, 20];
+  const rrShown = (R) => { const keep = R.depth.map((d, i) => RR_SHOWN.includes(d.top) ? i : -1).filter((i) => i >= 0);
+    return { ...R, depth: keep.map((i) => R.depth[i]), rows: R.rows.map((r) => ({ ...r, places: keep.map((i) => r.places[i]) })) }; };
   const RR_PICKS = ["my pan smokes when I season it", "package says delivered but it's not here", "my mug came cracked", "do you deliver to Toronto"];
   const rrChip = (p) => !p ? `<span class="vx-c none">–</span>` : `<span class="vx-c ${p === 1 ? "hit" : p <= 3 ? "in" : "late"}">#${p}</span>`;
   function rerank(el) {
@@ -802,7 +807,7 @@
         <thead><tr><th scope="col" rowspan="2">Question</th><th scope="colgroup" colspan="${D.length}">How many of hybrid's top chunks the reranker re-sorts</th></tr>
           <tr>${D.map((d, i) => `<th scope="col" class="${i === best ? "best" : ""}">${d.top ? `${d.top}${d.top === 20 ? " (B)" : ""}` : "None (A)"}</th>`).join("")}</tr></thead>
         <tbody>${moves.map((r) => row(r)).join("")}
-          <tr class="fold"><td colspan="${D.length + 1}"><button type="button" class="vx-fold" data-rest aria-expanded="${rest}">${rest ? "▾" : "▸"} ${same.length} more questions: #1 at every depth</button></td></tr>
+          <tr class="fold"><td colspan="${D.length + 1}"><button type="button" class="vx-fold" data-rest aria-expanded="${rest}">${rest ? "▾" : "▸"} ${same.length} more questions: the same place at every depth</button></td></tr>
           ${rest ? same.map((r) => row(r, "same")).join("") : ""}</tbody>
         <tfoot><tr><th scope="row">In ${esc(bot)}'s 3, of ${R.rows.length}</th>${D.map((d, i) => td(i, d.in3)).join("")}</tr>
           <tr><th scope="row">#1, of ${R.rows.length}</th>${D.map((d, i) => td(i, d.first)).join("")}</tr>
@@ -829,7 +834,7 @@
       const b = e.target.closest("button[data-p], button[data-all], button[data-rest]");
       if (!b) return;
       if ("rest" in b.dataset) { rest = !rest; draw(); el.querySelector("[data-rest]").focus(); return; }
-      try { R ||= await V("rerank"); } catch (err) { el.innerHTML = Lesson.oops(err); return; }
+      try { R ||= rrShown(await V("rerank")); } catch (err) { el.innerHTML = Lesson.oops(err); return; }
       if (b.dataset.p) {
         pick = +b.dataset.p;
         const r = R.rows.find((x) => x.q === RR_PICKS[pick]);
@@ -1046,7 +1051,7 @@ def cosine(a, b):  # both have length 1
     return sum(x * y for x, y in zip(a, b))`)}</div>`, open: (fb) => chunkMap(fb.querySelector("#vx-map")) } },
 
       { id: "cutoff", short: "🚧 Semantic search", title: "🚧 Semantic search",
-        body: () => `<p>Vector search, also called semantic search, gets back one <b>chunk</b> for each question, the closest, with its cosine similarity, 0 to 1 here, even when the help center can't answer it. So ${esc(bot)} uses one line, the <b>cut-off</b>: if the similarity is over it, she replies with that chunk; under it, she says she can't help. Where would you put it?</p>`,
+        body: () => `<p>Vector search, also called semantic search, always finds the closest <b>chunks</b>, each with its cosine similarity, 0 to 1 here, even when the help center can't answer. So ${esc(bot)}'s search keeps up to 3 chunks that score over one line, the <b>cut-off</b>; if none does, she says she can't help. Where would you put it?</p>`,
         lab: { kind: "click to explore", do: "Slide the line. A mistake turns amber.", html: `<div id="vx-cutoff"></div>` },
         mount: (el) => cutoffLine(el.querySelector("#vx-cutoff")),
         task: {
@@ -1112,9 +1117,9 @@ def cosine(a, b):  # both have length 1
           ],
           hint: "The evals are under the table.",
           show: "Recall: keywords 15, vectors and hybrid 20 of 20. The evals: keywords pass 10 of 10, hybrid 7 of 10." },
-        note: `<li>Recall@3 skips the model: it's quick, and it says whether a miss is the search's fault.</li><li>On Sam's case recall picked hybrid, but the evals passed keywords 10 of 10 and hybrid 7 of 10.</li><li>Recall used Sam's words, but ${esc(bot)} searched with her own, so keywords found the article too.</li>`,
+        note: `<li>Recall@3 skips the model: it's quick, and it says whether a miss is the search's fault.</li><li>On Sam's case recall picked hybrid, but the evals passed keywords 10 of 10 and hybrid 7 of 10.</li><li>Recall searched Sam's words; in the chat ${esc(bot)} writes her own search, so keywords found it too.</li>`,
         idea: "Measure the search on its own, then run the evals before you switch it.",
-        check: { q: `A new embedding model lifts vector recall from 18 to 20 of 20. Before you switch ${bot} to it, you…`, options: ["Ship it: 20 of 20 means no search misses", "Run the evals on her replies first", "Add questions until recall drops"], answer: 1,
+        check: { q: `A new, cheaper embedding model also gets vector recall to 20 of 20. Before you switch ${bot} to it, you…`, options: ["Ship it: 20 of 20 means no search misses", "Run the evals on her replies first", "Add questions until recall drops"], answer: 1,
           miss: ["20 of 20 says the article reaches her, not that she uses it: on Sam's case hybrid found it and passed 7 of 10.", "", "More questions make recall surer, but it still skips her replies. Only the evals read what customers get."],
           why: "Recall checks the search; the evals check her replies, and what they cost in tokens. Switch when both agree." },
         builders: { what: "Split the articles another way, ask her both ways, score your own question", html: `<h4>Split the articles another way</h4><div id="vx-split"></div>
@@ -1138,7 +1143,7 @@ def cosine(a, b):  # both have length 1
         note: `<li>It reads the question with each chunk, a model call per pair, so it sorts only what the search found.</li><li>It learned from web searches: it ranks “Why did my stoneware crack?” over the damage policy.</li><li>Reranking the top 3 only reorders ${esc(bot)}'s 3; deeper, it can push the right one out.</li>`,
         idea: "Measure a reranker on your own questions before you keep it: here it fixed two and broke three.",
         check: { q: "Reranking all 20 made it worse. What do you do?", options: ["Keep it: a reranker is sharper than search", "Try it on the top 3, or drop it", "Rerank all 124 chunks instead"], answer: 1,
-          miss: ["Not for this store: it dropped “my mug came cracked” from 1st to 7th. Sharper in general isn't sharper on your questions.", "", "Deeper did worse here: the top 10 and the top 20 both scored under the top 3. More chunks are more to get wrong, and slower."],
+          miss: ["Not for this store: it dropped “my mug came cracked” from 1st to 7th. Sharper in general isn't sharper on your questions.", "", "Deeper did worse here: the top 20 scored under the top 3. More chunks are more to get wrong, and slower."],
           why: "Only the top 3 paid off: 17 first, MRR 0.92, about 9 ms a question. Keep a part only when your own numbers say so." },
         builders: { what: "How a reranker differs from an embedding", html: `<p>An embedding reads each text alone, so a chunk's numbers are made once and stored. A reranker, a <b>cross-encoder</b>, reads the question and the chunk together: sharper on the pair, but nothing to store, so it runs on every question and only on the few the searches found.</p><div class="cp-file" data-file="scripts/vector_examples.py" data-name="rerank" data-note="trimmed">${code(`from fastembed.rerank.cross_encoder import TextCrossEncoder
 
@@ -1188,12 +1193,12 @@ scores = list(enc.rerank(q, [text_of(c) for c in head]))`)}</div><p>To measure i
       { q: "A customer types “descaling my kettle”. Only the descale section has the word “descale”. Where does it rank?", from: "search", options: ["First: “descale” is a rare term", "5th: “descaling” isn't “descale” to it", "Last: it drops every word ending in -ing"], answer: 1,
         miss: ["It trims only a plural s, so “descaling” stays a term no chunk has. Only “kettle” matches, and five kettle sections share it.", "", "Only common words like “my” are dropped. “descaling” is kept; it just matches no chunk."],
         why: "Terms match as written, less a plural s. Only “kettle” matches, so the kettle guide's five sections score on that one word, and the descale one lands 5th, outside her 3." },
-      { q: "Which question does keyword search handle better than vectors?", from: "slip", options: ["“my mugs showed up smashed”", "“can I get my money back”", "“my air fryer says E2”"], answer: 2,
-        miss: ["Keywords miss that one: the article says “broken” and “damaged”, not “smashed”.", "No word in it matches the returns policy. Vectors find it by meaning.", ""],
-        why: "An exact code is a word keyword search can match. To vectors, E2 and E1 mean nearly the same." },
+      { q: "A hardware store's help center lists parts like HX-220 and HX-230. Which question does keyword search handle better than vectors?", from: "slip", options: ["“the hinge on my cabinet squeaks”", "“can I get my money back”", "“is the HX-230 in stock”"], answer: 2,
+        miss: ["Vectors handle that one by meaning: the page may say “noisy hinge”, not “squeaks”.", "Keywords may miss it: the page says “refund”, not “money back”. Vectors find it by meaning.", ""],
+        why: "HX-230 is a word only its own page has, so keywords match it exactly. To vectors, HX-230 and HX-220 look nearly the same, as E2 and E1 did." },
       { q: "Your 20 labeled questions all use the articles' own words, and keywords get 20 of 20. What's wrong with the set?", from: "measure", options: ["Nothing: 20 of 20 is as good as it gets", "None asks in a customer's own words", "Twenty is too few to trust"], answer: 1,
         miss: ["It's as good as the questions. Customers say “send it back”, not “return”, and a set that never does can't show it.", "", "More of the same won't help: 200 questions in the articles' words would still score keywords 200 of 200."],
-        why: "A set asks the way customers do: other words and exact codes too. In Rerank, then measure, keywords missed 5 of the 20 test questions, and all 5 were in other words." },
+        why: "A set asks the way customers do: other words and exact codes too. In Measure, then switch, keywords missed 5 of the 20 test questions, and all 5 were in other words." },
       { q: "Over two questions, the right article came 1st, then 2nd. What's the MRR?", from: "rerank", options: ["1.5: add 1 and ½", "0.75: the average of 1 and ½", "0.5: one of the two came first"], answer: 1,
         miss: ["MRR is a mean: add 1 ÷ each place, then divide by the number of questions.", "", "That's the share in first place. MRR gives a 2nd place half a point, not none."],
         why: "1 ÷ 1 is 1 and 1 ÷ 2 is ½; their average is 0.75. A 2nd place still counts, a little." },

@@ -1,17 +1,17 @@
 ---
-title: "Prompt caching: 96% of Penny's input on Luna came from cache"
-seo_title: "Prompt caching for AI agents: 96% of input came from cache"
+title: "Prompt caching: an agent's repeated prompt bills at a fraction"
+seo_title: "Prompt caching for AI agents: how it works and what breaks it"
 crumb: Prompt caching
-description: Prompt caching bills the repeated start of each model call at a lower price. Here is how Penny's calls suit it, where they fall short and what breaks it.
+description: Prompt caching bills the repeated start of each model call at a lower price. How it works for an AI agent, what breaks it, and what a real agent's usage showed.
 question: how does prompt caching work for ai agents
-tldr: A provider caches the start of a request, so a call that opens with the same text as a recent one pays a fraction for that part. Penny's prompt and tools repeat on every call, and on her Luna model 96% of input tokens were read from cache. On Claude through the same API it went from 0% in November to 92% in December, and a cache marker wasn't why.
-dek: A provider stores its work on the start of a request and bills a later request that opens the same way for less. On Penny, Luna read 96% of input from cache, and Claude rose from 0% to 92%.
-kickers: ["01 / The saving", "02 / Penny's calls", "03 / Claude's zero", "04 / What breaks it", "05 / The reply cache", "06 / Your own agent"]
+tldr: A provider caches the start of a request, so a call that opens with the same text as a recent one pays a fraction for that part. An agent re-sends its prompt and tools on every call, so it gains a lot, until a name, a date or an edit changes that start. On a working AI service agent we measured, 96% of input came from cache.
+dek: A provider keeps its work on the start of a request and bills a later request that opens the same way for less. On an AI service agent we measured, 96% of input came from the cache.
+kickers: ["01 / The rule", "02 / Why agents gain", "03 / What breaks it", "04 / A real agent", "05 / Model by model", "06 / Your own agent"]
 track: deep
 kind: Deep dive
 units: [loop, prompt]
 date: 2026-12-07
-updated: 2026-12-11
+updated: 2026-12-15
 keywords: [prompt caching, ai agent prompt caching, cached input tokens, openai prompt caching, anthropic prompt caching, llm cost agents]
 about: How prompt caching works for an AI agent that re-sends the same prompt on every call
 hero:
@@ -22,7 +22,7 @@ faq:
   - q: What is prompt caching?
     a: A provider stores its work on the start of a request. When a later request begins with the same text, it reuses that work and bills those input tokens at a lower rate. Only a matching start counts, so the stable text goes first.
   - q: Do you have to turn prompt caching on?
-    a: It depends on the provider. OpenAI says caching is on by default for supported models. Anthropic's Messages API needs you to opt in with cache_control. That is `cache_control`, the small tag you add to a Claude request to mark the part to store. Penny sends none, and through her API both Claude models cache anyway, so read the usage numbers, not only the docs.
+    a: It depends on the provider. OpenAI says caching is on by default for supported models. Anthropic's Messages API needs you to opt in with cache_control. That is `cache_control`, the small tag you add to a Claude request to mark the part to store. Penny, the service agent in our tests, sends none, and through her API both Claude models cache anyway, so read the usage numbers, not only the docs.
   - q: How long does a cache last?
     a: Anthropic's default is 5 minutes, refreshed each time the entry is used, with a 1-hour option. OpenAI says GPT-5.6 and later keep an entry at least 30 minutes by default. Gemini gives no guaranteed window for implicit caching.
   - q: How do you know whether your agent gets cache hits?
@@ -64,10 +64,10 @@ course:
   lesson: walk
   press: Run each question and count the calls
 cards:
+  - n: 95%
+    text: off cached input at most, in OpenAI's guide
   - n: 96%
-    text: of Penny's input on Luna was read from the cache
-  - n: "1.9"
-    text: model calls for one customer message, on average
+    text: of a working AI service agent's input came from the cache
   - n: 5 min
     text: Anthropic's default cache lifetime
 plays:
@@ -83,6 +83,15 @@ plays:
     show: [cache, cost]
     foot: "Three real replies to each message, from Penny's Dec 3, 2026 benchmark. Nothing here calls a model."
 figures:
+  match:
+    kind: steps
+    title: How three calls match the cache
+    steps:
+      - {title: "Call 1, a new chat", text: "Prompt, tools and the customer's message. Nothing is stored yet, so it all costs full price, and the provider keeps the start.", color: red}
+      - {title: "Call 2, same turn", text: "The same start plus the tool's result. Everything call 1 sent is read from the cache; only the result is new.", color: green}
+      - {title: "Next customer, a minute later", text: "The match runs until the first word that differs, such as the customer's name. The rest costs full price.", color: blue}
+      - {title: "A chat an hour later", text: "The entry has expired. The whole start costs full price again.", color: red}
+    caption: The match runs from the first word and stops at the first difference, and only while the entry lasts.
   prefix:
     kind: html
     file: cache-prefix.html
@@ -109,82 +118,84 @@ figures:
     title: "The first lines of Penny's prompt, where the match for a new customer stops"
     caption: "Line 1 is the same for every chat. Line 3 changes with the customer's name and with the date, so a new customer's first call matches only up to there."
 ---
-OpenAI's guide says cached input can cost up to 95% less [1]. A support agent re-sends the same long start on every call, so it should gain a lot.
+OpenAI's guide says cached input can cost up to 95% less [1]. An AI agent is close to the ideal case. To answer one customer message it often calls the model two or three times, and every call re-sends the same long instructions and the same list of tools.
 
-Penny is the support agent we build in Agent Classroom for Copper Pot, a made-up kitchen store. When Maya, whose kettle's descaling light is on, asks whether it is broken, Penny looks up the order, searches help articles and answers. That is one customer message and, by her November 24, 2026 benchmark's average, about 1.9 calls to the model [m1]. Every call carries her whole prompt and her tool list again.
-
-Does the provider really charge less for the repeat, on every model? On the model she ships with, 96% of her input came from the cache [m1]. On Claude through the same API, none did in November [m2], and 92% did in December with no change to her code [m3]. Our first explanation for the zero, a missing cache marker, was wrong.
-
-A cache pays only while the start of each request stays the same, and only the usage numbers show whether it did.
+The rule behind the saving is short: the start of each request has to stay the same. A customer's name, today's date, one edit or a setting between your code and the model can break it without an error, and only the usage numbers show it.
 
 ## How does prompt caching work?
 
 The provider keeps its work on the start of your request, and charges less when a later request starts the same way. OpenAI puts the rule plainly: "Cache reuse requires the entire rendered prefix to match" [1]. Anthropic says "Cache hits require 100 percent identical prompt segments" [2]. So the match runs from the first word forward and stops at the first difference. Everything after that point is read at full price.
 
-[fig: prefix]
+[fig: match]
 
-OpenAI turns caching on by default for supported models [1]. Anthropic's Messages API needs you to opt in by marking blocks with `cache_control`, and its default lifetime is 5 minutes, with a 1-hour option [2]. Both set a minimum length, counted in tokens, small chunks of text that are roughly a word each, below which nothing is cached. It is 1,024 tokens for OpenAI's newest models [1], and 512 to 4,096 for Anthropic's, depending on the model [2].
+OpenAI turns caching on by default for supported models [1]. Anthropic's Messages API needs you to opt in by marking blocks with `cache_control` [2]. Google's Gemini also caches by default [3]. Each sets a minimum length, counted in tokens, small chunks of text that are roughly a word each, below which nothing is cached: 1,024 tokens for OpenAI's newest models [1], and 512 to 4,096 for Anthropic's, depending on the model [2].
 
-Google's Gemini also caches by default, with no guaranteed lifetime [3].
+An entry doesn't last. Anthropic's default is 5 minutes, refreshed each time it is used, with a 1-hour option [2]. OpenAI's newest models keep one at least 30 minutes [1]. Gemini gives no guaranteed window for its default caching [3].
 
-## Why does Penny's prompt suit a cache?
+## Why do AI agents gain so much from it?
 
-Because every call Penny makes starts with the same long prompt and tool list, and that repeat is what a prompt cache bills for less. Penny is our support agent. Her loop in `agent/loop.py` builds each request from the system prompt, the chat so far and her tool list. The prompt is the text in `agent/prompt.md`, filled in with the store's facts. The chat grows at the end. A second call in the same turn begins with everything the first call sent, plus the tool result.
+Because each call an agent makes starts with the same system prompt and tool list, and that repeated start is what a prompt cache bills for less. An agent works in a loop. It sends the chat to the model, the model asks for a tool, such as an order lookup, the code runs it and sends everything back for the next step.
 
-Penny's code sends each request to an API, a service that passes it to the chosen model and reports what it billed. Her default model is Luna (`gpt-6-luna` in our logs).
+Each request is built the same way: the instructions (the system prompt), the list of tools, then the chat so far, which grows at the end. So the second call in a turn begins with everything the first call sent, plus the tool's result. Only that new end is read at full price.
 
-In the November 24 run of her eval cases on Luna, 96% of input tokens were read from the provider's cache. The bill came to about $0.14 per 1,000 conversations as the API billed it, against about $0.49 at list price with no caching [m1]. That is under a third of the uncached price, by our arithmetic. Each reply below shows how much of its input came from the cache.
-
-[play: cache]
-
-[course]
-
-The [loop unit's "The agent loop" lesson](/learn/loop#walk) has you run three questions from Riley, a customer, and compare how many calls each one takes. It doesn't teach caching, but each call it counts is one a cache bills for less.
-
-## Does every model get the same saving?
-
-Not always, and the cache saving can change under you. In the November 24 run of Penny's eval cases, neither Claude model read anything from the cache through the API. Cached input was 0%, against 83 to 96% on Luna, her default model [m2]. Anthropic's docs offered a likely cause: the Messages API caches only when you mark blocks with `cache_control` [2], and `agent/llm.py` sends none. LiteLLM's docs say it ignores that marker for providers that don't use it [4]. Then, on December 8, both Claude models read 92% of Penny's input, with no change to her code [m3].
-
-[fig: share]
-
-So we tested the marker. `benchmarks/cache_probe.py` sends the first call of a Penny turn four times in a row on each model, with and without `cache_control` on the end of the system prompt. From the second call on, all three models read 98 to 100% of it from the cache, marker or not [m5]. The unmarked Claude calls wrote cache entries too, so something on the way to Anthropic marks the request. Our test can't see what.
-
-The cost fell too. On November 24 a Penny conversation on Sonnet cost about 150 times one on Luna. On December 8, with the cache reading, it was about 26 times [m3].
-
-If you call Claude directly, add `cache_control` to the last piece you want stored, following Anthropic's format [2]. Through an API, read the usage first, because ours already marks the request.
+The order is what makes it work: text that never changes first, then text that changes per customer, then the chat. In Anthropic's cache order the tool list comes before the system prompt [2].
 
 ## What breaks the cache?
 
-Anything that changes the start of the request. Four things matter for Penny.
+Anything that changes the start of the request: an edit to the prompt or tools, per-customer text near the top, a gap longer than an entry lasts.
 
-A new prompt. After one change to her prompt, cached input fell from 97% to 89% [m4]. A changed tool list can do the same. Anthropic's table says a change to tool definitions invalidates the tools, the system prompt and the messages [2]. Gemini's page says the same of adding, removing or reordering tools [3].
+An edit. Anthropic's table says a change to tool definitions invalidates the tools, the system prompt and the messages [2]. Gemini's page says the same of adding, removing or reordering tools [3]. Every edit to a prompt starts the cache cold.
 
-The customer's name and the date. Penny's prompt opens with a paragraph about the store and what it sells, and the next line in the file says "You are talking to" the customer's name and "Today is" the date. By the docs' prefix rule, the prompt text for Jordan and for Maya matches only through that opening paragraph, and the date turns the whole prompt over at midnight.
+Per-customer text near the top. A prompt that names the customer or states today's date in its first lines matches, for the next customer, only up to that line, and the date turns the whole prompt over at midnight. A note about the page the customer is on does the same to everything after it.
+
+Time. With a 5-minute lifetime, a store with one chat an hour starts cold each time.
+
+Something in between. Many teams call models through a gateway, a service between their code and the provider that can add its own settings, such as a cache of whole replies. The provider's docs can't tell you what it changes, so read the usage numbers it returns.
+
+## What did a real agent's usage show?
+
+**Penny**, an open-source AI service agent whose code and test runs are public, took 96% of her input from the cache on the model she ships with. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. When Maya, whose kettle's descaling light is on, asks whether it is broken, Penny looks up the order, searches help articles and answers. That is about 1.9 calls to the model per customer message, by her November 24, 2026 benchmark's average [m1].
+
+Her loop in `agent/loop.py` builds each call as described above, and sends it through an API to her default model, Luna (`gpt-6-luna` in our logs). In the November 24 run of her eval cases on Luna, 96% of input tokens came from the cache. The bill came to about $0.14 per 1,000 conversations as the API billed it, against about $0.49 at list price with no caching [m1]: under a third, by our arithmetic.
+
+[fig: prefix]
+
+[play: cache]
+
+What breaks a cache broke hers too. After one change to her prompt, cached input fell from 97% to 89% [m4]. Her prompt opens with a paragraph about the store, and the next line names the customer and the date. So for Jordan, a second customer, the prompt text matches Maya's only through that first paragraph.
 
 [fig: opening]
 
-Why is the hit rate still 96%? The repeated text is more than that opening paragraph, which is about 250 of the prompt file's 4,400 characters. The tool list is the same for every customer and, in Anthropic's order, comes before the system prompt [2]. The log doesn't split the 96% by cause, so we don't know which part carries most of it.
+The hit rate stays at 96% because the repeated text is more than that paragraph: her tool list, the same for every customer, comes first [2]. The log doesn't split the 96% by cause.
 
-We haven't measured what moving the name line to the end would save.
+[course]
 
-A page change. The note about the page the customer is looking at goes after the prompt and before the chat, so a new page breaks the match for the chat after it. We haven't measured that.
+The [loop unit's "The agent loop" lesson](/learn/loop#walk) has you run three questions from Riley, a customer, and count the calls each one takes.
 
-Time. Anthropic's default cache lasts 5 minutes [2], and OpenAI's newest models keep an entry at least 30 minutes [1]. A store with one chat an hour starts cold each time.
+## Does every model get the same saving?
 
-## Is this the same as the reply cache?
+Not always: through the same API, neither Claude model read anything from the cache in November, and both read 92% in December, with no change to Penny's code. In the November 24 run of the eval cases of Penny, our service agent, cached input on Claude was 0%, against 83 to 96% on Luna, her default model [m2].
 
-They are separate, but one can switch the other off. The API that Penny, our support agent, calls can also cache whole replies to identical requests, a reply cache apart from the prompt cache. `LLM_NO_CACHE=1` in `agent/config.py` turns that off, and her benchmarks use it so repeats return real answers.
+Anthropic's docs offered a likely cause: the Messages API caches only when you mark blocks with `cache_control` [2], and `agent/llm.py` sends none. LiteLLM's docs say it ignores that marker for providers that don't use it [4]. Then, on December 8, both Claude models read 92% of her input [m3].
 
-In the four-call test, which sends one Penny call four times per model, with the reply cache left on, every call wrote a prompt-cache entry and none read one back, on all three models [m5]. With it off, every call after the first read from it. Nothing in the docs we read says one cache can cancel the other.
+So we tested the marker. `benchmarks/cache_probe.py` sends the first call of a Penny turn four times in a row on each model, with and without `cache_control` on the end of the system prompt. From the second call on, all three models read 98 to 100% of it from the cache, marker or not [m5]. The unmarked Claude calls wrote cache entries too, so something on the way to Anthropic marks the request. Our test can't see what.
+
+[fig: share]
+
+The cost fell with it: a Penny conversation on Sonnet cost about 150 times one on Luna on November 24, and about 26 times on December 8 [m3].
+
+The API can also keep whole replies to identical requests, a reply cache apart from the prompt cache. `LLM_NO_CACHE=1` in `agent/config.py` turns it off. In the four-call test with the reply cache left on, every call wrote a prompt-cache entry and none read one back, on all three models [m5]. Nothing in the docs we read says one cache can cancel the other.
 
 > [!more] How we tested
 > A share is cached input tokens divided by all input tokens, from the usage the API returns, across Penny's eval cases, each run from a new chat. The four-call test sends the first call of a Penny turn four times per model, with and without a cache marker and with the API's reply cache on and off. Each way opens with a random first line, so an earlier entry can't count. To rerun it: `uv run python benchmarks/cache_probe.py`. It repeats one call, and a real turn's second call differs from its first, so real shares run lower: 87 to 92% in the December 8 run.
 
 > [!pull] A setting you never think about can switch the saving off.
 
+If you call Claude directly, add `cache_control` to the last piece you want stored, following Anthropic's format [2]. Through an API or gateway, read the usage first: ours already marks the request.
+
 ## Which of these checks apply to your own agent?
 
-Read the cached-token count in the usage of a real call, and divide it by the input tokens. Penny, our support agent, has a meter that reads `prompt_tokens_details.cached_tokens` for this. Then go down the list:
+Read the cached-token count in the usage of a real call, and divide it by the input tokens. Penny, our service agent, has a meter that reads `prompt_tokens_details.cached_tokens` for this. Then go down the list:
 
 | Look at | How | What Penny showed |
 |---|---|---|

@@ -83,7 +83,7 @@ figures:
     slider: {label: Chats handed off, min: 1, max: 20, value: 5, unit: "%", prefix: "$", digits: 2, say: "At {s}% handed off, hand-offs add {last} a conversation."}
     caption: Worked out from the benchmark log's $0.14 and an invented $5 ticket. The hand-offs are most of the cost.
 ---
-Penny is the support agent you build in the course, and Copper Pot is the made-up kitchen store she works for. A month after launch, the dashboard says Penny handled every chat she touched. The owner asks a harder question: how many problems did she fix, and is she worth what she costs?
+Penny is the service agent you build in the course, and Copper Pot is the made-up kitchen store she works for. A month after launch, the dashboard says Penny handled every chat she touched. The owner asks a harder question: how many problems did she fix, and is she worth what she costs?
 
 We tried it on Penny. In the lesson's made-up week, 80% of chats were contained and 70% were resolved. Our one measured number is the model's cost, about $0.14 per 1,000 conversations. Against a person's time it is tiny, so the hand-offs decide the bill. Our repo also has no script that counts reopens, so we count those by hand.
 
@@ -136,7 +136,7 @@ A good hand-off, with the order number already asked for, saves more than a chea
 
 ## What goes in the business case, and what goes first?
 
-Four lines on one page, plus guard numbers. The lines are the job Penny, our support agent, is there to do, the number she's judged by, the results so far, and what would make you stop. Write the stop line first. Written before launch, it already says what to do in a bad week, before anyone has a number to defend. It's the same stop rule as in [how to ship a prompt change safely](/blog/how-to-ship-a-prompt-change-safely).
+Four lines on one page, plus guard numbers. The lines are the job Penny, our service agent, is there to do, the number she's judged by, the results so far, and what would make you stop. Write the stop line first. Written before launch, it already says what to do in a bad week, before anyone has a number to defend. It's the same stop rule as in [how to ship a prompt change safely](/blog/how-to-ship-a-prompt-change-safely).
 
 Add guard numbers, the ones that mustn't drop while another rises. Containment, the share of chats that never reach a person, rises if she never hands off. So one guard number says every hazard chat, a chat about something dangerous such as a customer reporting a kettle that sparks, still reaches a person. Another says reopens aren't climbing. Cheaper per fix settles the case only if those hold. [The case lesson](/learn/value#case) has you fill one in.
 

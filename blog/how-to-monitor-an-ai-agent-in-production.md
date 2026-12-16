@@ -81,7 +81,7 @@ figures:
     alt: "The Monitor page's Day by day table for Penny's pilot week, Monday 16 to Sunday 22 November. Its rows are health (model errors, p50 and p95 time per turn), cost (tokens per turn) and quality (code-check flags, hand-offs). Wednesday's 19% model errors and the code-check flags from Tuesday to Saturday are shaded red. On a phone each day is a card that opens to the same numbers."
     caption: "Every number comes from the traces, with no model call. Red is a number over its alert line: Wednesday's outage, and a code-check flag on five of the seven days."
 ---
-It's the Friday after the first pilot week of Penny, the support agent we build in our course for Copper Pot, a made-up kitchen store. The owner asks whether she's doing fine, and the only answer anyone has is "nobody complained". Nobody can read 153 conversations, and the invited customers don't fill in surveys.
+It's the Friday after the first pilot week of Penny, the service agent we build in our course for Copper Pot, a made-up kitchen store. The owner asks whether she's doing fine, and the only answer anyone has is "nobody complained". Nobody can read 153 conversations, and the invited customers don't fill in surveys.
 
 So what do you look at? We read Penny's recorded week from her traces alone, with no extra model call. The average wait was 3.6 seconds, while the slowest 1 turn in 20 took 5.5 or more. One alert line caught Wednesday's outage. And after a prompt change, every return she started skipped the customer's yes, which no cost or speed number showed. Only a code check did.
 
@@ -114,7 +114,7 @@ In Penny's week the daily p95 went from 4.0 seconds on Friday to 6.2 on Saturday
 
 Track tokens per turn. A token is a piece of a word, counted going into the model and coming out, and it's what you're billed for. The week's total grows with every customer, so a busy day looks expensive whatever the agent does. Divided by turns, the crowd drops out.
 
-Penny, our support agent, started the week on a full prompt (v1) that averaged 4,231 tokens a turn. The shorter one (v2) averaged 3,801, about 10% fewer. Fewer tokens did not mean better: v2 also started every one of its returns before the customer said yes.
+Penny, our service agent, started the week on a full prompt (v1) that averaged 4,231 tokens a turn. The shorter one (v2) averaged 3,801, about 10% fewer. Fewer tokens did not mean better: v2 also started every one of its returns before the customer said yes.
 
 Only a change in what each turn reads or writes moves that number: a longer prompt, more help-center text pasted in, more tool calls. A price change moves the dollars and leaves the count alone. Set `LLM_PRICE_IN` and `LLM_PRICE_OUT` in `.env` and Monitor turns tokens into dollars for your model. Days on the same prompt still vary with what customers ask, so compare by version first.
 

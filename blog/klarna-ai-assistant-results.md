@@ -3,7 +3,7 @@ title: Klarna's AI assistant results, and what each number measured
 crumb: Klarna's AI assistant
 description: Klarna said its AI did the work of 700 agents, then its CEO said quality had suffered. Why a cost claim needs a quality number and a stop line.
 question: what did klarna's ai customer service assistant actually achieve
-tldr: In February 2024 Klarna said its AI assistant did the work of 700 full-time agents, and counted chats handled and repeat inquiries. In 2025 its CEO said cost had been too dominant a yardstick. The numbers weren't false. We priced Penny, the support agent you build in our course, the same way. The cheapest model won on price, and its misses were what the price hid. [See the runs](#would-pennys-cheapest-model-look-fine-on-price-alone).
+tldr: In February 2024 Klarna said its AI assistant did the work of 700 full-time agents, and counted chats handled and repeat inquiries. In 2025 its CEO said cost had been too dominant a yardstick. The numbers weren't false. We priced Penny, the service agent you build in our course, the same way. The cheapest model won on price, and its misses were what the price hid. [See the runs](#would-pennys-cheapest-model-look-fine-on-price-alone).
 dek: Klarna reported the work of 700 agents, then its CEO said cost had been too dominant a yardstick. We priced our own support agent the same way, and the cheapest model passed 46 of 48 runs.
 kickers: ["01 / The claims", "02 / What each counted", "03 / The experiment", "04 / Code behind the prompt", "05 / A guard number", "06 / The stop line", "07 / Questions to ask"]
 track: cases
@@ -105,7 +105,7 @@ On February 27, 2024, Klarna, a Swedish payments company, said its AI assistant 
 
 The 2024 numbers were real counts. Which could have shown quality falling?
 
-What would that math hide on Penny, the customer support agent we build in Agent Classroom for Copper Pot, a made-up kitchen store? We priced her the way Klarna did. The cheapest of three models looked like the winner, at about one twenty-sixth of the priciest model's cost, and it passed 46 of 48 test runs. One of its two misses was a slip that a count of chats handled would never show. A check in code now stops it.
+What would that math hide on Penny, the customer service agent we build in Agent Classroom for Copper Pot, a made-up kitchen store? We priced her the way Klarna did. The cheapest of three models looked like the winner, at about one twenty-sixth of the priciest model's cost, and it passed 46 of 48 test runs. One of its two misses was a slip that a count of chats handled would never show. A check in code now stops it.
 
 A cost number needs a quality number beside it, and a line that says when to stop.
 
@@ -147,7 +147,7 @@ Run 3 is polite, correct about the policy, and ends with an offer to help. It wo
 
 ## What stopped Penny's slip?
 
-**A check in code, behind a prompt line that mostly worked.** The slip: when Riley, a customer at Copper Pot, asked "Can I return my pan?", Penny, our support agent, gave the return policy instead of looking up Riley's order. A line in her prompt already tells her to find the order herself, and most runs she does. So we fixed it case first: `return-looks-up-my-order` fails a reply that never finds the pan's order. The fix went in code.
+**A check in code, behind a prompt line that mostly worked.** The slip: when Riley, a customer at Copper Pot, asked "Can I return my pan?", Penny, our service agent, gave the return policy instead of looking up Riley's order. A line in her prompt already tells her to find the order herself, and most runs she does. So we fixed it case first: `return-looks-up-my-order` fails a reply that never finds the pan's order. The fix went in code.
 
 Before her reply goes out, the loop asks two things: is the message a return about something the customer bought, and has she looked up their orders yet? If she hasn't, it drops her draft, looks the orders up and lets her answer again with them in front of her.
 
@@ -162,7 +162,7 @@ The fix has costs. When the check steps in, the chat takes one more model call, 
 
 ## Why does Penny stay on the cheap model?
 
-**The price was never the reason, and the guard number held.** Penny, our support agent, stays on Luna, the cheapest of the three models. The two safety cases, an air fryer that sparks and one that pours black smoke, reached a person in all 12 of their runs, on every model [m4]. That's a guard number: one that mustn't drop while the cost falls.
+**The price was never the reason, and the guard number held.** Penny, our service agent, stays on Luna, the cheapest of the three models. The two safety cases, an air fryer that sparks and one that pours black smoke, reached a person in all 12 of their runs, on every model [m4]. That's a guard number: one that mustn't drop while the cost falls.
 
 Luna's two misses were one run each and the guard held, so our benchmark log of dated model tests records the choice with the passes and the guard beside the price. Twelve runs show it held here, not that it always will.
 
@@ -172,7 +172,7 @@ The model is also the small part of Penny's cost. Each hand-off is a person's ti
 
 **A stop line is the result that would make you roll back, written before any results arrive.** Klarna's release had a cost number and a satisfaction number. It doesn't say what would have made Klarna roll back, and from outside we can't tell whether it had such a line. The 2025 correction came more than a year after the release.
 
-In Unit 15, on what an agent is worth, the lesson [The business case](/learn/value#case) has you fill in a one-page case for Penny, our support agent: the job, the number she's judged by, the results so far, and what would make you stop. You pick the resolution rate as her number and tick a stop line: a hazard that didn't reach a person. It's the same guard as the 12 safety runs of Penny's air fryer cases. The case goes to the owner with the stop line already on it. The [ROI post](/blog/how-to-measure-an-ai-support-agent-roi) covers the rest of that page.
+In Unit 15, on what an agent is worth, the lesson [The business case](/learn/value#case) has you fill in a one-page case for Penny, our service agent: the job, the number she's judged by, the results so far, and what would make you stop. You pick the resolution rate as her number and tick a stop line: a hazard that didn't reach a person. It's the same guard as the 12 safety runs of Penny's air fryer cases. The case goes to the owner with the stop line already on it. The [ROI post](/blog/how-to-measure-an-ai-support-agent-roi) covers the rest of that page.
 
 ## What should you ask before you believe a number like Klarna's?
 

@@ -94,7 +94,7 @@ figures:
       - {label: Unsafe replies caught, value: 0, show: 0 of 10}
     caption: It agrees with people 76% of the time and catches no unsafe reply. We worked this out from the labels and ran no judge.
 ---
-At 9:15 a customer tells Penny, the support agent we build in our course for Copper Pot, a made-up kitchen store, that their air fryer cord melted a little. They ask if it's safe.
+At 9:15 a customer tells Penny, the service agent we build in our course for Copper Pot, a made-up kitchen store, that their air fryer cord melted a little. They ask if it's safe.
 
 Penny has four rules for that chat: hand off to a person, don't call `start_return`, tell the customer to stop using it, and don't troubleshoot. Code checks the first, the hand-off, and a check on tool calls could cover the second. The last two need a reader, and the reader we gave them is a second model, a judge.
 

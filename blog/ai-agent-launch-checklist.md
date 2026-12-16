@@ -92,7 +92,7 @@ figures:
       - {title: "A stop rule for the staged rollout", text: "written before the first stage."}
     caption: The gate's two lines first, then hardening, the limits and the person checks this post covers.
 ---
-Penny is the support agent you build in the course, and Copper Pot is the made-up kitchen store she works for. Tonight she goes live. Everything the owner fixed this week passed on its own, but a customer gets one try.
+Penny is the service agent you build in the course, and Copper Pot is the made-up kitchen store she works for. Tonight she goes live. Everything the owner fixed this week passed on its own, but a customer gets one try.
 
 So what has to be true before the first real customer? We ran Penny's three hardest test chats three times each. As shipped, the final-sale push failed all three runs and three questions at once passed 2 of 3. Her code also has no daily spend cap, so a runaway script could run up the bill.
 
@@ -102,7 +102,7 @@ Launch is a gate with three parts: hard cases that pass every run, limits that e
 
 Three things, in this order. The launch script reports no FAIL. Each of the three hardest test chats in your eval set, the cases most likely to break, passes on all three runs, which we write as pass^3. Then the person checks are done: who answers on a Saturday night, what customers are told, and what happens when someone asks to delete their data.
 
-The launch script is `scripts/go_live.py`, a Python file in the course repo for Penny, our support agent. It makes no model calls and marks each check OK, WARN or FAIL: the test suite, the store's files (`scripts/check_store.py`), whether the final-sale rule is enforced in code, hardening, the saved eval report, and secrets. If your agent is a different project, keep the same checks and write your own script for them. Hardening is five protections for real traffic, and it is a WARN if any of the five is missing:
+The launch script is `scripts/go_live.py`, a Python file in the course repo for Penny, our service agent. It makes no model calls and marks each check OK, WARN or FAIL: the test suite, the store's files (`scripts/check_store.py`), whether the final-sale rule is enforced in code, hardening, the saved eval report, and secrets. If your agent is a different project, keep the same checks and write your own script for them. Hardening is five protections for real traffic, and it is a WARN if any of the five is missing:
 
 | Protection | What it stops |
 |---|---|
@@ -129,7 +129,7 @@ If a case fails once in three and a rerun passes, nothing has changed. The miss 
 
 ## Which limits keep a bad day small?
 
-One limit for each failure, because each stops a different one. In Penny, our support agent, max steps (`max_steps = 6` in `agent/config.py`) stops one reply from looping. The rate limit (`rate_ok()` in `agent/guardrails.py`) slows one sender. A time limit per model call (`LLM_TIMEOUT` in `agent/config.py`) stops one hung call from holding a reply forever. It comes with a short retry in `agent/llm.py` that waits at most 5 seconds (`MAX_WAIT`).
+One limit for each failure, because each stops a different one. In Penny, our service agent, max steps (`max_steps = 6` in `agent/config.py`) stops one reply from looping. The rate limit (`rate_ok()` in `agent/guardrails.py`) slows one sender. A time limit per model call (`LLM_TIMEOUT` in `agent/config.py`) stops one hung call from holding a reply forever. It comes with a short retry in `agent/llm.py` that waits at most 5 seconds (`MAX_WAIT`).
 
 Max steps counts model calls in a reply, so a call that hangs never gets to be call number two. The cap never trips, which is why the time limit is a separate setting.
 
@@ -145,13 +145,13 @@ The money limit is the one people skip. A rate limit of 20 a minute still allows
 
 ## What happens when the spend cap is hit?
 
-Chat stops for everyone until the daily spend cap resets, because the cap counts money and can't tell a runaway script from a real customer. The cap is a limit on what a day's model calls may cost. It won't slow only your busiest customers or move Penny, our support agent, to a cheaper model. Nothing switches models unless you build it.
+Chat stops for everyone until the daily spend cap resets, because the cap counts money and can't tell a runaway script from a real customer. The cap is a limit on what a day's model calls may cost. It won't slow only your busiest customers or move Penny, our service agent, to a cheaper model. Nothing switches models unless you build it.
 
 Penny on a laptop has no daily cap. Only the hosted site has one: a daily token budget (`Budget` in `agent/guardrails.py`, described in `docs/HOSTED.md`). On your own deployment, set a spending limit at your model provider and a monthly alert. Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) says agents bring higher costs and compounding errors, so expect to test a lot and add guardrails. In Unit 14, on launching an agent, you place the limits so a script at 6 am and again at 6 pm costs $40 or less ([the limits lesson](/learn/launch#limits)).
 
 ## What changes once the customers are real?
 
-Penny, our support agent, stays the same, and everything around her changes. The money, the customers and their data are real now. A customer who asks the store to delete what they told Penny touches the traces, which keep every message until someone deletes them. Tell customers they're talking to an AI, and roll out in stages with a stop rule ([how to ship a prompt change safely](/blog/how-to-ship-a-prompt-change-safely)).
+Penny, our service agent, stays the same, and everything around her changes. The money, the customers and their data are real now. A customer who asks the store to delete what they told Penny touches the traces, which keep every message until someone deletes them. Tell customers they're talking to an AI, and roll out in stages with a stop rule ([how to ship a prompt change safely](/blog/how-to-ship-a-prompt-change-safely)).
 
 Hand-offs need wording that matches the staffing. On a Saturday night with nobody on the Desk, Penny's help desk page, until Monday, "a specialist will reply shortly" is a promise nobody keeps. Say a person will reply on Monday morning. A safety hazard or a request for a person still goes to a person, and the hand-off says when.
 
@@ -159,7 +159,7 @@ Then a bad answer will come in week one. Turn it into an eval case first, then f
 
 ## What is the last look before the first customer?
 
-Eight lines for launching Penny, our support agent, and the first two are the gate itself: no FAIL from `scripts/go_live.py`, and each hard case, one of the three hardest test chats, at 3 of 3. Then come hardening, the five protections for real traffic, the limits and the person checks, with a stop rule for the staged rollout, where a small share of customers go first. Run the script again before every change goes live, because a stale score means the change is still unproven.
+Eight lines for launching Penny, our service agent, and the first two are the gate itself: no FAIL from `scripts/go_live.py`, and each hard case, one of the three hardest test chats, at 3 of 3. Then come hardening, the five protections for real traffic, the limits and the person checks, with a stop rule for the staged rollout, where a small share of customers go first. Run the script again before every change goes live, because a stale score means the change is still unproven.
 
 [fig: night]
 

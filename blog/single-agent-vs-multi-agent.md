@@ -119,7 +119,7 @@ figures:
 ---
 On June 12, 2025, Cognition, a company that builds coding agents, published a post titled "Don't Build Multi-Agents" [1]. The next day Anthropic described the multi-agent research system it had built and shipped [2]. Each team was right about its own work.
 
-Which one is right for a support chat? At Copper Pot, a made-up kitchen store, Riley Park writes to Penny, the support agent we build in our course: "Where's my kettle, and can I send the pan back too?" That is two jobs in one message, an order lookup and a return. A builder's first thought is an order agent, a returns agent and a manager to route between them.
+Which one is right for a support chat? At Copper Pot, a made-up kitchen store, Riley Park writes to Penny, the service agent we build in our course: "Where's my kettle, and can I send the pan back too?" That is two jobs in one message, an order lookup and a return. A builder's first thought is an order agent, a returns agent and a manager to route between them.
 
 We sent Riley's message to Penny, who is one loop with tools. She answered both parts in all three runs, in 2, 2 and 3 model calls [m1]. She also did some needless work, and we left it unfixed. We haven't built a split Penny, so we can't say how one would score.
 
@@ -149,7 +149,7 @@ A support chat is that kind of work: one customer, one thread, and each answer d
 
 ## How does Penny handle two jobs in one message?
 
-With one [agent loop](/blog/what-is-an-agent-loop) that calls the tools each job needs and answers both in one reply. In `agent/loop.py`, `run_turn` asks the model, runs the tools it asks for, adds the results and asks again, up to `max_steps` times. The default is 6 model calls per message, set in `agent/config.py`. Penny, the support agent we build in our course, has 12 tools in her default setup, including `list_my_orders`, `start_return` and `handoff_to_human`.
+With one [agent loop](/blog/what-is-an-agent-loop) that calls the tools each job needs and answers both in one reply. In `agent/loop.py`, `run_turn` asks the model, runs the tools it asks for, adds the results and asks again, up to `max_steps` times. The default is 6 model calls per message, set in `agent/config.py`. Penny, the service agent we build in our course, has 12 tools in her default setup, including `list_my_orders`, `start_return` and `handoff_to_human`.
 
 [fig: loop]
 
@@ -176,7 +176,7 @@ A person is the other limit. OpenAI's guide calls human intervention "a critical
 
 ## When would Copper Pot split Penny?
 
-When an eval says so. OpenAI's guide to building agents gives two signals for dividing an agent: it fails to follow complicated instructions, or it picks the wrong tool even after the tool names and descriptions are clear [4]. It adds that overlap matters more than the count. Some systems handle more than 15 distinct tools, while others struggle with fewer than 10 overlapping ones [4]. Penny, our support agent for Copper Pot, a made-up kitchen store, has 12 tools with different jobs and passes her cases, so she stays whole.
+When an eval says so. OpenAI's guide to building agents gives two signals for dividing an agent: it fails to follow complicated instructions, or it picks the wrong tool even after the tool names and descriptions are clear [4]. It adds that overlap matters more than the count. Some systems handle more than 15 distinct tools, while others struggle with fewer than 10 overlapping ones [4]. Penny, our service agent for Copper Pot, a made-up kitchen store, has 12 tools with different jobs and passes her cases, so she stays whole.
 
 [course]
 
@@ -186,7 +186,7 @@ If the returns rules grew into a tangle, you would write the failing eval first,
 
 ## What should you check before you split an agent?
 
-Ask these five questions of your own agent before you split it into several, each with its own prompt. Each one points at an eval you can run. The last column shows Penny, our support agent, as she is today.
+Ask these five questions of your own agent before you split it into several, each with its own prompt. Each one points at an eval you can run. The last column shows Penny, our service agent, as she is today.
 
 | Question | What to look for | Penny today |
 |---|---|---|

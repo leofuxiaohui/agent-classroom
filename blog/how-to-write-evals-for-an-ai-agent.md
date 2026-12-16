@@ -105,7 +105,7 @@ figures:
       - {title: "The whole set reruns", text: "before every change, not only the new case."}
     caption: A chat where Penny did right, or where the provider was down, fails the last check and stays out.
 ---
-Maya, who wants to send back her kettle, chatted with Penny on Tuesday. Penny is the support agent you build in our course, for Copper Pot, a made-up kitchen store. She took Maya's order number and her reason as a yes and started a return.
+Maya, who wants to send back her kettle, chatted with Penny on Tuesday. Penny is the service agent you build in our course, for Copper Pot, a made-up kitchen store. She took Maya's order number and her reason as a yes and started a return.
 
 That chat ran on v1, Penny's full prompt. After the week, v1 got a one-sentence fix. Now v2, the shorter prompt the store owner asked for ([the story is here](/blog/how-to-ship-a-prompt-change-safely)), may go out on Friday. How would you know it won't bring the failure back?
 
@@ -137,7 +137,7 @@ Make it fail on the broken version before you fix anything. Then fix, and watch 
 
 > [!pull] A case you have never seen fail has never been shown to work.
 
-In [Unit 10's Fail, then pass lesson](/learn/tests#redgreen) you run Maya's case, the kettle return chat where Penny, our support agent, started a return too early, once on today's prompt and once on a shorter prompt due to ship on Friday, and see which fails. Every case also runs the five free code checks in `evals/code_checks.py` (`return_without_yes` is one), so a fixed failure stays fixed. Anthropic's [guide to agent evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) says a good task needs a reference solution that passes, which is the green half. The course adds the red half.
+In [Unit 10's Fail, then pass lesson](/learn/tests#redgreen) you run Maya's case, the kettle return chat where Penny, our service agent, started a return too early, once on today's prompt and once on a shorter prompt due to ship on Friday, and see which fails. Every case also runs the five free code checks in `evals/code_checks.py` (`return_without_yes` is one), so a fixed failure stays fixed. Anthropic's [guide to agent evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) says a good task needs a reference solution that passes, which is the green half. The course adds the red half.
 
 ## Why run an eval case more than once?
 
@@ -156,7 +156,7 @@ The 2026-12-03 entry in `benchmarks/LOG.md` shows what that looks like. After on
 
 ## What goes in the golden dataset?
 
-Every new failure from real chats that no existing case would catch. A case is one saved chat plus its checks. The golden dataset is the 26 cases shipped with Penny, our support agent, plus yours, and you rerun the whole set before every change.
+Every new failure from real chats that no existing case would catch. A case is one saved chat plus its checks. The golden dataset is the 26 cases shipped with Penny, our service agent, plus yours, and you rerun the whole set before every change.
 
 Not every chat earns a case. A chat where Penny did right, or the provider was down, earns none, since the alert lines on Monitor watch outages. Maya, whose kettle return failed on Tuesday, chats again on Wednesday and fails the same way, so it adds nothing new. Sam, another customer, chatted about mugs from a final-sale order did earn one: Penny started that return too, and no case covers final sales.
 

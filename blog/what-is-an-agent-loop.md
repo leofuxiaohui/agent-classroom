@@ -113,7 +113,7 @@ figures:
         - "A handler can return a fallback answer."
     caption: Both stop the loop. They differ in what the customer sees.
 ---
-Maya writes to Penny, the support agent at Copper Pot, a made-up kitchen store: "How do I descale my gooseneck kettle?" The answer is in a help article that Penny has to find. A bot that calls the model once sends back whatever it wrote, which is a guess.
+Maya writes to Penny, the service agent at Copper Pot, a made-up kitchen store: "How do I descale my gooseneck kettle?" The answer is in a help article that Penny has to find. A bot that calls the model once sends back whatever it wrote, which is a guess.
 
 So what does Penny do instead, and what makes her stop?
 
@@ -139,7 +139,7 @@ The harness stays when you swap the model. Anthropic's article on long-running a
 
 ## How many model calls does one message take?
 
-**As many as the turn needs, and every call carries the whole request again.** In [the calls-per-message lesson](/learn/loop#walk) of Unit 5, you run Riley's questions through Penny, our support agent, with her real prompt and tools and count the calls. Maya's descale question, from a customer in Penny's recorded pilot week, took two. A trace of a question like it shows these spans (listed in `WORKSHOP.md` under *The loop in code*): a context build, a first model call that asks for `search_help_center`, the tool run (three sections come back), and a second model call that writes the answer.
+**As many as the turn needs, and every call carries the whole request again.** In [the calls-per-message lesson](/learn/loop#walk) of Unit 5, you run Riley's questions through Penny, our service agent, with her real prompt and tools and count the calls. Maya's descale question, from a customer in Penny's recorded pilot week, took two. A trace of a question like it shows these spans (listed in `WORKSHOP.md` under *The loop in code*): a context build, a first model call that asks for `search_help_center`, the tool run (three sections come back), and a second model call that writes the answer.
 
 [fig: kettle]
 
@@ -174,7 +174,7 @@ The limit has to be code because a prompt only asks, and a confused model is exa
 
 ## What does the customer see when something breaks?
 
-**Either a result the model can read or a polite fallback, never a crash or a blank bubble.** [Unit 5's last lesson](/learn/loop#wrong), on the agent loop, covers three failures in Penny, our support agent. If the model asks for a tool that does not exist, the code returns an error, and the model usually fixes it on the next call. If a tool fails, the error is the result.
+**Either a result the model can read or a polite fallback, never a crash or a blank bubble.** [Unit 5's last lesson](/learn/loop#wrong), on the agent loop, covers three failures in Penny, our service agent. If the model asks for a tool that does not exist, the code returns an error, and the model usually fixes it on the next call. If a tool fails, the error is the result.
 
 If the model cannot be reached, the code sends the same fixed sentence, which apologizes and offers a Support specialist, and the outcome is `llm_error`. A model reply with no words in it gets that sentence too, though its trace still says `answered`.
 
@@ -182,13 +182,13 @@ Each trace ends with a named outcome: `answered` or `handed_off` when the model 
 
 ## How do I trim what the model reads without breaking it?
 
-**Cut the bulk, keep the words, and measure.** Each call re-sends the prompt, the tools, the chat and every tool result. In [Unit 5's fourth lesson](/learn/loop#context) you cut an example call by a third or more and keep what Penny, our support agent, needs. Tool results are usually the biggest part of a long chat, so clearing old ones is where a cut pays. Keeping only the last message is a trap: a follow-up like "that didn't help" then points at nothing.
+**Cut the bulk, keep the words, and measure.** Each call re-sends the prompt, the tools, the chat and every tool result. In [Unit 5's fourth lesson](/learn/loop#context) you cut an example call by a third or more and keep what Penny, our service agent, needs. Tool results are usually the biggest part of a long chat, so clearing old ones is where a cut pays. Keeping only the last message is a trap: a follow-up like "that didn't help" then points at nothing.
 
 Anthropic's [context engineering article](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) calls context a finite resource and suggests clearing old tool results. The lesson adds a check. Fewer tokens does not show a trim is safe, because a reply can also shrink when Penny has lost the tool she needed. Run the evals before and after.
 
 ## What should you check in your own loop?
 
-**Read a real trace and ask five things.** A loop is the code that calls the model, runs its tools and calls again. The last column is Penny, our support agent. [The guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) has the whole build. The previous post covers [how agent tools work](/blog/how-ai-agent-tools-work), and the next covers [guardrails in code](/blog/ai-agent-guardrails-in-code).
+**Read a real trace and ask five things.** A loop is the code that calls the model, runs its tools and calls again. The last column is Penny, our service agent. [The guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) has the whole build. The previous post covers [how agent tools work](/blog/how-ai-agent-tools-work), and the next covers [guardrails in code](/blog/ai-agent-guardrails-in-code).
 
 | Ask of your loop | What to look for | Penny's example |
 |---|---|---|

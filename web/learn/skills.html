@@ -28,6 +28,7 @@
   .sk-verdict { padding: 8px 12px; border: 2px solid var(--line); border-left-width: 5px; border-radius: 12px; background: #fff; font-size: 14px; }
   .sk-verdict.no { border-left-color: var(--bad); } .sk-verdict.ok { border-left-color: var(--ok); }
   .sk-verdict p { margin: 0 0 4px; } .sk-verdict p:last-child { margin: 0; }
+  .sk-verdict .sk-same { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); color: var(--ink, #1f2937); }
   .sk-lines { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
   .sk-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; border: 2px solid var(--line); border-radius: 12px; padding: 7px 10px; background: #fff; font-size: 14px; }
   .sk-lines li.gone { background: #f8fafc; color: var(--muted); } .sk-lines li.gone span { text-decoration: line-through; }
@@ -54,6 +55,7 @@
     .sk-lv tr { padding: 6px 0; border-bottom: 1px solid var(--line); }
     .sk-lv td { border: 0; padding: 2px 8px; overflow-wrap: anywhere; }
   }
+  .sk-find { margin: 10px 0 0; font-size: 16px; line-height: 1.45; }
   .sk-msg { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
   .hv-m { border-radius: 3px; padding: 0 2px; }
   .hv-n, .hv-m[data-n]::before { display: inline-block; min-width: 15px; height: 15px; margin-right: 3px; border-radius: 50%; background: var(--ink); color: #fff;
@@ -171,36 +173,46 @@
     draw();
   }
 
-  // ---- 2. only the label, until it's needed ----------------------------------------------------------------------
+  // ---- 2. when skills pay: the label up front, the lines on a load, and each load is one more call ------------------
   const COUNTS = [4, 40, 400];
   const n = (x) => Math.round(x).toLocaleString("en-US");
   const bodies = S.skills.reduce((a, s) => a + s.tokens, 0), lines = S.skills.reduce((a, s) => a + s.line_tokens, 0);
   const base = S.off.tokens - bodies, head = Math.max(0, S.on.tokens - base - lines);
-  const at400 = () => ({ off: base + bodies * 100, on: base + head + lines * 100 });  // 400 skills: 100 of each of her four
+  // Riley's return chat: 2 calls (look up the order, answer). Skills on adds one call per load, and a loaded skill's lines
+  // sit in every call after its load. k = how many skills like her four (4 → 1, 40 → 10, 400 → 100).
+  const chat = (k, loads) => {
+    const off = 2 * (base + bodies * k), calls = 2 + loads.length;
+    const load = loads.reduce((a, t, i) => a + t * (loads.length + 1 - i), 0);
+    return { off, on: calls * (base + head + lines * k) + load, calls, load };
+  };
   function meter(el) {
     let at = 0, picked = false, loaded = new Set(), saw = { loaded: false, many: false };  // no count chip lit until you press one: it opens on Penny's 4
     const bar = (parts, top) => `<div class="sk-track">${parts.map(([c, t]) => `<i class="${c}" style="width:${(100 * t / top).toFixed(2)}%"></i>`).join("")}</div>`;
     const draw = () => {
-      const k = COUNTS[at] / S.skills.length;  // more skills like these four: each adds its lines (off) or its one line (on)
-      const off = base + bodies * k, load = S.skills.filter((s) => loaded.has(s.name)).reduce((a, s) => a + s.tokens, 0);
-      const on = base + head + lines * k + load, top = Math.max(off, on);
-      el.innerHTML = `<p class="sk-msg">With Skills on, load one for this message:</p>
+      const c = COUNTS[at], k = c / S.skills.length;  // more skills like these four: each adds its lines (off) or its one line (on)
+      const L = S.skills.filter((s) => loaded.has(s.name)), r = chat(k, [...loaded].map((nm) => by[nm].tokens)), top = Math.max(r.off, r.on);
+      const d = n(Math.abs(r.off - r.on)), more = L.length > 1 ? `the ${L.length} extra calls cost` : "the extra call costs";
+      const why = !L.length ? "With no skill to load, she just skips every skill's lines. Load the one Riley's chat needs."
+        : r.on < r.off ? `Skipping ${c} skills' lines in every call saves more than ${more}.`
+        : c === 4 ? `Skipping four short skills saves less than ${more}.` : `Skipping ${c} skills' lines saves less than ${more}.`;
+      el.innerHTML = `<p class="sk-msg">Riley: “Can I return my pan?” She looks up the order, then answers. With Skills on, load what this chat needs:</p>
         <div class="ls-pick" data-row="load">${S.skills.map((s) => `<button type="button" data-s="${esc(s.name)}" aria-pressed="${loaded.has(s.name)}">${esc(s.name)}</button>`).join("")}</div>
         <p class="sk-msg">${picked ? "How many skills?" : `Penny has ${S.skills.length} skills. What if she had more?`} (More are the same size on average.)</p>
-        <div class="ls-pick" data-row="n">${COUNTS.map((c, i) => `<button type="button" data-n="${i}" aria-pressed="${picked && at === i}">${c} skills</button>`).join("")}</div>
+        <div class="ls-pick" data-row="n">${COUNTS.map((x, i) => `<button type="button" data-n="${i}" aria-pressed="${picked && at === i}">${x} skills</button>`).join("")}</div>
         <div class="sk-bars">
-          <div class="sk-bar" data-side="off"><h4><span>Skills off: every line, every message</span><b>${n(off)} tokens</b></h4>${bar([["base", base], ["body", bodies * k]], top)}</div>
-          <div class="sk-bar" data-side="on"><h4><span>Skills on: the list, then what she loads</span><b>${n(on)} tokens</b></h4>${bar([["base", base], ["list", head + lines * k], ["load", load]], top)}</div>
+          <div class="sk-bar" data-side="off"><h4><span>Skills off: every line, in both calls</span><b>${n(r.off)} tokens</b></h4>${bar([["base", 2 * base], ["body", 2 * bodies * k]], top)}</div>
+          <div class="sk-bar" data-side="on"><h4><span>Skills on: the list, then what she loads${L.length ? ` (${r.calls} calls, ${L.length === 1 ? "one" : L.length} to load)` : ""}</span><b>${n(r.on)} tokens</b></h4>${bar([["base", r.calls * base], ["list", r.calls * (head + lines * k)], ["load", r.load]], top)}</div>
         </div>
         <p class="sk-legend"><span><i class="sk-sw" style="background:#94a3b8"></i>the rest of her prompt</span><span><i class="sk-sw" style="background:#f59e0b"></i>skills' lines</span>
-          <span><i class="sk-sw" style="background:#fbcfe8"></i>the list: names and descriptions</span><span><i class="sk-sw" style="background:#22c55e"></i>a loaded skill${loaded.size ? "" : " (none yet: load one above)"}</span></p>`;
+          <span><i class="sk-sw" style="background:#fbcfe8"></i>the list: names and descriptions</span><span><i class="sk-sw" style="background:#22c55e"></i>a loaded skill${loaded.size ? "" : " (none yet: load one above)"}</span></p>
+        <p class="sk-find" data-row="verdict" aria-live="polite"><b>${r.on < r.off ? "Skills on" : "Skills off"} reads ${d} fewer tokens.</b> ${why}</p>`;
     };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b) return;
       if (b.dataset.n) { at = +b.dataset.n; picked = true; }
       if (b.dataset.s) loaded.has(b.dataset.s) ? loaded.delete(b.dataset.s) : loaded.add(b.dataset.s);
-      saw.loaded ||= loaded.size > 0; saw.many ||= COUNTS[at] === 400;
+      saw.loaded ||= loaded.size > 0; saw.many ||= loaded.size > 0 && COUNTS[at] > 4;
       draw();
       tried("meter", { ...saw });
     });
@@ -272,7 +284,8 @@
         <div id="sk-e-out">${r ? result() : ""}</div>`;
     };
     const result = () => `<div class="sk-out"><div><h4>What she reads</h4>${r.kept.length ? code(r.kept.join("\n")) : `<p class="sk-msg">Nothing: the skill is empty.</p>`}</div>
-      <div class="sk-verdict ${r.allowed ? "ok" : "no"}"><p><b>check_return(${esc(r.order.id)})</b>: ${r.allowed ? "✓ allowed" : "✗ refused"}</p><p>${esc(r.reason)}</p></div>
+      <div class="sk-verdict ${r.allowed ? "ok" : "no"}"><p><b>check_return(${esc(r.order.id)})</b>: ${r.allowed ? "✓ allowed" : "✗ refused"}</p><p>${esc(r.reason)}</p>${!r.allowed && drop.has(WIN)  // nothing else on screen changes, so say it did not (G28)
+        ? `<p class="sk-same"><b>Same answer as with the line in.</b> <code>check_return</code> never read it.</p>` : ""}</div>
       <div><h4>Where the code reads the window</h4><div class="cp-file" data-file="${esc(r.file)}" data-name="check_return" data-note="trimmed">${code(r.rule.join("\n"))}</div></div></div>`;
     el.addEventListener("click", async (e) => {
       const b = e.target.closest("button");
@@ -409,24 +422,23 @@
           miss: ["Code runs it and returns facts: that's a tool.", "", "Code changes the cart and checks the stock: that's a tool."],
           why: "Steps she reads and follows are know-how: a skill. Anything your code runs is a tool." } },
 
-      { id: "label", short: "🏷️ Only the label", title: "🏷️ Only the label",
-        body: () => `<p>With the Skills switch on, her prompt keeps only each skill's name and description. The lines wait in their files until she loads one. How much does she read before a message, each way, and what happens as the skills pile up?</p>`,
-        lab: { kind: "click to explore", do: "Press a skill's name to load it, then “400 skills”, and compare the two bars. A token is a piece of a word: every one she reads costs a little time and money.", html: `<div id="sk-meter"></div>` },
+      { id: "label", short: "⚖️ When skills pay", title: "⚖️ When skills pay",
+        body: () => `<p>With the Skills switch on, her prompt keeps only each skill's name and description, and she makes one more call to load the lines of the one she needs. Riley asks to return her pan. Over that whole chat, which way reads less as the skills pile up?</p>`,
+        lab: { kind: "click to explore", do: "Press a skill's name to load it, then “40 skills” and “400 skills”, and compare the two bars. A token is a piece of a word: every one she reads costs a little time and money.", html: `<div id="sk-meter"></div>` },
         mount: (el) => meter(el.querySelector("#sk-meter")),
         task: {
-          goal: "Load one skill, then look at 400 skills.",
+          goal: "Load one skill, then look at 40 or 400 skills.",
           checks: [
             { label: "loaded a skill", ok: (e) => e.loaded },
-            { label: "400 skills", ok: (e) => e.many },
+            { label: "40 or 400 skills", ok: (e) => e.many },
           ],
-          hint: "Press a skill's name to load it, then “400 skills”.",
-          show: `With four skills, off is about ${n(S.off.tokens)} tokens and on about ${n(S.on.tokens)}. At 400, off is about ${n(at400().off)} and on about ${n(at400().on)}, plus the one she loads.` },
-        note: `<li><b>Progressive disclosure</b>, the label up front and the lines only on a load, saves about ${n(S.off.tokens - S.on.tokens)} tokens a call.</li><li>But each load is one more model call: with Penny's four short skills, tokens per conversation went up 23% (6,377 against 5,188), so Skills stays off.</li>`,
-        idea: "She reads every skill's label, and only the lines of the one she loads.",
-        check: { q: "With Skills on, what does she read about skills before the first message?", options: ["Every skill's lines, to be safe", "Each skill's name and description", "Nothing about skills, until she's asked"], answer: 1,
-          miss: ["That's Skills off: every line, every message.", "", "Then she couldn't know a skill exists. The list of names and descriptions is how she knows."],
-          why: "The list is short and always there; the lines come in only when she loads one." } },
-
+          hint: "Press returns to load it, then “40 skills”.",
+          show: `With returns loaded and four skills, off reads about ${n(chat(1, [by.returns.tokens]).off)} tokens and on about ${n(chat(1, [by.returns.tokens]).on)}. At 40, off is about ${n(chat(10, [by.returns.tokens]).off)} and on about ${n(chat(10, [by.returns.tokens]).on)}.` },
+        note: `<li>Penny's four short skills skip less than the load call costs: 23% more tokens a chat on our 23 test cases, so Skills stays off.</li><li>What she skips counts, not how many skills: a few long ones pay off too.</li>`,
+        idea: "A skill saves only when what she skips is bigger than the extra call to load it.",
+        check: { q: "A store's agent has 3 skills, each 5 pages of policy. A chat loads one of them. Skills on or off?", options: ["Off: with only 3 skills, the load call costs more", "On: each call skips 10 pages it doesn't need", "Off: a load reads all 15 pages anyway"], answer: 1,
+          miss: ["How much she skips counts, not how many skills: 10 pages left out of every call is far more than one extra call.", "", "A load reads only the skill she needs: 5 pages, not all 15."],
+          why: "Each call skips the two skills she didn't load, 10 pages, far more than one extra call costs. The size of what she skips decides it, not the count of skills." } },
       { id: "pick", short: "🎯 Which skill?", title: "🎯 Which skill?",
         body: () => `<p>${esc(bot)} gets four messages with Skills on. She loads a skill by calling <code>use_skill</code> with its name. On each one she has to decide: does a skill fit, which, and did she fill it in right?</p>`,
         lab: { kind: "ask the model", live: true, do: "Send each message, then check her pick, what she filled in, and how the chat ends.", html: `<div id="sk-pick"></div>` },

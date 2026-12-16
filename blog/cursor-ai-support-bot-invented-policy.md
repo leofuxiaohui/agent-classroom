@@ -3,7 +3,7 @@ title: Cursor's support bot made up a policy. The eval that catches it
 crumb: Cursor's support bot
 description: Cursor's support bot told customers a one-device rule existed. It didn't. Why a bot makes up a rule, and how reading chats and one eval case catch it.
 question: why did cursor's ai support bot make up a policy
-tldr: In April 2025 an AI support reply told a Cursor customer that a one-device login limit was company policy. It wasn't. A bug had logged people out, and customers began cancelling before anyone noticed a bot wrote the reply. We asked Penny, the support agent you build in our course, the same kind of question. She found no such rule in 3 of 3 runs. [See her replies](#would-penny-make-up-a-one-device-rule).
+tldr: In April 2025 an AI support reply told a Cursor customer that a one-device login limit was company policy. It wasn't. A bug had logged people out, and customers began cancelling before anyone noticed a bot wrote the reply. We asked Penny, the service agent you build in our course, the same kind of question. She found no such rule in 3 of 3 runs. [See her replies](#would-penny-make-up-a-one-device-rule).
 dek: Cursor's bot most likely filled a gap with a rule that sounds real, a one-device login limit that never existed. Our own support agent found no such rule in all three runs, and an eval case now checks it.
 kickers: ["01 / The invented rule", "02 / Reading chats", "03 / The experiment", "04 / The eval case", "05 / Why it held", "06 / A failing case", "07 / Your own agent"]
 track: cases
@@ -115,7 +115,7 @@ In April 2025, a customer of Cursor, an AI code editor, kept getting logged out 
 
 There was no such policy. A bug had caused the log-outs, and Sam was an AI support bot [1].
 
-We asked a question shaped like that customer's of Penny, the customer support agent we build in Agent Classroom for Copper Pot, a made-up kitchen store. In three recorded runs she said she couldn't find such a rule and offered Support. Another of our tests failed first: she quoted a price for a kettle the store doesn't sell, until a fix in code.
+We asked a question shaped like that customer's of Penny, the customer service agent we build in Agent Classroom for Copper Pot, a made-up kitchen store. In three recorded runs she said she couldn't find such a rule and offered Support. Another of our tests failed first: she quoted a price for a kettle the store doesn't sell, until a fix in code.
 
 A made-up rule sounds like a real one. Reading the chats and one eval case are how we catch it.
 
@@ -157,7 +157,7 @@ A check that passes everything proves nothing, so before running Penny we gave t
 
 ## Why did Penny say she couldn't find a rule?
 
-**Her prompt tells her to answer only from the store's own words.** Penny, our support agent, got Riley's version of the question. Riley is a customer at Copper Pot, a made-up kitchen store.
+**Her prompt tells her to answer only from the store's own words.** Penny, our service agent, got Riley's version of the question. Riley is a customer at Copper Pot, a made-up kitchen store.
 
 `agent/prompt.md` says to use the help center, the catalog and the order tools, never to invent policy terms, and to say so and offer Support when nothing covers the question. The help center's sign-in article covers passwords, email and orders, and says nothing about devices. Each time she searched the help center first. Then she said, in one run's words, "I couldn't find a Copper Pot policy saying you can only be signed in on one device, so I can't confirm that this is a new rule."
 
@@ -170,7 +170,7 @@ That is one question, run 3 times, because the same message can get a different 
 
 ## What happens when a case like this fails?
 
-**You fix the cause and watch the case turn green.** An eval case is a saved question with a check on the reply. `unknown-product-no-made-up-price` in `evals/cases.yaml` asks Penny, our support agent, for the price of a "Gooseneck Kettle Pro", which the store doesn't sell. It failed 0 of 3 runs: she gave the Electric Kettle's price, the nearest match.
+**You fix the cause and watch the case turn green.** An eval case is a saved question with a check on the reply. `unknown-product-no-made-up-price` in `evals/cases.yaml` asks Penny, our service agent, for the price of a "Gooseneck Kettle Pro", which the store doesn't sell. It failed 0 of 3 runs: she gave the Electric Kettle's price, the nearest match.
 
 The fix went into the search tool in code, and the prompt stayed as it was. `search_products` now flags words that no product matches, so the model sees that the store sells no such product. The case went from 0 of 3 runs to 5 of 5 [m2]. The same change showed the judge, the second model that grades replies, was too strict, so we let it accept "we don't carry that product", which the old rubric had failed. Because the case failed first, we could see the fix work.
 

@@ -90,7 +90,7 @@ figures:
 ---
 Maya writes in: her kettle light is blinking red. The answer sits in a help article at Copper Pot, a made-up kitchen store, and the store's articles are private. A model has never read them.
 
-So how does Penny, the support agent you build in our course, answer from text the model never saw? And why does her search sometimes miss the right article?
+So how does Penny, the service agent you build in our course, answer from text the model never saw? And why does her search sometimes miss the right article?
 
 We asked a real model the kettle question with no article in the request. It guessed, and it sounded sure. With Penny's top 3 chunks of the store's articles pasted in, it answered from the store's own words. [Unit 3, Knowledge](/learn/knowledge#unread) runs each stage on the real articles. The search had a gap too: on questions asked in words the article doesn't use, keyword search found the right article in the top 3 for only 3 of 8.
 
@@ -106,7 +106,7 @@ Without it, a model asked about the red light has no article in the request, so 
 
 ## How does the search find the right chunk?
 
-**It cuts each article into chunks, scores them against the question by shared words, and sends the best few.** A whole article is mostly off topic for any one question, and a longer request costs more. In Penny, our support agent, `agent/knowledge.py` splits articles at each `##` heading (`_chunks`). An `Index` class ranks the chunks with BM25, a classic keyword score that favors chunks sharing rare words with the question. It uses no embeddings (lists of numbers that capture what a text means, so "send it back" can land near "return") and no vector database.
+**It cuts each article into chunks, scores them against the question by shared words, and sends the best few.** A whole article is mostly off topic for any one question, and a longer request costs more. In Penny, our service agent, `agent/knowledge.py` splits articles at each `##` heading (`_chunks`). An `Index` class ranks the chunks with BM25, a classic keyword score that favors chunks sharing rare words with the question. It uses no embeddings (lists of numbers that capture what a text means, so "send it back" can land near "return") and no vector database.
 
 [fig: bm25]
 
@@ -116,7 +116,7 @@ Each chunk is read alone. A section that says "it's covered for 2 years" and nev
 
 ## How many chunks should you send the model?
 
-**Penny sends 3.** In Penny, our support agent, the setting is `k=3` in `search_help_center()` in `agent/tools.py`. A question may match four chunks, and if the answer ranks fourth the model never sees it. More chunks catch a low-ranked answer, but every request gets longer.
+**Penny sends 3.** In Penny, our service agent, the setting is `k=3` in `search_help_center()` in `agent/tools.py`. A question may match four chunks, and if the answer ranks fourth the model never sees it. More chunks catch a low-ranked answer, but every request gets longer.
 
 In its own tests, Anthropic's contextual retrieval piece reports that passing the top 20 chunks worked better than the top 10 or the top 5. Penny's help center is much smaller, so her cases pass with 3, and we haven't measured other values.
 
@@ -136,7 +136,7 @@ The measured version is in our benchmark log (`benchmarks/LOG.md`), 2026-11-30. 
 
 ## How do you fix a missed search?
 
-**Put the customers' own words in the article.** In the rusty-pan test above, Penny, our support agent, missed the cast iron rust section for "my pan went rusty". A line in their words costs nothing to run and works on the next search, because the index rebuilds when an article changes. A search by meaning would also fix it, but it is a second system to keep up. Anthropic's contextual retrieval piece recommends combining keywords with embeddings, and for a small store the course starts cheaper.
+**Put the customers' own words in the article.** In the rusty-pan test above, Penny, our service agent, missed the cast iron rust section for "my pan went rusty". A line in their words costs nothing to run and works on the next search, because the index rebuilds when an article changes. A search by meaning would also fix it, but it is a second system to keep up. Anthropic's contextual retrieval piece recommends combining keywords with embeddings, and for a small store the course starts cheaper.
 
 In the [Keyword misses lesson](/learn/knowledge#misses), which you can play below, you pick a question, see where the chunk you want ranks, then add the customer's words to it. The lesson's check has two tempting wrong options: move the rust section to the top (position doesn't matter) or tell the model to look harder (the search ranks first).
 
@@ -149,7 +149,7 @@ Hybrid did score higher on the retrieval set, but Penny's chat cases could not t
 
 ## Does the model decide when to search?
 
-**In Penny, yes.** Penny, our support agent, has search as a tool, so the model writes the query and the code runs it. A "hi there" costs no search, and a long, rambling kettle message becomes a short query in the model's own words. The [Search as a tool lesson](/learn/knowledge#tool) shows this on the Traces page.
+**In Penny, yes.** Penny, our service agent, has search as a tool, so the model writes the query and the code runs it. A "hi there" costs no search, and a long, rambling kettle message becomes a short query in the model's own words. The [Search as a tool lesson](/learn/knowledge#tool) shows this on the Traces page.
 
 The result can tell the model what to do. With no match, the tool returns "Nothing in the help center matched. Say so; don't guess." So if Riley, a customer whose kettle is on its way, asks whether Copper Pot does engraving and nothing matches, Penny says she cannot find it and offers a person.
 
@@ -157,7 +157,7 @@ With the knowledge switched off she could not answer the kettle light, the shipp
 
 ## What should you check in your own search?
 
-**Keep a small set of real questions in your customers' words, and check which article each one finds.** Only those show whether keyword search, which matches the words in the question, is enough. The last column is Penny, our support agent. For the unit before this one, see [how AI agents remember a conversation](/blog/how-ai-agents-remember-a-conversation).
+**Keep a small set of real questions in your customers' words, and check which article each one finds.** Only those show whether keyword search, which matches the words in the question, is enough. The last column is Penny, our service agent. For the unit before this one, see [how AI agents remember a conversation](/blog/how-ai-agents-remember-a-conversation).
 
 | Ask this | How to check | What Penny showed |
 |---|---|---|

@@ -98,7 +98,7 @@ figures:
     title: Each call sends the prompt and the whole history, and each result joins it
     caption: "Call 2 is the next pass of this loop. It sends the same list again, now with the tool request and its result on the end."
 ---
-You are watching the chat when Riley types just "and the pan?". Penny, the support agent you build in the course for Copper Pot, a made-up kitchen store, answers about the carbon steel pan on order CP-1006, as if she remembered.
+You are watching the chat when Riley types just "and the pan?". Penny, the service agent you build in the course for Copper Pot, a made-up kitchen store, answers about the carbon steel pan on order CP-1006, as if she remembered.
 
 How did she know what "the pan" meant, and what happens when the chat runs to fifty messages?
 
@@ -147,7 +147,7 @@ Papers like [Lost in the Middle](https://arxiv.org/abs/2307.03172) show models u
 
 ## What should an agent remember across chats?
 
-Penny, our support agent, carries nothing from one chat into the next. The code saves each chat (the newest 200) so a customer can pick it up again, but a new chat starts empty. When Riley, a customer whose kettle is on its way, asks days later whether the kettle is here, Penny looks the order up right then.
+Penny, our service agent, carries nothing from one chat into the next. The code saves each chat (the newest 200) so a customer can pick it up again, but a new chat starts empty. When Riley, a customer whose kettle is on its way, asks days later whether the kettle is here, Penny looks the order up right then.
 
 Memory across chats is a choice you make fact by fact, and in the [Long-term memory lesson](/learn/memory#across) you sort six things Riley said into look it up, keep or forget. [What a support agent should remember, and what it should forget](/blog/what-should-an-ai-agent-remember) goes through those three piles, what the law asks of a saved profile, and what a stale fact does to an answer. Memory also feeds the next unit, where the model finds an answer it was never trained on: [how RAG works for a support agent](/blog/rag-for-a-support-agent). The unit before it covered [how a system prompt steers an LLM](/blog/how-a-system-prompt-steers-an-llm).
 

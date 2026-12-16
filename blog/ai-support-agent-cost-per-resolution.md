@@ -109,7 +109,7 @@ figures:
 ---
 Intercom's Fin charges $0.99 per outcome [1]. Zendesk charges $1.50 or $2.00 per automated resolution [3], and Salesforce's Agentforce $2 per conversation [5]. We read each price page on December 7, 2026. Prices change, so check them again before you decide.
 
-Should you build or buy? To find out, we priced a chat on Penny, the support agent we build in our course for Copper Pot, a made-up kitchen store. Maya wants to send back her kettle and asks how long she has. Penny looks up the order, reads the 30-day window from delivery and answers with no person involved.
+Should you build or buy? To find out, we priced a chat on Penny, the service agent we build in our course for Copper Pot, a made-up kitchen store. Maya wants to send back her kettle and asks how long she has. Penny looks up the order, reads the 30-day window from delivery and answers with no person involved.
 
 That chat costs about $0.00014 in model fees on Penny's cheapest model. A vendor bills $0.99 or more when a chat like it counts as resolved. So the model fee is not the cost to weigh. The hours your team spends keeping the agent right are, and each vendor counts a resolution its own way.
 

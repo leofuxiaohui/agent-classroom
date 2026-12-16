@@ -4,7 +4,7 @@ seo_title: "MCP vs skills vs plugins: what each adds to an AI agent"
 crumb: MCP vs skills vs plugins
 description: "A tool runs code, a skill is steps the agent reads, MCP serves tools from another program, and a plugin bundles them. Each one, inside a real support agent."
 question: mcp vs skills vs plugins
-tldr: "A tool is code the agent can call. A skill is a file of steps it reads when a task needs them. MCP is a standard way to serve tools from another program, and a plugin is a package that installs skills and servers together. On Penny, our support agent, skills loaded on demand cost 23% more tokens a case, and her money rules stayed in code."
+tldr: "A tool is code the agent can call. A skill is a file of steps it reads when a task needs them. MCP is a standard way to serve tools from another program, and a plugin is a package that installs skills and servers together. On Penny, our service agent, skills loaded on demand cost 23% more tokens a case, and her money rules stayed in code."
 dek: A skill is steps the model reads, an MCP tool is code another program runs, and a plugin installs a set of both. On our support agent, four short skills loaded on demand cost 23% more tokens a case.
 kickers: ["01 / The four words", "02 / Inside one agent", "03 / The token claim", "04 / The rules", "05 / The vendor names", "06 / The first build"]
 track: deep
@@ -135,13 +135,13 @@ figures:
 ---
 Open the settings of almost any AI app this year and you meet four words for what you can add to it: tools, skills, MCP servers and plugins. Most guides that compare them show how to set up a coding assistant. This one is for people who build their own agent.
 
-At Copper Pot, a made-up kitchen store, Maya Chen writes to Penny, the support agent we build in our course: "I want to return order CP-1001." To answer, Penny needs to look up the order and to know the steps for a return. Each of the four words is a different way to give her one of those.
+At Copper Pot, a made-up kitchen store, Maya Chen writes to Penny, the service agent we build in our course: "I want to return order CP-1001." To answer, Penny needs to look up the order and to know the steps for a return. Each of the four words is a different way to give her one of those.
 
 Penny has three of the four, and we measured her with skills and without [m1]. She has no plugin, and the reason shows what a plugin is for.
 
 ## What's the difference between MCP, skills and plugins?
 
-A tool runs code, a skill is steps the model reads, MCP serves tools from another program, and a plugin installs a set of them. A tool is a function your code runs when the model asks for it. The model picks one from "the user's request and the tool's description," as Anthropic's docs put it [1]. In Penny, our support agent, `start_return` is a tool.
+A tool runs code, a skill is steps the model reads, MCP serves tools from another program, and a plugin installs a set of them. A tool is a function your code runs when the model asks for it. The model picks one from "the user's request and the tool's description," as Anthropic's docs put it [1]. In Penny, our service agent, `start_return` is a tool.
 
 A skill is a folder with a SKILL.md file of instructions, in the Agent Skills format Anthropic published in October 2025 [2]. The agent keeps each skill's name and description in its prompt, and reads the rest only when a task needs it [2].
 
@@ -167,7 +167,7 @@ A plugin is how you hand a set of skills and servers to someone else's agent, su
 
 ## Do skills save tokens?
 
-Not when they're short: with her four skills of six or seven lines each, Penny, our support agent, used 23% more tokens a case [m1]. Anthropic's explainer, Skills explained, says a skill costs about 100 tokens until it loads: its name and description [5]. The Agent Skills spec gives the same figure [6]. Tokens are the small pieces of text a model reads, and what providers bill by. Penny's prompt did shrink: before the first message it fell from 1,323 tokens to 1,042 [m1].
+Not when they're short: with her four skills of six or seven lines each, Penny, our service agent, used 23% more tokens a case [m1]. Anthropic's explainer, Skills explained, says a skill costs about 100 tokens until it loads: its name and description [5]. The Agent Skills spec gives the same figure [6]. Tokens are the small pieces of text a model reads, and what providers bill by. Penny's prompt did shrink: before the first message it fell from 1,323 tokens to 1,042 [m1].
 
 The explainer counts the prompt, though, and a conversation also pays for each load. Penny loaded a skill in 39 of the 69 runs, 23 cases three times each, and each load is one more model call that sends the whole prompt again [m1]. Her model calls per case rose from 2.17 to 2.86, and her tokens per case from 5,188 to 6,377 [m1].
 
@@ -188,7 +188,7 @@ Maya's return shows where the extra call goes. She is the customer asking to sen
 
 No: a skill only asks the model, and a plugin only installs things, so a rule that protects money still has to run in code. Penny's returns skill tells her to wait for Maya's yes. That is a request, and a clever message can talk a model out of one. What stops a return outside the 30-day window is `check_return` in `agent/guardrails.py`, the file of checks her code runs.
 
-The skills module, `agent/skills/__init__.py`, says it plainly: "A skill only asks." Delete a line from the skill, and Penny, our support agent, may word things differently. The code still refuses the same returns. [Our guardrails post](/blog/ai-agent-guardrails-in-code) shows each check her code holds.
+The skills module, `agent/skills/__init__.py`, says it plainly: "A skill only asks." Delete a line from the skill, and Penny, our service agent, may word things differently. The code still refuses the same returns. [Our guardrails post](/blog/ai-agent-guardrails-in-code) shows each check her code holds.
 
 The same goes for an MCP server you didn't write. Its descriptions are text someone else wrote, and the MCP spec says clients must treat tool annotations as untrusted unless they come from a trusted server [3]. A plugin installs both kinds, so it carries both limits.
 
@@ -198,7 +198,7 @@ The same goes for an MCP server you didn't write. Its descriptions are text some
 
 ## Why do vendors use different names for the same thing?
 
-Each vendor named its version when it shipped, and the word plugin meant a tool in 2023 and a package in 2026. Anthropic's docs say tool use is "also called function calling" [1]. The table puts each idea under each vendor's word, and the last column shows where it sits in Penny, our support agent.
+Each vendor named its version when it shipped, and the word plugin meant a tool in 2023 and a package in 2026. Anthropic's docs say tool use is "also called function calling" [1]. The table puts each idea under each vendor's word, and the last column shows where it sits in Penny, our service agent.
 
 | The idea | Anthropic's word | OpenAI's word | In Penny |
 |---|---|---|---|
@@ -213,7 +213,7 @@ Agent Skills began at Anthropic and became an open standard. In October 2026 Ant
 
 ## Which one should you build first?
 
-Build tools first, with their checks in code; add a skill for long steps, and MCP or a plugin only to share. Ask these questions of your own agent. The last column shows Penny, our support agent, as she is today.
+Build tools first, with their checks in code; add a skill for long steps, and MCP or a plugin only to share. Ask these questions of your own agent. The last column shows Penny, our service agent, as she is today.
 
 | If you need | Build | In Penny |
 |---|---|---|

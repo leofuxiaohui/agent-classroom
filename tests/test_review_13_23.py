@@ -169,9 +169,32 @@ def test_unit_23_says_up_top_it_needs_a_terminal():
     assert 'L.needs ? `<span class="du-needs">${esc(L.needs)}</span>`' in js, "the Intro's facts line shows it"
 
 
-def test_the_green_key_says_none_yet_before_a_load():
-    """The key named a green bar that wasn't there until a skill was loaded (Unit 22, skills#label)."""
-    assert "(none yet: load one above)" in read("skills.html")
+def test_when_skills_pay_counts_the_whole_chat():
+    """Unit 22, skills#label counted one message, where Skills on always read less, so why Penny's switch is off sat only
+    in the Note. The owner kept that look (a skill's name to load it, 4, 40 or 400 skills, two bars), and the bars now
+    count Riley's return chat: 2 calls off, and on one more per load, with a loaded skill in every call after its load.
+    So with returns loaded off wins at 4 and on at 40, and a line under the bars says why (G27)."""
+    src = read("skills.html")
+    body = src[src.index("  const COUNTS"): src.index("  // ---- 3.")]
+    assert "const COUNTS = [4, 40, 400];" in body and 'data-s="${esc(s.name)}"' in body, "the old look: load buttons, three sizes"
+    assert "const off = 2 * (base + bodies * k), calls = 2 + loads.length;" in body, "off: every line in both calls"
+    assert "calls * (base + head + lines * k) + load" in body and "t * (loads.length + 1 - i)" in body, "on: one call per load"
+    assert body.index('class="sk-bars"') < body.index('data-row="verdict"'), "the finding sits under the bars"
+    for line in ("Skipping four short skills saves less than ${more}.", "Skipping ${c} skills' lines in every call saves more than ${more}."):
+        assert line in body, line
+    lesson = src[src.index('{ id: "label"'): src.index('{ id: "pick"')]
+    assert "Over that whole chat" in lesson and "23%" in lesson
+    assert "how many skills" in lesson and "5 pages" in lesson, "the check is a new case on what she skips, not the Read's words"
+
+
+def test_asks_not_enforces_says_the_answer_did_not_change():
+    """Unit 22, skills#enforce: with the window line deleted the verdict read word for word as before, so the owner
+    asked what the difference was. Deleted and refused, the verdict now says it's the same answer (COURSE_SOP G28)."""
+    src = read("skills.html")
+    body = src[src.index("  function enforce(el)"): src.index("  // ---- 5.")]
+    cue = body[body.index("!r.allowed && drop.has(WIN)"): body.index('<div><h4>Where the code reads the window')]
+    assert "Same answer as with the line in." in cue and 'class="sk-same"' in cue
+    assert body.index('class="sk-verdict') < body.index("!r.allowed && drop.has(WIN)"), "the cue sits in the verdict"
 
 
 def test_the_made_up_csat_view_says_so_where_you_press_it():

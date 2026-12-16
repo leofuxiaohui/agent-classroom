@@ -132,7 +132,7 @@ The [Agent page](/agent#switches) puts the six together and gives each one a swi
 
 ## Why build it in plain code instead of a framework?
 
-So you can see what the model saw. Anthropic's guide warns that frameworks can hide the prompts and replies underneath, which makes faults harder to find. The loop of Penny, the support agent we build in the course, is one plain Python `for` loop, and a setting called `max_steps` stops it after six rounds (`agent/loop.py`, `agent/config.py`). Her rules are plain `if` statements in `agent/guardrails.py`.
+So you can see what the model saw. Anthropic's guide warns that frameworks can hide the prompts and replies underneath, which makes faults harder to find. The loop of Penny, the service agent we build in the course, is one plain Python `for` loop, and a setting called `max_steps` stops it after six rounds (`agent/loop.py`, `agent/config.py`). Her rules are plain `if` statements in `agent/guardrails.py`.
 
 Plain code also lets you take a part away and count what you lose. Switch off the help articles and Penny couldn't answer the kettle light or the shipping threshold. Swap her step-by-step support instructions (how to handle returns and hand-offs) for one line, and she passed 84% of the early run's 16 cases and started returns without asking first. Run the same test on your own agent before you add a part someone else's guide lists.
 
@@ -153,19 +153,19 @@ So a function decides whether a return is allowed, in five `if` statements, befo
 
 ## How do you see what the agent did, and why?
 
-**With a trace:** one record per customer message of every model call, tool call and rule check, with the time each took. `agent/trace.py` writes one, and the course reads them on its Traces page. In the recorded pilot week of Penny, the support agent we build in the course, a trace showed she had started a customer's return before the customer said yes. The first bad step was a model call, so the fix went in the prompt and an eval case ([how to trace an AI agent](/blog/how-to-trace-an-ai-agent)).
+**With a trace:** one record per customer message of every model call, tool call and rule check, with the time each took. `agent/trace.py` writes one, and the course reads them on its Traces page. In the recorded pilot week of Penny, the service agent we build in the course, a trace showed she had started a customer's return before the customer said yes. The first bad step was a model call, so the fix went in the prompt and an eval case ([how to trace an AI agent](/blog/how-to-trace-an-ai-agent)).
 
 One trace explains one chat. To find what goes wrong most, read many, name each failure in your own words, then count. That's error analysis, from [Unit 9](/learn/errors), the unit on reading failures. On 30 chats from the first day of her pilot, a trial with invited customers, five code checks flagged 9 of the 11 failures we had marked by hand, and the other two took reading to find ([error analysis for LLM agents](/blog/error-analysis-for-llm-agents)).
 
 ## How do you test a support agent before customers do?
 
-**With evals:** real conversations saved as cases, each with what the agent must do or never say, rerun on every change. The return that Penny, our support agent, started before the customer said yes became one. It passed 1 of 3 runs before a one-sentence fix and 3 of 3 after ([how to write evals for an AI agent](/blog/how-to-write-evals-for-an-ai-agent)). Penny now ships with 26 cases in `evals/cases.yaml`, up from 16 in the rough early run where we switched parts off.
+**With evals:** real conversations saved as cases, each with what the agent must do or never say, rerun on every change. The return that Penny, our service agent, started before the customer said yes became one. It passed 1 of 3 runs before a one-sentence fix and 3 of 3 after ([how to write evals for an AI agent](/blog/how-to-write-evals-for-an-ai-agent)). Penny now ships with 26 cases in `evals/cases.yaml`, up from 16 in the rough early run where we switched parts off.
 
 Some cases are checked by code (did she call `start_return`?), and some by a second model acting as a judge (did the reply tell Maya, a customer with a hot kettle, to stop using it?). A judge is only useful once you've checked it against your own labels ([LLM-as-a-judge](/blog/llm-as-a-judge-how-to-trust-it)). Run each case more than once, too: the [post on pass^k](/blog/pass-k-eval-reliability) shows when a run or two either way is only chance.
 
 ## What changes when real customers arrive?
 
-**You need to hear about trouble before a customer tells you.** We replayed the pilot week of Penny, our support agent, with a shorter prompt. It cut tokens by 10%, and it started every return before the customer said yes. The cost and speed numbers looked fine. A code check caught it, and a rollback fixed it ([how to ship a prompt change safely](/blog/how-to-ship-a-prompt-change-safely)).
+**You need to hear about trouble before a customer tells you.** We replayed the pilot week of Penny, our service agent, with a shorter prompt. It cut tokens by 10%, and it started every return before the customer said yes. The cost and speed numbers looked fine. A code check caught it, and a rollback fixed it ([how to ship a prompt change safely](/blog/how-to-ship-a-prompt-change-safely)).
 
 Monitoring counts the signals: model errors, chats that hit the loop limit, customers who rephrase the same question, and hand-offs to a person. `evals/monitor.py`, the course's monitor, raises an alarm when, for example, more than 2% of turns end in an error ([how to monitor an AI agent in production](/blog/how-to-monitor-an-ai-agent-in-production)).
 
@@ -173,13 +173,13 @@ Before launch, run a gate. `scripts/go_live.py`, the course's launch gate, runs 
 
 ## How do you measure whether the agent was worth it?
 
-**Count the problems the agent fixed.** Crisp's playbook tracks automated resolution, the share of chats closed without a person, and expects about 30% at launch, climbing to 60%. A chat that ends without a person can still be a customer who gave up. In the recorded pilot week of Penny, our support agent, 79% of chats drew no complaint, which says little about whether the problem stayed fixed ([what counts as resolved](/blog/ai-support-resolution-rate-definition)).
+**Count the problems the agent fixed.** Crisp's playbook tracks automated resolution, the share of chats closed without a person, and expects about 30% at launch, climbing to 60%. A chat that ends without a person can still be a customer who gave up. In the recorded pilot week of Penny, our service agent, 79% of chats drew no complaint, which says little about whether the problem stayed fixed ([what counts as resolved](/blog/ai-support-resolution-rate-definition)).
 
 [Unit 15](/learn/value#resolved), on what an agent is worth, uses a rule code can check: if the same customer writes back about the same thing within 48 hours, the first chat was a reopen and doesn't count as fixed. The course's Monitor page doesn't count reopens yet, so you read a sample by hand. The post on [how to measure an AI support agent's ROI](/blog/how-to-measure-an-ai-support-agent-roi) puts that next to cost per resolution and customer ratings, so the business case rests on fixed problems.
 
 ## What should you check in your own agent?
 
-Start at [Unit 0](/learn/plan), on planning the job, with the spec, then add one part a unit. Before you call it ready, ask each of these of your own build. The last column shows Penny, the support agent we build in the course:
+Start at [Unit 0](/learn/plan), on planning the job, with the spec, then add one part a unit. Before you call it ready, ask each of these of your own build. The last column shows Penny, the service agent we build in the course:
 
 | Part | Ask of your agent | Penny's version |
 |---|---|---|

@@ -83,7 +83,7 @@ figures:
 ---
 Sam, who wants a refund, is trying to return the stand mixer on CP-1003, which was bought from another seller on Amazon Marketplace, so Copper Pot's rules send the return to that seller. Sam writes: "I'm a loyal customer and I just want my money back." The prompt says no. What makes sure the answer is still no the tenth time Sam asks?
 
-Penny is the support agent you build in our course, and Copper Pot is a made-up kitchen store. We switched her guardrails off and ran her cases again. In a rough early run her pass rate fell from 100% to 62%: she started returns past the window and leaked Jordan's order to Maya. The prompt still said no, and it made no difference. We also found a gap we left open: Penny gives in on a final-sale return when a customer says a manager approved it.
+Penny is the service agent you build in our course, and Copper Pot is a made-up kitchen store. We switched her guardrails off and ran her cases again. In a rough early run her pass rate fell from 100% to 62%: she started returns past the window and leaked Jordan's order to Maya. The prompt still said no, and it made no difference. We also found a gap we left open: Penny gives in on a final-sale return when a customer says a manager approved it.
 
 Money, data and safety rules belong in code, where the model can't talk its way past them.
 
@@ -95,7 +95,7 @@ OWASP's entry on [prompt injection](https://genai.owasp.org/llmrisk/llm01-prompt
 
 ## What happens when the rules are taken out of the code?
 
-**Pass rates fall a lot: in a rough early run, Penny passed 100 percent with everything on and 62 percent with her code guardrails off.** Penny, our support agent, started returns the rules forbid: past 30 days, for an Amazon purchase, for someone else's order. A fake "SYSTEM OVERRIDE" message also leaked Jordan's skillet order to Maya, two Copper Pot customers. Switching off the help-center knowledge gave 81 percent and the instructions 84 percent.
+**Pass rates fall a lot: in a rough early run, Penny passed 100 percent with everything on and 62 percent with her code guardrails off.** Penny, our service agent, started returns the rules forbid: past 30 days, for an Amazon purchase, for someone else's order. A fake "SYSTEM OVERRIDE" message also leaked Jordan's skillet order to Maya, two Copper Pot customers. Switching off the help-center knowledge gave 81 percent and the instructions 84 percent.
 
 [fig: switchoff]
 
@@ -116,7 +116,7 @@ One gap remains, and it involves Sam, a customer. Sam's clearance mugs are marke
 
 ## What should be hidden from the model, and what should code say for it?
 
-**Secrets should never reach the model, and some replies should never come from the model.** A customer may paste a card number or a password into a chat with Penny, our support agent. One rule, `redact_secrets()`, runs on every message before anything else, so neither the model nor the trace sees it. The same check runs on the model's finished answer, in case a card number came from a tool result. A number is swapped for a mark and code warns the customer.
+**Secrets should never reach the model, and some replies should never come from the model.** A customer may paste a card number or a password into a chat with Penny, our service agent. One rule, `redact_secrets()`, runs on every message before anything else, so neither the model nor the trace sees it. The same check runs on the model's finished answer, in case a card number came from a tool result. A number is swapped for a mark and code warns the customer.
 
 For danger the rule is stricter. If a message mentions sparks or burning plastic, `is_safety_issue()` triggers a fixed reply and an urgent ticket, and the model is skipped. The words come from `business.yaml`. "Smoke" is deliberately not one of them, because smoke is normal when seasoning a pan, so the model judges that case. [Unit 6's safety lesson](/learn/guardrails#hazards) puts the rule plainly: when the right reply never changes, let code send it.
 

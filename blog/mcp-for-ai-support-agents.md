@@ -129,7 +129,7 @@ figures:
 ---
 MCP, the Model Context Protocol, spread fast. Anthropic published it in November 2024 as "an open standard" for connecting AI tools to the places data lives [1]. By May 2025 OpenAI's Responses API supported "all remote Model Context Protocol (MCP) servers" [2]. In December 2025 Anthropic gave it to the Agentic AI Foundation, a fund under the Linux Foundation, and said it counted more than 10,000 active public MCP servers [3]. A day later Google Cloud announced managed MCP servers for its own services [4]. That count is Anthropic's own.
 
-Does a support agent need any of it? Penny, the support agent we build in our course for Copper Pot, a made-up kitchen store, has no MCP anywhere. When Maya, who wants to know where order CP-1001 is, writes in, Penny calls `lookup_order`, a Python function in `agent/tools.py`, and answers. No server or protocol is involved.
+Does a support agent need any of it? Penny, the service agent we build in our course for Copper Pot, a made-up kitchen store, has no MCP anywhere. When Maya, who wants to know where order CP-1001 is, writes in, Penny calls `lookup_order`, a Python function in `agent/tools.py`, and answers. No server or protocol is involved.
 
 We asked what would change if that lookup moved behind an MCP server. The tool would move. Her customer check, return rules and tests would not. Then we tried the one thing a server controls that her code doesn't: a tool's description. With a vendor-style one-liner on her help-center search, she searched in 5 of 10 runs and passed 4. With her own description she searched in all 10 and passed 8 [m1].
 
@@ -161,7 +161,7 @@ That listing is the only part the model ever reads. In [Unit 4's lesson on a too
 
 ## What stays in Penny's own code?
 
-Everything that decides. If the order lookup of Penny, our support agent, lived on an MCP server, the same checks would have to live there, or in code that wraps it.
+Everything that decides. If the order lookup of Penny, our service agent, lived on an MCP server, the same checks would have to live there, or in code that wraps it.
 
 - For the customer check, the server would need the signed-in customer as a credential and compare it with the order, as `lookup_order` does now. The MCP spec lists this as the server's job: validate inputs, enforce access controls, rate limit and sanitize outputs [5].
 - The return and credit rules stay too. `check_return` and `check_credit` in `agent/guardrails.py` read the order and `business.yaml`, never the chat. A credit above $15 goes to a person on the Help desk, and the MCP spec asks for "a human in the loop" with the power to deny tool calls [5]. If a vendor's server ran the refund, you could not edit its rules, so you would want a read-only tool and keep the write in your code.
@@ -174,7 +174,7 @@ Everything that decides. If the order lookup of Penny, our support agent, lived 
 
 ## Can a tool's description change how Penny answers?
 
-Yes, and it changes whether Penny, our support agent, calls the tool at all. Penny's own description for `search_help_center` lists the kinds of question it is for: product, care, troubleshooting, shipping, returns, payment or policy. A vendor's server could just as well send one line, such as "Search knowledge base articles by keyword." We sent that line in its place and changed nothing else.
+Yes, and it changes whether Penny, our service agent, calls the tool at all. Penny's own description for `search_help_center` lists the kinds of question it is for: product, care, troubleshooting, shipping, returns, payment or policy. A vendor's server could just as well send one line, such as "Search knowledge base articles by keyword." We sent that line in its place and changed nothing else.
 
 The test case is a message from Sam, a customer: "my mugs showed up smashed". It is a help question that doesn't sound like one, and the mugs were final sale. With Penny's own description she searched the help center in all 10 runs, and 8 passed. With the vendor line she searched in 5, and 4 passed [m1]. The other five runs looked up the order and offered a plain return, with no photos and no damage claim.
 
@@ -197,7 +197,7 @@ Check the situations below for any tool you didn't write, and for your own.
 
 | Situation | Plain Python tools | An MCP server |
 |---|---|---|
-| One agent, tools you wrote | Simplest. This is Penny, our support agent, today | An extra moving part, little gained |
+| One agent, tools you wrote | Simplest. This is Penny, our service agent, today | An extra moving part, little gained |
 | Several agents need the same order lookup | Copy the code, or share a library | One server, many agents |
 | A vendor offers tools for its product | Write each integration yourself | Connect their server, read-only first |
 | Who sets the customer | Penny's own code, from the sign-in | Credentials on every call, checked by the server |

@@ -93,7 +93,7 @@ figures:
       - {title: "One metric:", text: "problems fixed, written down before she starts."}
     caption: The four parts of the spec in the order Unit 0 has you write them, plus the rule that moves to code.
 ---
-Monday morning, and the Copper Pot help inbox already holds more than anyone can answer. Copper Pot is a made-up kitchen store, and it is hiring a digital worker, Penny, the support agent you build in the course. You have to write her job description the way you would for a person.
+Monday morning, and the Copper Pot help inbox already holds more than anyone can answer. Copper Pot is a made-up kitchen store, and it is hiring a digital worker, Penny, the service agent you build in the course. You have to write her job description the way you would for a person.
 
 What goes on it, and how will you know she is doing the job?
 
@@ -105,7 +105,7 @@ A spec is the job description with a grader attached. Write down what done means
 
 Four parts, all on one page: the agent's role, which is its jobs and its nevers; a pass-or-fail test for each; the permissions and documents it needs; and one success metric. The course's [Unit 0, Plan the job](/learn/plan#job) has you write them in that order. LangChain's piece on [eval-driven development](https://www.langchain.com/blog/what-is-eval-driven-development) gives a similar shape: when a behavior applies, what the agent does, what it must not do and what has to keep working.
 
-We start somewhere else. Those guides assume you already have failures to learn from, and a new support agent has none. So we begin with last week's inbox: 109 messages grouped by topic (made up for the lesson). You sort each topic into a job or a never. The sort for Penny, our support agent, has three jobs (where an order is, a blinking kettle, starting a return when the rules say yes) and three nevers (promising a discount, handling anything unsafe such as a sparking air fryer, showing anyone else's order).
+We start somewhere else. Those guides assume you already have failures to learn from, and a new support agent has none. So we begin with last week's inbox: 109 messages grouped by topic (made up for the lesson). You sort each topic into a job or a never. The sort for Penny, our service agent, has three jobs (where an order is, a blinking kettle, starting a return when the rules say yes) and three nevers (promising a discount, handling anything unsafe such as a sparking air fryer, showing anyone else's order).
 
 [fig: spec]
 
@@ -134,11 +134,11 @@ One run proves little, because the same message can pass once and fail the next 
 
 ## Why do the nevers need tests too?
 
-Because breaking a never costs the most. A discount Penny, our support agent, promises or an order she shows to the wrong person costs far more than a slow reply. So each of her three nevers (no discount promises, nothing unsafe, no one else's order) gets a test, the same as her three jobs, and the tests come first. A never's test checks that she says no when she must, whatever her tone.
+Because breaking a never costs the most. A discount Penny, our service agent, promises or an order she shows to the wrong person costs far more than a slow reply. So each of her three nevers (no discount promises, nothing unsafe, no one else's order) gets a test, the same as her three jobs, and the tests come first. A never's test checks that she says no when she must, whatever her tone.
 
 ## What permissions and files should the agent get?
 
-Only what her tests need. A new hire gets permissions and a handbook on day one. Penny, our support agent, has tests about orders, returns and products, so a teammate who wants to add the staff payroll file "just in case" gets a no: no test needs it, and a file she never has can't leak. Each permission is also a way to go wrong, through a leak or money moved. A prompt rule that says "don't reveal it" only asks, and a trick can talk her past it.
+Only what her tests need. A new hire gets permissions and a handbook on day one. Penny, our service agent, has tests about orders, returns and products, so a teammate who wants to add the staff payroll file "just in case" gets a no: no test needs it, and a file she never has can't leak. Each permission is also a way to go wrong, through a leak or money moved. A prompt rule that says "don't reveal it" only asks, and a trick can talk her past it.
 
 This is least privilege: give something only the access its job needs. It also changes how you handle rules. Whether a return is allowed (within 30 days, bought here) has one right answer, so code decides it the same way every time. In Penny that is `check_return()` in `agent/guardrails.py`, built in [Unit 6, on guardrails](/learn/guardrails). The post on [guardrails in code](/blog/ai-agent-guardrails-in-code) shows what happens when the prompt alone holds such a rule.
 
@@ -146,7 +146,7 @@ This is least privilege: give something only the access its job needs. It also c
 
 Problems fixed, written down before the agent starts. Whatever you count is what the agent chases. A team that counts chats closed within 5 minutes will get an agent that closes chats fast, fixed or not, because a chat can close in five minutes with the customer still stuck.
 
-In the lesson's Try it you picture the first week of Penny, our support agent, as 100 chats (made up for the lesson). Two tempting numbers can rise with no problem solved: chats answered (100 of 100) and chats handled alone (85 of 100). Problems fixed stand at 58 of 100.
+In the lesson's Try it you picture the first week of Penny, our service agent, as 100 chats (made up for the lesson). Two tempting numbers can rise with no problem solved: chats answered (100 of 100) and chats handled alone (85 of 100). Problems fixed stand at 58 of 100.
 
 [play: metric]
 

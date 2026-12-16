@@ -113,7 +113,7 @@ figures:
 ---
 Intercom's Fin bills $0.99 each time it resolves a conversation, and Zendesk bills $1.50 to $2.00 for an automated resolution, as [what a resolution costs](/blog/ai-support-agent-cost-per-resolution) shows. Both bills depend on one word, and each vendor defines it in its own help center.
 
-We took that word to Penny, the support agent we build in our course for Copper Pot, a made-up kitchen store. Jordan chats with her about a cast iron skillet that has no return window left, hears about the warranty, writes "ok" and closes the window. Is that a resolution?
+We took that word to Penny, the service agent we build in our course for Copper Pot, a made-up kitchen store. Jordan chats with her about a cast iron skillet that has no return window left, hears about the warranty, writes "ok" and closes the window. Is that a resolution?
 
 We counted her recorded pilot week, 153 chats from a small group of invited customers. In 121 of them every turn was answered and no one asked for a person or said it again. That is 79%, and nothing we have can say how many of the 121 stayed fixed.
 
@@ -141,13 +141,13 @@ Zendesk's tier check, its automated sort of a transcript into tiers, reads the c
 
 > [!pull] A customer who went quiet might be helped, or might have given up.
 
-Each reply below from Penny, the support agent we build in our course, ends with the outcome her trace records. None of them says whether the problem stayed fixed.
+Each reply below from Penny, the service agent we build in our course, ends with the outcome her trace records. None of them says whether the problem stayed fixed.
 
 [play: ended]
 
 ## How many of Penny's pilot-week chats count as resolved?
 
-About 79% of the 153 chats in the recorded pilot week of Penny, our support agent, look resolved, close to what Intercom calls an assumed resolution, and looser than the truth by an amount no one can tell. The pilot week is saved with the course in `evals/first_week/`: 153 conversations and 202 customer messages, which we call turns. Monitor, the course's script for reading numbers off traces, gives two tallies that overlap [m1].
+About 79% of the 153 chats in the recorded pilot week of Penny, our service agent, look resolved, close to what Intercom calls an assumed resolution, and looser than the truth by an amount no one can tell. The pilot week is saved with the course in `evals/first_week/`: 153 conversations and 202 customer messages, which we call turns. Monitor, the course's script for reading numbers off traces, gives two tallies that overlap [m1].
 
 Outcomes: 185 of the 202 turns ended `answered`, and the other 17 ended in a hand-off, a safety hand-off or a model error. Marks: 14 turns had the customer asking for a person, and 5 were a rephrase, the customer saying it again in other words. The marks sit on top of the outcomes, so 185 + 14 + 5 is not a total. Of the 14 person-asks, 12 came on turns that still ended `answered`, and so did all 5 rephrases.
 

@@ -5,6 +5,7 @@ Run: uv run pytest -q tests/test_blog.py
 """
 import difflib
 import html
+import inspect
 import json
 import os
 import re
@@ -1437,9 +1438,12 @@ CASES = [p for p in POSTS if p.get("kind") == "Case"]
 OURS_BOT = ("Penny", "Copper Pot", "Riley", "Jordan", "course", "/learn/", "[course]")
 
 
+BRIDGE = re.compile(r"^## .+\n+\*\*Penny\*\*[ ,]", re.M)
+
+
 def bridge(p: dict) -> int:
-    """Where a Case post's second half starts: the H2 whose first line starts with Penny."""
-    m = re.search(r"^## .+\n+\*\*Penny\*\*[ ,]", p["body"], re.M)  # "**Penny**, who she is," counts (E9)
+    """Where a field post's second half starts: the H2 whose first line starts with Penny (E9, E15)."""
+    m = BRIDGE.search(p["body"])  # "**Penny**, who she is," counts (E9)
     assert m, f"{p['slug']}: one bridge section, whose first line starts **Penny** (E9)"
     return m.start()
 
@@ -1460,8 +1464,8 @@ def opening_story(body: str) -> str:
     return "\n\n".join(paras[:cut]) + ("\n## " + rest if rest else "")
 
 
-PENNY_IN_SHORT = "Penny, the support agent you build"
-PENNY_WHO = re.compile(r"Penny, the (?:customer )?support agent (?:you|we) build")
+PENNY_IN_SHORT = "Penny, the service agent you build"
+PENNY_WHO = re.compile(r"Penny, the (?:customer )?service agent (?:you|we) build")
 
 
 def test_a_short_answer_may_end_on_how_penny_did():  # E9, the owner on the $1 Tahoe post, 2026-12-10
@@ -1610,6 +1614,72 @@ def test_a_case_post_tells_the_story_first_and_brings_in_penny_at_the_bridge(p):
     for gone in ('class="bl-route"', 'class="vz-cards"', 'class="bl-course"', "The units it uses"):
         assert gone not in page, f"{p['slug']}: {gone} on the page"
     assert 'class="bl-try"' in page, f"{p['slug']}: the end card still opens the unit"
+
+
+FIELD = [p for p in POSTS if p.get("kind") in ("Case", "Deep dive", "Trend", "Standard") or "unit" in p]  # E15
+# Posts still to move to field first (the owner, 2026-12-15). It only shrinks: a post here that already passes fails.
+FIELD_FIRST_TODO = {
+    "how-to-write-a-spec-for-an-ai-agent", "how-a-system-prompt-steers-an-llm", "how-ai-agents-remember-a-conversation",
+    "rag-for-a-support-agent", "how-ai-agent-tools-work", "what-is-an-agent-loop", "ai-agent-guardrails-in-code",
+    "parts-of-an-ai-agent", "how-to-trace-an-ai-agent", "error-analysis-for-llm-agents",
+    "how-to-write-evals-for-an-ai-agent", "llm-as-a-judge-how-to-trust-it", "how-to-monitor-an-ai-agent-in-production",
+    "how-to-ship-a-prompt-change-safely", "ai-agent-launch-checklist", "how-to-measure-an-ai-support-agent-roi",
+    "mcp-vs-skills-vs-plugins", "ai-voice-agent-phone-support", "mcp-for-ai-support-agents",
+    "owasp-top-10-llm-support-agent", "pass-k-eval-reliability", "single-agent-vs-multi-agent",
+    "what-should-an-ai-agent-remember",
+}
+
+
+def field_first_misses(p: dict) -> list[str]:
+    """What keeps a post from answering for the field before it brings in Penny (E15)."""
+    m = BRIDGE.search(p["body"])
+    if not m:
+        return ["no bridge: one H2 whose first line starts **Penny** and says who she is"]
+    misses = []
+    at = m.start() / len(p["body"])
+    if not 0.25 <= at <= 0.7:
+        misses.append(f"the bridge starts {at:.0%} down the body, not near halfway")
+    shown = p.get("cards") if p.get("kind") != "Case" else []  # a Case post doesn't show its cards (E9)
+    cards = " ".join(f"{c.get('n', '')} {c.get('text', '')}" for c in shown or [])
+    first = {"title": p["title"], "description": p["description"], "dek": p.get("dek", ""), "cards": cards,
+             "short answer": story_of(p.get("tldr", "")), "first half": opening_story(p["body"][:m.start()])}
+    for where, text in first.items():
+        hit = [w for w in OURS_BOT if w in text]
+        if hit:
+            misses.append(f"{hit} in the {where}")
+    if not re.search(r"\]\(/learn/[a-z]+#[\w-]+\)", p["body"][m.start():]):
+        misses.append("no lesson linked inline after the bridge")
+    return misses
+
+
+@pytest.mark.parametrize("p", FIELD, ids=[p["slug"] for p in FIELD])
+def test_a_field_post_answers_for_the_field_before_penny(p):  # E15, the owner on the prompt caching post, 2026-12-15
+    # A reader from search knows no Penny: until 2026-12-15 most posts named her in the title, sub line or first lines.
+    misses = field_first_misses(p)
+    if p["slug"] in FIELD_FIRST_TODO:
+        assert misses, f"{p['slug']} answers for the field first now: take it off FIELD_FIRST_TODO"
+    else:
+        assert not misses, f"{p['slug']}: {'; '.join(misses)} (E15)"
+
+
+def test_the_field_first_check_catches_penny_up_top():  # E15: the check itself, on a planted post
+    post = {"title": "Prompt caching on Penny", "description": "d", "dek": "", "tldr": "", "cards": [],
+            "body": "A cache bills the repeated start for less.\n\n## Q1?\n\nIt matches from the first word.\n\n## Q2?\n\n**Penny**, an AI service agent, did it. [x](/learn/loop#a)\n\n## Q3?\n\nMore of her runs, and what to try on your own agent.\n"}
+    assert any("title" in x for x in field_first_misses(post))
+    post["title"] = "Prompt caching"
+    assert field_first_misses(post) == []
+    post["cards"] = [{"n": "96%", "text": "of Penny's input"}]
+    assert any("cards" in x for x in field_first_misses(post))
+
+
+SUPPORT_PENNY = re.compile(r"\bPenny(?:,| is) (?:the|our|an?)(?: own)?(?: small)?(?: AI)?(?: customer)? support agent")
+
+
+def test_penny_is_a_service_agent():  # E14, the owner, 2026-12-15: "support agent" is the topic, not who she is
+    for p in POSTS:
+        text = (ROOT / "blog" / f"{p['slug']}.md").read_text(encoding="utf-8")
+        assert not SUPPORT_PENNY.search(text), f"{p['slug']}: {SUPPORT_PENNY.search(text).group()}: say service agent"
+    assert not SUPPORT_PENNY.search(inspect.getsource(seo)), "seo.py calls Penny a support agent"
 
 
 def test_no_route_strip_on_any_post():  # E9: the path strip is gone from every post

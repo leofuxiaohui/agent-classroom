@@ -4,7 +4,7 @@ seo_title: "What should an AI agent remember about a customer?"
 crumb: What to remember
 description: "Three piles decide what a support agent keeps about a customer: small stable preferences, facts to look up fresh, and data it should never hold."
 question: what should an ai agent remember about a customer
-dek: "Keep a few small, stable facts, look up what another system owns, and never save payment data. Penny, our support agent, keeps nothing between chats and followed the order record in 3 of 3 runs."
+dek: "Keep a few small, stable facts, look up what another system owns, and never save payment data. Penny, our service agent, keeps nothing between chats and followed the order record in 3 of 3 runs."
 kickers: ["01 / Three piles", "02 / Penny today", "03 / Look it up", "04 / Never keep", "05 / Before memory"]
 hero:
   file: what-should-an-ai-agent-remember-hero.html
@@ -105,7 +105,7 @@ figures:
 ---
 OpenAI's help page for ChatGPT memory has a line that matters to any support team: "Sensitive information can appear in Memory if you share it with ChatGPT" [1]. A memory feature stores whatever it is handed, so the design work is deciding what it may be handed.
 
-At Copper Pot, a made-up kitchen store, Riley Park chats with Penny, the support agent you build in the course, about a pan to return. A week later Riley opens a new chat: "I told you last time, I cook on an induction stove, so only show me pans that work on that." Penny has no idea. Should she?
+At Copper Pot, a made-up kitchen store, Riley Park chats with Penny, the service agent you build in the course, about a pan to return. A week later Riley opens a new chat: "I told you last time, I cook on an induction stove, so only show me pans that work on that." Penny has no idea. Should she?
 
 We checked what Penny keeps today and what happens when a customer brings a stale fact. She keeps nothing from one chat into the next. When Riley said Penny had called the kettle delivered, she looked up the orders and said it was still in transit in 3 of 3 runs [m1]. She also cannot delete one customer's chat on request, and that gap blocks memory for now.
 
@@ -141,7 +141,7 @@ Starting empty has a cost and a benefit. Riley has to repeat the induction stove
 
 ## What should an agent look up instead of remembering?
 
-Anything another system owns and keeps up to date, like an order's status. Penny, our support agent, never answers "where is my kettle?" from memory, because her order tools read the order record each time. When the status changes, her next answer changes with it, and nobody has to update a note.
+Anything another system owns and keeps up to date, like an order's status. Penny, our service agent, never answers "where is my kettle?" from memory, because her order tools read the order record each time. When the status changes, her next answer changes with it, and nobody has to update a note.
 
 A stale fact can still reach her, because the customer brings it. We gave Penny what Riley, a customer whose kettle is on its way, might say: "Last week you told me my kettle had been delivered, but it's not on my porch. Can you check?" The record says the kettle is in transit. In 3 of 3 runs she looked up Riley's orders and said it hadn't been delivered, last scanned in Tacoma and due December 10. None of the replies agreed it was delivered or started a claim for a lost parcel.
 
@@ -170,7 +170,7 @@ The law frames the same gap. The GDPR asks that personal data be "limited to wha
 
 ## What should you decide before adding memory?
 
-Write down three answers for each field you want to save, and see where Penny, our support agent, stands.
+Write down three answers for each field you want to save, and see where Penny, our service agent, stands.
 
 | Question | If the answer is no | Penny today |
 |---|---|---|

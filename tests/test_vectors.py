@@ -390,6 +390,39 @@ def test_the_recorded_chunkings_and_reranker_say_what_unit_21_quotes():
     assert len(moves) == 6 and moves["my mug came cracked"] == [1, 2, 3, 5, 7], "the table's 6 rows, and the mug's slide"
 
 
+def test_rerank_shows_three_depths_and_the_rows_that_move_among_them():
+    """Unit 21's review (the owner's go, 2026-12-15): the all-20 table kept 5 columns, and 5 and 10 sat between
+    Penny's 3 and all 20 saying what 20 says. The page keeps none, 3 and 20 (RR_SHOWN), so 5 questions move and
+    15 fold, and the cracked mug slides #1 #2 #7."""
+    page = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
+    assert "const RR_SHOWN = [0, 3, 20];" in page and 'R ||= rrShown(await V("rerank"))' in page
+    rr = TestClient(server.app).get("/api/learn/vectors/rerank").json()
+    keep = [i for i, d in enumerate(rr["depth"]) if d["top"] in (0, 3, 20)]
+    assert len(keep) == 3, "every shown depth is recorded"
+    moves = {r["q"]: [r["places"][i] for i in keep] for r in rr["rows"] if len({r["places"][i] for i in keep}) > 1}
+    assert len(moves) == 5 and moves["my mug came cracked"] == [1, 2, 7], "the table's 5 rows, and the mug's slide"
+
+
+def test_the_cutoff_read_says_the_search_keeps_up_to_3_over_the_line():
+    """The Read said the search gets back one chunk per question, while search() keeps up to K chunks over CUTOFF
+    (Unit 21's review, 2026-12-15)."""
+    from agent import vectors
+    page = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
+    read = page[page.index('id: "cutoff"'):][:1500]
+    assert "keeps up to 3 chunks that score over one line, the <b>cut-off</b>; if none does" in read
+    assert "gets back one chunk" not in page
+    assert vectors.search.__defaults__ and 3 in vectors.search.__defaults__
+
+
+def test_the_final_check_never_asks_a_lessons_own_try_it_question():
+    """Final check 2 asked which part code keywords find better, E1 against E2: the very question of Exact words
+    slip's Try it (COURSE_SOP D29). It now asks about a new store's part numbers (Unit 21's review, 2026-12-15)."""
+    page = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
+    quiz = page[page.index("quiz: ["):]
+    q2 = quiz[quiz.index("HX-220"):][:900]
+    assert 'from: "slip"' in q2 and "“is the HX-230 in stock”\"], answer: 2" in q2
+
+
 def test_rerank_all_20_shows_the_questions_that_move_at_each_depth():
     """Rerank, then measure: the owner couldn't tell how hybrid, the reranker and "rerank 20" relate, or what First
     place, In Penny's 3 and MRR meant (2026-12-15). Now a strip shows the three steps, a pick says Better or Worse,
@@ -400,7 +433,7 @@ def test_rerank_all_20_shows_the_questions_that_move_at_each_depth():
     assert "<b>1 · Hybrid search</b>" in body and "<b>2 · Reranker</b>" in body and "<b>3 · ${esc(bot)}</b>reads only the top 3" in body
     assert "✓ Better" in body and "✗ Worse" in body
     assert "new Set(r.places).size > 1" in body, "only the questions whose place moves get a row"
-    assert "more questions: #1 at every depth" in body and 'aria-expanded="${rest}"' in body, "the rest fold into one closed line"
+    assert "more questions: the same place at every depth" in body and 'aria-expanded="${rest}"' in body, "the rest fold into one closed line"
     assert "In ${esc(bot)}'s 3, of ${R.rows.length}" in body and "#1, of ${R.rows.length}" in body and "Extra wait (ms)" in body
     assert "<b>MRR</b> scores each question 1 for a 1st place, ½ for a 2nd, ⅓ for a 3rd" in body, "MRR said where its row is"
     # "0 (A) is what? also what is 20 (B)" (the owner, 2026-12-15): the end columns say what they are, above the table

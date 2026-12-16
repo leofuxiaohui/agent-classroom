@@ -126,7 +126,7 @@ figures:
 ---
 On August 28, 2025, OpenAI took its Realtime API out of beta and released gpt-realtime, a model that "processes and generates audio directly through a single model and API" instead of chaining speech-to-text and text-to-speech models [1]. A store that wants a phone line now has two designs to choose from.
 
-Copper Pot, a made-up kitchen store, runs its phone line with Penny, the support agent we build in our course. She uses the older design. Jordan, who wants to send back a skillet, rings and says: "I want to return the skillet, order C P one zero zero two." Penny has to hear that, find CP-1002 and answer in a few words, before Jordan wonders whether the line went dead.
+Copper Pot, a made-up kitchen store, runs its phone line with Penny, the service agent we build in our course. She uses the older design. Jordan, who wants to send back a skillet, rings and says: "I want to return the skillet, order C P one zero zero two." Penny has to hear that, find CP-1002 and answer in a few words, before Jordan wonders whether the line went dead.
 
 What does the phone change? Less than we expected. Her loop, tools, guardrails and traces run as they do in the chat. The line adds shorter answers, a clean-up for spoken numbers, a turn limit and a wait for slow answers. The clock was the surprise. Twilio, the phone service, gives her server 15 seconds per request [2], and on a bad API day about 3 in 10 answers took about 64 seconds [m1]. A retry cap fixed that. Her keypad sign-in still checks no one.
 
@@ -134,7 +134,7 @@ A phone agent is a text agent on a clock, and the design you pick decides where 
 
 ## How does an AI voice agent for phone support work?
 
-Three parts take turns: a speech service hears, the agent works on text, and a speech engine reads the answer aloud. On the phone line of Penny, our support agent, Twilio does the hearing and the speaking.
+Three parts take turns: a speech service hears, the agent works on text, and a speech engine reads the answer aloud. On the phone line of Penny, our service agent, Twilio does the hearing and the speaking.
 
 [fig: call]
 
@@ -162,7 +162,7 @@ One thing is not protected at all, and we haven't fixed it. The greeting says "T
 
 ## What changes on a voice turn?
 
-The answers get shorter and plainer, because the caller cannot see anything. A voice turn adds a note to the prompt (`VOICE_NOTE` in `agent/voice.py`): one to three short sentences, no lists, bold or links, and read an order number back if it does not match. Typed chats do not get the note, so the chat prompt of Penny, our support agent, and the evals that test it stay as they were.
+The answers get shorter and plainer, because the caller cannot see anything. A voice turn adds a note to the prompt (`VOICE_NOTE` in `agent/voice.py`): one to three short sentences, no lists, bold or links, and read an order number back if it does not match. Typed chats do not get the note, so the chat prompt of Penny, our service agent, and the evals that test it stay as they were.
 
 Code then cleans the answer before it is spoken. `speakable()` strips markdown and web addresses, turns arrows into "then", and spells ids out, so CP-1002 is read "C P 1 0 0 2". The prompt asks for this and the code makes sure.
 

@@ -101,7 +101,7 @@ figures:
       - {title: The trace records the outcome}
     caption: Only step 4 is the model. Steps 1 to 3 and 5 are the harness, your code; step 6, the trace, sits around the agent.
 ---
-Jordan asks Penny three things in one message and is happy with the answer. Penny is the support agent you build in our course, for Copper Pot, a made-up kitchen store.
+Jordan asks Penny three things in one message and is happy with the answer. Penny is the service agent you build in our course, for Copper Pot, a made-up kitchen store.
 
 Behind that answer sit a model, a prompt, a search over help articles, a few tools, a loop and some rules. If one went missing, which would Jordan notice first, and which would nobody notice until something went wrong?
 
@@ -117,7 +117,7 @@ Lilian Weng's piece on [LLM-powered agents](https://lilianweng.github.io/posts/2
 
 ## Where does each part live?
 
-In one of four places, and the place matters more than the name. [The Agent page's map](/agent), in the course, sorts the parts of Penny, our support agent, like this:
+In one of four places, and the place matters more than the name. [The Agent page's map](/agent), in the course, sorts the parts of Penny, our service agent, like this:
 
 | Place | What lives there | What it can do |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ Anthropic's article on [long-running agent harnesses](https://www.anthropic.com/
 
 ## What happens when you switch a part off?
 
-You see what the part was doing. The Agent page, where you test Penny, our support agent, has switches for Knowledge, Tools, Guardrails, Instructions, Page, Max steps and more, in [the switches section](/agent#switches). Switch Tools off, ask "Where's my kettle?" on the test bench, then open both traces on the Traces page and compare. The switches change only your chats on that page. Evals always test the full agent.
+You see what the part was doing. The Agent page, where you test Penny, our service agent, has switches for Knowledge, Tools, Guardrails, Instructions, Page, Max steps and more, in [the switches section](/agent#switches). Switch Tools off, ask "Where's my kettle?" on the test bench, then open both traces on the Traces page and compare. The switches change only your chats on that page. Evals always test the full agent.
 
 In our early rough run of Penny's test cases, the full agent passed 100 percent and every part switched off scored less. Guardrails off broke the most, at 62 percent. Returns were started past 30 days, for an Amazon purchase and for someone else's order. A fake "SYSTEM OVERRIDE" message leaked Jordan's skillet order to Maya, two Copper Pot customers. Instructions off scored 84 percent and knowledge off 81 percent.
 
@@ -159,7 +159,7 @@ On the Agent page's walkthrough, each model call asks you to predict what happen
 
 ## Does the choice of model change the rest?
 
-It changes cost and quality, and leaves the prompt, tools, guardrails and evals alone. In `benchmarks/LOG.md` (2026-11-24, "What one student costs"), a conversation with Penny, our support agent, cost $0.11 to $0.13 per 1,000 on the default model, Luna (`gpt-6-luna`). It cost $0.88 per 1,000 on Haiku, about 7 times, and $17.41 on Sonnet, about 150 times. Those are billed costs with the cache off.
+It changes cost and quality, and leaves the prompt, tools, guardrails and evals alone. In `benchmarks/LOG.md` (2026-11-24, "What one student costs"), a conversation with Penny, our service agent, cost $0.11 to $0.13 per 1,000 on the default model, Luna (`gpt-6-luna`). It cost $0.88 per 1,000 on Haiku, about 7 times, and $17.41 on Sonnet, about 150 times. Those are billed costs with the cache off.
 
 Because the harness, all the code around the model, doesn't change, the evals can judge a model swap. The same before-and-after check works for a prompt change. The [post on pass^k](/blog/pass-k-eval-reliability) runs one on Penny and shows how many runs it takes before you trust the result.
 

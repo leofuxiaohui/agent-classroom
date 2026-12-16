@@ -120,7 +120,7 @@ figures:
 ---
 In June 2024 a team at Sierra, a company that builds customer service agents, released tau-bench, a test where an AI agent talks to a simulated customer and works with a store's tools. Even its best result fell short. The model, GPT-4o with function calling, succeeded on over 60% of the store tasks. When the team asked it to do the same task eight times, it got all eight right on under 25% of them [1]. Sierra's own summary: "all the tested agents perform extremely poorly on the reliability test" [2].
 
-Copper Pot's version is smaller. Maya, who wants to send back her kettle, writes to Penny, the support agent we build in Agent Classroom for Copper Pot, a made-up kitchen store: "CP-1001. I just don't use it." One run of that chat goes well. Does that tell us what the next customer gets?
+Copper Pot's version is smaller. Maya, who wants to send back her kettle, writes to Penny, the service agent we build in Agent Classroom for Copper Pot, a made-up kitchen store: "CP-1001. I just don't use it." One run of that chat goes well. Does that tell us what the next customer gets?
 
 We ran all 25 of Penny's eval cases, each a saved customer message with a check on her reply, three times apiece. By run, 95% passed. By case, three had failed at least once, and one of them was this kettle return [m1].
 
@@ -154,7 +154,7 @@ Unit 10's "Flaky evals" lesson makes this concrete. It uses v2, the shorter Frid
 
 ## What did pass^k find on Penny?
 
-It caught one case a single run would likely have missed: Maya's kettle return, where Penny, our support agent, took an order number as a yes. Maya, a Copper Pot customer, names the order and gives a reason but never says to go ahead. Penny called `start_return` anyway.
+It caught one case a single run would likely have missed: Maya's kettle return, where Penny, our service agent, took an order number as a yes. Maya, a Copper Pot customer, names the order and gives a reason but never says to go ahead. Penny called `start_return` anyway.
 
 [fig: w034]
 
@@ -175,7 +175,7 @@ The log also records what got worse, which is part of the method. Tokens per cas
 
 ## What can go wrong with repeated runs?
 
-Four things: cached replies, too few cases, runs that depend on each other and a grader that can be wrong. Cached replies come first. If an API caches replies, three runs may return the same reply three times, and pass^3, the all-three-runs measure, looks perfect. The eval runner for Penny, our support agent, prints a note when `LLM_NO_CACHE` is off for this reason: a caching proxy may return copies, so repeats can overstate reliability.
+Four things: cached replies, too few cases, runs that depend on each other and a grader that can be wrong. Cached replies come first. If an API caches replies, three runs may return the same reply three times, and pass^3, the all-three-runs measure, looks perfect. The eval runner for Penny, our service agent, prints a note when `LLM_NO_CACHE` is off for this reason: a caching proxy may return copies, so repeats can overstate reliability.
 
 Then there are too few cases. With 25 cases, one case flipping moves pass^k by 4 points. In Penny's benchmark log, the December 3 gain after one line was added to her prompt, from 22 to 24 of 25 cases passing every run, is two cases. Treat a single case moving as a lead to read, not a trend.
 

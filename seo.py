@@ -1539,7 +1539,7 @@ def _course_pop(gid: str) -> str:
     n = len(learn.UNITS) + 1  # every unit with a page, and the Agent page
     return (f'<div id="{gid}" popover class="vz-pop vz-course" role="note" style="position-anchor:--{gid}">'
             f'<span class="vz-k"><b>{COURSE_NAME}</b> · our course</span>'
-            "A free course where you build Penny, an AI support agent for a made-up kitchen store, then break her and prove she works."
+            "A free course where you build Penny, an AI service agent for a made-up kitchen store, then break her and prove she works."
             f'<span class="vz-go"><a href="/learn/plan">Start the free course →</a><span>{n} units</span></span></div>')
 
 

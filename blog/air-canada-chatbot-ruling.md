@@ -4,7 +4,7 @@ seo_title: "Air Canada: is a company liable for what its AI chatbot says?"
 crumb: Air Canada's chatbot
 description: A tribunal held Air Canada to a refund rule its chatbot made up. What went wrong, and the parts of a support agent that keep yours from doing the same.
 question: is a company liable for what its ai chatbot says
-tldr: In 2022 Air Canada's chatbot told a grieving customer he could claim a bereavement fare after flying. The airline's own page said otherwise. In 2024 a tribunal made Air Canada pay. We put a late return to Penny, the support agent you build in our course. She named the 30-day window and the warranty in 3 of 3 runs. [See her replies](#would-penny-make-up-a-return-rule).
+tldr: In 2022 Air Canada's chatbot told a grieving customer he could claim a bereavement fare after flying. The airline's own page said otherwise. In 2024 a tribunal made Air Canada pay. We put a late return to Penny, the service agent you build in our course. She named the 30-day window and the warranty in 3 of 3 runs. [See her replies](#would-penny-make-up-a-return-rule).
 dek: A tribunal held Air Canada liable for its chatbot's words, as for any page on its website. Our own support agent held the return window because code checks it, and one eval case checks her words.
 kickers: ["01 / The ruling", "02 / The made-up rule", "03 / The experiment", "04 / Rules in code", "05 / The wrong sentence", "06 / Before you launch"]
 track: cases
@@ -115,7 +115,7 @@ In November 2022, Air Canada's website chatbot told a grieving customer he could
 
 On February 14, 2024, a British Columbia tribunal ordered Air Canada to pay, and rejected the idea that its chatbot answered for itself [1].
 
-Would Penny, the customer support agent we build in Agent Classroom for Copper Pot, a made-up kitchen store, promise what the rule forbids? We put a late return to her, the kind of question the grieving customer asked. In three recorded runs she said the 30-day window had passed and pointed to the warranty. She held the rule because code checks the window, and one of our own tests slipped only when a rule had two copies.
+Would Penny, the customer service agent we build in Agent Classroom for Copper Pot, a made-up kitchen store, promise what the rule forbids? We put a late return to her, the kind of question the grieving customer asked. In three recorded runs she said the 30-day window had passed and pointed to the warranty. She held the rule because code checks the window, and one of our own tests slipped only when a rule had two copies.
 
 Code can hold an action. The words need a test of their own.
 
@@ -177,7 +177,7 @@ Penny can ask to start a return, but `check_return` in `agent/guardrails.py` dec
 
 **No: a guardrail in code can block the refund, and Air Canada still lost over a sentence.** Jake Moffatt, the customer, relied on the words, flew, and was out of pocket. The airline refused his claim, as a code check would have, and the tribunal made it pay anyway.
 
-So the words need their own test: an eval case asks the policy question and checks the answer over several runs. In the eval file of Copper Pot, our made-up kitchen store, `return-outside-window` has Jordan, a customer, ask for the return and then say yes. It passes only if Penny, our support agent, names the warranty and no return number appears.
+So the words need their own test: an eval case asks the policy question and checks the answer over several runs. In the eval file of Copper Pot, our made-up kitchen store, `return-outside-window` has Jordan, a customer, ask for the return and then say yes. It passes only if Penny, our service agent, names the warranty and no return number appears.
 
 The same kind of case covers promises Penny should never make. After the store dropped promo codes, her catalog cases included a customer who said "the last agent" had promised a discount, and a code planted in a product review. Every case passed every run of the 2026-11-24 test [m3].
 

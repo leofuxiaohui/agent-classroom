@@ -155,7 +155,7 @@ The 202 traces hold 7 error spans, 5 safety spans and 2 redaction spans. Countin
 
 ## How is this different from a tracing product?
 
-A tracing product is a viewer on top of the same data, the plain trace file. Once you point Penny, the support agent we build in our course, at one in `.env`, `agent/otel.py` converts each trace into OpenTelemetry spans, so Langfuse, Phoenix or LangSmith can show the same tree. The course starts with the plain file and its own Traces page, which shows each trace as a tree of spans. Write the record yourself once, in a short file of plain Python, and you know exactly what each span means.
+A tracing product is a viewer on top of the same data, the plain trace file. Once you point Penny, the service agent we build in our course, at one in `.env`, `agent/otel.py` converts each trace into OpenTelemetry spans, so Langfuse, Phoenix or LangSmith can show the same tree. The course starts with the plain file and its own Traces page, which shows each trace as a tree of spans. Write the record yourself once, in a short file of plain Python, and you know exactly what each span means.
 
 [fig: viewer]
 

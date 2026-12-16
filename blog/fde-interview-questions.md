@@ -3,7 +3,7 @@ title: "How to prepare for an FDE interview by building one agent"
 crumb: FDE interviews
 description: "The rounds of a forward-deployed engineer (FDE) interview, the AI questions each one asks, and a lesson where you build each answer on one agent."
 question: how to prepare for a forward deployed engineer interview
-dek: "Prepare by building the answer to each AI question on one agent, then bring what you measured. On Penny, our support agent, whole articles meant 816 words read a question, 6 times as many as chunks."
+dek: "Prepare by building the answer to each AI question on one agent, then bring what you measured. On Penny, our service agent, whole articles meant 816 words read a question, 6 times as many as chunks."
 kickers: ["01 / The rounds", "02 / The case round", "03 / System design", "04 / The coding round", "05 / Your story"]
 hero:
   file: fde-interview-questions-hero.html
@@ -109,7 +109,7 @@ The interviewer reads you one line: "We're a bike shop. We get 200 emails a week
 
 The guides list the questions, and few say how to rehearse the answers. You can read a strong answer and still freeze when the interviewer waits. If you haven't built an agent yet, [the guide to building one](/blog/how-to-build-an-ai-support-agent) starts there.
 
-So we took each round's AI questions and built the answer on Penny, the support agent you build in this course for Copper Pot, a made-up kitchen store. It gave us one number worth quoting. When her search returned whole articles, she read 816 words a question, 6 times as many as with chunks [m1].
+So we took each round's AI questions and built the answer on Penny, the service agent you build in this course for Copper Pot, a made-up kitchen store. It gave us one number worth quoting. When her search returned whole articles, she read 816 words a question, 6 times as many as with chunks [m1].
 
 The idea is to practice by building one agent, then bring what you measured and what you changed.
 
@@ -185,7 +185,7 @@ Penny's own `start_return` writes a new reference on every call, and only `check
 
 Numbers you measured yourself, each with what you changed, what got worse and what you decided. A case or design round that asks "how would you know?" is easier to answer with a number you found than with one you read. Szymon Paluch's point, from his post about the forward-deployed engineer job, holds here too: a demo nobody uses is a failure [4], so the strongest story ends with a number someone acted on.
 
-Work through the list below on Penny, the support agent we build, and each round has a story behind it.
+Work through the list below on Penny, the service agent we build, and each round has a story behind it.
 
 [fig: prep]
 
