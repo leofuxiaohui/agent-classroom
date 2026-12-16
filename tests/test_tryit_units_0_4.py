@@ -43,10 +43,10 @@ def test_which_tool_swaps_two_labels_and_asks_about_rileys_kettle():
     # The difference line names what changed, once both sides are in.
     assert "<b>The difference:</b>" in t and "replies[0] && replies[1]" in t
     assert "In <b>B</b> the very same name ran" in t and "None this time" in t
-    # The task wants the swapped run; the check is about what happened there.
+    # The task wants the swapped run; the check is a new case (COURSE_SOP B3): a wrong description, not B again.
     assert "B traded the code behind the two labels" in t and "Ask “Where's my kettle?” both ways." in t
-    assert "In <b>B</b> the model asked for list_my_orders, and the help search code ran. Why?" in t
-    assert '"The name now led to other code"' in t
+    assert "A teammate pastes the wrong description onto list_my_orders" in t
+    assert '"It picks list_my_orders and gets Riley\'s orders"' in t
 
 
 def test_a_swap_reaches_the_model_as_the_tools_it_reads(api, monkeypatch):

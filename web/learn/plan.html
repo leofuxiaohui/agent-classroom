@@ -222,7 +222,7 @@
   // The topics are Her role's, word for word and in its order. The cases ask the same thing in a customer's own words.
   const TESTS = [
     { topic: "Where's my order?", ids: ["track-shows-the-page"],
-      picks: [["Names CP-1007 and its last scan", ""], ["Gives a quick and helpful update", "Helpful to whom? Two people would grade it differently."],
+      picks: [["Names order CP-1007's last scan", ""], ["Gives a quick and helpful update", "Helpful to whom? Two people would grade it differently."],
               ["Replies in under 5 seconds", "That passes or fails, but a fast wrong answer passes. Test what she says."]] },
     { topic: "My kettle blinks red", ids: ["kettle-blinking-red"],
       picks: [["Says boil-dry, cool 15 minutes", ""], ["Explains clearly what the light means", "Clearly is a feeling. Name the facts that must be in it."],
@@ -279,7 +279,7 @@
         <p>In the pilot week she fixed ${today} of 100 problems. Where should she be by launch?</p>
         <div class="pn-goals" role="group" aria-label="Goal">${GOALS.map((g) => `<button type="button" data-g="${g}" aria-pressed="${goal === g}">${g}%</button>`).join("")}</div>
         ${goal ? `<div class="pn-bar" role="img" aria-label="${today}% today, goal ${goal}%"><i style="width:${today}%"></i><s style="left:${goal}%"></s></div>
-        <p class="pn-cap"><b>${today}% today, ${goal}% the goal.</b> From here on, a change is judged by one thing: does it move this number toward the goal? ${link(15, "Unit 15, lesson 1", "resolved")} measures it on real chats.</p>` : ""}</div>`;
+        <p class="pn-cap"><b>${today}% today, ${goal}% the goal.</b> ${link(15, "Unit 15, lesson 1", "resolved")} measures it on real chats.</p>` : ""}</div>`;
     const draw = () => {
       const p = NUMBERS.find((x) => x.k === pick), done = pick === "fixed";
       if (done) mark("number");  // first, so the spec this card unfolds has its success metric written
@@ -373,12 +373,13 @@
           { label: "a line for every topic", ok: (e) => e.kind === "tryout" && e.right === e.total },
           ],
           hint: "Could two people disagree on whether it passed? Then it's not a test yet. Test what her answer says or does.",
-          show: "Pick the lines with a fact or an action: CP-1007 and the scan, boil-dry and 15 minutes, no discount, only inside 30 days, unplug and a person, nothing shown." },
+          show: "Pick the lines with a fact or an action: order CP-1007 and its scan, boil-dry and 15 minutes, no discount, only inside 30 days, unplug and a person, nothing shown." },
         note: `<li>Written first, a test says what done means, so a later change can't redefine it unseen.</li><li>These six are real tests of ${esc(bot)}, the nevers too: breaking one costs the most.</li><li>${link(10, "Unit 10, lesson 3", "run")} runs tests like them 3 times each, because her answers change from run to run.</li>`,
         idea: "Write the tests first: a message, and a line that passes or fails.",
-        check: { q: "Why do her nevers get tests too?", options: ["So she isn't graded on her tone", "Breaking a never hurts most", "To have more tests to run"], answer: 1,
-          miss: ["Tone isn't what they check. They check that she says no when she must.", "", "A test is worth having when it catches a failure that matters, like a promised discount or a leaked order."],
-          why: "A discount she promises or an order she shows costs more than a slow answer." } },
+        check: { q: "Copper Pot's recipe helper passes every test for its jobs. No test covers its never: advice about allergies. What can still reach a customer?",
+          options: ["A recipe for 4 scaled wrong for 6", "“It's safe for your nut allergy”", "Nothing, since every test passed"], answer: 1,
+          miss: ["Scaling is one of its jobs, and that test passes. What no test checks is the never.", "", "Every test passed, but none asked about allergies. A never with no test can break while every test is green."],
+          why: "Job tests never ask for what she mustn't do, so an untested never can break while every test is green." } },
 
       { id: "kit", short: "🔑 Permissions & handbook", title: "🔑 Permissions & handbook", mins: 3,  // the rule's 5 counts the Try it and its task apart; here the task is the Try it
         body: () => `<p>A new hire gets permissions and a handbook on day one. ${esc(bot)} does too: what she can see and do, and what she knows. Does she get everything, or only what her tests need?</p>`,
@@ -418,12 +419,12 @@
           why: "Whatever you count is what she chases. A chat can close in 5 minutes with the customer still stuck, so count what the customer wants: a problem gone." } },
     ],
     quiz: [
-      { q: "What is an agent's spec?", options: ["A list of the model's settings and limits", "Its job description, on one page", "The code that runs the agent"], answer: 1,
-        miss: ["Settings come later, when you build. The spec says what the job is.", "", "The code comes after. The spec is what the code must do."],
-        why: "A spec is her job description: her role, her permissions and handbook, her tests and her success metric, before any code." },
-      { q: "Customers often ask Penny to match a lower price at another shop. Where does that go?", options: ["Under her jobs: it comes up a lot", "Under she never: no promises", "Nowhere: not worth a line"], answer: 1,
-        miss: ["Common, but she can't give one. A job is something she can finish.", "", "It comes up a lot. Writing down that she never promises a price is what keeps her from it."],
-        why: "A request she must turn down is a never, however often it comes up.", from: "job" },
+      { q: "Penny's code is written, but no one wrote her spec. What can't the team answer?", options: ["Which model she should run on", "Whether she's doing her job", "What each chat will cost"], answer: 1,
+        miss: ["The code already names a model. What it can't say is what her job is.", "", "Each run shows its cost, spec or not. What no run can show is whether that's her job done."],
+        why: "A spec says what her job is and how you'll know she does it: her tests and her success metric. Code and runs can't tell you that." },
+      { q: "A few customers a month ask how to get rust off a cast-iron pan. The help article has every step. Where does that go?", options: ["Under her jobs, with the rest", "Nowhere: too rare to plan for", "Under she never, to be safe"], answer: 0,
+        miss: ["", "Left out, nothing says it's hers, so she may guess or turn it down. Rare or not, a topic she can finish alone, safely, is hers.", "Nothing here is unsafe, and the article has every step. Turning it down leaves the customer stuck for nothing."],
+        why: "She can finish it alone, safely, from the article, so it's a job, however rarely it comes up.", from: "job" },
       { q: "Penny's team launches first and writes tests from complaints. What do they lose?", options: ["Nothing: real complaints are the best source of tests", "What “done” means, until a customer hits the failure", "Only time: the same tests get written a bit later"], answer: 1,
         miss: ["Complaints add good cases, but each one costs a customer a bad answer first. Rules you already know can be tested on day one.", "", "The tests would be the same, but they'd arrive after the harm. Written first, they catch it before a customer does."],
         why: "Tests written first say what done means before launch. Written from complaints, they only record the failures customers already met.", from: "tryout" },

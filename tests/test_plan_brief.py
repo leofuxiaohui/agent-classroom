@@ -98,7 +98,7 @@ def test_the_spec_is_what_unit_0_hands_you_on_its_end_screen():
     md = (ROOT / "SPEC.md").read_text(encoding="utf-8")
     assert re.findall(r"(?m)^## (.+)$", md) == spec_titles and "one-page job description" in md
     # The Intro: its POV says you write her job description, the way you would for a person; the lead names it her spec.
-    assert "you write her job description, the same way you would for a person" in PAGE and "Its job description, on one page" in PAGE
+    assert "you write her job description, the same way you would for a person" in PAGE and "Whether she's doing her job" in PAGE
     assert "That job description is her <b>spec</b>. You write it in four steps" in PAGE
     # Say what you leave with: the spec, not "a copy" of something unnamed.
     assert "leave with it on one page." in PAGE and "leave with a copy" not in PAGE

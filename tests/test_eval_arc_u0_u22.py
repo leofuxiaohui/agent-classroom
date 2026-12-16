@@ -19,7 +19,7 @@ def test_unit_0_goal_starts_from_the_pilot_weeks_own_number():
     num = PLAN[PLAN.index("const GOALS"):PLAN.index("Lesson.start(")]
     assert 'NUMBERS.find((x) => x.k === "fixed").n' in num, "today's number is read from NUMBERS, not typed twice"
     assert "GOALS = [65, 75, 95]" in num and "goal = 0" in num, "three goals, none picked on open"
-    assert 'link(15, "Unit 15, lesson 1", "resolved")' in num and "toward the goal" in num
+    assert 'link(15, "Unit 15, lesson 1", "resolved")' in num and "measures it on real chats" in num
     assert re.search(r"tried\(\"number\", \{ seen: \[\.\.\.seen\], pick, goal \}\)", num)
     value = (LEARN / "value.html").read_text(encoding="utf-8")
     assert '{ id: "resolved"' in value and value.index('{ id: "resolved"') < value.index('{ id: "csat"'), "lesson 1 of Unit 15"

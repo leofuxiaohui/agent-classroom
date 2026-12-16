@@ -184,10 +184,10 @@ def test_memory_across_check_is_not_a_card_from_the_try_it():
     assert len(opts[int(q[3])]) < max(len(o) for o in opts), "the right one isn't the longest"
 
 
-def test_pick_check_matches_what_the_model_did():
+def test_pick_check_is_a_new_case():
     t = page("tools")
-    assert "In <b>B</b> the model asked for list_my_orders, and the help search code ran. Why?" in t
-    assert '"The name now led to other code"' in t
+    assert "A teammate pastes the wrong description onto list_my_orders" in t
+    assert '"It picks list_my_orders and gets Riley\'s orders"' in t
     assert "runs, and nothing warns you." in t, "a pick that led to other code says so, next to the run"
 
 

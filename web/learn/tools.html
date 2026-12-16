@@ -2,7 +2,7 @@
 <style>
   /* Structured outputs: the schema the code reads, three replies the model could send, and what a schema check makes of
      the one picked, marked on its left edge like the cart check. */
-  .so-schema, .so-reply { margin: 6px 0; padding: 8px 12px; border-radius: 8px; background: #f8fafc; border: 1px solid var(--line); font: 13.5px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .so-schema, .so-reply { margin: 6px 0; padding: 8px 12px; border-radius: 8px; background: #f8fafc; border: 1px solid var(--line); font: 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
   .so-reply.words { font-family: inherit; font-size: 15px; }
   .so-out { margin: 8px 0 0; padding: 8px 12px; border-left: 4px solid #94a3b8; background: var(--card); border-radius: 6px; }
   .so-out.ok { border-color: #0f766e; } .so-out.no { border-color: #c2410c; }
@@ -20,7 +20,7 @@
   .lb-lab b { font-family: ui-monospace, monospace; display: block; overflow-wrap: normal; }  /* breaks only after an _ */
   .lb-lab.pick { border-color: var(--ink); }
   .lb-lab.o { background: #f7e3cf; color: #7a3e0e; } .lb-lab.h { background: #dcebf7; color: #1d4f78; }
-  .lb-code { border: 1.5px dashed var(--muted); border-radius: 8px; padding: 8px; font-size: 13.5px; text-align: center; font-weight: 600; background: var(--bg); }
+  .lb-code { border: 1.5px dashed var(--muted); border-radius: 8px; padding: 8px; font-size: 14px; text-align: center; font-weight: 600; background: var(--bg); }
   .lb-code.mv { border: 2px solid #b45309; background: #fef3c7; color: #78350f; }
   .lb-code.mv { display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .lb-code small { display: block; font-weight: 700; font-size: 12px; white-space: nowrap; }
@@ -452,9 +452,9 @@
         },
         note: `<li>The tool list is the whole difference: an <b>agent</b>'s other tools read your orders and cart, and change the cart.</li><li>Each result goes back to the model, so a line hidden in one, like a product review, could try to steer her too (${link(6, "Unit 6, lesson 4", "trick")}).</li>`,
         idea: "An FAQ bot tells you where to click; an agent with the right tools reads your data and does the job.",
-        check: { q: "Same model, same prompt. Why can Penny track your kettle when the FAQ bot can't?", options: ["She has a tool that reads your orders", "She runs on a bigger, smarter model", "Her prompt has your tracking number in it"], answer: 0,
-          miss: ["", "Here both bots run on the same model. The only difference is which tools each one is offered.", "The prompt has your name, not your orders. The tracking comes from list_my_orders, when she asks for it."],
-          why: "No prompt can make the FAQ bot know where your kettle is: without a tool that reads orders, the facts never reach it." } },
+        check: { q: "Customers keep asking Penny “Has my refund gone through?”, and she replies with how long refunds usually take. What would let her answer for theirs?", options: ["A tool that reads the customer's refund", "A line in her prompt about refund times", "A bigger model that knows the store better"], answer: 0,
+          miss: ["", "Her prompt can say how long refunds take, but not whether this one went through. That fact sits in the store's records.", "No model has the store's records, whatever its size: the fact has to come in through a tool."],
+          why: "A fact about one customer lives in the store's records, so only a tool that reads them can bring it to the model." } },
 
       { id: "halves", short: "🪞 Schema vs function", title: "🪞 Schema vs function", mins: 7,  // two Try its: the rule counts one
         body: () => `<p>${esc(bot)} read your order, yet a model can only write words. It asks for a tool by its label, and your code does the work. If the code behind two labels traded places, would the model notice?</p>`,
@@ -481,9 +481,9 @@
         },
         note: `<li>The model reads only a tool's <b>label</b>; the <b>harness</b>, the code around it, runs the code (${link(5, "Unit 5, lesson 1", "cycle")}).</li><li>In <b>B</b>, <code>list_my_orders</code> now led to the help search code, and nothing warned you.</li><li>Wrong tool? Fix its name and description: they're its whole pitch to the model.</li>`,
         idea: "The model asks for a tool by its label; your code runs whatever is behind that name, and nothing checks the two match.",
-        check: { q: "In <b>B</b> the model asked for list_my_orders, and the help search code ran. Why?", options: ["The name now led to other code", "The model misread the label in <b>B</b>", "The model chose by reading the code"], answer: 0,
-          miss: ["", "It read it fine: the label was the same as in <b>A</b>, so it asked for the same name. That name just led to other code now.", "The model never sees the code, only the label. It asked for the same name as in <b>A</b> because the label was the same."],
-          why: "The label was the same in A and B, so the model asked for the same name. Only the code behind that name had moved." } },
+        check: { q: "A teammate pastes the wrong description onto list_my_orders: “Search the help articles.” Riley asks if the pan can go in the dishwasher. What can happen?", options: ["It picks list_my_orders and gets Riley's orders", "It reads the code first, so it skips that tool", "The harness sees the mismatch and runs the search"], answer: 0,
+          miss: ["", "The model never sees the code, only the name and description, and this description says it searches articles.", "Nothing checks that a description matches its code. The harness runs whatever is behind the name the model asks for."],
+          why: "The model picks from the description, and the code behind the name runs. A wrong description sends it to the wrong code, with no warning." } },
 
       { id: "shape", short: "🧾 Structured outputs", title: "🧾 Structured outputs",
         body: () => `<p>When ${esc(bot)} hands a chat to a person, code files a ticket on the Help desk and flags it if it's urgent. Code can't read a paragraph the way you can. What must the model's answer look like for code to read it?</p>`,
