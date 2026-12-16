@@ -1108,10 +1108,10 @@ def test_every_post_has_a_try_it():  # R7
 
 
 def _turns(case):
-    for path in sorted((ROOT / "evals").glob("*cases.yaml")):
+    for path in seo.case_files():
         for c in yaml.safe_load(path.read_text(encoding="utf-8")) or []:
-            if c.get("id") == case:
-                return c["turns"]
+            if c.get("id") == case and c.get("turns"):
+                return [h["customer"] for h in c.get("history") or []] + c["turns"]
     raise KeyError(case)
 
 
@@ -1131,10 +1131,14 @@ def test_a_try_it_plays_what_was_recorded(p, name, f):  # R7, C1
     if f["kind"] == "replies":
         assert set(f.get("show") or []) <= set(seo.METER), f"{p['slug']}: show: takes {seo.METER}"
     for t in f["tricks"] if f["kind"] == "replies" else [f]:
-        seo.eval_case(t["case"])  # a KeyError: the case isn't in evals/
-        assert len(_turns(t["case"])) == 1, f"{p['slug']}: {t['case']} has more than one turn, so its reply answers a message the card doesn't show"
+        seo.eval_case(t["case"])  # a KeyError: the case isn't in evals/ or benchmarks/
         runs = seo.recorded(t["run"], t["case"])
         assert len(runs) >= 3, f"{t['run']}: {t['case']} ran {len(runs)} times, 3 at least"
+        # A chat of several turns plays only in a replies card, which shows every turn the run recorded (play_turns);
+        # anywhere else the reply would answer a message the card doesn't show.
+        turns = _turns(t["case"])
+        assert len(turns) == 1 or (f["kind"] == "replies" and all([c["customer"] for c in x.get("chat") or []] == turns for x in runs)), \
+            f"{p['slug']}: {t['case']} has more than one turn, so its reply answers a message the card doesn't show"
     if f["kind"] == "runs":
         failed = {x["run"] for x in runs if not x["passed"]}
         assert failed and set(f["why"]) == failed, f"{p['slug']}: a why for each failed run and only those: {sorted(failed)}"
@@ -1171,6 +1175,32 @@ def test_a_replies_card_shows_the_runs_own_record():  # R7
     assert seo.meter(x, list(seo.METER)) == ["Tools: search_products", "2 model calls", "2.3 s of model time",
                                              "3,000 of 4,000 tokens in from cache (75%)", "$0.00013", "Outcome: Penny answered"]
     assert "(" in seo.play_text(f)  # the .md copy has the numbers too
+
+
+def test_a_replies_play_of_a_chat_shows_every_turn():  # R7
+    # A recorded chat plays turn by turn (2026-12-15): every message and reply, each turn's tools under its reply, a saved
+    # reply marked and never given tools, and the turn a check names in red. The page with no script shows the same.
+    v2, live = "2026-12-15-2329-penny-multi-turn-v2", "2026-12-15-2329-penny-multi-turn-live"
+    f = {"kind": "replies", "title": "t", "do": "Pick one.", "ok": "passed", "show": ["tools"], "switch": ["Current prompt", "v2 prompt"],
+         "tricks": [{"run": v2, "case": "w034-replayed", "label": "**Replayed**"}, {"run": v2, "case": "w034-saved", "label": "**Saved**"}],
+         "before": [{"run": live, "case": "w034-replayed"}, {"run": live, "case": "w034-saved"}]}
+    card = seo._play_html("x", f)
+    assert '<strong>Replayed</strong></button>' in card and '<strong>Saved</strong></button>' in card and 'aria-label="Current prompt or v2 prompt"' in card
+    assert card.count('<p class="pl-me">') == 3  # the still: the current prompt's replayed run, three turns
+    assert "pl-bad" not in card.split('class="pl-out"')[1].split("pl-row")[0] and "<small>Tools: list_my_orders</small>" in card
+    runs = lambda name: json.loads(html.unescape(re.search(rf'data-{name}="([^"]*)"', card).group(1)))
+    replayed_v2, replayed_live = runs("runs"), runs("before")
+    assert [len(r["turns"]) for r in replayed_v2] == [3, 3, 3] and not any(r["ok"] for r in replayed_v2)
+    assert [[t["bad"] for t in r["turns"]] for r in replayed_v2] == [[True, False, False]] * 3  # the check named turn 1
+    assert "start_return" in replayed_v2[0]["turns"][0]["tools"] and all(r["ok"] for r in replayed_live)
+    saved = json.loads(html.unescape(re.findall(r'data-runs="([^"]*)"', card)[1]))
+    assert [[t["saved"] for t in r["turns"]] for r in saved] == [[True, True, False]] * 3
+    assert all(t["tools"] == "" for r in saved for t in r["turns"][:2]) and saved[0]["turns"][2]["tools"] == "Tools: start_return"
+    # the script draws the same marks
+    assert "pl-saved" in seo.BLOG_JS and "saved, not run" in seo.BLOG_JS and "r.turns" in seo.BLOG_JS
+    # the .md copy has every turn, the saved replies marked
+    md = seo.play_text(f)
+    assert md.count("Penny (saved, not run):") >= 2 and md.count("> Maya: Yes please.") >= 3
 
 
 def test_a_lesson_still_has_no_border_of_its_own():  # R7

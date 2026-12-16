@@ -41,7 +41,7 @@ def test_calls_per_message_is_the_live_run_alone():
     assert 'title: "🔢 The agent loop"' in walk
     assert 'lab: { kind: "ask the model", live: true,' in walk, "one Try it, the live run"
     assert "#wk" not in LOOP and "function states()" not in LOOP and "function walk(" not in LOOP, "the step-through is gone"
-    assert "<p>Riley asks three questions. How many model calls does each one take?</p>" in walk
+    assert "<p>Each model call adds to the bill and to the customer's wait. Riley asks three questions. How many model calls does each one take?</p>" in walk
     assert "link(" not in walk, "it no longer replays Unit 2, lesson 2"
 
 

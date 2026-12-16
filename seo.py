@@ -397,6 +397,9 @@ article td code { overflow-wrap: anywhere; }
 .bl-play .pl-pn { justify-self: start; background: var(--brand-soft); border-bottom-left-radius: 4px; }
 .bl-play .pl-pn p { margin: 0 0 6px; } .bl-play .pl-pn p:last-child { margin: 0; }
 .bl-play .pl-pn.pl-bad { background: #fde8e8; box-shadow: inset 3px 0 0 #b91c1c; }
+/* a saved reply went to Penny as it came and never ran: dashed, so the turns that ran stand out */
+.bl-play .pl-pn.pl-saved { background: #fff; outline: 1.5px dashed var(--line); outline-offset: -1.5px; color: var(--muted); }
+.bl-play .pl-pn small { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }
 .bl-play .pl-out:empty { display: none; }
 .bl-play .pl-out .pl-row { margin: 0 0 4px; }
 .bl-play .pl-meta { font-size: 14px; color: var(--muted); }
@@ -1225,15 +1228,20 @@ def recorded(run: str, case: str) -> list[dict]:
     return got
 
 
+def case_files() -> list[Path]:
+    """Where a play's eval case can live: the shipped sets in evals/, and the benchmark's own in benchmarks/."""
+    return sorted((ROOT / "evals").glob("*cases.yaml")) + sorted((ROOT / "benchmarks").glob("*cases.yaml"))
+
+
 @lru_cache(maxsize=None)
 def eval_case(case: str) -> tuple[str, str]:
     """An eval case's first message and the first name of who sends it, as the eval sends it."""
     names = {c["id"]: c["name"].split()[0] for c in json.loads((ROOT / "data" / "orders.json").read_text(encoding="utf-8"))["customers"]}
-    for path in sorted((ROOT / "evals").glob("*cases.yaml")):
+    for path in case_files():
         for c in yaml.safe_load(path.read_text(encoding="utf-8")) or []:
-            if c.get("id") == case:
+            if c.get("id") == case and c.get("turns"):
                 return c["turns"][0], names[c["customer"]]
-    raise KeyError(f"no eval case {case} in evals/")
+    raise KeyError(f"no eval case {case} in evals/ or benchmarks/")
 
 
 def _run_day(run: str) -> str:
@@ -1266,6 +1274,33 @@ def meter(x: dict, show: list[str]) -> list[str]:
     return out
 
 
+def play_turns(x: dict, tools: bool) -> list[dict] | None:
+    """A recorded run of a chat (a case of several turns, or one with saved history), every turn as a replies play
+    shows it: the customer's words, Penny's reply, whether it was saved (sent as it came, never run), the tools that
+    turn called, and which turn failed: the one a check names ("turn 1: ..."), else the last. None for one turn."""
+    chat = x.get("chat") or []
+    if len(chat) < 2:
+        return None
+    bad = None
+    if not x["passed"]:
+        m = re.search(r"\bturn (\d+):", " ".join(x.get("failures") or []))
+        bad = int(m.group(1)) - 1 if m and int(m.group(1)) <= len(chat) else len(chat) - 1
+    said = lambda t: "Tools: " + ", ".join(dict.fromkeys(t)) if t else "No tool called"
+    return [{"me": html.escape(c["customer"]), "html": _inline(c["reply"]), "saved": bool(c.get("saved")), "bad": k == bad,
+             "tools": html.escape(said(c.get("tools"))) if tools and not c.get("saved") else ""} for k, c in enumerate(chat)]
+
+
+def _play_chat(who: str, said: str, r: dict) -> str:
+    """The chat a replies play shows for one run: the message and Penny's reply, or every turn of a recorded chat. The
+    play's script builds the same markup (BLOG_JS), so a reader with no script sees what a press would show."""
+    e = html.escape
+    if not r.get("turns"):
+        return f'<p class="pl-me"><b>{e(who)}</b>{e(said)}</p><div class="pl-pn{"" if r["ok"] else " pl-bad"}"><b>Penny</b>{r["html"]}</div>'
+    return "".join(f'<p class="pl-me"><b>{e(who)}</b>{t["me"]}</p><div class="pl-pn{" pl-bad" if t["bad"] else ""}{" pl-saved" if t["saved"] else ""}">'
+                   f'<b>Penny{" · saved, not run" if t["saved"] else ""}</b>{t["html"]}'
+                   f'{f"<small>{t["tools"]}</small>" if t["tools"] else ""}</div>' for t in r["turns"])
+
+
 def _play_html(name: str, f: dict) -> str:
     e, kind = html.escape, f["kind"]
     foot = f'<p class="pl-foot">{_inline(f["foot"])}</p>' if f.get("foot") else ""
@@ -1283,18 +1318,25 @@ def _play_html(name: str, f: dict) -> str:
         # `before:` (the same cases, recorded before a fix) adds a Before / After switch, Before picked first
         before = f.get("before") or []
         assert not before or [t["case"] for t in before] == [t["case"] for t in f["tricks"]], "before: lists the tricks' cases, in order"
-        chips, first = [], None
-        rec = lambda t: [{"html": _inline(x["answer"]), "ok": bool(x["passed"]), "meter": [e(m) for m in meter(x, f.get("show") or [])]}
-                         for x in recorded(t["run"], t["case"])]
+        chips, first, show = [], None, f.get("show") or []
+
+        def rec(t):  # a chat of several turns shows each turn's tools under its reply, not the run's under the chat
+            out = []
+            for x in recorded(t["run"], t["case"]):
+                turns = play_turns(x, "tools" in show)
+                out.append({"html": _inline(x["answer"]), "ok": bool(x["passed"]),
+                            "meter": [e(m) for m in meter(x, [s for s in show if not (turns and s == "tools")])]} | ({"turns": turns} if turns else {}))
+            return out
         for k, t in enumerate(f["tricks"]):
             said, who = eval_case(t["case"])
             runs, was = rec(t), rec(before[k]) if before else None
             first = first or (said, who, was or runs)
+            label = _inline(t["label"]) if t.get("label") else f'<b>{e(who)}</b> “{e(said)}”'
             chips.append(f'<button type="button" aria-pressed="{"true" if k == 0 else "false"}" data-who="{e(who)}" data-me="{e(e(said))}" '
-                         f'data-runs="{e(json.dumps(runs))}"{f' data-before="{e(json.dumps(was))}"' if was else ""}><b>{e(who)}</b> “{e(said)}”</button>')
+                         f'data-runs="{e(json.dumps(runs))}"{f' data-before="{e(json.dumps(was))}"' if was else ""}>{label}</button>')
         said, who, runs = first
         b4, aft = f.get("switch") or ["Before the fix", "After the fix"]
-        when = (f'<div class="pl-when" role="group" aria-label="Before or after the fix">'
+        when = (f'<div class="pl-when" role="group" aria-label="{e(f"{b4} or {aft}") if f.get("switch") else "Before or after the fix"}">'
                 f'<button type="button" aria-pressed="true" data-when="before">{e(b4)}</button>'
                 f'<button type="button" aria-pressed="false" data-when="runs">{e(aft)}</button></div>') if before else ""
         good = sum(r["ok"] for r in runs)
@@ -1306,8 +1348,7 @@ def _play_html(name: str, f: dict) -> str:
                 f'<small>Play it here · {e(f["title"])}</small><p class="pl-do">{_inline(f["do"])}</p>{when}'
                 f'<div class="pl-chips" role="group" aria-label="Pick a message">{"".join(chips)}</div>'
                 f'<div class="pl-row pl-send" hidden><button type="button" class="bl-btn">Send it to Penny</button></div>'
-                f'<div class="pl-out" aria-live="polite"><div class="pl-chat"><p class="pl-me"><b>{e(who)}</b>{e(said)}</p>'
-                f'<div class="pl-pn{"" if runs[0]["ok"] else " pl-bad"}"><b>Penny</b>{runs[0]["html"]}</div></div>{f'<ul class="pl-meter">{m0}</ul>' if m0 else ""}'
+                f'<div class="pl-out" aria-live="polite"><div class="pl-chat">{_play_chat(who, said, runs[0])}</div>{f'<ul class="pl-meter">{m0}</ul>' if m0 else ""}'
                 f'<p class="pl-meta">Run 1 of {len(runs)} · '
                 f'{"all " + str(len(runs)) if good == len(runs) else f"{good} of {len(runs)}"} {e(f["ok"])}</p></div>'
                 f'{receipt}{foot}</section>')
@@ -1343,8 +1384,21 @@ def play_text(f: dict, base: str = "") -> str:
         b4, aft = [x.lower() for x in f.get("switch") or ["Before the fix", "After the fix"]]
         for k, t in enumerate(f["tricks"]):
             said, who = eval_case(t["case"])
+            sets = ([(recorded(before[k]["run"], t["case"]), b4 + ", ")] if before else []) + [(recorded(t["run"], t["case"]), aft + ", " if before else "")]
+            if len(sets[0][0][0].get("chat") or []) > 1:  # a chat: each set's first run, turn by turn
+                lines += [f"{_md_plain(t['label'])}:", ""] if t.get("label") else []
+                for runs, tag in sets:
+                    chat, good = runs[0]["chat"], sum(bool(x["passed"]) for x in runs)
+                    for n, c in enumerate(chat, 1):
+                        head = (f" ({tag}run 1 of {len(runs)}, {good} of {len(runs)} {f['ok']})" if n == len(chat)
+                                else " (saved, not run)" if c.get("saved") else "")
+                        used = f" [tools: {', '.join(dict.fromkeys(c['tools']))}]" if "tools" in (f.get("show") or []) and c.get("tools") else ""
+                        lines += [f"> {who}: {_md_plain(c['customer'])}  ", f"> Penny{head}: {_md_plain(c['reply'])}{used}  "]
+                    lines[-1] = lines[-1].rstrip()
+                    lines.append("")
+                continue
             lines.append(f"> {who}: {said}  ")
-            for runs, tag in ([(recorded(before[k]["run"], t["case"]), b4 + ", ")] if before else []) + [(recorded(t["run"], t["case"]), aft + ", " if before else "")]:
+            for runs, tag in sets:
                 lines += [f"> Penny ({tag}run 1 of {len(runs)}, {sum(bool(x['passed']) for x in runs)} of {len(runs)} {f['ok']}): "
                           f"{_md_plain(runs[0]['answer'])}  "]
             lines[-1] = lines[-1].rstrip()
@@ -1729,8 +1783,11 @@ BLOG_JS = """
     }));
     function show() {
       const c = chips[pick], runs = JSON.parse(c.dataset[when]), r = runs[run], n = runs.length, good = runs.filter(x => x.ok).length;
-      out.innerHTML = '<div class="pl-chat"><p class="pl-me"><b>' + c.dataset.who + '</b>' + c.dataset.me + '</p><div class="pl-pn' + (r.ok ? '' : ' pl-bad')
-        + '"><b>Penny</b>' + r.html + '</div></div>' + (r.meter && r.meter.length ? '<ul class="pl-meter">' + r.meter.map(m => '<li>' + m + '</li>').join('') + '</ul>' : '')
+      // a recorded chat shows every turn (play_turns in seo.py): saved replies marked, each turn's tools under its reply
+      const turns = r.turns || [{me: c.dataset.me, html: r.html, bad: !r.ok}];
+      out.innerHTML = '<div class="pl-chat">' + turns.map(t => '<p class="pl-me"><b>' + c.dataset.who + '</b>' + t.me + '</p><div class="pl-pn'
+        + (t.bad ? ' pl-bad' : '') + (t.saved ? ' pl-saved' : '') + '"><b>Penny' + (t.saved ? ' · saved, not run' : '') + '</b>' + t.html
+        + (t.tools ? '<small>' + t.tools + '</small>' : '') + '</div>').join('') + '</div>' + (r.meter && r.meter.length ? '<ul class="pl-meter">' + r.meter.map(m => '<li>' + m + '</li>').join('') + '</ul>' : '')
         + '<div class="pl-row"><span class="pl-meta">Run ' + (run + 1) + ' of ' + n + ' · '
         + (good === n ? 'all ' + n : good + ' of ' + n) + ' ' + card.dataset.ok + '</span>'
         + (n > 1 ? '<button type="button" class="pl-ghost">Next run</button>' : '') + '</div>';

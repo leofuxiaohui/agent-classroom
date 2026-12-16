@@ -576,7 +576,7 @@
           why: "check_credit() reads only the order and the amount, so a reason or a name typed in the chat never reaches the decision." } },
 
       { id: "tests", short: "🧪 Unit tests vs evals", title: "🧪 Unit tests vs evals",
-        body: () => `<p>Here are ${esc(bot)}'s guardrails. A rule in code is checked by <b>unit tests</b>, with no model. Which rules have no code half yet? And what checks how the model behaves?</p>`,
+        body: () => `<p>Some of ${esc(bot)}'s guardrails have no code half yet: those rules live only in her prompt. A rule in code is checked by <b>unit tests</b>, with no model. What checks how the model behaves?</p>`,
         lab: [{ kind: "click to explore", do: "Tap a guardrail to see its two halves. Then tap the red ones, Final sale and Support hours.",
             html: `<div class="ls-pick">${A.guardrails.map((g, i) => `<button type="button" data-g="${i}" aria-pressed="false">${esc(g.short)}</button>`).join("")}${GAPS.map((g, i) => `<button type="button" class="gr-gap" data-gap="${i}" aria-pressed="false">${esc(g.short)}</button>`).join("")}</div>
             <div class="gr-one"><div class="gr-card gr-wait"><p class="ls-note">Tap one above: its two halves open here.</p></div></div>` },

@@ -32,6 +32,34 @@ def test_a_spans_fold_shows_on_a_laptop():
     assert "p.ob-more { display: none; }" in o
 
 
+def test_find_the_worsts_lines_never_borrow_a_hidden_class():
+    """Row 372: Find the worst counted its hidden rows in a p.ob-more, which lesson 1 hides on a laptop for its phone
+    button, so no one saw that 194 turns sat below or that the columns sort (found 2026-12-16). Every p.ob-more holds
+    that button; the table's lines have classes of their own."""
+    o = page("observe.html")
+    for p in re.findall(r'<p class="ob-more">(.{0,80})', o):
+        assert p.startswith('<button type="button" class="ls-btn" data-all>'), p
+    assert '<p class="ob-left">…and ${nf(r.length - SHOW_ROWS)} more' in o
+    assert "in the order they came: press Duration or Tokens to sort" in o
+    assert '${by === k ? (down ? "▼" : "▲") : "⇅"}' in o
+
+
+def test_find_the_worst_shows_the_metadata_a_filter_reads():
+    """Row 372: the Note says outcome and version ride in the root span's metadata; a turn opens on it, the top one at
+    first, with the filter's label marked, so the lesson shows what the filter reads."""
+    o = page("observe.html")
+    assert "Its root span's metadata" in o and "return k === hl ? `<mark>${kv}</mark>` : kv;" in o
+    assert "Press a turn to open the metadata its root span carries." in o
+    assert "you'd open the turns one by one" not in o, "/traces sorts and filters too"
+
+
+def test_traces_orders_by_the_worst_too():
+    """Row 658: /traces' Order sorts by Slowest and Most tokens as well as by time."""
+    t = (Path(__file__).resolve().parents[1] / "web" / "traces.html").read_text(encoding="utf-8")
+    assert '<option value="slow">Slowest first</option><option value="tokens">Most tokens first</option>' in t
+    assert "slow: (t) => t.duration_ms || 0, tokens: (t) => (t.input_tokens || 0) + (t.output_tokens || 0)" in t
+
+
 def test_judge_break_is_one_table_on_a_phone():
     """Row 481: two 2x2 grids were a screen each. A phone gets one A/B table, the struck rule a tap away, one case open."""
     j = page("judge.html")

@@ -284,6 +284,24 @@ def test_the_week_sent_to_the_site_arrives_whole(live_site):
 
 
 @needs_otel
+def test_the_week_comes_back_as_one_row_per_turn(live_site):
+    # Find the worst sorts this table: each turn's root span, as the send brought it, under the send's own id
+    r = httpx.post(f"{live_site}/api/learn/observe/send", json={"to": "site"}, timeout=30).json()
+    assert r["send"]
+    w = httpx.get(f"{live_site}/api/learn/observe/week", params={"send": r["send"]}).json()
+    rows, pilot = w["turns"], observe_lab._pilot()
+    assert w["spans"] == r["spans"] and len(rows) == len(pilot) == 202
+    assert sum(x["metadata"]["outcome"] == "llm_error" for x in rows) == 7
+    assert max(rows, key=lambda x: x["ms"])["asked"] == "What's the minimum for free shipping?"
+    assert max(rows, key=lambda x: x["tokens"])["asked"] == "The kettle lid won't stay closed."
+    assert {x["metadata"]["version"] for x in rows} == {"v1", "v2", "v3"}
+    assert all("penny_trace_id" not in x["metadata"] for x in rows)
+    assert [x["start"] for x in rows] == sorted(x["start"] for x in rows)
+    for send in ("", "nope"):  # no send, or one this site never got: an empty table, never someone else's week
+        assert httpx.get(f"{live_site}/api/learn/observe/week", params={"send": send}).json() == {"spans": 0, "turns": []}
+
+
+@needs_otel
 def test_a_refused_phoenix_send_is_counted_not_raised(monkeypatch):
     monkeypatch.setenv("PHOENIX_URL", "http://127.0.0.1:1")
     t0 = time.perf_counter()
@@ -291,6 +309,7 @@ def test_a_refused_phoenix_send_is_counted_not_raised(monkeypatch):
     assert time.perf_counter() - t0 < 6  # the page waits on this press: a short timeout, not the live send's 10 s
     assert r["endpoint"] == "http://127.0.0.1:1" and r["sent"] == 0 and r["dropped"] == r["spans"] > 0
     assert r["error"] and r["received"] is None
+    assert r["send"] == ""  # only a send to the site has a week to read back
 
 
 def test_the_send_goes_only_to_the_two_places():

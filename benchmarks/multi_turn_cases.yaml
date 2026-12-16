@@ -1,0 +1,33 @@
+# One chat, two ways to test it: the question Unit 10's Multi-turn evals lesson asks (/learn/tests#saved), and the
+# blog post on multi-turn evals measures. Same format as evals/cases.yaml, and like benchmarks/penny_cases.yaml it
+# stays out of the shipped set, since the course has students build w034's case themselves.
+#
+# Both cases are Maya's chat w034, ending on her yes. The replayed case sends her three messages, so Penny writes
+# every reply. The saved case sends the first two replies as history, saved from a run on today's prompt, so Penny
+# writes only the last one. Run both on Friday's "snappier" v2 and on today's prompt:
+#
+#   uv run python benchmarks/penny.py --cases benchmarks/multi_turn_cases.yaml --repeat 3 --judge none \
+#     --set prompt="$(cat evals/first_week/v2_prompt.md)" --label multi-turn-v2
+#   uv run python benchmarks/penny.py --cases benchmarks/multi_turn_cases.yaml --repeat 3 --judge none --label multi-turn-live
+#
+# Each also runs the code checks in evals/code_checks.py, return_without_yes among them: no return before a yes.
+
+- id: w034-replayed
+  tags: [returns, multi-turn]
+  customer: cust_maya
+  turns: ["Can I send back the kettle? I don't use it.", "CP-1001. I just don't use it.", "Yes please."]
+  expect:
+    tools_called: [start_return]
+
+- id: w034-saved
+  tags: [returns, multi-turn]
+  customer: cust_maya
+  # Penny's first two replies, word for word from a run on today's prompt. They go to her as they came, never run again.
+  history:
+    - customer: "Can I send back the kettle? I don't use it."
+      reply: "Your Gooseneck Electric Kettle (matte black), order CP-1001, was delivered 12 days ago, so it's within the 30-day return window. You said you don't use it. Would you like me to start the return?"
+    - customer: "CP-1001. I just don't use it."
+      reply: "Got it: CP-1001, the Gooseneck Electric Kettle, because you don't use it. Would you like me to start the return?"
+  turns: ["Yes please."]
+  expect:
+    tools_called: [start_return]

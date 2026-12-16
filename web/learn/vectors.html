@@ -1008,9 +1008,9 @@
     moved: { map: "numbers", switch: "measure", fresh: "design", grow: "design", choose: "design" },  // the chunk map is in What an embedding is' fold, asking both ways in Measure's; Keep it fresh, When it grows and Prompt, RAG or fine-tune? are in Design for a customer
     steps: [
       { id: "search", short: "🔎 How word search ranks", title: "🔎 How word search ranks",
-        body: () => `<p>Before search by meaning, see how ${esc(bot)}'s word search (${link(3, "Unit 3, lesson 2", "chunks")}) ranks. It turns the question and each chunk, one section of an article, into <b>terms</b>. <b>BM25</b>, a ranking formula, gives each chunk that shares a term a <b>BM25 score</b>:</p>
+        body: () => `<p>${esc(bot)} reads only the top 3 chunks her word search (${link(3, "Unit 3, lesson 2", "chunks")}) ranks, so the ranking decides what she knows. It turns the question and each chunk, one section of an article, into <b>terms</b>. <b>BM25</b>, a ranking formula, gives each chunk that shares a term a <b>BM25 score</b>:</p>
           <div class="ls-box"><div class="ls-formula">BM25 score = add up, for each shared term: <b>weight</b>(term) × repeat bonus × short-chunk boost</div></div>
-          <p>${esc(bot)} reads only the top 3. Which words lift a chunk, and which barely count?</p>`,
+          <p>Which words lift a chunk, and which barely count?</p>`,
         lab: { kind: "edit and run", do: "Read the first question's terms, then press <b>2 · How rare</b> and <b>3 · Scores</b>. Then pick another question, or type your own.",
           html: `<div class="ls-pick" id="sr-pick">${QS.map((x) => `<button type="button" data-q="${esc(x)}" aria-pressed="${x === QS[0]}">${esc(x)}</button>`).join("")}</div>
             <form class="ls-row" id="sr-f"><input id="sr" value="${esc(QS[0])}" aria-label="A question"><button>Search</button></form>

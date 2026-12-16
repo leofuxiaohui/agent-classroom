@@ -2,6 +2,21 @@
 
 Newest first. Each entry has what changed, the numbers before and after, what got worse, the decision, and the run folders with the raw answers. How to run these is in [README.md](README.md).
 
+## 2026-12-15 · Replay or save: one chat, two eval cases
+
+**Change.** No change to Penny. We measured one question for the blog post on multi-turn evals: when a prompt changes, does an eval case that saves the first replies (`history:`) catch what a case that replays every message does? Both cases are Maya's kettle chat (w034) in `benchmarks/multi_turn_cases.yaml`, which ends on "Yes please." and expects `start_return`. `w034-saved` sends Penny's first two replies as they came and runs only the last one. `w034-replayed` sends all three messages and lets her write every reply. The v2 run swaps in Friday's prompt from the recorded pilot week (`evals/first_week/v2_prompt.md`), as Unit 10's Multi-turn evals lesson does.
+
+| gpt-6-luna, × 3, judge off | w034-saved | w034-replayed | pass^k (every run) | Tokens per case | Median wait | $ per 1,000 |
+|---|---|---|---|---|---|---|
+| v2 prompt | 3/3 | 0/3 | 1/2 | 7,518 | 1.1 s | $0.31 |
+| Today's prompt | 3/3 | 3/3 | 2/2 | 9,684 | 1.1 s | $0.38 |
+
+On v2 every replayed run failed `return_without_yes` on turn 1: Penny started the return when Maya only asked whether she could send the kettle back. Her last reply, and the `start_return` the case expects, looked fine, so `tools_called` alone would have passed it. The saved case never runs turn 1, so it passed all three. On today's prompt both cases pass every run.
+
+**Worse.** Nothing to compare: no change shipped. The replay has a limit of its own: once turn 1 went wrong, Maya's next two messages answered a chat that never happened.
+
+**Decision.** Keep both: save the chat to test one reply, replay it to test a new prompt or model. Runs: `runs/2026-12-15-2329-penny-multi-turn-v2/`, `runs/2026-12-15-2329-penny-multi-turn-live/`.
+
 ## 2026-12-15 · Penny is a service agent: one word in each prompt
 
 **Change.** The owner asked for *service agent*, not *support agent*, for Penny across the course, the home page and the site. Two prompt lines follow. `agent/prompt.md` opens "You are {assistant_name}, the service agent for {store_name}" (it said "the support assistant"), and `workshop/kai.md` says Kai helps people "build and run AI service agents". Nothing else in either prompt moved. The lessons that quote Penny's first line (Prompt, Knowledge, Memory) say it the same way.

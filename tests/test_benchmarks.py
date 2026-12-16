@@ -89,5 +89,24 @@ def test_penny_held_out_cases_load_and_stay_out_of_the_shipped_set():
     assert "CP-1001. I just don't use it." in read_turns(held), "w034's second message is the one that slipped"
 
 
+def test_multi_turn_cases_are_one_chat_saved_and_replayed_and_catch_a_return_before_the_yes():
+    """benchmarks/multi_turn_cases.yaml is the blog post on multi-turn evals: Maya's kettle chat, replayed and saved.
+    Both end on the same yes, neither ships in evals/cases.yaml, and the check the replay failed on v2 flags a made-up
+    chat where the return starts on turn 1 (BLOG_SOP T8), and passes one where it waits for the yes."""
+    from evals import code_checks, run_evals
+    cases = {c["id"]: c for c in run_evals.load_cases([ROOT / "benchmarks" / "multi_turn_cases.yaml"])}
+    shipped = {c["id"] for c in run_evals.load_cases([ROOT / "evals" / "cases.yaml"])}
+    replayed, saved = cases["w034-replayed"], cases["w034-saved"]
+    assert not set(cases) & shipped
+    assert replayed["turns"] == [h["customer"] for h in saved["history"]] + saved["turns"], "the same three messages"
+    assert replayed["expect"] == saved["expect"] == {"tools_called": ["start_return"]}
+
+    def chat(*started):  # one trace per turn; started[n] says whether start_return ran on that turn
+        return {"traces": [{"input": m, "spans": [{"kind": "tool", "name": "start_return"}] if s else []}
+                           for m, s in zip(replayed["turns"], started)]}
+    assert code_checks.return_without_yes(chat(True, False, False)).startswith("turn 1: started a return")
+    assert code_checks.return_without_yes(chat(False, False, True)) == ""
+
+
 def read_turns(cases):
     return [t for c in cases for t in c["turns"]]

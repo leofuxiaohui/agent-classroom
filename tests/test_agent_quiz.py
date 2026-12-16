@@ -21,7 +21,7 @@ QUIZ = re.findall(r'^    \["([^"]+)", "(\w+)", "([^"]+)", "([^"]+)", "([^"]+)"\]
 
 
 def test_it_is_the_final_check_and_says_where_it_lives():
-    assert "<h3>Quiz: where does it live?</h3>" in PAGE and "Quiz: which ring?" not in PAGE
+    assert "<h3>4. Quiz: where does it live?</h3>" in PAGE and "Quiz: which ring?" not in PAGE
     assert '<p class="ag-sub">Changes ${esc(A.assistant)} doesn\'t have yet.' in PAGE
     assert len(QUIZ) == 6
     for q, _, why, _, _ in QUIZ:
@@ -66,7 +66,7 @@ def test_the_switches_come_before_the_final_check():
     # The walk above it loads later and grows: the row stays in view while it does (UAT row 344 on a laptop).
     assert 'walk.observe(document.getElementById("walk"));' in PAGE and "setTimeout(() => walk.disconnect(), 2000);" in PAGE
     sw = PAGE.split('id="switches">', 1)[1].split("</p>", 1)[0]
-    assert sw.startswith("<h3>Switches: take a part away</h3>")
+    assert sw.startswith("<h3>3. Switches: take a part away</h3>")
     assert "<b>Try it:</b> switch Tools off, ask “Where's my kettle?” on the" in sw
     # One Prompt row holds both prompt switches (review round 2, 2026-12-08); the stack's part keeps "System prompt".
     assert 'instructions: ["Prompt", ' in SW and learn.SWITCH_LESSONS["prompt"][0] == "Prompt"

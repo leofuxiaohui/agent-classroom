@@ -40,4 +40,4 @@ def test_fix_or_test_never_calls_an_eval_case_an_expectation():
 
 
 def test_unit_17_says_the_hard_cases_are_eval_cases():
-    assert "the three <b>hard cases</b>, eval cases kept back for launch:" in text("prove")
+    assert "The three <b>hard cases</b> from Unit 14 are eval cases kept back for launch:" in text("prove")

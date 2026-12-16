@@ -27,7 +27,7 @@
     <label class="tr-f"><span>Customer</span><select id="customer"></select></label>
     <label class="tr-f"><span>Tool</span><select id="tool"></select></label>
     <div class="tr-g">Show</div>
-    <label class="tr-f"><span>Order</span><select id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option></select></label>
+    <label class="tr-f"><span>Order</span><select id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="slow">Slowest first</option><option value="tokens">Most tokens first</option></select></label>
     <label class="tr-check"><input type="checkbox" id="group"> Group by conversation</label>
     </div>
   </div>
@@ -61,6 +61,7 @@
   if (!$("source").value) $("source").value = "chat";
   $("q").value = want.q;
   $("sort").value = localStorage.getItem("tr.sort") || "new";
+  if (!$("sort").value) $("sort").value = "new";  // a saved order this page no longer offers
   $("group").checked = localStorage.getItem("tr.group") !== "0";  // grouped by conversation unless you turned it off
   let quick = QUICK[url.get("show")] ? url.get("show") : "";
   Switches.banner($("tr-banner"));
@@ -202,9 +203,11 @@
       <div class="tr-detail"></div></div>`;
   }
   function drawTraces(force) {
-    const list = filtered(), newest = $("sort").value === "new";
-    const byTime = (a, b) => (newest ? -1 : 1) * (a.started_at || "").localeCompare(b.started_at || "");
-    const asked = JSON.stringify([FILTERS.map((k) => $(k).value), $("source").value, newest, $("group").checked]);
+    const list = filtered(), order = $("sort").value, newest = order === "new";
+    // Slowest and Most tokens put the worst turn on top, as a tracing tool's sortable columns do.
+    const big = { slow: (t) => t.duration_ms || 0, tokens: (t) => (t.input_tokens || 0) + (t.output_tokens || 0) }[order];
+    const byTime = (a, b) => big ? big(b) - big(a) : (newest ? -1 : 1) * (a.started_at || "").localeCompare(b.started_at || "");
+    const asked = JSON.stringify([FILTERS.map((k) => $(k).value), $("source").value, order, $("group").checked]);
     if (asked !== paged) { paged = asked; limit = PAGE; }
     syncUrl();
     drawOn(list.length);
@@ -214,7 +217,7 @@
       const groups = {};
       for (const t of list) (groups[t.conversation_id || t.trace_id] ||= []).push(t);
       const blocks = Object.values(groups).map((turns) => turns.sort((a, b) => a.started_at.localeCompare(b.started_at)));
-      blocks.sort((a, b) => byTime(a.at(-1), b.at(-1)));
+      blocks.sort((a, b) => big ? Math.max(...b.map(big)) - Math.max(...a.map(big)) : byTime(a.at(-1), b.at(-1)));
       items = blocks.map((turns) => {
         const first = turns[0], last = turns.at(-1);
         const outs = [...new Set(turns.map((t) => t.outcome))].map((o) => `<span class="out-${esc(o)}">${esc(o)}</span>`).join(", ");
@@ -229,7 +232,7 @@
     // A trace opened from a link (/traces#tr_...) is always drawn, however far down it is.
     const at = open ? items.findIndex(([, ids]) => ids.includes(open)) : -1;
     if (at >= limit) limit = Math.ceil((at + 1) / PAGE) * PAGE;
-    const key = JSON.stringify([list.map((t) => t.trace_id), newest, $("group").checked, limit]);
+    const key = JSON.stringify([list.map((t) => t.trace_id), order, $("group").checked, limit]);
     if (key === drawn && !force) return;  // nothing changed: keep the open trace and the scroll position
     drawn = key;
     const left = items.length - limit;

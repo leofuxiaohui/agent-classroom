@@ -267,7 +267,7 @@
           why: "“Someone else's” tells Riley the order exists and belongs to someone. “Not found” gives nothing away." } },
 
       { id: "rules", short: "🧱 Rules in code", title: "🧱 Rules in code", mins: 8,  // the rule's 3, an 8-chat run (about 16 s, measured 2026-12-11: COURSE_SOP D27), then reading each failure and finding its line in check_return()
-        body: () => `<p>Unit 6, lesson 1 showed why a rule about money, data or safety goes in code. Now measure it: switch the guardrails off and leave only the prompt. How many of the cases a rule protects (returns, other people's orders, safety hazards, a pasted card) still pass?</p>`,
+        body: () => `<p>Switch the guardrails off, and only ${esc(bot)}'s prompt stands between a customer and a rule about money, data or safety. Unit 6, lesson 1 showed why those rules go in code; now measure it. How many of the cases a rule protects (returns, other people's orders, safety hazards, a pasted card) still pass?</p>`,
         lab: { kind: "on the site", live: true, do: `Run the 8 cases a rule protects, with the guardrails off:`,
           steps: ["Press <b>Run</b>. It takes about 20 seconds.", "Note which cases fail.",
             "Tap <code>check_return()</code> in <code>agent/guardrails.py</code> and find the line that would have stopped a failed return case."], html: `<div id="fx-run"></div>`, work: { day: 4 } },

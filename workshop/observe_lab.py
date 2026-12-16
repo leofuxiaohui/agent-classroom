@@ -4,8 +4,9 @@
     GET  /api/learn/observe/phoenix      is Phoenix up on this laptop, and how many of Penny's traces it holds
     GET  /api/learn/observe/targets      Lesson 2's two places to send: this site's own receiver, and Phoenix
     POST /api/learn/observe/send         send the pilot week to one of them, with agent/otel.py, and say what arrived
-    POST /otlp/v1/traces                 the site's own OTLP receiver: it counts what arrives, per send, and keeps nothing else
-    GET  /api/learn/observe/find         questions about the whole pilot week, to answer in Phoenix (options only)
+    POST /otlp/v1/traces                 the site's own OTLP receiver: per send, it counts what arrives and keeps each turn's root span
+    GET  /api/learn/observe/week         Lesson 3's table: the turns one send brought, from their root spans
+    GET  /api/learn/observe/find         questions about the whole pilot week, to answer from that table (options only)
     POST /api/learn/observe/find         check one answer: right or not, and where to look
     GET  /api/learn/observe/status       the live send: on or off, where to, what level, sent and dropped so far
     GET  /api/learn/observe/live         what a down tool costs one turn, inline and in the background (measured)
@@ -89,6 +90,7 @@ def phoenix():
 # ---- Lesson 2: send the week, to the site's own receiver or to Phoenix ----
 # The receiver is a tool with nothing to install: it reads OTLP as Phoenix does and counts what came, per send (the
 # x-copperpot-send header), so two sends never add up and two visitors on the hosted site never see each other's.
+# It keeps each turn's root span too, a few fields of it, so Lesson 3 can sort and filter the week a send brought.
 
 SEND_HEADER = "x-copperpot-send"
 MAX_BODY = 8_000_000      # one OTLP request; the exporter sends at most 512 spans in one
@@ -107,6 +109,20 @@ def _penny_id(span) -> str:
             except ValueError:
                 break
     return span.trace_id.hex()
+
+
+def _turn(span) -> dict:
+    """A root span as Lesson 3's table reads it: what was asked, how long, the token total and the metadata labels."""
+    a = {kv.key: kv.value for kv in span.attributes}
+    try:
+        meta = json.loads(a["metadata"].string_value) if "metadata" in a else {}
+    except ValueError:
+        meta = {}
+    return {"asked": a["input.value"].string_value if "input.value" in a else "",
+            "ms": round((span.end_time_unix_nano - span.start_time_unix_nano) / 1e6),
+            "tokens": a["llm.token_count.total"].int_value if "llm.token_count.total" in a else 0,
+            "start": span.start_time_unix_nano // 1_000_000,
+            "metadata": {k: v for k, v in meta.items() if k != "penny_trace_id" and isinstance(v, str)}}
 
 
 @receiver.post("/otlp/v1/traces")
@@ -132,11 +148,12 @@ async def otlp_traces(request: Request):
     except DecodeError:
         raise HTTPException(400, "Not an OTLP trace request")
     spans = [sp for rs in req.resource_spans for ss in rs.scope_spans for sp in ss.spans]
-    roots = {_penny_id(sp) for sp in spans if not sp.parent_span_id}
+    roots = {_penny_id(sp): sp for sp in spans if not sp.parent_span_id}
     sid = request.headers.get(SEND_HEADER, "")[:64]
     with _got_lock:
-        g = _got.pop(sid, None) or {"traces": set(), "spans": 0}
-        g["traces"] |= roots
+        g = _got.pop(sid, None) or {"traces": set(), "spans": 0, "turns": {}}
+        g["traces"] |= set(roots)
+        g["turns"].update({k: _turn(sp) for k, sp in roots.items()})  # by Penny's id, so a retried batch counts once
         g["spans"] += len(spans)
         _got[sid] = g  # popped and put back: the newest send is last, the oldest goes first
         while len(_got) > KEEP:
@@ -177,12 +194,23 @@ def send(s: SendTo, request: Request):
     finally:
         _sending.release()
     got = _got.get(sid, {"traces": set(), "spans": 0}) if s.to == "site" else None
-    return {"to": s.to, "endpoint": shown, "traces": r["traces"], "spans": r["spans"], "sent": r["sent"],
+    return {"to": s.to, "endpoint": shown, "send": sid if s.to == "site" else "", "traces": r["traces"], "spans": r["spans"], "sent": r["sent"],
             "dropped": r["dropped"], "error": r["last_error"],
             "received": {"traces": len(got["traces"]), "spans": got["spans"]} if got is not None else None}
 
 
-# ---- Lesson 3: questions about the week, answered from the data, never sent to the page ----
+# ---- Lesson 3: the week a send brought, as a table to sort and filter, and three questions about it ----
+
+@router.get("/week")
+def week(send: str = ""):
+    """The turns one send to this site's receiver brought, in the order they started. None if the receiver doesn't
+    have that send (never sent, or the site restarted): the page offers to send the week again."""
+    g = _got.get(send[:64]) if send else None
+    turns = sorted((g or {}).get("turns", {}).values(), key=lambda r: r["start"])
+    return {"spans": g["spans"] if g else 0, "turns": turns}
+
+
+# The answers come from the data and are checked here; the page gets only the questions and their options.
 
 def _facts() -> dict:
     T = _pilot()
@@ -196,13 +224,13 @@ def _facts() -> dict:
     return {
         "errors": {"q": "How many turns that week did the model never answer (outcome llm_error)?", "kind": "number",
                    "answer": sum(t["outcome"] == "llm_error" for t in T),
-                   "hint": "In Phoenix's Spans tab, replace the filter (parent_id is None) with metadata['outcome'] == 'llm_error' and count the rows."},
+                   "hint": "Filter on metadata['outcome'] == 'llm_error' (its button types it for you) and read how many turns match."},
         "slowest": {"q": "The slowest turn took over two minutes. What had the customer asked?", "kind": "pick",
                     "options": [slow[2]["input"], slow[0]["input"], slow[1]["input"]], "answer": slow[0]["input"],
-                    "hint": "In Phoenix, open the Traces tab and click the latency column until the slowest is on top."},
+                    "hint": "Press Duration, so the slowest turn is on top."},
         "tokens": {"q": "Which turn used the most tokens?", "kind": "pick",
                    "options": [big[2]["input"], big[4]["input"], big[0]["input"]], "answer": big[0]["input"],
-                   "hint": "In Phoenix, click the total tokens column on the Traces tab until the biggest is on top."},
+                   "hint": "Press Tokens, so the biggest turn is on top. Clear the filter first if one is on."},
         "tool_ms": max(tool_ms.values()),
     }
 

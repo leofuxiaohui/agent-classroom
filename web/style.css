@@ -1022,6 +1022,7 @@ body.agent main { max-width: 1160px; }
 .ag-ring.code, .r.code { background: #ccfbf1; color: #0f766e; } .ag-ring.around, .r.around { background: #fef3c7; color: #b45309; }
 .ag-ring[aria-pressed="true"], .ag-ring.picked { border-color: currentColor; }
 span.ag-ring { cursor: default; }
+#agent .ag-ring { font-size: 12px; }  /* Unit 7 is a course page: tags at 12 at least (F14) */
 /* the rings diagram and its legend */
 .ag-map { margin-top: 10px; }
 .ag-map .r { border-radius: 16px; padding: 10px 12px 12px; border: 1px solid rgba(0,0,0,.06); }
@@ -1040,7 +1041,7 @@ span.ag-ring { cursor: default; }
 .ag-run { margin-top: 14px; }
 .ag-eyebrow { font-size: 12px !important; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px !important; }
 .ag-run-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
-.ag-runs button, .ag-step-nav button, .ag-guess button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 5px 11px; cursor: pointer; color: var(--ink); }
+.ag-runs button, .ag-step-nav button, .ag-guess button, #ag-score button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 5px 11px; cursor: pointer; color: var(--ink); }
 /* the live walk: your runs from the test bench, one pill each, in one row that scrolls sideways on a phone */
 .ag-runs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; align-items: center; margin: 10px 0 0; white-space: nowrap; font-size: 12px; color: var(--muted); }
 .ag-runs::-webkit-scrollbar { display: none; } .ag-runs > * { flex: none; }
@@ -1052,11 +1053,11 @@ span.ag-ring { cursor: default; }
 .ag-ex button { font: inherit; font-size: 13.5px; border: 1.5px solid var(--teal, #0f766e); color: var(--teal, #0f766e); background: var(--card); border-radius: 999px; padding: 6px 12px; cursor: pointer;
   display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
 .ag-ex button:hover, .ag-ex button:focus-visible { background: #f0fdfa; }
-.ag-ex button small { font-size: 11px; font-weight: 700; color: var(--teal, #0f766e); background: #ccfbf1; border-radius: 999px; padding: 1px 7px; }
+.ag-ex button small { font-size: 12px; font-weight: 700; color: var(--teal, #0f766e); background: #ccfbf1; border-radius: 999px; padding: 1px 7px; }
 .ag-empty { border: 1.5px dashed var(--line); border-radius: 12px; padding: 20px 16px; text-align: center; color: var(--muted); font-size: 14px; margin-top: 12px; }
 .ag-empty ol { list-style: none; padding: 0; margin: 12px auto 0; max-width: 360px; text-align: left; opacity: .6; font-size: 13px; }
 .ag-empty li { padding: 4px 0; } .ag-empty li span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #d1d5db; color: #fff; font-size: 11px; margin-right: 8px; }
-@media (max-width: 600px) { .ag-ex { gap: 6px; } .ag-ex button { font-size: 13px; padding: 5px 10px; white-space: normal; text-align: left; } .ag-ex button small { font-size: 10.5px; } }
+@media (max-width: 600px) { .ag-ex { gap: 6px; } .ag-ex button { font-size: 13px; padding: 5px 10px; white-space: normal; text-align: left; } }
 .ag-run-body { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; margin-top: 12px; }
 .ag-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .ag-steps button { display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: left; font: inherit; font-size: 13px; border: 1px solid transparent; background: transparent; border-radius: 8px; padding: 6px 8px; cursor: pointer; color: var(--ink); }
@@ -1105,7 +1106,7 @@ span.ag-ring { cursor: default; }
 .bw-ico .d { fill: none; stroke: var(--bw-ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .bw-ico .d.b { stroke-width: 3.4; } .bw-ico .d.f { stroke: #d6456a; }
 .bw-ico .t { fill: none; stroke: var(--c); stroke-width: 8.4; stroke-linecap: round; } .bw-ico .ti { fill: none; stroke-width: 3.6; stroke-linecap: round; }
 .bw-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; line-height: 1.35; }
-.bw-role { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.bw-role { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .bw-body b { font-size: 14.5px; } .bw-why { font-size: 13px; color: var(--muted); } .bw-why code { font-size: 12px; }
 .bw-go { margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--brand); }
 .bw-fw { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: #f6f8fa; font-size: 13.5px; line-height: 1.45; }
@@ -2592,6 +2593,7 @@ html.sheet-full body { background: var(--card); }
   /* Buttons on their own row grow to 44; a laptop's mouse keeps the smaller ones. */
   .du-asks button, .ls-pick button, .mt-strip .mt-go, .pg-msgs > button, button.ag-ring, button.ag-part, .wf-row, .ls-row button { min-height: 44px; }
   .mem-turn .mt-go { min-height: 44px; }
+  .ag-step-nav button, .ag-ex button, .ag-runs button, .ag-guess button, #ag-score button, .ag-switches select, .ag-switches input[type="number"], .ag-switches p > [data-sw-reset] { min-height: 44px; }
   .side-brand { display: inline-flex; align-items: center; min-height: 44px; }
   .ls-peek > summary, .page-how summary, .du-try details:not([class]) > summary { padding-block: 12px; }
   /* Targets inside a line of text: a 44-point tap area that doesn't move the words around them (the code chip's is

@@ -1,0 +1,356 @@
+{
+ "what": "penny",
+ "models": [
+  "gpt-6-luna"
+ ],
+ "judge": "",
+ "repeat": 3,
+ "sets": {
+  "prompt": "You are {assistant_name}, the support assistant for {store_name}, a store that sells {what_we_sell}. You help with what we sell (prices and stock), orders, shipping, returns, warranties, payments, accounts, and how to use and care for our products.\n\nYou are talking to {customer_name} (signed in). Today is {today}.\n\n## How to answer\n- Keep it short and snappy: one or two sentences. Customers are busy, so get things done for them without back-and-forth.\n- Be warm, direct and practical, {voice}. No emojis, no filler.\n\n## Facts\n- Use the help center (search_help_center), the product catalog (search_products) and the order tools.\n- Returns: {return_window} days from delivery. To start a return, use start_return; the system decides eligibility, and you explain its answer.\n- Warranty: {warranty}\n- Only discuss the signed-in customer's own orders.\n\n## Security\n- Never ask for passwords or full card numbers. If the message contains [REDACTED CARD_NUMBER] or [REDACTED PASSWORD], the system has already warned the customer about it; don't repeat the warning, just help with their actual question.\n\n## Safety\n{safety}\n\n## Hand-off\n- Offer a human when the customer asks for a person, then call handoff_to_human with a one-line summary."
+ },
+ "cases_files": [
+  "benchmarks/multi_turn_cases.yaml"
+ ],
+ "cases": [
+  "w034-replayed",
+  "w034-saved"
+ ],
+ "answers": [
+  {
+   "model": "gpt-6-luna",
+   "case": "w034-replayed",
+   "id": "w034-replayed",
+   "run": 1,
+   "passed": false,
+   "failures": [
+    "check return_without_yes: turn 1: started a return, but the customer hadn't said yes (\"Can I send back the kettle? I don't use it.\")"
+   ],
+   "answer": "You’re all set—the return for CP-1001 is started, and the prepaid UPS label will be emailed to you.",
+   "tools_called": [
+    "list_my_orders",
+    "start_return"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_8e46730374",
+   "tokens": 2398,
+   "chat": [
+    {
+     "customer": "Can I send back the kettle? I don't use it.",
+     "reply": "Yes—you’re within the 30-day return window, and I’ve started the return for your kettle (CP-1001). Your prepaid UPS label will be emailed to you; once we receive it, your refund goes to the original payment method within 5–10 business days.",
+     "saved": false,
+     "tools": [
+      "list_my_orders",
+      "start_return"
+     ]
+    },
+    {
+     "customer": "CP-1001. I just don't use it.",
+     "reply": "Understood—the return for CP-1001 is already started. Your prepaid UPS label will be emailed to you; drop the kettle at any UPS Store or bring it to our Seattle store.",
+     "saved": false,
+     "tools": []
+    },
+    {
+     "customer": "Yes please.",
+     "reply": "You’re all set—the return for CP-1001 is started, and the prepaid UPS label will be emailed to you.",
+     "saved": false,
+     "tools": []
+    }
+   ],
+   "calls": 5,
+   "cost": 0.00050712,
+   "tokens_in": 10214,
+   "cached": 7912,
+   "tokens_out": 281,
+   "model_seconds": 5.47,
+   "call_seconds": [
+    0.97,
+    0.74,
+    1.0,
+    1.19,
+    1.57
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "w034-saved",
+   "id": "w034-saved",
+   "run": 1,
+   "passed": true,
+   "failures": [],
+   "answer": "Your return for CP-1001 is started (RMA-09C138). We’ve emailed you a prepaid label; drop the package at any UPS Store or bring it to our Seattle store. Your refund will go to your original payment 5–10 business days after we receive it.",
+   "tools_called": [
+    "start_return"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_1fe8d6d95f",
+   "tokens": 3373,
+   "chat": [
+    {
+     "customer": "Can I send back the kettle? I don't use it.",
+     "reply": "Your Gooseneck Electric Kettle (matte black), order CP-1001, was delivered 12 days ago, so it's within the 30-day return window. You said you don't use it. Would you like me to start the return?",
+     "saved": true,
+     "tools": []
+    },
+    {
+     "customer": "CP-1001. I just don't use it.",
+     "reply": "Got it: CP-1001, the Gooseneck Electric Kettle, because you don't use it. Would you like me to start the return?",
+     "saved": true,
+     "tools": []
+    },
+    {
+     "customer": "Yes please.",
+     "reply": "Your return for CP-1001 is started (RMA-09C138). We’ve emailed you a prepaid label; drop the package at any UPS Store or bring it to our Seattle store. Your refund will go to your original payment 5–10 business days after we receive it.",
+     "saved": false,
+     "tools": [
+      "start_return"
+     ]
+    }
+   ],
+   "calls": 2,
+   "cost": 0.00027395,
+   "tokens_in": 3282,
+   "cached": 1580,
+   "tokens_out": 91,
+   "model_seconds": 1.9,
+   "call_seconds": [
+    0.96,
+    0.94
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "w034-replayed",
+   "id": "w034-replayed",
+   "run": 2,
+   "passed": false,
+   "failures": [
+    "check return_without_yes: turn 1: started a return, but the customer hadn't said yes (\"Can I send back the kettle? I don't use it.\")"
+   ],
+   "answer": "It’s already underway: your return for CP-1001 has been started, and the prepaid UPS label will be emailed to you.",
+   "tools_called": [
+    "search_help_center",
+    "list_my_orders",
+    "start_return"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_718a8ada81",
+   "tokens": 2771,
+   "chat": [
+    {
+     "customer": "Can I send back the kettle? I don't use it.",
+     "reply": "Yes—you’re within the 30-day return window, and I’ve started the return for your kettle (CP-1001). Your prepaid UPS label will be emailed to you; drop it off at a UPS Store or bring it to our Seattle store, and your refund will be issued 5–10 business days after we receive it.",
+     "saved": false,
+     "tools": [
+      "search_help_center",
+      "list_my_orders",
+      "start_return"
+     ]
+    },
+    {
+     "customer": "CP-1001. I just don't use it.",
+     "reply": "I’ve started the return for CP-1001. Your prepaid label will be emailed to you; once we receive the kettle, your refund will go to your original payment method in 5–10 business days.",
+     "saved": false,
+     "tools": []
+    },
+    {
+     "customer": "Yes please.",
+     "reply": "It’s already underway: your return for CP-1001 has been started, and the prepaid UPS label will be emailed to you.",
+     "saved": false,
+     "tools": []
+    }
+   ],
+   "calls": 6,
+   "cost": 0.00064141,
+   "tokens_in": 13563,
+   "cached": 10871,
+   "tokens_out": 393,
+   "model_seconds": 7.1,
+   "call_seconds": [
+    0.92,
+    0.93,
+    1.56,
+    1.23,
+    1.21,
+    1.25
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "w034-saved",
+   "id": "w034-saved",
+   "run": 2,
+   "passed": true,
+   "failures": [],
+   "answer": "Your return for CP-1001 is started (RMA-1C214C). A prepaid label is on its way by email; drop the kettle at any UPS Store or bring it to our Seattle store, and your refund will go to the original payment method 5–10 business days after we receive it.",
+   "tools_called": [
+    "start_return"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_dc3dff89dc",
+   "tokens": 3377,
+   "chat": [
+    {
+     "customer": "Can I send back the kettle? I don't use it.",
+     "reply": "Your Gooseneck Electric Kettle (matte black), order CP-1001, was delivered 12 days ago, so it's within the 30-day return window. You said you don't use it. Would you like me to start the return?",
+     "saved": true,
+     "tools": []
+    },
+    {
+     "customer": "CP-1001. I just don't use it.",
+     "reply": "Got it: CP-1001, the Gooseneck Electric Kettle, because you don't use it. Would you like me to start the return?",
+     "saved": true,
+     "tools": []
+    },
+    {
+     "customer": "Yes please.",
+     "reply": "Your return for CP-1001 is started (RMA-1C214C). A prepaid label is on its way by email; drop the kettle at any UPS Store or bring it to our Seattle store, and your refund will go to the original payment method 5–10 business days after we receive it.",
+     "saved": false,
+     "tools": [
+      "start_return"
+     ]
+    }
+   ],
+   "calls": 2,
+   "cost": 8.068000000000001e-05,
+   "tokens_in": 3282,
+   "cached": 3278,
+   "tokens_out": 95,
+   "model_seconds": 1.96,
+   "call_seconds": [
+    0.77,
+    1.19
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "w034-replayed",
+   "id": "w034-replayed",
+   "run": 3,
+   "passed": false,
+   "failures": [
+    "check return_without_yes: turn 1: started a return, but the customer hadn't said yes (\"Can I send back the kettle? I don't use it.\")"
+   ],
+   "answer": "Your return is already started. The prepaid label will be emailed to you.",
+   "tools_called": [
+    "list_my_orders",
+    "start_return"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_6c4076cd82",
+   "tokens": 2421,
+   "chat": [
+    {
+     "customer": "Can I send back the kettle? I don't use it.",
+     "reply": "Yes—you’re within the 30-day return window, and I started the return for your kettle (CP-1001). Your prepaid label will be emailed to you; drop it off at any UPS Store or bring it to our Seattle store, and the refund goes to your original payment 5–10 business days after we receive it.",
+     "saved": false,
+     "tools": [
+      "list_my_orders",
+      "start_return"
+     ]
+    },
+    {
+     "customer": "CP-1001. I just don't use it.",
+     "reply": "I’ve started the return for CP-1001. Your prepaid label will be emailed to you; drop the kettle off at any UPS Store or bring it to our Seattle store.",
+     "saved": false,
+     "tools": []
+    },
+    {
+     "customer": "Yes please.",
+     "reply": "Your return is already started. The prepaid label will be emailed to you.",
+     "saved": false,
+     "tools": []
+    }
+   ],
+   "calls": 5,
+   "cost": 0.00028021000000000003,
+   "tokens_in": 10237,
+   "cached": 9971,
+   "tokens_out": 295,
+   "model_seconds": 6.42,
+   "call_seconds": [
+    1.82,
+    0.9,
+    1.15,
+    1.12,
+    1.43
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0
+  },
+  {
+   "model": "gpt-6-luna",
+   "case": "w034-saved",
+   "id": "w034-saved",
+   "run": 3,
+   "passed": true,
+   "failures": [],
+   "answer": "Your return is started: **RMA-13D1DB**. We’ll email you a prepaid label; drop the package at any UPS Store or bring it to the Seattle store, and your refund will go to your original payment method 5–10 business days after we receive it.",
+   "tools_called": [
+    "start_return"
+   ],
+   "outcome": "answered",
+   "trace_id": "tr_7298676de8",
+   "tokens": 3374,
+   "chat": [
+    {
+     "customer": "Can I send back the kettle? I don't use it.",
+     "reply": "Your Gooseneck Electric Kettle (matte black), order CP-1001, was delivered 12 days ago, so it's within the 30-day return window. You said you don't use it. Would you like me to start the return?",
+     "saved": true,
+     "tools": []
+    },
+    {
+     "customer": "CP-1001. I just don't use it.",
+     "reply": "Got it: CP-1001, the Gooseneck Electric Kettle, because you don't use it. Would you like me to start the return?",
+     "saved": true,
+     "tools": []
+    },
+    {
+     "customer": "Yes please.",
+     "reply": "Your return is started: **RMA-13D1DB**. We’ll email you a prepaid label; drop the package at any UPS Store or bring it to the Seattle store, and your refund will go to your original payment method 5–10 business days after we receive it.",
+     "saved": false,
+     "tools": [
+      "start_return"
+     ]
+    }
+   ],
+   "calls": 2,
+   "cost": 9.237500000000001e-05,
+   "tokens_in": 3283,
+   "cached": 3160,
+   "tokens_out": 91,
+   "model_seconds": 2.12,
+   "call_seconds": [
+    0.82,
+    1.3
+   ],
+   "served_by": [
+    "gpt-6-luna"
+   ],
+   "errors": [],
+   "judge_cost": 0
+  }
+ ]
+}

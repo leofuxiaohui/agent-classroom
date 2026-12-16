@@ -119,8 +119,9 @@ ZOOM = {"/traces": "One answer", "/review": "One chat", "/monitor": "The whole w
 # unit it belongs to, with their next unit one tap away. The card goes once you reach the first unit that sends
 # you there (so a link in a lesson never lands on it). Traces has none: Unit 1 already sends you there.
 PREVIEW = {"/agent": ("agent", "This is {bot}, all put together",
-                      "You'll build {bot} piece by piece first: the prompt, memory, knowledge, tools, the loop and "
-                      "guardrails. This page puts the parts back together, and you can switch one off to see what it does."),
+                      "From Unit 1 you build {bot} piece by piece: the prompt, memory, knowledge, tools, the loop and "
+                      "guardrails, and try each one here. Unit 7 puts the parts back together, and you can switch one off "
+                      "to see what it does."),
            "/review": ("errors", "Review: read the conversations that went wrong",
                        "Once {bot} has talked to customers, you read her conversations here, mark each one pass or "
                        "fail and say why. The biggest group of fails is what you fix first."),

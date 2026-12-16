@@ -2,7 +2,7 @@
 <section class="hero page-head"><p class="ls-kicker" id="ag-kicker">__UNIT_OF__</p><h1><i data-ico="agent" data-tone="teal"></i>Agent</h1>
 <p class="lede" id="ag-intro">An agent is a model in a loop, with tools it may call and rules in code around it.</p></section>
 <div id="agent">Loading…</div>
-<section class="panel ag-switches" id="switches"><h3>Switches: take a part away</h3>
+<section class="panel ag-switches" id="switches"><h3>3. Switches: take a part away</h3>
   <p class="ag-sub"><b>Try it:</b> switch Tools off, ask “Where's my kettle?” on the <a href="#bench">test bench</a>, then open both traces on <a href="/traces">Traces</a> and compare. The chat shows a note while a switch is changed. The switches change only your chats here: evals always test the full agent.</p>
   <div id="switch-list">Loading…</div></section>
 </div>
@@ -177,7 +177,7 @@
   }
   function drawEmpty() {
     const { pending } = benchRuns(), bot = esc(A.assistant);
-    document.getElementById("ag-run").innerHTML = `<h3>Send ${bot} a message, then follow it</h3>
+    document.getElementById("ag-run").innerHTML = `<h3>Send ${bot} a message first</h3>
       <div class="ag-send"><p>${pending ? `${bot} is answering <q>${esc(clip(pending, 60))}</q> on the test bench…`
         : `Tap one, or type your own on the <a href="#bench">test bench</a>. ${bot} answers there, and the run shows here, step by step. Each is a real model call (a few seconds).`}</p>${examples()}</div>
       ${failed ? `<p class="ag-sub no" role="alert">${esc(failed)}</p>` : ""}
@@ -283,7 +283,7 @@
   // Your pick on each question, which you can change: the score counts the first one (right first time, as the
   // units' final checks do), so the green ring after a miss can't turn a miss into a pass.
   const answers = {}, firsts = {};
-  const quiz = () => `<section class="panel ag-quiz" id="quiz"><h3>Quiz: where does it live?</h3><p class="ag-sub">Changes ${esc(A.assistant)} doesn't have yet. Where would each one live? Get ${Math.ceil(QUIZ.length * 2 / 3)} of ${QUIZ.length} to finish the unit.</p>
+  const quiz = () => `<section class="panel ag-quiz" id="quiz"><h3>4. Quiz: where does it live?</h3><p class="ag-sub">Changes ${esc(A.assistant)} doesn't have yet. Where would each one live? Get ${Math.ceil(QUIZ.length * 2 / 3)} of ${QUIZ.length} to finish the unit.</p>
     <ol>${QUIZ.map(([q], i) => `<li data-q="${i}"><span>${esc(q)}</span><div>${Object.keys(RINGS).map((r) => `<button type="button" class="ag-ring ${r}" data-answer="${r}" aria-pressed="false">${RINGS[r].name}</button>`).join("")}</div><p class="ag-sub" hidden></p></li>`).join("")}</ol>
     <p class="ls-score" id="ag-score"></p></section>`;
   function score() {
@@ -294,7 +294,7 @@
     document.querySelector('[data-lesson="agent"]')?.classList.toggle("done", done("agent"));
     // Try again after every round, pass or fail: a pass stays saved. Where next says what comes after.
     el.innerHTML = got >= pass
-      ? `<b class="ok">${got} of ${QUIZ.length} right first time. Unit done ✓</b> ${LESSONS.every(done) ? "That's Units 1 to 7 done: you know how an agent is built." : `Units left: ${LESSONS.filter((l) => !done(l)).map((l) => `<a href="/learn/${l}">${esc(part(l).name)}</a>`).join(", ")}.`}
+      ? `<b class="ok">${got} of ${QUIZ.length} right first time. Unit done ✓</b> ${LESSONS.every(done) ? "That's Units 1 to 7 done: you know how an agent is built." : `Units left: ${LESSONS.filter((l) => !done(l)).map((l) => `<a href="/learn/${l}">${esc(part(l).go)}</a>`).join(", ")}.`}
          <button type="button" data-retry>Try again</button>`
       : `<b class="no">${got} of ${QUIZ.length} right first time.</b> Read the explanations, then <button type="button" data-retry>try again</button>.`;
   }
@@ -331,7 +331,7 @@
     piece: `<path class="o" fill="#ff8fa3" d="M6 17H15C14 13 16 10 20 10C24 10 26 13 25 17H34V26C38 25 41 27 41 31C41 35 38 37 34 36V43H6Z"/>`,
   };
   const sticker = (k) => `<span class="bw-ico" aria-hidden="true"><svg viewBox="0 0 48 48">${STICKER[k]}</svg></span>`;
-  const built = (bot) => `<section class="panel ag-built" id="built"><h3>3. ${bot}'s stack</h3>
+  const built = (bot) => `<section class="panel ag-built" id="built"><h3>5. ${bot}'s stack</h3>
       <ul class="bw-grid">${STACK.map((s) => `<li><a class="bw-tile" href="${s.href}">
         ${sticker(s.icon)}
         <span class="bw-body"><small class="bw-role">${s.role}</small><b>${s.what}</b><span class="bw-why">${s.why}</span>
@@ -343,9 +343,10 @@
     A = a;
     const bot = esc(a.assistant), learned = PARTS.filter((p) => p.lesson && p.id !== "model").filter((p) => done(p.lesson)).length;
     if (done("agent")) document.getElementById("ag-kicker").innerHTML = '__UNIT_OF__ · <span class="ls-done">✓ done</span>';
-    document.getElementById("ag-intro").innerHTML = `Units 1 to 6 took ${bot} apart, one piece at a time. This unit puts her back together:
-      <b>code builds a request → the model replies with words or a tool request → code runs the tool and adds the result → repeat</b>.
-      ${learned < 6 ? `<span class="ag-sub">(You've finished ${learned} of the 6. Tap a part below for its unit.)</span>` : ""}`;
+    document.getElementById("ag-intro").innerHTML = `When a customer asks “Where's my order?”, which part of ${bot} acts first, and what tells her to stop?
+      She runs one loop: <b>code builds a request → the model replies
+      with words or a tool request → code runs the tool and adds the result → repeat until the model replies with words</b>.
+      ${learned < 6 ? `<span class="ag-sub">(You've finished ${learned} of Units 1 to 6. Tap a part below for its unit.)</span>` : ""}`;
     const rings = `<section class="panel ag-rings-wrap"><h3>1. Where does each part live?</h3>${ringMap()}</section>`;
     document.getElementById("agent").innerHTML = rings
       + `<section class="panel ag-run" id="walk"><h3>2. Follow one message through every part</h3><div id="ag-run">Loading…</div></section>`

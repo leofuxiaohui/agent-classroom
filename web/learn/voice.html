@@ -438,7 +438,7 @@
           html: `<p><code>LLM_TIMEOUT</code> (<code>agent/config.py</code>) limits one model call. On the phone line, Twilio, the phone service, stops waiting for your server after about 15 seconds, so ${esc(bot)} says “One moment” at 9, with time to spare. Voice agents that serve real callers overlap the stages, so the first words play about a second after you stop. VOICE.md says more.</p>` } },
 
       { id: "test", short: "🧪 Voice evals", title: "🧪 Voice evals",
-        body: () => `<p>Every trace stores its channel, so you can read voice turns on the <a href="/traces">Traces</a> page, as in ${link(8, "Unit 8, lesson 1", "one")}, and see what was heard: each is marked with a mic, yours from the store too. How do you test a voice answer before a caller hears it?</p>`,
+        body: () => `<p>A reply that reads well on screen can still fail out loud: a caller can't scroll back or click a link. The <a href="/traces">Traces</a> page shows what each call heard, every voice turn marked with a mic, yours from the store too, but only after the call. How do you test a voice answer before a caller hears it?</p>`,
         lab: { kind: "compare", do: "Run the voice checks on three replies to a misheard return, then pick the one that passes.", html: `<div id="vo-test"></div>` },
         mount: (el) => voiceChecks(el.querySelector("#vo-test")),
         task: {

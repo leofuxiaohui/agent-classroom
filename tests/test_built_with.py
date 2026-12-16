@@ -43,7 +43,7 @@ def test_cream_paper_outlines_the_stickers_and_the_others_do_not():
 
 
 def test_a_short_title_and_one_word_roles():
-    assert "<h3>3. ${bot}'s stack</h3>" in PAGE and "small enough to read" not in PAGE
+    assert "<h3>5. ${bot}'s stack</h3>" in PAGE and "small enough to read" not in PAGE
     assert [r[1] for r in stack()] == ["Brain", "Loop", "Search", "Data", "Site", "Checks"]
 
 
