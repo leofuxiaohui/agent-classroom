@@ -58,8 +58,25 @@
   .vx-cmp th, .vx-cmp td { overflow-wrap: anywhere; } .vx-cmp th[scope=row] { width: 26%; }
   .vx-cmp tr.now { background: #eef7f4; }
   .du-card .vx-cmp.vx-iv th[scope=row], .vx-iv td { font-size: 14px; } .vx-iv th[scope=row] { width: 55%; }  /* its row heads are questions: sentence size */
-  .vx-cmp.vx-rr th, .vx-cmp.vx-rr td { overflow-wrap: normal; } .vx-rr th[scope=row] { width: auto; }
-  @media (max-width: 560px) { .vx-rr th, .vx-rr td { padding-left: 5px; padding-right: 5px; } .vx-rr thead th { text-transform: none; letter-spacing: 0; } }
+  /* Rerank, then measure (#rerank): a strip of the three steps, a verdict on the pick, the cut-off as a labelled line
+     drawn on the 4th card (so each list keeps its five cards), and a column per depth with the totals under it. */
+  .vx-flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; margin: 0 0 12px; }
+  .vx-flow > div { border: 2px solid var(--line); border-radius: 12px; padding: 7px 10px; background: #fff; font-size: 13px; line-height: 1.35; }
+  .vx-flow b { display: block; font-size: 14px; } .vx-flow .pn { border-color: var(--brand); }
+  .vx-flow .ar { align-self: center; border: 0; padding: 0; background: none; font-size: 20px; color: var(--muted); }
+  .vx-v { display: inline-block; padding: 0 8px; margin-right: 6px; border-radius: 999px; color: #fff; font: 700 13px/1.6 system-ui, sans-serif; }
+  .vx-v.up { background: #15803d; } .vx-v.down { background: #b91c1c; }
+  .vx-rr .best { background: #dcfce7; } .vx-rr th[scope=row] { text-transform: none; letter-spacing: 0; color: var(--ink); font-size: 13px; font-weight: 600; }
+  .vx-rr td { font-variant-numeric: tabular-nums; } .vx-rr thead tr:first-child th { border-top: 0; }
+  .vx-rr tfoot th, .vx-rr tfoot td { border-top: 1px solid #e5e7eb; } .vx-rr tfoot tr:first-child > * { border-top: 2px solid #9ca3af; }
+  .vx-rr tfoot td { font-weight: 700; white-space: nowrap; } .vx-rr tr.same th { font-weight: 400; color: #4b5563; }
+  .vx-fold { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: #4b5563; cursor: pointer; text-align: left; }
+  .vx-fold:hover { color: var(--ink); text-decoration: underline; }
+  .vx-c.in { background: #bbf7d0; color: #14532d; }
+  @media (max-width: 600px) {
+    .vx-flow { grid-template-columns: minmax(0, 1fr); } .vx-flow .ar { justify-self: center; transform: rotate(90deg); font-size: 16px; }
+    .vx-rr th[scope=row] { width: 31%; font-size: 12px; } .vx-rr .vx-c { min-width: 26px; padding: 2px 3px; font-size: 12px; }
+  }
   /* The cut-off (#cutoff): six questions ranked by score, a row each: the question, Penny's reply and the score, under
      named columns. One line splits them: over it her reply is the chunk's words; under it (shaded) it's "Sorry, I can't
      help", so sliding the line flips her replies. Each reply has its closest chunk's Full chunk (F33), open across the line. A row on the wrong side is a mistake: amber, with why in two words.
@@ -98,7 +115,9 @@
   .vx-cards { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
   .vx-cards li { border: 2px solid var(--line); border-radius: 12px; padding: 7px 10px; background: #fff; font-size: 14px; }
   .vx-cards li.right { border-color: #86efac; background: #f0fdf4; }
-  .vx-cards li.cut { border-top: 3px dashed var(--brand); }
+  .vx-cards li.cut { position: relative; margin-top: 24px; }
+  .vx-cards li.cut::before { content: ""; position: absolute; left: 0; right: 0; top: -9px; border-top: 2.5px dashed var(--brand); }
+  .vx-cards li.cut::after { content: attr(data-cut); position: absolute; left: 2px; top: -27px; font: 700 12.5px/1.2 system-ui, sans-serif; color: var(--brand); }
   .vx-cards small { display: block; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
   /* How hybrid search merges (#fuse, COURSE_SOP E20): one question, a table of the two chunks that tell the story, and the sum
      each way written out in big numbers. Keywords orange, vectors purple. */
@@ -133,17 +152,32 @@
     .vx-fu-row { grid-template-columns: minmax(0, 1fr) auto; } .vx-fu-row .sum { grid-column: 1 / 3; } .vx-fu-row .stack { grid-column: 1 / -1; }
     .vx-fu-first { justify-self: start; }
   }
-  .vx-grid { display: grid; gap: 10px; margin-top: 8px; }
-  .vx-grid h4 { margin: 0 0 4px; font-size: 14px; }
-  .vx-sq { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-  .vx-sq .gap { width: 10px; }
-  .vx-sq button { width: 28px; height: 28px; padding: 0; border-radius: 7px; border: 2px solid transparent; font: 700 12px/1 system-ui, sans-serif; cursor: pointer; color: #fff; }
-  .vx-sq button.hit { background: #22c55e; } .vx-sq button.late { background: #f59e0b; } .vx-sq button.none { background: #94a3b8; }
-  .vx-sq button[aria-pressed="true"] { border-color: var(--ink); }
-  .vx-groups { font-size: 12.5px; color: var(--muted); margin: 2px 0 0; }
+  .vx-ms { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 4px; }
+  .vx-ms .ls-pick { flex-wrap: wrap; }
+  .vx-ms h4 { margin: 4px 0 0; font-size: 15px; }
+  .vx-scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .vx-score { border: 2px solid var(--ink); border-radius: 12px; padding: 8px 10px; background: #fff; }
+  .vx-score b { display: block; font-size: 26px; line-height: 1.1; white-space: nowrap; }
+  .vx-score span { font-size: 13px; color: #4b5563; }
+  .vx-score.best { background: #dcfce7; }
+  .vx-mt { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .vx-mt th, .vx-mt td { padding: 6px; border-top: 1px solid #e5e7eb; text-align: center; vertical-align: middle; }
+  .vx-mt th:first-child, .vx-mt td:first-child { text-align: left; }
+  .vx-mt th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #4b5563; }
+  .vx-mt .g { display: block; font-size: 12px; color: #4b5563; }
+  .vx-c { display: inline-block; min-width: 34px; padding: 2px 6px; border-radius: 7px; color: #fff; font: 700 13px/1.4 system-ui, sans-serif; }
+  .vx-c.hit { background: #15803d; } .vx-c.late { background: #b45309; } .vx-c.none { background: #64748b; }
+  .vx-mkey { font-size: 13px; color: #4b5563; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; } .vx-mkey span { white-space: nowrap; }
+  .vx-rest { font-size: 14px; color: #4b5563; } .vx-rest summary { cursor: pointer; }
+  .vx-rest ul { margin: 6px 0 0; padding-left: 20px; } .vx-rest li { margin: 2px 0; }
+  .vx-chunkby { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; border-top: 1.5px dashed #d1d5db; padding-top: 10px; }
+  .vx-chunkby p { margin: 0; font-size: 14px; }
+  @media (max-width: 600px) {
+    .vx-score { padding: 8px; } .vx-score b { font-size: 19px; } .vx-mt { font-size: 13px; table-layout: fixed; } .vx-mt th:first-child { width: 34%; }
+    .vx-mt th { font-size: 10px; letter-spacing: 0; } .vx-mt th, .vx-mt td { padding: 5px 3px; } .vx-c { min-width: 28px; padding: 2px 4px; }
+  }
   .vx-need { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
   .vx-rec { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
-  .vx-chunkby { display: grid; gap: 4px; margin: 0 0 6px; }
   .vx-cards li.leak { border-color: #fca5a5; background: #fef2f2; }
   .vx-design { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
   .vx-design > li { border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; background: #fff; }
@@ -539,45 +573,42 @@
   }
 
   // ---- 6. measure it --------------------------------------------------------------------------------------------
-  const GROUPS = { same: "same words", other: "other words", code: "codes" };
-  const SQ_GROUPS = { same: "in the article's own words", other: "in other words", code: "with a code" };
+  // The 20 questions, shown as the ones a search missed, written out; the ones all three got fold into one line (COURSE_SOP I21).
+  const GROUPS = { same: "same words as the article", other: "different words from the article", code: "has a code" };
+  const CHUNK_NAMES = { heading: "A chunk per heading (now)", whole: "A chunk per article", w30o0: "A chunk per 30 words" };
   const SEARCH_NAMES = { keywords: "Keywords", vectors: "Vectors", hybrid: "Hybrid" };
+  const top3 = (row, k) => row.ranks[k] && row.ranks[k] <= 3;
+  const chip = (rank) => rank && rank <= 3 ? `<span class="vx-c hit">✓</span>` : rank ? `<span class="vx-c late">#${rank}</span>` : `<span class="vx-c none">–</span>`;
   function measure(el) {
-    let m = null, CH = null, pick = null, articles = [], at = "heading";
+    let m = null, CH = null, at = "heading";
     const seen = new Set();  // the chunkings looked at: the task wants one more than headings
-    const sq = (rank) => rank && rank <= 3 ? ["hit", "✓"] : rank ? ["late", rank] : ["none", "–"];
-    // Headings is the live run (your own question works on it); the other two were recorded, each with its own embeddings.
+    // Headings is the live run; the other two were recorded, each with its own embeddings.
     const view = () => at === "heading" ? { ...CH.heading, rows: m.rows, totals: m.totals } : CH[at];
     const draw = () => {
-      if (!m) { el.innerHTML = `<div class="ls-pick"><button type="button" class="ls-btn main" data-run>Run the 20 questions</button></div>`; return; }
-      const c = view(), r = pick === null ? null : c.rows[pick], now = CH.heading.words;
+      if (!m) { el.innerHTML = `<div class="ls-pick"><button type="button" class="ls-btn main" data-run>Score the 3 searches</button></div>`; return; }
+      const c = view(), now = CH.heading.words, n = c.rows.length;
+      const best = Math.max(...Object.keys(SEARCH_NAMES).map((k) => c.totals[k]));
+      const missed = c.rows.filter((r) => Object.keys(SEARCH_NAMES).some((k) => !top3(r, k))), rest = c.rows.filter((r) => !missed.includes(r));
       const vs = at === "heading" ? "" : c.words > now ? `, ${Math.round(c.words / now)} times as many as now` : `, ${Math.round(100 * c.words / now)}% of what she reads now`;
-      el.innerHTML = `<div class="vx-chunkby"><span class="vx-key">Chunk the articles by:</span>
-          <div class="ls-pick">${Object.entries(CH).map(([k, x]) => `<button type="button" data-ch="${k}" aria-pressed="${at === k}">${esc(x.name)}</button>`).join("")}</div></div>
-        <p class="vx-key"><b>${c.chunks}</b> chunks. ${esc(bot)} reads about <b>${c.words} words</b> an answer${vs}.</p>
-        <div class="vx-grid">${Object.entries(SEARCH_NAMES).map(([k, name]) => `<div><h4>${name}: ${c.totals[k]} of ${c.rows.length} in the top 3</h4>
-          <div class="vx-sq">${c.rows.map((row, i) => {
-            const [cls, mark] = sq(row.ranks[k]);
-            return `${i && row.group !== c.rows[i - 1].group ? `<span class="gap"></span>` : ""}<button type="button" class="${cls}" data-r="${i}" aria-pressed="${pick === i}" aria-label="${esc(row.q)}: ${row.ranks[k] ? `#${row.ranks[k]}` : "not found"}">${mark}</button>`;
-          }).join("")}</div></div>`).join("")}</div>
-        <p class="vx-groups">Each square is a question, in three groups: ${Object.entries(SQ_GROUPS).map(([g, w]) => `${c.rows.filter((x) => x.group === g).length} ${w}`).join(", ")}. ${swatch("#22c55e")}top 3 ${swatch("#f59e0b")}lower, with its place ${swatch("#94a3b8")}not in the top 20</p>
-        ${r ? `<div class="vx-sum"><p>“${esc(r.q)}” (${GROUPS[r.group]}) should find <b>${esc(articles.find((a) => a.slug === r.article)?.title || r.article)}</b>.</p>
-          <p>${Object.entries(SEARCH_NAMES).map(([k, name]) => `${name} ${r.ranks[k] ? `#${r.ranks[k]}` : "not in the top 20"}`).join(" · ")}</p></div>` : ""}
-        ${at === "heading" ? `${rec(m)}
-        <form class="vx-form"><input id="vx-yq" placeholder="Your own question" aria-label="Your own question">
-          <select id="vx-ya" aria-label="The article that should answer it">${articles.map((a) => `<option value="${esc(a.slug)}">${esc(a.title)}</option>`).join("")}</select>
-          <button type="submit" class="ls-btn">Where does each search put it?</button></form>
-        <div id="vx-y-out"></div>` : `<p class="vx-rec">Recorded on this machine: the same 21 articles and 20 questions, embedded again for each way to cut them.</p>`}`;
+      el.innerHTML = `<div class="vx-ms">
+        <div class="vx-scores">${Object.entries(SEARCH_NAMES).map(([k, name]) => `<div class="vx-score${c.totals[k] === best ? " best" : ""}"><span>${name}</span><b>${c.totals[k]} of ${n}</b><span>right article in the top 3</span></div>`).join("")}</div>
+        <h4>The ${missed.length} test question${missed.length === 1 ? "" : "s"} a search missed</h4>
+        <table class="vx-mt"><thead><tr><th>Question</th>${Object.values(SEARCH_NAMES).map((name) => `<th>${name}</th>`).join("")}</tr></thead>
+          <tbody>${missed.map((r) => `<tr><td>“${esc(r.q)}”<span class="g">${GROUPS[r.group]}</span></td>${Object.keys(SEARCH_NAMES).map((k) => `<td>${chip(r.ranks[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>
+        <p class="vx-mkey"><span>${chip(1)} in the top 3</span> <span>${chip(4)} lower, at that place</span> <span>${chip(null)} not in the top 20</span></p>
+        <details class="vx-rest"><summary>The other ${rest.length}: all three searches put the right article in the top 3.</summary>
+          <ul>${rest.map((r) => `<li>“${esc(r.q)}” <span class="g">(${GROUPS[r.group]})</span></li>`).join("")}</ul></details>
+        ${at === "heading" ? rec(m) : `<p class="vx-rec">Recorded on this machine: the same 21 articles and 20 questions, embedded again for each way to split them.</p>`}
+        <div class="vx-chunkby"><span class="vx-key"><b>Now split the 21 articles into chunks another way:</b></span>
+          <div class="ls-pick">${Object.entries(CH).map(([k, x]) => `<button type="button" data-ch="${k}" aria-pressed="${at === k}">${esc(CHUNK_NAMES[k] || x.name)}</button>`).join("")}</div>
+          <p><b>${c.chunks}</b> chunks. ${esc(bot)} reads about <b>${c.words} words</b> an answer${vs}.</p></div></div>`;
     };
     el.addEventListener("click", async (e) => {
       const b = e.target.closest("button");
       if (!b) return;
       if ("run" in b.dataset) {
-        try {
-          const M = await getMap();
-          articles = [...new Map(M.chunks.map((c) => [c.article, { slug: c.article, title: c.title }])).values()].sort((a, c) => a.title.localeCompare(c.title));
-          [m, CH] = await Promise.all([V("measure", { q: "", article: "" }), V("chunkings")]);
-        } catch (err) { el.innerHTML = Lesson.oops(err); return; }
+        try { [m, CH] = await Promise.all([V("measure", { q: "", article: "" }), V("chunkings")]); }
+        catch (err) { el.innerHTML = Lesson.oops(err); return; }
         seen.add(at);
         draw();
         tried("measure", { totals: m.totals, ran: true, other: seen.size > 1 });
@@ -586,12 +617,22 @@
         seen.add(at);
         draw();
         tried("measure", { at, ran: true, other: seen.size > 1 });
-      } else if (b.dataset.r) {
-        pick = +b.dataset.r;
-        draw();
-        tried("measure-pick", { at, ran: true, other: seen.size > 1 });
       }
     });
+    draw();
+  }
+
+  // Your own question, in the measure lesson's fold: where each search puts the article you say should answer it.
+  async function ownQuestion(el) {
+    let articles;
+    try {
+      const M = await getMap();
+      articles = [...new Map(M.chunks.map((c) => [c.article, { slug: c.article, title: c.title }])).values()].sort((a, c) => a.title.localeCompare(c.title));
+    } catch (err) { el.innerHTML = Lesson.oops(err); return; }
+    el.innerHTML = `<form class="vx-form"><input id="vx-yq" placeholder="Your own question" aria-label="Your own question">
+        <select id="vx-ya" aria-label="The article that should answer it">${articles.map((a) => `<option value="${esc(a.slug)}">${esc(a.title)}</option>`).join("")}</select>
+        <button type="submit" class="ls-btn">Where does each search put it?</button></form>
+      <div id="vx-y-out"></div>`;
     el.addEventListener("submit", async (e) => {
       e.preventDefault();
       const q = el.querySelector("#vx-yq").value.trim(), article = el.querySelector("#vx-ya").value;
@@ -603,7 +644,6 @@
         out.innerHTML = `<div class="vx-sum"><p>“${esc(q)}”: ${Object.entries(SEARCH_NAMES).map(([k, name]) => `${name} ${r.yours.ranks[k] ? `#${r.yours.ranks[k]}` : "not in the top 20"}`).join(" · ")}</p></div>`;
       } catch (err) { out.innerHTML = Lesson.oops(err); }
     });
-    draw();
   }
 
   // ---- 6b. ask her both ways (in the measure lesson's fold) ------------------------------------------------------------------------------------
@@ -643,30 +683,55 @@
   // ---- 7. rerank, then measure -----------------------------------------------------------------------------------------
   // A cross-encoder (Xenova/ms-marco-MiniLM-L-6-v2, run by fastembed) read each labeled question with each of hybrid's
   // top 20 and scored them again, and again at 3, 5 and 10 deep. Recorded by scripts/vector_examples.py --rerank, so the
-  // lesson needs no download. The four picks: two it fixes, two it breaks.
+  // lesson needs no download: each row's places are the right article's place at each depth. The four picks: two it
+  // fixes, two it breaks. All 20 shows a column per depth, only the questions whose place moves (COURSE_SOP I21), the
+  // rest in one closed line, and the totals under them; MRR is said in the key, where its column is (E21).
   const RR_PICKS = ["my pan smokes when I season it", "package says delivered but it's not here", "my mug came cracked", "do you deliver to Toronto"];
+  const rrChip = (p) => !p ? `<span class="vx-c none">–</span>` : `<span class="vx-c ${p === 1 ? "hit" : p <= 3 ? "in" : "late"}">#${p}</span>`;
   function rerank(el) {
-    let R = null, pick = null, all = false;
+    let R = null, pick = null, all = false, rest = false;
     const fixed = new Set(), broke = new Set();
     const title = (r) => (r.hybrid5.find((x) => x[2]) || r.top5.find((x) => x[2]) || [r.article])[0];
-    const table = () => `<h4 class="vx-cmph">All 20 questions, reranked</h4><div class="vx-cmpbox"><table class="ls-table vx-cmp vx-rr">
-        <thead><tr><th scope="col">Reranked</th><th scope="col">First place</th><th scope="col">In ${esc(bot)}'s 3</th><th scope="col">MRR</th><th scope="col">Extra time a question</th></tr></thead>
-        <tbody>${R.depth.map((d) => `<tr class="${d.top === 20 ? "now" : ""}"><th scope="row">${d.top ? `The top ${d.top}${d.top === 20 ? ", as in B" : ""}` : "None (hybrid)"}</th><td><b>${d.first}</b> of 20</td><td><b>${d.in3}</b> of 20</td><td><b>${d.mrr.toFixed(3)}</b></td><td>${d.top ? `${d.ms} ms` : "none"}</td></tr>`).join("")}</tbody></table></div>`;
+    const verdict = (r) => r.reranked < r.hybrid ? `<span class="vx-v up">✓ Better</span>`
+      : r.reranked > r.hybrid ? `<span class="vx-v down">✗ Worse</span>` : "";
+    const cards = (list, r, b) => `<ol class="vx-cards">${list.map(([t, sec, ok, was], i) => `<li class="${ok ? "right" : ""}${i === 3 ? " cut" : ""}"${i === 3 ? ` data-cut="${esc(bot)} reads the 3 above"` : ""}>${esc(t)} › ${esc(sec)}${b ? `<small>was #${was}</small>` : " "}${Chunk.button({ title: t, section: sec, q: r.q })}</li>`).join("")}</ol>`;
+    const table = () => {
+      const D = R.depth, best = D.reduce((b, d, i) => d.mrr > D[b].mrr ? i : b, 0);
+      const moves = R.rows.filter((r) => new Set(r.places).size > 1), same = R.rows.filter((r) => !moves.includes(r));
+      const td = (i, x) => `<td class="${i === best ? "best" : ""}">${x}</td>`;
+      const row = (r, cls = "") => `<tr class="${cls}"><th scope="row">“${esc(r.q)}”</th>${r.places.map((p, i) => td(i, rrChip(p))).join("")}</tr>`;
+      return `<h4 class="vx-cmph">All 20 questions: how many of hybrid's chunks to rerank</h4>
+        <p class="vx-mkey"><span>${rrChip(1)} first</span> <span>${rrChip(2)} still in ${esc(bot)}'s 3</span> <span>${rrChip(4)} out of her 3</span></p>
+        <p class="vx-key"><b>MRR</b> scores each question 1 for a 1st place, ½ for a 2nd, ⅓ for a 3rd, and averages the ${R.rows.length}. Green is the best column.</p><div class="vx-cmpbox"><table class="vx-mt vx-rr">
+        <thead><tr><th scope="col" rowspan="2">Question</th><th scope="colgroup" colspan="${D.length}">The reranker reads hybrid's top …</th></tr>
+          <tr>${D.map((d, i) => `<th scope="col" class="${i === best ? "best" : ""}">${d.top ? `${d.top}${d.top === 20 ? " (B)" : ""}` : "0 (A)"}</th>`).join("")}</tr></thead>
+        <tbody>${moves.map((r) => row(r)).join("")}
+          <tr class="fold"><td colspan="${D.length + 1}"><button type="button" class="vx-fold" data-rest aria-expanded="${rest}">${rest ? "▾" : "▸"} ${same.length} more questions: #1 at every depth</button></td></tr>
+          ${rest ? same.map((r) => row(r, "same")).join("") : ""}</tbody>
+        <tfoot><tr><th scope="row">In ${esc(bot)}'s 3, of ${R.rows.length}</th>${D.map((d, i) => td(i, d.in3)).join("")}</tr>
+          <tr><th scope="row">#1, of ${R.rows.length}</th>${D.map((d, i) => td(i, d.first)).join("")}</tr>
+          <tr><th scope="row">MRR</th>${D.map((d, i) => td(i, d.mrr.toFixed(2))).join("")}</tr>
+          <tr><th scope="row">Extra wait (ms)</th>${D.map((d, i) => td(i, d.top ? Math.round(d.ms) : "–")).join("")}</tr></tfoot></table></div>`;
+    };
     const draw = () => {
       const r = R && pick !== null ? R.rows.find((x) => x.q === RR_PICKS[pick]) : null;
-      el.innerHTML = `<div class="ls-pick" role="group" aria-label="Questions">${RR_PICKS.map((q, i) => `<button type="button" data-p="${i}" aria-pressed="${pick === i}">${esc(q)}</button>`).join("")}</div>
-        ${r ? `<div class="vx-sum"><p>“${esc(r.q)}” should find <b>${esc(title(r))}</b>. Hybrid had it <b>#${r.hybrid}</b>; reranked, <b>#${r.reranked}</b>${r.reranked > 5 ? " (below these five)" : ""}${r.hybrid <= 3 && r.reranked > 3 ? `, so ${esc(bot)} no longer gets it` : r.hybrid > 3 && r.reranked <= 3 ? `, so now ${esc(bot)} gets it` : ""}.</p></div>
-          <div class="ls-two"><div><h4><span class="ab">A</span>Hybrid's top 5</h4><ol class="vx-cards">${r.hybrid5.map(([t, sec, ok], i) => `<li class="${ok ? "right" : ""}${i === 3 ? " cut" : ""}">${esc(t)} › ${esc(sec)} ${Chunk.button({ title: t, section: sec, q: r.q })}</li>`).join("")}</ol></div>
-            <div><h4><span class="ab ab-b">B</span>Reranked</h4><ol class="vx-cards">${r.top5.map(([t, sec, ok, was], i) => `<li class="${ok ? "right" : ""}${i === 3 ? " cut" : ""}">${esc(t)} › ${esc(sec)}<small>was #${was}</small>${Chunk.button({ title: t, section: sec, q: r.q })}</li>`).join("")}</ol></div></div>
-          <p class="vx-key">${esc(bot)} gets the top 3, above the dashed line. Green is the article that answers it.</p>`
+      el.innerHTML = `<div class="vx-flow"><div><b>1 · Hybrid search</b>ranks the chunks for the question</div><div class="ar" aria-hidden="true">→</div>
+          <div><b>2 · Reranker</b>reads the first few again, with the question, and re-sorts them</div><div class="ar" aria-hidden="true">→</div>
+          <div class="pn"><b>3 · ${esc(bot)}</b>reads only the top 3</div></div>
+        <div class="ls-pick" role="group" aria-label="Questions">${RR_PICKS.map((q, i) => `<button type="button" data-p="${i}" aria-pressed="${pick === i}">${esc(q)}</button>`).join("")}</div>
+        ${r ? `<div class="vx-sum"><p>${verdict(r)}“${esc(r.q)}” should find <b>${esc(title(r))}</b>. Hybrid had it <b>#${r.hybrid}</b>; reranked, <b>#${r.reranked}</b>${r.reranked > 5 ? " (below these five)" : ""}${r.hybrid <= 3 && r.reranked > 3 ? `, so ${esc(bot)} no longer gets it` : r.hybrid > 3 && r.reranked <= 3 ? `, so now ${esc(bot)} gets it` : ""}.</p></div>
+          <div class="ls-two"><div><h4><span class="ab">A</span>Hybrid's top 5</h4>${cards(r.hybrid5, r, false)}</div>
+            <div><h4><span class="ab ab-b">B</span>Reranked</h4>${cards(r.top5, r, true)}</div></div>
+          <p class="vx-key">${esc(bot)} reads the 3 above the dashed line. Green is the article that answers it.</p>`
           : all ? "" : `<p class="vx-key">Pick a question. Green is the article that answers it.</p>`}
         <div class="ls-pick"><button type="button" class="ls-btn${all ? "" : " main"}" data-all>Rerank all 20 questions</button></div>
         ${all ? table() : ""}
-        ${R ? `<p class="vx-rec">The reranker is <code>${esc(R.model.split("/").pop())}</code>, about ${R.size_mb} MB, run by fastembed on this machine. Recorded ${esc(R.measured)}, so this lesson needs no download.</p>` : ""}`;
+        ${R ? `<p class="vx-rec">The reranker is <code>${esc(R.model.split("/").pop())}</code>, about ${R.size_mb} MB. Recorded ${esc(R.measured)} by <code>scripts/vector_examples.py</code>, which keeps its numbers in <code>workshop/vectors_recorded.json</code>, so this lesson needs no download.</p>` : ""}`;
     };
     el.addEventListener("click", async (e) => {
-      const b = e.target.closest("button[data-p], button[data-all]");
+      const b = e.target.closest("button[data-p], button[data-all], button[data-rest]");
       if (!b) return;
+      if ("rest" in b.dataset) { rest = !rest; draw(); el.querySelector("[data-rest]").focus(); return; }
       try { R ||= await V("rerank"); } catch (err) { el.innerHTML = Lesson.oops(err); return; }
       if (b.dataset.p) {
         pick = +b.dataset.p;
@@ -763,6 +828,51 @@
     can: ["Read a sentence as numbers, and say where search by meaning slips",
       "Fuse, measure and rerank a search, and filter what each customer reads",
       "Design retrieval for a customer from the numbers"],
+    // The Intro's concept map, in place of the Goal (COURSE_SOP B9): every term, the verb that joins it to the next, and
+    // the lesson that teaches it (at:, one of steps' ids) or the unit it comes from (unit: [n, lesson id]). Each lesson
+    // has a box. Strict JSON, so tests/test_intro_map.py reads it: boxes are [x, y, w, h] in each layout's viewBox.
+    map: {
+      "can": "Design search by meaning for a customer, and show with numbers that it's better.",
+      "lanes": {
+        "kw": { "t": "Keyword search", "s": "matches the words", "has": ["trm", "bm"] },
+        "vec": { "t": "Vector search", "s": "matches the meaning", "has": ["emb", "cos", "cut", "slip"] }
+      },
+      "nodes": {
+        "acc": { "t": "Access filter", "s": "what this account may read", "at": "members" },
+        "chk": { "t": "Chunk", "s": "one section of an article", "unit": [3, "chunks"] },
+        "trm": { "t": "Terms", "s": "the words, cut down", "at": "search" },
+        "bm": { "t": "BM25 score", "s": "a score for shared words", "at": "search" },
+        "emb": { "t": "Embedding", "s": "text as 384 numbers", "at": "numbers" },
+        "cos": { "t": "Cosine similarity", "s": "how close in meaning", "at": "numbers" },
+        "cut": { "t": "Cut-off", "s": "too far: no match", "at": "cutoff", "kind": "warn" },
+        "slip": { "t": "Exact codes", "s": "E1 or E2?", "at": "slip", "kind": "warn" },
+        "hyb": { "t": "Hybrid search", "s": "both lists in one", "at": "fuse" },
+        "rr": { "t": "Reranker", "s": "reorders the top few", "at": "rerank" },
+        "rec": { "t": "Recall@3", "s": "right article in the top 3?", "at": "measure" },
+        "ev": { "t": "Evals", "s": "test her answers", "unit": [10, ""] },
+        "des": { "t": "Design for a customer", "s": "pick each piece from the numbers", "at": "design" }
+      },
+      "laptop": {
+        "size": [864, 424],
+        "lanes": { "kw": [175, 8, 415, 110, "top"], "vec": [175, 240, 577, 184, "bottom"] },
+        "box": { "acc": [0, 134, 130, 88], "chk": [190, 140, 140, 76], "trm": [190, 40, 140, 60], "bm": [425, 40, 150, 60],
+          "emb": [190, 268, 140, 64], "cos": [420, 268, 160, 72], "cut": [420, 352, 160, 44], "slip": [612, 284, 130, 64],
+          "hyb": [612, 120, 130, 92], "rr": [764, 120, 100, 92], "rec": [612, 0, 130, 70], "ev": [764, 0, 100, 70], "des": [764, 268, 100, 138] },
+        "edges": [["acc", "chk", "limits"], ["chk", "trm", "split into"], ["trm", "bm", "scored by"], ["chk", "emb", "turned into"],
+          ["emb", "cos", "compared by"], ["cos", "cut", ""], ["cos", "slip", ""], ["slip", "hyb", "fixed by"], ["bm", "hyb", ""], ["cos", "hyb", ""],
+          ["hyb", "rr", ""], ["rec", "hyb", "measures"], ["rec", "ev", ""], ["rr", "des", "goes into"]]
+      },
+      "phone": {
+        "size": [340, 942],
+        "lanes": { "kw": [0, 172, 164, 236, "bottom"], "vec": [176, 172, 164, 356, "top end"] },
+        "box": { "acc": [70, 0, 200, 50], "chk": [70, 76, 200, 50], "trm": [10, 204, 144, 62], "emb": [186, 204, 144, 62],
+          "bm": [10, 310, 144, 62], "cos": [186, 310, 144, 80], "cut": [186, 402, 144, 48], "slip": [186, 462, 144, 56],
+          "hyb": [70, 566, 200, 66], "rr": [70, 670, 200, 60], "des": [70, 768, 200, 66], "rec": [0, 872, 150, 70], "ev": [190, 872, 150, 70] },
+        "edges": [["acc", "chk", ""], ["chk", "trm", "split"], ["chk", "emb", "turned into", [[214, 196]]], ["trm", "bm", "scored"], ["emb", "cos", "compared"],
+          ["cos", "cut", ""], ["cos", "slip", "", [[170, 350], [170, 490]]], ["slip", "hyb", "fixed by"], ["bm", "hyb", "", [[170, 341]]], ["cos", "hyb", "", [[170, 350]]],
+          ["hyb", "rr", ""], ["rr", "des", "goes into"], ["rec", "hyb", "measures", [[30, 836], [30, 599]]], ["rec", "ev", ""]]
+      }
+    },
     next: { href: "/learn/skills", label: "Skills" },
     moved: { map: "numbers", switch: "measure", fresh: "design", grow: "design", choose: "design" },  // the chunk map is in What an embedding is' fold, asking both ways in Measure's; Keep it fresh, When it grows and Prompt, RAG or fine-tune? are in Design for a customer
     steps: [
@@ -865,27 +975,29 @@ def cosine(a, b):  # both have length 1
         builders: { what: "Rewriting the question", html: `<p><b>Query rewriting</b> asks the model to turn the customer's words into search words first, or to write the answer it expects and search with that (HyDE). It costs a model call on every question, so measure first. Reranking, the other common next step, is lesson 7.</p>` } },
 
       { id: "measure", short: "📏 Measure, then switch", title: "📏 Measure, then switch",
-        body: () => `<p>One question proves little. Over 20 labeled questions, count how often the right article is in the 3 chunks ${esc(bot)} reads: the search's <b>recall@3</b>. Which search does best, and does the size of a chunk change it?</p>`,
-        lab: { kind: "click to explore", do: "Run the 20 questions, then chunk the articles another way and look again.", html: `<div id="vx-measure"></div>` },
+        body: () => `<p>One question proves little, so we wrote 20 test questions, each with the help article that answers it. A search's <b>recall@3</b> counts how often it finds (recalls) that article among the 3 chunks ${esc(bot)} reads: 20 of 20 means it never missed. Which search does best, and does the size of a chunk change it?</p>`,
+        lab: { kind: "click to explore", do: "Score the 3 searches, then split the articles into chunks another way.", html: `<div id="vx-measure"></div>` },
         mount: (el) => measure(el.querySelector("#vx-measure")),
         task: {
-          goal: "Run the 20, then try another way to chunk.",
+          goal: "Score the 3 searches, then split the articles another way.",
           checks: [
-            { label: "ran the 20 questions", ok: (e) => e.ran },
+            { label: "scored the 3 searches", ok: (e) => e.ran },
             { label: "tried another chunking", ok: (e) => e.other },
           ],
-          hint: "The three buttons over the squares cut the same 21 articles three ways.",
-          show: "Whole articles: vectors lose E2 and E1, and Penny reads 816 words, 6 times as many. 30-word pieces: hybrid drops to 17." },
-        note: `<li>Recall@3 skips the model: it's quick, and it says whether a miss is the search's fault.</li><li>Whole articles bury the E2 line and cost 6 times the words; 30-word pieces cut a rule off from its question.</li><li>Twenty is small: each miss you find in a trace becomes a 21st question.</li>`,
+          hint: "The three buttons under the table split the same 21 articles three ways.",
+          show: "A chunk per article: vectors lose E2 and E1, and Penny reads 816 words, 6 times as many. A chunk per 30 words: hybrid drops to 17." },
+        note: `<li>Recall@3 skips the model: it's quick, and it says whether a miss is the search's fault.</li><li>A chunk per article buries the E2 line and costs 6 times the words; 30-word chunks cut a rule off from its question.</li><li>Twenty is small: each miss you find in a trace becomes a 21st question.</li>`,
         idea: "Measure the search on its own, chunk size too, then run the evals before you switch it.",
         check: { q: "Hybrid got 20 of 20 on recall. Can you switch Penny to it now?", options: ["Yes: recall on 20 questions settles it", "Not yet: run the evals on her answers", "No: hybrid makes her replies slow"], answer: 1,
           miss: ["Recall checks the search. The evals check the answers customers get.", "", "Both searches take a few milliseconds; the model call takes seconds. Speed isn't the reason to wait."],
           why: "Recall says the search improved. The evals say whether her answers did, which is what customers see." },
-        builders: { what: "Ask her both ways", html: `<p>Ask the same question with her search on keywords, then on vectors, and compare what each read. It asks the model, and changes nothing on the store.</p><div id="vx-switch"></div>`, open: (fb) => switchSearch(fb.querySelector("#vx-switch")) } },
+        builders: { what: "Score your own question, then ask her both ways", html: `<p>Type a question and pick the article that should answer it: see where each search puts it. No model.</p><div id="vx-yours"></div>
+          <p>Ask the same question with her search on keywords, then on vectors, and compare what each read. It asks the model, and changes nothing on the store.</p><div id="vx-switch"></div>`,
+          open: (fb) => { ownQuestion(fb.querySelector("#vx-yours")); switchSearch(fb.querySelector("#vx-switch")); } } },
 
       { id: "rerank", short: "🥇 Rerank, then measure", title: "🥇 Rerank, then measure",
         body: () => `<p>Hybrid put the right article in the top 3 for all 20 questions, but first for only 16. A <b>reranker</b> is a small model that reads the question and one chunk together and scores how well it answers. Does it put the right one first?</p>`,
-        lab: { kind: "compare", do: "Pick a question: <b>A</b> is hybrid's order, <b>B</b> the reranker's. Then rerank all 20.", html: `<div id="vx-rerank"></div>` },
+        lab: { kind: "compare", do: "Pick a question: <b>A</b> is hybrid's order, <b>B</b> after the reranker re-sorts hybrid's top 20. Then rerank all 20 questions.", html: `<div id="vx-rerank"></div>` },
         mount: (el) => rerank(el.querySelector("#vx-rerank")),
         task: {
           goal: "Find a question it fixes and one it breaks, then rerank all 20.",
@@ -896,11 +1008,11 @@ def cosine(a, b):  # both have length 1
           ],
           hint: "Compare each question's place in A and B, then press “Rerank all 20 questions”.",
           show: "It fixes the pan and the package (2nd to 1st) and drops the cracked mug from 1st to 7th. All 20: first place stays 16, in the top 3 falls to 18. Only the top 3 helps: 17 first." },
-        note: `<li>It reads the question with each chunk, a model call per pair, so it sorts only what the search found.</li><li>It learned from web searches: it ranks “Why did my stoneware crack?” over the damage policy.</li><li><b>MRR</b> averages 1 ÷ the right article's place: a 2nd place counts half.</li>`,
+        note: `<li>It reads the question with each chunk, a model call per pair, so it sorts only what the search found.</li><li>It learned from web searches: it ranks “Why did my stoneware crack?” over the damage policy.</li><li>Reranking the top 3 only reorders ${esc(bot)}'s 3; deeper, it can push the right one out.</li>`,
         idea: "Measure a reranker on your own questions before you keep it: here it fixed two and broke three.",
         check: { q: "Reranking all 20 made it worse. What do you do?", options: ["Keep it: a reranker is sharper than search", "Try it on the top 3, or drop it", "Rerank all 124 chunks instead"], answer: 1,
           miss: ["Not for this store: it dropped “my mug came cracked” from 1st to 7th. Sharper in general isn't sharper on your questions.", "", "Deeper did worse here: the top 10 and the top 20 both scored under the top 3. More chunks are more to get wrong, and slower."],
-          why: "Only the top 3 paid off: 17 first, MRR 0.917, 8.5 ms a question. Keep a part only when your own numbers say so." },
+          why: "Only the top 3 paid off: 17 first, MRR 0.92, about 9 ms a question. Keep a part only when your own numbers say so." },
         builders: { what: "How a reranker differs from an embedding", html: `<p>An embedding reads each text alone, so a chunk's numbers are made once and stored. A reranker, a <b>cross-encoder</b>, reads the question and the chunk together: sharper on the pair, but nothing to store, so it runs on every question and only on the few the searches found.</p><div class="cp-file" data-file="scripts/vector_examples.py" data-name="rerank" data-note="trimmed">${code(`from fastembed.rerank.cross_encoder import TextCrossEncoder
 
 enc = TextCrossEncoder("Xenova/ms-marco-MiniLM-L-6-v2")

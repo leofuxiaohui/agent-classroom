@@ -45,6 +45,7 @@
     ban: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
     hourglass: '<path d="M7 3h10M7 21h10M8 3v3.5a4 4 0 0 0 1.6 3.2L12 12l2.4-2.3A4 4 0 0 0 16 6.5V3M8 21v-3.5a4 4 0 0 1 1.6-3.2L12 12l2.4 2.3a4 4 0 0 1 1.6 3.2V21"/>',
     // one per unit (window.icon.unit(id)), drawn on the path and the You tab
+    map: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="8" cy="18" r="2.5"/><path d="M8.4 6.6l7.2 1M17 10.3l-7.5 6M6.4 8.5l1.2 7"/>',
     plan: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
     prompt: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4 3.5V17h0a2 2 0 0 1-2-2z"/><path d="M8.5 9h7M8.5 12.5h4.5"/>',
     memory: '<path d="M4 7c0-1.7 1.3-3 3-3h10c1.7 0 3 1.3 3 3v6c0 1.7-1.3 3-3 3h-6l-4 4v-4H7c-1.7 0-3-1.3-3-3z"/><path d="M8.5 10h.01M12 10h.01M15.5 10h.01"/>',

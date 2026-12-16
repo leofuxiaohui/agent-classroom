@@ -1150,10 +1150,55 @@
         : `: ${core.size === 1 ? `Lesson ${[...core][0] + 1}` : `${core.size} lessons`}`}</a>`;
       return `<h1 class="du-title">${esc(L.title)}</h1>${L.pov ? `<div class="ls-scene">${tag(window.icon("eye"), '<abbr title="Point of view">POV</abbr>')}<p>${linked(L.pov, L.n)}</p></div>` : ""}
         <p class="du-facts"><span${mins > 0 && mins < total ? ' class="left"' : ""}>${window.icon("clock")} ${mins > 0 && mins < total ? `${mins} min left` : `${total} min`}</span><span>${S} lessons</span>${L.needs ? `<span class="du-needs">${esc(L.needs)}</span>` : ""}${corePill()}</p>
-        ${L.can?.length ? `<section class="du-intro">${tag(window.icon("cap"), "Goal")}<ul class="du-goals">${L.can.map((c) => `<li>${linked(c, L.n)}</li>`).join("")}</ul></section>` : ""}
+        ${L.map ? mapHtml() : L.can?.length ? `<section class="du-intro">${tag(window.icon("cap"), "Goal")}<ul class="du-goals">${L.can.map((c) => `<li>${linked(c, L.n)}</li>`).join("")}</ul></section>` : ""}
         ${specLine()}
         ${g?.asks?.length ? `<aside class="du-kai">${window.face ? window.face("Kai", { size: "sm" }) : ""}<div><h2>Ask Kai about this unit</h2>
           <div class="du-asks">${g.asks.map((q) => `<button type="button" data-kai="${esc(q)}">${esc(q)}</button>`).join("")}<button type="button" class="other" data-kai>Ask something else</button></div></div></aside>` : ""}`;
+    };
+
+    // The unit's concept map, in place of the Goal when the unit has one (L.map, COURSE_SOP B9): its terms as boxes,
+    // the verbs that join them as arrows, and each box opens the lesson that teaches it (a button, like the pills) or
+    // the other unit it comes from (a link). A box shows its lesson's number, ✓ once done. Two layouts, one per screen:
+    // the boxes are HTML over an SVG of the arrows, both placed in the layout's viewBox, so they scale together. A lane
+    // (M.lanes) is a tinted frame behind a few boxes with its name on top, to set two ways apart: keywords vs vectors.
+    const mapHtml = () => {
+      const M = L.map, nodes = M.nodes;
+      const box = (dev) => {
+        const D = M[dev], [W, H] = D.size, B = D.box;
+        const mid = (k) => [B[k][0] + B[k][2] / 2, B[k][1] + B[k][3] / 2];
+        const out = (k, [tx, ty]) => {  // where the line from k's middle toward (tx, ty) leaves k's box
+          const [, , w, h] = B[k], [cx, cy] = mid(k), dx = tx - cx, dy = ty - cy;
+          const s = Math.min(dx ? w / 2 / Math.abs(dx) : Infinity, dy ? h / 2 / Math.abs(dy) : Infinity);
+          return [cx + dx * s, cy + dy * s];
+        };
+        const edge = ([a, b, say, via = []]) => {
+          const pts = [out(a, via[0] || mid(b)), ...via, out(b, via.at(-1) || mid(a))];
+          const [px, py] = pts.at(-2), [ex, ey] = pts.at(-1), n = Math.hypot(ex - px, ey - py) || 1;
+          pts[pts.length - 1] = [ex - (ex - px) / n * 3, ey - (ey - py) / n * 3];  // stop short, so the arrowhead's tip meets the edge
+          const [mx, my] = via.length ? via[0].map((v, i) => (v + pts[0][i]) / 2) : [(pts[0][0] + ex) / 2, (pts[0][1] + ey) / 2], lw = say.length * 6.4 + 12;
+          return `<path d="M${pts.map((p) => p.map((v) => +v.toFixed(1)).join(",")).join(" L")}"/>${say ? `<g class="mp-say"><rect x="${(mx - lw / 2).toFixed(1)}" y="${(my - 9).toFixed(1)}" width="${lw.toFixed(1)}" height="18" rx="9"/><text x="${mx.toFixed(1)}" y="${(my + 4).toFixed(1)}">${esc(say)}</text></g>` : ""}`;
+        };
+        const pc = (v, of) => `${+(v / of * 100).toFixed(3)}%`;
+        // its name sits in the corner no arrow crosses: "top" or "bottom", and "end" for the right
+        const lane = ([k, [x, y, w, h, at = "top"]]) => `<div class="mp-lane ${k} ${at}" style="left:${pc(x, W)};top:${pc(y, H)};width:${pc(w, W)};height:${pc(h, H)}"><b>${esc(M.lanes[k].t)}</b> <span>${esc(M.lanes[k].s)}</span></div>`;
+        const node = (k) => {
+          const c = nodes[k], [x, y, w, h] = B[k], i = c.at ? L.steps.findIndex((st) => st.id === c.at) : -1, ok = i >= 0 && stepDone(i);
+          const pos = `left:${pc(x, W)};top:${pc(y, H)};width:${pc(w, W)};height:${pc(h, H)}`;
+          const cls = `mp-n${c.kind ? ` ${c.kind}` : ""}${c.unit ? " away" : ""}${ok ? " done" : ""}`;
+          const inner = (pill) => `<span class="mp-t"><i class="mp-pill">${pill}</i><b>${esc(c.t)}</b></span>${c.s ? `<small>${esc(c.s)}</small>` : ""}`;
+          if (c.unit) {
+            const [u, lesson] = c.unit, [file, name] = LESSONS[u];
+            return `<a class="${cls}" style="${pos}" data-node="${k}" href="/learn/${file}${lesson ? `#${lesson}` : ""}" title="Unit ${u}: ${esc(name)}">${inner(`Unit ${u}`)}</a>`;
+          }
+          const st = L.steps[i];
+          return `<button type="button" class="${cls}" style="${pos}" data-node="${k}" data-at="${i}" title="Lesson ${i + 1} · ${esc(bare(st.short || st.title))}${ok ? " · done" : ""}">${inner(ok ? "✓" : i + 1)}</button>`;
+        };
+        return `<div class="mp-box ${dev}" style="aspect-ratio:${W} / ${H};--w:${W}">${Object.entries(D.lanes || {}).map(lane).join("")}
+          <svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><marker id="mp-ar-${dev}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <g class="mp-e" style="--mk:url(#mp-ar-${dev})">${D.edges.map(edge).join("")}</g></svg>${Object.keys(nodes).filter((k) => B[k]).map(node).join("")}</div>`;
+      };
+      return `<section class="du-intro du-map" aria-label="Map of this unit: each box opens the lesson that teaches it">${tag(window.icon("map"), "Map")}
+        ${box("laptop")}${box("phone")}${M.can ? `<p class="mp-can"><b><i aria-hidden="true">${window.icon("cap")}</i>Goal</b> ${linked(esc(M.can), L.n)}</p>` : ""}</section>`;
     };
 
     // "Builds from Penny's spec": one line naming the parts of the spec written in Unit 0 (web/learn/spec.js) that
@@ -1697,6 +1742,9 @@
         target?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
         target?.classList.remove("du-look"); void target?.offsetWidth; target?.classList.add("du-look");
       }
+      // a box on the unit's map is a way out of the Intro, like a link: Back comes back to the map (the tabs and the foot
+      // only turn the page, so they replace the history entry instead)
+      else if (b.dataset.at && b.dataset.node !== undefined) { history.pushState(null, "", location.href); go(+b.dataset.at); }
       else if (b.dataset.at) go(+b.dataset.at);
       else if (b.dataset.scroll) {
         const bar = root.querySelector(".du-steps"), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1740,8 +1788,9 @@
     // it names. Not on click: a link in an answered option sits in a disabled button, and the page never hears that click.
     addEventListener("hashchange", () => {
       if (hashId().startsWith("/")) { location.replace(hashId()); return; }
-      const j = L.steps.findIndex((st) => st.id && st.id === hashId());
-      if (j >= 0 && j !== at) go(j);
+      const h = hashId(), intro = h === "intro" || !h;  // Back from a map box lands on the Intro, #intro or no hash at all
+      const j = intro ? -1 : L.steps.findIndex((st) => st.id && st.id === h);
+      if ((j >= 0 || intro) && j !== at) go(j);
     });
     saveWrong();  // answers from before the Mistakes list existed reach Learn's Mistakes list too
     draw();

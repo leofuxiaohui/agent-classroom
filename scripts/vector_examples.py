@@ -93,7 +93,7 @@ def rerank() -> dict:
     enc = TextCrossEncoder(RERANKER, cache_dir=str(vectors.DIR / "model"))
     list(enc.rerank("warm up", ["a", "b"]))  # the first call loads it; don't count that
     found = {q: [r["chunk"] for r in vectors.hybrid(q, vectors.DEPTH)] for _, q, _ in meaning.SET}
-    depth = []
+    depth, at = [], {q: [] for _, q, _ in meaning.SET}
     for n in RERANK_DEPTHS:
         places, ms = [], []
         for _, q, a in meaning.SET:
@@ -102,6 +102,7 @@ def rerank() -> dict:
             scores = list(enc.rerank(q, [vectors.text_of(c) for c in head])) if n else []
             ms.append((time.time() - t) * 1000)
             places.append(_first([head[i] for i in sorted(range(len(head)), key=lambda i: -scores[i])] + tail, a))
+            at[q].append(places[-1])
         depth.append({"top": n, "first": sum(p == 1 for p in places), "in3": sum((p or 99) <= 3 for p in places),
                       "mrr": round(sum(1 / p for p in places if p) / len(places), 3), "ms": round(sorted(ms)[len(ms) // 2], 1)})
     rows = []
@@ -110,6 +111,7 @@ def rerank() -> dict:
         scores = list(enc.rerank(q, [vectors.text_of(c) for c in chunks]))
         order = sorted(range(len(chunks)), key=lambda i: -scores[i])
         rows.append({"group": g, "q": q, "article": a, "hybrid": _first(chunks, a), "reranked": _first([chunks[i] for i in order], a),
+                     "places": at[q],  # the right article's place when the reranker reads hybrid's top n, for each n in RERANK_DEPTHS
                      "hybrid5": [[c.title, c.section, c.slug == a] for c in chunks[:5]],
                      "top5": [[chunks[i].title, chunks[i].section, chunks[i].slug == a, i + 1] for i in order[:5]]})
     return {"model": RERANKER, "size_mb": 80, "measured": time.strftime("%Y-%m-%d"), "rows": rows, "depth": depth}

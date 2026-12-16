@@ -2222,6 +2222,42 @@ main.is-later .ag-bench { display: none; }  /* locked: no Penny behind the card 
 .du-intro > .du-lbl { color: #a21caf; margin-bottom: 8px; } .du-intro > .du-lbl i { background: #c026d3; }
 .du-goals { margin: 0; padding-left: 1.25em; display: grid; gap: 4px; font-size: 15.5px; line-height: 1.45; }
 .du-goals li::marker { color: #c026d3; }
+/* The unit's concept map, in the Goal's place (lesson.js mapHtml): boxes over an SVG of arrows, both in the layout's
+   viewBox, so text scales with the boxes (cqw over the layout's width, --w) and never grows past 15px. The wide layout
+   while the box is 640px or more, the tall one below that: a container query, so a narrow window gets it too. */
+.du-map { max-width: none; container-type: inline-size; }
+.mp-box { position: relative; container-type: inline-size; margin: 2px 0 0; }
+.mp-box.phone { display: none; max-width: 440px; margin-inline: auto; }
+@container (max-width: 639px) { .mp-box.laptop { display: none; } .mp-box.phone { display: block; } }
+.mp-box svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mp-e path { fill: none; stroke: #94a3b8; stroke-width: 1.6; marker-end: var(--mk); }
+.mp-box marker path { fill: #94a3b8; }
+.mp-say rect { fill: #fff; stroke: #e2e8f0; } .mp-say text { font: 600 11px system-ui, sans-serif; fill: #64748b; text-anchor: middle; }
+.mp-n { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 1px; overflow: hidden;
+  padding: 0.35em 0.65em; border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; color: inherit; text-align: left; text-decoration: none;
+  font: inherit; font-size: min(15px, calc(13.5 * 100cqw / var(--w))); line-height: 1.25; cursor: pointer; }
+.mp-n:hover { border-color: #c026d3; background: #fdf4ff; }
+.mp-n:focus-visible { outline: 3px solid #c026d3; outline-offset: 2px; z-index: 1; }
+.mp-t { display: flex; align-items: center; gap: 0.4em; min-width: 0; } .mp-t b { font-weight: 700; }
+.mp-n small { font-size: 0.85em; color: #5c677d; }
+.mp-pill { flex: none; display: inline-grid; place-items: center; min-width: 1.35em; height: 1.35em; padding: 0 0.3em; box-sizing: border-box; border-radius: 999px;
+  background: #f1f5f9; color: #475569; font: 700 0.78em/1 system-ui, sans-serif; font-style: normal; }
+.mp-n.done { border-color: #0f766e; background: #f0fdfa; } .mp-n.done .mp-pill { background: #0f766e; color: #fff; }
+.mp-n.warn { border: 1.5px dashed #f59e0b; background: #fffbeb; }
+.mp-n.away { border-style: dashed; background: #f8fafc; }
+.mp-n.rail { background: #faf5ff; border-color: #e9d5ff; } .laptop .mp-n.rail { flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6em; }
+/* a lane: a tinted frame behind the boxes of one way to search, its name on top (keywords in sky, vectors in indigo) */
+.mp-lane { position: absolute; box-sizing: border-box; border: 1.5px solid #bae6fd; border-radius: 14px; background: #f0f9ff; color: #475569;
+  padding: 0.3em 0.75em; font-size: min(14px, calc(12.5 * 100cqw / var(--w))); line-height: 1.3; white-space: nowrap; overflow: hidden; }
+.mp-lane b { color: #0369a1; font-weight: 800; }
+.mp-lane.vec { border-color: #c7d2fe; background: #eef2ff; } .mp-lane.vec b { color: #4338ca; }
+.mp-lane.bottom { display: flex; align-items: flex-end; gap: 0.3em; }  /* a flex row drops the space between name and words */
+.mp-lane.end { text-align: right; }
+.phone .mp-lane span { display: none; }  /* a narrow lane has room for its name only */
+.mp-can { margin: 10px 0 0; font-size: 15.5px; line-height: 1.45; }
+.mp-can b { display: inline-flex; align-items: center; gap: 7px; margin-right: 6px; vertical-align: 1px; color: #a21caf;
+  font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; }
+.mp-can b i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: #c026d3; color: #fff; }
 /* Penny's spec (web/learn/spec.js): written in Unit 0 and shown on its end screen; each line tagged
    with the units that build it, solid once they're done. Later units name their parts on the Intro, in one line. */
 .du-output { max-width: 640px; margin: 18px auto 0; text-align: left; scroll-margin-top: 90px; }

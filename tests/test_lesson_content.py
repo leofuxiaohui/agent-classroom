@@ -274,9 +274,11 @@ def test_every_unit_opens_on_an_intro_that_says_what_you_will_learn_and_points_t
     assert "Start lesson ${i + 1}" in foot and "Next: <b>" in foot, "the Intro's foot names the first lesson not done and starts it"
     assert "Take the final check" in foot and "Next unit →" in foot, "then the final check, then the next unit"
     assert 'data-kai="${esc(q)}"' in intro, "each of Kai's question chips asks Kai that question"
-    body = intro[intro.index("const introHtml"):]
+    # A unit's concept map (mapHtml, COURSE_SOP B9) opens each lesson from its term in the picture: that's the one
+    # way in from the Intro besides the foot. No lesson chips, no list of Start buttons.
+    body = intro[intro.index("const introHtml"):intro.index("const mapHtml")] + intro[intro.index("// \"Builds from Penny's spec\""):]
     assert not any(w in body for w in ("data-at=", "du-lchip", "du-start", "canFrom")), \
-        "the Intro is not a menu: no lesson chips or Start buttons, only the goals"
+        "the Intro is not a menu: no lesson chips or Start buttons, only the goals or the unit's map"
     assert '<ul class="du-goals">' in body and "L.can.map" in body, "one plain line per goal"
     assert "data-final" in foot, "the final check opens from the foot once the lessons are done"
     kai = (LEARN.parent / "kai.js").read_text(encoding="utf-8")

@@ -109,5 +109,5 @@ def test_a_unit_named_with_one_of_its_lessons_links_that_lesson():
 def test_a_link_to_another_lesson_of_this_unit_turns_the_lesson_in_place():
     js = (LEARN / "lesson.js").read_text(encoding="utf-8")
     assert 'const link = (k, text = `Unit ${k}`, lesson = "")' in js and '${lesson ? `#${lesson}` : ""}' in js
-    turn = js[js.index('addEventListener("hashchange"'):][:260]
-    assert "st.id === hashId()" in turn and "if (j >= 0 && j !== at) go(j);" in turn
+    turn = js[js.index('addEventListener("hashchange"'):][:420]
+    assert "st.id === h)" in turn and "if ((j >= 0 || intro) && j !== at) go(j);" in turn

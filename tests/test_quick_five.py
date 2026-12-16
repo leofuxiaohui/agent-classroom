@@ -26,10 +26,14 @@ def test_pilot_hand_off_rate_is_per_chat_not_per_turn():
 
 
 def test_rerank_draws_the_top_three_line_in_both_lists():
-    i = VECTORS.index("Hybrid's top 5</h4>")
-    lists = VECTORS[i:VECTORS.index("</ol>", VECTORS.index("Reranked</h4>", i)) + 5]
-    assert lists.count('${i === 3 ? " cut" : ""}') == 2, "both lists mark the 4th card, the first Penny doesn't get"
-    near = VECTORS[i - 800:i + 1200]
-    assert "gets the top 3, above the dashed line. Green is the article that answers it." in near
+    """The cut-off is a labelled dashed line over the 4th card of both lists, drawn by CSS on that card, so each list
+    keeps its five cards (and their Full chunk buttons). The owner asked whether the dashed line was the cut-off
+    (2026-12-15): it now says so on the line."""
+    i = VECTORS.index("const cards = (list, r, b) =>")
+    cards = VECTORS[i:VECTORS.index("\n", i)]
+    assert '${i === 3 ? " cut" : ""}' in cards and 'data-cut="${esc(bot)} reads the 3 above"' in cards
+    assert VECTORS.count("${cards(r.hybrid5, r, false)}") == 1 and VECTORS.count("${cards(r.top5, r, true)}") == 1, "both lists"
+    near = VECTORS[i:i + 6000]
+    assert "reads the 3 above the dashed line. Green is the article that answers it." in near
     assert "no longer gets it" in near and "so now ${esc(bot)} gets it" in near
-    assert ".vx-cards li.cut" in VECTORS
+    assert ".vx-cards li.cut::before" in VECTORS and "content: attr(data-cut)" in VECTORS

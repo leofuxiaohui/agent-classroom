@@ -379,6 +379,34 @@ def test_the_recorded_chunkings_and_reranker_say_what_unit_21_quotes():
     moved = {r["q"]: (r["hybrid"], r["reranked"]) for r in rr["rows"] if r["hybrid"] != r["reranked"]}
     assert sum(b < a for a, b in moved.values()) == 2 and sum(b > a for a, b in moved.values()) == 3
     assert moved["my mug came cracked"] == (1, 7)
+    # each row's place at every depth (RERANK_DEPTHS), which the all-20 table draws: they add up to the depth totals
+    for i, d in enumerate(rr["depth"]):
+        ps = [r["places"][i] for r in rr["rows"]]
+        assert (d["first"], d["in3"]) == (sum(p == 1 for p in ps), sum((p or 99) <= 3 for p in ps)), d
+        assert d["mrr"] == round(sum(1 / p for p in ps if p) / len(ps), 3), d
+    assert all(r["places"][0] == r["hybrid"] and r["places"][-1] == r["reranked"] for r in rr["rows"])
+    moves = {r["q"]: r["places"] for r in rr["rows"] if len(set(r["places"])) > 1}
+    assert len(moves) == 6 and moves["my mug came cracked"] == [1, 2, 3, 5, 7], "the table's 6 rows, and the mug's slide"
+
+
+def test_rerank_all_20_shows_the_questions_that_move_at_each_depth():
+    """Rerank, then measure: the owner couldn't tell how hybrid, the reranker and "rerank 20" relate, or what First
+    place, In Penny's 3 and MRR meant (2026-12-15). Now a strip shows the three steps, a pick says Better or Worse,
+    and all 20 is a column per depth with only the questions whose place moves, the rest in one closed line, the
+    totals under them in words, MRR said in the key, and the recording named (COURSE_SOP I21, I22)."""
+    page = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
+    body = page[page.index("function rerank(el)"):page.index("// ---- 8. members-only articles")]
+    assert "<b>1 · Hybrid search</b>" in body and "<b>2 · Reranker</b>" in body and "<b>3 · ${esc(bot)}</b>reads only the top 3" in body
+    assert "✓ Better" in body and "✗ Worse" in body
+    assert "new Set(r.places).size > 1" in body, "only the questions whose place moves get a row"
+    assert "more questions: #1 at every depth" in body and 'aria-expanded="${rest}"' in body, "the rest fold into one closed line"
+    assert "In ${esc(bot)}'s 3, of ${R.rows.length}" in body and "#1, of ${R.rows.length}" in body and "Extra wait (ms)" in body
+    assert "<b>MRR</b> scores each question 1 for a 1st place, ½ for a 2nd, ⅓ for a 3rd" in body, "MRR said where its row is"
+    assert "<code>scripts/vector_examples.py</code>" in body and "<code>workshop/vectors_recorded.json</code>" in body
+    lesson = page[page.index('{ id: "rerank"'):page.index('{ id: "members"')]
+    assert "<b>MRR</b> averages" not in lesson, "MRR moved from the Note to the table's key"
+    assert "Reranking the top 3 only reorders" in lesson
+    assert "MRR 0.92, about 9 ms" in lesson, "the check quotes the table's rounding"
 
 
 def test_text_as_numbers_draws_every_number_and_stacks_the_picked_pair():
@@ -404,3 +432,23 @@ def test_the_recorded_strips_look_alike_only_for_the_close_pair():
     (lo, *far), (hi, *near) = pairs[0], pairs[-1]
     assert (round(hi, 3), round(lo, 3)) == (0.878, 0.471)
     assert same(*near) - same(*far) >= 50, (same(*near), same(*far))
+
+
+def test_measure_lists_the_misses_in_words_not_a_grid_of_squares():
+    """Lesson 6 once drew 60 squares, 55 green, and a square said its question only on a click: the owner couldn't follow it.
+    Now three scores, a table of only the questions a search missed, the rest in one closed fold, then the chunk switch
+    under them; your own question lives in the fold for builders (COURSE_SOP I21)."""
+    src = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
+    view = src[src.index("// ---- 6. measure it"): src.index("// ---- 6b. ask her both ways")]
+    measure = view[view.index("function measure("): view.index("async function ownQuestion(")]
+    lesson = src[src.index('{ id: "measure"'): src.index('{ id: "rerank"')]
+    assert "class=\"vx-sq\"" not in src and ".vx-sq " not in src and "data-r=" not in measure and "measure-pick" not in src
+    assert "Score the 3 searches" in measure and "vx-score" in measure
+    assert measure.index('class="vx-mt"') < measure.index('class="vx-rest"') < measure.index('class="vx-chunkby"'), "scores and misses, then the rest, then chunk size"
+    assert "a search missed" in measure and "The other ${rest.length}: all three searches put the right article in the top 3." in measure
+    assert "vx-form" not in measure, "your own question is in the fold, not the Try it"
+    assert 'id="vx-yours"' in lesson and "ownQuestion(" in lesson and "switchSearch(" in lesson
+    assert 'do: "Score the 3 searches, then split the articles into chunks another way."' in lesson
+    # The owner, 2026-12-15: say what recall@3 and the 20 are, what "in other words" means, and how each button splits the articles.
+    assert "20 test questions" in lesson and "finds (recalls)" in lesson
+    assert '"different words from the article"' in view and '"A chunk per heading (now)"' in view
