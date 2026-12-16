@@ -44,8 +44,8 @@ def test_the_final_check_pill_shows_its_flag_and_a_tick_when_done():
     assert '<li class="quiz ${kind(at) === "quiz" ? "on" : quizDone() === Q ? "done" : ""}">' in JS
     assert 'kind(at) !== "quiz" && quizDone() === Q ? "✓" : window.icon("flag")' in JS
     assert ".du-steps li.quiz.done:not(.on) .du-n" in CSS
-    # Soft gives the Final check an amber shadow; once done it has a done lesson's
-    assert ':where([data-skin="soft"]) .du-steps li.quiz.done:not(.on) button { box-shadow: 0 3px 0 var(--edge-d); }' in SKINS
+    # Dark gives the Final check an amber shadow; once done it has a done lesson's
+    assert ':where([data-skin="dark"]) .du-steps li.quiz.done:not(.on) button { box-shadow: 0 3px 0 var(--edge-d); }' in SKINS
 
 
 def test_the_header_question_word_is_header_size():

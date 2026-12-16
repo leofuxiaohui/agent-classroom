@@ -499,17 +499,17 @@ def test_headings_share_one_edge():  # G7
     assert "ld-center" not in HTML and not centered, f"HOME_SOP G7: every section heading starts at the page's left edge: {centered}"
 
 
-def test_the_top_bar_links_the_site_pages():  # D7: four section links, then Blog, About me and the GitHub mark; the rest in the menu and the footer
+def test_the_top_bar_links_the_site_pages():  # D7: four section links, then Blog, Tools, About me and the GitHub mark; the rest in the menu and the footer
     import seo
     site = re.search(r'<span class="ld-site">(.*?)</span>', HTML, re.S).group(1)
-    assert re.findall(r'<a [^>]*href="([^"]+)"', site) == ["/blog", "/about", seo.REPO], "HOME_SOP D7: Blog, About me, then the course's code"
+    assert re.findall(r'<a [^>]*href="([^"]+)"', site) == ["/blog", "/tools/rag", "/about", seo.REPO], "HOME_SOP D7: Blog, Tools, About me, then the course's code"
     assert '<a href="/about">About me</a>' in site, "HOME_SOP D7: the link says About me (the owner's words)"
     gh = re.search(r'<a class="ld-gh"[^>]*>(.*?)</a>', site, re.S)
     assert gh and 'aria-label="The course\'s code on GitHub"' in gh.group(0) and '<use href="#i-github"/>' in gh.group(1), \
         "HOME_SOP D7: the GitHub mark alone, with a name a screen reader says (the owner, 2026-12-11)"
     assert '<symbol id="i-github" viewBox="0 0 16 16">' in HTML and ".ld-ghi { width: 20px; height: 20px; fill: currentColor; stroke: none; }" in HTML
     menu = re.search(r'<details class="ld-menu"[^>]*>(.*?)</details>', HTML, re.S).group(1)
-    assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/units", "/blog", "/glossary", "/about"], "the phone menu"
+    assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/units", "/blog", "/tools/rag", "/glossary", "/about"], "the phone menu"
     foot = re.search(r'<footer class="ld-foot">(.*?)</footer>', HTML, re.S).group(1)
     assert all(f'href="{h}"' in foot for h in ("/units", "/blog", "/glossary", "/about")), "the footer links the site pages"
     # the phone menu and the footer say it in words, as the blog's foot does; the footer puts the mark before them

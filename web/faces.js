@@ -1,11 +1,12 @@
 // One face per person, the same on every page: the Help desk, the CRM, the chat and the Agent page.
 // A person with a picture (web/art/<first name>.svg, like maya.svg or penny.svg) gets it; anyone else gets
 // their initial in the same circle. Everyone on the Support team is you, the new hire, so they use you.svg.
-// Kai and the customers are drawn to match the skin you picked (web/skin.js): kai.svg becomes kai-soft.svg or kai-paper.svg,
-// and riley, maya, jordan, sam and you do the same. Classic (no data-skin) keeps the plain files. Penny never changes.
+// Kai and the customers are drawn to match the look (web/skin.js): kai.svg becomes kai-paper.svg in the light look and
+// kai-soft.svg, the flat drawing, in the dark one (on a light round frame, skins.css), and riley, maya, jordan, sam and
+// you do the same. A page with no data-skin keeps the plain files. Penny never changes.
 window.SKIN_ART = /^(kai|riley|maya|jordan|sam|you(?:-(?:long|puff|scarf|swoop|beard|bangs|braids))?)(?:-soft|-paper)?(\.svg)?(\?v=\d+)?$/;
 window.skinArt = (file) => {
-  const skin = document.documentElement.dataset.skin, m = window.SKIN_ART.exec(file || "");
+  const look = document.documentElement.dataset.skin, skin = look === "dark" ? "soft" : look, m = window.SKIN_ART.exec(file || "");
   return m ? `${m[1]}${skin ? `-${skin}` : ""}${m[2] || ""}${m[3] || ""}` : file;
 };
 // A picture's address. A face that was redrawn gets a new one, so a browser that kept the old picture fetches the new

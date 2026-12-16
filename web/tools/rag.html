@@ -27,12 +27,13 @@
 
     <div class="rs-right">
       <ol class="rail" id="rail" aria-label="The six steps"></ol>
+      <p class="follow" id="follow"></p>
 
       <section class="stage card" id="st1">
         <div class="st-head"><span class="st-n">1</span><h2>Documents</h2><span class="st-stat" id="s1stat"></span></div>
         <p class="st-why">What the model may answer from. Here it's the help center of Copper Pot, a made-up kitchen store, or text you paste.</p>
         <div class="tabs" role="tablist" aria-label="Documents"><button type="button" role="tab" id="tabCp" aria-selected="true" aria-controls="docsCp">Copper Pot help center</button><button type="button" role="tab" id="tabMine" aria-selected="false" aria-controls="docsMine">Paste your own</button></div>
-        <div id="docsCp" role="tabpanel" aria-labelledby="tabCp"><div class="arts fold" id="arts"></div><button type="button" class="btn small ghost more" id="moreArts">Show all articles</button><p class="note">Highlighted: the articles that made it into the prompt. Click one to see how it was cut.</p></div>
+        <div id="docsCp" role="tabpanel" aria-labelledby="tabCp"><div class="arts fold" id="arts"></div><button type="button" class="btn small ghost more" id="moreArts">Show all articles</button><p class="note" id="artsNote">Click an article to see how it was cut.</p></div>
         <div id="docsMine" class="paste" role="tabpanel" aria-labelledby="tabMine" hidden>
           <label class="sr" for="mine">Your text</label>
           <textarea id="mine" maxlength="20000" placeholder="Paste a page of your own help docs, notes or policy. Lines that start with ## become chunk breaks."></textarea>
@@ -49,15 +50,15 @@
           <span id="sizeCtl"><span class="cl">Words</span><span class="seg" id="sizeSeg"><button type="button" data-v="20">20</button><button type="button" data-v="40">40</button><button type="button" data-v="80">80</button><button type="button" data-v="160">160</button></span></span>
           <span id="ovCtl"><span class="cl">Overlap</span><span class="seg" id="ovSeg"><button type="button" data-v="0">0%</button><button type="button" data-v="25">25%</button></span></span>
         </div>
-        <div class="pick" id="pickRow"><label for="pick">Article shown</label><select id="pick"></select></div>
+        <div class="pick" id="pickRow"><label for="pick">Article shown</label><select id="pick"></select><a class="artlink" id="artLink" href="/articles/" target="_blank" rel="noopener">Read it on the store ↗</a></div>
         <div class="chunks" id="chunks" tabindex="0" aria-label="The shown article, colored by chunk"></div>
-        <div class="legend"><span><i class="sw w0"></i><i class="sw w1 nx"></i>one chunk, the next</span><span id="lgOv"><i class="sw wo"></i>overlap: in two chunks</span><span><i class="sw wp"></i>in the prompt</span><span id="lgGold"><span class="cb g">★</span>holds the answer</span></div>
+        <div class="legend"><span><i class="sw w0"></i><i class="sw w1 nx"></i>one chunk, then the next</span><span id="lgOv"><i class="sw wo"></i>overlap: in two chunks</span><span><i class="sw wp"></i><span class="slot">1</span>sent to the model as [1]</span><span id="lgGold"><span class="cb g">★</span>holds the answer</span></div>
       </section>
 
       <section class="stage card" id="st3">
         <div class="st-head"><span class="st-n">3</span><h2>Embed</h2><span class="st-stat">384 numbers per chunk</span></div>
         <p class="st-why">An embedding model turns each chunk, and your question, into a list of 384 numbers that stands for its meaning. Squashed to 2D here: dots that sit close mean similar things.</p>
-        <div class="map" id="map"><svg id="mapSvg" role="img" aria-label="Map of every chunk by meaning, with your question as a star"></svg><div class="off" id="mapOff" hidden></div></div>
+        <div class="map" id="map"><svg id="mapSvg" role="img" aria-label="Map of every chunk by meaning, with your question as a diamond"></svg><div class="off" id="mapOff" hidden></div></div>
         <div class="legend" id="mapLegend"></div>
         <p class="note" id="mapNote"></p>
       </section>

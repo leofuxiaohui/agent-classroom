@@ -269,22 +269,40 @@ def answer(body: AnswerIn):
 TITLE = "RAG simulator: see how retrieval-augmented generation works"
 DESCRIPTION = ("A free RAG simulator. Ask a store's help center a question and watch every step: chunking, embeddings, "
                "keyword and vector search, the prompt and the model's answer. Then break it on purpose.")
+U3, U21 = "/learn/knowledge", "/learn/vectors"
+# Each answer: (question, answer, the lessons that teach it). The lessons show under the answer as links; the
+# FAQPage structured data keeps the plain answer.
 FAQ = [
     ("What is RAG?", "Retrieval-augmented generation: before the model answers, code searches your documents and pastes "
-     "the best pieces into the prompt, so the model answers from your facts instead of from memory."),
+     "the best pieces into the prompt, so the model answers from your facts instead of from memory.",
+     (("Unit 3, lesson 1", "Why models hallucinate", f"{U3}#unread"), ("Unit 3, lesson 2", "Chunks & top-k", f"{U3}#chunks"))),
     ("Why does a RAG bot say \"I don't know\" when the answer is in the docs?", "Usually search missed: the chunk with the "
-     "answer ranked below top-k, or shared no words with the question. Try \"Wrong chunk wins\" above, then look at step 4."),
+     "answer ranked below top-k, or shared no words with the question. Try \"Wrong chunk wins\" above, then look at step 4.",
+     (("Unit 3, lesson 2", "Chunks & top-k", f"{U3}#chunks"), ("Unit 3, lesson 3", "Keyword misses", f"{U3}#misses"))),
     ("Keyword, meaning or hybrid search?", "Keyword search (BM25) is exact and cheap but needs shared words. Meaning search "
      "(embeddings) matches paraphrases but can drift. Hybrid merges both rankings. Penny, the agent you build in the "
-     "course, starts on keyword search and gets meaning and hybrid search in Unit 21."),
+     "course, starts on keyword search and gets meaning and hybrid search in Unit 21.",
+     (("Unit 21, lesson 1", "How word search ranks", f"{U21}#search"), ("Unit 21, lesson 2", "What an embedding is", f"{U21}#numbers"),
+      ("Unit 21, lesson 5", "How hybrid search merges", f"{U21}#fuse"))),
     ("How big should chunks be?", "Big enough to hold one whole answer, small enough that search can tell them apart. "
-     "Help articles cut well at their headings, since each section answers one question. Try \"Chunks too small\" above."),
+     "Help articles cut well at their headings, since each section answers one question. Try \"Chunks too small\" above.",
+     (("Unit 3, lesson 2", "Chunks & top-k", f"{U3}#chunks"),)),
     ("Which model answers, and what does it cost?", "The sample settings play back answers recorded from a real model, so "
      "they're instant and free. Any other setting asks the model live on our server, so you need no API key: each "
-     "visitor gets {RUNS_DAY} live answers a day."),
+     "visitor gets {RUNS_DAY} live answers a day.", ()),
     ("Is the text I paste private?", "It's cut and searched in your browser. To embed it, its chunks go to our server, and "
-     "the chunks in the prompt go to the model when you press Run. Nothing is saved, but don't paste anything private."),
+     "the chunks in the prompt go to the model when you press Run. Nothing is saved, but don't paste anything private.", ()),
 ]
+
+
+def faq_html(faq) -> str:
+    """The questions, open: each answer shows with the lessons that teach it (crawlers read them either way)."""
+    def lessons(ls):
+        if not ls:
+            return ""
+        links = " · ".join(f'<a href="{h}">{html.escape(u)}: {html.escape(name)}</a>' for u, name, h in ls)
+        return f'<p class="go">Learn it: {links}</p>'
+    return "\n".join(f'<div class="qa"><h3>{html.escape(q)}</h3><p>{html.escape(a)}</p>{lessons(ls)}</div>' for q, a, ls in faq)
 
 
 @lru_cache(maxsize=16)
@@ -298,7 +316,7 @@ def _v(name: str) -> str:
 
 def render(base: str) -> str:
     url, runs = f"{base}{PATH}", str(guardrails.RAG_RUNS_DAY)
-    faq = [(q, a.replace("{RUNS_DAY}", runs)) for q, a in FAQ]
+    faq = [(q, a.replace("{RUNS_DAY}", runs), ls) for q, a, ls in FAQ]
     ld = seo._ld(
         {"@context": "https://schema.org", "@type": "WebApplication", "name": "RAG simulator", "url": url,
          "description": DESCRIPTION, "applicationCategory": "EducationalApplication", "operatingSystem": "Any",
@@ -306,14 +324,14 @@ def render(base: str) -> str:
          "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
          "author": seo.author(base), "publisher": seo.publisher(base)},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
-            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a, _ in faq]},
         seo._crumbs(base, ("Home", "/"), ("RAG simulator", PATH)))
     # The tool's styles come after the blog's, so a rule of the same weight in rag.css wins.
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.og_card("home"), base),
                      ld=ld + f'<link rel="stylesheet" href="{_v("rag.css")}">')
     body = (TOOLS / "rag.html").read_text(encoding="utf-8").replace("{RUNS_DAY}", runs).replace(
-        "{FAQ}", "\n".join(f"<details><summary>{html.escape(q)}</summary><p>{html.escape(a)}</p></details>" for q, a in faq))
-    return (head + f"""<body>{seo._bar("")}<main class="rs" id="rs" data-data="{_v("rag_data.json")}" data-answers="{_v("rag_answers.json")}">
+        "{FAQ}", faq_html(faq))
+    return (head + f"""<body>{seo._bar("tools")}<main class="rs" id="rs" data-data="{_v("rag_data.json")}" data-answers="{_v("rag_answers.json")}">
 {body}</main>{seo.FOOT}
 <div class="stalebar" id="stalebar"><span id="staleText">Settings changed</span><button class="btn small" type="button" id="runBar">Run</button></div>
 <div class="tip" id="tip"></div>

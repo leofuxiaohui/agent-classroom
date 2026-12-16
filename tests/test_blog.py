@@ -608,8 +608,8 @@ def test_unit_tags_are_soft_and_the_side_column_has_no_wall_of_underlines():  # 
 def test_every_blog_bar_links_about_me(path):  # F7, row 539
     nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', client.get(path).text, re.S).group(1)
     # the owner, 2026-12-10: no Course or Glossary up top (the foot keeps both, and Start the free course is the button),
-    # and Home first, so a reader of a post finds the site (F7)
-    assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/about"]
+    # and Home first, so a reader of a post finds the site (F7); 2026-12-16: Tools, the RAG simulator, before About me
+    assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/tools/rag", "/about"]
     assert ('<a href="/about" aria-current="page">About me</a>' in nav) == (path == "/about")
 
 

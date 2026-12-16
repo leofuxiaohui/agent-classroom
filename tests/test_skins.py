@@ -1,6 +1,6 @@
-"""The three looks a student picks from the sidebar's Look button (web/skin.js, web/skins.css): Cream paper (the
-default), Soft flat and Classic. A skin changes colors, lines and the drawings of Kai and the customers, never Penny, and never the store's
-own page or the landing page."""
+"""The two looks a student flips between with the sidebar's light/dark button (web/skin.js, web/skins.css): Light
+(Cream paper, the default) and Dark. A look changes colors, lines and the drawings of Kai and the customers, never Penny,
+and never the store's own page or the landing page. Dark's turned colors are made by workshop/dark.py (tests/test_dark.py)."""
 import re
 from pathlib import Path
 
@@ -34,42 +34,46 @@ def _rules(css):
     return out
 
 
-def test_workshop_pages_carry_the_picker_and_set_the_skin_before_paint():
+def test_workshop_pages_carry_the_button_and_set_the_look_before_paint():
     for path in ("/agent", "/units", "/learn/prompt", "/traces", "/shop"):
         page = client.get(path).text
         head = page[:page.index("</head>")]
         assert 'localStorage.getItem("site.skin")' in head, path
-        assert "/static/skins.css" in head, path
-        # The head script runs before the skins' CSS and before faces.js, so Kai's first picture already matches.
-        assert head.index("site.skin") < head.index("/static/skins.css") < head.index("/static/faces.js"), path
-        assert 'id="look-open"' in page and "/static/skin.js" in page, path
+        # The head script runs before the looks' CSS and before faces.js, so Kai's first picture already matches;
+        # Dark's made rules for style.css come before skins.css, whose hand-written rules have the last word.
+        assert head.index("site.skin") < head.index("/skin/dark.css") < head.index("/skin/skins.css") < head.index("/static/faces.js"), path
+        assert 'id="look-open"' in page and 'aria-pressed="false"' in page and "/static/skin.js" in page, path
 
 
 def test_the_landing_page_keeps_one_look():
     page = client.get("/").text
     assert "site.skin" not in page and "skins.css" not in page and "skin.js" not in page and "look-open" not in page
+    assert "/skin/" not in page and "data-dark" not in page
 
 
-def test_cream_paper_is_the_default_everywhere():
+def test_light_is_the_default_and_an_old_look_falls_back_to_it():
+    """Only "dark" turns the page dark; nothing saved, or Soft flat and Classic saved before 2026-12-16, is Light."""
     page = client.get("/units").text
     m = re.search(r'<script>\(\(\)=>\{let s;.*?</script>', page)
-    assert m and 'if(s!=="today")' in m.group(0) and 'dataset.skin=s==="soft"?s:"paper"' in m.group(0)
+    assert m and 'dataset.skin=s==="dark"?"dark":"paper"' in m.group(0) and "prefers-color-scheme" not in m.group(0)
     assert re.search(r'const DEFAULT = "paper";', JS)
-    assert re.findall(r'\{ id: "(\w+)"', JS) == ["paper", "soft", "today"], "the default comes first"
+    assert re.findall(r'\{ id: "(\w+)"', JS) == ["paper", "dark"], "two looks, the default first"
 
 
-def test_each_choice_shows_a_tiny_page_and_a_mark_when_chosen():
-    """The panel draws each look as a small page (sidebar, a card's line, a teal button), not four loose squares,
-    and the chosen one gets a ticked mark, so it isn't shown by color alone."""
-    for s in re.findall(r"pv: \{([^}]*)\}", JS):
-        assert all(f"{k}:" in s for k in ("pg", "side", "edge", "ln", "cs", "bt")), s
-    assert len(re.findall(r"pv: \{", JS)) == 3
-    assert 'class="skin-look-dot"' in JS and '[aria-checked="true"] .skin-look-dot::after' in CSS
+def test_one_button_flips_the_look():
+    """No panel and no previews: the button toggles Light and Dark, says which with aria-pressed, and shows a moon in
+    Light and a sun in Dark."""
+    assert 'choose(current() === "dark" ? "paper" : "dark")' in JS and 'setAttribute("aria-pressed"' in JS
+    assert "skin-look" not in JS and "skin-look" not in CSS and "radiogroup" not in JS
+    page = client.get("/units").text
+    assert 'class="i-moon"' in page and 'class="i-sun"' in page
+    assert ".side-look .i-sun { display: none; }" in CSS
+    assert ':where([data-skin="dark"]) .side-look .i-sun { display: inline; }' in CSS
 
 
 def test_every_skin_rule_is_scoped_to_a_skin():
-    """Skin rules only apply under <html data-skin>; Classic (no attribute) is today's style.css, untouched."""
-    skin_part = CSS[:CSS.index("the Look button and its panel")]
+    """Look rules only apply under <html data-skin>; a page with no attribute (the store) is style.css, untouched."""
+    skin_part = CSS[:CSS.index("the light/dark button")]
     for sel in _rules(skin_part):
         for one in re.split(r",(?![^(]*\))", sel):
             assert one.strip().startswith(":where([data-skin"), one
@@ -77,7 +81,7 @@ def test_every_skin_rule_is_scoped_to_a_skin():
 
 def test_the_store_page_keeps_its_own_look():
     """On /shop only the sidebar is skinned: no skin rule reaches the store's body or main."""
-    skin_part = CSS[:CSS.index("the Look button and its panel")]
+    skin_part = CSS[:CSS.index("the light/dark button")]
     for sel in _rules(skin_part):
         for one in re.split(r",(?![^(]*\))", sel):
             last = one.strip().split()[-1]
@@ -99,19 +103,20 @@ CUSTOMERS = ("riley", "maya", "jordan", "sam", "you")
 
 
 def test_skin_art_picks_each_skins_file():
-    """skinArt() in faces.js, run in node: Kai and the customers get -soft or -paper, Classic the plain file, Penny never."""
+    """skinArt() in faces.js, run in node: Kai and the customers get -paper in Light and the flat -soft drawings in Dark,
+    a page with no look the plain file, Penny never."""
     import json, shutil, subprocess
     node = shutil.which("node")
     if not node:
         import pytest
         pytest.skip("no node")
     faces = (WEB / "faces.js").read_text(encoding="utf-8")
-    js = ("const out = {}; for (const skin of [undefined, 'soft', 'paper']) { globalThis.document = { documentElement: { dataset: skin ? { skin } : {} } };"
+    js = ("const out = {}; for (const skin of [undefined, 'dark', 'paper']) { globalThis.document = { documentElement: { dataset: skin ? { skin } : {} } };"
           "globalThis.window = globalThis;" + faces + "; out[skin || 'today'] = ['kai', 'riley.svg', 'you', 'sam-paper.svg', 'penny', 'penny.svg', 'samuel', 'riley-x'].map(skinArt); }"
           "console.log(JSON.stringify(out));")
     got = json.loads(subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout)
     assert got["today"] == ["kai", "riley.svg", "you", "sam.svg", "penny", "penny.svg", "samuel", "riley-x"]
-    assert got["soft"] == ["kai-soft", "riley-soft.svg", "you-soft", "sam-soft.svg", "penny", "penny.svg", "samuel", "riley-x"]
+    assert got["dark"] == ["kai-soft", "riley-soft.svg", "you-soft", "sam-soft.svg", "penny", "penny.svg", "samuel", "riley-x"]
     assert got["paper"] == ["kai-paper", "riley-paper.svg", "you-paper", "sam-paper.svg", "penny", "penny.svg", "samuel", "riley-x"]
 
 
@@ -157,13 +162,12 @@ def test_the_sidebar_still_shows_progress():
     assert "color-mix" in done and "background: var(--brand) !important" not in done and "background: var(--brand-hi) !important" not in done
 
 
-def test_the_look_panel_has_its_own_class_names():
-    """The panel was once class "look", and Memory's "Look it up" card is <li class="look">: the panel's fixed
-    position pulled that card out of the lesson onto the sidebar, in every skin (UAT row 188). Its classes are namespaced."""
-    look = re.sub(r"/\*.*?\*/", "", CSS[CSS.index("the Look button and its panel"):], flags=re.S)
+def test_the_button_has_its_own_class_names():
+    """The old Look panel was once class "look", and Memory's "Look it up" card is <li class="look">: the panel's fixed
+    position pulled that card out of the lesson onto the sidebar (UAT row 188). The button's classes stay namespaced."""
+    look = re.sub(r"/\*.*?\*/", "", CSS[CSS.index("the light/dark button"):], flags=re.S)
     classes = set(re.findall(r"(?<![\w-])\.([a-zA-Z][\w-]*)", " ".join(_rules(look))))
-    assert classes and all(c.startswith(("skin-look", "side")) for c in classes), sorted(classes)
-    assert 'className = "skin-look"' in JS
+    assert classes and all(c.startswith(("side", "i-")) for c in classes), sorted(classes)
 
 
 def _contrast(a, b):
@@ -180,14 +184,21 @@ def _tokens(skin):
 
 
 def test_skin_text_is_readable():
-    """--brand is the color of links and of white text on buttons, so it must reach 4.5:1 on the skin's page, on white
-    and under white text. The bright teal (#14a38f, 3.15 on white) is --brand-hi, for fills with no text on them.
-    The sidebar's small group labels (--side-h2) were 2.6:1 in Soft flat."""
-    for skin in ("soft", "paper"):
-        t = _tokens(skin)
-        for bg in ("#ffffff", t["--paper"]):
-            assert _contrast(t["--brand"], bg) >= 4.5, (skin, bg)
-        assert _contrast(t["--side-h2"], t["--side-bg"]) >= 4.5, skin
+    """In Light --brand is the color of links and of white text on buttons, so it must reach 4.5:1 on the page, on white
+    and under white text. In Dark it is still the fill under white text, and links take --brand-text, which must read on
+    the near-black page and sheet. The bright teal (#14a38f, 3.15 on white) is --brand-hi, for fills with no text on
+    them. The sidebar's small group labels (--side-h2) were 2.6:1 in Soft flat."""
+    t = _tokens("paper")
+    for bg in ("#ffffff", t["--paper"]):
+        assert _contrast(t["--brand"], bg) >= 4.5, bg
+    assert _contrast(t["--side-h2"], t["--side-bg"]) >= 4.5
+    d = _tokens("dark")
+    assert _contrast(d["--brand"], "#ffffff") >= 4.5
+    for text in ("--brand-text", "--ink", "--muted", "--bad-text", "--ok-text"):
+        for bg in ("--paper", "--sheet"):
+            assert _contrast(d[text], d[bg]) >= 4.5, (text, bg)
+    for text, bg in (("--side-h2", "--side-bg"), ("--side-ink", "--side-bg"), ("--side-cur-ink", "--side-cur")):
+        assert _contrast(d[text], d[bg]) >= 4.5, (text, bg)
     rules = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
     for sel, body in re.findall(r"([^{}]+)\{([^}]*)\}", rules):
         if re.search(r"(?<![-\w])color:[^;]*--brand-hi", body):
@@ -195,10 +206,10 @@ def test_skin_text_is_readable():
 
 
 def test_every_card_gets_the_skin_lines():
-    """The Progress page's cards and the "Opens after ..." card once kept Classic's 1px gray border in both skins,
+    """The Progress page's cards and the "Opens after ..." card once kept the old 1px gray border in every skin,
     the only cards that did."""
     for skin, sel in (("", ".me"), ("", "main > .later"), ("", ".me-tile"), ("", ".sc-day"), ("", ".sc-story"),
-                      ('="soft"', ".me"), ('="soft"', "main > .later"), ('="soft"', ".sc-day")):
+                      ('="dark"', ".me"), ('="dark"', "main > .later"), ('="dark"', ".sc-day")):
         assert re.search(r":where\(\[data-skin%s\]\) %s[ ,{]" % (re.escape(skin), re.escape(sel)), CSS), (skin, sel)
 
 

@@ -51,7 +51,7 @@ def test_the_goal_is_a_box_as_wide_as_the_pov():
     assert "border:" in goal and "padding:" in goal and "border-box" in goal, "a box, like Try it and Quick check"
     skins = (ROOT / "web" / "skins.css").read_text(encoding="utf-8")
     assert re.search(r":where\(\[data-skin\]\) \.du-intro \{[^}]*border: var\(--o-mid\)[^}]*box-shadow", skins), "Cream paper: lines and a shadow, like Try it"
-    assert ':where([data-skin="soft"]) .du-intro {' in skins, "Soft flat: a light border, like its Try it"
+    assert ':where([data-skin="dark"]) .du-intro {' in skins, "Dark: a 2px border, like its Try it"
     assert "#8b5cf6" not in goal and "var(--violet)" not in rule(skins, ":where([data-skin]) .du-intro > .du-lbl i"), "violet is the builders box"
 
 
@@ -81,7 +81,7 @@ def test_the_goals_answer_the_pov_without_the_answer():
 def test_pov_goal_try_it_and_quick_check_share_one_edge():
     """In the skins the four boxes (and the end screen's What to remember) have one edge: a 2px line, 18px corners, a short shadow in a pale tint of the box's
     own color. A saturated shadow (the Goal's first #c026d3) shouts louder than Try it's. The POV's words are plain
-    weight, like the Goal's and the Takeaway's, and in Soft flat it has a light line like the others."""
+    weight, like the Goal's and the Takeaway's, and in Dark it has a 2px line like the others."""
     skins = (ROOT / "web" / "skins.css").read_text(encoding="utf-8")
     rule = lambda sel: re.search(re.escape(sel) + r" \{([^}]*)\}", skins).group(1)
     tint = {"--try-sd": "#bfeee5", "--check-sd": "#ffe7a3"}  # Cream paper's values
@@ -92,6 +92,6 @@ def test_pov_goal_try_it_and_quick_check_share_one_edge():
         shade = tint.get(shade.removeprefix("var(").removesuffix(")"), shade)
         rgb = [int(shade[i:i + 2], 16) for i in (1, 3, 5)]
         assert min(rgb) >= 160, f"{box}'s shadow {shade} is a pale tint, like Try it's"
-        soft = rule(f':where([data-skin="soft"]) {box}')
-        assert re.search(r"border: 2px solid #[0-9a-f]{6}", soft) and "box-shadow: none" in soft, f"Soft flat: {box} has a light line"
+        soft = rule(f':where([data-skin="dark"]) {box}')
+        assert re.search(r"border: 2px solid #[0-9a-f]{6}", soft) and "box-shadow: none" in soft, f"Dark: {box} has a 2px line"
     assert "font-weight: 400" in rule(":where([data-skin]) .ls-scene"), "the POV's words are plain weight"

@@ -35,7 +35,7 @@ def test_the_page_is_public_with_its_faq_and_structured_data():
     page = r.text
     assert "<title>RAG simulator: see how retrieval-augmented generation works" in page
     assert 'id="rs"' in page and "/static/tools/rag.js?v=" in page and "/static/tools/rag.css?v=" in page
-    for q, _ in rag_sim.FAQ:
+    for q, *_ in rag_sim.FAQ:
         assert html.escape(q) in page, q
     assert "{FAQ}" not in page and "{RUNS_DAY}" not in page
     assert f"{guardrails.RAG_RUNS_DAY} live answers a day" in page
@@ -48,11 +48,88 @@ def test_the_page_is_public_with_its_faq_and_structured_data():
     assert 'href="/learn/knowledge"' in page and 'href="/learn/vectors"' in page
 
 
-def test_the_top_nav_stays_as_the_owner_set_it():
-    # The bar is Home, Blog and About me (the owner, 2026-12-10); the tool is found from the post, the sitemap and llms.txt.
+def test_the_faq_is_open_and_links_the_lessons_that_teach_each_answer():
+    # open, not folded: a reader scans every answer, and the links to the lessons show (the owner, 2026-12-16)
+    page = client.get("/tools/rag").text
+    faq = re.search(r'<section class="faq">(.*?)</section>', page, re.S).group(1)
+    assert "<details" not in faq and faq.count('<div class="qa"><h3>') == len(rag_sim.FAQ)
+    linked = 0
+    for q, a, lessons in rag_sim.FAQ:
+        for unit, name, href in lessons:
+            path, lesson = href.split("#")
+            src = (ROOT / "web" / "learn" / f"{path.rsplit('/', 1)[1]}.html").read_text(encoding="utf-8")
+            ids = re.findall(r'^\s{6}\{ id: "([^"]+)", short: "[^"]*?([A-Z][^"]*)"', src, re.M)
+            n = [i for i, _ in ids].index(lesson) + 1  # a link names its lesson by its place in the unit
+            assert unit.endswith(f"lesson {n}") and dict(ids)[lesson].startswith(name.split(" ")[0]), (href, ids)
+            assert f'<a href="{href}">{html.escape(unit)}: {html.escape(name)}</a>' in faq
+            linked += 1
+    assert linked >= 6
+    # the structured data keeps the plain answers
+    ld = next(json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S) if '"FAQPage"' in b)
+    assert all("<a" not in e["acceptedAnswer"]["text"] for e in ld["mainEntity"])
+
+
+def test_the_chunk_step_links_the_real_help_article_on_the_store():
+    assert 'id="artLink"' in (ROOT / "web" / "tools" / "rag.html").read_text(encoding="utf-8")
+    assert '$("artLink").href = `/articles/${encodeURIComponent(A[ai].slug)}`' in JS
+    data = json.loads((ROOT / "web" / "tools" / "rag_data.json").read_text(encoding="utf-8"))
+    for a in data["articles"]:
+        assert client.get(f"/articles/{a['slug']}").status_code == 200, a["slug"]
+
+
+def test_on_your_own_computer_the_runs_line_says_nothing():
+    # the line about your own key and no cap is gone (the owner, 2026-12-16); the hosted count stays
+    assert "Running on your own computer" not in JS
+    assert '$("runs").hidden = status.known && !status.hosted;' in JS and "live answers left today" in JS
+
+
+def test_one_mark_per_chunk_sent_to_the_model_in_every_step():
+    # a chunk in the prompt wears the same numbered mark in each step, and the star means only "holds the answer"
+    for where in ("map(n => slot(n))", "out += slot(p)", "slot(p) : n + 1", "slot(m[1], m[0])", 'data-slot="${m + 1}"', "${slots()}"):
+        assert where in JS, where
+    assert "star(X(qx)" not in JS and "diamond(qx, qy" in JS
+    # drawn before the numbered squares, so a square next to the question stays seen and pressable (a phone hid square 3)
+    assert JS.index("diamond(qx, qy") < JS.index('class="mslot"')
+    assert 'class="cn"' not in JS and 'class="cb p"' not in JS
+
+
+def test_the_top_nav_has_tools_and_marks_it_here():
+    # Tools went up top, between Blog and About me, on the owner's pick (2026-12-16; UAT row 664)
     nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', client.get("/tools/rag").text, re.S).group(1)
-    assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/about"]
-    assert "aria-current" not in nav
+    assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/tools/rag", "/about"]
+    assert re.findall(r"aria-current", nav) == ["aria-current"] and '<a href="/tools/rag" aria-current="page">Tools</a>' in nav
+
+
+def test_the_home_page_links_tools_in_its_bar_and_its_menu():
+    page = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
+    site = re.search(r'<span class="ld-site">(.*?)</span>', page, re.S).group(1)
+    menu = re.search(r'<details class="ld-menu"[^>]*>(.*?)</details>', page, re.S).group(1)
+    assert '<a href="/blog">Blog</a><a href="/tools/rag">Tools</a><a href="/about">' in site
+    assert '<a href="/blog">Blog</a><a href="/tools/rag">Tools</a><a href="/glossary">' in menu
+
+
+@pytest.mark.parametrize("unit", ["knowledge", "vectors"])
+def test_units_3_and_21_end_on_a_row_to_the_simulator(unit):  # UAT row 665
+    src = (ROOT / "web" / "learn" / f"{unit}.html").read_text(encoding="utf-8")
+    assert 'tool: { href: "/tools/rag", label: "Try it in the RAG simulator" },' in src
+
+
+def test_only_the_units_a_free_tool_drills_link_it_from_the_end_screen():
+    # Units 3 and 21 to the RAG simulator, Unit 15 to the cost and ROI calculator (tests/test_roi_calc.py)
+    has = {p.stem: m.group(1) for p in (ROOT / "web" / "learn").glob("*.html")
+           if (m := re.search(r'tool: \{ href: "([^"]+)"', p.read_text(encoding="utf-8")))}
+    assert has == {"knowledge": "/tools/rag", "vectors": "/tools/rag", "value": "/tools/roi"}
+
+
+def test_the_end_screen_row_shows_once_passed_as_the_last_button():
+    # COURSE_SOP F32: a row of its own goes last, never between Share and the retake; Back to Learn stays the plain link under it
+    eng = (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
+    nav = eng[eng.index('<div class="du-endnav">'):]
+    nav = nav[:nav.index("</div></div>`")]
+    row = '${passed && L.tool ? `<a class="du-go ghost du-tool" href="${esc(L.tool.href)}">${esc(L.tool.label)} →</a>` : ""}'
+    assert row in nav and nav.index("data-retry") < nav.index(row) < nav.index('class="du-out"')
+    css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
+    assert ".du-endnav > .du-go.du-tool { flex-basis: 100%; }" in css
 
 
 def test_search_engines_and_ai_assistants_can_find_it():

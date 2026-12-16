@@ -11,6 +11,7 @@ customer's orders, tracking, returns and tickets.
 
 Run:  uv run uvicorn server:app --port 8800 --reload
 """
+import functools
 import html
 import inspect
 import json
@@ -43,11 +44,34 @@ from agent import loop as agent_loop
 from evals import code_checks, monitor, online
 from evals import report as eval_report
 from evals import review
-from workshop import challenges, coach, feedback, learn, meaning, observe_lab, progress, rag_sim, runs, skill_lab, story
+from workshop import challenges, coach, dark, feedback, learn, meaning, observe_lab, progress, rag_sim, roi_calc, runs, skill_lab, story
 
 app = FastAPI(title="Agent Classroom")
 app.middleware("http")(hosted.middleware)  # the hosted site: a cookie per visitor and a folder each (agent/hosted.py); off on a laptop
 app.mount("/static", StaticFiles(directory=ROOT / "web"), name="static")
+
+
+def _dark_href(name: str = "dark.css") -> str:
+    """/skin/dark.css (style.css's colors turned for the Dark look) or /skin/skins.css (skins.css with its own turned
+    colors, workshop/dark.py), with a version that changes when the file or the maker does."""
+    src = "style.css" if name == "dark.css" else "skins.css"
+    v = max(int((ROOT / "web" / src).stat().st_mtime), int(Path(dark.__file__).stat().st_mtime))
+    return f"/skin/{name}?v={v}"
+
+
+@functools.lru_cache(maxsize=8)
+def _dark_sheet(name: str, v: str) -> str:
+    if name == "dark.css":
+        return dark.dark_css((ROOT / "web" / "style.css").read_text(encoding="utf-8"))
+    return dark.skins((ROOT / "web" / "skins.css").read_text(encoding="utf-8"))
+
+
+@app.get("/skin/{name}")
+def dark_sheet(name: Literal["dark.css", "skins.css"]):
+    """The looks' CSS: style.css's hard-coded colors turned for the Dark look (inert unless <html data-skin="dark">),
+    and skins.css with its own colors turned the same way, just before its hand-written Dark rules."""
+    v = _dark_href(name).split("=")[1]
+    return PlainTextResponse(_dark_sheet(name, v), media_type="text/css", headers={"Cache-Control": "no-cache"})
 
 
 @app.middleware("http")
@@ -64,6 +88,7 @@ app.include_router(skill_lab.router)  # Unit 22's API: Penny's skills, which one
 app.include_router(observe_lab.router)  # Unit 23's API: Penny's spans, Phoenix, the pilot week's questions, what leaves the laptop (workshop/observe_lab.py)
 app.include_router(observe_lab.receiver)  # Unit 23's own OTLP receiver at /otlp, so Trace export needs nothing installed
 app.include_router(rag_sim.router)  # the free RAG simulator at /tools/rag and its capped API (workshop/rag_sim.py)
+app.include_router(roi_calc.router)  # the free cost and ROI calculator at /tools/roi (workshop/roi_calc.py)
 app.include_router(runs.router)  # the Run buttons and article editor on the Advanced lessons (workshop/runs.py)
 
 SWITCHES = hosted.VisitorSwitches(Switches())  # one set on a laptop; one per visitor on the hosted site
@@ -178,8 +203,9 @@ _ICON = {  # 24x24 line icons, drawn with the text color
     "agent": '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9.5 13h.01M14.5 13h.01M9 16.5h6"/>',
     "watch": '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
     "you": '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>',
-    "look": '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z"/>'
-            '<circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.2" r="1.2"/><circle cx="15" cy="7.8" r="1.2"/>',  # a paint palette: the Look button
+    # The light/dark button: a moon while the page is light (press it for dark), a sun while it is dark (skins.css).
+    "look": '<path class="i-moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'
+            '<g class="i-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></g>',
 }
 
 
@@ -247,10 +273,11 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
                 + (f' data-core="{core if core == "all" else " ".join(map(str, core))}"' if core else "")) if href in lessons else ""
         return f'<a href="{href}"{current if href == active else ""}{done}>{n}{html.escape(label)}{under}</a>'
     nav = "".join(f"<h2>{group}</h2>" + "".join(link(h, label) for h, label in items) for group, items in NAV)
-    # The skin you picked (web/skin.js; Cream paper unless you chose another), set before anything paints.
+    # Light or dark (web/skin.js; light, Cream paper, unless you pressed the moon), set before anything paints.
+    # The Dark look's turned colors for style.css (workshop/dark.py) load before skins.css, so skins.css has the last word.
     script = ('<script>(()=>{let s;try{s=localStorage.getItem("site.skin")}catch{}'
-              'if(s!=="today")document.documentElement.dataset.skin=s==="soft"?s:"paper"})()</script>'
-              f'<link rel="stylesheet" href="{asset("skins.css")}">')
+              'document.documentElement.dataset.skin=s==="dark"?"dark":"paper"})()</script>'
+              f'<link rel="stylesheet" href="{_dark_href()}"><link rel="stylesheet" href="{_dark_href("skins.css")}">')
     script += f'<script src="{asset("faces.js")}"></script>'  # face(): the same picture for a person on every page
     script += f'<script src="{asset("icons.js")}"></script>'  # icon(): the drawn icons for labels, in place of emoji
     script += f'<script src="{asset("xp.js")}"></script>'     # XP and levels from the units
@@ -277,12 +304,14 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
         script += (f'<script>window.STORE = {json.dumps(info)};</script>'
                    f'<script src="{asset("widget.js")}" defer></script>')
     bar, seg = _tab_bar(active)
+    if not on_site:
+        body = dark.dark_page(body)  # the Dark look's colors for the page's own <style> blocks and SVG colors
     return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>{html.escape(title)} · {store if active == "/shop" else APP_NAME}</title>{meta}
 {SHOP_ICON if active == "/shop" else seo.FAVICON}{SSR}<link rel="stylesheet" href="{asset("style.css")}">{script}</head><body class="{body_class}">
 <aside class="side"><div class="side-top"><a class="side-brand" href="/" title="Home">{APP_NAME}</a>
-<button type="button" class="side-look" id="look-open" aria-haspopup="dialog" aria-controls="look" aria-expanded="false" title="Look"><svg viewBox="0 0 24 24" aria-hidden="true">{_ICON["look"]}</svg><span class="sr">Look</span></button></div>
+<button type="button" class="side-look" id="look-open" aria-pressed="false" title="Dark look"><svg viewBox="0 0 24 24" aria-hidden="true">{_ICON["look"]}</svg><span class="sr">Dark look</span></button></div>
 <a class="side-xp" id="side-xp" href="/you" title="Your progress"></a>
 <div id="side-cont" hidden></div>
 <nav aria-label="Workshop">{nav}</nav>

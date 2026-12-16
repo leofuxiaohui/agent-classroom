@@ -238,19 +238,40 @@ function verdictOf(L) {
 }
 function render() {
   C = compute();
-  renderAsk(); renderDocs(); renderChunks(); renderMap(); renderSearch(); renderPrompt(); renderAnswer(); renderRail();
+  renderAsk(); renderDocs(); renderChunks(); renderMap(); renderSearch(); renderPrompt(); renderAnswer(); renderRail(); renderFollow();
+  lightSlot(litSlot, true);
   scheduleEmbed();
+}
+
+// One mark for a chunk sent to the model, the same in every step: its number is its place in the prompt, which is
+// its rank in search. Point at one (or tap it) and the same chunk lights up everywhere (lightSlot below).
+const slot = (n, text = n) => `<span class="slot" data-slot="${n}" title="Sent to the model as [${n}]">${text}</span>`;
+const slots = () => C.ids.map((_, n) => slot(n + 1)).join(" ");
+let litSlot = "";
+function lightSlot(n, again = false) {
+  if (n === litSlot && !again) return;
+  litSlot = n;
+  document.querySelectorAll(".lit-slot").forEach(e => e.classList.remove("lit-slot"));
+  if (n) document.querySelectorAll(`[data-slot="${n}"]`).forEach(e => e.classList.add("lit-slot"));
+}
+function renderFollow() {
+  const f = $("follow"), touch = matchMedia("(hover: none)").matches;
+  f.innerHTML = !C.q.trim() ? "Type a question: search sends the chunks that match it best to the model, numbered from [1]."
+    : C.k === 0 ? "Top-k is 0, so search sends no chunk to the model."
+    : !C.ids.length ? "No chunk matches your question, so search sends nothing to the model."
+    : `<b>Follow the numbers.</b> Search ranks every chunk and sends the top ${C.ids.length} to the model, best match first: ${slots()}. ${touch ? "Tap" : "Point at"} one to find it in every step.`;
 }
 
 function runsLine() {
   if (!status.known) return "";
-  if (!status.hosted) return "Running on your own computer: live answers use your model key, with no daily cap.";
+  if (!status.hosted) return "";  // on your own computer: your key, no cap, nothing to say
   return `${status.left} of ${status.per_day} live answers left today. The sample settings play recorded answers for free.`;
 }
 function renderAsk() {
   if ($("q").value !== S.q) $("q").value = S.q;
   $("qLabel").textContent = C.mine ? "Ask your text" : "Ask the Copper Pot help center";
   $("runs").textContent = runsLine();
+  $("runs").hidden = status.known && !status.hosted;
   $("run").disabled = $("runBar").disabled = busy;
   document.querySelectorAll("#try .chip").forEach(b => b.setAttribute("aria-pressed", String(S.docs === "cp" && C.q === D.questions[+b.dataset.q] && !S.preset)));
   document.querySelectorAll("#breaks .chip").forEach(b => b.setAttribute("aria-pressed", String(S.preset === b.dataset.p)));
@@ -295,7 +316,9 @@ function renderDocs() {
   const inp = new Map();
   C.ids.forEach((i, n) => { const a = C.cut.chunks[i].a; inp.set(a, [...(inp.get(a) || []), n + 1]); });
   const shown = shownArticle();
-  $("arts").innerHTML = A.map((a, i) => `<button type="button" class="art${inp.has(i) ? " inp" : ""}" data-a="${i}" aria-current="${i === shown}"><i style="background:${TOPIC_HEX[D.topics.indexOf(a.topic)]}"></i>${esc(a.title)}${(inp.get(i) || []).map(n => `<span class="cn">${n}</span>`).join("")}</button>`).join("");
+  $("arts").innerHTML = A.map((a, i) => `<button type="button" class="art${inp.has(i) ? " inp" : ""}" data-a="${i}" aria-current="${i === shown}"><i style="background:${TOPIC_HEX[D.topics.indexOf(a.topic)]}"></i>${esc(a.title)}${(inp.get(i) || []).map(n => slot(n)).join("")}</button>`).join("");
+  $("artsNote").textContent = (C.ids.length ? "A number on an article: one of its chunks went to the model in that place, [1] first. "
+    : "No article sent a chunk to the model. ") + `${matchMedia("(hover: none)").matches ? "Tap" : "Click"} one to see how it was cut.`;
 }
 
 function renderChunks() {
@@ -307,6 +330,7 @@ function renderChunks() {
   const ai = shownArticle();
   $("pickRow").hidden = C.mine;
   if (!C.mine) $("pick").innerHTML = A.map((a, i) => `<option value="${i}"${i === ai ? " selected" : ""}>${esc(a.title)}</option>`).join("");
+  if (!C.mine) $("artLink").href = `/articles/${encodeURIComponent(A[ai].slug)}`;  // the real help article on the store
   $("lgOv").hidden = S.cut === "heading" || S.ov === 0;
   $("lgGold").hidden = C.qi < 0;
   const mineChunks = [];  // which chunks hold each word of the shown article
@@ -323,12 +347,13 @@ function renderChunks() {
     for (let j = 0; j < lw.length; j++, w++) {
       if (starts.has(w)) {
         const ci = starts.get(w), p = inPrompt.get(ci);
-        if (p) out += `<span class="cb p" title="In the prompt as [${p}]">${p}</span>`;
+        if (p) out += slot(p);
         if (C.gold.has(ci)) out += `<span class="cb g" title="Holds the answer">★</span>`;
       }
       const cov = cover[w] || [];
-      const cls = cov.some(x => inPrompt.has(mineChunks[x])) ? "wp" : cov.length > 1 ? "wo" : cov.length ? `w${cov[0] % 2}` : "";
-      out += `<span class="${cls}">${esc(lw[j].replace(/\*\*/g, ""))} </span>`;
+      const sent = cov.map(x => inPrompt.get(mineChunks[x])).filter(Boolean);
+      const cls = sent.length ? "wp" : cov.length > 1 ? "wo" : cov.length ? `w${cov[0] % 2}` : "";
+      out += `<span class="${cls}"${sent.length ? ` data-slot="${Math.min(...sent)}"` : ""}>${esc(lw[j].replace(/\*\*/g, ""))} </span>`;
     }
     html += `<div class="ln${hd ? " hd" : ""}">${out}</div>`;
   }
@@ -336,11 +361,12 @@ function renderChunks() {
   box.innerHTML = html;
   if (box.dataset.key !== key) {
     box.dataset.key = key;
-    const first = box.querySelector(".cb.p") || box.querySelector(".cb.g");
+    const first = box.querySelector(".slot") || box.querySelector(".cb.g");
     box.scrollTop = box._top = first ? Math.max(0, first.offsetTop - 40) : 0;
   } else box.scrollTop = box._top || 0;
 }
 
+const diamond = (cx, cy, R) => `M${cx} ${cy - R}L${cx + R} ${cy}L${cx} ${cy + R}L${cx - R} ${cy}Z`;
 function star(cx, cy, R, r) {
   let d = "";
   for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, rr = i % 2 ? r : R; d += `${i ? "L" : "M"}${(cx + rr * Math.cos(a)).toFixed(1)} ${(cy + rr * Math.sin(a)).toFixed(1)}`; }
@@ -350,9 +376,11 @@ const mapSize = () => innerWidth < 640 ? [1000, 860] : [1000, 520];
 const dotColor = c => C.mine ? TOPIC_HEX[0] : TOPIC_HEX[D.topics.indexOf(A[c.a].topic)];
 function renderMap() {
   const svg = $("mapSvg"), off = $("mapOff"), E = C.emb, xy = E.xy;
-  const starKey = `<span><svg width="16" height="16" viewBox="-12 -12 24 24" style="vertical-align:-3px;margin-right:5px" aria-hidden="true"><path d="${star(0, 0, 11, 5)}" fill="#ffd95e" stroke="#1f1f27" stroke-width="2"/></svg>your question</span>`;
+  const qKey = `<span><svg width="16" height="16" viewBox="-12 -12 24 24" aria-hidden="true"><path d="${diamond(0, 0, 11)}" fill="#1f1f27"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">?</text></svg>your question</span>`;
   $("mapLegend").innerHTML = (C.mine ? `<span><i class="dot" style="background:${TOPIC_HEX[0]}"></i>a chunk of your text</span>`
-    : D.topics.map((t, i) => `<span><i class="dot" style="background:${TOPIC_HEX[i]}"></i>${esc(t)}</span>`).join("")) + starKey;
+    : D.topics.map((t, i) => `<span><i class="dot" style="background:${TOPIC_HEX[i]}"></i>${esc(t)}</span>`).join(""))
+    + (C.ids.length ? `<span><span class="slot">1</span>sent to the model as [1]</span>` : "")
+    + (C.gold.size ? `<span><span class="cb g">★</span>holds the answer</span>` : "") + qKey;
   if (!xy) {
     svg.innerHTML = ""; svg.setAttribute("viewBox", "0 0 1000 300");
     off.hidden = false;
@@ -368,27 +396,34 @@ function renderMap() {
   const inP = new Map(C.ids.map((i, n) => [i, n + 1]));
   const u = Wv / Math.max(280, svg.clientWidth || 760), n = C.cut.chunks.length;
   const rd = (n > 200 ? 4 : n > 40 ? 5.5 : 7) * u, rp = 12 * u, fs = 13 * u;
-  let s = "";
+  let s = "", stars = "";
+  const goldStar = (x, y) => { stars += `<path d="${star(x, y, 8 * u, 3.6 * u)}" fill="#ffd95e" stroke="#1f1f27" stroke-width="${(1.5 * u).toFixed(1)}" pointer-events="none"/>`; };
   C.cut.chunks.forEach((c, i) => {
     if (inP.has(i)) return;
-    s += `<circle cx="${X(xy[i][0]).toFixed(1)}" cy="${Y(xy[i][1]).toFixed(1)}" r="${rd.toFixed(1)}" fill="${dotColor(c)}" fill-opacity=".6" ${C.gold.has(i) ? `stroke="#1f1f27" stroke-width="${(1.8 * u).toFixed(1)}" stroke-dasharray="${(2.5 * u).toFixed(1)} ${(2 * u).toFixed(1)}"` : ""} data-i="${i}"/>`;
+    const x = X(xy[i][0]), y = Y(xy[i][1]);
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rd.toFixed(1)}" fill="${dotColor(c)}" fill-opacity=".6" data-i="${i}"/>`;
+    if (C.gold.has(i)) goldStar(x + rd, y - rd);
   });
   if (E.qxy) {
     const [qx, qy] = E.qxy;
     C.ids.forEach(i => { s += `<line x1="${X(qx).toFixed(1)}" y1="${Y(qy).toFixed(1)}" x2="${X(xy[i][0]).toFixed(1)}" y2="${Y(xy[i][1]).toFixed(1)}" stroke="#1f1f27" stroke-width="${(1.5 * u).toFixed(1)}" stroke-dasharray="${(4 * u).toFixed(1)} ${(3 * u).toFixed(1)}"/>`; });
   }
-  C.ids.forEach((i, m) => {
-    const c = C.cut.chunks[i], x = X(xy[i][0]), y = Y(xy[i][1]);
-    s += `<g data-i="${i}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rp.toFixed(1)}" fill="${dotColor(c)}" stroke="#1f1f27" stroke-width="${(2 * u).toFixed(1)}" data-i="${i}"/><text x="${x.toFixed(1)}" y="${(y + fs * .36).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="800" fill="#fff" pointer-events="none">${m + 1}</text></g>`;
+  if (E.qxy) {  // your question: a dark diamond (the star means one thing on the page: holds the answer), under the numbered squares so none hides
+    const qx = X(E.qxy[0]), qy = Y(E.qxy[1]);
+    s += `<path d="${diamond(qx, qy, 15 * u)}" fill="#1f1f27" stroke="#fff" stroke-width="${(1.5 * u).toFixed(1)}" data-q="1"/><text x="${qx.toFixed(1)}" y="${(qy + 5.5 * u).toFixed(1)}" text-anchor="middle" font-size="${(16 * u).toFixed(1)}" font-weight="800" fill="#fff" pointer-events="none">?</text>`;
+  }
+  C.ids.forEach((i, m) => {  // the chunks sent to the model: the same numbered mark as in every other step
+    const x = X(xy[i][0]), y = Y(xy[i][1]), h = rp * .9;
+    s += `<g class="mslot" data-i="${i}" data-slot="${m + 1}"><rect x="${(x - h).toFixed(1)}" y="${(y - h).toFixed(1)}" width="${(2 * h).toFixed(1)}" height="${(2 * h).toFixed(1)}" rx="${(4 * u).toFixed(1)}" stroke-width="${(2 * u).toFixed(1)}" data-i="${i}"/><text x="${x.toFixed(1)}" y="${(y + fs * .36).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="800" pointer-events="none">${m + 1}</text></g>`;
+    if (C.gold.has(i)) goldStar(x + h, y - h);
   });
-  if (E.qxy) { const [qx, qy] = E.qxy; s += `<path d="${star(X(qx), Y(qy), 15 * u, 7 * u)}" fill="#ffd95e" stroke="#1f1f27" stroke-width="${(2 * u).toFixed(1)}" data-q="1"/>`; }
-  svg.innerHTML = s;
+  svg.innerHTML = s + stars;
   let note;
   if (!E.qxy) note = !C.q ? "Type a question to see where it lands." : E.state === "pending" ? "Embedding your question…"
-    : E.state === "err" ? E.msg : "The embedding model isn't running on this server, so your question has no star. Keyword search still works.";
-  else note = C.method === "keyword" ? "Keyword search doesn't use this map: it counts shared words. The numbered dots are what it picked; see how far they sit from your question."
+    : E.state === "err" ? E.msg : "The embedding model isn't running on this server, so your question has no place on the map. Keyword search still works.";
+  else note = C.method === "keyword" ? "Keyword search doesn't use this map: it counts shared words. The numbered squares are what it sent to the model; see how far they sit from your question."
     : C.k === 0 ? "Top-k is 0: nothing is picked."
-    : `Numbered dots are the chunks in the prompt.${C.gold.size ? " A dashed ring marks a chunk that holds the answer." : ""} Hover a dot to read it.`;
+    : `The numbered squares are the chunks sent to the model, [1] the best match; the dashed lines show how far each sits from your question. ${matchMedia("(hover: none)").matches ? "Tap" : "Point at"} a dot to read it.`;
   $("mapNote").textContent = note;
 }
 
@@ -422,10 +457,10 @@ function renderSearch() {
   const max = C.ranked.length ? C.ranked[0].s : 1, show = C.ranked.slice(0, Math.max(6, C.k));
   $("hits").innerHTML = show.length ? show.map((r, n) => {
     const c = C.cut.chunks[r.i], p = inP.get(r.i), sc = C.method === "keyword" ? r.s.toFixed(1) : C.method === "meaning" ? r.s.toFixed(2) : r.s.toFixed(4);
-    const tags = [p ? `<span class="tag in">in the prompt [${p}]</span>` : `<span class="tag out">left out</span>`];
+    const tags = [p ? `<span class="tag in">sent to the model</span>` : `<span class="tag out">left out</span>`];
     if (C.gold.has(r.i)) tags.push(`<span class="tag gold">★ holds the answer</span>`);
     if (C.method === "hybrid") tags.push(`<span class="tag rr">keyword ${r.kr ? "#" + r.kr : "no match"} · meaning #${r.vr}</span>`);
-    return `<li class="hit${p ? " in" : ""}" data-i="${r.i}"><span class="rk">${n + 1}</span><div><div class="hl">${esc(C.label(c))}</div><div class="sn">${snippet(C.text(c), qt, C.method !== "meaning")}</div><div class="tags">${tags.join("")}</div></div><div class="scw"><div class="sc">${sc}</div><div class="bar"><i style="width:${Math.max(3, 100 * r.s / max).toFixed(0)}%"></i></div></div></li>`;
+    return `<li class="hit${p ? " in" : ""}" data-i="${r.i}"${p ? ` data-slot="${p}"` : ""}><span class="rk">${p ? slot(p) : n + 1}</span><div><div class="hl">${esc(C.label(c))}</div><div class="sn">${snippet(C.text(c), qt, C.method !== "meaning")}</div><div class="tags">${tags.join("")}</div></div><div class="scw"><div class="sc">${sc}</div><div class="bar"><i style="width:${Math.max(3, 100 * r.s / max).toFixed(0)}%"></i></div></div></li>`;
   }).join("") : `<li class="hit"><span class="rk">–</span><div class="sn">${C.q ? "No chunk shares a word with your question, so keyword search finds nothing." : "Type a question to search."}</div></li>`;
   const more = C.ranked.length - show.length;
   $("s4note").textContent = more > 0 ? `${more} more chunks scored lower.` : "";
@@ -435,7 +470,7 @@ function renderSearch() {
     else {
       const best = C.ranked.findIndex(r => C.gold.has(r.i));
       g = best < 0 ? "★ The chunk with the answer shares no words with the question, so keyword search never finds it."
-        : best < C.k ? `★ The chunk with the answer ranks #${best + 1}: it's in the prompt.` : `★ The chunk with the answer ranks #${best + 1}: it's left out.`;
+        : best < C.k ? `★ The chunk with the answer ranks #${best + 1}, so it goes to the model as [${best + 1}].` : `★ The chunk with the answer ranks #${best + 1}: below the top ${C.k}, so it's left out.`;
     }
   }
   $("goldline").textContent = g;
@@ -451,7 +486,10 @@ function renderPrompt() {
     const cut = C.user.indexOf("\n\n") + 2, head = C.user.slice(0, cut), rest = C.user.slice(cut);
     const qAt = rest.lastIndexOf("\n\nQuestion: ");
     const arts = rest.slice(0, qAt).split(/\n\n(?=\[\d+\] )/);
-    h += esc(head) + arts.map(a => a.startsWith("[") ? `<span class="p-art"><span class="p-lbl">${esc(a.slice(0, a.indexOf("\n")))}</span>${esc(a.slice(a.indexOf("\n")))}</span>` : esc(a)).join("\n\n") +
+    h += esc(head) + arts.map(a => {
+      const m = /^\[(\d+)\]/.exec(a), nl = a.indexOf("\n");
+      return m ? `<span class="p-art" data-slot="${m[1]}"><span class="p-lbl">${slot(m[1], m[0])}${esc(a.slice(m[0].length, nl))}</span>${esc(a.slice(nl))}</span>` : esc(a);
+    }).join("\n\n") +
       `\n\n<span class="p-q">${esc(rest.slice(qAt + 2))}</span>`;
   }
   $("prompt").innerHTML = h;
@@ -483,7 +521,7 @@ function renderAnswer() {
   badge.hidden = false;
   badge.textContent = a.kind === "live" ? "Live answer" : "Recorded answer";
   badge.className = "badge" + (a.kind === "live" ? " live" : "");
-  const txt = a.text ? esc(a.text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\[(\d)\]/g, (m, n) => +n >= 1 && +n <= L.C.ids.length ? `<button type="button" class="cite" data-cite="${n}" aria-label="Source ${n}">${n}</button>` : m).replace(/\n/g, "<br>")
+  const txt = a.text ? esc(a.text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\[(\d)\]/g, (m, n) => +n >= 1 && +n <= L.C.ids.length ? `<button type="button" class="cite" data-cite="${n}"${stale ? "" : ` data-slot="${n}"`} aria-label="Source ${n}">${n}</button>` : m).replace(/\n/g, "<br>")
     : "(The model sent back an empty answer.)";
   let check = "", cls = "";
   const c = L.C;
@@ -606,11 +644,15 @@ function wire() {
       if (li) { li.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "center" }); li.classList.remove("flash"); void li.offsetWidth; li.classList.add("flash"); }
     }
   });
+  const slotOf = t => t instanceof Element && t.closest("[data-slot]")?.dataset.slot || "";
+  document.addEventListener("pointerover", e => { if (e.pointerType !== "touch") lightSlot(slotOf(e.target)); });
+  document.addEventListener("pointerdown", e => { if (e.pointerType === "touch") lightSlot(slotOf(e.target)); });
+  document.addEventListener("focusin", e => lightSlot(slotOf(e.target)));
   $("chunks").addEventListener("scroll", e => { e.target._top = e.target.scrollTop; });
   $("pick").addEventListener("change", e => change({ show: +e.target.value }));
   $("rule").addEventListener("change", e => change({ rule: e.target.checked }));
   const tip = $("tip");
-  $("mapSvg").addEventListener("pointermove", e => {
+  const showTip = e => {
     const el = e.target.closest("[data-i], [data-q]");
     if (!el || !C) { tip.style.display = "none"; return; }
     if (el.dataset.q) tip.innerHTML = `<b>Your question</b><br>${esc(C.q)}`;
@@ -621,8 +663,12 @@ function wire() {
     tip.style.display = "block";
     const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8);
     tip.style.left = x + "px"; tip.style.top = y + "px";
-  });
-  $("mapSvg").addEventListener("pointerleave", () => { tip.style.display = "none"; });
+  };
+  $("mapSvg").addEventListener("pointermove", showTip);
+  $("mapSvg").addEventListener("pointerdown", showTip);  // a tap reads a dot on a phone, until the next tap
+  $("mapSvg").addEventListener("pointerleave", e => { if (e.pointerType !== "touch") tip.style.display = "none"; });
+  document.addEventListener("pointerdown", e => { if (!$("mapSvg").contains(e.target)) tip.style.display = "none"; });
+  addEventListener("scroll", () => { if (matchMedia("(hover: none)").matches) tip.style.display = "none"; }, { passive: true });
   let lastW = innerWidth;
   addEventListener("resize", () => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; renderMap(); } });
 }

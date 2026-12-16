@@ -6,6 +6,8 @@
 // moved: { ends: "wrong" } sends an old lesson's link (/learn/loop#ends, a lesson merged into another) to the lesson it's in now,
 //   and { search: "/learn/vectors#search" } to a lesson that moved to another unit. The unit it moved to can say
 //   carry: { from: "connect" }, so what you saved for it there comes along (carryOver, below).
+// tool: { href: "/tools/rag", label: "Try it in the RAG simulator" } puts a row on the end screen once you've passed: a
+//   free tool to play with the unit's idea, the last button, above Back to Learn (COURSE_SOP F32).
 // Each step: { id, short: "🎲 Why answers vary", title, body: html or () => html, mount: (el) => {...},
 //              lab: { kind, live, do, say, html, work },  <- the hands-on part, in a "Try it" frame (or a list of them; see LAB below).
 //                say: { at, into, items } gives the words the Try it asks you to type, ready to use (see SAY below)
@@ -1608,6 +1610,7 @@
         <div class="du-endnav">${passed ? certHtml() : ""}${passed ? `<button type="button" class="du-go ghost" data-share${window.Share && !window.Share.sys() ? ' aria-haspopup="menu" aria-expanded="false"' : ""}>Share</button>` : ""}
           ${!passed && look.length ? `<button type="button" class="du-go" data-at="${look[0]}">Review Lesson ${look[0] + 1}</button>` : ""}
           <button type="button" class="du-go ghost" data-retry>${passed ? "Take the quiz again" : "Try the quiz again"}</button>
+          ${passed && L.tool ? `<a class="du-go ghost du-tool" href="${esc(L.tool.href)}">${esc(L.tool.label)} →</a>` : ""}
           <a class="du-out" href="/units">Back to Learn</a></div></div>`;
     }
     // Your work, checked: a Try it you do in the site or the terminal (lab.work) ends on where it stands now, from

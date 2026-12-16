@@ -912,7 +912,7 @@ def _bar(active: str = "", extra: str = "", hub: bool = False) -> str:
     blog's front page) keeps the links on a phone, as a row of their own."""
     cur = ' aria-current="page"'
     return f"""<header class="bl-bar{' bl-hub' if hub else ''}"><div class="bl-top"><a class="bl-brand" href="/"><img src="/static/art/kai-paper.svg" alt="" width="28" height="28">{SITE_NAME}</a>
-<nav aria-label="Site"><a href="/"{cur if active == "home" else ""}>Home</a><a href="/blog"{cur if active == "blog" else ""}>Blog</a><a href="/about"{cur if active == "about" else ""}>About me</a></nav>
+<nav aria-label="Site"><a href="/"{cur if active == "home" else ""}>Home</a><a href="/blog"{cur if active == "blog" else ""}>Blog</a><a href="/tools/rag"{cur if active == "tools" else ""}>Tools</a><a href="/about"{cur if active == "about" else ""}>About me</a></nav>
 <a class="bl-btn" href="/learn/plan">Start the free course</a></div>{extra}</header>"""
 
 
@@ -2411,7 +2411,7 @@ def blog_post(slug: str, request: Request):
 def public_pages() -> list[str]:
     from workshop import learn  # here, so this module loads without the course
     return ["/", "/units", "/learn/plan", *(f"/learn/{k}" for k, _ in learn.LESSONS), "/agent",
-            *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/shop", "/tools/rag"]
+            *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/shop", "/tools/rag", "/tools/roi"]
 
 
 @router.get("/sitemap.xml")
@@ -2463,6 +2463,7 @@ def llms_txt(base: str) -> str:
     lines += ["", "## The course", "", f"- [Roadmap]({base}/units): every unit in order, and where you are", f"- [Glossary]({base}/glossary): every term the course uses",
               f"- [About]({base}/about): who made the course, {OWNER}",
               f"- [RAG simulator]({base}/tools/rag): a free tool to see chunking, search and the prompt in RAG, and break each on purpose",
+              f"- [Cost and ROI calculator]({base}/tools/roi): a free tool to work out what an AI customer service agent saves, costs to run, and when it pays back",
               f"- [The code on GitHub]({REPO}): the agent, the site and the course, to clone and run",
               f"- [Unit 0: Plan the job]({base}/learn/plan.md)"]
     lines += [f"- [Unit {i}: {name}]({base}/learn/{k}.md)" for i, (k, name) in enumerate(learn.LESSONS, 1)]

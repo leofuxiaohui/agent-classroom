@@ -37,9 +37,9 @@ def test_no_emoji_left_in_the_panel():
 def test_cream_paper_outlines_the_stickers_and_the_others_do_not():
     css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
     skins = (ROOT / "web" / "skins.css").read_text(encoding="utf-8")
-    assert ".bw-ico .o { stroke: none; }" in css  # Classic and Soft flat: color shapes, no outline
+    assert ".bw-ico .o { stroke: none; }" in css  # Dark: color shapes, no outline
     assert ':where([data-skin="paper"]) .bw-ico .o { stroke: var(--bw-ink);' in skins
-    assert ':where([data-skin="soft"]) .bw-ico' not in skins
+    assert ':where([data-skin="dark"]) .bw-ico' not in skins
 
 
 def test_a_short_title_and_one_word_roles():

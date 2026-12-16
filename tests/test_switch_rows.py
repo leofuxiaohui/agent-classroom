@@ -26,7 +26,7 @@ def test_a_skins_border_skips_the_toggles():
     assert ":where([data-skin]) .panel input:not([type=checkbox])" in SKINS
     assert ":where([data-skin]) .panel input," not in SKINS, "a border on the toggle pushes its knob out of the track"
     assert ":where([data-skin]) .sw input[type=checkbox] { box-shadow: 0 0 0 2px var(--ink); }" in SKINS
-    assert ':where([data-skin="soft"]) .sw input[type=checkbox] { box-shadow: 0 0 0 1.5px var(--edge-d); }' in SKINS
+    assert ':where([data-skin="dark"]) .sw input[type=checkbox] { box-shadow: 0 0 0 1.5px var(--edge-d); }' in SKINS
 
 
 def test_on_a_phone_wide_controls_go_under_the_words():

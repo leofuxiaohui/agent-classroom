@@ -1,0 +1,140 @@
+<!-- The cost and ROI calculator's page body: workshop/roi_calc.py puts it inside <main class="roi"> under the site's bar,
+     and fills {COURSE}, {POSTS}, {CODE}, {RUN} and {FAQ}. web/tools/roi.js runs the sum; web/tools/roi.css styles it. -->
+<section class="roi-hero">
+  <span class="sticker">Free tool · no sign-up</span>
+  <h1>AI customer service agent cost and ROI calculator</h1>
+  <p class="lede">What would a customer service agent save, what does it cost to run, and when does it pay for itself? The numbers to start from are for Copper Pot, a small kitchen store. Type your own: every line of the sum below updates as you go.</p>
+</section>
+
+<div class="calc">
+  <div class="groups">
+    <section class="card grp" aria-labelledby="g1">
+      <h2 id="g1"><i>1</i>Your customer service today</h2>
+      <div class="fields">
+        <label class="f">Chats a month<span class="inp"><input id="chats" type="number" min="0" step="100" inputmode="numeric"></span></label>
+        <label class="f">A person's cost per chat<small>pay plus overheads, for one chat</small><span class="inp"><span>$</span><input id="ticket" type="number" min="0" step="0.25" inputmode="decimal"></span></label>
+      </div>
+      <details class="fold" id="tickFold">
+        <summary>Work it out from minutes and pay</summary>
+        <div class="fields">
+          <label class="f">Minutes on one chat<span class="inp"><input id="mins" type="number" min="0" step="1" inputmode="decimal"></span></label>
+          <label class="f">Cost an hour<small>pay plus overheads</small><span class="inp"><span>$</span><input id="rate" type="number" min="0" step="1" inputmode="decimal"></span></label>
+        </div>
+        <p class="derived" id="tickOut"></p>
+        <button type="button" class="btn plain" id="useTick"></button>
+      </details>
+    </section>
+
+    <section class="card grp" aria-labelledby="g2">
+      <h2 id="g2"><i>2</i>How many chats it resolves</h2>
+      <div class="fields one">
+        <label class="f">Chats it resolves<small>closed with no person stepping in</small><span class="inp"><input id="res" type="number" min="0" max="100" step="1" inputmode="decimal"><span>%</span></span></label>
+      </div>
+      <p class="res-say" id="resSay"></p>
+      <div class="presets">
+        <p class="ask" id="askRes">Not sure? Tap what most of your chats ask for:</p>
+        <div class="chips" role="group" aria-labelledby="askRes">
+          <button type="button" class="chip" data-res="60">Order tracking <b>60%</b></button>
+          <button type="button" class="chip" data-res="40">Returns, refunds <b>40%</b></button>
+          <button type="button" class="chip" data-res="20">Product advice <b>20%</b></button>
+        </div>
+        <p class="note" id="resWhy">Tracking is one lookup; a refund or advice needs judgment. Round guesses: check yours in a trial.</p>
+      </div>
+      <details class="fold" id="reFold">
+        <summary id="reSum"></summary>
+        <div class="fields one">
+          <label class="f">Come back within 48 hours<small>share of the resolved ones: a person takes them after all</small><span class="inp"><input id="reopen" type="number" min="0" max="100" step="1" inputmode="decimal"><span>%</span></span></label>
+        </div>
+      </details>
+    </section>
+
+    <section class="card grp" aria-labelledby="g3">
+      <h2 id="g3"><i>3</i>What the agent costs</h2>
+      <div class="fields one">
+        <label class="f">The agent's cost per chat<small>the model, for every chat, resolved or not</small><span class="inp"><span>$</span><input id="cpc" type="number" min="0" step="0.0001" inputmode="decimal"></span></label>
+      </div>
+      <p class="derived" id="cpcNote"></p>
+      <div class="wi"><button type="button" class="btn" id="whatIf"></button><p class="hint" id="whatWhy"></p></div>
+      <details class="fold" id="cpcFold">
+        <summary>Pick a model or work it out</summary>
+        <p class="sub" id="askModel">From our test runs, Dec 2026</p>
+        <div class="chips" role="group" aria-labelledby="askModel">
+          <button type="button" class="chip" data-cpc="0.00021">gpt-6-luna · $0.00021</button>
+          <button type="button" class="chip" data-cpc="0.00036">claude-haiku-5-5 · $0.00036</button>
+          <button type="button" class="chip" data-cpc="0.0055">claude-sonnet-5-5 · $0.0055</button>
+        </div>
+        <p class="sub">Or from your own tokens and prices</p>
+        <div class="fields">
+          <label class="f">Turns a chat<span class="inp"><input id="t_turns" type="number" min="0" step="1" value="4"></span></label>
+          <label class="f">Input tokens a turn<small>prompt, tools, history</small><span class="inp"><input id="t_in" type="number" min="0" step="100" value="2200"></span></label>
+          <label class="f">Output tokens a turn<span class="inp"><input id="t_out" type="number" min="0" step="10" value="120"></span></label>
+          <label class="f">Input from cache<small>billed at a tenth</small><span class="inp"><input id="t_cache" type="number" min="0" max="100" step="5" value="85"><span>%</span></span></label>
+          <label class="f">$ per million input<small>your provider's price</small><span class="inp"><span>$</span><input id="t_pin" type="number" min="0" step="0.1" value="1"></span></label>
+          <label class="f">$ per million output<span class="inp"><span>$</span><input id="t_pout" type="number" min="0" step="0.5" value="5"></span></label>
+        </div>
+        <p class="derived" id="tokOut"></p>
+        <button type="button" class="btn plain" id="useTok"></button>
+      </details>
+      <div class="fields build">
+        <label class="f">Build, once<small>setup, linking your order system, tests</small><span class="inp"><span>$</span><input id="build" type="number" min="0" step="500" inputmode="decimal"></span></label>
+        <label class="f">Upkeep a month<small>a few hours a week reading chats, fixes, hosting</small><span class="inp"><span>$</span><input id="upkeep" type="number" min="0" step="50" inputmode="decimal"></span></label>
+      </div>
+    </section>
+  </div>
+
+  <aside class="card result" id="result" aria-labelledby="rh">
+    <h2 id="rh">What it comes to</h2>
+    <div class="big">
+      <div class="stat" id="netBox"><small id="netLabel">Saves each month, after costs</small><div class="num" id="net"></div><p id="netWords"></p><p class="why" id="netWhy" hidden></p></div>
+      <div class="pair">
+        <div class="stat alt"><small id="payLabel">Pays back the build in</small><div class="num" id="payback"></div><p id="payWords"></p></div>
+        <div class="stat alt"><small>Breaks even at</small><div class="num" id="be"></div><p id="beWords"></p></div>
+      </div>
+      <p class="per" id="perReal"></p>
+    </div>
+    <div class="acts"><button type="button" class="btn plain" id="share">Copy a link to these numbers</button></div>
+    <p class="copied" id="copied"></p>
+    <p class="sr" id="live" aria-live="polite"></p>
+  </aside>
+</div>
+
+<h2 id="how">How the sum works</h2>
+<p class="lede under">Eight lines in three parts, with your numbers in them. Nothing is hidden: this is the whole method.</p>
+<div class="card sum" id="sum"></div>
+
+<div class="two">
+  <section class="card">
+    <h3>What a service agent cost to run in our tests</h3>
+    <p>The course's service agent answered 24 test chats twice on each model, with the provider's prompt cache on (Dec 2026). <a href="{RUN}">The run's raw answers</a>.</p>
+    <table class="m"><thead><tr><th>Model</th><th>Per 1,000 chats</th></tr></thead>
+      <tbody><tr><td>gpt-6-luna</td><td>$0.21</td></tr><tr><td>claude-haiku-5-5</td><td>$0.36</td></tr><tr><td>claude-sonnet-5-5</td><td>$5.50</td></tr></tbody></table>
+  </section>
+  <section class="card">
+    <h3>What this leaves out</h3>
+    <ul class="plain">
+      <li>If your team is salaried, saved time goes to other work. It comes off the bill only when you hire less.</li>
+      <li>A person may still glance over chats the agent closed. If so, lower a person's cost per chat a little.</li>
+      <li>A hand-off can take a person longer than a fresh chat, since they read the chat first.</li>
+      <li>Customers who give up without writing back look resolved but aren't.</li>
+    </ul>
+  </section>
+</div>
+
+<h2>Learn why</h2>
+<div class="two">
+  <section class="card">
+    <h3>In the free course</h3>
+    <ul class="plain">{COURSE}</ul>
+  </section>
+  <section class="card">
+    <h3>On the blog</h3>
+    <ul class="plain">{POSTS}</ul>
+  </section>
+</div>
+
+<section class="faq">
+  <h2>Questions people ask</h2>
+{FAQ}
+</section>
+
+<p class="end">Runs in your browser: nothing you type leaves this page. The method is the whole sum above, and <a href="{CODE}">the code is open</a>. More free tools: the <a href="/tools/rag">RAG simulator</a>.</p>

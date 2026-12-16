@@ -1,0 +1,153 @@
+"""The cost and ROI calculator (/tools/roi, workshop/roi_calc.py): a free page where anyone works out what an AI customer
+service agent saves, costs to run and keep up, when it pays back, and the resolution rate it needs. The sum runs in the
+browser (web/tools/roi.js); these tests check the page, what search engines read, and that the numbers the page states
+in words agree with the sum and with the measured model table."""
+import hashlib
+import html
+import json
+import re
+
+import pytest
+from fastapi.testclient import TestClient
+
+import seo
+import server
+from agent.config import ROOT
+from workshop import roi_calc
+
+TOOLS = ROOT / "web" / "tools"
+JS = (TOOLS / "roi.js").read_text(encoding="utf-8")
+BODY = (TOOLS / "roi.html").read_text(encoding="utf-8")
+client = TestClient(server.app)
+
+
+def _defaults() -> dict[str, float]:
+    line = re.search(r"^const D = \{(.*)\};$", JS, re.M).group(1)
+    return {k: float(v.strip('"')) for k, v in re.findall(r'(\w+): ("?[\d.]+"?)', line)}
+
+
+def roi(chats, ticket, res, reopen, cpc, build, upkeep, **_):
+    """The page's sum, line for line (draw() in roi.js)."""
+    resolved = chats * res / 100
+    real = resolved - resolved * reopen / 100
+    costs = chats * cpc + upkeep
+    net = real * ticket - costs
+    be = costs / ticket / (1 - reopen / 100) / chats
+    return {"net": net, "pay": build / net if net > 0 else None, "be": be, "per_real": costs / real}
+
+
+def _page() -> str:
+    r = client.get(roi_calc.PATH)
+    assert r.status_code == 200
+    return r.text
+
+
+def test_the_page_is_public_with_its_faq_and_structured_data():
+    page = _page()
+    assert "<title>AI customer service agent cost and ROI calculator | " in page
+    assert "<h1>AI customer service agent cost and ROI calculator</h1>" in page
+    blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
+    found = [x for b in blocks for x in (b if isinstance(b, list) else b.get("@graph", [b]))]
+    kinds = {x["@type"]: x for x in found}
+    app = kinds["WebApplication"]
+    assert app["isAccessibleForFree"] is True and app["offers"]["price"] == "0" and app["url"].endswith("/tools/roi")
+    assert [q["name"] for q in kinds["FAQPage"]["mainEntity"]] == [q for q, _ in roi_calc.FAQ]
+    assert [i["name"] for i in kinds["BreadcrumbList"]["itemListElement"]][-1] == "Cost and ROI calculator"
+    for q, a in roi_calc.FAQ:
+        assert f"<summary>{html.escape(q)}</summary><p>{html.escape(a)}</p>" in page
+    assert not re.search(r"\{[A-Z]+\}", page), "a field in roi.html was left unfilled"
+
+
+def test_the_top_nav_marks_no_link_as_here():
+    # The bar's Tools goes to the RAG simulator (HOME_SOP D7), so on this page none of its links is "here".
+    bar = _page().split('<nav aria-label="Site">', 1)[1].split("</nav>", 1)[0]
+    assert '/tools/rag"' in bar and "aria-current" not in bar
+
+
+def test_search_engines_and_ai_assistants_can_find_it():
+    assert "/tools/roi</loc>" in client.get("/sitemap.xml").text
+    assert "/tools/roi): " in client.get("/llms.txt").text
+    post = seo.post("how-to-measure-an-ai-support-agent-roi")
+    assert "](/tools/roi)" in post["body"]
+
+
+def test_unit_15_ends_on_a_row_to_the_calculator():  # UAT row 669
+    src = (ROOT / "web" / "learn" / "value.html").read_text(encoding="utf-8")
+    assert 'tool: { href: "/tools/roi", label: "Try it in the ROI calculator" },' in src
+
+
+def test_the_faq_states_what_the_sum_gives():
+    d = _defaults()
+    assert d == {"chats": 2000, "ticket": 4, "mins": 8, "rate": 30, "res": 40, "reopen": 6, "cpc": 0.00021, "build": 5000,
+                 "upkeep": 800}
+    assert d["mins"] / 60 * d["rate"] == d["ticket"]  # the $4 a chat is 8 minutes at $30 an hour, as the FAQ says
+    base, flat = roi(**d), roi(**{**d, "cpc": 2})
+    assert round(base["be"] * 100) == 11 and round(flat["be"] * 100) == 64
+    faq = dict(roi_calc.FAQ)
+    rate = faq["What resolution rate does an AI service agent need to pay off?"]
+    assert "near 11% resolved" in rate and "at $2 a chat it needs about 64%" in rate
+    start = faq["Where do the starting numbers come from?"]
+    assert f"{d['chats']:,.0f} chats a month" in start and f"${d['ticket']:.0f} of a person's time a chat" in start
+    assert f"({d['mins']:.0f} minutes at ${d['rate']:.0f} an hour)" in start
+    assert f"{d['res']:.0f}% resolved and {d['reopen']:.0f}% of those coming back" in start
+    assert f"gpt-6-luna for ${d['cpc'] * 1000:.2f} per 1,000 chats" in start
+    # and the result the page opens on: saves $2,208 a month, pays back in 2.3 months
+    assert round(base["net"]) == 2208 and f"{base['pay']:.1f}" == "2.3"
+    assert flat["net"] < 0 and flat["pay"] is None
+
+
+def test_the_cost_table_and_the_model_chips_match_the_measured_run():
+    work = (ROOT / "WORKSHOP.md").read_text(encoding="utf-8")
+    assert f"run [`{roi_calc.RUN}`]" in work and (ROOT / "benchmarks" / "runs" / roi_calc.RUN).is_dir()
+    for model in ("gpt-6-luna", "claude-haiku-5-5", "claude-sonnet-5-5"):
+        measured = re.search(rf"^\| {model} \|.*\| ~\$([\d.]+) \|$", work, re.M).group(1)
+        assert f"<tr><td>{model}</td><td>${measured}</td></tr>" in BODY
+        per_chat = float(measured) / 1000
+        assert f'data-cpc="{per_chat:g}">{model} · ${per_chat:g}</button>' in BODY
+        assert re.search(rf"^  {per_chat:g}: \".*{model}", JS, re.M), f"roi.js says nothing for {model}'s chip"
+    assert _defaults()["cpc"] == pytest.approx(float(re.search(r"^\| gpt-6-luna \|.*\| ~\$([\d.]+) \|$", work, re.M).group(1)) / 1000)
+
+
+def test_the_reopen_window_is_the_courses_48_hours():
+    # Unit 15 counts a chat as reopened if the customer writes back about the same thing within 48 hours.
+    assert "within 48 hours" in (ROOT / "web" / "learn" / "value.html").read_text(encoding="utf-8")
+    assert "Come back within 48 hours" in BODY and "reopen within 48 hours" in JS
+    assert not re.search(r"\b7 days\b|\bseven days\b", BODY + JS)
+
+
+def test_step_2_has_no_row_of_dots():
+    # The owner, 2026-12-16: the rate reads as "4 in 10 resolved by the agent", with no row of ten dots under it.
+    assert not re.search(r'\bdots\b', BODY + JS + (TOOLS / "roi.css").read_text(encoding="utf-8"))
+    assert 'id="resSay"' in BODY and "in 10</b> resolved by the agent" in JS
+
+
+@pytest.mark.parametrize("name", ["Agentforce", "Salesforce", "Intercom", "Zendesk", "Fin ", "Decagon", "Sierra"])
+def test_it_names_no_vendor(name):
+    words = BODY + JS + " ".join(q + a for q, a in roi_calc.FAQ) + roi_calc.DESCRIPTION
+    assert name not in words
+
+
+def test_it_links_lessons_and_posts_that_exist():
+    from tests.test_blog import lesson_ids
+    units = seo.core_units()
+    for href, name, _ in roi_calc.COURSE:
+        key, anchor = href.removeprefix("/learn/").split("#")
+        assert anchor in lesson_ids(key), href
+        n, _ = units[key]
+        assert name.startswith(f"Unit {n}: "), f"{href} is in Unit {n}"
+        page = (ROOT / "web" / "learn" / f"{key}.html").read_text(encoding="utf-8")
+        assert re.search(rf'id: "{anchor}", short: "\S+ {re.escape(name.split(": ", 1)[1])}"', page), f"{href}: the lesson's name"
+    slugs = {p["slug"] for p in seo.posts()}
+    assert set(roi_calc.POSTS) <= slugs
+    page = _page()
+    for s in roi_calc.POSTS:
+        assert f'href="/blog/{s}">{html.escape(seo.post(s)["title"])}</a>' in page
+    assert f'href="{seo.REPO}/blob/main/web/tools/roi.js"' in page and 'href="/tools/rag"' in page
+
+
+def test_the_page_assets_are_served_and_versioned_by_content():
+    page = _page()
+    for name in ("roi.js", "roi.css"):
+        url = re.search(rf'/static/tools/{re.escape(name)}\?v=(\w+)', page)
+        assert url and url.group(1) == hashlib.sha256((TOOLS / name).read_bytes()).hexdigest()[:10]
+        assert client.get(url.group(0)).status_code == 200
