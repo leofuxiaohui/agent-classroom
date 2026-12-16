@@ -44,6 +44,6 @@ def test_unit_22_reads_three_levels_from_the_real_reply_and_says_what_it_cannot_
 
 def test_unit_22_pick_lesson_words():
     s = step(SKILLS, "pick", "enforce")
-    assert "does a skill fit, which, and did she fill it in right?" in s
+    assert "does a skill fit, which, and did she fill in the tool's inputs right?" in s
     assert "Test a skill at three levels" in s
     assert "The whole chat" in SKILLS and "Which level fails?" in SKILLS

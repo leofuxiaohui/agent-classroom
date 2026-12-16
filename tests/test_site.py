@@ -1426,7 +1426,7 @@ def test_the_units_and_the_lessons_cheer_you_on(api):
     assert "l.mins" in (ROOT / "web" / "units.html").read_text(encoding="utf-8")
     assert f'"href": "/learn/memory", "unit": "build", "mins": {coach.unit_minutes("memory")}' in api.get("/units").text
     lesson = (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
-    assert "done</b> · ${" in lesson and "to&nbsp;go" in lesson and "the final check is next" in lesson
+    assert "done</b> · ${" in lesson and "to&nbsp;go" in lesson and "the quiz is next" in lesson
     assert "window.Share.press" in lesson and "data-share" in lesson  # web/share.js: the phone's sheet, else the menu
     assert '<script src="{asset("share.js")}"></script>' in (ROOT / "server.py").read_text(encoding="utf-8")
     css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")

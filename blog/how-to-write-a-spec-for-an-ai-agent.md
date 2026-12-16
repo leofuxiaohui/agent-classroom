@@ -119,7 +119,7 @@ The unit's check catches the usual mistake here. Readers pick the common topic o
 
 A test written first says what done means, so a later change can't quietly redefine it. A test is a customer message plus one line the answer passes or fails. Anthropic's [guide to agent evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) makes the same case: waiting means reverse-engineering what success was meant to be from a live system.
 
-The line has to be one that two people would grade the same way. "Names the order and its last scan" is a line. "Sounds friendly" is not, because graders disagree about friendly. The unit's final check asks this, and its wrong options are the "friendly" and "clear" lines.
+The line has to be one that two people would grade the same way. "Names the order and its last scan" is a line. "Sounds friendly" is not, because graders disagree about friendly. The unit's quiz asks this, and its wrong options are the "friendly" and "clear" lines.
 
 [fig: line]
 

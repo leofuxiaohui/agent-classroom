@@ -46,7 +46,7 @@ def test_your_answers_is_one_picture_of_both_scores():
     says what green means. XP and level are one slim strip; the score tile is gone."""
     review = ENGINE.split("function reviewHtml()", 1)[1].split("function ", 1)[0]
     assert '<span class="du-adots" role="img"' in review and 'class="du-arows"' in review and 'class="du-ar"' in review
-    assert 'row("Lessons", les)' in review and 'row("Final check", fin)' in review and '"Green: right first time"' in review
+    assert 'row("Lessons", les)' in review and 'row("Quiz", fin)' in review and '"Green: right first time"' in review
     assert "du-dsep" not in review and "Right first time:" not in review and "du-asum" not in ENGINE
     assert "See each" in review and "Hide" in review
     assert "du-tiles" not in ENGINE and "<small>Final check</small>" not in END

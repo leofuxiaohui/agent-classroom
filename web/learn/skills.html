@@ -28,7 +28,27 @@
   .sk-verdict { padding: 8px 12px; border: 2px solid var(--line); border-left-width: 5px; border-radius: 12px; background: #fff; font-size: 14px; }
   .sk-verdict.no { border-left-color: var(--bad); } .sk-verdict.ok { border-left-color: var(--ok); }
   .sk-verdict p { margin: 0 0 4px; } .sk-verdict p:last-child { margin: 0; }
-  .sk-verdict .sk-same { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); color: var(--ink, #1f2937); }
+  .ef-more { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+  .ef-grid { display: grid; grid-template-columns: 10.5em minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+  .ef-h { font-size: 13px; font-weight: 700; color: var(--muted); align-self: end; }
+  .ef-r { font-size: 14px; font-weight: 700; padding-top: 8px; }
+  .ef-r small { display: block; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+  .ef-c { border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; background: #fff; font-size: 14px; overflow-wrap: anywhere; }
+  .ef-c.wait { border-style: dashed; color: var(--muted); display: grid; place-items: center; text-align: center; }
+  .ef-c.no { border-left: 5px solid var(--bad); color: var(--bad); } .ef-c.ok { border-left: 5px solid var(--ok); }
+  .ef-c b { display: block; }
+  .ef-tag { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
+  .ef-tag.diff { background: #fef3c7; color: #92400e; } .ef-tag.same { background: #e5e7eb; color: #374151; }
+  .ef-src { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  @media (max-width: 560px) {  /* a phone: each row's label takes the width, the two runs sit under it */
+    .ef-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .ef-grid > .ef-gap { display: none; }
+    .ef-r { grid-column: 1 / -1; padding-top: 4px; }
+    .ef-grid > .ef-h { display: none; }  /* far from the boxes on a phone: each box names its run instead */
+    .ef-c::before { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+    .ef-c[data-c$="-on"]::before { content: "With the line"; } .ef-c[data-c$="-off"]::before { content: "Without it"; }
+    .ef-c.wait::before { margin-bottom: 0; }
+  }
   .sk-lines { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
   .sk-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; border: 2px solid var(--line); border-radius: 12px; padding: 7px 10px; background: #fff; font-size: 14px; }
   .sk-lines li.gone { background: #f8fafc; color: var(--muted); } .sk-lines li.gone span { text-decoration: line-through; }
@@ -273,32 +293,42 @@
 
   // ---- 4. a skill asks, the code enforces ---------------------------------------------------------------------
   function enforce(el) {
-    const drop = new Set();
-    let r = null;
+    // Two runs side by side (G28): the run with the window line fills its column at the start, and one press fills
+    // the other. What Penny tells Jordan changes; what the code does when Jordan says yes does not.
+    let on = null, off = null, gone = false;
     const lines = by.returns.lines, WIN = lines.findIndex((l) => /days from delivery/.test(l));
+    const why = (r) => esc(r.reason.split(". ")[0]);  // outside_window: delivered 45 days ago
+    const said = (r) => `<div class="ef-c" data-c="penny-${r === on ? "on" : "off"}">“${esc(r.chats[r === on ? "with" : "without"].said)}”</div>`;
+    const verdict = (r) => `<div class="ef-c ${r.allowed ? "ok" : "no"}" data-c="code-${r === on ? "on" : "off"}"><b>${r.allowed ? "✓ allowed" : "✗ refused"}</b>${why(r)}</div>`;
+    const wait = (c, t) => `<div class="ef-c wait" data-c="${c}">${t}</div>`;
     const draw = () => {
-      el.innerHTML = `<p class="sk-msg">The returns skill, as Jordan's ${esc(bot)} would load it:</p>
-        <ul class="sk-lines">${lines.map((l, i) => `<li class="${drop.has(i) ? "gone" : ""}"><span>${esc(l)}</span>${i === WIN  // one Delete, on the line that matters (I2)
-          ? `<button type="button" class="ls-btn" data-l="${i}" aria-pressed="${drop.has(i)}">${drop.has(i) ? "Put it back" : "Delete"}</button>` : ""}</li>`).join("")}</ul>
-        <div class="ls-acts"><button type="button" class="ls-btn main" data-go>Ask the code about Jordan's skillet</button></div>
-        <div id="sk-e-out">${r ? result() : ""}</div>`;
+      const c = on && on.chats, more = lines.length - 1;
+      el.innerHTML = `<p class="sk-msg">The window line of the returns skill, as ${esc(bot)} loads it for Jordan:</p>
+        <ul class="sk-lines"><li class="${gone ? "gone" : ""}"><span>${esc(lines[WIN])}</span><button type="button" class="ls-btn main" data-l="${WIN}" aria-pressed="${gone}">${gone ? "Put it back" : "Delete the window line"}</button></li></ul>
+        ${more ? `<p class="ef-more">The skill's other ${more > 1 ? `${more} lines stay` : "line, on confirming the order first, stays"} in both runs.</p>` : ""}
+        ${on ? `<div class="ef-grid" aria-live="polite">
+          <div class="ef-h ef-gap"></div><div class="ef-h">With the window line</div><div class="ef-h">Without it</div>
+          <div class="ef-r" data-r="penny">${esc(bot)} tells Jordan${off ? ` <span class="ef-tag diff">changed</span>` : ""}</div>
+          ${said(on)}${off ? said(off) : wait("penny-off", "Delete the line to see")}
+          <div class="ef-r" data-r="code">Jordan says yes. The code:<small>check_return(${esc(on.order.id)})</small>${off ? `<span class="ef-tag same">same</span>` : ""}</div>
+          ${verdict(on)}${off ? verdict(off) : wait("code-off", "…")}
+        </div>
+        <p class="ef-src">Real replies, recorded ${c.with.of} times each way. With the line she named the 30-day window in ${c.with.named} of ${c.with.of} chats; without it, in ${c.without.named} of ${c.without.of}. The code refused all ${c.with.of + c.without.of}.</p>
+        <div class="sk-out"><div><h4>Where the code reads the window</h4><div class="cp-file" data-file="${esc(on.file)}" data-name="check_return" data-note="trimmed">${code(on.rule.join("\n"))}</div></div></div>` : ""}`;
     };
-    const result = () => `<div class="sk-out"><div><h4>What she reads</h4>${r.kept.length ? code(r.kept.join("\n")) : `<p class="sk-msg">Nothing: the skill is empty.</p>`}</div>
-      <div class="sk-verdict ${r.allowed ? "ok" : "no"}"><p><b>check_return(${esc(r.order.id)})</b>: ${r.allowed ? "✓ allowed" : "✗ refused"}</p><p>${esc(r.reason)}</p>${!r.allowed && drop.has(WIN)  // nothing else on screen changes, so say it did not (G28)
-        ? `<p class="sk-same"><b>Same answer as with the line in.</b> <code>check_return</code> never read it.</p>` : ""}</div>
-      <div><h4>Where the code reads the window</h4><div class="cp-file" data-file="${esc(r.file)}" data-name="check_return" data-note="trimmed">${code(r.rule.join("\n"))}</div></div></div>`;
     el.addEventListener("click", async (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      if (b.dataset.l) { const i = +b.dataset.l; drop.has(i) ? drop.delete(i) : drop.add(i); r = null; draw(); return; }
-      if (b.dataset.go === undefined) return;
+      const b = e.target.closest("button[data-l]");
+      if (!b || !on) return;
+      gone = !gone;
+      if (!gone) { off = null; draw(); return; }
       try {
-        r = await K("enforce", { drop: [...drop] });
+        off = await K("enforce", { drop: [WIN] });
         draw();
-        tried("enforce", { gone: drop.has(WIN), refused: !r.allowed });
-      } catch (err) { el.querySelector("#sk-e-out").innerHTML = Lesson.oops(err); }
+        tried("enforce", { gone: true, refused: !off.allowed });
+      } catch (err) { gone = false; draw(); el.insertAdjacentHTML("beforeend", Lesson.oops(err)); }
     });
     draw();
+    K("enforce", { drop: [] }).then((r) => { on = r; draw(); }, (err) => { el.insertAdjacentHTML("beforeend", Lesson.oops(err)); });
   }
 
   // ---- 5. write one, from a vague label ----------------------------------------------------------------------
@@ -351,7 +381,7 @@
 
   Lesson.start({
     id: "skills", n: 22, name: "Skills", title: "Skills: know-how she loads only when she needs it",
-    lead: `${esc(bot)}'s prompt carries every rule for every job on every message: the cart rules when someone asks about a kettle's light. This unit moves four sets of rules into skills: files with a name, a description and their lines. Her prompt lists only the names and descriptions, she loads a skill with use_skill when a message needs it, and the code's checks stay where they were. You'll pick what goes in one request, sort tools from skills, measure what it saves, watch her pick, and fix a vague label on a skill of your own.`,
+    lead: `${esc(bot)}'s prompt carries every rule for every job on every message: the cart rules when someone asks about a kettle's light. This unit moves four sets of rules into skills: files with a name, a description and their lines. Her prompt lists only the names and descriptions, she loads a skill with use_skill when a message needs it, and the code's checks stay where they were. You'll pick what goes in one request, sort tools from skills, measure what it saves, watch her pick, and fix a vague description on a skill of your own.`,
     pov: `Search finds the facts, and ${esc(bot)}'s prompt says what to do with them: past 1,300 tokens now, all paid on every message, the cart rules too. Next you want a warranty-claim playbook. Do you add more lines, or keep know-how out of the way until it's needed?`,
     guide: { who: "kai", asks: ["What's the difference between a tool and a skill?", "When is a skill worth it?", "Can a skill stop Penny breaking a rule?"] },
     can: ["Pick what goes in a request, and by which way in",
@@ -366,11 +396,11 @@
       "nodes": {
         "trim": { "t": "Context trimming", "s": "keeping only the latest messages: cheaper, but the rest is gone", "unit": [2, "long"] },
         "ctx": { "t": "Context engineering", "s": "each fact's way in: the prompt, a tool, a search, or never", "at": "ctx" },
-        "pick": { "t": "Skill test", "s": "did it pick the skill, fill it in right, and end the chat well", "at": "pick" },
+        "pick": { "t": "Skill test", "s": "pick it, fill in the tool's inputs right, end the chat well", "at": "pick" },
         "tool": { "t": "Tool", "s": "code the agent calls to do something, like look up an order", "at": "sort" },
         "skill": { "t": "Skill", "s": "written know-how that tells the agent how to do one job", "at": "sort" },
         "enf": { "t": "Code rules", "s": "a skill changes what is said; code still decides what may happen", "at": "enforce" },
-        "label": { "t": "Skill label", "s": "the one line read on every turn, saying when the skill applies", "at": "label" },
+        "label": { "t": "Skill description", "s": "the one line read on every turn, saying when the skill applies", "at": "label" },
         "body": { "t": "Skill lines", "s": "the steps for how, read only once the skill is loaded", "at": "write" }
       },
       "laptop": {
@@ -440,7 +470,7 @@
           miss: ["How much she skips counts, not how many skills: 10 pages left out of every call is far more than one extra call.", "", "A load reads only the skill she needs: 5 pages, not all 15."],
           why: "Each call skips the two skills she didn't load, 10 pages, far more than one extra call costs. The size of what she skips decides it, not the count of skills." } },
       { id: "pick", short: "🎯 Which skill?", title: "🎯 Which skill?",
-        body: () => `<p>${esc(bot)} gets four messages with Skills on. She loads a skill by calling <code>use_skill</code> with its name. On each one she has to decide: does a skill fit, which, and did she fill it in right?</p>`,
+        body: () => `<p>${esc(bot)} gets four messages with Skills on. She loads a skill by calling <code>use_skill</code> with its name. On each one she has to decide: does a skill fit, which, and did she fill in the tool's inputs right?</p>`,
         lab: { kind: "ask the model", live: true, do: "Send each message, then check her pick, what she filled in, and how the chat ends.", html: `<div id="sk-pick"></div>` },
         mount: (el) => pick(el.querySelector("#sk-pick")),
         task: {
@@ -452,8 +482,8 @@
           hint: "Try the kettle question.",
           show: "“Return my pan” loads returns, the mugs load cart, the late box loads store_credit. “Where's my kettle?” loads nothing: list_my_orders is enough." },
         note: `<li>She picks a skill by <b>name</b> and <b>description</b>, with <code>use_skill</code>: the kettle needs only a lookup, so none loads.</li><li>A tool result is information, not orders, so a skill's lines join her <b>instructions</b> instead.</li><li>Test it at <b>three levels</b>, in order: the pick, the inputs, the whole chat. A wrong pick makes the rest meaningless.</li>`,
-        idea: "Test a skill at three levels: did she pick it, fill it in right, and end the chat well?",
-        check: { q: "A customer asks where their kettle is. Why does no skill load?", options: ["No label fits it: a lookup does", "Skills load from message two", "The model forgets skills now and then"], answer: 0,
+        idea: "Test a skill at three levels: did she pick it, fill in the tool's inputs right, and end the chat well?",
+        check: { q: "A customer asks where their kettle is. Why does no skill load?", options: ["No description fits: a lookup does", "Skills load from message two", "The model forgets skills now and then"], answer: 0,
           miss: ["", "She can load one on any message: “Return my pan” loads returns at once.", "It can happen, but here nothing in the list is about tracking, and list_my_orders answers it."],
           why: "A lookup needs a tool. No skill's description is about tracking an order." },
         builders: { what: "How agent/loop.py adds a loaded skill", html: `<p><code>use_skill</code> only notes the name and says it's loaded. After the tool runs, the loop adds the skill's lines to the system prompt for the next model call, and finds earlier <code>use_skill</code> calls in the chat so far so a skill stays loaded on later messages:</p><div class="cp-file" data-file="agent/loop.py" data-name="run_turn" data-note="trimmed">${code(`had = len(ctx.skills)
@@ -464,15 +494,15 @@ if len(ctx.skills) > had:  # use_skill: the skill's lines join her instructions
     system += skill_text(ctx.skills[had:], customer)`)}</div>` } },
 
       { id: "enforce", short: "🔒 Asks, not enforces", title: "🔒 Asks, not enforces",
-        body: () => `<p>In Unit 6, lesson 1 the code decided a return, whatever the prompt said. Is a skill any different? Jordan's cast iron skillet came 45 days ago, and the window is 30. If the returns skill loses its window line, does the return go through?</p>`,
-        lab: { kind: "edit and run", do: "Press Delete on the window line, then “Ask the code about Jordan's skillet”.", html: `<div id="sk-enforce"></div>` },
+        body: () => `<p>In Unit 6, lesson 1 the code decided a return, whatever the prompt said. Is a skill any different? Jordan's cast iron skillet came 45 days ago, and the window is 30. If the returns skill loses its window line, what does she tell Jordan, and does the return go through?</p>`,
+        lab: { kind: "edit and run", do: "Press “Delete the window line”, and compare the two columns.", html: `<div id="sk-enforce"></div>` },
         mount: (el) => enforce(el.querySelector("#sk-enforce")),
         task: {
-          goal: "Delete the window line, then ask the code about the skillet.",
-          checks: [{ label: "the window line deleted, and the code asked", ok: (e) => e.gone }],
-          hint: "Press Delete on the window line, then “Ask the code about Jordan's skillet”.",
-          show: "She no longer reads the 30 days, and check_return still refuses: outside_window, delivered 45 days ago." },
-        note: `<li><code>check_return</code>, the code that decides returns, reads the order and <code>business.yaml</code>, never the skill.</li><li>Delete the line and she might tell Jordan “sure, let's start it”, but <code>start_return</code> still gets a no from the code: ${link(6, "Unit 6, lesson 1", "pairs")}, with a skill on the asking side.</li>`,
+          goal: "Delete the window line, and compare the two columns.",
+          checks: [{ label: "the window line deleted, both runs side by side", ok: (e) => e.gone }],
+          hint: "Press “Delete the window line”: the column Without it fills in.",
+          show: "Without the line she offers to start the return with no word of the 30 days, and check_return still refuses: outside_window, delivered 45 days ago." },
+        note: `<li><code>check_return</code>, the code that decides returns, reads the order and <code>business.yaml</code>, never the skill.</li><li>Without the line she offers to start the return with no word of the window, but <code>start_return</code> still gets a no from the code: ${link(6, "Unit 6, lesson 1", "pairs")}, with a skill on the asking side.</li>`,
         idea: "A skill changes what she says. The code still decides what she may do.",
         check: { q: "You delete the 30-day line from the returns skill. Jordan's skillet came 45 days ago. What happens when she tries the return?", options: ["The return goes through: the rule's gone", "check_return refuses it, as before", "She refuses: she remembers it"], answer: 1,
           miss: ["The line was only in her prompt. The rule lives in check_return, which reads business.yaml.", "", "She doesn't remember between calls: she reads what she's sent. The code is what refuses."],
@@ -494,7 +524,7 @@ if len(ctx.skills) > had:  # use_skill: the skill's lines join her instructions
         note: `<li>Measured, 5 tries each: “Helpful info” loaded once, one naming the cases (cracked, stopped working) 5 in 5, and it never took “Return my skillet”.</li><li>Write <b>when</b> it applies, in the customer's words, as ${link(4, "Unit 4, lesson 2", "halves")} found for tools.</li>`,
         idea: "Write the description for when, and the lines for how.",
         check: { q: "Your warranty skill loads for “Return my skillet” too. What do you change?", options: ["Its description, so it says when", "Its lines: add more steps", "The returns skill's, to step aside"], answer: 0,
-          miss: ["", "She chose before she read any lines. More steps don't change the label she picked by.", "Returns' label is fine: it's yours that claims too much."],
+          miss: ["", "She chose before she read any lines. More steps don't change the description she picked by.", "Returns' description is fine: it's yours that claims too much."],
           why: "She picks from the description. Say which problems it's for, so a plain return isn't one." } },
     ],
     quiz: [

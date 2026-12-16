@@ -89,7 +89,7 @@ def test_a_whole_file_in_a_box_gets_the_bar_and_is_served():
     assert 'data-file="evals/first_week/v2_prompt.md"' in (LEARN / "change.html").read_text(encoding="utf-8")
     assert "evals/first_week/v2_prompt.md" in files
     skills = (LEARN / "skills.html").read_text(encoding="utf-8")
-    assert 'data-file="${esc(r.file)}" data-name="check_return" data-note="trimmed"' in skills  # Unit 20's window code
+    assert 'data-file="${esc(on.file)}" data-name="check_return" data-note="trimmed"' in skills  # Unit 20's window code
     assert '"file": "agent/guardrails.py"' in (ROOT / "workshop" / "skill_lab.py").read_text(encoding="utf-8")
     served("agent/guardrails.py", "check_return")
     from workshop.learn import prompt

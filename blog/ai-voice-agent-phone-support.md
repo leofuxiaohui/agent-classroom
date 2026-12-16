@@ -1,17 +1,17 @@
 ---
-title: "Voice agents: what changes when Penny answers the phone"
+title: "Voice agents: a text agent on a 15-second clock"
 seo_title: "AI voice agents for phone support: what changes"
 crumb: Voice agents
-description: A phone agent hears, thinks and speaks while Twilio gives your server 15 seconds per request. What changes for Penny's phone line, and what stays the same.
+description: An AI phone agent hears, thinks and speaks while the phone service gives your server 15 seconds a request. How it works, and what a real phone line showed.
 question: how does an ai voice agent for phone support work
-tldr: An AI phone agent turns the caller's speech into text, runs the same agent loop, and reads the answer back. Penny's phone line keeps the loop, tools, guardrails and traces unchanged, and adds shorter answers, a spoken-number clean-up, a turn limit and a wait for slow answers. Her keypad sign-in is a demo that checks no identity, and speech-to-speech models would move the guardrails.
-dek: A phone agent turns the caller's speech into text, runs the same agent loop, and reads the answer back. On Penny's line, a retry cap now stops a slow API from stalling a reply for a minute.
-kickers: ["01 / The chain", "02 / What carries over", "03 / The voice turn", "04 / The clock", "05 / The checklist"]
+tldr: An AI phone agent turns the caller's speech into text, runs the same agent loop as a chat, and reads the answer back. The loop, tools and checks carry over; answers get shorter, spoken numbers need cleaning, and the phone service's 15-second limit is the hard part. A speech-to-speech model removes the text your checks read. On an AI service agent we measured, a retry cap ended minute-long waits.
+dek: A phone agent turns speech into text, runs the same agent loop and reads the answer back, inside a 15-second limit per request. On an AI service agent we measured, a retry cap ended minute-long waits.
+kickers: ["01 / The chain", "02 / What a line needs", "03 / A real line", "04 / The clock", "05 / The checklist"]
 track: deep
 kind: Trend
 units: [loop, agent]
 date: 2026-12-07
-updated: 2026-12-11
+updated: 2026-12-15
 keywords: [ai voice agent, voice agent phone support, twilio voice ai agent, speech to speech agent, ai phone agent guardrails]
 about: How an AI voice agent for phone support works, and what changes from a text chat agent
 hero:
@@ -59,11 +59,11 @@ course:
   press: Set Max steps to 1 and ask the kettle question
 cards:
   - n: 15 s
-    text: Twilio's hard limit on one call-related request to Penny's server
-  - n: 9 s
-    text: how long Penny waits for an answer before saying "One moment."
-  - n: "20"
-    text: answers in one call before Penny says goodbye and hangs up
+    text: Twilio's hard limit on one call-related request
+  - n: 64 s
+    text: a slow answer on a rate-limited API, before a retry cap
+  - n: 10 s
+    text: the worst wait after the cap, then a sorry
 plays:
   waits:
     kind: replies
@@ -96,14 +96,14 @@ figures:
     caption: Every step after the speech is text, so Penny's code can check each message.
   design:
     kind: compare
-    title: "Where Penny's checks run in each design"
+    title: "Where an agent's text checks run in each design"
     left:
       head: "Chained: speech, text, speech"
       tone: good
       items:
-        - "Twilio hears, the agent loop runs on text, Twilio speaks"
-        - "Safety words, secret redaction and the return check read that text"
-        - "This is Penny's phone line"
+        - "The phone service hears, the agent loop runs on text, the phone service speaks"
+        - "Safety words, secret redaction and a refund check read that text"
+        - "Every check you wrote for the chat keeps working"
     right:
       head: "Speech to speech: one model"
       tone: plain
@@ -124,53 +124,53 @@ figures:
     caption: "Penny's 9 s sits under Twilio's 15 s. The 64 s answers came from a rate-limited API, and Twilio would have cut them off long before."
     source: "Our benchmark log, benchmarks/LOG.md, <i>2026-11-24</i>; `WAIT_S` in `phone.py`"
 ---
-On August 28, 2025, OpenAI took its Realtime API out of beta and released gpt-realtime, a model that "processes and generates audio directly through a single model and API" instead of chaining speech-to-text and text-to-speech models [1]. A store that wants a phone line now has two designs to choose from.
+On August 28, 2025, OpenAI took its Realtime API out of beta and released gpt-realtime, a model that "processes and generates audio directly through a single model and API" instead of chaining speech-to-text and text-to-speech models [1]. A store that wants an AI phone line now has two designs to choose from.
 
-Copper Pot, a made-up kitchen store, runs its phone line with Penny, the service agent we build in our course. She uses the older design. Jordan, who wants to send back a skillet, rings and says: "I want to return the skillet, order C P one zero zero two." Penny has to hear that, find CP-1002 and answer in a few words, before Jordan wonders whether the line went dead.
+A customer rings and says: "I want to return the skillet, order C P one zero zero two." The agent has to hear that, find the order and answer in a few words, before the caller wonders whether the line went dead.
 
-What does the phone change? Less than we expected. Her loop, tools, guardrails and traces run as they do in the chat. The line adds shorter answers, a clean-up for spoken numbers, a turn limit and a wait for slow answers. The clock was the surprise. Twilio, the phone service, gives her server 15 seconds per request [2], and on a bad API day about 3 in 10 answers took about 64 seconds [m1]. A retry cap fixed that. Her keypad sign-in still checks no one.
+What does the phone change? Less than you might expect. The loop, the tools and the checks can run as they do in a chat. The line adds shorter answers, a clean-up for spoken numbers, a turn limit and a wait for slow answers. The clock is the hard part: Twilio, a widely used phone service, gives your server 15 seconds per request [2].
 
 A phone agent is a text agent on a clock, and the design you pick decides where its checks can still read the words.
 
 ## How does an AI voice agent for phone support work?
 
-Three parts take turns: a speech service hears, the agent works on text, and a speech engine reads the answer aloud. On the phone line of Penny, our service agent, Twilio does the hearing and the speaking.
+Three parts take turns: a speech service hears, the agent works on text, and a speech engine reads the answer aloud. On a Twilio line, Twilio does the hearing and the speaking.
 
-[fig: call]
+The agent's server answers each call with TwiML, Twilio's XML for call instructions. `<Gather input="speech">` listens for up to 60 seconds and ends sooner once the caller stops talking (`speechTimeout="auto"`). Twilio then posts the words to the server as `SpeechResult` [3]. A separate clock, Twilio's 15-second limit, sets how long it waits for the server to answer [2].
 
-Her TwiML (Twilio's XML for call instructions) tells Twilio to `<Gather input="speech">`, which listens for up to 60 seconds and ends sooner once the caller stops talking (`speechTimeout="auto"`). Twilio then posts the words to her server as `SpeechResult` [3]. A separate clock, Twilio's 15-second limit, sets how long it waits for Penny's server to answer.
-
-`phone.py`, the code behind her phone line, runs one turn with `run_turn(..., channel="phone")` and sends back TwiML that says the answer, then gathers again.
-
-In the speech-to-speech design, one model takes in audio and produces audio, so there is no text step in the middle [1]. OpenAI says it gives lower delay and more natural speech. The catch lands on your side. Penny's guardrails read text: the safety words, the secret redaction, the return check. `VOICE.md` says it plainly: with a speech-to-speech model your code never sees a text message between the customer and the model.
+In the speech-to-speech design, one model takes in audio and produces audio, so there is no text step in the middle [1]. OpenAI says it gives lower delay and more natural speech. The catch lands on your side. Guardrails read text: a list of safety words, the redaction of a pasted card number, the check that a refund is allowed. With one model in the middle, your code never sees a text message between the caller and the model.
 
 [fig: design]
 
 > [!pull] A check that reads text can't read audio. Ask your vendor where each one runs.
 
-## What stays the same when Penny picks up?
+## What does a phone line need that a chat doesn't?
 
-Nearly all of it. The phone path calls the same `run_turn` as the website chat, with the same prompt, tools, guardrails and traces. `lookup_order` still takes the customer from the sign-in. `check_return` still decides a return from the order record. Each turn lands on the Traces page with a `channel` of `text`, `voice` or `phone`.
+Shorter, plainer answers, numbers made speakable, and protections against a stranger running up your bill. The caller can't see anything, so lists, bold and links mean nothing. One to three short sentences work better, and an order number read back catches a mishearing.
 
-The line adds protections of its own, because a public phone number is a way to run up your model bill. All three are in `tests/test_voice.py`:
+Ids need spelling out, or "CP-1002" comes out as a word. A prompt can ask for this, but a prompt is a request, so code that cleans the text before it is spoken makes sure.
 
-- It is off until you set it up. Without `TWILIO_AUTH_TOKEN` and `PUBLIC_URL` in `.env`, every `/phone/*` address returns a 404 as if it did not exist.
-- Every request must be signed. Twilio signs each request with HMAC-SHA1, a keyed hash, using your auth token, over the full URL and the form fields [4]. `twilio_signature_ok` in `agent/guardrails.py` recomputes it, and a missing or wrong signature gets a 404. A test checks it against the example Twilio publishes.
-- A call has a limit. `PHONE_MAX_TURNS` is 20 answers. After that Penny says goodbye and hangs up.
+A public phone number is also a way to run up your model bill. Three protections are cheap. Keep the call addresses off until the line is set up. Check the signature on every request: Twilio signs each one with HMAC-SHA1, a keyed hash, using your auth token, over the full URL and the form fields [4]. And cap the answers in one call.
 
-One thing is not protected at all, and we haven't fixed it. The greeting says "This is a demo line, so choose who you are" and reads out a keypad menu of the store's customers. Anyone who calls can press the digit for Maya. That is a teaching shortcut. A real line must verify the caller first, and Penny's code does not yet.
+A voice alone proves nothing about who is calling. A real line verifies the caller, for example with a code sent to the number on the account, before any tool reads an order.
 
-## What changes on a voice turn?
+## What did a real phone line show?
 
-The answers get shorter and plainer, because the caller cannot see anything. A voice turn adds a note to the prompt (`VOICE_NOTE` in `agent/voice.py`): one to three short sentences, no lists, bold or links, and read an order number back if it does not match. Typed chats do not get the note, so the chat prompt of Penny, our service agent, and the evals that test it stay as they were.
+**Penny**, an open-source AI service agent whose code and test runs are public, answers calls by turning speech into text, and nearly all her chat code carried over. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. Her phone path calls the same `run_turn` as the website chat, with the same prompt, tools, guardrails and traces. `lookup_order` still takes the customer from the sign-in.
 
-Code then cleans the answer before it is spoken. `speakable()` strips markdown and web addresses, turns arrows into "then", and spells ids out, so CP-1002 is read "C P 1 0 0 2". The prompt asks for this and the code makes sure.
+[fig: call]
 
-The call shapes the rest. After a second silence Penny hangs up, and "goodbye" ends the call without a model call. On a hand-off a person follows up by email, because the caller cannot see a chat.
+`phone.py`, the code behind her line, runs one turn with `run_turn(..., channel="phone")` and sends back TwiML that says the answer, then gathers again. Each turn lands on the Traces page with a `channel` of `text`, `voice` or `phone`.
+
+What the line adds is small. A voice turn adds a note to the prompt (`VOICE_NOTE` in `agent/voice.py`): one to three short sentences, no lists, bold or links, and read an order number back if it does not match. Typed chats do not get the note, so her chat prompt and the evals that test it stay as they were. Then `speakable()` strips markdown and web addresses, turns arrows into "then", and reads CP-1002 as "C P 1 0 0 2".
+
+The three protections are in `tests/test_voice.py`. Without `TWILIO_AUTH_TOKEN` and `PUBLIC_URL` in `.env`, every `/phone/*` address returns a 404. `twilio_signature_ok` in `agent/guardrails.py` recomputes Twilio's signature, and a test checks it against the example Twilio publishes. `PHONE_MAX_TURNS` is 20 answers, then goodbye.
+
+One thing is not protected, and we haven't fixed it. The greeting says "This is a demo line, so choose who you are" and reads out a keypad menu of the store's customers. Anyone who calls can press the digit for Maya, one of those customers. Penny's code does not yet verify a caller.
 
 ## How long can a caller wait?
 
-Not long, and the limit comes from Twilio. It "imposes a hard upper timeout of 15 seconds on all call-related HTTP requests" [2]. A turn that runs past it is lost to the caller. So the wait setting in `phone.py`, named `WAIT_S`, is 9 seconds. If the answer is not ready by then, Penny says "One moment." and redirects to `/phone/wait`, which waits again.
+Not long, and the limit comes from Twilio. It "imposes a hard upper timeout of 15 seconds on all call-related HTTP requests" [2]. A turn that runs past it is lost to the caller. So `WAIT_S`, the wait setting on Penny's line, is 9 seconds. If the answer is not ready by then, Penny says "One moment." and redirects to `/phone/wait`, which waits again.
 
 [fig: answer]
 
@@ -180,7 +180,7 @@ Send three things a caller might ask below, and see the model calls and seconds 
 
 [play: waits]
 
-The bad day is a slow API. We found it while benchmarking Kai, the course's chat coach, which calls the model through the same client code as Penny's phone line. About 3 in 10 of Kai's answers took about 64 s. The model API returned a rate-limit error, and the client waited a full minute before trying again [m1]. A text chat shows a spinner for that. A phone shows nothing, and Twilio would have ended the request long before.
+The bad day is a slow API. We found it while benchmarking Kai, the course's chat coach, which calls the model through the same client code as Penny's phone line. About 3 in 10 of Kai's answers took about 64 s. The model API returned a rate-limit error, and the client waited a full minute before trying again [m1]. A phone shows nothing, and Twilio would have ended the request long before.
 
 [fig: waits]
 

@@ -2,7 +2,8 @@
 
     GET  /api/learn/skills          the skills, what she reads with Skills off and on, and the size of each
     POST /api/learn/skills/pick     one message to Penny with Skills on: which skill does she load? (one model call; nothing runs)
-    POST /api/learn/skills/enforce  the returns skill with lines taken out, beside check_return() on Jordan's skillet (no model)
+    POST /api/learn/skills/enforce  the returns skill with lines taken out, beside check_return() on Jordan's skillet,
+                                    and Penny's recorded replies with the window line and without it (no model)
 
 pick takes your edits too: a description you rewrote (Lesson 4) or a skill you wrote (Lesson 6). They live in that one
 request only: nothing is written to agent/skills/, and the model's answer is shown, never run.
@@ -11,6 +12,7 @@ import inspect
 import json
 import re
 import textwrap
+from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -117,4 +119,19 @@ def enforce(body: EnforceIn):
     src = inspect.getsource(guardrails.check_return).splitlines()
     rule = [ln for ln in src if "window" in ln]  # where the code reads the window, and refuses past it
     return {"lines": lines, "kept": kept, "order": {"id": SKILLET, "item": order["item"], "delivered_days_ago": order["delivered_days_ago"]},
-            "allowed": ok, "reason": why, "rule": textwrap.dedent("\n".join(rule)).splitlines(), "file": "agent/guardrails.py"}
+            "allowed": ok, "reason": why, "rule": textwrap.dedent("\n".join(rule)).splitlines(), "file": "agent/guardrails.py",
+            "chats": _recorded()}
+
+
+RECORDED = Path(__file__).with_name("skills_recorded.json")  # scripts/skill_examples.py writes it
+SHOW = 2  # which chat of each side the lesson shows: the two read most alike, so the one difference stands out
+
+
+def _recorded() -> dict:
+    """Penny's real first reply to Jordan with the window line and without it, and how often she named the window."""
+    rec = json.loads(RECORDED.read_text(encoding="utf-8"))
+    def side(chats):
+        firsts = [c[0]["penny"] for c in chats]
+        return {"said": firsts[SHOW], "named": sum("30-day" in f for f in firsts), "of": len(firsts)}
+    return {"with": side(rec["with"]), "without": side(rec["without"]), "asked": rec["with"][SHOW][0]["jordan"],
+            "model": rec["model"], "recorded": rec["recorded"]}

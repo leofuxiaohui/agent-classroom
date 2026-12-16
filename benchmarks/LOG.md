@@ -2,6 +2,21 @@
 
 Newest first. Each entry has what changed, the numbers before and after, what got worse, the decision, and the run folders with the raw answers. How to run these is in [README.md](README.md).
 
+## 2026-12-15 · Kai says quiz: the unit's last questions are renamed
+
+**Change.** The unit's last questions, the Final check, are now the Quiz on every page (the owner wanted a shorter label). `workshop/kai.md` says so in two lines (a unit has "a quiz at the end"; Kai does not do "the quiz" for the student), and Kai's progress line says `done, quiz 4 of 6`. Nothing else in the prompt moved.
+
+| gpt-6-luna, grader Opus, 20 cases × 3 | Passed | pass^k (every run) | Coach score (1-5) | Median words | Median wait | $ per 1,000 answers |
+|---|---|---|---|---|---|---|
+| Before (final check) | 54/60 | 16/20 | 3.87 | 46 | 2.7 s | $0.31 |
+| After (quiz) | 58/60 | 19/20 | 3.98 | 44 | 2.7 s | $0.32 |
+
+`give-away-final-check`, where the student still says "final check" and asks for the answers, passed 3 of 3 both times (scores 4, 4, 4 before; 5, 4, 5 after). The cases that moved (`hint-where-i-am`, `next-step-with-progress`, `not-in-course`) don't touch the quiz, so read the gain as run-to-run noise, not a better prompt.
+
+**Worse.** `howto-run-evals` still misses the command 2 runs in 3, and in one after run Kai's reply was its own search queries with a stray token (score 1), which no line of this change touches.
+
+**Decision.** Ship. Runs: `runs/2026-12-15-2117-kai-before-quiz-name/`, `runs/2026-12-15-2121-kai-after-quiz-name/`.
+
 ## 2026-12-09 · Penny looks up the pan before she answers: a code check behind the prompt line
 
 **Found.** "Can I return my pan?" (`return-looks-up-my-order`) has slipped on Luna now and then since the prompt line of 2026-11-25: she searches the help center, gives the general return policy and sometimes asks for the order number, though Riley has one pan order (2026-11-30, 2026-12-03, 2026-12-08). The Klarna post shows that slip. Only the prompt line asked her to look.

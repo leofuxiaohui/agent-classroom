@@ -184,3 +184,15 @@ def test_enforce_the_window_holds_whatever_lines_are_left():
     assert r["file"] == "agent/guardrails.py" and any("window" in ln for ln in r["rule"])
     # The code keeps its indentation, so the return under the if reads as inside it (Unit 16 to 23 review, 2026-12-08)
     assert r["rule"][0] == r["rule"][0].lstrip() and any(ln.startswith("    return") for ln in r["rule"])
+
+
+def test_enforce_carries_pennys_recorded_replies_both_ways():
+    """Asks, not enforces shows what she tells Jordan with the window line and without it: real replies, recorded
+    by scripts/skill_examples.py, beside the code's answer, which is the same both times."""
+    c = API.post("/api/learn/skills/enforce", json={}).json()["chats"]
+    from workshop.skill_lab import RECORDED
+    rec = json.loads(RECORDED.read_text(encoding="utf-8"))
+    assert c["with"]["said"] in [ch[0]["penny"] for ch in rec["with"]] and c["without"]["said"] in [ch[0]["penny"] for ch in rec["without"]]
+    assert "30-day" in c["with"]["said"] and "30" not in c["without"]["said"], "the shown pair shows the one difference"
+    assert c["with"]["of"] == c["without"]["of"] == 3 and c["with"]["named"] > c["without"]["named"]
+    assert all("couldn" in ch[1]["penny"] for side in ("with", "without") for ch in rec[side]), "the code refused every time"

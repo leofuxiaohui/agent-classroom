@@ -258,6 +258,11 @@ def test_the_engine_labels_use_the_new_names():
     assert not re.search(r"Step \$\{|Step \d|Steps? in this|Earlier steps|How steps work", js), "lesson.js still shows 'Step N of'"
     assert "Lesson ${at + 1} of ${S}" in js and "Unit ${L.n} ·" in js
     assert not re.search(r"Lesson \$\{(L\.n|k)\}", js), "a unit is 'Unit N', a lesson is 'Lesson N of M'"
+    # The unit's last questions are its Quiz (the owner, 2026-12-15: shorter than "Final check"); a lesson's one
+    # question stays its Quick check. Comments may still say final check; the words on the page may not.
+    shown = "\n".join(line.split("//")[0] for line in js.splitlines())
+    assert not re.search(r"[Ff]inal check", shown), "the unit's last questions are the Quiz on the page, not the Final check"
+    assert '"Quick check"' in js and 'Take the quiz' in js
 
 
 def test_every_unit_opens_on_an_intro_that_says_what_you_will_learn_and_points_to_kai():
@@ -272,7 +277,7 @@ def test_every_unit_opens_on_an_intro_that_says_what_you_will_learn_and_points_t
         "no Final check card on the Intro: the final check is the last pill, and the foot points there once the lessons are done"
     foot = js[js.index("const introFoot"):js.index("// The bottom bar:")]
     assert "Start lesson ${i + 1}" in foot and "Next: <b>" in foot, "the Intro's foot names the first lesson not done and starts it"
-    assert "Take the final check" in foot and "Next unit →" in foot, "then the final check, then the next unit"
+    assert "Take the quiz" in foot and "Next unit →" in foot, "then the quiz, then the next unit"
     assert 'data-kai="${esc(q)}"' in intro, "each of Kai's question chips asks Kai that question"
     # A unit's concept map (mapHtml, COURSE_SOP B9) opens each lesson from its term in the picture: that's the one
     # way in from the Intro besides the foot. No lesson chips, no list of Start buttons.

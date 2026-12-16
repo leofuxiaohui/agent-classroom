@@ -21,7 +21,7 @@ QUIZ = re.findall(r'^    \["([^"]+)", "(\w+)", "([^"]+)", "([^"]+)", "([^"]+)"\]
 
 
 def test_it_is_the_final_check_and_says_where_it_lives():
-    assert "<h3>Final check: where does it live?</h3>" in PAGE and "Quiz: which ring?" not in PAGE
+    assert "<h3>Quiz: where does it live?</h3>" in PAGE and "Quiz: which ring?" not in PAGE
     assert '<p class="ag-sub">Changes ${esc(A.assistant)} doesn\'t have yet.' in PAGE
     assert len(QUIZ) == 6
     for q, _, why, _, _ in QUIZ:

@@ -187,14 +187,17 @@ def test_when_skills_pay_counts_the_whole_chat():
     assert "how many skills" in lesson and "5 pages" in lesson, "the check is a new case on what she skips, not the Read's words"
 
 
-def test_asks_not_enforces_says_the_answer_did_not_change():
-    """Unit 22, skills#enforce: with the window line deleted the verdict read word for word as before, so the owner
-    asked what the difference was. Deleted and refused, the verdict now says it's the same answer (COURSE_SOP G28)."""
+def test_asks_not_enforces_shows_both_runs_side_by_side():
+    """Unit 22, skills#enforce: the only result was the code's refusal, the same both runs, so the owner couldn't follow
+    it, even with a same-answer cue. Now the run with the window line opens in its column and one press fills the
+    other: what Penny tells Jordan changes, what the code does stays the same (COURSE_SOP G28)."""
     src = read("skills.html")
     body = src[src.index("  function enforce(el)"): src.index("  // ---- 5.")]
-    cue = body[body.index("!r.allowed && drop.has(WIN)"): body.index('<div><h4>Where the code reads the window')]
-    assert "Same answer as with the line in." in cue and 'class="sk-same"' in cue
-    assert body.index('class="sk-verdict') < body.index("!r.allowed && drop.has(WIN)"), "the cue sits in the verdict"
+    assert "With the window line" in body and "Without it" in body, "two columns, one per run"
+    assert 'class="ef-tag diff">changed' in body and 'class="ef-tag same">same' in body, "each row says which one changes"
+    assert 'K("enforce", { drop: [] })' in body and 'K("enforce", { drop: [WIN] })' in body, "the code is asked both ways"
+    assert "What she reads" not in body and "Ask the code" not in body and "sk-same" not in body, "the old result is gone"
+    assert "Real replies, recorded" in body, "the replies say they were recorded"
 
 
 def test_the_made_up_csat_view_says_so_where_you_press_it():
@@ -207,3 +210,14 @@ def test_the_made_up_csat_view_says_so_where_you_press_it():
     assert "You can't see this in a real week" in line and "reopens" in line, "why you can't, and what to read instead"
     assert body.index('class="vl-madeup"') < body.index('class="vl-bars"'), "under the score, before the bars"
     assert "A made-up view" not in body, "the caveat at the foot is gone"
+
+
+def test_skills_names_the_description_once_and_never_has_her_fill_in_a_skill():
+    """Unit 22 review (2026-12-15): Which skill? asked “did she fill it in right?”, where *it* read as the skill, while
+    the Final check says a skill has no inputs; and the unit called the description a *label* in three places, a word
+    no lesson defines (COURSE_SOP A1, C1). The inputs are the tool's, and the description keeps its one name."""
+    src = read("skills.html")
+    assert "fill it in" not in src, "a skill has no inputs: say the tool's inputs"
+    assert src.count("fill in the tool's inputs right") == 3, "the Read, the idea and the map node"
+    page = re.sub(r"//[^\n]*", "", src).split("Lesson.start(", 1)[1]  # code comments and keys may say label
+    assert not re.findall(r'(?<!")\b[Ll]abel\b(?!"|\s*:)', page), "the description is called a description, never a label"

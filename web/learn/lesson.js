@@ -772,7 +772,7 @@
     // Where you are, for the Continue card in the sidebar (web/xp.js).
     const remember = () => localStorage.setItem("learn.last", JSON.stringify({ id: L.id, n: L.n, name: L.name || L.title,
       href: `${location.pathname}#${hashOf()}`,
-      where: { intro: "Intro", step: `Lesson ${at + 1} of ${S}`, fix: "Fixing mistakes", quiz: "Final check", end: "The end" }[kind(at)],
+      where: { intro: "Intro", step: `Lesson ${at + 1} of ${S}`, fix: "Fixing mistakes", quiz: "Quiz", end: "The end" }[kind(at)],
       left: left(), done: !!done(), when: Date.now() }));
     const remembered = () => { remember(); window.XP.cont?.(); };
 
@@ -960,8 +960,8 @@
           <span class="du-n">${ok && !on ? "✓" : i + 1}</span><span class="du-pl">${esc(bare(st.short || st.title))}<small>${core.has(i) ? '<b class="du-star" aria-label="core path">★</b> ' : ""}${time[i]} min</small></span></button></li>`; }).join("")}
         ${F ? `<li class="fix ${kind(at) === "fix" ? "on" : fixed() === F ? "done" : ""}"><button type="button" data-fixes ${kind(at) === "fix" ? 'aria-current="step"' : ""} title="Quick checks you got wrong, once more">
           <span class="du-n">${kind(at) !== "fix" && fixed() === F ? "✓" : window.icon("retry")}</span><span class="du-pl">Fix mistakes<small>${fixed()}/${F}</small></span></button></li>` : ""}
-        <li class="quiz ${kind(at) === "quiz" ? "on" : quizDone() === Q ? "done" : ""}"><button type="button" data-final ${kind(at) === "quiz" ? 'aria-current="step"' : ""} title="Final check · about ${quizMins} min${quizDone() === Q ? " · done" : ""}">
-          <span class="du-n">${kind(at) !== "quiz" && quizDone() === Q ? "✓" : window.icon("flag")}</span><span class="du-pl">Final check<small>${quizMins} min · ${quizDone()}/${Q}</small></span></button></li></ol>`;
+        <li class="quiz ${kind(at) === "quiz" ? "on" : quizDone() === Q ? "done" : ""}"><button type="button" data-final ${kind(at) === "quiz" ? 'aria-current="step"' : ""} title="Quiz · about ${quizMins} min${quizDone() === Q ? " · done" : ""}">
+          <span class="du-n">${kind(at) !== "quiz" && quizDone() === Q ? "✓" : window.icon("flag")}</span><span class="du-pl">Quiz<small>${quizMins} min · ${quizDone()}/${Q}</small></span></button></li></ol>`;
 
     // When the pills don't fit, the row scrolls sideways. ‹ and › show there's more, on the side where there is.
     function edges() {
@@ -1262,8 +1262,8 @@
       remembered();
       pick = null;
       const label = k === "intro" ? "Intro" : k === "step" ? `Lesson ${at + 1} of ${S}`
-        : k === "fix" ? `Fix it · ${at - S + 1} of ${F}` : k === "quiz" ? `Final check · <span class="du-q">question </span>${at - S - F + 1} of ${Q}` : "The end";
-      // The phone's label has room for one thing: in the final check that's the count (the card says "Final check").
+        : k === "fix" ? `Fix it · ${at - S + 1} of ${F}` : k === "quiz" ? `Quiz · <span class="du-q">question </span>${at - S - F + 1} of ${Q}` : "The end";
+      // The phone's label has room for one thing: in the final check that's the count (the card says "Quiz").
       const pickLabel = k === "quiz" ? `Question ${at - S - F + 1} of ${Q}` : label;
       const keep = root.querySelector(".du-steps")?.scrollLeft;
       const run = dayRun();  // the same number the hello said
@@ -1319,7 +1319,7 @@
     // A fix shows its options moved along one place, so it isn't the same picture as the first time.
     const order = (q) => shuffled(q, kind(at) === "fix" ? 1 : 0);
     // data-a is the option's place in the lesson file; the letter on the key is where it shows up after the shuffle.
-    const checkHtml = (q, k) => `<p class="du-q">${tag("?", k === "step" ? "Quick check" : k === "fix" ? "Fix it" : "Final check", `+${k === "fix" ? POINTS.fix : POINTS.check} XP`)}${q.q}</p>
+    const checkHtml = (q, k) => `<p class="du-q">${tag("?", k === "step" ? "Quick check" : k === "fix" ? "Fix it" : "Quiz", `+${k === "fix" ? POINTS.fix : POINTS.check} XP`)}${q.q}</p>
       <div class="du-opts">${order(q).map((j, n) => `<button type="button" data-a="${j}"><kbd>${"ABCD"[n]}</kbd><span><span>${q.options[j]}</span></span></button>`).join("")}</div>`;
 
     function markCheck() {
@@ -1349,7 +1349,7 @@
         if (!st.check || first === undefined) return;
         rows.push({ q: st.check, first, now: first === st.check.answer ? first : ans[`f:${sid(i)}`], where: `Lesson ${i + 1} · ${bare(st.short || st.title)}`, at: i, hash: st.id || i + 1 });
       });
-      L.quiz.forEach((q, j) => { if (ans[`q${j}`] !== undefined) rows.push({ q, first: ans[`q${j}`], now: ans[`q${j}`], where: `Final check · question ${j + 1}`, at: -1, hash: "" }); });
+      L.quiz.forEach((q, j) => { if (ans[`q${j}`] !== undefined) rows.push({ q, first: ans[`q${j}`], now: ans[`q${j}`], where: `Quiz · question ${j + 1}`, at: -1, hash: "" }); });
       return rows;
     }
     // Your mistakes, for the list on Learn (web/units.html): every check whose first pick was wrong, and
@@ -1375,7 +1375,7 @@
       const row = (name, list) => !list.length ? "" : `<span class="du-ar"><span class="du-al">${name}</span><span class="du-adots" role="img"
         aria-label="${name}: ${list.length} checks, ${list.filter((r) => kind(r) === "y").length} right first time">${dots(list)}</span><b>${list.filter((r) => kind(r) === "y").length} of ${list.length}</b></span>`;
       return `<details class="du-answers"><summary>${tag("?", "Your answers")}
-        <span class="du-arows">${row("Lessons", les)}${row("Final check", fin)}</span>
+        <span class="du-arows">${row("Lessons", les)}${row("Quiz", fin)}</span>
         <span class="du-arow"><small>${key.join(" · ")}</small><span class="du-see"><span>See each ▾</span><span>Hide ▴</span></span></span></summary>
         <ol>${rows.map((r) => {
           const ok = r.first === r.q.answer, fixed = !ok && r.now === r.q.answer;
@@ -1400,7 +1400,7 @@
       const i = next(), todo = fixes.filter((_, n) => ans[keyOf(S + n)] === undefined).length;
       if (at === S - 1 && todo) return `Fix ${todo} mistake${todo > 1 ? "s" : ""} first`;
       if (i === last) return "See how you did";
-      if (at < S + F && kind(i) === "quiz") return "Start the final check";
+      if (at < S + F && kind(i) === "quiz") return "Start the quiz";
       return "Continue";
     };
 
@@ -1428,7 +1428,7 @@
       const i = L.steps.findIndex((_, k) => !stepDone(k));
       const hint = (what, more = "") => `<span class="du-hint">Next: <b>${what}</b>${more}</span>`;
       if (i >= 0) return `${hint(esc(bare(L.steps[i].short || L.steps[i].title)), ` · ${time[i]}&nbsp;min`)}<button type="button" class="du-go" data-at="${i}">Start lesson ${i + 1}</button>`;
-      if (!done() || !L.next) return `${hint("Final check", ` · ${quizMins}&nbsp;min`)}<button type="button" class="du-go" data-final>Take the final check</button>`;
+      if (!done() || !L.next) return `${hint("Quiz", ` · ${quizMins}&nbsp;min`)}<button type="button" class="du-go" data-final>Take the quiz</button>`;
       return `${hint(esc(L.next.label))}<a class="du-go" href="${esc(L.next.href)}">Next unit →</a>`;
     };
 
@@ -1595,7 +1595,7 @@
       return `<div class="du-end ${passed ? "won" : "again"}">${passed ? `<div class="du-trophy">${cheer}</div>`
           : `<img class="du-trophy du-reading" src="/static/art/penny/reading.webp" alt="" width="96" height="96">`}
         <h2>${title}</h2>
-        <p>${passed ? `You got ${got} of ${Q} in the final check.` : `You got ${got} of ${Q}. You need ${pass} to finish the unit.${look.length
+        <p>${passed ? `You got ${got} of ${Q} in the quiz.` : `You got ${got} of ${Q}. You need ${pass} to finish the unit.${look.length
           ? ` ${look.length === 1 ? "This lesson covers" : "These lessons cover"} ${named ? "the ones you missed" : "some of the ones you missed"}:` : " Read the answers again, then have another go."}`}</p>
         ${passed && L.next ? `<a class="du-go big du-next" href="${L.next.href}">Next: ${esc(L.next.label)} →</a>` : ""}
         ${!passed && look.length ? `<div class="du-plan">${plan}</div>` : ""}
@@ -1607,7 +1607,7 @@
         <div class="du-stats"><b id="du-mine" title="XP from this unit">${window.icon("bolt")} +<span class="du-xpn">${mine}</span> XP</b><span class="du-lvl">${levelHtml(lv)}</span></div>
         <div class="du-endnav">${passed ? certHtml() : ""}${passed ? `<button type="button" class="du-go ghost" data-share${window.Share && !window.Share.sys() ? ' aria-haspopup="menu" aria-expanded="false"' : ""}>Share</button>` : ""}
           ${!passed && look.length ? `<button type="button" class="du-go" data-at="${look[0]}">Review Lesson ${look[0] + 1}</button>` : ""}
-          <button type="button" class="du-go ghost" data-retry>${passed ? "Take the final check again" : "Try the final check again"}</button>
+          <button type="button" class="du-go ghost" data-retry>${passed ? "Take the quiz again" : "Try the quiz again"}</button>
           <a class="du-out" href="/units">Back to Learn</a></div></div>`;
     }
     // Your work, checked: a Try it you do in the site or the terminal (lab.work) ends on where it stands now, from
@@ -1663,7 +1663,7 @@
     // Share a finished unit (web/share.js): the phone's share sheet on a touch screen, else the certificate's set in a
     // menu: Copy link, then a post on LinkedIn, X or Bluesky with the words drafted and the unit's link.
     function share(b) {
-      const text = `I finished Unit ${L.n} · ${L.name || L.title} of the Agent Classroom, with ${quizGot()} of ${Q} in the final check. 🏆`;
+      const text = `I finished Unit ${L.n} · ${L.name || L.title} of the Agent Classroom, with ${quizGot()} of ${Q} in the quiz. 🏆`;
       const opt = { title: "Agent Classroom", text, url: location.origin + location.pathname };
       if (window.Share) { window.Share.press(b, opt); return; }
       navigator.clipboard?.writeText(`${text} ${opt.url}`).then(() => { b.textContent = "✓ Copied: paste it anywhere"; },
@@ -1693,7 +1693,7 @@
       streak = ok ? streak + 1 : 0;
       // A lesson is done once its quick check is answered: say so, and how many are left. Three right in a row adds 🔥.
       const doneN = kind(at) === "step" ? L.steps.filter((_, i) => ans[keyOf(i)] !== undefined).length : 0;
-      const lesson = doneN ? `✓ <b>Lesson ${at + 1} done</b> · ${doneN < S ? `${S - doneN}&nbsp;to&nbsp;go` : "the final check is next"}` : "";
+      const lesson = doneN ? `✓ <b>Lesson ${at + 1} done</b> · ${doneN < S ? `${S - doneN}&nbsp;to&nbsp;go` : "the quiz is next"}` : "";
       // Nothing covers the lesson: the bar on top is where it shows. The lesson's piece pops, the +10 flies into the
       // XP chip (award), the last lesson makes the whole bar shimmer gold once, and three in a row pops by the chip.
       // A screen reader hears the same news from a status line.
@@ -1757,7 +1757,7 @@
     function whyKai() {
       const q = checkOf(at), j = ans[keyOf(at)], k = kind(at);
       const txt = (h) => new DOMParser().parseFromString(String(h), "text/html").body.textContent.replace(/\s+/g, " ").trim();
-      const where = k === "step" ? `lesson ${at + 1}` : k === "fix" ? `the fix for lesson ${stepOf(at) + 1}` : `the final check`;
+      const where = k === "step" ? `lesson ${at + 1}` : k === "fix" ? `the fix for lesson ${stepOf(at) + 1}` : `the quiz`;
       const was = `In Unit ${L.n} (${L.name || L.title}), ${where}, the question was: "${txt(q.q)}"`;
       window.Kai?.ask(j === q.answer ? `${was} I got it right: "${txt(q.options[j])}". Tell me more about why.`
         : `${was} I picked "${txt(q.options[j])}", but the answer is "${txt(q.options[q.answer])}". Why?`);

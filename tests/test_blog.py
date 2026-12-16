@@ -1624,8 +1624,8 @@ FIELD_FIRST_TODO = {
     "parts-of-an-ai-agent", "how-to-trace-an-ai-agent", "error-analysis-for-llm-agents",
     "how-to-write-evals-for-an-ai-agent", "llm-as-a-judge-how-to-trust-it", "how-to-monitor-an-ai-agent-in-production",
     "how-to-ship-a-prompt-change-safely", "ai-agent-launch-checklist", "how-to-measure-an-ai-support-agent-roi",
-    "mcp-vs-skills-vs-plugins", "ai-voice-agent-phone-support", "mcp-for-ai-support-agents",
-    "owasp-top-10-llm-support-agent", "pass-k-eval-reliability", "single-agent-vs-multi-agent",
+    "mcp-vs-skills-vs-plugins", "mcp-for-ai-support-agents",
+    "pass-k-eval-reliability", "single-agent-vs-multi-agent",
     "what-should-an-ai-agent-remember",
 }
 
@@ -1647,6 +1647,8 @@ def field_first_misses(p: dict) -> list[str]:
         hit = [w for w in OURS_BOT if w in text]
         if hit:
             misses.append(f"{hit} in the {where}")
+    if re.search(r"\[m\d+\]", p["body"][:m.start()]):
+        misses.append("a [m] mark before the bridge: it shows 'Measured on Penny'")
     if not re.search(r"\]\(/learn/[a-z]+#[\w-]+\)", p["body"][m.start():]):
         misses.append("no lesson linked inline after the bridge")
     return misses
@@ -1670,6 +1672,9 @@ def test_the_field_first_check_catches_penny_up_top():  # E15: the check itself,
     assert field_first_misses(post) == []
     post["cards"] = [{"n": "96%", "text": "of Penny's input"}]
     assert any("cards" in x for x in field_first_misses(post))
+    post["cards"] = []
+    post["body"] = post["body"].replace("first word.", "first word [m1].")
+    assert any("[m]" in x for x in field_first_misses(post))
 
 
 SUPPORT_PENNY = re.compile(r"\bPenny(?:,| is) (?:the|our|an?)(?: own)?(?: small)?(?: AI)?(?: customer)? support agent")

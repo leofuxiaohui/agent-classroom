@@ -165,7 +165,7 @@ Because the harness, all the code around the model, doesn't change, the evals ca
 
 ## Where would each of your own changes live?
 
-Ask whether the model reads it, your code runs it, or something outside checks it. Six changes people often misplace are below. [The Agent page's final check](/agent#quiz) asks the same six.
+Ask whether the model reads it, your code runs it, or something outside checks it. Six changes people often misplace are below. [The Agent page's quiz](/agent#quiz) asks the same six.
 
 | Change | Lives in | Why |
 | --- | --- | --- |

@@ -283,7 +283,7 @@
   // Your pick on each question, which you can change: the score counts the first one (right first time, as the
   // units' final checks do), so the green ring after a miss can't turn a miss into a pass.
   const answers = {}, firsts = {};
-  const quiz = () => `<section class="panel ag-quiz" id="quiz"><h3>Final check: where does it live?</h3><p class="ag-sub">Changes ${esc(A.assistant)} doesn't have yet. Where would each one live? Get ${Math.ceil(QUIZ.length * 2 / 3)} of ${QUIZ.length} to finish the unit.</p>
+  const quiz = () => `<section class="panel ag-quiz" id="quiz"><h3>Quiz: where does it live?</h3><p class="ag-sub">Changes ${esc(A.assistant)} doesn't have yet. Where would each one live? Get ${Math.ceil(QUIZ.length * 2 / 3)} of ${QUIZ.length} to finish the unit.</p>
     <ol>${QUIZ.map(([q], i) => `<li data-q="${i}"><span>${esc(q)}</span><div>${Object.keys(RINGS).map((r) => `<button type="button" class="ag-ring ${r}" data-answer="${r}" aria-pressed="false">${RINGS[r].name}</button>`).join("")}</div><p class="ag-sub" hidden></p></li>`).join("")}</ol>
     <p class="ls-score" id="ag-score"></p></section>`;
   function score() {

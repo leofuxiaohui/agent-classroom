@@ -247,7 +247,7 @@ def progress_summary(progress: dict | None) -> str:
         quick = {k[2:]: v for k, v in ans.items() if k.startswith("s:")}
         wrong = [f"{t} ({href}#{sid})" for sid, (right, t) in _answers(key).get(uid, {}).items() if sid in quick and quick[sid] != right]
         if u.get("done"):
-            state = f"done, final check {u.get('got', '?')} of {u.get('of', '?')}"
+            state = f"done, quiz {u.get('got', '?')} of {u.get('of', '?')}"
         elif quick:
             state = f"started, {len(quick)} of {u.get('checks') or '?'} quick checks answered"
         else:
