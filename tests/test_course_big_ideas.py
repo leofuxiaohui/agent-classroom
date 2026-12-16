@@ -100,7 +100,8 @@ def test_beyond_splits_the_framework_map_into_its_own_lesson():
     assert "fwMap(" not in several and 'id="rs-fw"' not in several
     names = c.split('{ id: "names"', 1)[1].split('{ id: "framework"', 1)[0]
     assert 'short: "🧭 Framework names", title: "🧭 What frameworks call it"' in names
-    assert "fwMap(el.querySelector(\"#rs-fw\"))" in names and "agent/conversations.py" in names
+    # its check is a name no card shows, middleware, so it answers with the guardrails (Unit 24 review, 2026-12-16)
+    assert "fwMap(el.querySelector(\"#rs-fw\"))" in names and "agent/guardrails.py" in names
     # Loop's builders fold names it by the title it opens under (row 314)
     assert '<a href="/learn/beyond#names">Unit 24, lesson 3: What frameworks call it</a>' in page("loop.html")
 

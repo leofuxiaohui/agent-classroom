@@ -108,4 +108,4 @@ def test_connect_final_check_has_no_repeat_of_a_lesson_check():  # D7
     c = page("connect")
     quiz = c.split("quiz:", 1)[1]
     assert "Who should pick whose orders lookup_order searches?" not in quiz
-    assert "one also issues refunds" in quiz, "Q4 asks for the narrowest key"
+    assert "sells only one key" in quiz, "Q4: with no narrower key, the code is the lock (Unit 19 review, 2026-12-16)"

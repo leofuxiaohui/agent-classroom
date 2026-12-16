@@ -49,20 +49,23 @@ def test_calls_per_message_idea_and_check():
     walk = step(LOOP, "walk")
     assert 'idea: "A message takes as many model calls as its question needs: one, or several."' in walk
     assert "re-sends everything" not in walk, "what goes again on each call is What she reads' point"
-    assert "two orders and the return rule in one message" in walk
+    # 2026-12-16 review: two orders and the rule at once was the Note's own bullet (B3); now the lookups depend
+    assert "the second needs an order number that only the first returns" in walk
+    assert "two orders and the return rule in one message" not in walk
     opts = options(walk)
-    assert len(opts) == 3 and opts[1].startswith("Two: all three lookups at once")
-    assert len(opts[1]) <= 1.1 * max(len(o) for i, o in enumerate(opts) if i != 1), "the answer isn't the longest by far"
-    assert re.search(r"answer: 1,", walk)
+    assert len(opts) == 3 and opts[0].startswith("Three: one lookup, the next")
+    assert len(opts[0]) <= 1.1 * max(len(o) for o in opts[1:]), "the answer isn't the longest by far"
+    assert re.search(r"answer: 0,", walk)
 
 
 def test_what_she_reads_names_the_tool_results_and_asks_a_new_scene():
     ctx = step(LOOP, "context")
     assert "Every tool result goes back to the model on each call, the long ones too." in ctx
     check = ctx[ctx.index("check:"):]
-    assert "Jordan's whole order history" in check and "Maya" not in check, "a new customer, not the Try it's call (B3)"
+    # 2026-12-16 review: keeping one order's date was the Try it's own "Just the facts" pick (B3); now a trim loses a fact
+    assert "Riley said the pan arrived cracked" in check and "Jordan's whole order history" not in check
     opts = options(check)
-    assert opts[0] == "Keep the date, drop the rest of the result" and re.search(r"answer: 0,", check)
+    assert opts[0] == "She answers as if the pan arrived fine" and re.search(r"answer: 0,", check)
     assert len(opts[0]) <= 1.1 * max(len(o) for o in opts[1:])
 
 

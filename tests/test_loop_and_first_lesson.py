@@ -174,8 +174,8 @@ def test_unit_5_review_fixes():
     assert "ls-tags" not in field(ctx, "body") and "Recorded when ${esc(bot)} had ${names.length} tools" in LOOP
     # The final check: an outcomes question, and no second cache question.
     quiz = LOOP[LOOP.index("quiz:"):]
-    # Since 2026-12-08 the outcomes question asks whose decision llm_error was (Note: the model chooses only answered and handed_off).
+    # Since 2026-12-16 the llm_error question is a new case: 30 turns end in it, where do you look (B3: "whose decision" was the Note's own line).
     assert "What does a prompt cache do" not in quiz and "Which two outcomes are the model's choice?" not in quiz
-    q = re.search(r'Whose decision was that\?", from: "wrong", options: \[(.*?)\], answer: (\d)', quiz, re.S)
+    q = re.search(r'Where do you look first\?", from: "wrong", options: \[(.*?)\], answer: (\d)', quiz, re.S)
     opts = re.findall(r'"([^"]+)"', q.group(1))
-    assert opts[int(q.group(2))] == "Your code's: the call to it failed" and len(opts[int(q.group(2))]) < max(map(len, opts))
+    assert opts[int(q.group(2))] == "The model service, or the network" and len(opts[int(q.group(2))]) < max(map(len, opts))
