@@ -353,12 +353,13 @@ def test_each_unit_21_task_reads_what_the_lab_has_carried_so_far():
     (e.best, e.q === ...) could never pass beside its partner."""
     page = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
     oks = re.findall(r'ok: \(e\) => ([^}]+) \}', page)
-    assert len(oks) == 18  # the slip task checks two questions (E2 against E1, the “not”) since 4056f2eb; measure, the evals
-    carried = ("e.best", "e.worst", "e.carsStopped", "e.clean", "e.seen", "e.ways", "e.ran", "e.other", "e.evals",
+    assert len(oks) == 17  # the slip task checks two questions (E2 against E1, the “not”) since 4056f2eb; measure: scores, the evals
+    carried = ("e.best", "e.worst", "e.carsStopped", "e.clean", "e.seen", "e.ways", "e.ran", "e.evals",
                "e.fixed", "e.broke", "e.all", "e.riley", "e.jordan", "e.picked", "e.good")
     assert all(any(c in ok for c in carried) for ok in oks), oks
     assert "saw.best ||=" in page and "dropped.add(q)" in page
-    assert "other: seen.size > 1" in page and "fixed.size > 0" in page and 'seen.has("cust_jordan")' in page
+    assert "ran: true, evals: ev" in page
+    assert "if (split) { el.innerHTML = `<p class=\"g\">Scoring…</p>`; run(); } else draw();" in page  # the fold scores at once and "fixed.size > 0" in page and 'seen.has("cust_jordan")' in page
 
 
 def test_the_recorded_chunkings_and_reranker_say_what_unit_21_quotes():
@@ -404,6 +405,8 @@ def test_rerank_all_20_shows_the_questions_that_move_at_each_depth():
     assert "<b>MRR</b> scores each question 1 for a 1st place, ½ for a 2nd, ⅓ for a 3rd" in body, "MRR said where its row is"
     # "0 (A) is what? also what is 20 (B)" (the owner, 2026-12-15): the end columns say what they are, above the table
     assert '"None (A)"' in body and '"0 (A)"' not in body
+    # "should we mention rerank top 3 gives the highest MRR?" (the owner, 2026-12-15): yes, with what it costs Penny
+    assert '<b>Best MRR: the top ${D[best].top}</b>' in body and "it only reorders them." in body and "Deeper pushes answers out." in body
     assert "<b>None (A)</b> is hybrid's own order, with no reranking (list A); <b>20 (B)</b> re-sorts hybrid's top 20 (list B)." in body
     assert "<code>scripts/vector_examples.py</code>" in body and "<code>workshop/vectors_recorded.json</code>" in body
     lesson = page[page.index('{ id: "rerank"'):page.index('{ id: "members"')]
@@ -439,8 +442,9 @@ def test_the_recorded_strips_look_alike_only_for_the_close_pair():
 
 def test_measure_lists_the_misses_in_words_not_a_grid_of_squares():
     """Lesson 6 once drew 60 squares, 55 green, and a square said its question only on a click: the owner couldn't follow it.
-    Now three scores, a table of only the questions a search missed, the rest in one closed fold, then the chunk switch
-    under them; your own question lives in the fold for builders (COURSE_SOP I21)."""
+    Now three scores, a table of only the questions a search missed, the rest in one closed fold. The owner, 2026-12-15,
+    "lesson 6 becomes quite heavy": the chunk switch, Ask her both ways and your own question live in the fold for
+    builders, where the same table draws with split set and sends no task event (COURSE_SOP I21)."""
     src = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
     view = src[src.index("// ---- 6. measure it"): src.index("// ---- 6b. ask her both ways")]
     measure = view[view.index("function measure("): view.index("async function ownQuestion(")]
@@ -450,8 +454,12 @@ def test_measure_lists_the_misses_in_words_not_a_grid_of_squares():
     assert measure.index('class="vx-mt"') < measure.index('class="vx-rest"') < measure.index('class="vx-chunkby"'), "scores and misses, then the rest, then chunk size"
     assert "a search missed" in measure and "The other ${rest.length}: all three searches put the right article in the top 3." in measure
     assert "vx-form" not in measure, "your own question is in the fold, not the Try it"
-    assert 'id="vx-yours"' in lesson and "ownQuestion(" in lesson and "switchSearch(" not in lesson
-    assert 'do: "Score the 3 searches, split the articles into chunks another way, then run the evals."' in lesson
+    builders = lesson[lesson.index("builders:"):]
+    assert 'id="vx-yours"' in builders and "ownQuestion(" in builders and "switchSearch(" in builders
+    assert 'measure(fb.querySelector("#vx-split"), null, true)' in builders, "the chunk switch is in the fold"
+    assert '${!split ? "" : `<div class="vx-chunkby">' in measure and "const done = () => evEl && tried(" in measure
+    assert 'do: "Score the 3 searches, then run the evals."' in lesson and "another chunking" not in lesson
+    assert "chunk size" not in lesson and "size of a chunk" not in lesson, "one idea: recall, then the evals"
     # The owner, 2026-12-15: say what recall@3 and the 20 are, what "in other words" means, and how each button splits the articles.
     assert "20 test questions" in lesson and "finds (recalls)" in lesson
     assert '"different words from the article"' in view and '"A chunk per heading (now)"' in view
@@ -496,15 +504,18 @@ def test_the_evals_card_matches_the_benchmark_runs():
 
 
 def test_measure_runs_the_evals_after_recall_and_asks_both_ways_as_sam():
-    """Recall picked hybrid; the third press shows the evals disagree, and Ask her both ways (out of the builders fold) asks
-    Sam's question as Sam, keywords then hybrid. One state goes with every press, since a task checks one event."""
+    """Recall picked hybrid; the second press shows the evals disagree, the replies folded. Ask her both ways is in the
+    builders fold (two model calls, kept out of the Try it) and asks Sam's question as Sam, keywords then hybrid, with room
+    for a reply that thinks first (the owner's hybrid ask was cut off at max_tokens 500). One state goes with every press."""
     src = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
     lesson = src[src.index('{ id: "measure"'): src.index('{ id: "rerank"')]
     view = src[src.index("// ---- 6. measure it"): src.index("// ---- 6b. ask her both ways")]
     both = src[src.index("function switchSearch"):]
     both = both[: both.index("\n  }\n")]
     assert '<div id="vx-evals" hidden></div>' in lesson and '{ label: "ran the evals", ok: (e) => e.evals }' in lesson
-    assert "Run the evals on Sam's case" in view and "Ask her both ways yourself" in view
+    assert "Run the evals on Sam's case" in view and "Ask her both ways yourself" in lesson and "data-both" not in view
+    assert "<summary>Read a reply that passed and one that failed</summary>" in view and "max_tokens: 1000" in both
+    assert 'class="vx-wr"' not in view, "each why sits in its question's cell, not a row of its own"
     assert view.count('tried("measure"') == 1, "every press sends the same state"
     assert 'customer_id: "cust_sam"' in both and 'data-as="hybrid"' in both and 'data-as="vectors"' not in both
 

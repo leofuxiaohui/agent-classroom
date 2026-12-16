@@ -176,3 +176,19 @@ def test_the_lesson_signs_in_only_as_riley_or_jordan():
     api = TestClient(server.app)
     assert api.post("/api/learn/vectors/members", json={"q": "trade prices", "customer": "cust_maya"}).status_code == 400
     assert api.post("/api/learn/vectors/members", json={"q": "", "customer": "cust_you"}).status_code == 422
+
+
+def test_the_lesson_says_what_the_4_are_and_why_b_has_other_chunks():
+    """The owner asked why A and B differ: "B held 4 chunks back" sat under only 2 red cards, and B's top 3 showed two
+    articles about other things with no word on why. The 4 are every chunk of the price list, and the next best fill in."""
+    from pathlib import Path
+    page = Path("web/learn/vectors.html").read_text(encoding="utf-8")
+    body = page[page.index("function members(el)"):page.index("// ---- 9.") if "// ---- 9." in page else None]
+    assert "held back all ${r.held} of the price list's chunks" in body
+    assert "fill` : \"best chunk fills\"} its top 3, on topic or not." in body
+    riley = TestClient(server.app).post("/api/learn/vectors/members",
+                                        json={"q": "do you have bulk discounts for my café?", "customer": "cust_you"}).json()
+    leaked = [r for r in riley["a"] if r["audience"]]
+    assert len(leaked) == 2 < riley["held"], "2 of the 4 make A's top 3, so the page counts them apart"
+    titles_a = {r["title"] for r in riley["a"]}
+    assert sum(r["title"] not in titles_a for r in riley["b"]) == 2, "the next 2 best take their places in B"

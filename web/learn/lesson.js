@@ -1159,7 +1159,8 @@
     // The unit's concept map, in place of the Goal when the unit has one (L.map, COURSE_SOP B9): its terms as boxes,
     // the verbs that join them as arrows, and each box opens the lesson that teaches it (a button, like the pills) or
     // the other unit it comes from (a link). No lesson numbers: a done lesson's box has a ✓ on its corner, and a term from
-    // another unit carries its unit's number in front of its name. Two layouts, one per screen:
+    // another unit carries its unit's number in front of its name. A box shows its name only: what it is goes in the line
+    // under the map when you point at it (trace(), below). Two layouts, one per screen:
     // the boxes are HTML over an SVG of the arrows, both placed in the layout's viewBox, so they scale together. A lane
     // (M.lanes) is a tinted frame behind a few boxes with its name on top, to set two ways apart: keywords vs vectors.
     const mapHtml = () => {
@@ -1177,7 +1178,7 @@
           const [px, py] = pts.at(-2), [ex, ey] = pts.at(-1), n = Math.hypot(ex - px, ey - py) || 1;
           pts[pts.length - 1] = [ex - (ex - px) / n * 3, ey - (ey - py) / n * 3];  // stop short, so the arrowhead's tip meets the edge
           const [mx, my] = via.length ? via[0].map((v, i) => (v + pts[0][i]) / 2) : [(pts[0][0] + ex) / 2, (pts[0][1] + ey) / 2], lw = say.length * 6.4 + 12;
-          return `<path d="M${pts.map((p) => p.map((v) => +v.toFixed(1)).join(",")).join(" L")}"/>${say ? `<g class="mp-say"><rect x="${(mx - lw / 2).toFixed(1)}" y="${(my - 9).toFixed(1)}" width="${lw.toFixed(1)}" height="18" rx="9"/><text x="${mx.toFixed(1)}" y="${(my + 4).toFixed(1)}">${esc(say)}</text></g>` : ""}`;
+          return `<g class="mp-ed" data-a="${a}" data-b="${b}"><path d="M${pts.map((p) => p.map((v) => +v.toFixed(1)).join(",")).join(" L")}"/>${say ? `<g class="mp-say"><rect x="${(mx - lw / 2).toFixed(1)}" y="${(my - 9).toFixed(1)}" width="${lw.toFixed(1)}" height="18" rx="9"/><text x="${mx.toFixed(1)}" y="${(my + 4).toFixed(1)}">${esc(say)}</text></g>` : ""}</g>`;
         };
         const pc = (v, of) => `${+(v / of * 100).toFixed(3)}%`;
         // its name sits in the corner no arrow crosses: "top" or "bottom", and "end" for the right
@@ -1186,7 +1187,7 @@
           const c = nodes[k], [x, y, w, h] = B[k], i = c.at ? L.steps.findIndex((st) => st.id === c.at) : -1, ok = i >= 0 && stepDone(i);
           const pos = `left:${pc(x, W)};top:${pc(y, H)};width:${pc(w, W)};height:${pc(h, H)}`;
           const cls = `mp-n${c.kind ? ` ${c.kind}` : ""}${c.unit ? " away" : ""}${ok ? " done" : ""}`;
-          const inner = (pill) => `<span class="mp-t">${pill ? `<i class="mp-pill">${pill}</i>` : ""}<b>${esc(c.t)}</b></span>${c.s ? `<small>${esc(c.s)}</small>` : ""}${ok ? '<i class="mp-ok" aria-hidden="true">✓</i>' : ""}`;
+          const inner = (pill) => `<span class="mp-t">${pill ? `<i class="mp-pill">${pill}</i>` : ""}<b>${esc(c.t)}</b></span>${ok ? '<i class="mp-ok" aria-hidden="true">✓</i>' : ""}`;
           if (c.unit) {
             const [u, lesson] = c.unit, [file, name] = LESSONS[u];
             return `<a class="${cls}" style="${pos}" data-node="${k}" href="/learn/${file}${lesson ? `#${lesson}` : ""}" title="Unit ${u}: ${esc(name)}">${inner(`Unit ${u}`)}</a>`;
@@ -1195,12 +1196,47 @@
           return `<button type="button" class="${cls}" style="${pos}" data-node="${k}" data-at="${i}" title="${esc(bare(st.short || st.title))}${ok ? " · done" : ""}">${inner("")}</button>`;
         };
         return `<div class="mp-box ${dev}" style="aspect-ratio:${W} / ${H};--w:${W}">${Object.entries(D.lanes || {}).map(lane).join("")}
-          <svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><marker id="mp-ar-${dev}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
-          <g class="mp-e" style="--mk:url(#mp-ar-${dev})">${D.edges.map(edge).join("")}</g></svg>${Object.keys(nodes).filter((k) => B[k]).map(node).join("")}</div>`;
+          <svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><marker id="mp-ar-${dev}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker><marker id="mp-arh-${dev}" class="hot" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <g class="mp-e" style="--mk:url(#mp-ar-${dev});--mkh:url(#mp-arh-${dev})">${D.edges.map(edge).join("")}</g></svg>${Object.keys(nodes).filter((k) => B[k]).map(node).join("")}</div>`;
       };
       return `<section class="du-intro du-map" aria-label="Map of this unit: each box opens the lesson that teaches it">${tag(window.icon("map"), "Map")}
-        ${box("laptop")}${box("phone")}${M.can ? `<div class="mp-can">${tag(window.icon("cap"), "Goal")}<p>${linked(esc(M.can), L.n)}</p></div>` : ""}</section>`;
+        ${box("laptop")}${box("phone")}<p class="mp-def" aria-live="polite">${mapHint()}</p>${M.can ? `<div class="mp-can">${tag(window.icon("cap"), "Goal")}<p>${linked(esc(M.can), L.n)}</p></div>` : ""}</section>`;
     };
+
+    // Trace a box on the map: pointing at it (or a keyboard's focus) lights it, its arrows and the boxes they join, fades
+    // the rest, and puts what it is in the line under the map. A touch screen has no pointing, so there the first tap
+    // traces and the second opens the box, and a tap off the boxes clears it.
+    const touchUI = () => matchMedia("(hover: none)").matches;
+    const mapHint = () => touchUI() ? "Tap a box to see what it is, and again to open it." : "Point at a box to see what it is.";
+    let traced = null; let footSize = null;
+    const trace = (n) => {
+      const m = root.querySelector(".du-map"), k = n?.dataset.node || null;
+      if (!m || k === traced) return;
+      traced = k;
+      m.querySelectorAll(".mp-box").forEach((bx) => {
+        const near = new Set(k ? [k] : []);
+        bx.classList.toggle("tracing", !!k);
+        bx.querySelectorAll(".mp-ed").forEach((g) => {
+          const on = !!k && (g.dataset.a === k || g.dataset.b === k);
+          g.classList.toggle("hot", on);
+          if (on) near.add(g.dataset.a).add(g.dataset.b);
+        });
+        bx.querySelectorAll(".mp-n").forEach((x) => { x.classList.toggle("hot", x.dataset.node === k); x.classList.toggle("near", near.has(x.dataset.node)); });
+      });
+      const c = k && L.map.nodes[k], s = c ? c.s.replace(/[^?.!]$/, "$&.") : "";
+      m.querySelector(".mp-def").innerHTML = c ? `<b>${esc(c.t)}</b>: ${esc(s)}` : mapHint();
+    };
+    // into a box traces it; out of a box to anywhere but another box clears it, even off the page's main column
+    root.addEventListener("mouseover", (e) => { const n = !touchUI() && e.target.closest?.(".du-map .mp-n"); if (n) trace(n); });
+    root.addEventListener("mouseout", (e) => { if (!touchUI() && e.target.closest?.(".du-map .mp-n") && !e.relatedTarget?.closest?.(".du-map .mp-n")) trace(null); });
+    root.addEventListener("focusin", (e) => { const n = e.target.closest?.(".du-map .mp-n"); if (n?.matches(":focus-visible")) trace(n); });
+    root.addEventListener("focusout", (e) => { if (e.target.closest?.(".du-map .mp-n") && !e.relatedTarget?.closest?.(".du-map .mp-n")) trace(null); });
+    root.addEventListener("click", (e) => {
+      if (!touchUI() || !root.querySelector(".du-map")) return;
+      const n = e.target.closest(".du-map .mp-n");
+      if (n && n.dataset.node !== traced) { e.preventDefault(); e.stopPropagation(); trace(n); }
+      else if (!n) trace(null);
+    }, true);
 
     // "Builds from Penny's spec": one line naming the parts of the spec written in Unit 0 (web/learn/spec.js) that
     // this unit builds, and a link to the whole spec.
@@ -1214,6 +1250,7 @@
 
     function draw() {
       refresh();
+      traced = null;  // a redrawn map starts with no box traced
       at = Math.min(at, last);
       const k = kind(at), s = k === "step" ? L.steps[at] : null, q = k !== "intro" && at < last ? checkOf(at) : null;
       current = { L, at, step: s };
@@ -1251,6 +1288,10 @@
         <footer class="du-foot" id="du-foot"></footer>
         <div class="du-shade" data-sheet-x hidden></div><section class="du-sheet" id="du-sheet" role="dialog" aria-label="Lessons in this unit" hidden></section>`;
       inView(keep);
+      // the map's line sticks above the sticky footer, whose height changes with its words (style.css .mp-def); each draw makes a new footer
+      footSize?.disconnect();
+      const fbar = root.querySelector("#du-foot");
+      footSize = new ResizeObserver(() => root.style.setProperty("--du-foot-h", `${fbar.hidden ? 0 : fbar.offsetHeight}px`)); footSize.observe(fbar);
       fold();
       if (s && fresh && shown === Infinity && !(s.task && taskState(L, s).done)) shut();
       if (s) { s.mount?.(root.querySelector(".ls-step")); if (s.task) drawTask(L, s); }

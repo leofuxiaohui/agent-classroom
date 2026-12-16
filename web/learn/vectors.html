@@ -167,13 +167,13 @@
   .vx-mt .g { display: block; font-size: 12px; color: #4b5563; }
   .vx-c { display: inline-block; min-width: 34px; padding: 2px 6px; border-radius: 7px; color: #fff; font: 700 13px/1.4 system-ui, sans-serif; }
   .vx-c.hit { background: #15803d; } .vx-c.late { background: #b45309; } .vx-c.none { background: #64748b; }
+  .vx-best { margin: 10px 0 0; padding: 8px 12px; border-left: 4px solid #15803d; background: #f0fdf4; border-radius: 0 10px 10px 0; font-size: 14px; line-height: 1.45; }
   .vx-mkey { font-size: 13px; color: #4b5563; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; } .vx-mkey span { white-space: nowrap; }
   .vx-rest { font-size: 14px; color: #4b5563; } .vx-rest summary { cursor: pointer; }
   .vx-rest ul { margin: 6px 0 0; padding-left: 20px; } .vx-rest li { margin: 2px 0; }
   .vx-chunkby { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; border-top: 1.5px dashed #d1d5db; padding-top: 10px; }
   .vx-chunkby p { margin: 0; font-size: 14px; }
-  .vx-mt tr.vx-wr td { border-top: 0; padding-top: 0; text-align: left; }
-  .vx-why { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: #374151; }
+  .vx-why { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: #4b5563; }
   .vx-ev { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; border-top: 1.5px dashed #d1d5db; padding-top: 10px; margin-top: 12px; }
   .vx-ev p { margin: 0; font-size: 14px; }
   .vx-ev .vx-mt td:first-child { font-weight: 700; }
@@ -589,27 +589,28 @@
   // The 20 questions, shown as the ones a search missed, written out; the ones all three got fold into one line (COURSE_SOP I21).
   // Under each miss, why that search missed it (I17): keywords miss on words, so their why holds for every split; vectors and
   // hybrid miss on how the articles are split, so theirs belong to one split. Found with agent/knowledge.py's tokenizer and
-  // the embedding model (tests/test_vectors.py checks every miss in each split has one). Then the evals (press 3).
+  // the embedding model (tests/test_vectors.py checks every miss in each split has one). Then the evals (press 2). The other two
+  // splits are in the builders fold: the same table, with split set, outside the task.
   const GROUPS = { same: "same words as the article", other: "different words from the article", code: "has a code" };
   const CHUNK_NAMES = { heading: "A chunk per heading (now)", whole: "A chunk per article", w30o0: "A chunk per 30 words" };
   const SEARCH_NAMES = { keywords: "Keywords", vectors: "Vectors", hybrid: "Hybrid" };
-  const CUT30 = "30 words cut “How long do I have to return an item?” in half, so pieces about sending broken items back score higher.";
+  const CUT30 = "30 words cut the article's heading in half.";
   const MISS_WHY = {
     all: { keywords: {
-      "how long do I have to send it back": "the article says <i>return</i>. Chunks about sending broken items back match <i>send</i> and <i>back</i>, so they rank higher.",
-      "my mugs showed up smashed": "no article says <i>smashed</i>: it says <i>damaged</i> or <i>broken</i>. Chunks that only share <i>up</i> rank higher.",
-      "can I swap it for another colour": "the article says <i>exchange</i>, and no article says <i>swap</i> or <i>colour</i>. Only <i>another</i> matches, and Bought From Another Seller says it most.",
-      "how much to send it overnight": "the article says <i>express</i>, and no article says <i>overnight</i>. Only <i>much</i> and <i>send</i> match, and Store Credit has both.",
-      "do you deliver to Toronto": "no article says <i>Toronto</i>. Only <i>deliver</i> matches, in Tracking Your Order's “Which carrier delivers my order?”. The shipping article says <i>delivery</i>, another word to keywords.",
+      "how long do I have to send it back": "the article says <i>return</i>",
+      "my mugs showed up smashed": "the article says <i>damaged</i>, never <i>smashed</i>",
+      "can I swap it for another colour": "the article says <i>exchange</i>",
+      "how much to send it overnight": "the article says <i>express</i>",
+      "do you deliver to Toronto": "the article says <i>delivery</i>; <i>deliver</i> is in another one",
     } },
     whole: { vectors: {
-      "what does E2 mean": () => `one vector stands for the whole 270-word air fryer guide, so it's about air fryers more than E2. It scores 0.49, under the ${f2(S.cutoff)} cut-off, so vectors drop it.`,
-      "E1 on the display": () => `the same: the whole guide scores 0.49 for E1, under the ${f2(S.cutoff)} cut-off.`,
+      "what does E2 mean": () => `the whole 270-word guide scores 0.49, under the ${f2(S.cutoff)} cut-off`,
+      "E1 on the display": () => `the whole guide scores 0.49, under the ${f2(S.cutoff)} cut-off`,
     } },
     w30o0: { vectors: { "how long do I have to send it back": CUT30 }, hybrid: {
       "how long do I have to send it back": CUT30,
-      "how much to send it overnight": "the price is 1st in vectors, but keywords don't find that piece, so pieces both lists found go above it.",
-      "do you deliver to Toronto": "keywords find only “Which carrier delivers my order?”, so it jumps to 1st and pushes the shipping piece out of the top 3.",
+      "how much to send it overnight": "keywords miss the price piece, so pieces both found go above it",
+      "do you deliver to Toronto": "keywords' one find goes 1st and pushes the shipping piece out",
     } },
   };
   // one line per reason, naming the searches it holds for ("Vectors and hybrid: …")
@@ -634,10 +635,9 @@
     fail: "I’m sorry your stoneware mugs arrived smashed. Your order CP-1005 was delivered 3 days ago; please report the damage within 7 days and include photos of the mugs and the box. You don’t need to send the broken ceramics back—dispose of them carefully, since the pieces are sharp.\n\nI’ve passed this to a Support specialist, who will reply here.",
     query: "mugs arrived smashed damaged items delivery",
   };
-  function measure(el, evEl) {
+  function measure(el, evEl, split = false) {
     let m = null, CH = null, at = "heading", ev = false;
-    const seen = new Set();  // the chunkings looked at: the task wants one more than headings
-    const done = () => tried("measure", { totals: m.totals, at, ran: true, other: seen.size > 1, evals: ev });
+    const done = () => evEl && tried("measure", { totals: m.totals, ran: true, evals: ev });
     // Headings is the live run; the other two were recorded, each with its own embeddings.
     const view = () => at === "heading" ? { ...CH.heading, rows: m.rows, totals: m.totals } : CH[at];
     const draw = () => {
@@ -650,55 +650,47 @@
         <div class="vx-scores">${Object.entries(SEARCH_NAMES).map(([k, name]) => `<div class="vx-score${c.totals[k] === best ? " best" : ""}"><span>${name}</span><b>${c.totals[k]} of ${n}</b><span>right article in the top 3</span></div>`).join("")}</div>
         <h4>The ${missed.length} test question${missed.length === 1 ? "" : "s"} a search missed, and why</h4>
         <table class="vx-mt"><thead><tr><th>Question</th>${Object.values(SEARCH_NAMES).map((name) => `<th>${name}</th>`).join("")}</tr></thead>
-          <tbody>${missed.map((r) => `<tr><td>“${esc(r.q)}”<span class="g">${GROUPS[r.group]}</span></td>${Object.keys(SEARCH_NAMES).map((k) => `<td>${chip(r.ranks[k])}</td>`).join("")}</tr>
-            <tr class="vx-wr"><td colspan="4">${whyOf(at, r)}</td></tr>`).join("")}</tbody></table>
+          <tbody>${missed.map((r) => `<tr><td>“${esc(r.q)}”${whyOf(at, r)}</td>${Object.keys(SEARCH_NAMES).map((k) => `<td>${chip(r.ranks[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>
         <p class="vx-mkey"><span>${chip(1)} in the top 3</span> <span>${chip(4)} lower, at that place</span> <span>${chip(null)} not in the top 20</span></p>
         <details class="vx-rest"><summary>The other ${rest.length}: all three searches put the right article in the top 3.</summary>
           <ul>${rest.map((r) => `<li>“${esc(r.q)}” <span class="g">(${GROUPS[r.group]})</span></li>`).join("")}</ul></details>
         ${at === "heading" ? rec(m) : `<p class="vx-rec">Recorded on this machine: the same 21 articles and 20 questions, embedded again for each way to split them.</p>`}
-        <div class="vx-chunkby"><span class="vx-key"><b>Now split the 21 articles into chunks another way:</b></span>
-          <p>Why? ${esc(bot)} reads 3 chunks, whatever their size. Bigger chunks mean more words to read and more around each line; smaller ones mean less.</p>
+        ${!split ? "" : `<div class="vx-chunkby"><p class="vx-key"><b>Split them another way.</b> ${esc(bot)} always reads 3 chunks, so their size sets how much she reads.</p>
           <div class="ls-pick">${Object.entries(CH).map(([k, x]) => `<button type="button" data-ch="${k}" aria-pressed="${at === k}">${esc(CHUNK_NAMES[k] || x.name)}</button>`).join("")}</div>
-          <p><b>${c.chunks}</b> chunks. ${esc(bot)} reads about <b>${c.words} words</b> an answer${vs}.</p></div></div>`;
+          <p><b>${c.chunks}</b> chunks. ${esc(bot)} reads about <b>${c.words} words</b> an answer${vs}.</p></div>`}</div>`;
     };
-    // Press 3: recall picked hybrid; do her answers agree? Recorded, then Ask her both ways live.
+    // Press 2: recall picked hybrid; do her answers agree? Recorded; Ask her both ways, live, is in the builders fold.
     const drawEvals = () => {
       const R = EVALS.runs, fmt = (x) => x.toLocaleString("en-US");
       evEl.hidden = false;
-      evEl.innerHTML = `<div class="vx-ev"><span class="vx-key"><b>With a chunk per heading, hybrid finds every article. Do ${esc(bot)}'s replies agree?</b></span>
-        ${!ev ? `<p>The evals ask her one customer's question 10 times with each search, and a second model judges each reply.</p><div class="ls-pick"><button type="button" class="ls-btn main" data-evals>Run the evals on Sam's case</button></div>` : `
-        <p>Sam writes “${esc(EVALS.q)}”. A good reply asks for photos of the mugs and the box within 7 days, and says Sam gets a replacement or a refund.</p>
-        <table class="vx-mt"><thead><tr><th>Search</th><th>Recall: article's place</th><th>Evals: replies that pass</th><th>Tokens a reply</th></tr></thead>
+      evEl.innerHTML = `<div class="vx-ev"><p><b>Hybrid finds every article. Do ${esc(bot)}'s replies agree?</b> The evals ask Sam's “${esc(EVALS.q)}” 10 times with each search. A reply passes if it asks for photos within 7 days and offers a replacement or a refund.</p>
+        ${!ev ? `<div class="ls-pick"><button type="button" class="ls-btn main" data-evals>Run the evals on Sam's case</button></div>` : `
+        <table class="vx-mt"><thead><tr><th>Search</th><th>Recall</th><th>Replies that pass</th><th>Tokens a reply</th></tr></thead>
           <tbody>${["keywords", "hybrid"].map((k) => { const r = m.rows.find((x) => x.q === EVALS.q); return `<tr><td>${SEARCH_NAMES[k]}</td><td>${chip(r?.ranks[k])}</td>
             <td><span class="big ${R[k].passed === R[k].of ? "good" : "bad"}">${R[k].passed} of ${R[k].of}</span></td><td>about ${fmt(R[k].tokens)}</td></tr>`; }).join("")}</tbody></table>
-        <p><b>Why?</b> ${esc(bot)} doesn't search with Sam's words: she writes the search herself, and every run added the article's own: “${esc(EVALS.query)}”. So keywords found the article too. Hybrid's 3 chunks put the article's short Overview first, and 3 of its 10 replies left out the replacement or refund.</p>
-        <div class="vx-rep"><blockquote class="pass"><b>✓ Keywords, passed</b>${esc(EVALS.pass).replace("a free replacement or a refund", "<mark>a free replacement or a refund</mark>")}</blockquote>
-          <blockquote><b>✗ Hybrid, failed: no replacement or refund</b>${esc(EVALS.fail).replace(/\n+/g, " ")}</blockquote></div>
-        <p class="vx-rec">Recorded 2026-11-30 (benchmarks/LOG.md): 10 runs with each search, each reply judged by a second model against the rule above.</p>
-        <div id="vx-both"><div class="ls-pick"><button type="button" class="ls-btn" data-both>Ask her both ways yourself</button></div></div>`}</div>`;
+        <p><b>Why?</b> ${esc(bot)} writes her own search, “${esc(EVALS.query)}”, so keywords found the article too. Hybrid's 3 chunks led with the article's short Overview, and 3 of 10 replies left out the replacement or refund.</p>
+        <details class="vx-rest"><summary>Read a reply that passed and one that failed</summary><div class="vx-rep"><blockquote class="pass"><b>✓ Keywords, passed</b>${esc(EVALS.pass).replace("a free replacement or a refund", "<mark>a free replacement or a refund</mark>")}</blockquote>
+          <blockquote><b>✗ Hybrid, failed: no replacement or refund</b>${esc(EVALS.fail).replace(/\n+/g, " ")}</blockquote></div></details>
+        <p class="vx-rec">Recorded 2026-11-30 (benchmarks/LOG.md): 10 runs with each search.</p>`}</div>`;
     };
-    evEl.addEventListener("click", (e) => {
+    evEl?.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (b && "evals" in b.dataset) { ev = true; drawEvals(); done(); }
-      else if (b && "both" in b.dataset) switchSearch(evEl.querySelector("#vx-both"));
     });
     el.addEventListener("click", async (e) => {
       const b = e.target.closest("button");
       if (!b) return;
-      if ("run" in b.dataset) {
-        try { [m, CH] = await Promise.all([V("measure", { q: "", article: "" }), V("chunkings")]); }
-        catch (err) { el.innerHTML = Lesson.oops(err); return; }
-        seen.add(at);
-        draw(); drawEvals();
-        done();
-      } else if (b.dataset.ch) {
-        at = b.dataset.ch;
-        seen.add(at);
-        draw();
-        done();
-      }
+      if ("run" in b.dataset) run();
+      else if (b.dataset.ch) { at = b.dataset.ch; draw(); }
     });
-    draw();
+    const run = async () => {
+      try { [m, CH] = await Promise.all([V("measure", { q: "", article: "" }), V("chunkings")]); }
+      catch (err) { el.innerHTML = Lesson.oops(err); return; }
+      draw(); if (evEl) drawEvals();
+      done();
+    };
+    // In the builders fold the Try it has scored already: show the scores and the chunk switch at once.
+    if (split) { el.innerHTML = `<p class="g">Scoring…</p>`; run(); } else draw();
   }
 
   // Your own question, in the measure lesson's fold: where each search puts the article you say should answer it.
@@ -744,7 +736,7 @@
       if (!q) return;
       out.innerHTML = `<p class="ls-wait">Asking the model…</p>`;
       try {
-        const r = await Lesson.chat({ system: P.template, values: P.values, run_tools: true, customer_id: "cust_sam", search: as, messages: [{ role: "user", content: q }] });
+        const r = await Lesson.chat({ system: P.template, values: P.values, run_tools: true, customer_id: "cust_sam", search: as, max_tokens: 1000, messages: [{ role: "user", content: q }] });
         const chunks = found(r);
         out.innerHTML = `<p class="vx-key">Its search returned:</p>${chunks.length ? `<ol class="vx-list">${chunks.map((c) => `<li>${place(c)} ${Chunk.button({ title: c.title, section: c.section, q })}</li>`).join("")}</ol>` : `<p class="vx-key">No search, or nothing found.</p>`}${Lesson.reply(r)}`;
         got[as] = { q, articles: new Set(chunks.map((c) => c.url)), chunks };
@@ -793,7 +785,8 @@
         <tfoot><tr><th scope="row">In ${esc(bot)}'s 3, of ${R.rows.length}</th>${D.map((d, i) => td(i, d.in3)).join("")}</tr>
           <tr><th scope="row">#1, of ${R.rows.length}</th>${D.map((d, i) => td(i, d.first)).join("")}</tr>
           <tr><th scope="row">MRR</th>${D.map((d, i) => td(i, d.mrr.toFixed(2))).join("")}</tr>
-          <tr><th scope="row">Extra wait (ms)</th>${D.map((d, i) => td(i, d.top ? Math.round(d.ms) : "–")).join("")}</tr></tfoot></table></div>`;
+          <tr><th scope="row">Extra wait (ms)</th>${D.map((d, i) => td(i, d.top ? Math.round(d.ms) : "–")).join("")}</tr></tfoot></table></div>
+        <p class="vx-best"><b>Best MRR: the top ${D[best].top}</b> (${D[best].mrr.toFixed(2)}, ${D[best].first} first).${D[best].in3 === D[0].in3 ? ` But ${esc(bot)}'s 3 hold the same ${D[0].in3} answers as no reranking: it only reorders them.` : ""}${D.slice(best + 1).some((d) => d.in3 < D[0].in3) ? " Deeper pushes answers out." : ""}</p>`;
     };
     const draw = () => {
       const r = R && pick !== null ? R.rows.find((x) => x.q === RR_PICKS[pick]) : null;
@@ -841,8 +834,14 @@
       el.innerHTML = `<div class="ls-pick" role="group" aria-label="Sign in as">${WHO.map(([id, name]) => `<button type="button" data-who="${id}" aria-pressed="${who === id}">${esc(name)}</button>`).join("")}</div>
         <p class="vx-key">Asks: “${esc(MQ)}”</p>
         ${r ? `<div class="ls-two"><div><h4><span class="ab">A</span>A rule in her prompt</h4>${cards(r.a)}</div><div><h4><span class="ab ab-b">B</span>A filter in the search</h4>${cards(r.b)}</div></div>
-          <div class="vx-sum"><p>${r.held ? `<b>A</b> hands ${first}'s chat the trade price list, and asks ${esc(bot)} not to read it out. <b>B</b> held ${r.held} chunks back: ${first}'s account isn't trade.`
+          <div class="vx-sum"><p>${r.held ? `<b>A</b> hands ${first}'s chat the trade price list, and asks ${esc(bot)} not to read it out. <b>B</b> held back all ${r.held} of the price list's chunks, as ${first}'s account isn't trade.${filled(r)}`
             : `${first}'s account is trade, so both hand ${esc(bot)} the price list.`}</p></div>` : ""}`;
+    };
+    // The 4 held back are every chunk of the price list, not only the ones in A's top 3; the chunks that take their
+    // places in B's top 3 are simply the next best, so say so, or they read as answers to the question.
+    const filled = (r) => {
+      const n = r.a.filter((x) => x.audience && x.audience !== r.account).length;
+      return n ? ` The next ${n > 1 ? `${n} best chunks fill` : "best chunk fills"} its top 3, on topic or not.` : "";
     };
     el.addEventListener("click", async (e) => {
       const b = e.target.closest("button[data-who]");
@@ -920,19 +919,19 @@
         "vec": { "t": "Vector search", "s": "matches the meaning", "has": ["emb", "cos", "cut", "slip"] }
       },
       "nodes": {
-        "acc": { "t": "Access filter", "s": "what this account may read", "at": "members" },
-        "chk": { "t": "Chunk", "s": "one section of an article", "unit": [3, "chunks"] },
-        "trm": { "t": "Terms", "s": "the words, cut down", "at": "search" },
-        "bm": { "t": "BM25 score", "s": "a score for shared words", "at": "search" },
-        "emb": { "t": "Embedding", "s": "text as 384 numbers", "at": "numbers" },
-        "cos": { "t": "Cosine similarity", "s": "how close in meaning", "at": "numbers" },
-        "cut": { "t": "Cut-off", "s": "too far: no match", "at": "cutoff", "kind": "warn" },
-        "slip": { "t": "Exact codes", "s": "E1 or E2?", "at": "slip", "kind": "warn" },
-        "hyb": { "t": "Hybrid search", "s": "both lists in one", "at": "fuse" },
-        "rr": { "t": "Reranker", "s": "reorders the top few", "at": "rerank" },
-        "rec": { "t": "Recall@3", "s": "right article in the top 3?", "at": "measure" },
-        "ev": { "t": "Evals", "s": "test her answers", "unit": [10, ""] },
-        "des": { "t": "Search architecture", "s": "pick each piece from the numbers", "at": "design" }
+        "acc": { "t": "Access filter", "s": "drops the articles this account may not read", "at": "members" },
+        "chk": { "t": "Chunk", "s": "one section of a help article, the piece search returns", "unit": [3, "chunks"] },
+        "trm": { "t": "Terms", "s": "the words search matches: lowercased, “the” and “my” dropped", "at": "search" },
+        "bm": { "t": "BM25 score", "s": "a chunk's score for the terms it shares with the question", "at": "search" },
+        "emb": { "t": "Embedding", "s": "a text turned into 384 numbers that stand for its meaning", "at": "numbers" },
+        "cos": { "t": "Cosine similarity", "s": "how close two embeddings are, 0 to 1: near 1, same meaning", "at": "numbers" },
+        "cut": { "t": "Cut-off", "s": "the lowest similarity that still counts as a match", "at": "cutoff", "kind": "warn" },
+        "slip": { "t": "Exact codes", "s": "the air fryer's error codes E1 and E2: can search tell them apart?", "at": "slip", "kind": "warn" },
+        "hyb": { "t": "Hybrid search", "s": "keyword and vector results merged into one list", "at": "fuse" },
+        "rr": { "t": "Reranker", "s": "a small model that re-sorts the search's top chunks", "at": "rerank" },
+        "rec": { "t": "Recall@3", "s": "how often the right article is in the 3 chunks the agent reads", "at": "measure" },
+        "ev": { "t": "Evals", "s": "tests that grade the agent's replies to real questions", "unit": [10, ""] },
+        "des": { "t": "Search architecture", "s": "the search you'd build for a help center of a million documents", "at": "design" }
       },
       "laptop": {
         "size": [864, 424],
@@ -940,9 +939,9 @@
         "box": { "acc": [0, 134, 130, 88], "chk": [190, 140, 140, 76], "trm": [190, 40, 140, 60], "bm": [425, 40, 150, 60],
           "emb": [190, 268, 140, 64], "cos": [420, 268, 160, 72], "cut": [420, 352, 160, 44], "slip": [612, 284, 130, 64],
           "hyb": [612, 120, 130, 92], "rr": [764, 120, 100, 92], "rec": [612, 0, 130, 70], "ev": [764, 0, 100, 70], "des": [764, 268, 100, 138] },
-        "edges": [["acc", "chk", "limits"], ["chk", "trm", "split into"], ["trm", "bm", "scored by"], ["chk", "emb", "turned into"],
-          ["emb", "cos", "compared by"], ["cos", "cut", ""], ["cos", "slip", ""], ["slip", "hyb", "fixed by"], ["bm", "hyb", ""], ["cos", "hyb", ""],
-          ["hyb", "rr", ""], ["rec", "hyb", "measures"], ["rec", "ev", ""], ["rr", "des", "goes into"]]
+        "edges": [["acc", "chk", "limits"], ["chk", "trm", "split into"], ["trm", "bm", "add up to"], ["chk", "emb", "turned into"],
+          ["emb", "cos", "compared by"], ["cos", "cut", ""], ["cos", "slip", ""], ["slip", "hyb", "call for"], ["bm", "hyb", ""], ["cos", "hyb", ""],
+          ["hyb", "rr", ""], ["rec", "hyb", "measures"], ["rec", "ev", ""], ["rr", "des", "may go into"]]
       },
       "phone": {
         "size": [340, 942],
@@ -950,9 +949,9 @@
         "box": { "acc": [70, 0, 200, 50], "chk": [70, 76, 200, 50], "trm": [10, 204, 144, 62], "emb": [186, 204, 144, 62],
           "bm": [10, 310, 144, 62], "cos": [186, 310, 144, 80], "cut": [186, 402, 144, 48], "slip": [186, 462, 144, 56],
           "hyb": [70, 566, 200, 66], "rr": [70, 670, 200, 60], "des": [70, 768, 200, 66], "rec": [0, 872, 150, 70], "ev": [190, 872, 150, 70] },
-        "edges": [["acc", "chk", ""], ["chk", "trm", "split"], ["chk", "emb", "turned into", [[214, 196]]], ["trm", "bm", "scored"], ["emb", "cos", "compared"],
-          ["cos", "cut", ""], ["cos", "slip", "", [[170, 350], [170, 490]]], ["slip", "hyb", "fixed by"], ["bm", "hyb", "", [[170, 341]]], ["cos", "hyb", "", [[170, 350]]],
-          ["hyb", "rr", ""], ["rr", "des", "goes into"], ["rec", "hyb", "measures", [[30, 836], [30, 599]]], ["rec", "ev", ""]]
+        "edges": [["acc", "chk", "limits"], ["chk", "trm", "split into"], ["chk", "emb", "turned into", [[214, 160]]], ["trm", "bm", "add up to"], ["emb", "cos", "compared by"],
+          ["cos", "cut", ""], ["cos", "slip", "", [[170, 350], [170, 490]]], ["slip", "hyb", "call for"], ["bm", "hyb", "", [[170, 341]]], ["cos", "hyb", "", [[170, 350]]],
+          ["hyb", "rr", ""], ["rr", "des", "may go into"], ["rec", "hyb", "measures", [[30, 836], [30, 599]]], ["rec", "ev", ""]]
       }
     },
     next: { href: "/learn/skills", label: "Skills" },
@@ -1057,25 +1056,26 @@ def cosine(a, b):  # both have length 1
         builders: { what: "Rewriting the question", html: `<p><b>Query rewriting</b> asks the model to turn the customer's words into search words first, or to write the answer it expects and search with that (HyDE). It costs a model call on every question, so measure first. Reranking, the other common next step, is lesson 7.</p>` } },
 
       { id: "measure", short: "📏 Measure, then switch", title: "📏 Measure, then switch",
-        body: () => `<p>One question proves little, so we wrote 20 test questions, each with the help article that answers it. A search's <b>recall@3</b> counts how often it finds (recalls) that article among the 3 chunks ${esc(bot)} reads: 20 of 20 means it never missed. Which search does best, and does the size of a chunk change it?</p>`,
-        lab: { kind: "click to explore", do: "Score the 3 searches, split the articles into chunks another way, then run the evals.", html: `<div id="vx-measure"></div><div id="vx-evals" hidden></div>` },
+        body: () => `<p>One question proves little, so we wrote 20 test questions, each with the help article that answers it. A search's <b>recall@3</b> counts how often it finds (recalls) that article among the 3 chunks ${esc(bot)} reads: 20 of 20 means it never missed. Which search should she use?</p>`,
+        lab: { kind: "click to explore", do: "Score the 3 searches, then run the evals.", html: `<div id="vx-measure"></div><div id="vx-evals" hidden></div>` },
         mount: (el) => measure(el.querySelector("#vx-measure"), el.querySelector("#vx-evals")),
         task: {
-          goal: "Score the 3 searches, split the articles another way, then run the evals.",
+          goal: "Score the 3 searches, then run the evals.",
           checks: [
             { label: "scored the 3 searches", ok: (e) => e.ran },
-            { label: "tried another chunking", ok: (e) => e.other },
             { label: "ran the evals", ok: (e) => e.evals },
           ],
-          hint: "The three buttons under the table split the same 21 articles three ways. The evals are under them.",
-          show: "A chunk per article: vectors lose E2 and E1, and Penny reads 816 words, 6 times as many. A chunk per 30 words: hybrid drops to 17. The evals: keywords pass 10 of 10, hybrid 7 of 10." },
-        note: `<li>Recall@3 skips the model: it's quick, and it says whether a miss is the search's fault.</li><li>A chunk per article buries the E2 line and costs 6 times the words; 30-word chunks cut a rule off from its question.</li><li>On Sam's case recall picked hybrid, but the evals passed keywords 10 of 10 and hybrid 7 of 10.</li>`,
-        idea: "Measure the search on its own, chunk size too, then run the evals before you switch it.",
+          hint: "The evals are under the table.",
+          show: "Recall: keywords 15, vectors and hybrid 20 of 20. The evals: keywords pass 10 of 10, hybrid 7 of 10." },
+        note: `<li>Recall@3 skips the model: it's quick, and it says whether a miss is the search's fault.</li><li>On Sam's case recall picked hybrid, but the evals passed keywords 10 of 10 and hybrid 7 of 10.</li><li>Recall used Sam's words, but ${esc(bot)} searched with her own, so keywords found the article too.</li>`,
+        idea: "Measure the search on its own, then run the evals before you switch it.",
         check: { q: `A new embedding model lifts vector recall from 18 to 20 of 20. Before you switch ${bot} to it, you…`, options: ["Ship it: 20 of 20 means no search misses", "Run the evals on her replies first", "Add questions until recall drops"], answer: 1,
           miss: ["20 of 20 says the article reaches her, not that she uses it: on Sam's case hybrid found it and passed 7 of 10.", "", "More questions make recall surer, but it still skips her replies. Only the evals read what customers get."],
           why: "Recall checks the search; the evals check her replies, and what they cost in tokens. Switch when both agree." },
-        builders: { what: "Score your own question", html: `<p>Type a question and pick the article that should answer it: see where each search puts it. No model.</p><div id="vx-yours"></div>`,
-          open: (fb) => ownQuestion(fb.querySelector("#vx-yours")) } },
+        builders: { what: "Split the articles another way, ask her both ways, score your own question", html: `<h4>Split the articles another way</h4><div id="vx-split"></div>
+            <h4>Ask her both ways yourself</h4><div id="vx-both"></div>
+            <h4>Score your own question</h4><p>Type a question and pick the article that should answer it: see where each search puts it. No model.</p><div id="vx-yours"></div>`,
+          open: (fb) => { measure(fb.querySelector("#vx-split"), null, true); switchSearch(fb.querySelector("#vx-both")); ownQuestion(fb.querySelector("#vx-yours")); } } },
 
       { id: "rerank", short: "🥇 Rerank, then measure", title: "🥇 Rerank, then measure",
         body: () => `<p>Hybrid put the right article in the top 3 for all 20 questions, but first for only 16. A <b>reranker</b> is a small model that reads the question and one chunk together and scores how well it answers. Does it put the right one first?</p>`,

@@ -46,7 +46,7 @@ def test_every_lesson_has_a_box_and_every_box_a_lesson(unit):
     assert set(ids) <= taught, f"{unit}: lessons with no box: {set(ids) - taught}"
     for k, n in M["nodes"].items():
         assert ("at" in n) != ("unit" in n), f"{k}: a box opens one lesson here (at) or one other unit (unit)"
-        assert n["t"] and len(n["t"]) <= 22 and len(n.get("s", "")) <= 34, f"{k}: a term and a few words, no more"
+        assert n["t"] and len(n["t"]) <= 22, f"{k}: a term, a few words at most"
         if "at" in n:
             assert n["at"] in ids, f"{k}: no lesson {n['at']!r} in {unit}"
         else:
@@ -116,13 +116,29 @@ def test_both_layouts_show_the_same_ideas():
         assert len(pairs("phone") - pairs("laptop") - {(b, a) for a, b in pairs("laptop")}) <= 1, unit
 
 
+def test_an_arrow_says_the_same_on_each_layout_and_adds_to_its_boxes():
+    # An arrow's label reads as a sentence with its two boxes ("Terms add up to BM25 score"), so a phone's cut-down
+    # "split" or "scored" reads wrong, and a label that repeats a box's name ("Terms scored by BM25 score") says nothing.
+    # The laptop's map has no room on some short arrows: those stay blank on both.
+    stem = lambda w: re.sub(r"[^a-z0-9]", "", w.lower())[:5]
+    for unit in MAPPED:
+        M = the_map(unit)
+        says = lambda dev: {frozenset((a, b)): say for a, b, say, *_ in M[dev]["edges"]}
+        lap, ph = says("laptop"), says("phone")
+        for pair in lap.keys() & ph.keys():
+            assert lap[pair] == ph[pair], f"{unit}: {sorted(pair)} says {lap[pair]!r} on a laptop, {ph[pair]!r} on a phone"
+        for a, b, say, *_ in M["laptop"]["edges"] + M["phone"]["edges"]:
+            names = {stem(w) for k in (a, b) for w in M["nodes"][k]["t"].split() if len(w) > 3}
+            assert not {stem(w) for w in say.split() if len(w) > 3} & names, f"{unit}: {a} {say!r} {b} repeats a box's name"
+
+
 def test_the_map_takes_the_goals_place_only_where_a_unit_has_one():
     intro = JS[JS.index("const introHtml"):JS.index("function draw()")]
     assert '${L.map ? mapHtml() : L.can?.length ? `<section class="du-intro">${tag(window.icon("cap"), "Goal")}' in intro
     assert 'data-at="${i}"' in intro and 'href="/learn/${file}' in intro, "a box opens its lesson, or its unit"
     assert "stepDone(i)" in intro, "a box shows ✓ once its lesson is done"
     assert "map:" in (ROOT / "web" / "icons.js").read_text(encoding="utf-8")
-    m = JS[JS.index("const mapHtml"):JS.index("const mapHtml") + 4000]
+    m = JS[JS.index("const mapHtml"):JS.index("const mapHtml") + 5000]
     assert 'tag(window.icon("map"), "Map")' in m, "the tag is the name alone: that a box opens its lesson goes without saying"
     assert 'tag(window.icon("cap"), "Goal")' in m, "the line under the map is the unit's Goal, tagged like the Map"
     assert "Lesson ${i + 1}" not in m and "i + 1" not in m, "no lesson numbers on the map: a done box gets a ✓ on its corner"
@@ -147,3 +163,28 @@ def test_the_map_is_as_wide_as_the_card_and_swaps_by_its_own_width():
     assert ".du-map { max-width: none; container-type: inline-size; }" in css
     assert "@container (max-width: 639px) { .mp-box.laptop { display: none; } .mp-box.phone { display: block; } }" in css
     assert "font-size: min(15px, calc(13.5 * 100cqw / var(--w)))" in css, "text scales with the boxes and never grows past 15px"
+
+
+def test_a_box_shows_its_name_and_tracing_it_says_what_it_is():
+    # Thirteen boxes with a definition under each name read as 26 lines at once: a box shows its name, and pointing at
+    # it (a phone's first tap; the second opens it) lights its arrows and puts its one line under the map.
+    m = JS[JS.index("const mapHtml"):JS.index("const mapHtml") + 5000]
+    assert "<small>" not in m, "a box shows its name only"
+    assert '<p class="mp-def" aria-live="polite">${mapHint()}</p>' in m, "the line under the map, read out when it changes"
+    assert '<g class="mp-ed" data-a="${a}" data-b="${b}">' in m, "each arrow knows the two boxes it joins"
+    t = JS[JS.index("const trace = (n)"):JS.index("// \"Builds from Penny's spec\"")]
+    assert "`<b>${esc(c.t)}</b>: ${esc(s)}`" in t, "the name and what it is, and nothing on what feeds it"
+    assert 'matchMedia("(hover: none)")' in JS and "e.preventDefault(); e.stopPropagation(); trace(n);" in t, "a phone's first tap traces, the second opens"
+    assert 'n?.matches(":focus-visible")' in t, "the keyboard traces too, a tap's focus does not"
+    assert "traced = null;  // a redrawn map starts with no box traced" in JS
+    for unit in MAPPED:
+        for k, c in the_map(unit)["nodes"].items():
+            # what it is, to someone who hasn't read the lesson: a phrase, not a hint ("E1 or E2?" said nothing of an air
+            # fryer), one line on a laptop and two on a phone; and no "Penny" or "her", since a student can rename the agent
+            assert c["s"] and len(c["s"]) <= 66, f"{unit}: {k}'s line is longer than the line under the map"
+            assert len(c["s"].split()) >= 6, f"{unit}: {k}'s line {c['s']!r} is a hint, not what it is"
+            assert not re.search(r"\b(Penny|she|her)\b", c["s"]), f"{unit}: {k}'s line names the agent, who may have been renamed"
+    css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
+    assert ".mp-def { position: sticky; bottom: calc(var(--du-foot-h, 0px) + 8px);" in css, "on a tall map the line stays in sight, above the sticky footer"
+    assert 'root.style.setProperty("--du-foot-h"' in JS and "footSize?.disconnect();" in JS, "each draw's footer is measured, the last one let go"
+    assert ".mp-box.tracing .mp-n:not(.near) { opacity: 0.3; }" in css and "@media (prefers-reduced-motion: reduce) { .mp-n, .mp-ed, .mp-lane { transition: none; } }" in css
