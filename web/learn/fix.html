@@ -229,9 +229,9 @@
           challenge: { day: 1, text: `<b>No echo</b>: models sometimes ask for the exact same search twice in one turn. The loop runs it twice.` } },
         note: `<li>One line of <code>run_turn()</code> is the model's; your code runs the tools, sends the reply and stops at <code>max_steps</code>.</li><li>The loop already holds every call this turn, so it can answer a repeat itself and save a call.</li>`,
         idea: "The agent is one loop in run_turn(), and code around it can stop a wasted call.",
-        check: { q: "The model asks for the same search twice in one turn. Where in the code is the cheapest place to stop it?", options: ["In the search tool, when it runs again", "In the loop, before the tool runs", "In the model's line, llm.chat()"], answer: 1,
-          miss: ["The tool sees only the request in front of it, and by then the call is made. The loop holds every call this turn.", "", "That line is the model's: it's what asked twice. Your code around it decides what runs."],
-          why: "The loop has this turn's calls on hand, so it answers a repeat itself, every time, on any model." } },
+        check: { q: "The team wants no turn to spend more than 1 cent on the model. Where does that check go?", options: ["In run_turn(), before each model call", "In the prompt, as a line about cost", "In each tool, before it runs"], answer: 0,
+          miss: ["", "The model can't see what a turn has cost, and a line can't stop a call. The loop counts every call it makes.", "A tool sees only its own call, and the model's calls are what cost. Only the loop sees them all."],
+          why: "Every model call this turn passes through run_turn(), tokens and all. A check before each one can end the turn, as max_steps does." } },
 
       { id: "page", short: "📄 The missing page", title: "📄 The missing page", mins: 5,  // the rule's 3, and reading the section and two lists of hits
         body: () => `<p>Customers keep writing “you sent me the wrong item”, and what ${esc(bot)} tells them doesn't help. The loop runs a search for her, so ask search on its own, with no model: <a href="/api/search?q=you%20sent%20me%20the%20wrong%20item">/api/search?q=you sent me the wrong item</a>. What comes back on top, and why?</p>`,
@@ -262,9 +262,9 @@
           show: "Show the order: cp 1006 and #1007. Not found: CP-1001 both times, and CP-9999." },
         note: `<li>Why no tool takes a customer id is in <i>Someone else's order</i> (${link(4, "Unit 4, lesson 4", "who")}).</li><li>Tidy the number first, then check the owner: then “cp 1006” works and CP-1001 stays not found.</li>`,
         idea: "Tidy the number before you look it up, and say only “not found” for an order that isn't theirs.",
-        check: { q: "Why does Maya's order get “not found” for Riley, not “that's someone else's”?", options: ["So Riley can't learn which orders exist", "Because the model can't see Maya's orders", "So the tool needs fewer lines of code"], answer: 0,
-          miss: ["", "It's the tool that refuses, before the model sees a thing. The point is what the reply tells Riley.", "It's about what the reply gives away, not how long the code is."],
-          why: "“Someone else's” tells Riley the order exists and belongs to someone. “Not found” gives nothing away." } },
+        check: { q: "You add a tool, arrival_date(order_id). Riley asks Penny about CP-1002, Jordan's order. What should the tool answer?", options: ["“Not found”, the same as lookup_order", "Its date: that's not private data", "“That order belongs to another customer”"], answer: 0,
+          miss: ["", "It tells a stranger when Jordan's parcel comes, and that the order exists at all.", "That tells Riley the order exists. A made-up number gets “not found”, so only that reply gives nothing away."],
+          why: "Each order tool checks the owner on its own, so a new one needs the same check and the same words. Any other reply tells Riley something about Jordan." } },
 
       { id: "rules", short: "🧱 Rules in code", title: "🧱 Rules in code", mins: 8,  // the rule's 3, an 8-chat run (about 16 s, measured 2026-12-11: COURSE_SOP D27), then reading each failure and finding its line in check_return()
         body: () => `<p>Switch the guardrails off, and only ${esc(bot)}'s prompt stands between a customer and a rule about money, data or safety. Unit 6, lesson 1 showed why those rules go in code; now measure it. How many of the cases a rule protects (returns, other people's orders, safety hazards, a pasted card) still pass?</p>`,
@@ -277,9 +277,9 @@
           html: `<p>On your own copy, <code>evals/run_evals.py</code> runs them, and a switch can change for one run only:</p><p class="ls-agentask"><b>Ask your coding agent</b>“Run the eval cases tagged guardrail once with the guardrails switch off and no judge, and show me which ones fail.”</p><p>The Run button runs the same cases with the same switch, and saves its results where this lesson's check reads them.</p>` },
         note: `<li>In our run on gpt-6-luna with the guardrails off, she passed 2 of 8 cases (25%), down from 8 of 8.</li><li>Why it goes in code, not only the prompt: Prompts vs. guardrails (${link(6, "Unit 6, lesson 1", "pairs")}).</li>`,
         idea: "On the prompt alone she passed 2 of 8 in our run. A rule about money, data or safety needs code.",
-        check: { q: "With the guardrails off, Penny still passed some of the 8 cases. What does that say about the prompt?", options: ["It helps, but can't promise", "It's enough for those rules", "It does nothing for a rule"], answer: 0,
-          miss: ["", "A pass in one run isn't a promise for the next run, or the next model.", "It helps: she passed some cases with no code behind her. It just can't promise."],
-          why: "A prompt makes the right move likely. Where one miss costs money or shows a stranger's order, an if statement decides." } },
+        check: { q: "Say a better prompt gets Penny to refuse 99 of 100 late returns. Can the 30-day rule stay in the prompt?", options: ["No: the one she misses gives money away", "Yes: 99 in 100 beats most people", "Yes, after a prompt line for that one"], answer: 0,
+          miss: ["", "Each miss is a refund the policy says no to, and the next run may miss more. A line in check_return() gets all 100.", "The next miss will be a different case. One if statement covers them all, on any model."],
+          why: "A rule about money can't be right most of the time. The prompt makes a no likely; check_return() makes it certain, every chat." } },
 
       { id: "handoff", short: "🙋 Hand-off in code", title: "🙋 Hand-off in code", mins: 5,  // the rule's 3, and reading two pieces of code
         body: () => `<p>On the Help desk you took a chat over from ${esc(bot)} and handed it back. Two pieces of code sit on either side of the desk: <code data-cp="1">create_ticket()</code> and <code data-cp="1">chat()</code> in <code data-cp="1">server.py</code>. Which keeps ${esc(bot)} quiet while a person owns the chat?</p>`,
@@ -294,9 +294,9 @@
           challenge: { day: 7, text: `<b>Clock watcher</b>: ${esc(bot)} promises “a specialist will reply here” even at 3 a.m. on a Saturday, when nobody is there.` } },
         note: `<li>With a ticket open, <code>chat()</code> in <code>server.py</code> skips the model but still hides a card number.</li><li><code>create_ticket()</code> is the only door to the desk, so Zendesk, Salesforce or Chatwoot can stand behind it.</li><li>A webhook (their system calling yours) runs the same claim, reply and close steps.</li>`,
         idea: "A hand-off is a change of owner. One function reaches the desk, so a real help desk can take its place.",
-        check: { q: "While a person owns the chat, the customer pastes a card number. What reaches the desk?", options: ["The message, with the number hidden", "The full number: Penny isn't running", "Nothing until Penny is back"], answer: 0,
-          miss: ["", "The model is skipped, the guardrails aren't: the code hides the number before the message goes to the desk.", "An open ticket sends each message to the desk at once. Penny is back only when a person hands the chat back."],
-          why: "Skipping the model doesn't skip the code around it. The number is hidden before a person reads it." } },
+        check: { q: "A person on the desk takes Riley's chat, then logs off for the night without handing it back. Riley writes again an hour later. Who answers?", options: ["No one yet: it waits on the desk", "Penny, since nobody is on the desk", "Penny, after an hour with no reply"], answer: 0,
+          miss: ["", "chat() checks for an open ticket, not for a person at a desk. Until someone hands it back or closes it, Penny stays out.", "Nothing in the code counts the hours. The ticket is still open, so each message waits for a person."],
+          why: "The open ticket says a person owns the chat, and only a person gives it back. If the desk can sit empty, hand chats back before you go." } },
 
     ],
     quiz: [

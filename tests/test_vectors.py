@@ -581,7 +581,8 @@ def test_the_design_lesson_says_how_much_one_call_reads_and_the_articles_fit():
 def test_the_design_lesson_switches_to_copper_pots_size_and_the_check_asks_a_new_one():
     """The Try it marked All in the prompt red every time, and the check asked about 40 pages that fit, so it taught
     one thing and asked the other (UAT row 648). A switch replays the four needs at Copper Pot's 21 articles with this
-    unit's numbers, the task wants both sizes, and the check moves past any call's reach (B3: not the Try it's result)."""
+    unit's numbers, the task wants both sizes, and the check asks a new case (B3: not the Try it's result, nor the
+    Read's big help center): a nightly re-embed at 50 edits an hour."""
     src = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
     lesson = src[src.index('{ id: "design"'):src.index("quiz: [", src.index('{ id: "design"'))]
     sizes = src[src.index("const SIZES"):src.index("function design")]
@@ -589,5 +590,5 @@ def test_the_design_lesson_switches_to_copper_pots_size_and_the_check_asks_a_new
     assert "124 compares at 8 µs" in sizes and "10.6 ms a chunk" in sizes, "the small size uses the unit's own numbers"
     assert 'data-size="${k}"' in src and "won[size] = true" in src
     assert "e.million" in lesson and "e.small" in lesson, "the task wants all four ways working at both sizes"
-    assert "7.5 million tokens" in lesson and "40 pages" not in lesson
-    assert 'answer: 1' in lesson and '"Search, then read the top 3"' in lesson
+    assert "300,000 chunks" in lesson and "40 pages" not in lesson and "7.5 million tokens" not in lesson
+    assert 'answer: 1' in lesson and '"An edit isn\'t found by meaning until night"' in lesson

@@ -119,7 +119,8 @@ def test_prove_checks_ask_what_the_unit_taught_once():
     quiz = text[text.index("quiz:"):]
     for old in ("Why read and label real chats", "never mentions Canada", "had no “?”"):
         assert old not in quiz, old
-    assert "Your team wants 20 new eval cases" in quiz and "d25's chat" in quiz
+    # its later twins (where cases come from, d25's own case) gave way to new cases (2026-12-16, test_prove_questions.py)
+    assert "my pan came warped" in quiz and "they were on day 41" in quiz
 
 
 # ---- Unit 18 · Deploy ----------------------------------------------------------------------
@@ -196,10 +197,11 @@ def test_voice_clean_read_leaves_the_answer_to_the_check():
     assert "mostly does it" not in body and "makes sure" not in body
 
 
-def test_voice_misheard_check_uses_a_number_not_on_a_card():
+def test_voice_misheard_check_uses_a_phrase_not_on_a_card():
+    # Unit 20 review (2026-12-16): the cards sort order numbers; the check is a misheard word, a case they don't show.
     cards = between(page("voice"), "const HEARD = [", "];")
     q = re.search(r'check: \{ q: "([^"]+)"', lesson("voice", "misheard")).group(1)
-    assert "CP-1008" in q and "1008" not in cards and "one zero zero eight" not in cards
+    assert "cast iron plan" in q and "cast iron" not in cards and "plan" not in cards
 
 
 def test_voice_pauses_and_test_lines_say_what_happened():

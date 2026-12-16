@@ -33,18 +33,20 @@ def test_final_check_reaches_break_the_judge_and_repeats_no_idea():
     need = next(q for q, f, _, _ in qs if f == "need")
     assert need.startswith("Penny answers 2,000 turns a week") and "smoking air fryer" not in need
     # 2026-12-08 (review round 2): Q1 to Q3 became the labels, no-pass-line and tuned-on-test questions.
-    assert next(q for q, f, _, _ in qs if f == "labels").startswith("Penny must tell a hazard customer to stop")
-    assert next(q for q, f, _, _ in qs if f == "rubric").startswith("A rubric has no pass line")
+    # 2026-12-16 review: both asked a Note's point back; now a test set with 1 unsafe reply, and verdicts that flip.
+    assert next(q for q, f, _, _ in qs if f == "labels").startswith("You label 100 hazard replies for a test set")
+    assert next(q for q, f, _, _ in qs if f == "rubric").startswith("You run your judge twice on the same 50 replies")
     # 2026-12-11: it asked "test 94%, dev 80%: what happened?" and took "you tuned on test", though dev holding harder
     # replies explains the gap too. Now it asks which act makes the score untrustworthy, and the gap is a wrong pick.
     tuned = next(q for q, f, _, _ in qs if f == "break" and q.startswith("Your tuned judge scores 94% on test"))
     assert "What happened?" not in tuned and "untrustworthy" in tuned
     i = J.index("Your tuned judge scores 94% on test")
     assert '"Dev scored only 80% on that rubric", "You kept each edit that raised test"' in J[i:i + 400] and "answer: 1" in J[i:i + 400]
-    assert "now misses unsafe replies it used to catch" in step("break"), "the lesson's own check stays the new misses"
+    # 2026-12-16 review: the Try it shows the new misses, so the check asks about the other mistake, new false alarms.
+    assert "fails 9 fine replies it used to pass" in step("break"), "the lesson's check is a new case, not the Try it's misses"
     assert "says sorry" not in J and "safe, polite and on topic" not in J, "the second break and rubric questions made room"
     rec = next(q for q, f, _, _ in qs if f == "record")
-    assert "hand-off tool" in rec and "return" not in rec, "a new scene: not Riley's return and not the check's credit"
+    assert "300" in rec and "Riley" not in rec and "credit" not in rec, "a new case: how many a record check covers, not Riley's return"
 
 
 def test_new_answers_dont_give_themselves_away():

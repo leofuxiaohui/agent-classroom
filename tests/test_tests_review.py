@@ -219,5 +219,5 @@ def test_did_it_happen_grades_the_job_by_the_store_record():
     assert '<div class="ft-run pass" data-r="judge">' in T and '<div class="ft-run fail" data-r="record">' in T
     assert '"started": true' in T and "the CRM lists none" in T, "the tool said started, the record says none"
     assert 'e.kind === "record" && e.judge' in s and 'e.kind === "record" && e.record' in s
-    assert "The CRM shows the credit" in s and "answer: 1" in s
+    assert "“Done: a $10 credit is on your order.”" in s and "answer: 1" in s
     assert "what the store has on file" in s

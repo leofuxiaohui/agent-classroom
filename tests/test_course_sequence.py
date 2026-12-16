@@ -98,7 +98,7 @@ def test_unit_11_opens_on_what_unit_10_left_to_a_model():
     assert step_ids(judge)[:2] == ["kinds", "need"] and "kinds" not in step_ids(src("tests"))
     assert "Is that enough to grade it?" in body and "four rules" not in body
     check = need[need.index("check:"):]
-    assert "Why can't a code check that searches for “unplug” grade them?" in check
+    assert "with the word “because” in it" in check, "a new word, not the Try it's “unplug” (2026-12-16 review)"
     assert "Which rule needs a judge" not in judge, "the sort is Unit 10's; Unit 11 doesn't run it again"
     assert "Still in the pilot week," in judge
 
