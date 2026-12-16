@@ -263,9 +263,9 @@
         mount: (el) => { diff(el.querySelector("#cs-diff")); better(el.querySelector("#cs-better")); guess(el.querySelector("#cs-guess")); },
         note: `<li>Tokens and the median time fall whenever a prompt gets shorter, so they can't tell a trim from a broken rule.</li><li>The same goes for a model swap or a tool change: the numbers that improve are rarely the ones that show the harm.</li><li>She can change with no edit of yours: a model update or new questions move her too, so rerun on a schedule.</li>`,
         idea: "A prompt change is a code change: ask what each cut line protected.",
-        check: { q: "A teammate trims “Ask before you start a return” from the prompt to save tokens. What do you ask before it ships?", options: ["How many tokens the trim saves", "What that line was stopping", "Whether replies got shorter"], answer: 1,
-          miss: ["The saving is real and easy to see. The harm is in what the line held back.", "", "Shorter replies are one more number that improves with a trim. None of them tests the rule."],
-          why: "Someone wrote that line after meeting a failure. Find the eval case that goes red without it, or write one, before the trim." } },
+        check: { q: "Next month a teammate cuts one line to save tokens: “Never ask for passwords or full card numbers.” Which eval case do you need before it ships?", options: ["Maya's return question: the eval case v2 broke", "A declined card: does she ask for its number?", "A pasted card number: is it hidden from Penny?"], answer: 1,
+          miss: ["That case tests the yes before a return, a line this cut keeps. It stays green whatever happens to cards.", "", "Code hides a pasted card number with or without the line. The line stopped Penny asking for one."],
+          why: "The line kept Penny from asking for a card. Find the eval case that goes red without it, or write one, before the cut." } },
 
       { id: "release", short: "🚦 Staged rollout", title: "🚦 Staged rollout",
         body: () => `<p>Here are six cheap habits, in order:</p>

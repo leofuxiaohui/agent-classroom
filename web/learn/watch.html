@@ -242,9 +242,9 @@
           show: `Press “Hand-offs” and drag the slider down to 3%. ${DAYS.filter((d) => handoff(d) * 100 > 3).length} of the ${DAYS.length} days turn red, and that is alert fatigue.`,
         },
         idea: "Draw the line where the bad day alerts and normal days stay quiet, then move it as you learn.",
-        check: { q: "A teammate sets every alert line high, so none has ever gone off: “No alert fatigue here.” What's wrong with that?", options: ["Nothing: a quiet alert means Penny is fine", "It stays quiet on the bad day too", "Nothing, if someone reads the dashboard daily"], answer: 1,
-          miss: ["Quiet means nothing crossed the line. Set high enough, the worst day doesn't either, so the alert can't tell a bad day from a good one.", "", "Then the dashboard is doing the alert's job. An alert is there so nobody has to watch all day."],
-          why: "An alert that can never fire tells you nothing. Set it just above the quiet days, so the bad day crosses it." } },
+        check: { q: "Errors ran between 0.5% and 1% of turns on six quiet days, and hit 6% on the day the model was down. Where do you put the error alert line?", options: ["Just above 1%, over the quiet days", "At 6%, the worst day you've seen", "At 0.5%, to catch every error early"], answer: 0,
+          miss: ["", "A line at the worst day fires only on a day that bad. A day at 4% would pass unseen.", "Every quiet day reaches 0.5%, so it would fire daily, and soon nobody reads it."],
+          why: "Normal days stay under a line just over them, and a day that breaks from normal crosses it, long before it's as bad as the outage." } },
     ],
     quiz: [
       { q: "On Tuesday the median turn took 2.5 s, as on other days, but p95 went from 6 s to 14 s. What happened?", from: "three", options: ["Most customers waited about twice as long as Monday", "A few turns got much slower, and most didn't", "Nothing that matters, since the median held"], answer: 1,

@@ -203,7 +203,7 @@
         : `All ${rnd.length} chats picked at random carry a mark this time. Draw again.`;
       el.querySelector("#ea-s").innerHTML = `<p class="ea-find" aria-live="polite">${find}</p><div class="mn-scroll"><table class="ls-table ea-sample"><tr><th>Picked</th><th>Marks</th><th>Chat</th><th>Day</th><th>First message</th></tr>${rows.map(([id, why]) => {
         const r = week.find((x) => x.id === id), bare = !r.flags.length && !r.signals.length;
-        return `<tr data-id="${id}"><td><span class="ea-why ${why === "at random" ? "rnd" : "mrk"}">${esc(why)}</span></td><td>${r.flags.map((f) => `<span class="mk flag">${esc(f)}</span>`).join("")}${r.signals.map((s) => `<span class="mk signal">${esc(s)}</span>`).join("")}${bare ? `<span class="mk none">no mark</span>` : ""}</td><td><button type="button" class="ea-open" aria-expanded="false" aria-label="Read chat ${id}">${id} <span aria-hidden="true">▸</span></button></td><td>${r.day}</td><td>“${esc(r.first)}”</td></tr>`; }).join("")}</table></div>`;
+        return `<tr data-id="${id}"><td><span class="ea-why ${why === "at random" ? "rnd" : why === "for its flag" ? "flg" : "mrk"}">${esc(why)}</span></td><td>${r.flags.map((f) => `<span class="mk flag">${esc(f)}</span>`).join("")}${r.signals.map((s) => `<span class="mk signal">${esc(s)}</span>`).join("")}${bare ? `<span class="mk none">no mark</span>` : ""}</td><td><button type="button" class="ea-open" aria-expanded="false" aria-label="Read chat ${id}">${id} <span aria-hidden="true">▸</span></button></td><td>${r.day}</td><td>“${esc(r.first)}”</td></tr>`; }).join("")}</table></div>`;
       if (mine) tried();
     };
     // One chat open at a time, in a row under its own. On a phone the table scrolls sideways, so the open chat is
@@ -389,9 +389,9 @@
         mount: (el) => sample(el.querySelector("#ea-sm")),
         note: `<li>A marked chat still needs reading, since a signal can fire when nothing went wrong.</li><li>The same mix works for any review, like support emails or call recordings: some at random, some where a complaint points.</li>`,
         idea: "Sample at random to find new problems; add flagged and signalled chats for the known ones.",
-        check: { q: "Why include random chats when the flagged ones are right there?", options: ["Flagged ones are usually fine, so reading them is waste", "Flags only catch problems you already know about", "The flags can be wrong, so you should ignore them"], answer: 1,
-          miss: ["Flagged ones are where known problems sit. They are worth reading too.", "", "A flag can be wrong, but that is not the reason. Use flags and random picks together."],
-          why: "Every flag was written after someone saw a failure, so flags look backward. A failure nobody has met yet carries no mark, and a random pick is the only way to land on one." } },
+        check: { q: "Your code flags returns with no yes, and a signal marks anyone who asks for a person. This week Penny began quoting last year's prices. Which chats show it?", options: ["The flagged ones, since a wrong price breaks a rule", "Random picks: no flag or signal marks them", "The ones a signal marks, since customers complain"], answer: 1,
+          miss: ["No check looks at prices yet, so nothing flags them. A flag only catches what someone wrote a check for.", "", "A customer who believes the price says nothing that sets off a signal."],
+          why: "Every flag and signal was written after someone saw a failure, so they look backward. A failure nobody has met yet carries no mark, and a random pick is the only way to land on one." } },
 
       { id: "read", short: "✍️ Write notes", title: "✍️ Write notes", mins: 5,  // reading six chats and writing a note on each, which the word count can't see
         body: () => `<p>We picked ${REVIEW.length} chats for you: ${seen} that code marked with a flag or a signal, and ${REVIEW.length - seen} with no mark. Read each one and write a line on what went wrong, in your own words, or press <b>No problem</b>. Which of the six went wrong, and how?</p>`,
@@ -408,7 +408,7 @@
         },
         note: `<li>A good note says what she did and what was true: told Jordan 60 days, and the window is 30.</li><li>Describe what you saw, not what to change: a guess at the fix narrows what you notice next.</li><li>The first problem often causes the rest: a wrong search leads to a wrong answer.</li>`,
         idea: "Write down the first thing that went wrong, in your own words, before you name any groups.",
-        check: { q: "Penny told Jordan the return window is 60 days. The store's is 30. Which note is best?", options: ["Penny needs a rule to check the return window before she answers", "Told Jordan the return window is 60 days; it is 30", "Wrong policy answer"], answer: 1,
+        check: { q: "Sam asks if the gold-rim mug can go in the microwave. Penny says yes. The care article says gold-rim pieces can't. Which note is best?", options: ["Penny should check the care article before gold-rim answers", "Told Sam gold-rim is microwave safe; the article says no", "Gave Sam wrong microwave advice"], answer: 1,
           miss: ["That is a guess at the fix. It says nothing about what happened, and it narrows what you notice in the next chat.", "", "A label like that names a topic, not what happened. Next week you won't know what was wrong with the answer."],
           why: "A note that says what happened, in your words, can be grouped later in any way you need. A guessed fix or a vague label closes that off." } },
 
@@ -456,18 +456,18 @@
         idea: "Read in batches until a new batch shows no new kind of failure." },
     ],
     quiz: [
-      { q: "What's the first move in error analysis?", options: ["Write an automatic check for common failures", "Read a sample of the week's chats first", "Change the prompt to be more careful"], answer: 1,
-          miss: ["A check needs a failure you have already seen. You can't write one blind.", "", "A prompt change without evidence is a guess. You might fix the wrong thing."],
-        why: "You can't check, fix or count what you haven't seen. Reading comes first." },
+      { q: "Reading found no new kind of failure three weeks running, so you stopped. Today Penny moves to a new model. What now?", from: "real", options: ["Reread last month's notes: the kinds stay the same", "Read a fresh batch of the new model's chats", "Rerun the code checks: they'll catch anything new"], answer: 1,
+          miss: ["Those notes came from the old model. A new one can fail in ways nobody has met yet.", "", "The checks look for failures you already know. A new model's new ones carry no mark."],
+        why: "A new model or prompt can fail in new ways, and no check is written for those yet. Only a fresh batch of reading finds them." },
       { q: "Penny tells Jordan the return window correctly, but her search had found an article about gift cards. How do you mark it?", options: ["Pass: the customer got the right answer in the end", "Fail: note the bad search, though she coped", "Skip it: no flag or signal fired on this one"], answer: 1,
           miss: ["The reply was right, so it feels like a pass. But the search failed, and next time Penny may not cope.", "", "Most failures carry no mark. That's why you read: a flag only finds what someone already described."],
         why: "Note the first thing that went wrong, even when Penny covered for it. w070 was the same: a fine answer on a wrong search." },
       { q: "Your first 20 chats showed four kinds of failure. The next 20 showed the same four, and nothing new. What now?", from: "real", options: ["Stop and write a test for each of the four", "Read the other 113, to be sure you saw everything", "Read 20 more: 40 chats is too few to trust"], answer: 0,
           miss: ["", "Reading all of them feels thorough, but a batch with nothing new says the rest will mostly repeat. Count kinds, not chats.", "A count of chats says little. What matters is that a whole batch found no new kind."],
-        why: "Two batches in a row with the same kinds means more reading will mostly find what you have. Turn those four into tests, and read again after the next change." },
-      { q: "A signal like “asked for a person” marks many chats. What is it?", options: ["A hint on where to look first, then read the chat", "Proof that every marked chat failed", "A failure type you can count and fix right away"], answer: 0,
-          miss: ["", "Many people who ask for a person are handled well. Only reading tells you.", "A failure type comes from your notes. A signal is only a hint on where to look."],
-        why: "In w017 the customer asked for a person, and Penny handled it well. A signal says where to look; reading says what happened." },
+        why: "Two batches in a row with the same kinds means more reading will mostly find what you have. Turn those four into tests." },
+      { q: "A new signal marks every chat where the customer types “refund”. It fires on 25 chats this week. What does each mark tell you?", from: "sample", options: ["Worth a look first: read it to find out", "Penny got a refund wrong in that chat", "A rule in code was broken in that chat"], answer: 0,
+          miss: ["", "A word set it off. Many who type refund get the right answer.", "That would be a flag: a check on what Penny did. A signal only spots words worth a look."],
+        why: "A signal fires on the words a customer typed. It tells you where to look; reading the chat tells you what happened." },
       { q: "A customer wants to buy a cast iron skillet, and Penny's search brings back linen napkins. Where's the fix?", from: "fix", options: ["The prompt, with a line to double-check results", "The knowledge: the catalog and how it searches", "The model, which should have refused to answer"], answer: 1,
           miss: ["A prompt can't fix bad material. However often Penny double-checks, the search still finds no skillet.", "", "The model worked with what the search gave it. The search is what failed."],
         why: "The model did what it could with bad search results. The material is what needs fixing." },

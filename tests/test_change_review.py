@@ -33,7 +33,11 @@ def test_final_check_reaches_every_lesson_and_repeats_none():
 
 def test_lesson_checks_are_scenes_of_their_own():
     # Each lesson's check is a new scene, not the Try it's result asked back.
-    assert "Ask before you start a return" in step("diff")  # was a cheaper model passing all but one, which Unit 17 asks
+    # The unit review (2026-12-16): the check trimmed “Ask before you start a return”, the very rule the Try it shows v2
+    # cutting, and asked what the line was stopping, the idea's own words. It now cuts a line v2 kept, and asks which
+    # eval case you need. Before that it was a cheaper model passing all but one, which Unit 17 asks.
+    assert "Ask before you start a return" not in step("diff")
+    assert "“Never ask for passwords or full card numbers.” Which eval case do you need" in step("diff")
     assert "a tool that can change a delivery address" in W[W.index("\n    quiz:"):]  # The missing eval's, now in the Final check
     assert "The 5% stage shows 4.3%" in step("release")
     assert "hand-offs double" in step("back")

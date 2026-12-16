@@ -191,7 +191,9 @@ def test_a_hung_tool_does_not_slow_the_turn(monkeypatch):
     t0 = time.perf_counter()
     for _ in range(5):
         otel.export(TURN)
-    assert time.perf_counter() - t0 < 0.5
+    # 0.35 s alone; 0.57 s once with every core busy in the pre-push hook (2026-12-16). Inline it would be 50 s,
+    # so 2 s still tells a queue from a wait.
+    assert time.perf_counter() - t0 < 2.0
     monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")
 
 

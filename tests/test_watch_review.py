@@ -55,7 +55,10 @@ def test_lesson_checks_are_scenes_of_their_own():
     # sorter's first card (every safety hand-off).
     assert "Your hand-off alert at 3% fires" not in W and "Which do you look at every day?" not in W
     assert "Saturday's count of hand-offs is 31" in monitor() and "When do you read it?" not in monitor() and "Which do you look at every day?" not in L
-    assert "sets every alert line high" in step("alerts")
+    # The unit review (2026-12-16): the alerts check then asked about a line set too high, the Note's own "Too high, and it
+    # never fires". It now places a line from a week of new numbers, which won the blind read.
+    assert "sets every alert line high" not in step("alerts")
+    assert "Errors ran between 0.5% and 1% of turns on six quiet days" in step("alerts")
 
 
 def test_alert_fatigue_is_named_in_the_note():

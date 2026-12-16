@@ -199,8 +199,9 @@ def test_each_final_check_miss_points_to_the_lesson_that_teaches_it():
     # Word overlap sent the safety question to Lesson 1 and the wrong-tool one to Lesson 2: pinned with `from:`.
     quiz = TRACE[TRACE.index("\n    quiz:"):]
     assert re.search(r'twice as fast overnight[^\n]*\n.*?\n.*?a customer can feel\.", from: "time" \},', quiz)
-    assert re.search(r'one error span, and no answer from the model[^\n]*\n.*?\n.*?sends the fallback\.", from: "ends" \},', quiz)
-    assert re.search(r'context, a model call, lookup_order[^\n]*\n.*?\n.*?which wrote the reply\.", from: "one" \},', quiz)
+    # Unit review 2026-12-16: Q3 was the outage card and Q4 Maya's message 1, both from the unit's own Try its (B3).
+    assert re.search(r'ends with a max_steps guardrail span[^\n]*\n.*?\n.*?sent the fallback\.", from: "ends" \},', quiz)
+    assert re.search(r'context, a model call, lookup_order, a model call, search_help_center[^\n]*\n.*?\n.*?writes the reply\.", from: "one" \},', quiz)
     # Review of Units 0 to 15 (2026-12-07): the wrong-price question asked where the cause is, as the tool-pick one
     # does, and the lesson's own Note names a wrong price. One "where is the cause" stays (D7).
     assert "wrong price for a pan" not in quiz

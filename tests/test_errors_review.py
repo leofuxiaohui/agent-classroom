@@ -73,7 +73,8 @@ def test_what_checks_saw_is_cut_and_its_fact_opens_fix_at_the_source():
     # opens Fix at the source; its habit, each round of reading adds checks, is Do it for real's Note.
     assert "function checks(el)" not in ERR and 'id="ea-c"' not in ERR and "What checks saw" not in ERR
     assert 'checks: "fix"' in ERR, "an old #checks link opens Fix at the source"
-    assert "Flags only catch problems you already know about" in step("sample")
+    # Its check became a new case (2026-12-16, COURSE_SOP B3): last year's prices carry no mark, so only a random pick finds them.
+    assert "Every flag and signal was written after someone saw a failure, so they look backward." in step("sample")
     assert ('<span class="ls-from">The week had ${FINAL_SALE.length} final-sale returns, and no code check flagged one: '
             "nobody had written that check.</span>") in step("fix")
     assert "Each round adds code checks, so next week's flags catch what this week's reading found." in step("real")

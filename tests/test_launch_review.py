@@ -97,3 +97,12 @@ def test_the_gate_buttons_are_short_and_still_named_in_full():
     assert 'short: ["Blocks", "Risk", "Fine"]' in mount and '"Blocks the launch", "A risk to decide", "Fine as it is"' in mount
     assert 'aria-label="${esc(b)}"' in L, "a screen reader hears the full bucket name"
     assert "does it <b>Block</b> the launch, is it a <b>Risk</b> to decide on, or is it <b>Fine</b> as it is?" in L
+
+
+def test_the_hand_off_check_is_a_case_the_note_never_shows():
+    # Unit review (2026-12-16, B3): the check was the Note's own example, nobody on the Desk until Monday. Now the
+    # Desk is staffed and the queue shows a 3-hour wait: the hand-off still says when, honestly.
+    real = L[L.index('{ id: "real"'): L.index('{ id: "monitor"')]
+    assert "Saturday night and nobody is on the Desk" not in real
+    assert "the queue shows about a 3-hour wait. What should the hand-off say?" in real
+    assert '"A person will reply in about 3 hours"' in real
