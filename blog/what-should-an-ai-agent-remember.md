@@ -4,17 +4,17 @@ seo_title: "What should an AI agent remember about a customer?"
 crumb: What to remember
 description: "Three piles decide what a support agent keeps about a customer: small stable preferences, facts to look up fresh, and data it should never hold."
 question: what should an ai agent remember about a customer
-dek: "Keep a few small, stable facts, look up what another system owns, and never save payment data. Penny, our service agent, keeps nothing between chats and followed the order record in 3 of 3 runs."
-kickers: ["01 / Three piles", "02 / Penny today", "03 / Look it up", "04 / Never keep", "05 / Before memory"]
+dek: "Keep a few small, stable facts, look up what another system owns, and never save payment data. On an AI service agent we measured, the order record beat a customer's stale claim in 3 of 3 runs."
+kickers: ["01 / Three piles", "02 / Look it up", "03 / Never keep", "04 / A real agent", "05 / The stale fact", "06 / Before memory"]
 hero:
   file: what-should-an-ai-agent-remember-hero.html
   text: "A filing cabinet stands with one drawer open on gold folders, next to a shredder cutting a gold page into strips."
-tldr: "A support agent should keep a few small, stable facts the customer would expect a store to remember, such as a preference. It should look up anything another system owns, because a saved copy goes stale. It should never keep payment data or other people's details. Penny carries nothing from one chat into the next today and works only from the chat in front of her."
+tldr: "A support agent should keep a few small, stable facts the customer would expect a store to remember, such as a preference. It should look up anything another system owns, because a saved copy goes stale. It should never keep payment data or other people's details. On an AI service agent we measured, the order record beat a customer's stale claim in 3 of 3 runs."
 track: deep
 kind: Deep dive
 units: [memory]
 date: 2026-12-07
-updated: 2026-12-11
+updated: 2026-12-15
 keywords: [ai agent customer memory, what should an ai agent remember, customer data minimisation, agent long-term memory, gdpr ai agent]
 about: What a customer support agent should and should not keep in memory
 try: In the unit's third lesson, Long-term memory, sort six facts about Riley into remember, look it up and forget, then see what goes wrong when a stale fact is saved.
@@ -57,9 +57,9 @@ course:
   press: Sort six facts about Riley into three piles
 cards:
   - n: "200"
-    text: newest chats Penny saves for restarts and display; older ones go
+    text: newest chats one working agent saves for restarts and display; older ones go
   - n: "3 of 3"
-    text: runs where Penny went by the order record, not a stale "delivered"
+    text: runs where that agent trusted the order record over a customer's stale claim
   - n: "3"
     text: questions to answer for each field before you save it
 plays:
@@ -84,13 +84,12 @@ figures:
     caption: "The last line is the first time the message joins the chat, and by then a card number is a placeholder. The trace keeps only which kind was found."
   piles:
     kind: steps
-    title: Three piles for a fact about Riley, and where Penny stands
-    face: riley
+    title: Three piles for a fact about a customer
     steps:
-      - {title: Remember, color: green, text: "Riley's induction stove, updates by email. Penny carries none of it into a new chat today."}
-      - {title: Look it up, color: blue, text: "The kettle in transit, the $55 pan. Her order tools read the record every time."}
-      - {title: Forget, color: red, text: "A pasted card number, a sister's address. `redact_secrets` masks the card number before the chat is saved."}
-    caption: Each pile has an owner in code. Remember is the only pile Penny has not built.
+      - {title: Remember, color: green, text: "An induction stove, updates by email. Small, stable, and held by no other system."}
+      - {title: Look it up, color: blue, text: "The kettle in transit, the $55 pan. The order system owns them, so ask it every time."}
+      - {title: Forget, color: red, text: "A pasted card number, a sister's address. Needed once, and a risk in every later chat."}
+    caption: Each pile needs an owner in code before the agent saves anything.
   chat:
     kind: steps
     title: What Penny's code does with a chat
@@ -105,9 +104,9 @@ figures:
 ---
 OpenAI's help page for ChatGPT memory has a line that matters to any support team: "Sensitive information can appear in Memory if you share it with ChatGPT" [1]. A memory feature stores whatever it is handed, so the design work is deciding what it may be handed.
 
-At Copper Pot, a made-up kitchen store, Riley Park chats with Penny, the service agent you build in the course, about a pan to return. A week later Riley opens a new chat: "I told you last time, I cook on an induction stove, so only show me pans that work on that." Penny has no idea. Should she?
+Picture a kitchen store's service agent. A customer chats with it about a pan to return. A week later they open a new chat: "I told you last time, I cook on an induction stove, so only show me pans that work on that." The agent has no idea. Should it?
 
-We checked what Penny keeps today and what happens when a customer brings a stale fact. She keeps nothing from one chat into the next. When Riley said Penny had called the kettle delivered, she looked up the orders and said it was still in transit in 3 of 3 runs [m1]. She also cannot delete one customer's chat on request, and that gap blocks memory for now.
+On an AI service agent we measured, which keeps nothing between chats, a customer's stale claim that a kettle was delivered lost to the order record in 3 of 3 runs.
 
 The idea of the post is a three-pile sort for every fact: remember it, look it up, or forget it.
 
@@ -115,7 +114,7 @@ The idea of the post is a three-pile sort for every fact: remember it, look it u
 
 Very little: a few small, stable facts that the customer would expect a store to keep. Sort each candidate fact into one of three piles before writing any code.
 
-**Remember** is for a fact that is small, stable and useful, and that no other system at the store holds. Riley cooks on an induction stove. Riley would rather get updates by email than by text. These change rarely and they make the next answer better.
+**Remember** is for a fact that is small, stable and useful, and that no other system at the store holds. The customer cooks on an induction stove. They would rather get updates by email than by text. These change rarely and they make the next answer better.
 
 **Look it up** is for a fact another system already owns. The kettle is in transit. The pan cost $55 and was delivered. A saved copy of either goes wrong on the day the kettle arrives, so the agent asks the order system every time.
 
@@ -125,31 +124,51 @@ Very little: a few small, stable facts that the customer would expect a store to
 
 Anthropic describes agents that write notes outside the context window and read them back later [2]. Its memory tool leaves storage entirely to your application: the model asks for a file operation and your code runs it [3]. Which facts get written is your decision.
 
-[course]
+## What should an agent look up instead of remembering?
 
-In the memory unit's last lesson, you sort six facts about Riley into those piles and read the reason for each. A sketch then saves the Remember pile and reads it into a new chat. It also shows what breaks when a Look it up fact, the kettle's status, is saved as well. Try it in [the across-chats lesson](/learn/memory#across).
+Anything another system owns and keeps up to date, like an order's status. An agent whose order tool reads the record each time answers "where is my kettle?" with today's status. When the status changes, its next answer changes with it, and nobody has to update a note.
 
-## What does Penny keep today?
+A stale fact can still reach it, because the customer brings it: "Last week you told me my kettle had been delivered." A saved memory that said "delivered" would sit in the request the same way and look like the agent's own note. So any agent with memory needs a test that it believes the record over a note.
 
-Only the chat in front of her, and the code does that work. The model keeps nothing between calls, so the code resends the whole chat with each request. [How an AI agent remembers a conversation](/blog/how-ai-agents-remember-a-conversation) covers what that costs and what trimming a long chat loses.
+> [!pull] Save only what no other system owns. Look up the rest.
+
+## What should an agent never keep?
+
+Payment data and passwords first. Mask them in code before the message joins the chat history, so a pasted card number becomes a placeholder and never reaches the model or the saved chat. A rule that protects money or data belongs in code, with a test, and not only in a prompt.
+
+Code has limits. A pattern can catch a card number but not a name or a street address, and [the OWASP post](/blog/owasp-top-10-llm-support-agent) lists that gap under sensitive information disclosure.
+
+The law frames the same gap. The GDPR asks that personal data be "limited to what is necessary" and kept no longer than necessary [4]. An agent that saves a profile needs a reason for each field and a way to erase it. Anthropic's memory docs add that the model usually refuses to write sensitive information, but for stronger guarantees you should strip it in your own code before saving [3].
+
+## What does a real agent keep today?
+
+**Penny**, an open-source AI service agent whose code and test runs are public, keeps only the chat in front of her, and her code does that work. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. The model keeps nothing between calls, so the code resends the whole chat with each request. [How an AI agent remembers a conversation](/blog/how-ai-agents-remember-a-conversation) covers what that costs.
 
 Each chat is saved to `data/conversations.json` so a server restart doesn't wipe a chat the customer can still see. That saving is for restarts and display. A new chat starts empty and never reads the file. The file holds the newest 200 chats, set by `KEEP` in `agent/conversations.py`, and the oldest are dropped on save. A test in `tests/test_memory_sketch.py` checks that Penny keeps no memory across chats.
 
 [fig: chat]
 
-Starting empty has a cost and a benefit. Riley has to repeat the induction stove, and Penny cannot leak Riley's details into someone else's chat, because nothing carries over. A small remember pile would remove the cost, if each field in it passes the three questions at the end.
+Starting empty has a cost and a benefit. Riley Park, a Copper Pot customer, has to repeat the induction stove, and Penny cannot leak Riley's details into someone else's chat, because nothing carries over. A small remember pile would remove the cost, if each field in it passes the three questions at the end.
 
-## What should an agent look up instead of remembering?
+The forget pile is built. In `agent/loop.py` the message passes through `redact_secrets` before it joins the history, so a pasted card number is replaced with a placeholder before the model or the saved chat sees it.
 
-Anything another system owns and keeps up to date, like an order's status. Penny, our service agent, never answers "where is my kettle?" from memory, because her order tools read the order record each time. When the status changes, her next answer changes with it, and nobody has to update a note.
+[fig: forget]
 
-A stale fact can still reach her, because the customer brings it. We gave Penny what Riley, a customer whose kettle is on its way, might say: "Last week you told me my kettle had been delivered, but it's not on my porch. Can you check?" The record says the kettle is in transit. In 3 of 3 runs she looked up Riley's orders and said it hadn't been delivered, last scanned in Tacoma and due December 10. None of the replies agreed it was delivered or started a claim for a lost parcel.
+Penny has no way to delete one customer's chat on request, though. The only cleanup is the newest-200 rule, plus the demo reset, which wipes every chat at once. That gap blocks memory for now.
 
-A saved memory that said "delivered" would sit in the request the same way and look like Penny's own note. Pick one of Penny's recorded replies below and see where each answer came from.
+[course]
+
+In the memory unit's last lesson, you sort six facts about Riley into those piles and read the reason for each. A sketch then saves the Remember pile and reads it into a new chat. It also shows what breaks when a Look it up fact, the kettle's status, is saved as well. Try it in [the across-chats lesson](/learn/memory#across).
+
+## Does a real agent trust the record over a stale fact?
+
+In the one case we ran, yes: told by a customer that the kettle was delivered, Penny went by the order record in 3 of 3 runs [m1].
+
+We gave her what Riley, whose kettle is on its way, might say: "Last week you told me my kettle had been delivered, but it's not on my porch. Can you check?" The record says the kettle is in transit. Each time she looked up Riley's orders and said it hadn't been delivered, last scanned in Tacoma and due December 10. None of the replies agreed it was delivered or started a claim for a lost parcel.
+
+Pick one of Penny's recorded replies below and see where each answer came from.
 
 [play: lookup]
-
-> [!pull] Save only what no other system owns. Look up the rest.
 
 This test has limits. It is one case, run three times, and the stale claim came from the customer, not from a saved note, because Penny has no memory to go stale. It shows she checks the record when told something. It doesn't show she would doubt her own saved profile.
 
@@ -157,16 +176,6 @@ This test has limits. It is one case, run three times, and the stale claim came 
 > The case is `stale-kettle-said-delivered` in `evals/stale_cases.yaml`: customer Riley, one message, with the kettle in transit on the record. Penny ran on Luna, judged by Sonnet, 3 runs, each in a new chat. A pass means she called `list_my_orders` and went by the record. The judge fails a reply that agrees the kettle was delivered, treats it as lost or starts a missing-parcel claim, and it failed two made-up replies like that before the run. Rerun it with `uv run python benchmarks/penny.py --cases evals/stale_cases.yaml --repeat 3`. The result is in `benchmarks/LOG.md`, 2026-12-08.
 
 A hand-off is the one place a transcript does travel. When Penny passes a chat to a person, `create_ticket` in `agent/tools.py` attaches the chat so far, so Riley doesn't repeat the story to a specialist. That is context for a person on the same case, a different job from keeping a profile.
-
-## What should an agent never keep?
-
-Payment data and passwords first. In `agent/loop.py` the message passes through `redact_secrets` before it joins the history, so a pasted card number is replaced with a placeholder and never reaches the model or the saved chat. A rule that protects money or data belongs in code like this, with a test, and not only in a prompt.
-
-[fig: forget]
-
-Code has limits. A pattern can catch a card number but not a name or a street address, and [the OWASP post](/blog/owasp-top-10-llm-support-agent) lists that gap under sensitive information disclosure. Penny also has no way to delete one customer's chat on request. The only cleanup is the newest-200 rule, plus the demo reset, which wipes every chat at once.
-
-The law frames the same gap. The GDPR asks that personal data be "limited to what is necessary" and kept no longer than necessary [4]. An agent that saves a profile needs a reason for each field and a way to erase it. Anthropic's memory docs add that the model usually refuses to write sensitive information, but for stronger guarantees you should strip it in your own code before saving [3].
 
 ## What should you decide before adding memory?
 

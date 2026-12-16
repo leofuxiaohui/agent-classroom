@@ -8,7 +8,7 @@
   const { esc, bubble, askBox, api, chat, peek, reply, n, flow, tried, link } = Lesson;
   const [P, A] = await Promise.all([api("/api/learn/prompt"), api("/api/agent")]);
   const bot = P.values.assistant_name, store = P.values.store_name;
-  const SYSTEM = `You are ${bot}, the support assistant for ${store}. Answer in one or two short sentences.`;
+  const SYSTEM = `You are ${bot}, the service agent for ${store}. Answer in one or two short sentences.`;
   const keep = A.memory?.keep ?? 200;
 
   // A small live chat. Each turn is one model call; the switch decides whether the chat so far goes with it.
@@ -260,13 +260,13 @@
       },
       "laptop": {
         "size": [864, 272],
-        "box": { "model": [20, 0, 176, 56], "chat": [344, 0, 176, 56], "ltm": [668, 0, 176, 56], "cost": [344, 108, 176, 56], "tools": [668, 108, 176, 56], "trim": [344, 216, 176, 56], "ctx": [668, 216, 176, 56] },
-        "edges": [["model", "chat", "needs"], ["chat", "cost", "raises"], ["cost", "trim", "cut by"], ["trim", "ctx", ""], ["chat", "ltm", "outlasted by"], ["tools", "ltm", "instead of"]]
+        "box": { "model": [20, 0, 176, 56], "chat": [344, 0, 176, 56], "tools": [668, 0, 176, 56], "cost": [344, 108, 176, 56], "ltm": [668, 108, 176, 56], "trim": [344, 216, 176, 56], "ctx": [668, 216, 176, 56] },
+        "edges": [["model", "chat", "needs"], ["chat", "cost", "raises"], ["cost", "trim", "cut by"], ["trim", "ctx", "keeps within"], ["chat", "ltm", "outlasted by"], ["tools", "ltm", "fresher than"]]
       },
       "phone": {
         "size": [340, 452],
-        "box": { "model": [95, 0, 150, 52], "chat": [95, 100, 150, 52], "cost": [10, 200, 150, 52], "ltm": [180, 200, 150, 52], "trim": [10, 300, 150, 52], "tools": [180, 300, 150, 52], "ctx": [10, 400, 150, 52] },
-        "edges": [["model", "chat", "needs"], ["chat", "cost", "raises"], ["cost", "trim", "cut by"], ["trim", "ctx", ""], ["chat", "ltm", "outlasted by"], ["tools", "ltm", "instead of"]]
+        "box": { "model": [10, 0, 150, 52], "tools": [180, 0, 150, 52], "chat": [10, 100, 150, 52], "cost": [10, 200, 150, 52], "ltm": [180, 200, 150, 52], "trim": [10, 300, 150, 52], "ctx": [10, 400, 150, 52] },
+        "edges": [["model", "chat", "needs"], ["chat", "cost", "raises"], ["cost", "trim", "cut by"], ["trim", "ctx", "keeps within"], ["chat", "ltm", "outlasted by"], ["tools", "ltm", "fresher than"]]
       }
     },
     next: { href: "/learn/knowledge", label: "Knowledge" },

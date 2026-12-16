@@ -271,7 +271,8 @@
         <a class="rv-jump" href="/review?trace=${encodeURIComponent(t.trace_id)}">Read the whole conversation in Review, or turn it into an eval case →</a></div>
       ${flags ? `<ul class="tr-flags">${flags}</ul>` : ""}
       <p class="tr-hint"><small>Click a step to see what went in and what came out.</small></p>
-      ${Waterfall.html(t, { open: i })}
+      <div class="tr-root"><span class="tr-pill">root · the turn</span><small>${Waterfall.secs(t.duration_ms || 0)} · ${esc(t.outcome)}</small></div>
+      <div class="tr-kids"><p class="tr-kidcap">└ ${t.spans.length === 1 ? "1 step" : `${t.spans.length} steps`} under the turn</p>${Waterfall.html(t, { open: i })}</div>
       ${i >= 0 && t.spans[i] ? spanHtml(t.spans[i]) : ""}
       <div class="span"><span class="kind">answer</span>${t.outcome === "answered" ? "" : ` <span class="out-${esc(t.outcome)}">${esc(t.outcome)}</span>`}${pre(t.answer)}</div>`;
   }

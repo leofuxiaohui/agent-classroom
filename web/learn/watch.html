@@ -169,24 +169,24 @@
     map: {
       "can": "Check health, cost and quality every day, and draw an alert line that catches the bad day.",
       "nodes": {
-        "trace": { "t": "Trace", "s": "a record of one message, with how long each step took", "unit": [8, "time"] },
+        "trace": { "t": "Trace", "s": "a record of one message, with how long each step took", "unit": [8, "one"] },
         "check": { "t": "Daily check", "s": "three questions each day: is it up, what it costs, is it good", "at": "three" },
         "health": { "t": "Health", "s": "is the agent up, and how long customers wait for a reply", "at": "three" },
         "cost": { "t": "Cost per turn", "s": "tokens per turn, turned into dollars by the model's price", "at": "cost" },
         "qual": { "t": "Quality", "s": "hand-offs and thumbs-down: the smoke you see before a fire", "at": "quality" },
         "p95": { "t": "p95 latency", "s": "the wait one customer in twenty sits through, the slow end", "at": "three" },
-        "limits": { "t": "Rate limits", "s": "caps that keep one sender or one bad day from running up a bill", "unit": [14, "limits"] },
+        "limits": { "t": "Limits & caps", "s": "max steps stops a loop, a rate limit one sender, a cap the bill", "unit": [14, "limits"] },
         "alert": { "t": "Alert line", "s": "a threshold that fires on the bad day and stays quiet otherwise", "at": "alerts" }
       },
       "laptop": {
         "size": [864, 272],
         "box": { "trace": [20, 0, 176, 56], "check": [344, 0, 176, 56], "health": [128, 108, 176, 56], "cost": [344, 108, 176, 56], "qual": [560, 108, 176, 56], "p95": [128, 216, 176, 56], "limits": [344, 216, 176, 56], "alert": [560, 216, 176, 56] },
-        "edges": [["trace", "check", "feeds"], ["check", "health", ""], ["check", "cost", "asks"], ["check", "qual", ""], ["health", "p95", "read at"], ["cost", "limits", "capped by"], ["qual", "alert", "trips"]]
+        "edges": [["trace", "check", "feeds"], ["check", "health", "covers"], ["check", "cost", "covers"], ["check", "qual", "covers"], ["health", "p95", "read at"], ["cost", "limits", "capped by"], ["qual", "alert", "trips"]]
       },
       "phone": {
-        "size": [340, 352],
-        "box": { "trace": [95, 0, 150, 52], "check": [95, 100, 150, 52], "health": [10, 200, 100, 52], "cost": [120, 200, 100, 52], "qual": [230, 200, 100, 52], "p95": [10, 300, 100, 52], "limits": [120, 300, 100, 52], "alert": [230, 300, 100, 52] },
-        "edges": [["trace", "check", "feeds"], ["check", "health", ""], ["check", "cost", "asks"], ["check", "qual", ""], ["health", "p95", "read at"], ["cost", "limits", "capped by"], ["qual", "alert", "trips"]]
+        "size": [340, 452],
+        "box": { "trace": [95, 0, 150, 52], "check": [95, 100, 150, 52], "health": [10, 200, 100, 52], "cost": [120, 200, 100, 52], "qual": [230, 200, 100, 52], "p95": [10, 300, 100, 52], "alert": [230, 300, 100, 52], "limits": [95, 400, 150, 52] },
+        "edges": [["trace", "check", "feeds"], ["check", "health", "covers"], ["check", "cost", "covers"], ["check", "qual", "covers"], ["health", "p95", "read at"], ["cost", "limits", "capped by"], ["qual", "alert", "trips"]]
       }
     },
     next: { href: "/learn/change", label: "Releases" },

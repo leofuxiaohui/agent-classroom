@@ -33,17 +33,22 @@ def test_unit_0_lesson_asks_for_the_goal_and_keeps_its_rules():
     assert len(re.findall(r"<li>", re.search(r"note: `(.*?)`,", s, re.S).group(1))) <= 3
 
 
-def test_unit_22_reads_three_levels_from_the_real_reply_and_says_what_it_cannot_check():
-    lv = SKILLS[SKILLS.index("const LV = ["):SKILLS.index("function pick(el)")]
-    for want in ("r.picked", "r.asked.find", "start_return", "Not yet", "n/a", "Skipped"):
+def test_unit_22_grades_all_three_levels_from_recorded_whole_chats():
+    """Which skill? used to grade one live model step, so levels 2 and 3 always read "Not yet" (the owner's review of
+    Unit 22, 2026-12-15). Now each message is a recorded chat played to the end, graded at all three levels, with a count
+    over the three recordings, and one chat that fails: the returns skill with its yes line deleted."""
+    lv = SKILLS[SKILLS.index("const LV = {"):SKILLS.index("function pick(el)")]
+    for want in ("call.turn > 0", "result?.added", "result?.credited", "C.credit_limit", '"n/a"', '"Skipped"', "Recorded ${all.length} times"):
         assert want in lv, want
-    assert lv.count("skill:") == 4 and "stops before it" in lv and "stops short of" in lv
-    assert "levels(+b.dataset.q, r)" in SKILLS, "the table is drawn from the reply each send returned"
-    assert "a wrong pick makes the rest meaningless" in lv
+    assert "Not yet" not in lv and "stops before it" not in lv, "nothing left ungraded"
+    pick = SKILLS[SKILLS.index("function pick(el)"):SKILLS.index("  // ---- 4.")]
+    assert 'K("pick"' not in pick and 'data-q="no_yes"' in pick and "yes line deleted" in pick
+    assert 'kind: "read a trace"' in step(SKILLS, "pick", "label")
 
 
 def test_unit_22_pick_lesson_words():
-    s = step(SKILLS, "pick", "enforce")
-    assert "does a skill fit, which, and did she fill in the tool's inputs right?" in s
+    s = step(SKILLS, "pick", "label")
+    assert "does a skill fit, which, did she fill in the tool's inputs right, and how did it end?" in s
+    assert "levels 2 and 3 fail" in s and "a chat that fails a level" in s
     assert "Test a skill at three levels" in s
     assert "The whole chat" in SKILLS and "Which level fails?" in SKILLS

@@ -1,11 +1,12 @@
 """Unit 22, Skills: the API its lessons call (/api/learn/skills...). Penny's real skills from agent/skills/.
 
-    GET  /api/learn/skills          the skills, what she reads with Skills off and on, and the size of each
+    GET  /api/learn/skills          the skills, what she reads with Skills off and on, the size of each, and Riley's
+                                    recorded chats for Which skill? (no model)
     POST /api/learn/skills/pick     one message to Penny with Skills on: which skill does she load? (one model call; nothing runs)
     POST /api/learn/skills/enforce  the returns skill with lines taken out, beside check_return() on Jordan's skillet,
                                     and Penny's recorded replies with the window line and without it (no model)
 
-pick takes your edits too: a description you rewrote (Lesson 4) or a skill you wrote (Lesson 6). They live in that one
+pick takes your edits too: a skill you wrote (Write a skill). They live in that one
 request only: nothing is written to agent/skills/, and the model's answer is shown, never run.
 """
 import inspect
@@ -17,7 +18,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from agent import guardrails, skills, tools
+from agent import business, guardrails, skills, tools
 from agent.config import LLM, Switches
 from agent.loop import PROMPT_FILE, fill, prompt_values, system_prompt
 from workshop.learn import _call, _customer, _toks
@@ -45,7 +46,7 @@ def overview(customer_id: str = "cust_you"):
     use = tools.SKILL_TOOLS["use_skill"][1]
     return {"skills": _skills(c), "catalog": catalog, "use_skill": use,
             "off": {"chars": len(off), "tokens": _toks(off)}, "on": {"chars": len(on), "tokens": _toks(on)},
-            "folder": "agent/skills/"}
+            "folder": "agent/skills/", "chats": _chats()}
 
 
 class NewSkill(BaseModel):
@@ -124,6 +125,19 @@ def enforce(body: EnforceIn):
 
 
 RECORDED = Path(__file__).with_name("skills_recorded.json")  # scripts/skill_examples.py writes it
+CHATS = Path(__file__).with_name("skills_chats.json")  # scripts/skill_examples.py chats writes it
+# Which recorded chat Which skill? shows for each message: one whose turns read in order (on the mugs, the one where
+# she asks "add 2 sets?", so Riley's "Yes, 2 sets" answers it). The lesson grades all three for its count.
+CHAT_SHOWN = {"Return my pan": 0, "Put 2 mugs in my cart": 1, "Where's my kettle?": 0, "Can I get credit for a late box?": 0, "no_yes": 0}
+
+
+def _chats() -> dict:
+    """Riley's recorded chats with Skills on: each turn's words and every tool Penny called, with its inputs."""
+    rec = json.loads(CHATS.read_text(encoding="utf-8"))
+    return {"model": rec["model"], "recorded": rec["recorded"], "shown": CHAT_SHOWN, "chats": rec["chats"],
+            "credit_limit": business.get("credits")["auto_approve_up_to"]}
+
+
 SHOW = 2  # which chat of each side the lesson shows: the two read most alike, so the one difference stands out
 
 

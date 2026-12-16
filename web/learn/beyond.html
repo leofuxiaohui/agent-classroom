@@ -415,24 +415,24 @@ penny = Agent[Shopper](
       "can": "Choose the simplest build that works, find your agent's parts in any framework, and scope a client's ask.",
       "nodes": {
         "client": { "t": "Client's first ask", "s": "find the jobs and the number before you build anything", "at": "case" },
-        "plan": { "t": "The agent's jobs", "s": "the jobs the agent does on its own, and what it must never do", "unit": [0, "job"] },
+        "plan": { "t": "Role", "s": "the jobs the agent does on its own, and what it must never do", "unit": [0, "job"] },
         "call": { "t": "One call", "s": "a single model call: the simplest build, tried first", "at": "workflow" },
         "foryou": { "t": "Agent acting for you", "s": "asks before a costly move, works in limits, leaves paying to you", "at": "foryou" },
         "flow": { "t": "Workflow", "s": "steps you can plan ahead, run in a fixed order by code", "at": "workflow" },
         "names": { "t": "Part names", "s": "a framework's words for the loop, tools and rules you built", "at": "names" },
-        "agent": { "t": "Agent loop", "s": "call the model, run the tool it asks for, call again, then reply", "unit": [5, "cycle"] },
+        "agent": { "t": "Agent loop", "s": "call the model, run the tool it asks for, call again, then reply", "unit": [5, "walk"] },
         "fw": { "t": "Framework", "s": "it writes the loop and the schemas; the rules and tests stay yours", "at": "framework" },
         "multi": { "t": "Several agents", "s": "split only when the people, rules or tools really differ", "at": "several" }
       },
       "laptop": {
         "size": [864, 380],
         "box": { "client": [20, 0, 176, 56], "plan": [344, 0, 176, 56], "call": [20, 108, 176, 56], "flow": [344, 108, 176, 56], "agent": [668, 108, 176, 56], "foryou": [236, 216, 176, 56], "fw": [452, 216, 176, 56], "multi": [668, 216, 176, 56], "names": [452, 324, 176, 56] },
-        "edges": [["client", "plan", "finds"], ["client", "call", "starts at"], ["call", "flow", "grows into"], ["flow", "agent", "grows into"], ["agent", "foryou", "can be"], ["agent", "fw", "written by"], ["agent", "multi", "splits into"], ["fw", "names", "renames"]]
+        "edges": [["client", "plan", "finds the"], ["client", "call", "starts at"], ["call", "flow", "grows into"], ["flow", "agent", "grows into"], ["agent", "foryou", "can be"], ["agent", "fw", "can use a"], ["agent", "multi", "splits into"], ["fw", "names", "renames"]]
       },
       "phone": {
         "size": [340, 452],
         "box": { "client": [95, 0, 150, 52], "plan": [10, 100, 150, 52], "call": [180, 100, 150, 52], "foryou": [10, 200, 150, 52], "flow": [180, 200, 150, 52], "names": [10, 300, 150, 52], "agent": [180, 300, 150, 52], "fw": [10, 400, 150, 52], "multi": [180, 400, 150, 52] },
-        "edges": [["client", "plan", "finds"], ["client", "call", "starts at"], ["call", "flow", "grows into"], ["flow", "agent", "grows into"], ["agent", "foryou", "can be"], ["agent", "fw", "written by"], ["agent", "multi", "splits into"], ["fw", "names", "renames"]]
+        "edges": [["client", "plan", "finds the"], ["client", "call", "starts at"], ["call", "flow", "grows into"], ["flow", "agent", "grows into"], ["agent", "foryou", "can be"], ["agent", "fw", "can use a"], ["agent", "multi", "splits into"], ["fw", "names", "renames"]]
       }
     },
     carry: { from: "connect", steps: ["several", "names", "framework", "foryou"], quiz: { 4: 0 } },  // these four were Unit 19's (case is new); its Final check question 5 is this one's first

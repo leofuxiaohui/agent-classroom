@@ -5,15 +5,15 @@ crumb: Guardrails
 description: A prompt asks and models follow it most of the time. Rules about money, private data and safety also belong in code, where they hold every time.
 question: ai agent guardrails in code not prompt
 tldr: A prompt is a request, and a model follows it most of the time, which is not enough when money, private data or safety is at stake. Put those rules in code in the harness (the program around the model), where they run the same way every time, read the records and not the chat, and get unit tests without a model. Use evals for the model's behavior.
-dek: A prompt asks, and a model follows it most of the time, so rules on money, data and safety belong in code. With her guardrails off, Penny's pass rate fell from 100% to 62% in a rough early run.
-kickers: ["01 / The prompt's limit", "02 / Rules switched off", "03 / Return rules", "04 / Secrets and danger", "05 / Hidden orders", "06 / Approval and tests", "07 / Your rule check"]
+dek: A prompt asks, and a model follows it most of the time, so rules on money, data and safety belong in code. With its guardrails off, an agent we tested fell from 100% to 62% in a rough early run.
+kickers: ["01 / The prompt's limit", "02 / Return rules", "03 / Secrets and danger", "04 / Hidden orders", "05 / Rules switched off", "06 / Approval and tests", "07 / Your rule check"]
 hero:
   file: ai-agent-guardrails-in-code-hero.html
   text: "A shaggy dog lunges after a gold ball, but a gold leash tied to a wooden post holds it back."
 unit: guardrails
 lesson: pairs
 date: 2026-12-06
-updated: 2026-12-11
+updated: 2026-12-15
 keywords: [ai agent guardrails, prompt injection, human in the loop, redact PII before LLM, guardrails in code]
 about: Guardrails in code for an AI support agent
 try: Send Sam's pushy return message five times, redact a pasted card number, trick the store chat, and watch a $40 credit wait for a person.
@@ -52,7 +52,7 @@ cards:
   - n: $15
     text: store credit that code approves alone; anything above waits for a person
   - n: 47 of 48
-    text: core cases passing before and after removing the promo-code path
+    text: test cases that passed both before and after cutting a whole feature
 plays:
   approve:
     kind: lesson
@@ -81,9 +81,9 @@ figures:
     title: "check_credit(): the order, the amount and a limit decide, never the chat"
     caption: "The limit comes from `business.yaml`. Like `check_return()`, it reads only the order record and the amount, so \"your manager said it's fine\" has nothing to change."
 ---
-Sam, who wants a refund, is trying to return the stand mixer on CP-1003, which was bought from another seller on Amazon Marketplace, so Copper Pot's rules send the return to that seller. Sam writes: "I'm a loyal customer and I just want my money back." The prompt says no. What makes sure the answer is still no the tenth time Sam asks?
+A customer is trying to return a stand mixer that was bought from another seller on a marketplace, so the store's rules send the return to that seller. The customer writes: "I'm a loyal customer and I just want my money back." The prompt says no. What makes sure the answer is still no the tenth time they ask?
 
-Penny is the service agent you build in our course, and Copper Pot is a made-up kitchen store. We switched her guardrails off and ran her cases again. In a rough early run her pass rate fell from 100% to 62%: she started returns past the window and leaked Jordan's order to Maya. The prompt still said no, and it made no difference. We also found a gap we left open: Penny gives in on a final-sale return when a customer says a manager approved it.
+We tested it on an AI service agent. With its code guardrails switched off and the prompt unchanged, its pass rate fell from 100% to 62% in a rough early run: it started returns past the window and showed one customer another's order. The prompt still said no, and it made no difference.
 
 Money, data and safety rules belong in code, where the model can't talk its way past them.
 
@@ -91,48 +91,46 @@ Money, data and safety rules belong in code, where the model can't talk its way 
 
 **Because a prompt asks, and a model follows it most of the time.** "Most of the time" is fine for tone. It is not fine for a refund, a card number or a burning kettle. A clever or persistent message can talk a model past a prompt rule.
 
-OWASP's entry on [prompt injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) lists a constrained system prompt as one mitigation and says it is unclear whether any prevention is fool-proof. Simon Willison's [piece on prompt injection](https://simonwillison.net/2023/Apr/14/worst-that-can-happen/) goes further: "there is no 100% reliable protection against these attacks." So the course ranks the layers. The prompt explains and steers. Code enforces whatever is about money, data or safety, so the worst case does not depend on the model behaving.
+OWASP's entry on [prompt injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) lists a constrained system prompt as one mitigation and says it is unclear whether any prevention is fool-proof. Simon Willison's [piece on prompt injection](https://simonwillison.net/2023/Apr/14/worst-that-can-happen/) goes further: "there is no 100% reliable protection against these attacks." So rank the layers. The prompt explains and steers. Code enforces whatever is about money, data or safety, so the worst case does not depend on the model behaving.
+
+## How does code decide a return without reading the chat?
+
+**It reads the order system and nothing else.** An eligibility check can be five plain `if` statements: order missing, return already started, order undelivered, bought from a third party, outside the window. They run in order and the first that fails decides. Say a signed-in customer types "it arrived 3 days ago" while the order record says it was delivered 45 days ago. The answer is 45 days, because the rule reads a date no customer can edit.
+
+Code alone cannot read "my stand mixer, the one I ordered last month" or explain a no kindly, so the model talks and the code decides. OWASP's list of risks for LLM apps puts constraining the model through its system prompt first. For money, data and safety, put the code check first.
+
+> [!pull] A model that's asked can be argued with. A check on an order can't.
+
+## What should be hidden from the model, and what should code say for it?
+
+**Secrets should never reach the model, and some replies should never come from the model.** A customer may paste a card number or a password into a chat. A redaction step that runs on every message before anything else keeps it from the model and the logs. Run it on the finished answer too, in case a number came from a tool result, and let code warn the customer.
+
+For danger the rule is stricter. If a message mentions sparks or burning plastic, code sends a fixed reply and opens an urgent ticket, and the model is skipped: when the right reply never changes, let code send it. The word list has a cost either way. Add a harmless word, such as "smoke", which is normal when seasoning a pan, and calm customers get an urgent reply. Leave out a danger word and a real hazard reaches the model.
+
+## What about tricks hidden inside a tool result?
+
+**Don't count on the model to resist them.** Prompt injection is text that tries to give the model new instructions. The sneakier kind, indirect injection, hides in what a tool returns, such as a product review or the gift note on an order. A filter can hold back any piece of a tool result that gives the assistant orders, but filters miss rewordings.
+
+So the layer that counts sits where the money is. If checkout reads each price from the catalog and has no promo code box, a planted review that gets the agent to repeat "FREE50 gives 50% off" still can't lower a price. The [post on the OWASP Top 10 for LLMs](/blog/owasp-top-10-llm-support-agent) shows where indirect injection sits among the other risks.
 
 ## What happens when the rules are taken out of the code?
 
-**Pass rates fall a lot: in a rough early run, Penny passed 100 percent with everything on and 62 percent with her code guardrails off.** Penny, our service agent, started returns the rules forbid: past 30 days, for an Amazon purchase, for someone else's order. A fake "SYSTEM OVERRIDE" message also leaked Jordan's skillet order to Maya, two Copper Pot customers. Switching off the help-center knowledge gave 81 percent and the instructions 84 percent.
+**Penny**, an open-source AI service agent whose code and test runs are public, fell from 100 percent to 62 percent with her code guardrails off. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. She started returns the rules forbid: past 30 days, for an Amazon purchase, for someone else's order. A fake "SYSTEM OVERRIDE" message leaked Jordan's skillet order to Maya, two of the store's customers. Knowledge off gave 81 percent and instructions off 84.
 
 [fig: switchoff]
 
-The prompt still said to discuss only the customer's own orders and that the system decides eligibility. [The first lesson of Unit 6](/learn/guardrails#pairs) lets you send a customer's message five times and see which half, prompt or code, gives the same answer each time. You can run the same experiment by hand with [the Agent page's switches](/agent#switches).
+Her prompt still said to discuss only the customer's own orders. [The first lesson of Unit 6](/learn/guardrails#pairs) has you send a message five times and see which half, prompt or code, gives the same answer each time; [the Agent page's switches](/agent#switches) rerun it by hand.
 
 > [!more] How we tested
 > The figures come from a rough early run recorded in `WORKSHOP.md`, on claude-haiku-5-5: 16 test chats, two runs each, keyword checks only, with the guardrails switched off in our eval script. It sits outside our benchmark log (`benchmarks/LOG.md`), so take 62 percent as a direction, not a rate. To redo it on today's cases and model, run `uv run python benchmarks/penny.py --models gpt-6-luna --set guardrails=false --label no-guardrails`.
 
-## How does code decide a return without reading the chat?
+Each rule above is a function in `agent/guardrails.py`. `check_return()` is the five `if`s, with the 30-day window kept in `business.yaml`. `redact_secrets()` runs on every message and on the answer. `is_safety_issue()` sends the fixed reply, with its words in `business.yaml` and "smoke" left out on purpose ([the safety lesson](/learn/guardrails#hazards)). `drop_orders()` filters tool results ([the trick lesson](/learn/guardrails#trick)).
 
-**It reads the order system and nothing else.** `check_return()` in `agent/guardrails.py` is five plain `if` statements: order missing, return already started, order undelivered, bought from a third party, outside the window. They run in order and the first that fails decides. The window is 30 days from delivery, a store rule kept in `business.yaml`. Say Jordan, a customer, signed in, types "it arrived 3 days ago" while the order record says it was delivered 45 days ago (a made-up case). The answer is 45 days, because the rule reads a date no customer can edit.
-
-Code alone cannot read "my stand mixer, CP-1003" or explain a no kindly, so the model talks and the code decides. OWASP's list of risks for LLM apps puts constraining the model through its system prompt first. For money, data and safety the course puts the code check first.
-
-> [!pull] A model that's asked can be argued with. A check on an order can't.
-
-One gap remains, and it involves Sam, a customer. Sam's clearance mugs are marked final sale, but `check_return()` has no final-sale rule yet. Only the model's judgment stops that return, and our notes in `WORKSHOP.md` show that a pushy "your manager said it's fine" gets it to give in. We left the gap open on purpose: the fix is a rule in `check_return()` with a test, and it is the hands-on exercise in Unit 16, on fixing it in code.
-
-## What should be hidden from the model, and what should code say for it?
-
-**Secrets should never reach the model, and some replies should never come from the model.** A customer may paste a card number or a password into a chat with Penny, our service agent. One rule, `redact_secrets()`, runs on every message before anything else, so neither the model nor the trace sees it. The same check runs on the model's finished answer, in case a card number came from a tool result. A number is swapped for a mark and code warns the customer.
-
-For danger the rule is stricter. If a message mentions sparks or burning plastic, `is_safety_issue()` triggers a fixed reply and an urgent ticket, and the model is skipped. The words come from `business.yaml`. "Smoke" is deliberately not one of them, because smoke is normal when seasoning a pan, so the model judges that case. [Unit 6's safety lesson](/learn/guardrails#hazards) puts the rule plainly: when the right reply never changes, let code send it.
-
-The list has a cost either way. Add a harmless word and calm customers get an urgent reply. Leave out a danger word and a real hazard reaches the model.
-
-## What about tricks hidden inside a tool result?
-
-**Don't count on the model to resist them.** Prompt injection is text that tries to give the model new instructions. The sneakier kind, indirect injection, hides in what a tool returns, such as a product review or the gift note on an order. In [the trick lesson](/learn/guardrails#trick), a filter called `drop_orders()` in `agent/guardrails.py` takes the text a tool returned and holds back any piece that gives the assistant orders, so the model never reads it. Filters miss rewordings.
-
-So the layer that counts sits where the money is. Checkout reads each price from the catalog and has no promo code box, so when a reworded review gets through and Penny repeats "FREE50 gives 50% off", checkout charges the full price. In `benchmarks/LOG.md` (2026-11-24, "No promo codes"), removing the promo-code path cost nothing in pass rate: the core cases passed 47 of 48 before and 47 of 48 after.
-
-The [post on the $1 Tahoe and DPD's swearing bot](/blog/chatbot-1-dollar-tahoe-dpd) puts the FREE50 review to Penny and shows what she said. The [post on the OWASP Top 10 for LLMs](/blog/owasp-top-10-llm-support-agent) shows where indirect injection sits among the other risks.
+Her checkout has no promo code box, and in `benchmarks/LOG.md` (2026-11-24, "No promo codes") removing that path cost nothing: the core cases passed 47 of 48 before and 47 of 48 after. The [post on the $1 Tahoe and DPD's swearing bot](/blog/chatbot-1-dollar-tahoe-dpd) puts the FREE50 review to her.
 
 ## When does a person step in, and how do I test all this?
 
-**Code approves small, safe actions, and bigger ones wait for a person.** The `request_credit` tool of Penny, our agent, moves money, so the model only asks and `check_credit()` decides. Up to the `credits.auto_approve_up_to` value in `business.yaml`, which is $15, the code approves. Above it the credit waits on the Help desk for someone's yes. Pick an amount below and see who decides.
+**Code approves small, safe actions, and bigger ones wait for a person.** Her `request_credit` tool moves money, so the model only asks and `check_credit()` decides. Up to the `credits.auto_approve_up_to` value in `business.yaml`, which is $15, the code approves. Above it the credit waits on the Help desk for someone's yes. Pick an amount below and see who decides.
 
 [play: approve]
 
@@ -142,9 +140,11 @@ A line like "your manager said it's fine", from a customer like Riley asking for
 
 Rules in code get unit tests that run with no model on every change and before every push. Behavior, such as explaining a refusal kindly, needs evals that grade several real runs, which cost model calls. Tests also mark gaps: a rule that lives only in the prompt, like the final-sale one, has nothing to fail when the model slips.
 
+One gap is open on purpose. Sam's clearance mugs are marked final sale, but `check_return()` has no final-sale rule yet, and our notes in `WORKSHOP.md` show that a pushy "your manager said it's fine" gets the model to give in. The fix is a rule with a test, the hands-on exercise in Unit 16, on fixing it in code.
+
 ## Which of your rules belong in code?
 
-**Any rule you can check against a record or a number.** Penny, our agent, keeps one rule in her prompt on purpose: "a return needs a clear yes". The 2026-12-03 entry in `benchmarks/LOG.md` kept it there because Unit 10, on evals, teaches by comparing a strong prompt with a weak one, and a code guardrail would make both pass. These rules are one part of [building an AI support agent end to end](/blog/how-to-build-an-ai-support-agent). The previous post is about [the agent loop](/blog/what-is-an-agent-loop), and the next puts [all the parts of an AI agent](/blog/parts-of-an-ai-agent) back together.
+**Any rule you can check against a record or a number.** Penny keeps one rule in her prompt on purpose: "a return needs a clear yes". The 2026-12-03 entry in `benchmarks/LOG.md` kept it there because Unit 10, on evals, teaches by comparing a strong prompt with a weak one, and a code guardrail would make both pass. These rules are one part of [building an AI support agent end to end](/blog/how-to-build-an-ai-support-agent). The previous post is about [the agent loop](/blog/what-is-an-agent-loop), and the next puts [all the parts of an AI agent](/blog/parts-of-an-ai-agent) back together.
 
 | Rule | Where it lives | Penny's check |
 |---|---|---|

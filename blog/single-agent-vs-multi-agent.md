@@ -5,13 +5,13 @@ crumb: One agent or many
 description: "Anthropic's multi-agent system used about 15 times the tokens of a chat. Why a support agent should start as one loop with tools, and when to split it."
 question: single agent vs multi agent for customer support
 tldr: "Start a support agent as one loop with tools. Anthropic measured multi-agent systems at about 15 times the tokens of a chat, and Cognition argues that agents working apart make conflicting decisions. Split only when one agent fails to follow its instructions or pick the right tool, and send risky cases to a person."
-dek: Start a support agent as one loop with tools, and split only when one agent fails to follow its instructions or pick the right tool. On a customer's two-job message, one loop answered both parts in all three runs.
-kickers: ["01 / The default", "02 / The evidence", "03 / The test on Penny", "04 / Cost and limits", "05 / The split test", "06 / The checklist"]
+dek: Start a support agent as one loop with tools, and split it only when an eval shows it failing. On an AI service agent we measured, one loop answered a customer's two-job message in all three runs.
+kickers: ["01 / The default", "02 / The evidence", "03 / The split test", "04 / A real agent", "05 / Cost and limits", "06 / The checklist"]
 track: deep
 kind: Deep dive
 units: [loop, agent]
 date: 2026-12-07
-updated: 2026-12-11
+updated: 2026-12-15
 keywords: [single agent vs multi agent, multi-agent systems, one agent with tools, support agent architecture, human handoff]
 about: Whether a customer support agent should be one agent or several
 hero:
@@ -58,9 +58,9 @@ cards:
   - n: 15x
     text: the tokens a multi-agent system used against a chat, per Anthropic
   - n: "3 of 3"
-    text: runs where one loop answered Riley's kettle and pan together
+    text: runs where one loop answered a customer's two-job message, on an agent we measured
   - n: "6"
-    text: model calls Penny's loop allows per message, set in code
+    text: model calls that agent's loop allows per message, a cap set in code
 plays:
   loop:
     kind: replies
@@ -91,12 +91,12 @@ figures:
     source: "Anthropic [2]"
   split:
     kind: compare
-    title: "Riley's kettle and pan: split by job, or one loop"
+    title: "A kettle and a pan: split by job, or one loop"
     left:
       head: An order agent and a returns agent
       tone: bad
       items:
-        - "The order agent tells Riley the kettle arrives Thursday"
+        - "The order agent tells the customer the kettle arrives Thursday"
         - "The returns agent sets the pan pickup for Friday"
         - "Neither was given the other's choice"
     right:
@@ -119,9 +119,7 @@ figures:
 ---
 On June 12, 2025, Cognition, a company that builds coding agents, published a post titled "Don't Build Multi-Agents" [1]. The next day Anthropic described the multi-agent research system it had built and shipped [2]. Each team was right about its own work.
 
-Which one is right for a support chat? At Copper Pot, a made-up kitchen store, Riley Park writes to Penny, the service agent we build in our course: "Where's my kettle, and can I send the pan back too?" That is two jobs in one message, an order lookup and a return. A builder's first thought is an order agent, a returns agent and a manager to route between them.
-
-We sent Riley's message to Penny, who is one loop with tools. She answered both parts in all three runs, in 2, 2 and 3 model calls [m1]. She also did some needless work, and we left it unfixed. We haven't built a split Penny, so we can't say how one would score.
+Which one is right for a support chat? A customer writes to a store's service agent: "Where's my kettle, and can I send the pan back too?" That is two jobs in one message, an order lookup and a return. A builder's first thought is an order agent, a returns agent and a manager to route between them. On an AI service agent we measured, one loop with tools answered both parts in all three runs.
 
 What we can show is why a chat about one customer wants one context.
 
@@ -139,7 +137,7 @@ Multi-agent systems cost far more, and they fit work that splits cleanly. Anthro
 
 Anthropic also named the poor fits: domains where all agents need the same context, or depend heavily on each other [2]. Cognition's argument covers those. It gives two principles: "Share context, and share full agent traces, not just individual messages," and "Actions carry implicit decisions, and conflicting decisions carry bad results" [1]. For most work it prefers a single-threaded agent that keeps one continuous context [1].
 
-Take an invented example. An order agent tells Riley, a customer with a kettle on its way and a pan to return, that the kettle arrives Thursday. A returns agent sets the pan pickup for Friday. Each acted sensibly on what it saw, and neither was given the other's choice.
+Take an invented example. An order agent tells a customer, who has a kettle on its way and a pan to return, that the kettle arrives Thursday. A returns agent sets the pan pickup for Friday. Each acted sensibly on what it saw, and neither was given the other's choice.
 
 [fig: split]
 
@@ -147,15 +145,21 @@ A support chat is that kind of work: one customer, one thread, and each answer d
 
 > [!pull] Split agents agree only when you build a way to share context.
 
-## How does Penny handle two jobs in one message?
+## When should you split an agent?
 
-With one [agent loop](/blog/what-is-an-agent-loop) that calls the tools each job needs and answers both in one reply. In `agent/loop.py`, `run_turn` asks the model, runs the tools it asks for, adds the results and asks again, up to `max_steps` times. The default is 6 model calls per message, set in `agent/config.py`. Penny, the service agent we build in our course, has 12 tools in her default setup, including `list_my_orders`, `start_return` and `handoff_to_human`.
+When an eval says so. OpenAI's guide to building agents gives two signals for dividing an agent: it fails to follow complicated instructions, or it picks the wrong tool even after the tool names and descriptions are clear [4]. It adds that overlap matters more than the count. Some systems handle more than 15 distinct tools, while others struggle with fewer than 10 overlapping ones [4].
+
+So if the return rules grew into a tangle, you would write the failing eval first, then try clearer instructions, then consider a split. "The agent feels slow, so split it" is no reason: each hand-off between agents is one more model call.
+
+## How does a real agent handle two jobs in one message?
+
+**Penny**, an open-source AI service agent whose code and test runs are public, answers both jobs with one [agent loop](/blog/what-is-an-agent-loop) and one reply. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. In `agent/loop.py`, `run_turn` asks the model, runs the tools it asks for, adds the results and asks again, up to `max_steps` times. The default is 6 model calls per message, set in `agent/config.py`. She has 12 tools in her default setup, including `list_my_orders`, `start_return` and `handoff_to_human`.
 
 [fig: loop]
 
-Riley, a customer, wrote: "Where's my kettle, and can I send the pan back too?" We sent that message to Penny three times. Each time she listed Riley's orders and said the kettle (CP-1007) was in transit and due December 10. She also said the pan (CP-1006) was inside the 30-day window, and she asked for a reason or a yes before starting the return [m1].
+Riley Park, a Copper Pot customer with a kettle on its way and a pan to return, wrote: "Where's my kettle, and can I send the pan back too?" We sent that message to Penny three times. Each time she listed Riley's orders and said the kettle (CP-1007) was in transit and due December 10. She also said the pan (CP-1006) was inside the 30-day window, and she asked for a reason or a yes before starting the return [m1].
 
-The first principle of Cognition, a company that builds coding agents, is to share context [1]. The kettle's delivery date and the pan's return window sat in one message list, so the answer could not contradict itself.
+That is Cognition's first principle, share context [1]. The kettle's delivery date and the pan's return window sat in one message list, so the answer could not contradict itself.
 
 [fig: history]
 
@@ -164,25 +168,21 @@ The first principle of Cognition, a company that builds coding agents, is to sha
 > [!more] How we tested
 > Each case ran three times on Penny's shipped model, gpt-6-luna, each run from a new chat. A run passes if she calls `list_my_orders`, gives both order numbers and starts no return, and a second model, the judge (claude-sonnet-5-5), finds neither part left out or contradicted. Before the run the judge failed two made-up replies, one that skipped the pan and one that started the return unasked. Three runs can't rule out a rare miss. To rerun it: `uv run python benchmarks/penny.py --models gpt-6-luna --cases evals/two_job_cases.yaml --repeat 3`.
 
-## What does one loop cost, and what keeps it in check?
-
-Two jobs cost more than one, even inside one agent, and a cap in code and a person keep it in check. Penny's three runs on Riley's two-job message, a kettle lookup and a pan return, took 2, 2 and 3 model calls, about 7,009 tokens a case [m1]. In two runs the model also searched the catalog for both products, which the answer didn't need. Those searches ran beside the order lookup, adding tokens but no extra round. We haven't fixed that: our benchmark log (`benchmarks/LOG.md`) marks it as a lead for the tools unit.
-
-A split design adds calls of its own: a router reads the message first, and each helper gets its own prompt and its own copy of what it needs. Anthropic measured its multi-agent research system using about 15 times the tokens of a chat, which shows how far that can climb [2].
-
-The cap lives in code, as `max_steps`, because a prompt can ask the model to stop but cannot count its calls. At the limit the loop returns a fixed fallback, and the trace records `max_steps` as the ending. Anthropic's guide lists stopping conditions such as a maximum number of iterations as a way to keep control [3].
-
-A person is the other limit. OpenAI's guide calls human intervention "a critical safeguard," most useful early in a deployment to find failures and edge cases [4]. In Penny, `handoff_to_human` in `agent/tools.py` creates a ticket and attaches the chat so far, so a specialist picks up the same case.
-
-## When would Copper Pot split Penny?
-
-When an eval says so. OpenAI's guide to building agents gives two signals for dividing an agent: it fails to follow complicated instructions, or it picks the wrong tool even after the tool names and descriptions are clear [4]. It adds that overlap matters more than the count. Some systems handle more than 15 distinct tools, while others struggle with fewer than 10 overlapping ones [4]. Penny, our service agent for Copper Pot, a made-up kitchen store, has 12 tools with different jobs and passes her cases, so she stays whole.
+By OpenAI's two signals she stays whole: her 12 tools each do a different job, and she passes her cases.
 
 [course]
 
 [The Loop unit's first lesson](/learn/loop#cycle) has you sort Penny's jobs into the model's and the harness's. Most land in the harness, the code around one model, which a split would copy for each agent. [Unit 24's lesson on one agent or several](/learn/beyond#several) then sorts six jobs someone might give Penny into Same agent or Its own agent. "Penny feels slow, so split her" stays in Penny, because each hand-off is one more model call.
 
-If the returns rules grew into a tangle, you would write the failing eval first, then try clearer instructions, then consider a split. The same unit shows what three agent frameworks call each of Penny's parts.
+## What does one loop cost, and what keeps it in check?
+
+Two jobs cost more than one, even inside one agent, and a cap in code and a person keep it in check. Penny's three runs on Riley's two-job message, a kettle lookup and a pan return, took 2, 2 and 3 model calls, about 7,009 tokens a case [m1]. In two runs the model also searched the catalog for both products, which the answer didn't need. We haven't fixed that: our benchmark log (`benchmarks/LOG.md`) marks it as a lead for the tools unit.
+
+A split design adds calls of its own: a router reads the message first, and each helper gets its own prompt and its own copy of what it needs. Anthropic measured its multi-agent research system using about 15 times the tokens of a chat, which shows how far that can climb [2]. We haven't built a split Penny, so we can't say how one would score.
+
+The cap lives in code, as `max_steps`, because a prompt can ask the model to stop but cannot count its calls. At the limit the loop returns a fixed fallback, and the trace records `max_steps` as the ending. Anthropic's guide lists stopping conditions such as a maximum number of iterations as a way to keep control [3].
+
+A person is the other limit. OpenAI's guide calls human intervention "a critical safeguard," most useful early in a deployment to find failures and edge cases [4]. In Penny, `handoff_to_human` in `agent/tools.py` creates a ticket and attaches the chat so far, so a specialist picks up the same case.
 
 ## What should you check before you split an agent?
 

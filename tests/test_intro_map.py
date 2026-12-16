@@ -99,7 +99,9 @@ def test_a_lane_holds_its_boxes_and_no_other(unit, dev):
     D = M[dev]
     W, H = D["size"]
     lanes = D.get("lanes", {})
-    assert set(lanes) == set(M.get("lanes", {})), f"{dev}: every lane has a place, and only the lanes"
+    # Every lane has a place, and only the lanes; the tall layout may leave them all out, where its two columns have no
+    # room for a lane's name (Unit 19).
+    assert set(lanes) == set(M.get("lanes", {})) or (dev == "phone" and not lanes), f"{dev}: every lane has a place, and only the lanes"
     for k, (x, y, w, h, *at) in lanes.items():
         L = M["lanes"][k]
         assert L["t"] and len(L["t"]) <= 16 and len(L["s"]) <= 22, f"{k}: a name and a few words"
@@ -198,3 +200,32 @@ def test_a_box_shows_its_name_and_tracing_it_says_what_it_is():
     assert "color: inherit; text-align: center;" in css and ".mp-t { display: flex; align-items: center; justify-content: center;" in css, "a box holds its name only, so the name sits in its middle"
     assert 'root.style.setProperty("--du-foot-h"' in JS and "footSize?.disconnect();" in JS, "each draw's footer is measured, the last one let go"
     assert ".mp-box.tracing .mp-n:not(.near) { opacity: 0.3; }" in css and "@media (prefers-reduced-motion: reduce) { .mp-n, .mp-ed, .mp-lane { transition: none; } }" in css
+
+
+BARE = {"vectors"}  # Unit 21 keeps its six bare arrows and its shape: the owner's call (2026-12-15)
+
+
+@pytest.mark.parametrize("unit", [u for u in MAPPED if u not in BARE])
+def test_a_map_reads_at_a_glance(unit):
+    # COURSE_SOP B10: a newcomer reads each arrow as a sentence (Chunks scored by Keyword search), so every one has a
+    # verb, and reads the wide map top to bottom, so none points up there (a phone's two columns may need one).
+    M = the_map(unit)
+    for dev in ("laptop", "phone"):
+        for a, b, say, *_ in M[dev]["edges"]:
+            assert say.strip(), f"{unit} {dev}: {a} > {b} has no verb"
+    mid = lambda k: M["laptop"]["box"][k][1] + M["laptop"]["box"][k][3] / 2
+    up = [f"{a}>{b}" for a, b, *_ in M["laptop"]["edges"] if mid(b) < mid(a) - 1]
+    assert not up, f"{unit}: on a laptop these arrows point up: {up}"
+
+
+def test_a_box_from_another_unit_opens_the_lesson_its_own_map_names():
+    # The four Agent loop boxes once opened Unit 5's Intro or the wrong lesson: where the home unit's map has a box of
+    # the same name, the outside box opens that box's lesson (COURSE_SOP B10).
+    by_n = {n: f for n, f in UNITS.items() if f in MAPPED}
+    for unit in MAPPED:
+        for k, c in the_map(unit)["nodes"].items():
+            if "unit" not in c or c["unit"][0] not in by_n:
+                continue
+            home = {n["t"]: n.get("at") for n in the_map(by_n[c["unit"][0]])["nodes"].values() if "at" in n}
+            if c["t"] in home:
+                assert c["unit"][1] == home[c["t"]], f"{unit}.{k}: {c['t']} opens #{c['unit'][1]}, its own map opens #{home[c['t']]}"

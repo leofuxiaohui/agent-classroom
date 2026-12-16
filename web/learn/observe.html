@@ -8,14 +8,25 @@
   .ob-root[aria-pressed="true"] { border-color: var(--brand); background: #f0fdfa; }
   .ob-root b { font-family: ui-monospace, Menlo, monospace; } .ob-root small { color: var(--muted); margin-left: auto; white-space: nowrap; }
   .ob-tag { font: 600 12px/1 system-ui, sans-serif; letter-spacing: .04em; padding: 3px 6px; border-radius: 6px; background: #ede9fe; color: #5b21b6; }
-  .ob-kids { border-left: 3px solid #ddd6fe; margin-left: 12px; padding-left: 8px; }
-  .ob-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
-  .ob-two h4 { margin: 0 0 4px; font-size: 14px; }
+  /* the turn as a tree: a branch from the line to each step, and a caption that names the parts (2026-12-15) */
+  .ob-root { flex-wrap: wrap; } .ob-pill { font: 600 11px/1 system-ui, sans-serif; padding: 3px 7px; border-radius: 999px; background: #5b21b6; color: #fff; }
+  .ob-kids { position: relative; border-left: 3px solid #c4b5fd; margin-left: 12px; padding-left: 8px; }
+  .ob-kids .wf-row { position: relative; } .ob-kids .wf-row::before { content: ""; position: absolute; left: -11px; top: 50%; width: 10px; border-top: 3px solid #c4b5fd; }
+  .ob-kidcap { margin: 4px 0 2px; font-size: 13px; font-weight: 600; color: #5b21b6; }
+  /* one span: each of her fields, the name a tracing tool reads, the value once (two tables read as the same facts twice) */
+  .ob-span h4 { margin: 10px 0 2px; font-size: 14px; } .ob-span > .ob-msg { margin: 0 0 6px; }
   .ob-kv { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  .ob-kv th { text-align: left; font: 600 12px/1.3 system-ui, sans-serif; color: var(--muted); padding: 4px 6px; }
   .ob-kv td { border-top: 1px solid var(--line); padding: 4px 6px; vertical-align: top; overflow-wrap: anywhere; }
-  .ob-kv td:first-child { font-family: ui-monospace, Menlo, monospace; width: 42%; color: var(--ink); overflow-wrap: break-word; }
-  .ob-kv td small { display: block; color: #5b21b6; font-family: ui-monospace, Menlo, monospace; }
-  .ob-kv tr.oi td:first-child { color: #5b21b6; font-weight: 600; }
+  .ob-kv td:first-child { font-family: ui-monospace, Menlo, monospace; width: 30%; color: var(--ink); overflow-wrap: break-word; }
+  .ob-kv td.ob-to { font-family: ui-monospace, Menlo, monospace; width: 34%; color: #5b21b6; font-weight: 600; overflow-wrap: break-word; }
+  .ob-kv td.ob-to .ob-say { font: 13px/1.4 system-ui, sans-serif; color: var(--ink); }  /* words, not an attribute: the span's name */
+  .ob-kv td small { color: var(--muted); }
+  .ob-kv tr.ob-add td:first-child { font: italic 12px/1.4 system-ui, sans-serif; color: var(--muted); }
+  @media (max-width: 600px) {  /* a phone: each row on two lines, her name → the span's, the value under them */
+    .ob-kv thead { display: none; } .ob-kv, .ob-kv tbody { display: block; } .ob-kv tr { display: block; border-top: 1px solid var(--line); padding: 4px 0; }
+    .ob-kv td { display: inline; border: 0; padding: 0; } .ob-kv td.ob-to::before { content: " → "; color: var(--muted); font-weight: 400; }
+    .ob-kv td.ob-v { display: block; padding-left: 12px; } }
   .ob-wrap { overflow-x: auto; }
   .ob-msg { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
   .ob-box { margin-top: 8px; padding: 8px 12px; border: 2px solid var(--line); border-left-width: 5px; border-radius: 12px; background: #fff; font-size: 14px; }
@@ -54,6 +65,10 @@
   .ob-form input, .ob-form textarea { font: inherit; font-size: 14px; min-width: 0; width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; color: var(--ink); }
   .ob-form textarea { resize: vertical; }
   .ob-env { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+  .ob-env.ob-to { margin: 2px 0 6px; overflow-wrap: normal; }  /* the address breaks after the =, never inside it */
+  .ob-gloss { margin: 0 0 8px; font-size: .9em; color: var(--muted); }  /* what the .env name's letters stand for */
+  .ob-fold { margin-top: 10px; font-size: 14px; } .ob-fold summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+  .ob-fold summary small { font-weight: 400; } .ob-fold .ls-steps { margin-top: 6px; }
   .ob-lv { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 10px; }
   .ob-lv > div { border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; background: #fff; font-size: 14px; }
   .ob-lv > div.on { border-color: var(--brand); }
@@ -79,46 +94,77 @@
   const secs = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms < 10 ? ms.toFixed(1) : Math.round(ms)} ms`);
 
   // ---- 1. a trace as spans -------------------------------------------------------------------------------------
-  // Where each field of Penny's own trace goes in the span: OpenInference's names, which every one of these tools reads.
-  const ROOT_MAP = { input: "input.value", answer: "output.value", conversation_id: "session.id", customer_id: "user.id",
-    input_tokens: "llm.token_count.prompt", output_tokens: "llm.token_count.completion", duration_ms: "the span's end time",
-    started_at: "the span's start time", outcome: "metadata", version: "metadata", source: "metadata", channel: "metadata", trace_id: "metadata" };
+  // One table per span, as agent/otel.py's to_spans builds it: each of Penny's fields, the OpenInference name it gets
+  // (the names every one of these tools reads), and the value once. What only the span has is marked; what isn't sent
+  // folds into one line. (Her trace beside the span, two tables, read as the same facts twice: 2026-12-15.)
+  const KIND_SAYS = { AGENT: "the whole turn", CHAIN: "a step in her code", LLM: "a model call", TOOL: "a tool run", GUARDRAIL: "a check in her code" };
+  const ROOT_MAP = [["input", "input.value"], ["answer", "output.value"], ["conversation_id", "session.id"], ["customer_id", "user.id"],
+    ["input_tokens", "llm.token_count.prompt"], ["output_tokens", "llm.token_count.completion"]];
+  const META = ["outcome", "version", "source", "channel", "trace_id"];  // the turn's labels, packed into metadata
   const STEP_MAP = {
-    llm: { model: "llm.model_name", input_tokens: "llm.token_count.prompt", output_tokens: "llm.token_count.completion", text: "output.value", tool_requests: "output.value" },
-    tool: { name: "tool.name", arguments: "input.value", result: "output.value" },
-    error: { error: "output.value" },
+    llm: (s) => [["model", "llm.model_name"], ["input_tokens", "llm.token_count.prompt"], ["output_tokens", "llm.token_count.completion"], [s.text ? "text" : "tool_requests", "output.value"]],
+    tool: () => [["arguments", "input.value"], ["result", "output.value"]],
+    error: () => [["error", "output.value"]],
   };
-  const ROOT_KEYS = ["trace_id", "started_at", "conversation_id", "customer_id", "input", "answer", "outcome", "version", "duration_ms", "input_tokens", "output_tokens"];
+  const OWN = ["kind", "name", "start_ms", "ms"];  // a step's fields every span carries in its own way
   const brk = (k) => esc(k).replace(/([._])/g, "$1<wbr>");  // long names break at a dot or _, not mid-word
-  const tr = ([k, v, to, oi]) => `<tr class="${oi ? "oi" : ""}"><td>${brk(k)}${to ? `<small>→ ${brk(to)}</small>` : ""}</td><td>${esc(short(v, 80))}</td></tr>`;
-  // The fields a reader looks for first lead each side; the rest fold, so a turn's two tables fit a phone (I8).
-  const PRI = ["openinference.span.kind", "input.value", "output.value", "session.id", "user.id", "tool.name", "llm.model_name", "llm.token_count.prompt", "llm.token_count.completion"];
-  const rank = (name) => { const i = PRI.indexOf(name); return i < 0 ? PRI.length : i; };
-  const kv = (rows, by, keep = 5) => {
-    const sorted = by ? [...rows].sort((x, y) => (x[0] === "name" ? -1 : y[0] === "name" ? 1 : rank(by(x)) - rank(by(y)))) : rows;
-    const top = sorted.length > keep + 1 ? sorted.slice(0, keep) : sorted, rest = sorted.slice(top.length);
-    return `<table class="ob-kv"><tbody>${top.map(tr).join("")}</tbody></table>${rest.length ? `<details class="ls-peek ob-more"><summary>Show the other ${rest.length}</summary>
-      <table class="ob-kv"><tbody>${rest.map(tr).join("")}</tbody></table></details>` : ""}`;
-  };
+  // an attribute name in code type; words ("the span's name") in plain type, after it if both
+  const to = (s) => { const i = s.indexOf(" "), j = s.indexOf(", "); if (i < 0) return brk(s); if (j > 0 && !s.slice(0, j).includes(" ")) return `${brk(s.slice(0, j))}<span class="ob-say">${esc(s.slice(j))}</span>`; return `<span class="ob-say">${esc(s)}</span>`; };
+  const tr = (r) => { const from = [].concat(r.from).filter(Boolean);
+    return `<tr class="${from.length ? "" : "ob-add"}"><td>${from.length ? from.map(brk).join(" + ") : "added by the span"}</td><td class="ob-to">${to(r.to)}</td><td class="ob-v">${esc(short(r.v, 80))}${r.say ? ` <small>· ${esc(r.say)}</small>` : ""}</td></tr>`; };
+  function spanRows(t, open, sp) {
+    const a = sp.attributes, rows = [], kind = a["openinference.span.kind"];
+    const add = (from, to, v, say = "") => rows.push({ from, to, v, say });
+    let src, used;
+    if (open === "root") {
+      src = t;
+      add("", "openinference.span.kind", kind, KIND_SAYS[kind]);
+      ROOT_MAP.forEach(([f, to]) => { if (f in t) add(f, to, a[to] ?? t[f]); });
+      const meta = META.filter((k) => k in t);
+      add(meta, "metadata", a.metadata, "as one JSON");
+      add(["started_at", "duration_ms"], "the span's start and end", `0 to ${W.secs(sp.end_ms)}`);
+      add("", "the span's name", sp.name);
+      used = [...ROOT_MAP.map((r) => r[0]), ...META, "started_at", "duration_ms", "spans"];
+    } else {
+      const st = t.spans[open], map = STEP_MAP[st.kind];
+      src = st;
+      add("kind", "openinference.span.kind", kind, KIND_SAYS[kind]);
+      if (st.kind === "tool") add("name", "tool.name, and the span's name", a["tool.name"]);
+      else add("name", "the span's name", sp.name);
+      let mapped;
+      if (map) { mapped = map(st); mapped.forEach(([f, to]) => add(f, to, a[to] ?? "")); mapped = mapped.map((r) => r[0]); }
+      else {  // a guardrail or a context step: its flags and counts, packed into output.value
+        mapped = Object.keys(st).filter((k) => !OWN.includes(k) && k !== "at_ms");
+        add(mapped, "output.value", a["output.value"], mapped.length > 1 ? "as one JSON" : "");
+      }
+      add(["start_ms", "ms"], "the span's start and end", `${W.secs(sp.start_ms)} to ${W.secs(sp.end_ms)}`);
+      used = [...OWN, ...mapped];
+    }
+    add("", "parent", sp.parent === null ? "none" : "penny.turn", sp.parent === null ? "this is the root" : "the span above it in the tree");
+    add("", "status", sp.status, "OK or ERROR");
+    if ("llm.token_count.total" in a) add("", "llm.token_count.total", a["llm.token_count.total"], "prompt + completion");
+    const empty = (v) => v === "" || v === null || (Array.isArray(v) && !v.length);
+    return { rows, stay: Object.keys(src).filter((k) => !used.includes(k) && !empty(src[k])) };
+  }
   function spans(el) {
     let D = null, open = null;
     const saw = { root: false, llm: false, tool: false };
     const detail = () => {
-      if (open === null) return `<p class="ob-msg">Press the turn, or any step under it, to see what it sends.</p>`;
-      const t = D.trace, sp = D.spans[open === "root" ? 0 : open + 1];
-      const left = open === "root" ? ROOT_KEYS.filter((k) => k in t).map((k) => [k, t[k], ROOT_MAP[k]])
-        : Object.entries(D.trace.spans[open]).map(([k, v]) => [k, v, k === "kind" ? "openinference.span.kind" : k === "start_ms" || k === "ms" ? "the span's start and end"
-          : k === "at_ms" ? "" : (STEP_MAP[D.trace.spans[open].kind] || {})[k] || (["guardrail", "context"].includes(D.trace.spans[open].kind) ? "output.value" : "")]);
-      const right = [["name", sp.name], ["parent", sp.parent === null ? "none: this is the root" : "penny.turn"], ["status", sp.status],
-        ...Object.entries(sp.attributes).map(([k, v]) => [k, v, "", true])];
-      return `<div class="ob-two"><div><h4>In ${esc(bot)}'s trace</h4>${kv(left, (r) => r[2])}</div><div><h4>The span a tracing tool gets</h4>${kv(right, (r) => r[0])}</div></div>`;
+      if (open === null) return `<p class="ob-msg">Press <code>penny.turn</code> or any row under it: its fields show here, under the names a tracing tool reads.</p>`;
+      const sp = D.spans[open === "root" ? 0 : open + 1], { rows, stay } = spanRows(D.trace, open, sp);
+      // six rows show and the rest fold, so a span fits a phone (I8)
+      const keep = 6, top = rows.length > keep + 1 ? rows.slice(0, keep) : rows, rest = rows.slice(top.length);
+      return `<div class="ob-span"><h4>${esc(sp.name)}: one span</h4><p class="ob-msg">One span; each row is one of its fields: ${esc(bot)}'s name for it, the name every tracing tool reads, and the value.</p>
+        <table class="ob-kv"><thead><tr><th>${esc(bot)}'s field</th><th>Span attribute</th><th>Value</th></tr></thead><tbody>${top.map(tr).join("")}</tbody></table>
+        ${rest.length ? `<details class="ls-peek ob-more"><summary>Show the other ${rest.length}</summary><table class="ob-kv"><tbody>${rest.map(tr).join("")}</tbody></table></details>` : ""}
+        ${stay.length ? `<p class="ob-msg ob-stay">Stays in her file only: ${stay.map((k) => `<code>${esc(k)}</code>`).join(", ")}</p>` : ""}</div>`;
     };
     const draw = () => {
       const t = D.trace, root = D.spans[0];
       el.innerHTML = `<div class="ls-pick" data-row="pick">${D.picks.map((p) => `<button type="button" data-t="${esc(p.trace_id)}" aria-pressed="${p.trace_id === t.trace_id}">${esc(p.label)}</button>`).join("")}</div>
         <p class="ob-msg">“${esc(short(t.input, 90))}” becomes <b>${D.spans.length} spans</b>: the turn, and one for each step under it.</p>
-        <button type="button" class="ob-root" data-root aria-pressed="${open === "root"}"><span class="ob-tag">AGENT</span><b>${esc(root.name)}</b><small>${W.secs(t.duration_ms || 0)} · ${esc(t.outcome)}</small></button>
-        <div class="ob-kids">${W.html(t, { open: typeof open === "number" ? open : -1 })}</div>
+        <button type="button" class="ob-root" data-root aria-pressed="${open === "root"}"><span class="ob-tag">AGENT</span><b>${esc(root.name)}</b><span class="ob-pill">root · the turn</span><small>${W.secs(t.duration_ms || 0)} · ${esc(t.outcome)}</small></button>
+        <div class="ob-kids"><p class="ob-kidcap">└ ${t.spans.length === 1 ? "1 step" : `${t.spans.length} steps`} under the turn</p>${W.html(t, { open: typeof open === "number" ? open : -1 })}</div>
         <div aria-live="polite">${detail()}</div>`;
     };
     const go = (i) => {
@@ -143,25 +189,51 @@
     load("tr_772cd99bae").catch((err) => { el.innerHTML = Lesson.oops(err); });
   }
 
-  // ---- 2. Phoenix: up, and how many of her traces it holds -----------------------------------------------------
-  function phoenix(el) {
-    el.innerHTML = `<div class="ls-acts"><button type="button" class="ls-btn main" data-go>Check Phoenix</button></div><div id="ob-ph-out" aria-live="polite"></div>`;
-    const out = el.querySelector("#ob-ph-out");
-    const check = async () => {
-      out.innerHTML = `<p class="ls-wait">Asking Phoenix…</p>`;
-      try {
-        const r = await O("phoenix");
-        tried("phoenix", { up: r.up, traces: r.traces || 0 });
-        if (!r.up) { out.innerHTML = `<div class="ob-box no"><p><b>Phoenix isn't answering</b> at <code>${esc(r.url)}</code>.</p><p>Run the first command, and leave that terminal open while you work.</p></div>`; return; }
-        const all = r.traces >= r.pilot;
-        out.innerHTML = `<div class="ob-box ${all ? "ok" : "no"}"><p><b>${all ? "✓ Phoenix holds the pilot week" : r.traces ? "Phoenix holds some of her traces" : "Phoenix is up, with none of her traces yet"}</b></p>
-          <dl class="ls-facts"><div><dt>Phoenix</dt><dd>up, version ${esc(r.version)}</dd></div><div><dt>Project</dt><dd>${esc(r.project)}</dd></div>
-          <div><dt>Traces</dt><dd>${nf(r.traces)} <small>(the week is ${nf(r.pilot)})</small></dd></div></dl>
-          <p>${all ? `<a href="${esc(r.url)}/projects" target="phoenix">Open Phoenix ↗</a>, then the <b>${esc(r.project)}</b> project.` : "Run the second command, then check again."}</p></div>`;
-      } catch (err) { out.innerHTML = Lesson.oops(err); }
+  // ---- 2. send the week: to the site's own receiver, or to Phoenix -------------------------------------------------
+  // Both go through agent/otel.py's send(), as scripts/send_traces.py does; only the address in the .env line differs.
+  // The server takes only these two places (observe_lab.send), so the page never sends to an address of its own.
+  function sendWeek(el) {
+    const TO = { site: "This site, built in", phoenix: "Phoenix, on this laptop" };
+    const saw = { site: 0, phoenix: false };
+    let at = "site", url = { site: "", phoenix: "" };
+    el.innerHTML = `<div class="ls-pick" role="group" aria-label="Send to">${Object.entries(TO).map(([k, l]) =>
+        `<button type="button" data-to="${k}" aria-pressed="${k === at}">${l}</button>`).join("")}</div>
+      <p class="ob-msg">The line in <code>.env</code> that says where:</p><pre class="ag-pre ob-env ob-to" id="ob-to-line"></pre>
+      <p class="ob-gloss"><b>OTEL</b> is OpenTelemetry, <b>OTLP</b> its way of sending: send spans to this address.</p>
+      <div class="ls-acts"><button type="button" class="ls-btn main" data-send>Send the week</button></div><div id="ob-send-out" aria-live="polite"></div>
+      <details class="ob-fold" id="ob-fold"><summary>Want the week in Phoenix too? The next lesson finds the worst turns there. <small>Optional · about 540&nbsp;MB</small></summary>
+        <ol class="ls-says ls-steps"><li><p>Start Phoenix in a terminal in the repo folder, and leave it open.</p><div class="ls-say"><span class="ls-say-t">uvx --from arize-phoenix phoenix serve</span><span class="ls-say-b"><button type="button" class="ls-say-copy">Copy</button></span></div></li>
+        <li><p>Pick <b>Phoenix</b> above and press <b>Send the week</b> again.</p></li></ol></details>`;
+    const out = el.querySelector("#ob-send-out"), go = el.querySelector("[data-send]");
+    const line = () => { el.querySelector("#ob-to-line").innerHTML = `OTEL_EXPORTER_OTLP_ENDPOINT=<wbr>${esc(url[at])}`; };
+    const facts = (r) => `<dl class="ls-facts"><div><dt>Sent</dt><dd>${nf(r.sent)} spans, dropped ${nf(r.dropped)}</dd></div>`;
+    const shown = (r) => {
+      if (r.to === "site") {
+        const all = r.received.traces >= r.traces;
+        return `<div class="ob-box ${all ? "ok" : "no"}"><p><b>${all ? `✓ The week arrived: ${nf(r.received.traces)} traces` : `${nf(r.received.traces)} of ${nf(r.traces)} traces arrived`}</b></p>
+          ${facts(r)}<div><dt>To</dt><dd>this site's receiver, <code>/otlp</code></dd></div><div><dt>Traces</dt><dd>${nf(r.received.traces)} <small>(the week is ${nf(r.traces)})</small></dd></div></dl>
+          <p>Same send, other tool: pick <b>Phoenix</b> above.</p></div>`;
+      }
+      if (!r.dropped) return `<div class="ob-box ok"><p><b>✓ Phoenix took the week: ${nf(r.traces)} traces</b></p>${facts(r)}</dl>
+          <p><a href="${esc(r.endpoint)}/projects" target="phoenix">Open Phoenix ↗</a>, then the <b>penny</b> project.</p></div>`;
+      return `<div class="ob-box"><p><b>Same ${nf(r.spans)} spans, new address.</b> Phoenix isn't running here, and that's fine:</p>
+          <p>the code didn't change, only the line above. To see the week in Phoenix, open the fold below.</p></div>`;
     };
-    el.querySelector("[data-go]").addEventListener("click", check);
-    check();
+    el.querySelector(".ls-pick").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-to]"); if (!b) return;
+      at = b.dataset.to; pressed(el.querySelector(".ls-pick"), b); line(); out.innerHTML = "";
+    });
+    go.addEventListener("click", async () => {
+      go.disabled = true; out.innerHTML = `<p class="ls-wait">Sending ${at === "site" ? "to this site" : "to Phoenix"}…</p>`;
+      try {
+        const r = await O("send", { to: at });
+        if (r.to === "site") saw.site = Math.max(saw.site, r.received.traces); else saw.phoenix = true;
+        out.innerHTML = shown(r);
+        tried("send", { ...saw });
+      } catch (err) { out.innerHTML = Lesson.oops(err, "That send didn't finish"); }
+      go.disabled = false;
+    });
+    O("targets").then((t) => { url = t; line(); }).catch((err) => { out.innerHTML = Lesson.oops(err); });
   }
 
   // ---- 3. find it: questions about the whole week -----------------------------------------------------------------
@@ -206,11 +278,11 @@
         }
         last = now;
         out.innerHTML = `<div class="ob-box ${s.on && s.installed && !s.dropped ? "ok" : "no"}">
-          <p><b>${!s.on ? "Off: no endpoint in .env" : !s.installed ? "On, but the otel extra isn't installed" : s.sent ? `✓ On: ${nf(s.sent)} spans sent` : "On: nothing sent yet"}</b></p>
+          <p><b>${!s.on ? "Off: no endpoint in .env" : !s.installed ? "On, but the OpenTelemetry packages aren't installed" : s.sent ? `✓ On: ${nf(s.sent)} spans sent` : "On: nothing sent yet"}</b></p>
           <dl class="ls-facts"><div><dt>Sends to</dt><dd>${esc(s.endpoint || "nowhere")}</dd></div><div><dt>Words</dt><dd>${esc(s.content)}</dd></div>
           <div><dt>Sent</dt><dd>${nf(s.sent)} spans</dd></div><div><dt>Dropped</dt><dd>${nf(s.dropped)} spans</dd></div></dl>
           ${s.last_error ? `<p class="ob-msg">Last problem: ${esc(s.last_error)}</p>` : ""}
-          ${!s.installed ? `<p class="ob-msg">Start the site with the last command above.</p>` : ""}</div>`;
+          ${!s.installed ? `<p class="ob-msg">Run <code>uv sync</code>, then start the site again.</p>` : ""}</div>`;
       } catch (err) { out.innerHTML = Lesson.oops(err); }
     };
     el.querySelector("[data-go]").addEventListener("click", () => check(true));
@@ -363,7 +435,7 @@
     id: "observe", n: 23, name: "Observability", title: "Observability: her traces in a tool made for many",
     lead: `${esc(bot)}'s traces live in her own files, and /traces opens them one turn at a time. This unit sends them to Phoenix, a free tool that runs on your laptop, over OpenTelemetry: the format Phoenix, Langfuse and LangSmith all read. You'll read a turn as spans, send the pilot week, find its worst turns, send live without slowing a customer, compare two eval runs, and choose which words leave the laptop.`,
     pov: `Skills, a voice, real systems: more to watch. The pilot week's 153 chats left 202 traces in ${esc(bot)}'s own files, and /traces opens them one at a time. You want the slowest turn, the failures and v1 against v3. Build that, or send them to a tool made for it?`,
-    needs: "2 lessons need a terminal",
+    needs: "1 lesson needs a terminal",
     guide: { who: "kai", asks: ["What is OpenTelemetry?", "Phoenix, Langfuse or LangSmith: which should I use?", "Does sending traces slow Penny down?"] },
     can: ["Read a turn as spans, the shape every tracing tool reads",
       "Send her traces to Phoenix or Langfuse, and find a week's worst turns",
@@ -383,13 +455,13 @@
       },
       "laptop": {
         "size": [864, 380],
-        "box": { "trace": [20, 0, 176, 56], "span": [344, 0, 176, 56], "redact": [668, 0, 176, 56], "export": [344, 108, 176, 56], "live": [128, 216, 176, 56], "tool": [452, 216, 176, 56], "evals": [668, 216, 176, 56], "find": [344, 324, 176, 56], "runs": [560, 324, 176, 56] },
-        "edges": [["trace", "span", "shaped as"], ["span", "export", "sent by"], ["redact", "export", "cleans"], ["export", "live", "runs as"], ["export", "tool", "lands in"], ["tool", "find", "offers"], ["tool", "runs", "shows"], ["evals", "runs", "run twice in"]]
+        "box": { "trace": [20, 0, 176, 56], "span": [344, 0, 176, 56], "redact": [668, 0, 176, 56], "export": [344, 108, 176, 56], "live": [128, 216, 176, 56], "tool": [452, 216, 176, 56], "find": [128, 324, 176, 56], "runs": [398, 324, 176, 56], "evals": [668, 324, 176, 56] },
+        "edges": [["trace", "span", "shaped as"], ["span", "export", "sent by"], ["redact", "export", "cleans"], ["export", "live", "runs as"], ["export", "tool", "lands in"], ["tool", "find", "offers"], ["tool", "runs", "shows"], ["runs", "evals", "replays"]]
       },
       "phone": {
         "size": [340, 552],
         "box": { "trace": [10, 0, 150, 52], "span": [10, 100, 150, 52], "redact": [180, 100, 150, 52], "export": [95, 200, 150, 52], "live": [10, 300, 150, 52], "tool": [180, 300, 150, 52], "find": [10, 400, 150, 52], "runs": [180, 400, 150, 52], "evals": [180, 500, 150, 52] },
-        "edges": [["trace", "span", "shaped as"], ["span", "export", "sent by"], ["redact", "export", "cleans"], ["export", "live", "runs as"], ["export", "tool", "lands in"], ["tool", "find", "offers"], ["tool", "runs", "shows"], ["evals", "runs", "run twice in"]]
+        "edges": [["trace", "span", "shaped as"], ["span", "export", "sent by"], ["redact", "export", "cleans"], ["export", "live", "runs as"], ["export", "tool", "lands in"], ["tool", "find", "offers"], ["tool", "runs", "shows"], ["runs", "evals", "replays"]]
       }
     },
     next: { href: "/learn/beyond", label: "Beyond one agent" },
@@ -397,7 +469,7 @@
     steps: [
       { id: "spans", short: "🧩 OpenTelemetry spans", title: "🧩 OpenTelemetry spans",
         body: () => `<p>${link(8, "Unit 8, lesson 1", "one")} showed what one of her turns holds. Tracing tools don't read ${esc(bot)}'s JSON, the text format her traces are saved in. They read OpenTelemetry: timed pieces of work called spans, each with a parent. Where does each of her fields end up?</p>`,
-        lab: { kind: "read a trace", do: "Pick a turn, then press the turn and a step under it, and compare the two sides.", html: `<div id="ob-spans"></div>` },
+        lab: { kind: "read a trace", do: "Pick a turn, then press the turn and a step under it to see where each of her fields goes.", html: `<div id="ob-spans"></div>` },
         mount: (el) => spans(el.querySelector("#ob-spans")),
         task: {
           goal: "Open the turn, a model call and a tool.",
@@ -408,39 +480,36 @@
           ],
           hint: "Press the purple AGENT row, then a model call row, then a tool row. The help question has all three.",
           show: "The turn's span carries her message, her answer and the token totals; each step is a span under it, its tokens in llm.token_count.*, a tool's name in tool.name." },
-        note: `<li>One turn is a tree: the <b>root</b> is the turn, and each step hangs under it as a <b>child</b>, as on the waterfall in ${link(8, "Unit 8, lesson 1", "one")}.</li><li>The attribute names, like <code>llm.token_count.prompt</code> and <code>tool.name</code>, come from <b>OpenInference</b>, a shared list on top of OpenTelemetry, so they read the same in Phoenix, Langfuse and LangSmith.</li>`,
+        note: `<li>One turn is a tree: the <b>root</b> is the turn, and each step hangs under it as a <b>child</b>, as the branches above show.</li><li>The attribute names, like <code>llm.token_count.prompt</code> and <code>tool.name</code>, come from <b>OpenInference</b>, a shared list on top of OpenTelemetry, so they read the same in Phoenix, Langfuse and LangSmith.</li>`,
         idea: "A turn is a tree: the turn on top, its steps under it, in names every tool reads.",
         check: { q: "Sam's return has five steps: building context, two model calls, a guardrail and a tool. How many spans reach the tracing tool?", options: ["Five, one per step", "Six, with the turn on top", "Two, one per model call"], answer: 1,
           miss: ["The turn is a span too: the root, with the steps under it.", "", "Every step is a span: the model, the guardrail and the tool."],
           why: "The turn is the root, and each of its five steps sits under it: six in all." } },
 
-      { id: "send", short: "📤 Trace export", title: "📤 Trace export", mins: 10,  // two terminals, and a 540 MB download the first time
-        body: () => `<p>Phoenix is free and runs on your laptop, so no account and nothing leaves it. The pilot week goes in: the same 202 traces as Units 8 and 9, moved so the week ends today. What does it take to get them there?</p>`,
-        lab: { kind: "in your code", do: "Run both commands in a terminal in the repo folder, then press <b>Check Phoenix</b>. No terminal? Read them and go on: lessons 4 to 6 run on this page.",
-          say: { items: [
-            { step: "Start Phoenix, and leave this terminal open. The first time downloads about 540 MB.", text: "uvx --from arize-phoenix phoenix serve" },
-            { step: "In a second terminal, send the week. It prints “sent 803, dropped 0”.", text: "uv run --extra otel python scripts/send_traces.py" }] },
-          html: `<div id="ob-phoenix"></div>` },
-        mount: (el) => phoenix(el.querySelector("#ob-phoenix")),
+      { id: "send", short: "📤 Trace export", title: "📤 Trace export", mins: 5,  // one press here; Phoenix is an optional fold
+        body: () => `<p>Phoenix, Langfuse and LangSmith are made to read thousands of traces at once. This site has a small one built in, so there's nothing to install. The pilot week goes in: the same 202 traces as Units 8 and 9. What does it take to get them there?</p>`,
+        lab: { kind: "click to explore", do: "Press <b>Send the week</b>. Then pick <b>Phoenix</b>, and see what changes in the send.",
+          html: `<div id="ob-send"></div>` },
+        mount: (el) => sendWeek(el.querySelector("#ob-send")),
         task: {
-          goal: "Phoenix is up and holds the pilot week.",
+          goal: "Send the week, then send it to Phoenix's address.",
           checks: [
-            { label: "Phoenix is up", ok: (e) => e.up },
-            { label: "it holds the 202 traces", ok: (e) => e.traces >= 202 },
+            { label: "the week arrived: 202 traces", ok: (e) => e.site >= 202 },
+            { label: "you sent it to Phoenix's address once", ok: (e) => e.phoenix },
           ],
-          hint: "Both terminals in the repo folder. The second command says how many it sent; then press Check Phoenix.",
-          show: "send_traces.py prints “202 traces, 803 spans” and “sent 803, dropped 0”, and Phoenix's penny project lists the 202 traces." },
-        note: `<li><code>agent/otel.py</code> turns each saved trace into spans and sends them over <b>OTLP</b>, OpenTelemetry's wire format.</li><li>Phoenix opens on the past week, so the script moves her week to end now.</li><li>Langfuse and LangSmith read OTLP too: another tool is two lines of <code>.env</code>, its address and key.</li>`,
+          hint: "Press Send the week, then pick Phoenix, on this laptop, and press it again. Phoenix needn't be running.",
+          show: "This site's receiver gets the 202 traces as 937 spans, none dropped. Sent to Phoenix, only the .env line changes: the same 937 spans go to localhost:6006." },
+        note: `<li><code>agent/otel.py</code> turns each saved trace into spans and sends them over <b>OTLP</b>, OpenTelemetry's wire format.</li><li>Tools like Phoenix open on the past week, so the send moves her week to end now.</li><li>Langfuse and LangSmith read OTLP too: another tool is two lines of <code>.env</code>, its address and key.</li>`,
         idea: "Send her traces once, and a tool can read the whole week together.",
-        check: { q: "Why does the script move the pilot week to end today?", options: ["Phoenix opens on the last 7 days", "Old spans get refused by OTLP", "Penny's dates are in another format"], answer: 0,
-          miss: ["", "OTLP takes spans from any date. Sent as recorded, they'd sit outside the 7 days Phoenix opens on.", "They're ordinary ISO dates; the script reads them as they are."],
-          why: "Phoenix opens on the last 7 days. The real week is older, so the script moves it, gaps and order kept." },
+        check: { q: "Why does the send move the pilot week to end today?", options: ["Phoenix opens on the last 7 days", "Old spans get refused by OTLP", "Penny's dates are in another format"], answer: 0,
+          miss: ["", "OTLP takes spans from any date. Sent as recorded, they'd sit outside the 7 days Phoenix opens on.", "They're ordinary ISO dates; the send reads them as they are."],
+          why: "Phoenix opens on the last 7 days. The real week is older, so the send moves it, gaps and order kept." },
         builders: { what: "The .env lines for Langfuse or LangSmith",
-          html: `<p>Pick a tool and fill in its keys to build the lines. <code>agent/otel.py</code>, the spans and their names stay as they are; restart the site after you edit <code>.env</code>. Your own store chats go the same way: <code>--source chat</code>.</p><div id="ob-swap"></div>`, open: (fb) => swap(fb.querySelector("#ob-swap")) } },
+          html: `<p>Pick a tool and fill in its keys to build the lines. <code>agent/otel.py</code>, the spans and their names stay as they are; restart the site after you edit <code>.env</code>. <code>scripts/send_traces.py</code> makes the same send, and its <code>--source chat</code> sends your own store chats.</p><div id="ob-swap"></div>`, open: (fb) => swap(fb.querySelector("#ob-swap")) } },
 
       { id: "find", short: "🔎 Find the worst", title: "🔎 Find the worst", mins: 8,  // three answers to find in Phoenix, off this page
-        body: () => `<p><span class="ls-from">Phoenix now holds the pilot week.</span> On /traces you'd open the turns one by one. Phoenix's Traces tab sorts by any column, and its Spans tab takes a filter, like <code>metadata['version'] == 'v2'</code> to keep only the turns on v2. How fast do they answer three questions about the whole week?</p>`,
-        lab: { kind: "read a trace", do: "Open the penny project in Phoenix, find each answer, and check it here. Without Phoenix, press <b>Show me how</b> under the task to read the answers.", html: `<div id="ob-find"></div>` },
+        body: () => `<p><span class="ls-from">The pilot week went out over OTLP, which Phoenix reads too.</span> On /traces you'd open the turns one by one. Phoenix's Traces tab sorts by any column, and its Spans tab takes a filter, like <code>metadata['version'] == 'v2'</code> to keep only the turns on v2. How fast do they answer three questions about the whole week?</p>`,
+        lab: { kind: "read a trace", do: "Open the penny project in Phoenix (Trace export's fold starts it), find each answer, and check it here. Without Phoenix, press <b>Show me how</b> under the task to read the answers.", html: `<div id="ob-find"></div>` },
         mount: (el) => find(el.querySelector("#ob-find")),
         task: {
           goal: "Answer all three.",
@@ -470,7 +539,7 @@
         check: { q: "Phoenix hangs for an hour while the store is busy. What do customers notice?", options: ["Each answer waits on Phoenix", "Nothing: those spans are dropped", "An error in place of the answer"], answer: 1,
           miss: ["Only if it sent inline. In the background a turn just queues its spans and answers.", "", "A send never breaks a turn: export() catches everything, and the trace is saved first."],
           why: "Putting spans in a queue takes no time. The thread that sends them drops what Phoenix won't take, and counts it." },
-        builders: { what: "Send your own turns live, and background or inline in agent/otel.py", html: `<p>To send your own turns live, the site needs <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> in <code>.env</code> and the otel extra:</p><p class="ls-agentask"><b>Ask your coding agent</b>“Add OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:6006 to my .env and restart the site with the otel extra.”</p><p>Then send her a message:</p><div id="ob-status"></div><p>Background or inline: one line picks it. <code>BatchSpanProcessor</code> queues spans and sends them from its own thread; <code>SimpleSpanProcessor</code> sends each span as it ends, in the caller's thread, so the turn waits:</p><div class="cp-file" data-file="agent/otel.py" data-name="provider" data-note="one line"><pre class="ag-pre">p.add_span_processor(BatchSpanProcessor(exporter) if background
+        builders: { what: "Send your own turns live, and background or inline in agent/otel.py", html: `<p>To send your own turns live, the site needs <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> in <code>.env</code>:</p><p class="ls-agentask"><b>Ask your coding agent</b>“Add OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:6006 to my .env and restart the site.”</p><p>Then send her a message:</p><div id="ob-status"></div><p>Background or inline: one line picks it. <code>BatchSpanProcessor</code> queues spans and sends them from its own thread; <code>SimpleSpanProcessor</code> sends each span as it ends, in the caller's thread, so the turn waits:</p><div class="cp-file" data-file="agent/otel.py" data-name="provider" data-note="one line"><pre class="ag-pre">p.add_span_processor(BatchSpanProcessor(exporter) if background
                      else SimpleSpanProcessor(exporter))</pre></div><p><code>scripts/measure_export.py</code> measures both against a tool that's up, off and hung.</p>`, open: (fb) => status(fb.querySelector("#ob-status")) } },
 
       { id: "runs", short: "🧪 Compare two runs", title: "🧪 Compare two runs",

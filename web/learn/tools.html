@@ -418,17 +418,17 @@
         "fn": { "t": "Function", "s": "the code that runs when the model asks for a tool by name", "at": "halves" },
         "signin": { "t": "Sign-in", "s": "who the customer is, from the login and never from the chat", "at": "who" },
         "risky": { "t": "Risky tool", "s": "a tool that changes things, like a refund, checked in code first", "at": "changes", "kind": "warn" },
-        "approve": { "t": "Human in the loop", "s": "a person says yes before a bigger action goes ahead", "unit": [6, "approve"] }
+        "approve": { "t": "Human approval", "s": "bigger actions wait for a person's yes; the model only asks", "unit": [6, "approve"] }
       },
       "laptop": {
         "size": [864, 380],
         "box": { "faq": [20, 0, 176, 56], "agent": [344, 0, 176, 56], "schema": [236, 108, 176, 56], "out": [560, 108, 176, 56], "least": [20, 216, 176, 56], "fn": [344, 216, 176, 56], "signin": [128, 324, 176, 56], "risky": [398, 324, 176, 56], "approve": [668, 324, 176, 56] },
-        "edges": [["faq", "agent", "gets tools"], ["agent", "schema", "chooses via"], ["agent", "out", "replies in"], ["schema", "fn", "names"], ["least", "fn", ""], ["fn", "signin", "reads"], ["fn", "risky", "can be"], ["risky", "approve", "may need"]]
+        "edges": [["faq", "agent", "gets tools"], ["agent", "schema", "chooses via"], ["agent", "out", "replies in"], ["schema", "fn", "names"], ["least", "fn", "limits"], ["fn", "signin", "reads"], ["fn", "risky", "can be"], ["risky", "approve", "may need"]]
       },
       "phone": {
-        "size": [340, 552],
-        "box": { "faq": [95, 0, 150, 52], "agent": [95, 100, 150, 52], "schema": [10, 200, 150, 52], "out": [180, 200, 150, 52], "least": [10, 300, 150, 52], "fn": [180, 300, 150, 52], "signin": [10, 400, 150, 52], "risky": [180, 400, 150, 52], "approve": [180, 500, 150, 52] },
-        "edges": [["faq", "agent", "gets tools"], ["agent", "schema", "chooses via"], ["agent", "out", "replies in"], ["schema", "fn", "names"], ["least", "fn", ""], ["fn", "signin", "reads"], ["fn", "risky", "can be"], ["risky", "approve", "may need"]]
+        "size": [340, 652],
+        "box": { "faq": [95, 0, 150, 52], "agent": [95, 100, 150, 52], "schema": [10, 200, 150, 52], "out": [180, 200, 150, 52], "least": [180, 300, 150, 52], "fn": [10, 400, 150, 52], "signin": [10, 500, 150, 52], "risky": [180, 500, 150, 52], "approve": [180, 600, 150, 52] },
+        "edges": [["faq", "agent", "gets tools"], ["agent", "schema", "chooses via"], ["agent", "out", "replies in"], ["schema", "fn", "names"], ["least", "fn", "limits"], ["fn", "signin", "reads"], ["fn", "risky", "can be"], ["risky", "approve", "may need"]]
       }
     },
     next: { href: "/learn/loop", label: "Loop" },

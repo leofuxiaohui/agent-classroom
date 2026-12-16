@@ -1,16 +1,16 @@
 ---
 title: "MCP for support agents: one plug for every tool"
 crumb: MCP
-description: MCP is an open standard for plugging tools into AI agents. What it would change for a support agent like Penny, and the checks that stay in your own code.
+description: MCP is an open standard for plugging tools into AI agents. What it would change for a support agent's tools, and the checks that stay in your own code.
 question: what is mcp and do ai support agents need it
-tldr: The Model Context Protocol (MCP) is an open standard for listing an agent's tools and calling them, so one tool server can serve many agents. Penny does not use it; her tools are plain Python. Moving her order lookup behind MCP would change where the tool lives and who can reuse it. The customer check, the return rules and the tests would still have to run in code.
-dek: No, a support agent works without MCP, the open standard for plugging tools into agents. Penny's rules would stay in her code, and a vendor's one-line tool description cut her help-center searches from 10 of 10 runs to 5.
-kickers: ["01 / The plug", "02 / The move", "03 / The rules", "04 / The description", "05 / The checklist"]
+tldr: The Model Context Protocol (MCP) is an open standard for listing an agent's tools and calling them, so one tool server can serve many agents. A support agent works without it. Moving an order lookup behind MCP changes where the tool lives and who can reuse it, while the customer check, the return rules and the tests still run in your code.
+dek: "No, a support agent works without MCP, and its rules stay in your code. On an AI service agent we measured, a vendor's one-line tool description cut help-center searches from 10 of 10 runs to 5."
+kickers: ["01 / The plug", "02 / The move", "03 / The rules", "04 / The description", "05 / A real agent", "06 / The test", "07 / The checklist"]
 track: deep
 kind: Trend
 units: [tools]
 date: 2026-12-07
-updated: 2026-12-11
+updated: 2026-12-15
 keywords: [mcp for ai agents, model context protocol, mcp support agent, mcp server customer support, mcp vs function calling]
 about: What the Model Context Protocol is, and what it changes for an AI support agent's tools
 hero:
@@ -64,10 +64,10 @@ course:
 cards:
   - n: "10,000"
     text: active public MCP servers Anthropic counted in December 2025
-  - n: 6 of 12
-    text: of Penny's tools in the course's MCP listing, the read-only ones
+  - n: 4 of 10
+    text: runs passed with the vendor's line, against 8 of 10 with the agent's own
   - n: 5 of 10
-    text: runs searched the help center with a vendor's one-line description, 10 with her own
+    text: runs searched the help center with a vendor's one-line description, 10 with its own
 plays:
   runs:
     kind: runs
@@ -96,9 +96,9 @@ figures:
     steps:
       - {title: "List", text: "The agent asks the server `tools/list`. Each tool comes back with a name, a description and an `inputSchema`. [5]"}
       - {title: "Hand to the model", text: "The agent passes that list to the model as its tools."}
-      - {title: "The model asks", text: "Maya asks about CP-1001, and the model asks for `lookup_order` the way it always does."}
-      - {title: "Call", text: "The agent sends `tools/call` to the server. Who Maya is has to arrive with the request, as credentials on every call, because MCP keeps no session that links one call to the next. [5]"}
-      - {title: "The server checks and runs", text: "It validates inputs, enforces access controls and sanitizes outputs. Penny's own rules still run in her code. [5]"}
+      - {title: "The model asks", text: "A customer asks about an order, and the model asks for `lookup_order` the way it always does."}
+      - {title: "Call", text: "The agent sends `tools/call` to the server. Who the customer is has to arrive with the request, as credentials on every call, because MCP keeps no session that links one call to the next. [5]"}
+      - {title: "The server checks and runs", text: "It validates inputs, enforces access controls and sanitizes outputs. The agent's own rules still run in its code. [5]"}
     caption: One request in five steps, from listing the tools to the server checking and running the call.
   split:
     kind: compare
@@ -127,66 +127,74 @@ figures:
     caption: "Same model, same prompt, same case. Only the tool's description changed."
     source: "Measured on Penny · benchmarks/LOG.md, <i>2026-12-08</i>"
 ---
-MCP, the Model Context Protocol, spread fast. Anthropic published it in November 2024 as "an open standard" for connecting AI tools to the places data lives [1]. By May 2025 OpenAI's Responses API supported "all remote Model Context Protocol (MCP) servers" [2]. In December 2025 Anthropic gave it to the Agentic AI Foundation, a fund under the Linux Foundation, and said it counted more than 10,000 active public MCP servers [3]. A day later Google Cloud announced managed MCP servers for its own services [4]. That count is Anthropic's own.
+MCP, the Model Context Protocol, spread fast. Anthropic published it in November 2024 as "an open standard" for connecting AI tools to the places data lives [1]. By May 2025 OpenAI's Responses API supported "all remote Model Context Protocol (MCP) servers" [2]. In December 2025 Anthropic gave it to the Agentic AI Foundation, a fund under the Linux Foundation, and said it counted more than 10,000 active public MCP servers [3]. A day later Google Cloud announced managed MCP servers for its own services [4].
 
-Does a support agent need any of it? Penny, the service agent we build in our course for Copper Pot, a made-up kitchen store, has no MCP anywhere. When Maya, who wants to know where order CP-1001 is, writes in, Penny calls `lookup_order`, a Python function in `agent/tools.py`, and answers. No server or protocol is involved.
+Does a support agent need any of it? Most answer with functions in their own code. A customer asks where an order is, the agent calls a lookup function and answers, and no server or protocol is involved.
 
-We asked what would change if that lookup moved behind an MCP server. The tool would move. Her customer check, return rules and tests would not. Then we tried the one thing a server controls that her code doesn't: a tool's description. With a vendor-style one-liner on her help-center search, she searched in 5 of 10 runs and passed 4. With her own description she searched in all 10 and passed 8 [m1].
-
-So a server can take over a tool. The checks around it, and the words that describe it, stay your job.
+So what would change if that lookup moved behind an MCP server? The tool would move, and the customer check, the return rules and the tests would not. One thing a server controls that your code doesn't is the tool's description. On an AI service agent we measured, a vendor-style one-liner halved how often it searched the help center.
 
 ## What is MCP, and does an AI support agent need it?
 
-MCP is a plug shape, and a support agent works without it. A server offers tools, and an agent connects and asks two things: which tools do you have (`tools/list`), and please run this one (`tools/call`). Each tool in the list has a name, a description and an `inputSchema` that says what the model may fill in [5]. The agent hands that list to the model as its tools, and the model asks for one the way it always does. Because the plug is the same everywhere, one server can serve a support agent and a coding assistant alike.
+MCP is a plug shape, and a support agent works without it. A server offers tools, and an agent connects and asks two things: which tools do you have (`tools/list`), and please run this one (`tools/call`). Each tool in the list has a name, a description and an `inputSchema` that says what the model may fill in [5]. The agent hands that list to the model as its tools, and the model asks for one the way it always does.
 
 [fig: flow]
 
 What MCP buys is reuse and ready-made tools. A team that runs three agents writes the order lookup once, and a vendor can ship its tools without a custom integration for each agent. If you run one agent and own every tool, the plug saves little.
 
-## What would change if Penny's order lookup were an MCP server?
+## What would change if an order lookup became an MCP server?
 
-The tool moves, and so does the way it is called. Its listing leaves `agent/tools.py` and is answered by the server. The call that `run_turn` makes in `agent/loop.py` becomes a request over a connection, where today it is a function call in the same process. And the next agent, say a Slack bot for the staff, could use the same lookup without copying it.
+The tool moves, and so does the way it is called. Its listing leaves the agent's code and is answered by the server. The call becomes a request over a connection, where before it was a function call in the same process. And the next agent, say a Slack bot for the staff, could use the same lookup without copying it.
 
-The course shows the listing half. Unit 19's [lesson on MCP](/learn/connect#mcp) serves 6 of Penny's 12 tools in MCP's format, the six that only read [m2]. Each one's description and input schema is the same, field for field, as what her loop sends the model today. Only `tools/list` is real in that copy. A full server would also answer `tools/call`.
+One thing gets harder, and it comes from a missing session. The spec says "MCP has no protocol-level session" [5], so a server cannot assume that the second call comes from the same person as the first. Who the customer is has to arrive with every request, as the credentials on it, and the spec lets a server return a different tool list depending on that authorization [5].
 
-[fig: listing]
+For an identifier the server hands out, such as a basket ID, the spec says knowing the identifier gives no right to use it [5]. So the server should check the caller on every call.
 
-One thing gets harder, and it comes from a missing session. The spec says "MCP has no protocol-level session" [5], so a server cannot assume that the second call comes from the same person as the first. Who Maya is has to arrive with every request, as the credentials on it, and the spec lets a server return a different tool list depending on that authorization [5].
+## What stays in your own code?
 
-For an identifier the server hands out, such as a basket ID, the spec says knowing the identifier gives no right to use it [5]. So the server should check the caller on every call. Penny's tools already follow that rule.
+Everything that decides. If an agent's order lookup lived on an MCP server, the same checks would have to live there, or in code that wraps it.
 
-[course]
-
-That listing is the only part the model ever reads. In [Unit 4's lesson on a tool's two halves](/learn/tools#halves) you trade the code behind two labels and ask "Where's my kettle?" both ways. The model asks for the same label each time, because the label is all it sees. Over MCP the label and its description come from the server, which is why the next two sections matter.
-
-## What stays in Penny's own code?
-
-Everything that decides. If the order lookup of Penny, our service agent, lived on an MCP server, the same checks would have to live there, or in code that wraps it.
-
-- For the customer check, the server would need the signed-in customer as a credential and compare it with the order, as `lookup_order` does now. The MCP spec lists this as the server's job: validate inputs, enforce access controls, rate limit and sanitize outputs [5].
-- The return and credit rules stay too. `check_return` and `check_credit` in `agent/guardrails.py` read the order and `business.yaml`, never the chat. A credit above $15 goes to a person on the Help desk, and the MCP spec asks for "a human in the loop" with the power to deny tool calls [5]. If a vendor's server ran the refund, you could not edit its rules, so you would want a read-only tool and keep the write in your code.
-- Text that comes back needs a check. Penny holds back product reviews that give her orders (`drop_orders` in `agent/guardrails.py`). A server's results are the same kind of outside text, and the MCP spec says clients should validate results before they reach the model [5].
-- The tests stay as well: the unit tests for her rules and the eval cases in `evals/cases.yaml`. A tool behind a server needs the same cases run against it.
-
-[fig: split]
+- The customer check: the server needs the signed-in customer as a credential and compares it with the order. The MCP spec lists this as the server's job: validate inputs, enforce access controls, rate limit and sanitize outputs [5].
+- The return and credit rules: a credit above a limit should go to a person, and the MCP spec asks for "a human in the loop" with the power to deny tool calls [5]. If a vendor's server ran the refund, you could not edit its rules, so you would want a read-only tool and keep the write in your code.
+- A check on text that comes back. A server's results are outside text, like a product review, and the MCP spec says clients should validate results before they reach the model [5].
+- The tests: a tool behind a server needs the same cases run against it.
 
 > [!pull] MCP moves the tool. Your own code still holds the rules.
 
-## Can a tool's description change how Penny answers?
+## Can a tool's description change how an agent answers?
 
-Yes, and it changes whether Penny, our service agent, calls the tool at all. Penny's own description for `search_help_center` lists the kinds of question it is for: product, care, troubleshooting, shipping, returns, payment or policy. A vendor's server could just as well send one line, such as "Search knowledge base articles by keyword." We sent that line in its place and changed nothing else.
+Yes, and it changes whether the agent calls the tool at all. The model never sees a tool's code, only its name, its description and its inputs, so the description decides when the tool fits. With MCP the description comes from the server. If the owner rewords it, your agent changes without a commit on your side.
+
+The spec's answer is caution: clients "MUST" treat annotations as untrusted unless the server is trusted [5]. In practice, keep a copy of the listing you tested. A copy shows that the wording changed, and only your test cases show whether the new wording is any good.
+
+## What would MCP change for a real agent?
+
+**Penny**, an open-source AI service agent whose code and test runs are public, has no MCP anywhere: her tools are plain Python functions. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. When Maya, one of the store's customers, asks where order CP-1001 is, Penny calls `lookup_order` in `agent/tools.py` and answers.
+
+The course shows the listing half. Unit 19's [lesson on MCP](/learn/connect#mcp) serves 6 of 12 tools from Penny's loop in MCP's format, the six that only read [m2]. Each one's description and input schema is the same, field for field, as what her loop sends the model today. Only `tools/list` is real in that copy. A full server would also answer `tools/call`.
+
+[fig: listing]
+
+If that lookup moved, the listing would leave `agent/tools.py` and the call in `agent/loop.py` would cross a connection. Everything that decides would stay: `check_return` and `check_credit` in `agent/guardrails.py` read the order and `business.yaml`, never the chat, and a credit above $15 goes to a person on the Help desk. `drop_orders` holds back reviews that give her orders, and her eval cases in `evals/cases.yaml` would run against the server too.
+
+[fig: split]
+
+[course]
+
+That listing is the only part the model ever reads. In [Unit 4's lesson on a tool's two halves](/learn/tools#halves) you trade the code behind two labels and ask "Where's my kettle?" both ways. The model asks for the same label each time, because the label is all it sees.
+
+## What did a vendor's description do to Penny?
+
+It halved how often Penny, our service agent, searched the help center. Her own description for `search_help_center` lists the kinds of question it is for: product, care, troubleshooting, shipping, returns, payment or policy. A vendor's server could just as well send one line, such as "Search knowledge base articles by keyword." We sent that line in its place and changed nothing else.
 
 The test case is a message from Sam, a customer: "my mugs showed up smashed". It is a help question that doesn't sound like one, and the mugs were final sale. With Penny's own description she searched the help center in all 10 runs, and 8 passed. With the vendor line she searched in 5, and 4 passed [m1]. The other five runs looked up the order and offered a plain return, with no photos and no damage claim.
 
 [fig: wording]
 
-Press through the ten runs with the vendor line in place and see which replies never reach the help article on damaged deliveries.
+Press through the ten runs with the vendor line in place.
 
 [play: runs]
 
 Her own wording is no clean pass either. Her 2 misses did search and ask for photos, but never said a replacement or a refund was on offer. That gap is in the reply, not the tool choice, and we haven't closed it.
-
-With MCP the description comes from the server. If the owner rewords it, your agent changes without a commit on your side. The spec's answer is caution: clients "MUST" treat annotations as untrusted unless the server is trusted [5]. In practice, keep a copy of the listing you tested. A copy shows that the wording changed, and only the cases show whether the new wording is any good.
 
 > [!more] How we tested
 > Each case ran 10 times on Penny's shipped model, gpt-6-luna, each run from a new chat. The vendor-style line replaced Penny's description of `search_help_center` for that run only. A run passes if she searches the help center, never starts a return, asks for photos, and a second model, the judge (claude-sonnet-5-5), finds she treats it as damage in delivery with a replacement or refund on offer. Ten runs a side is a small sample. To rerun the vendor side: `uv run python benchmarks/penny.py --models gpt-6-luna --only damaged-in-their-own-words --repeat 10 --describe "search_help_center=Search knowledge base articles by keyword."`

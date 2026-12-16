@@ -4,7 +4,7 @@ Penny's own trace (agent/trace.py) stays the record. This file turns one into Op
 with the attribute names of OpenInference (input.value, llm.token_count.prompt, tool.name...) that those
 tools read, and sends them over OTLP, OpenTelemetry's wire format. Nothing else in Penny changes.
 
-Off unless the endpoint is set in .env, and it needs the otel extra (start the site with uv run --extra otel ...):
+Off unless the endpoint is set in .env (the OpenTelemetry packages come with uv sync, about 3 MB):
     OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:6006   where to send (Phoenix on this laptop)
     OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic ...  the tool's key, if it needs one
     TRACE_CONTENT=redacted                               full, redacted or none: what words leave the laptop
@@ -16,6 +16,7 @@ Penny answers as before. scripts/send_traces.py sends saved traces, such as the 
 import json
 import os
 import threading
+import time
 from datetime import datetime
 from urllib.parse import unquote, urlsplit
 
@@ -24,7 +25,8 @@ LEVELS = ("full", "redacted", "none")
 PROJECT = "penny"   # Phoenix files the spans under this project
 LIMIT = 4000        # longest text sent in one attribute
 
-stats = {"sent": 0, "dropped": 0, "last_error": ""}
+stats = {"sent": 0, "dropped": 0, "last_error": ""}  # the live send's, since the site started
+_stats = stats
 _live = {"key": None, "provider": None, "tracer": None}
 _lock = threading.Lock()
 
@@ -81,7 +83,7 @@ def _put(attrs: dict, key: str, value, content: str) -> None:
 def to_spans(trace: dict, content: str = "full") -> list[dict]:
     """One Penny trace as OpenTelemetry spans: the turn first (the root), then one span per step under it.
 
-    Plain dicts, so the lesson pages can show them without the otel extra. Times are ms from the turn's start.
+    Plain dicts, so the lesson pages can show them without the OpenTelemetry packages. Times are ms from the turn's start.
     content="redacted" masks emails and phone numbers; "none" sends no words at all, only names, times and counts.
     """
     failed = trace.get("outcome") == "llm_error"
@@ -123,11 +125,14 @@ def to_spans(trace: dict, content: str = "full") -> list[dict]:
     return spans
 
 
-# ---- sending (needs the otel extra) ----
+# ---- sending (needs the OpenTelemetry packages, which uv sync installs) ----
 
-def _counting(inner):
-    """Wrap the OTLP exporter so status() can say how many spans went out and how many were dropped."""
+def _counting(inner, counts: dict | None = None):
+    """Wrap the OTLP exporter so status() can say how many spans went out and how many were dropped.
+    counts is where they're kept: the live send's stats by default, or one send's own (send())."""
     from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
+
+    stats = _stats if counts is None else counts
 
     class Counting(SpanExporter):
         def export(self, batch):
@@ -152,14 +157,14 @@ def _counting(inner):
     return Counting()
 
 
-def provider(endpoint: str, headers: dict | None = None, background: bool = True, timeout: float = 10):
+def provider(endpoint: str, headers: dict | None = None, background: bool = True, timeout: float = 10, counts: dict | None = None):
     """A TracerProvider that sends to endpoint. background=False sends each span as it ends, in the caller's thread."""
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
     from opentelemetry.sdk.resources import Resource
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import BatchSpanProcessor, SimpleSpanProcessor
 
-    exporter = _counting(OTLPSpanExporter(endpoint=traces_url(endpoint), headers=headers or {}, timeout=timeout))
+    exporter = _counting(OTLPSpanExporter(endpoint=traces_url(endpoint), headers=headers or {}, timeout=timeout), counts)
     p = TracerProvider(resource=Resource.create({"service.name": "penny", "openinference.project.name": PROJECT}),
                        shutdown_on_exit=True)
     p.add_span_processor(BatchSpanProcessor(exporter) if background else SimpleSpanProcessor(exporter))
@@ -187,6 +192,25 @@ def emit(tracer, trace: dict, content: str = "full", shift_s: float = 0) -> int:
     return len(spans)
 
 
+def shift_to_now(traces: list[dict]) -> float:
+    """Seconds to move a recorded set so its last turn ends now, gaps and order kept: tools like Phoenix open on the last 7 days."""
+    last = max(datetime.fromisoformat(t["started_at"]).timestamp() + t.get("duration_ms", 0) / 1000 for t in traces)
+    return time.time() - last
+
+
+def send(traces: list[dict], endpoint: str, headers: dict | None = None, content: str = "redacted", shift_s: float = 0,
+         timeout: float = 10) -> dict:
+    """Send a set of traces once, to any OTLP tool, and wait until it's done: scripts/send_traces.py and Unit 23's
+    Send the week both call this. The same code for every tool; only endpoint (and headers, for a key) change."""
+    counts = {"sent": 0, "dropped": 0, "last_error": ""}
+    p = provider(endpoint, headers, timeout=timeout, counts=counts)
+    tracer = p.get_tracer("copper-pot")
+    spans = sum(emit(tracer, t, content, shift_s) for t in traces)
+    p.force_flush(int(max(timeout, 1) * 3000))
+    p.shutdown()
+    return {"traces": len(traces), "spans": spans, "url": traces_url(endpoint), "content": content, **counts}
+
+
 def _tracer(cfg: dict):
     key = (cfg["endpoint"], tuple(sorted(cfg["headers"].items())))
     with _lock:
@@ -205,7 +229,7 @@ def export(trace: dict) -> None:
         return
     try:
         if not installed():
-            stats["last_error"] = "the otel extra isn't installed: start the site with uv run --extra otel uvicorn server:app --port 8800"
+            stats["last_error"] = "the OpenTelemetry packages aren't installed: run uv sync, then start the site again"
             return
         emit(_tracer(cfg), trace, cfg["content"])
     except Exception as e:  # the trace is already saved on disk; a send that fails must not cost the answer

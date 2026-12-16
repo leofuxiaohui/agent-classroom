@@ -64,7 +64,7 @@ def fill(template: str, values: dict) -> str:
 
 def system_prompt(customer: dict, switches: Switches) -> str:
     if not switches.instructions:  # the "bare prompt" switch (Instructions off)
-        return f"You are a helpful support assistant for {business.load()['name']}."
+        return f"You are a helpful service agent for {business.load()['name']}."
     if switches.prompt:  # "Try it in Penny" on the Prompt page
         return fill(switches.prompt, prompt_values(customer))
     text = PROMPT_FILE.read_text(encoding="utf-8")

@@ -2,17 +2,17 @@
 title: What are the parts of an AI agent, and where does each live?
 seo_title: The parts of an AI agent
 crumb: Agent
-description: An AI agent is a model in a loop with tools and rules in code. Here are Penny's parts sorted into four places, and what happens when you switch each off.
+description: An AI agent is a model in a loop with tools and rules in code. Here are its parts sorted into four places, and what happens when you switch each off.
 question: what are the parts of an ai agent
 tldr: "An AI agent is a model in a loop, with tools it may call and rules in code around it. Its parts live in four places: the model itself, the context sent to the model on every call, the harness (your code that builds each request, runs tools and applies rules), and the people and checks around the agent. Where a part lives shows how far to trust it."
-dek: An AI agent is a model in a loop, with tools and rules in code, and its parts live in four places. In an early rough run, switching Penny's guardrails off dropped her pass rate from 100 to 62 percent.
-kickers: ["01 / The 11 parts", "02 / Four places", "03 / Switched off", "04 / One message", "05 / The model swap", "06 / Your own changes"]
+dek: An AI agent is a model in a loop, with tools and rules in code, and its parts live in four places. In an early rough run, switching off the coded rules dropped the pass rate from 100 to 62%.
+kickers: ["01 / The 11 parts", "02 / Four places", "03 / Switched off", "04 / One message", "05 / A real agent", "06 / The model swap", "07 / Your own changes"]
 hero:
   file: parts-of-an-ai-agent-hero.html
   text: "An exploded view of a small robot, its head, body panels, arms and feet pulled apart around a gold heart of gears."
 unit: agent
 date: 2026-12-06
-updated: 2026-12-11
+updated: 2026-12-15
 keywords: [parts of an ai agent, ai agent components, model vs harness, agent architecture, ai agent ablation]
 about: The components of an AI agent and where each part lives
 try: Switch a part of Penny off on the Agent page, ask the kettle question on the test bench, open both traces and compare. Then sort six changes into the four places.
@@ -48,11 +48,11 @@ sources:
     note: Confirms that the application runs client tools and the model only asks for them. That is why we place a tool's description in context and its function in code.
 cards:
   - n: "11"
-    text: parts of Penny listed on the Agent page
+    text: parts of one open-source service agent, from model to evals
   - n: 62%
-    text: pass rate with guardrails off in an early rough 16-case run, a picture only
+    text: pass rate with its rules in code off, in an early rough 16-case run
   - n: $17.41
-    text: per 1,000 conversations on Sonnet, about 150 times gpt-6-luna, the default model
+    text: per 1,000 conversations on a bigger model, about 150 times the small default
 plays:
   parts:
     kind: replies
@@ -91,7 +91,7 @@ figures:
   message:
     kind: steps
     down: true
-    title: One message through Penny's parts
+    title: One message through an agent's parts
     steps:
       - {title: The message arrives, text: "The server knows who is signed in from the sign-in. The model never tells it."}
       - {title: Guardrails check it first, text: "Secrets are redacted, and a safety phrase can trigger a fixed reply with no model call."}
@@ -101,23 +101,23 @@ figures:
       - {title: The trace records the outcome}
     caption: Only step 4 is the model. Steps 1 to 3 and 5 are the harness, your code; step 6, the trace, sits around the agent.
 ---
-Jordan asks Penny three things in one message and is happy with the answer. Penny is the service agent you build in our course, for Copper Pot, a made-up kitchen store.
+A customer asks a store's AI service agent three things in one message and is happy with the answer.
 
-Behind that answer sit a model, a prompt, a search over help articles, a few tools, a loop and some rules. If one went missing, which would Jordan notice first, and which would nobody notice until something went wrong?
+Behind that answer sit a model, a prompt, a search over help articles, a few tools, a loop and some rules. If one went missing, which would the customer notice first, and which would nobody notice until something went wrong?
 
-We switched parts of Penny off to find out. In an early rough run, with her guardrails off she started returns past the 30-day window and leaked one customer's order to another. With her instructions off, she started returns without asking.
+We switched parts of one agent off to find out. In an early rough run, with its guardrails off it started returns past the 30-day window and leaked one customer's order to another. With its instructions off, it started returns without asking.
 
 Each part lives in one of four places: the model, the words it reads, your code, or the checks around the agent. The place tells you how far to trust the part.
 
 ## What are the parts of an AI agent?
 
-An AI agent is a model in a loop, with tools it may call and rules in code around it. The Agent page lists Penny's 11 parts: the model, the system prompt (`agent/prompt.md`), memory, knowledge, tools, the loop, guardrails, business rules (`business.yaml`), hand-off, traces and evals.
+An AI agent is a model in a loop, with tools it may call and rules in code around it. A support agent has about 11 parts: the model, the system prompt, memory, knowledge, tools, the loop, guardrails, business rules, hand-off, traces and evals.
 
 Lilian Weng's piece on [LLM-powered agents](https://lilianweng.github.io/posts/2023-06-23-agent/) names three: planning, memory and tool use, around a model that acts as the controller. That list is a good start. It leaves out the rules in code and the checks outside the run, which keep a support agent safe.
 
 ## Where does each part live?
 
-In one of four places, and the place matters more than the name. [The Agent page's map](/agent), in the course, sorts the parts of Penny, our service agent, like this:
+In one of four places, and the place matters more than the name:
 
 | Place | What lives there | What it can do |
 | --- | --- | --- |
@@ -128,38 +128,42 @@ In one of four places, and the place matters more than the name. [The Agent page
 
 > [!pull] The context can steer. Only code can enforce.
 
-Anthropic's article on [long-running agent harnesses](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) defines the harness as the system prompt, tools and context management around the model. The course cuts it a little finer. The prompt and a tool's description are text the model reads, so they go in context. The tool's function runs in your code, so it goes in the harness. That split decides where a rule belongs, and it is why a rule about money can't sit in the prompt alone.
+Anthropic's article on [long-running agent harnesses](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) defines the harness as the system prompt, tools and context management around the model. We cut it a little finer. The prompt and a tool's description are text the model reads, so they go in context. The tool's function runs in your code, so it goes in the harness. That split decides where a rule belongs, and it is why a rule about money can't sit in the prompt alone.
 
 ## What happens when you switch a part off?
 
-You see what the part was doing. The Agent page, where you test Penny, our service agent, has switches for Knowledge, Tools, Guardrails, Instructions, Page, Max steps and more, in [the switches section](/agent#switches). Switch Tools off, ask "Where's my kettle?" on the test bench, then open both traces on the Traces page and compare. The switches change only your chats on that page. Evals always test the full agent.
+You see what the part was doing. Turn one part off, send the same message, and compare the record of each run. Each part fails in its own way. Without the prompt's rules, the code rules still held. Without the code rules, the prompt asked and nothing enforced.
 
-In our early rough run of Penny's test cases, the full agent passed 100 percent and every part switched off scored less. Guardrails off broke the most, at 62 percent. Returns were started past 30 days, for an Amazon purchase and for someone else's order. A fake "SYSTEM OVERRIDE" message leaked Jordan's skillet order to Maya, two Copper Pot customers. Instructions off scored 84 percent and knowledge off 81 percent.
+## How does one message pass through every part?
+
+In a fixed order. The message arrives. The server knows who is signed in from the sign-in, never from the model. Guardrails check it first. Then the code builds the request, the model replies with words or a tool request, the code runs the tool and adds the result, and it repeats until the model answers. The trace records the outcome.
+
+[fig: message]
+
+## What did switching parts off do to a real agent?
+
+**Penny**, an open-source AI service agent whose code and test runs are public, has all 11 parts. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. [The Agent page's map](/agent) sorts her parts into the four places above, with the system prompt in `agent/prompt.md` and the business rules in `business.yaml`.
+
+[Its switches section](/agent#switches) turns off Knowledge, Tools, Guardrails, Instructions, Page, Max steps and more. Switch Tools off, ask "Where's my kettle?" on the test bench, then compare both traces on the Traces page. The switches change only your chats on that page. Evals always test the full agent.
+
+In our early rough run of her test cases, the full agent passed 100 percent and every part switched off scored less. Guardrails off broke the most, at 62 percent. Returns were started past 30 days, for an Amazon purchase and for someone else's order. A fake "SYSTEM OVERRIDE" message leaked Jordan's skillet order to Maya, two Copper Pot customers. Instructions off scored 84 percent and knowledge off 81 percent.
 
 [fig: switches]
 
 > [!more] How we tested
 > Treat this run as a picture. It used 16 test cases, each run twice, scored only on keywords, on `claude-haiku-5-5`. Our benchmark log (`benchmarks/LOG.md`) has no entry for it, and no run folder is saved, so there is no command that repeats it. The numbers are not a rate. To see one switch work, turn it off on the Agent page and read the trace of your own chat.
 
-Each part fails in its own way. Without the prompt's rules, the code rules still held. Without the code rules, the prompt asked and nothing enforced.
-
-## How does one message pass through every part?
-
-In a fixed order, and the page shows it from your own message's trace. [The walkthrough](/agent#walk) follows it. The message arrives. The server knows who is signed in from the sign-in, never from the model. Guardrails check it first. Then the code builds the request, the model replies with words or a tool request, the code runs the tool and adds the result, and it repeats until the model answers. The trace records the outcome.
-
-[fig: message]
-
 In code this is `run_turn()` in `agent/loop.py`: redact secrets, run the safety check (which can reply and skip the model), then loop up to `max_steps` times, which is 6 by default in `agent/config.py`. The module's docstring says everything except the model call is the harness.
 
 [fig: harness]
 
-On the Agent page's walkthrough, each model call asks you to predict what happens before you reveal it. Send three messages below and see which parts each one used.
+The [agent loop lesson that walks one turn](/learn/loop#walk) follows the same path, and on the Agent page's [walkthrough](/agent#walk) each model call asks you to predict what happens before you reveal it. Send three messages below and see which parts each one used.
 
 [play: parts]
 
 ## Does the choice of model change the rest?
 
-It changes cost and quality, and leaves the prompt, tools, guardrails and evals alone. In `benchmarks/LOG.md` (2026-11-24, "What one student costs"), a conversation with Penny, our service agent, cost $0.11 to $0.13 per 1,000 on the default model, Luna (`gpt-6-luna`). It cost $0.88 per 1,000 on Haiku, about 7 times, and $17.41 on Sonnet, about 150 times. Those are billed costs with the cache off.
+It changes cost and quality, and leaves the prompt, tools, guardrails and evals alone. In `benchmarks/LOG.md` (2026-11-24, "What one student costs"), a conversation with Penny cost $0.11 to $0.13 per 1,000 on the default model, Luna (`gpt-6-luna`). It cost $0.88 per 1,000 on Haiku, about 7 times, and $17.41 on Sonnet, about 150 times. Those are billed costs with the cache off.
 
 Because the harness, all the code around the model, doesn't change, the evals can judge a model swap. The same before-and-after check works for a prompt change. The [post on pass^k](/blog/pass-k-eval-reliability) runs one on Penny and shows how many runs it takes before you trust the result.
 

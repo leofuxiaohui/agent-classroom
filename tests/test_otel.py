@@ -2,7 +2,7 @@
 
 agent/otel.py turns a trace into spans (to_spans, plain dicts) and sends them over OTLP; workshop/observe_lab.py is the
 API the lessons call. A send must never slow a turn or break it, and the content level decides what words leave the
-laptop. The sending tests need the otel extra (uv run --extra otel pytest) and skip without it; the rest run everywhere.
+laptop. The OpenTelemetry packages are in the base install; the sending tests skip in a copy without them.
 Run: uv run pytest -q tests/test_otel.py
 """
 import base64
@@ -154,9 +154,9 @@ def test_a_finished_turn_calls_export():
     assert "otel.export(self.data)" in open(src, encoding="utf-8").read()
 
 
-# ---- sending: never slow, never broken (needs the otel extra) ----
+# ---- sending: never slow, never broken ----
 
-needs_otel = pytest.mark.skipif(not otel.installed(), reason="needs the otel extra: uv run --extra otel pytest")
+needs_otel = pytest.mark.skipif(not otel.installed(), reason="needs the OpenTelemetry packages: uv sync")
 
 
 @needs_otel
@@ -251,6 +251,73 @@ def test_phoenix_up_counts_the_penny_project(monkeypatch):
     d = client.get("/api/learn/observe/phoenix").json()
     assert d == {"up": True, "url": observe_lab.phoenix_url(), "version": "22.1.0", "project": "penny",
                  "traces": 1005, "pilot": len(PILOT)}
+
+
+# ---- Lesson 2: the site's own receiver, and the send to it or to Phoenix ----
+
+@pytest.fixture
+def live_site():
+    """The lab and the receiver on a real port: the send posts to the site over HTTP, which TestClient can't take."""
+    import uvicorn
+    from fastapi import FastAPI
+    app = FastAPI()
+    app.include_router(observe_lab.router)
+    app.include_router(observe_lab.receiver)
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    srv = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
+    threading.Thread(target=srv.run, kwargs={"sockets": [sock]}, daemon=True).start()
+    while not srv.started:
+        time.sleep(0.02)
+    yield f"http://127.0.0.1:{sock.getsockname()[1]}"
+    srv.should_exit = True
+
+
+@needs_otel
+def test_the_week_sent_to_the_site_arrives_whole(live_site):
+    want = sum(len(otel.to_spans(t)) for t in observe_lab._pilot())
+    for _ in range(2):  # counted per send: a second send is the week again, never twice the week
+        r = httpx.post(f"{live_site}/api/learn/observe/send", json={"to": "site"}, timeout=30).json()
+        assert r["to"] == "site" and r["traces"] == 202 and r["spans"] == want
+        assert r["sent"] == want and r["dropped"] == 0 and r["received"] == {"traces": 202, "spans": want}
+    assert r["endpoint"] == f"{live_site}/otlp"
+
+
+@needs_otel
+def test_a_refused_phoenix_send_is_counted_not_raised(monkeypatch):
+    monkeypatch.setenv("PHOENIX_URL", "http://127.0.0.1:1")
+    t0 = time.perf_counter()
+    r = client.post("/api/learn/observe/send", json={"to": "phoenix"}).json()
+    assert time.perf_counter() - t0 < 6  # the page waits on this press: a short timeout, not the live send's 10 s
+    assert r["endpoint"] == "http://127.0.0.1:1" and r["sent"] == 0 and r["dropped"] == r["spans"] > 0
+    assert r["error"] and r["received"] is None
+
+
+def test_the_send_goes_only_to_the_two_places():
+    for to in ("http://169.254.169.254", "localhost:6006", ""):
+        assert client.post("/api/learn/observe/send", json={"to": to}).status_code == 422
+    t = client.get("/api/learn/observe/targets").json()
+    assert t["site"].endswith("/otlp") and t["phoenix"] == observe_lab.phoenix_url() and t["traces"] == 202
+
+
+def test_one_send_at_a_time():
+    assert observe_lab._sending.acquire(blocking=False)
+    try:
+        r = client.post("/api/learn/observe/send", json={"to": "site"})
+        assert r.status_code == 429 and "going on" in r.json()["detail"]
+    finally:
+        observe_lab._sending.release()
+
+
+@needs_otel
+def test_the_receiver_reads_otlp_and_refuses_the_rest():
+    from opentelemetry.proto.collector.trace.v1 import trace_service_pb2 as pb
+    pbt = {"content-type": "application/x-protobuf"}
+    ok = client.post("/otlp/v1/traces", content=pb.ExportTraceServiceRequest().SerializeToString(), headers=pbt)
+    assert ok.status_code == 200 and ok.headers["content-type"] == "application/x-protobuf"
+    assert client.post("/otlp/v1/traces", content=b"\xff\xff not otlp", headers=pbt).status_code == 400
+    assert client.post("/otlp/v1/traces", json={"resourceSpans": []}).status_code == 415
+    assert client.post("/otlp/v1/traces", content=b"0" * (observe_lab.MAX_BODY + 1), headers=pbt).status_code == 413
 
 
 def test_find_questions_never_send_the_answer():

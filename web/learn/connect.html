@@ -505,6 +505,10 @@ def from_api(o):  # their names in, ours out: only what the model needs
       "Offer the same tools over MCP, and vet someone else's before you connect them"],
     map: {
       "can": "Swap a tool's data for a real API, keep the checks in code, and offer or vet tools over MCP.",
+      "lanes": {
+        "mcp": { "t": "Over MCP", "s": "tools from outside", "has": ["mcp", "trust", "inj"] },
+        "code": { "t": "In your code", "s": "your own tool", "has": ["inputs", "seam", "api", "fails", "retry"] }
+      },
       "nodes": {
         "schema": { "t": "Tool schema", "s": "a tool's name, label and inputs: all the model ever sees", "unit": [4, "halves"] },
         "inputs": { "t": "Input check", "s": "code tidies a slip with one right reading, else returns an error", "at": "inputs" },
@@ -517,14 +521,15 @@ def from_api(o):  # their names in, ours out: only what the model needs
         "retry": { "t": "Request ID", "s": "one ID for each write, so a retry can't happen twice", "at": "retry" }
       },
       "laptop": {
-        "size": [864, 488],
-        "box": { "schema": [128, 0, 176, 56], "inputs": [560, 0, 176, 56], "mcp": [128, 108, 176, 56], "seam": [560, 108, 176, 56], "trust": [128, 216, 176, 56], "api": [560, 216, 176, 56], "inj": [128, 324, 176, 56], "fails": [560, 324, 176, 56], "retry": [560, 432, 176, 56] },
-        "edges": [["schema", "mcp", "offered by"], ["schema", "seam", "backed by"], ["inputs", "seam", "guards"], ["mcp", "trust", "needs"], ["seam", "api", "calls"], ["trust", "inj", "blocks"], ["api", "fails", "may hit"], ["fails", "retry", "retried with"]]
+        "size": [864, 534],
+        "lanes": { "mcp": [8, 114, 200, 312], "code": [386, 114, 470, 420] },
+        "box": { "schema": [344, 0, 176, 56], "mcp": [20, 144, 176, 56], "inputs": [398, 144, 176, 56], "seam": [668, 144, 176, 56], "trust": [20, 252, 176, 56], "api": [668, 252, 176, 56], "inj": [20, 360, 176, 56], "fails": [668, 360, 176, 56], "retry": [668, 468, 176, 56] },
+        "edges": [["schema", "mcp", "offered by"], ["schema", "seam", "backed by"], ["inputs", "seam", "guards"], ["mcp", "trust", "needs"], ["seam", "api", "calls"], ["trust", "inj", "blocks"], ["api", "fails", "may hit"], ["fails", "retry", "retry uses"]]
       },
       "phone": {
         "size": [340, 452],
         "box": { "schema": [10, 0, 150, 52], "inputs": [180, 0, 150, 52], "mcp": [10, 100, 150, 52], "seam": [180, 100, 150, 52], "trust": [10, 200, 150, 52], "api": [180, 200, 150, 52], "inj": [10, 300, 150, 52], "fails": [180, 300, 150, 52], "retry": [180, 400, 150, 52] },
-        "edges": [["schema", "mcp", "offered by"], ["schema", "seam", "backed by"], ["inputs", "seam", "guards"], ["mcp", "trust", "needs"], ["seam", "api", "calls"], ["trust", "inj", "blocks"], ["api", "fails", "may hit"], ["fails", "retry", "retried with"]]
+        "edges": [["schema", "mcp", "offered by"], ["schema", "seam", "backed by"], ["inputs", "seam", "guards"], ["mcp", "trust", "needs"], ["seam", "api", "calls"], ["trust", "inj", "blocks"], ["api", "fails", "may hit"], ["fails", "retry", "retry uses"]]
       }
     },
     next: { href: "/learn/voice", label: "Voice" },

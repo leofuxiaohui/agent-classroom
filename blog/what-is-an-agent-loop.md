@@ -2,10 +2,10 @@
 title: What is an agent loop, and when does it stop?
 seo_title: What is an agent loop
 crumb: Loop
-description: An agent loop asks the model, runs the tools it requests, adds the results and asks again until it answers. Here is Penny's loop and the limit that ends it.
+description: An agent loop asks the model, runs the tools it requests, adds the results and asks again until it answers. How it works, and the limit that ends it.
 question: what is an agent loop
 tldr: An agent loop is code that calls the model and runs any tool the model asks for. It adds the result to the request and calls the model again, until the model writes an answer. The model decides what to try next. The harness, your code, counts the calls and stops the loop at a limit, because a confused model can keep asking forever.
-dek: An agent loop is code that calls the model, runs the tools it asks for and calls again until it answers, and your code stops it at a limit. Penny's kettle answer took two model calls.
+dek: An agent loop calls the model, runs the tools it asks for and calls again until it answers, and your code stops it at a limit. One service agent we traced answered a kettle question in two model calls.
 kickers: ["01 / The loop", "02 / The harness", "03 / Calls and cost", "04 / The limit", "05 / When it breaks", "06 / Trimming context", "07 / Your loop check"]
 hero:
   file: what-is-an-agent-loop-hero.html
@@ -13,7 +13,7 @@ hero:
 unit: loop
 lesson: limit
 date: 2026-12-06
-updated: 2026-12-13
+updated: 2026-12-15
 keywords: [agent loop, agent harness, max steps, context engineering, ai agent architecture]
 about: The agent loop and harness in an AI agent
 try: Set Penny's Max steps to 1 on the Agent page, ask about the kettle and read what she says, then step through a turn and cut a call's text down by a third.
@@ -51,7 +51,7 @@ cards:
   - n: "6"
     text: most model calls one turn may make, set by max_steps in code
   - n: "2.36"
-    text: model calls per case once Penny confirms returns, up from 2.25
+    text: calls per case once an agent asked before each return, up from 2.25
   - n: 88 to 90%
     text: of input tokens in the core cases came from the provider's cache
 plays:
@@ -79,7 +79,7 @@ figures:
   loop:
     kind: steps
     down: true
-    title: One turn of Penny's loop
+    title: One turn of an agent loop
     steps:
       - {title: Build the request, text: "The harness gathers the prompt, the tools and the chat."}
       - {title: Call the model, text: "It replies with an answer or a request for a tool."}
@@ -113,11 +113,11 @@ figures:
         - "A handler can return a fallback answer."
     caption: Both stop the loop. They differ in what the customer sees.
 ---
-Maya writes to Penny, the service agent at Copper Pot, a made-up kitchen store: "How do I descale my gooseneck kettle?" The answer is in a help article that Penny has to find. A bot that calls the model once sends back whatever it wrote, which is a guess.
+A customer asks a store's service agent: "How do I descale my gooseneck kettle?" The answer is in a help article the agent has to find. A bot that calls the model once sends back whatever it wrote, which is a guess.
 
-So what does Penny do instead, and what makes her stop?
+So what does an agent do instead, and what makes it stop?
 
-We ran the question and read the trace. It took two model calls: one that asked for a help-center search, and one that wrote the answer. When we set her call limit to 1 on the Agent page, she couldn't finish and sent a fixed sentence offering a person. And a new rule, "ask before you start a return", took the cases from 2.25 model calls to 2.36.
+On one service agent we traced, the question took two model calls: one that asked for a help-center search, and one that wrote the answer. With its call limit set to 1, it couldn't finish and sent a fixed sentence offering a person.
 
 The loop is plain code, and its most important line is the one that ends it.
 
@@ -125,44 +125,44 @@ The loop is plain code, and its most important line is the one that ends it.
 
 **A loop that asks the model what to do, does it, and asks again with the result.** The model replies with either an answer or a request for a tool. If it asks for a tool, your code runs the tool, adds the result to the request and calls the model again. If it answers, the loop ends. Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) describes agents in nearly those words: models using tools based on feedback from the environment, in a loop.
 
-Penny's version is `run_turn()` in `agent/loop.py`, under 100 lines of plain Python. The module's own docstring says the model decides which tool to call and the code decides whether it may.
-
 [fig: loop]
 
 ## What is a harness, and who does which job?
 
-**The harness is everything except the model call.** It builds the request, runs the tools, applies the rules and writes the trace. In [Unit 5's first lesson](/learn/loop#cycle), on the agent loop, you sort eight jobs into model or harness. The model decides what to try next. The harness does the rest.
+**The harness is everything except the model call.** It builds the request, runs the tools, applies the rules and writes the trace. Sort an agent's jobs into model or harness, and the model gets one: it decides what to try next. The harness does the rest.
 
-Picture a chat with Riley, the customer you play in the course, whose kettle is on its way, running to 20 messages, with the model about to be called again. Who decides which of those 20 go into that call? Your code does, as it builds the request. The model sees only what it is sent and cannot reach back for a message that was left out.
+Picture a chat running to 20 messages, with the model about to be called again. Who decides which of those 20 go into that call? Your code does, as it builds the request. The model sees only what it is sent and cannot reach back for a message that was left out.
 
 The harness stays when you swap the model. Anthropic's article on long-running agent harnesses draws the same line: a prompt, tools and context management around the model.
 
 ## How many model calls does one message take?
 
-**As many as the turn needs, and every call carries the whole request again.** In [the calls-per-message lesson](/learn/loop#walk) of Unit 5, you run Riley's questions through Penny, our service agent, with her real prompt and tools and count the calls. Maya's descale question, from a customer in Penny's recorded pilot week, took two. A trace of a question like it shows these spans (listed in `WORKSHOP.md` under *The loop in code*): a context build, a first model call that asks for `search_help_center`, the tool run (three sections come back), and a second model call that writes the answer.
+**As many as the turn needs, and every call carries the whole request again.** A how-to question often takes two: a first call that asks for a help-center search, and a second that writes the answer from what came back. A return or an order question can take more.
+
+Models read and bill text in tokens, chunks of roughly a word or part of one. As an illustration, not a measurement: if a prompt and tools came to 2,000 tokens, a three-call question would send 6,000 tokens for that start alone. Each tool result is sent again too.
+
+Providers soften this with a prompt cache. When a call begins with the same text as a recent one, the provider reuses its work on that part and charges less. The prompt and tools open every call, so a loop suits the cache best. A prompt change shifts the count too: a rule that adds a question to a chat adds a turn, and each turn is more calls.
+
+## What stops the loop from running forever?
+
+**Penny**, an open-source AI service agent whose code and test runs are public, stops at a number in code that her loop checks on every call. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. Her loop is `run_turn()` in `agent/loop.py`, under 100 lines of plain Python.
+
+Her limit is `max_steps`, set to 6 in `agent/config.py`. If the loop uses its last call without an answer, the trace records a `max_steps` outcome, and she says "Sorry, I couldn't finish that. Would you like me to connect you with a Support specialist?"
+
+[fig: code]
+
+Anthropic's guide suggests a maximum number of iterations as a stopping condition and leaves the number to you. The course picks it from traces: a little above the most calls a good answer needs, so hers is 6 and not 50. A stuck turn at 50 is 50 paid calls.
+
+In [the calls-per-message lesson](/learn/loop#walk) you run questions from Riley, the customer you play in the course, through her real prompt and tools and count the calls. Maya's descale question, from a customer in her recorded pilot week, took two: a context build, a first call that asks for `search_help_center`, the tool run (three sections come back) and a second call that writes the answer (`WORKSHOP.md` lists these spans under *The loop in code*).
 
 [fig: kettle]
 
-Models read and bill text in tokens, chunks of roughly a word or part of one. As an illustration, not a measurement: if Penny's prompt and tools came to 2,000 tokens, a three-call question would send 6,000 tokens for that start alone. Each tool result is sent again too.
-
-Providers soften this with a prompt cache. When a call begins with the same text as a recent one, the provider reuses its work on that part and charges less. Penny's prompt and tools open every call, so a loop suits the cache best. In our benchmark log (`benchmarks/LOG.md`, 2026-11-24, "No promo codes"), 88 to 90 percent of the core cases' input tokens came from the cache.
-
-A prompt change shifts the loop too. In the 2026-12-03 entry we told Penny to ask before starting a return. Model calls per case went from 2.25 to 2.36, because a return chat now runs one more turn.
+In our benchmark log (`benchmarks/LOG.md`, 2026-11-24, "No promo codes"), 88 to 90 percent of the core cases' input tokens came from the cache. In the 2026-12-03 entry we told Penny to ask before starting a return. Model calls per case went from 2.25 to 2.36, because a return chat now runs one more turn.
 
 > [!more] How we tested
 > Both compare two runs of Penny's eval cases, each case run three times on gpt-6-luna as a new chat. The 2.25 and 2.36 are model calls per case over 25 cases, before and after the return line, with Sonnet judging the replies (2026-12-03). The 88 and 90 percent are the 16 core cases' input tokens read from the cache, after and before promo codes went (2026-11-24). To rerun: `uv run python benchmarks/penny.py --models gpt-6-luna --repeat 3 --label after`.
 
-## What stops the loop from running forever?
-
-**A number in code that the loop checks on every call.** Penny's is `max_steps`, set to 6 in `agent/config.py`. If the loop uses its last call without an answer, the trace records a `max_steps` outcome. Penny then says "Sorry, I couldn't finish that. Would you like me to connect you with a Support specialist?"
-
-[fig: code]
-
-Anthropic's guide suggests a maximum number of iterations as a stopping condition and leaves the number to you. The course picks it from traces: a little above the most calls a good answer needs, so Penny's is 6 and not 50. A stuck turn at 50 is 50 paid calls.
-
-At the cap, Penny always sends the fixed sentence above, which offers a person.
-
-OpenAI's [Agents SDK](https://openai.github.io/openai-agents-python/running_agents/) does something different by default. When a run passes its `max_turns` limit, it raises an error that your code must catch, and you can add a handler that returns a fallback answer. For a customer, a fixed sentence with a hand-off is better, because the chat never looks broken.
+OpenAI's [Agents SDK](https://openai.github.io/openai-agents-python/running_agents/) does something different by default. When a run passes its `max_turns` limit, it raises an error that your code must catch, and you can add a handler that returns a fallback answer. At the cap, Penny always sends her fixed sentence. For a customer, a fixed sentence with a hand-off is better, because the chat never looks broken.
 
 [fig: atcap]
 
@@ -174,7 +174,7 @@ The limit has to be code because a prompt only asks, and a confused model is exa
 
 ## What does the customer see when something breaks?
 
-**Either a result the model can read or a polite fallback, never a crash or a blank bubble.** [Unit 5's last lesson](/learn/loop#wrong), on the agent loop, covers three failures in Penny, our service agent. If the model asks for a tool that does not exist, the code returns an error, and the model usually fixes it on the next call. If a tool fails, the error is the result.
+**Either a result the model can read or a polite fallback, never a crash or a blank bubble.** [Unit 5's last lesson](/learn/loop#wrong), on the agent loop, covers three failures in Penny. If the model asks for a tool that does not exist, the code returns an error, and the model usually fixes it on the next call. If a tool fails, the error is the result.
 
 If the model cannot be reached, the code sends the same fixed sentence, which apologizes and offers a Support specialist, and the outcome is `llm_error`. A model reply with no words in it gets that sentence too, though its trace still says `answered`.
 
@@ -182,13 +182,13 @@ Each trace ends with a named outcome: `answered` or `handed_off` when the model 
 
 ## How do I trim what the model reads without breaking it?
 
-**Cut the bulk, keep the words, and measure.** Each call re-sends the prompt, the tools, the chat and every tool result. In [Unit 5's fourth lesson](/learn/loop#context) you cut an example call by a third or more and keep what Penny, our service agent, needs. Tool results are usually the biggest part of a long chat, so clearing old ones is where a cut pays. Keeping only the last message is a trap: a follow-up like "that didn't help" then points at nothing.
+**Cut the bulk, keep the words, and measure.** Each call re-sends the prompt, the tools, the chat and every tool result. In [Unit 5's fourth lesson](/learn/loop#context) you cut an example call by a third or more and keep what Penny needs. Tool results are usually the biggest part of a long chat, so clearing old ones is where a cut pays. Keeping only the last message is a trap: a follow-up like "that didn't help" then points at nothing.
 
 Anthropic's [context engineering article](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) calls context a finite resource and suggests clearing old tool results. The lesson adds a check. Fewer tokens does not show a trim is safe, because a reply can also shrink when Penny has lost the tool she needed. Run the evals before and after.
 
 ## What should you check in your own loop?
 
-**Read a real trace and ask five things.** A loop is the code that calls the model, runs its tools and calls again. The last column is Penny, our service agent. [The guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) has the whole build. The previous post covers [how agent tools work](/blog/how-ai-agent-tools-work), and the next covers [guardrails in code](/blog/ai-agent-guardrails-in-code).
+**Read a real trace and ask five things.** A loop is the code that calls the model, runs its tools and calls again. The last column is Penny. [The guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) has the whole build. The previous post covers [how agent tools work](/blog/how-ai-agent-tools-work), and the next covers [guardrails in code](/blog/ai-agent-guardrails-in-code).
 
 | Ask of your loop | What to look for | Penny's example |
 |---|---|---|

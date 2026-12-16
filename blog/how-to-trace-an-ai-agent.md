@@ -5,15 +5,15 @@ crumb: Tracing
 description: Record one trace per customer message, with a span for each model call, tool and guardrail. Read the first span that went wrong to find where the fix goes.
 question: how do you trace an ai agent to debug a wrong answer
 tldr: Write one trace for every customer message, and put a span inside it for each model call, tool run, guardrail check and error. When an answer goes wrong, open the trace and find the first span that went wrong. A model call points to the prompt, a tool to its code or data, and a guardrail (a code rule that checks an action) to that rule.
-dek: Read a trace down to the first span that went wrong; its kind says where the fix goes. In Penny's recorded week it was a model call that started a return unasked, so the fix went in the prompt.
-kickers: ["01 / Trace and span", "02 / The first bad span", "03 / Where time goes", "04 / Unusual shapes", "05 / Tracing products", "06 / Your own trace"]
+dek: "A trace lists each step an agent took. Read down to the first wrong one, and its type says where to fix it. In one agent's logs, a model call started a return unasked: a prompt fix."
+kickers: ["01 / Trace and span", "02 / The first bad span", "03 / Unusual shapes", "04 / A real trace", "05 / Where time goes", "06 / Tracing products", "07 / Your own trace"]
 hero:
   file: how-to-trace-an-ai-agent-hero.html
   text: "A row of dark green dominoes topples from left to right. The second one, gold and cracked, is the first that fell wrong."
 unit: trace
 lesson: why
 date: 2026-12-06
-updated: 2026-12-11
+updated: 2026-12-15
 keywords: [trace an ai agent, llm tracing, trace and span, debug ai agent, agent observability]
 about: Tracing the steps of an AI agent
 try: Open Maya's kettle chat in Penny's pilot week and click the span that started the return before she said yes.
@@ -44,7 +44,7 @@ sources:
     note: Says an agent should show its planning steps and be tested on many inputs. A record of every step of a turn is what that looks like in practice.
 cards:
   - n: "202"
-    text: traces in Penny's recorded week, one per customer message
+    text: traces in one agent's recorded week, one per customer message
   - n: 97 ms
     text: total time of all 165 tool runs across those 202 traces
   - n: 1.4 s
@@ -95,23 +95,19 @@ figures:
     alt: "The Traces page with Maya's message CP-1001. I just don't use it. opened and flagged return_without_yes. Its spans in order: context build, model call 1 that asks for start_return, the return_eligibility guardrail saying allowed, the start_return tool, and model call 2, then the answer that her return is started."
     caption: The same spans as the figure above, read from the plain file. A tracing product draws much the same tree.
 ---
-On Tuesday evening Maya, who wants to send back her kettle, writes to Penny, the Copper Pot service agent. Copper Pot is a made-up kitchen store. In her next message she gives an order number and a reason, and Penny starts the return before Maya has said yes.
+On a Tuesday evening a customer who wants to send back a kettle writes to a store's AI service agent. In her next message she gives an order number and a reason, and the agent starts the return before she has said yes.
 
-Was the model wrong, a tool, or a missing rule? A trace answers that without guessing, and we opened Maya's from Penny's recorded pilot week to see.
+Was the model wrong, a tool, or a missing rule? A trace answers that without guessing.
 
-Its guardrail span said the return was allowed, which can look like proof that starting it was fine. It wasn't. The first span that went wrong was the model call before it, and that is where the fix went.
+In the trace of that chat, the guardrail span said the return was allowed, which can look like proof that starting it was fine. It wasn't. The first span that went wrong was the model call before it, and that is where the fix went.
 
 Read a trace down to the first span that went wrong. The kind of span says where the fix belongs.
 
 ## What is a trace, and what is a span?
 
-A trace is the record of one customer message, from the moment it arrives to the reply. A span is a single event inside it: a model call, a tool, a guardrail check or an error. A guardrail is a rule in code that checks or blocks an action, such as the 30-day return window. OpenTelemetry, an open standard for recording what software does that many tracing tools read, [describes a trace](https://opentelemetry.io/docs/concepts/signals/traces/) as the path of a request made of linked spans, and Penny uses the same words.
+A trace is the record of one customer message, from the moment it arrives to the reply. A span is a single event inside it: a model call, a tool, a guardrail check or an error. A guardrail is a rule in code that checks or blocks an action, such as a 30-day return window. OpenTelemetry, an open standard for recording what software does that many tracing tools read, [describes a trace](https://opentelemetry.io/docs/concepts/signals/traces/) as the path of a request made of linked spans.
 
-In Penny's code, `Trace.span()` in `agent/trace.py` adds a span with its kind, name, start time and length in milliseconds, plus whatever data belongs to it. `Trace.finish()` adds the answer, the outcome and the token counts, and saves the trace as one line of JSON in `traces/YYYYMMDD.jsonl`. A model span holds the tokens used and the tool calls it asked for. A tool span holds the arguments and the result.
-
-[fig: span]
-
-A common mix-up is to call a whole chat a trace. In Penny a chat of four customer messages makes four traces, and a conversation id ties them together. You can open the two traces of Maya's first chat in [Unit 8's Inside a trace lesson](/learn/trace#one).
+A model span holds the tokens used and the tool calls it asked for. A tool span holds the arguments and the result. A common mix-up is to call a whole chat a trace: a chat of four customer messages makes four traces, and a conversation id ties them together.
 
 ## How do you find why the agent did something wrong?
 
@@ -119,19 +115,40 @@ Read the trace in order and stop at the first span that went wrong. A model call
 
 > [!pull] Stop at the first span that went wrong. Its kind says where the fix goes.
 
-Maya's case shows it. The trace of her message "CP-1001. I just don't use it." has a model call that asked for `start_return`, then a guardrail span called `return_eligibility`, then the `start_return` tool. The guardrail ran after the model had already asked, and all it checks is the rules, such as the 30-day window. It never saw whether Maya meant yes, because the model had read an order number as a yes.
+Take the kettle return above. Its trace has a model call that asked for the return tool, then a guardrail span that checks eligibility, then the return tool itself. The guardrail ran after the model had already asked, and all it checks is the rules, such as the return window. It never saw whether the customer meant yes, because the model had read an order number as a yes. So the cause is the model call, and the fix is a prompt line and an eval case.
 
-So the cause is the model call, and the fix is a prompt line and an eval case. [Unit 8's Debugging with traces lesson](/learn/trace#why) walks through it. You can play it below.
+The same reading works for a wrong price. If the trace shows the product search returned the right price, the tool did its job, and the mistake is in the model call that wrote the reply. Say the agent can't confirm a kettle is dishwasher safe, and the trace shows it searched the help center when the product catalog held the answer. The cause is the tool it picked. The model did not "know too little".
+
+## What do unusual traces look like?
+
+Each odd event leaves its own shape, which you can read without any code. Here is what to look for:
+
+- An outage ends with an error span, because the provider did not answer.
+- A safety stop ends with a safety guardrail span and no model call, because a phrase on the safety list matched before the model ran.
+- A pasted card number shows a redaction guardrail span, and the model only sees the masked text.
+- Hitting the call limit ends on a limit span and a fallback reply.
+
+A missing span is also a finding. A customer writes "my pan is smoking" and the trace shows two model calls and no safety span. Nothing crashed, because a crash would leave an error span. The phrase list did not match, so the model answered, and the evals check how it answers. Counting these shapes each day is a cheap early warning, which the post on [monitoring an agent in production](/blog/how-to-monitor-an-ai-agent-in-production) builds on.
+
+## What did the first bad span look like on a real agent?
+
+**Penny**, an open-source AI service agent whose code and test runs are public, is the agent that started that kettle return. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. The chat is one of 202 from a recorded test week, each logged as a trace: Maya, a customer, wrote "CP-1001. I just don't use it.", the model asked for `start_return`, and the `return_eligibility` guardrail said allowed.
 
 [fig: maya]
 
+[Unit 8's Debugging with traces lesson](/learn/trace#why) walks through it, and you can play it below.
+
 [play: why]
 
-The same reading works for a wrong price. If the trace shows `search_products` returned the right price, the tool did its job, and the mistake is in the model call that wrote the reply. Say Penny can't confirm a kettle is dishwasher safe, and the trace shows she searched the help center when the product catalog held the answer. The cause is the tool she picked. The model did not "know too little".
+In Penny's code, `Trace.span()` in `agent/trace.py` adds a span with its kind, name, start time and length in milliseconds, plus whatever data belongs to it. `Trace.finish()` adds the answer, the outcome and the token counts, and saves the trace as one line of JSON in `traces/YYYYMMDD.jsonl`. A model span holds the tokens used and the tool calls it asked for. A tool span holds the arguments and the result.
+
+[fig: span]
+
+You can open the two traces of Maya's first chat in [the Inside a trace lesson](/learn/trace#one). The same week's 202 traces hold 7 error spans, 5 safety spans and 2 redaction spans. Her safety list is in `business.yaml`, checked in `agent/guardrails.py` before the model runs. Her limit is six model calls, and that never ran out in the recorded week: the busiest turn made four.
 
 ## Why is my AI agent slow?
 
-Nearly all the time is model calls, so a faster reply means fewer or smaller calls. We added up the spans in Penny's recorded pilot week: 202 traces, one per customer message, across 153 conversations. The 165 tool runs took 97 milliseconds in all, and none took longer than 4 ms. The median model call took about 1.4 seconds.
+Nearly all the time is model calls, so a faster reply means fewer or smaller calls. We added up the spans in Penny's pilot week: 202 traces, one per customer message, across 153 conversations. The 165 tool runs took 97 milliseconds in all, and none took longer than 4 ms. The median model call took about 1.4 seconds.
 
 So a tool that drops from 40 ms to 5 ms saves nothing anyone can feel, while dropping one model call saves a second or more. Each call also sends the whole chat again, so a longer chat costs more tokens (pieces of words) with each call. [Unit 8's Why it's slow lesson](/learn/trace#time) lets you find this in Maya's own chat.
 
@@ -140,22 +157,9 @@ Writing the trace is small next to a model call. Turning tracing off would not m
 > [!more] How we counted
 > This is our own tally, not a benchmark run. It reads the 202 saved traces of Penny's pilot week (`evals/first_week/traces.jsonl`), the same data the Traces page shows. Add up the `ms` of the spans of one kind to repeat it: 165 tool spans, 97 ms in all, longest 4 ms, and a median of about 1.4 seconds for the model spans. Those times were recorded in the pilot week, so a different model will give different times.
 
-## What do unusual traces look like?
-
-Each odd event leaves its own shape, which you can read without any code. In the same week, an outage, a safety stop and a pasted card number each left a different one, and so would hitting the call limit. Here is what to look for:
-
-- An outage ends with an error span, because the provider did not answer.
-- A safety stop ends with a `safety` guardrail span and no model call, because a phrase from the safety list in `business.yaml` matched, in the check in `agent/guardrails.py`, before the model ran.
-- A card number shows a `redact_secrets` guardrail span, and the model only sees the masked text.
-- Hitting the limit of six model calls ends on a `max_steps` guardrail span and a fallback reply. That never happened in the recorded week: the busiest turn made four model calls.
-
-A missing span is also a finding. A customer writes "my pan is smoking" and the trace shows two model calls and no safety span. Nothing crashed, because a crash would leave an error span. The phrase list did not match, so the model answered, and the evals check how it answers.
-
-The 202 traces hold 7 error spans, 5 safety spans and 2 redaction spans. Counting these shapes each day is a cheap early warning. The post on [monitoring an agent in production](/blog/how-to-monitor-an-ai-agent-in-production), Unit 12 of the course, builds on that.
-
 ## How is this different from a tracing product?
 
-A tracing product is a viewer on top of the same data, the plain trace file. Once you point Penny, the service agent we build in our course, at one in `.env`, `agent/otel.py` converts each trace into OpenTelemetry spans, so Langfuse, Phoenix or LangSmith can show the same tree. The course starts with the plain file and its own Traces page, which shows each trace as a tree of spans. Write the record yourself once, in a short file of plain Python, and you know exactly what each span means.
+A tracing product is a viewer on top of the same data, the plain trace file. Once you point Penny at one in `.env`, `agent/otel.py` converts each trace into OpenTelemetry spans, so Langfuse, Phoenix or LangSmith can show the same tree. The course starts with the plain file and its own Traces page, which shows each trace as a tree of spans. Write the record yourself once, in a short file of plain Python, and you know exactly what each span means.
 
 [fig: viewer]
 

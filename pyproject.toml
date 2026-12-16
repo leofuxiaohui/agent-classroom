@@ -1,7 +1,7 @@
 [project]
 name = "support-agent-workshop"
 version = "0.1.0"
-description = "Build and test a customer-support agent, step by step"
+description = "Build and test an AI service agent, step by step"
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.115",
@@ -12,14 +12,16 @@ dependencies = [
   "pyyaml>=6.0",
   "tzdata>=2024.1",  # time zones on Windows (the Day 7 challenge uses zoneinfo)
   "segno>=1.6",
+  # Sends traces over OpenTelemetry, and reads them at the site's own /otlp (Unit 23, agent/otel.py). About 3 MB.
+  "opentelemetry-sdk>=1.27",
+  "opentelemetry-exporter-otlp-proto-http>=1.27",
 ]
 
 [project.optional-dependencies]
 # Search by meaning (Unit 21): a small embedding model that runs on this machine, no key and no API.
 # uv sync --extra vectors   (about 70 MB with the model, which downloads on first use)
 vectors = ["fastembed>=0.4"]
-# Send traces to Phoenix, Langfuse or LangSmith over OpenTelemetry (Unit 23, agent/otel.py).
-# uv run --extra otel ...   (about 3 MB; uv run adds it and keeps the other extras)
+# OpenTelemetry is in the base install now; the extra stays so an old "uv run --extra otel ..." still works.
 otel = ["opentelemetry-sdk>=1.27", "opentelemetry-exporter-otlp-proto-http>=1.27"]
 
 [dependency-groups]

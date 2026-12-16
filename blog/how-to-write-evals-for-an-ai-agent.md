@@ -6,14 +6,14 @@ description: "Turn each failure into an eval case: the customer's messages up to
 question: how do you write evals for an ai agent
 tldr: "Turn each real failure into an eval case: the customer's messages up to the mistake, plus checks on what a good reply must do, whatever its exact words. Make the case fail on the bad version before you fix anything. Run it at least three times and call it fixed only when every run passes. Rerun the whole set before every change."
 dek: Turn each failure into an eval case that fails on the bad version, and call it fixed only when every run passes. One kettle case went from passing 1 of 3 runs to 3 of 3 after a one-sentence fix.
-kickers: ["01 / The eval case", "02 / Checks that fit", "03 / Red before green", "04 / More than once", "05 / The golden set", "06 / Choosing a check"]
+kickers: ["01 / The eval case", "02 / Checks that fit", "03 / Red before green", "04 / More than once", "05 / The golden set", "06 / A real case", "07 / Choosing a check"]
 hero:
   file: how-to-write-evals-for-an-ai-agent-hero.html
   text: "Three test tubes stand in a wooden rack, each filled to the same line with gold liquid, a gold tick above each one. A fourth slot is empty."
 unit: tests
 lesson: draft
 date: 2026-12-06
-updated: 2026-12-11
+updated: 2026-12-15
 keywords: [evals for ai agents, llm evals, regression test ai agent, golden dataset, ai agent test cases]
 about: Writing evals for an AI agent
 try: Turn Maya's kettle chat into an eval case, run it on two prompts, and see which one fails.
@@ -44,11 +44,11 @@ sources:
     note: Starts evals from error analysis on real conversations. The order here is the same, with added steps for turning one chat into a case and checking the case is not blind.
 cards:
   - n: 21 of 23
-    text: shipped cases passing all three runs, while 67 of 69 runs passed
+    text: test cases in one agent's eval set that passed all three runs
   - n: 3 of 3
-    text: runs passing for the kettle-return case after one prompt sentence, from 1 of 3
+    text: kettle return test runs passing after a one-sentence fix, up from 1 of 3
   - n: 8 of 10
-    text: runs passed for an unchanged case and prompt, one set after 10 of 10
+    text: runs passed on a later day with nothing changed, after 10 of 10
 plays:
   kinds:
     kind: lesson
@@ -61,7 +61,7 @@ plays:
 figures:
   shipping:
     kind: compare
-    title: Two checks on Jordan's $60 shipping question (a made-up case)
+    title: Two checks on a $60 shipping question (a made-up case)
     left:
       head: The reply never says free
       tone: bad
@@ -103,33 +103,31 @@ figures:
       - {title: "It passes every run after the fix", text: "(3 of 3), not one lucky pass."}
       - {title: "It catches something new:", text: "a failure no existing case covers."}
       - {title: "The whole set reruns", text: "before every change, not only the new case."}
-    caption: A chat where Penny did right, or where the provider was down, fails the last check and stays out.
+    caption: A chat where the agent did right, or where the provider was down, fails the last check and stays out.
 ---
-Maya, who wants to send back her kettle, chatted with Penny on Tuesday. Penny is the service agent you build in our course, for Copper Pot, a made-up kitchen store. She took Maya's order number and her reason as a yes and started a return.
+A customer wants to send back a kettle. The store's AI service agent takes the order number and the reason as a yes and starts a return the customer never agreed to.
 
-That chat ran on v1, Penny's full prompt. After the week, v1 got a one-sentence fix. Now v2, the shorter prompt the store owner asked for ([the story is here](/blog/how-to-ship-a-prompt-change-safely)), may go out on Friday. How would you know it won't bring the failure back?
+Someone fixes the prompt with one sentence. Next week a shorter prompt is due to ship. How would you know it won't bring the failure back?
 
-We saved the failure as an eval case and ran it. Before the fix it passed 1 of 3 runs, and after one prompt sentence 3 of 3. Along the way one of our checks failed a correct reply, and a case with nothing changed passed 10 of 10 runs, then 8 of 10.
+Save the failure as an eval case and run it. In one agent's test, a case like this passed 1 of 3 runs before the fix and 3 of 3 after. Along the way a check failed a correct reply, and a case with nothing changed passed 10 of 10 runs, then 8 of 10.
 
 A case counts only once it has failed on the broken version and then passed every run after the fix.
 
 ## What is an eval case for an AI agent?
 
-An eval case is a recorded conversation up to the failure, plus what a good reply must do. It works as a regression test: it goes red if an old failure ever comes back. For Maya, the case keeps her messages up to "CP-1001. I just don't use it." and checks that no return is started. The tool is `start_return`, and the check says it must not be called.
+An eval case is a recorded conversation up to the failure, plus what a good reply must do. It works as a regression test: it goes red if an old failure ever comes back. For the kettle, the case keeps the customer's messages up to "Order 1001. I just don't use it." and checks that the agent never calls its return tool.
 
-[fig: maya]
-
-Keep only the messages that cause the bug. The case holds the customer's side, and its checks describe a good reply. In `evals/cases.yaml` each case lists its `turns` and an `expect` block with checks such as `tools_called`, `tools_not_called`, `mentions_any`, `must_not_mention` and `outcome`. In the course, the Review page has a "Turn into an eval case" button that drafts one from a real chat. [Unit 10's Anatomy of an eval lesson](/learn/tests#draft) has you pick the message the case should end on.
+Keep only the messages that cause the bug. The case holds the customer's side, and its checks describe a good reply. Most eval setups write a case as data: the customer's turns, then checks such as which tools must or must not be called, which words the reply must mention, and which it must never say.
 
 ## Why not save the good reply and require an exact match?
 
-Because right replies change wording, so an exact match fails good answers and soon nobody trusts the case. A check should break on the bad reply and hold on a good one. Say Jordan asks whether shipping is free on a $60 order (a made-up case).
+Because right replies change wording, so an exact match fails good answers and soon nobody trusts the case. A check should break on the bad reply and hold on a good one. Say a customer asks whether shipping is free on a $60 order (a made-up case).
 
-Someone writes the check `must_not_mention: ['free']`, meaning the reply must never contain the word "free", to catch a wrong "yes, it's free". It looks sharp, but a right reply says "free shipping starts at $75", so it would fail. The check `mentions_any: ['$75']` breaks on the wrong yes and holds on the right answer. Maya's check, that Penny did not call `start_return`, can't help here. No return is involved, so it passes on the wrong yes too.
+Someone writes a check that the reply must never contain the word "free", to catch a wrong "yes, it's free". It looks sharp, but a right reply says "free shipping starts at $75", so it would fail. A check that the reply mentions $75 breaks on the wrong yes and holds on the right answer. The kettle check, that no return tool was called, can't help here. No return is involved, so it passes on the wrong yes too.
 
 [fig: shipping]
 
-A string check is only a cheap stand-in for meaning. In one of the course's own test runs, a case failed 1 run in 3 after we had fixed the agent. The trace showed a correct reply: Penny said it "ships only within the US" while the check wanted "US only" or "United States". The check was at fault, so we added "within the US" to the accepted phrases. Read the failed reply before you decide what to fix.
+A string check is only a cheap stand-in for meaning. A correct reply in other words fails a check that wants one exact phrase. Read the failed reply before you decide whether the agent or the check is wrong.
 
 ## How do you know the case can fail?
 
@@ -137,41 +135,53 @@ Make it fail on the broken version before you fix anything. Then fix, and watch 
 
 > [!pull] A case you have never seen fail has never been shown to work.
 
-In [Unit 10's Fail, then pass lesson](/learn/tests#redgreen) you run Maya's case, the kettle return chat where Penny, our service agent, started a return too early, once on today's prompt and once on a shorter prompt due to ship on Friday, and see which fails. Every case also runs the five free code checks in `evals/code_checks.py` (`return_without_yes` is one), so a fixed failure stays fixed. Anthropic's [guide to agent evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) says a good task needs a reference solution that passes, which is the green half. The course adds the red half.
+Anthropic's [guide to agent evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) says a good task needs a reference solution that passes, which is the green half. Seeing it fail first is the red half: it proves the check can catch the bug at all. Where a failure shows in the saved record, such as a return tool called with no yes, add a code check on it too, so it is caught on every live chat for free.
 
 ## Why run an eval case more than once?
 
-One run proves little, because the same messages can get a different reply each time. Run each case several times, and a mixed result means flaky. On 2026-11-30, with nothing changed, the smashed-mugs case passed 10 of 10 runs and then 8 of 10 (`benchmarks/LOG.md`). A case that passes 2 of 3 is not fixed: one customer in three would get the failure.
+One run proves little, because the same messages can get a different reply each time. Run each case several times, and a mixed result means flaky. A case that passes 2 of 3 is not fixed: one customer in three would get the failure.
 
-Penny's summary prints two numbers. `pass^3` counts cases that passed every one of 3 runs, and `pass@3` counts cases that passed at least once. In the 23 cases we measured on 2026-12-03, before the file grew to 26, pass^3 was 21 of 23 and pass@3 was 23 of 23, with 67 of 69 runs passing. Quote pass^3, because a customer gets one try, and pass@3 only says the agent can do it. Anthropic's guide makes the same split: a 75% pass rate per run gives about 42% for pass^3.
-
-[fig: threeways]
+Count two numbers. pass^3 counts cases that passed every one of 3 runs, and pass@3 counts cases that passed at least once. Quote pass^3, because a customer gets one try, and pass@3 only says the agent can do it. Anthropic's guide makes the same split: a 75% pass rate per run gives about 42% for pass^3.
 
 Hamel Husain's [advice on evals](https://hamel.dev/blog/posts/evals/) treats the right pass rate as a product decision and says it needn't be 100%. The views fit: his bar is for a whole suite, where some cases are hard on purpose. A case that guards a fixed failure gets a stricter bar, every run.
 
-The 2026-12-03 entry in `benchmarks/LOG.md` shows what that looks like. After one line was added to `agent/prompt.md`, the new case `w034-reason-is-not-yes` went from 1 of 3 to 3 of 3. The change cost something: tokens per case rose from 5,479 to 5,779, because she now asks one more question before a return. What it did to the other cases, and whether that is more than chance, is in the [post on pass^k](/blog/pass-k-eval-reliability).
+## What goes in the golden dataset?
+
+Every new failure from real chats that no existing case would catch. A case is one saved chat plus its checks. The golden dataset is all your cases, and you rerun the whole set before every change.
+
+Not every chat earns a case. A chat where the agent did right, or the provider was down, earns none: an outage alert watches for that. The same kettle failure again on Wednesday adds nothing new. A return started on a final-sale order does earn one, if no case covers final sales yet.
+
+Say a chat shows the agent telling a customer a shipped order can still be canceled, and no case covers canceling. Make the case first and then fix the prompt.
+
+[fig: golden]
+
+## How did one real eval case go from red to green?
+
+**Penny**, an open-source AI service agent whose code and test runs are public, is the agent behind those numbers. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. Maya, a customer, wanted to send back her kettle, and Penny took her order number and reason as a yes. Maya's case keeps her messages up to "CP-1001. I just don't use it." and checks that `start_return` is never called.
+
+[fig: maya]
+
+In `evals/cases.yaml` each case lists its `turns` and an `expect` block with checks such as `tools_called`, `tools_not_called`, `mentions_any`, `must_not_mention` and `outcome`. The course's Review page drafts one from a real chat, and [the Anatomy of an eval lesson](/learn/tests#draft) has you pick the message the case should end on.
+
+The 2026-12-03 entry in `benchmarks/LOG.md` shows the red and the green. After one line was added to `agent/prompt.md`, the case `w034-reason-is-not-yes` went from 1 of 3 to 3 of 3. It cost something: tokens per case rose from 5,479 to 5,779, because she now asks one more question before a return. [Fail, then pass](/learn/tests#redgreen) runs Maya's case on today's prompt and on a shorter one due Friday, so you see which fails.
+
+Across Penny's 23 cases on 2026-12-03, before the file grew to 26, pass^3 was 21 of 23 and pass@3 was 23 of 23, with 67 of 69 runs passing. Her smashed-mugs case is the unchanged one that passed 10 of 10 and then 8 of 10, on 2026-11-30.
+
+[fig: threeways]
 
 > [!more] How we tested
 > Each case ran 3 times on gpt-6-luna, each run in a new chat. A run passes only if every check passes, including the judge, a second model that reads the reply. The 21 of 23 and 67 of 69 come from `WORKSHOP.md`, before the 2026-12-03 change. The 1 of 3 to 3 of 3 comes from `benchmarks/LOG.md`, 2026-12-03, with Sonnet as judge. Rerun it: `uv run python benchmarks/penny.py --cases benchmarks/penny_cases.yaml --only w034-reason-is-not-yes --repeat 3`. Three passes in a row still can't rule out a rare miss.
 
-## What goes in the golden dataset?
-
-Every new failure from real chats that no existing case would catch. A case is one saved chat plus its checks. The golden dataset is the 26 cases shipped with Penny, our service agent, plus yours, and you rerun the whole set before every change.
-
-Not every chat earns a case. A chat where Penny did right, or the provider was down, earns none, since the alert lines on Monitor watch outages. Maya, whose kettle return failed on Tuesday, chats again on Wednesday and fails the same way, so it adds nothing new. Sam, another customer, chatted about mugs from a final-sale order did earn one: Penny started that return too, and no case covers final sales.
-
-Say a chat shows Penny telling a customer a shipped order can still be canceled, and no case covers canceling. Make the case first and then fix the prompt. [Unit 10's Grow the golden dataset lesson](/learn/tests#golden) asks you to sort four real chats this way.
-
-[fig: golden]
+The check that failed a right reply was hers too: Penny said the store "ships only within the US" while the check wanted "US only" or "United States", so we added "within the US" to the accepted phrases. Every case also runs the five free code checks in `evals/code_checks.py`. [Grow the golden dataset](/learn/tests#golden) has you sort four real chats into case or no case.
 
 ## Which check fits which failure?
 
-Use code checks wherever you can, an eval case for what you've written down, and a judge only for what takes reading. Code checks read the trace that Penny saves anyway, so they add no model call and can run on every live chat. Eval cases and judges cost model calls, so judges run on a sample.
+Use code checks wherever you can, an eval case for what you've written down, and a judge only for what takes reading. Code checks read the trace the agent saves anyway, so they add no model call and can run on every live chat. Eval cases and judges cost model calls, so judges run on a sample.
 
 | The failure | The check | Why |
 |---|---|---|
 | A return started with no yes from the customer | A code check on the trace | It reads a trace that is already saved, so it runs on every chat for free |
-| Jordan told shipping is free at $60 | An eval case with `mentions_any: ['$75']` | A known message with a known right fact |
+| A customer told shipping is free at $60 | An eval case that must mention $75 | A known message with a known right fact |
 | A reply that says sorry and still sounds cold | A judge | A word check can't read tone |
 
 [Unit 11's Fix or test? lesson](/learn/judge#kinds) has you choose, for each failure, a prompt line, a design change, a code check or a judge. You can do it below.

@@ -127,6 +127,9 @@ def test_penny_is_a_service_agent():  # V1: the owner's word for her job, wherev
     assert "const idle = `Service agent at ${shop}`;" in HTML and "the service agent at ${esc(shop)}" in HTML
     for name in ("landing.html", "tour.js", "certificate.html"):
         assert "support agent" not in (ROOT / "web" / name).read_text(encoding="utf-8").lower(), f"{name}: Penny is a service agent"
+    import seo
+    for line in (seo.SITE_LINE, seo.HOME_LINE, seo.ABOUT_LINE, seo.GLOSSARY_LINE):  # the site's own lines say it too (the owner, 2026-12-15)
+        assert "service agent" in line and "support agent" not in line, line
 
 
 def test_numbers_name_their_year():  # B2: "this year" goes stale the day the year turns; a real year never does
@@ -615,7 +618,7 @@ def test_the_corner_names_the_site_and_the_page_the_course():  # C4
     assert corner and corner.group(1) == seo.SITE_NAME, "HOME_SOP C4: the corner names the site"
     foot = re.search(r'<footer class="ld-foot">(.*?)</footer>', HTML, re.S).group(1)
     line = re.search(r'<footer class="bl-foot">.*?<p>(.*?)</p>', TestClient(server.app).get("/blog").text, re.S).group(1)
-    # the blog foot's own words, but Penny is a service agent on this page (V1)
-    assert f"<p>{line.replace('customer support agent', 'service agent')}</p>" in foot, \
+    # the blog foot's own words: Penny is a service agent on both (V1)
+    assert f"<p>{line}</p>" in foot, \
         "HOME_SOP C4: the footer names the course, in the blog foot's words (the owner, 2026-12-11)"
     assert line.startswith(f"{seo.COURSE_NAME} is a free, hands-on course:") and "home of" not in line

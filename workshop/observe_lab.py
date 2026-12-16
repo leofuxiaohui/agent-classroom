@@ -2,6 +2,9 @@
 
     GET  /api/learn/observe/spans        a pilot-week trace beside the OpenTelemetry spans agent/otel.py makes of it
     GET  /api/learn/observe/phoenix      is Phoenix up on this laptop, and how many of Penny's traces it holds
+    GET  /api/learn/observe/targets      Lesson 2's two places to send: this site's own receiver, and Phoenix
+    POST /api/learn/observe/send         send the pilot week to one of them, with agent/otel.py, and say what arrived
+    POST /otlp/v1/traces                 the site's own OTLP receiver: it counts what arrives, per send, and keeps nothing else
     GET  /api/learn/observe/find         questions about the whole pilot week, to answer in Phoenix (options only)
     POST /api/learn/observe/find         check one answer: right or not, and where to look
     GET  /api/learn/observe/status       the live send: on or off, where to, what level, sent and dropped so far
@@ -11,10 +14,13 @@
 """
 import json
 import os
+import threading
+import uuid
+import zlib
 from collections import defaultdict
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from agent import guardrails, otel
@@ -22,6 +28,7 @@ from agent.config import ROOT
 from evals import code_checks
 
 router = APIRouter(prefix="/api/learn/observe")
+receiver = APIRouter()  # /otlp: where Lesson 2 sends the week when nothing else is installed
 
 # Three pilot-week turns to open in Lesson 1: a help question, a return a guardrail checked, and one the model never answered.
 PICKS = [("tr_772cd99bae", "A help question"), ("tr_d8425114f3", "A return"), ("tr_d598c48d03", "The model failed")]
@@ -77,6 +84,102 @@ def phoenix():
     except (httpx.HTTPError, ValueError) as e:
         return {"up": False, "url": url, "error": type(e).__name__}
     return {"up": True, "url": url, "version": version, "project": otel.PROJECT, "traces": count, "pilot": len(_pilot())}
+
+
+# ---- Lesson 2: send the week, to the site's own receiver or to Phoenix ----
+# The receiver is a tool with nothing to install: it reads OTLP as Phoenix does and counts what came, per send (the
+# x-copperpot-send header), so two sends never add up and two visitors on the hosted site never see each other's.
+
+SEND_HEADER = "x-copperpot-send"
+MAX_BODY = 8_000_000      # one OTLP request; the exporter sends at most 512 spans in one
+KEEP = 200                # sends remembered, oldest dropped first
+_got: dict[str, dict] = {}
+_got_lock = threading.Lock()
+_sending = threading.Lock()  # one send at a time: each one is 803 spans
+
+
+def _penny_id(span) -> str:
+    """A root span's Penny trace id, from its metadata (agent/otel.py puts it there); else the span's own trace id."""
+    for kv in span.attributes:
+        if kv.key == "metadata":
+            try:
+                return json.loads(kv.value.string_value).get("penny_trace_id") or span.trace_id.hex()
+            except ValueError:
+                break
+    return span.trace_id.hex()
+
+
+@receiver.post("/otlp/v1/traces")
+async def otlp_traces(request: Request):
+    body = await request.body()
+    if len(body) > MAX_BODY:
+        raise HTTPException(413, "Too big for one OTLP request")
+    if request.headers.get("content-encoding", "").lower() == "gzip":
+        d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        body = d.decompress(body, MAX_BODY * 4)
+        if d.unconsumed_tail:
+            raise HTTPException(413, "Too big for one OTLP request")
+    if "protobuf" not in request.headers.get("content-type", ""):
+        raise HTTPException(415, "This receiver reads OTLP over HTTP as protobuf, as agent/otel.py sends it")
+    try:
+        from google.protobuf.message import DecodeError
+        from opentelemetry.proto.collector.trace.v1 import trace_service_pb2 as pb
+    except ImportError:
+        raise HTTPException(501, "The receiver needs the otel packages: run uv sync")
+    req = pb.ExportTraceServiceRequest()
+    try:
+        req.ParseFromString(body)
+    except DecodeError:
+        raise HTTPException(400, "Not an OTLP trace request")
+    spans = [sp for rs in req.resource_spans for ss in rs.scope_spans for sp in ss.spans]
+    roots = {_penny_id(sp) for sp in spans if not sp.parent_span_id}
+    sid = request.headers.get(SEND_HEADER, "")[:64]
+    with _got_lock:
+        g = _got.pop(sid, None) or {"traces": set(), "spans": 0}
+        g["traces"] |= roots
+        g["spans"] += len(spans)
+        _got[sid] = g  # popped and put back: the newest send is last, the oldest goes first
+        while len(_got) > KEEP:
+            _got.pop(next(iter(_got)))
+    return Response(pb.ExportTraceServiceResponse().SerializeToString(), media_type="application/x-protobuf")
+
+
+def _site(request: Request) -> tuple[str, str]:
+    """This site's receiver: the address a student would write in .env, and the one the site posts to itself on."""
+    shown = str(request.base_url).rstrip("/") + "/otlp"
+    host, port = (request.scope.get("server") or ("127.0.0.1", 8800))[:2]
+    return shown, f"http://{'127.0.0.1' if host in ('0.0.0.0', '::', None) else host}:{port}/otlp"
+
+
+@router.get("/targets")
+def targets(request: Request):
+    return {"site": _site(request)[0], "phoenix": phoenix_url(), "traces": len(_pilot()), "installed": otel.installed()}
+
+
+class SendTo(BaseModel):
+    to: str = Field("site", pattern="^(site|phoenix)$")
+
+
+@router.post("/send")
+def send(s: SendTo, request: Request):
+    """The pilot week, moved to end now, through agent/otel.py's send(): the same call scripts/send_traces.py makes.
+    Only the address differs. The two places are fixed here: the page never sends an address of its own."""
+    if not otel.installed():
+        raise HTTPException(501, "Sending needs the otel packages: run uv sync")
+    if not _sending.acquire(blocking=False):
+        raise HTTPException(429, "A send is going on already. Try again in a moment.")
+    try:
+        sid = uuid.uuid4().hex
+        shown, to = _site(request) if s.to == "site" else (phoenix_url(), phoenix_url())
+        week = _pilot()
+        r = otel.send(week, to, {SEND_HEADER: sid}, otel.settings()["content"], otel.shift_to_now(week),
+                      timeout=10 if s.to == "site" else 2)
+    finally:
+        _sending.release()
+    got = _got.get(sid, {"traces": set(), "spans": 0}) if s.to == "site" else None
+    return {"to": s.to, "endpoint": shown, "traces": r["traces"], "spans": r["spans"], "sent": r["sent"],
+            "dropped": r["dropped"], "error": r["last_error"],
+            "received": {"traces": len(got["traces"]), "spans": got["spans"]} if got is not None else None}
 
 
 # ---- Lesson 3: questions about the week, answered from the data, never sent to the page ----

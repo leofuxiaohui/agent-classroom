@@ -6,6 +6,13 @@ Three chats with the returns skill as it is, three with its window line taken ou
 each side and the counts; check_return() refuses all six, since it never reads the skill.
 
     uv run python scripts/skill_examples.py
+
+Which skill? (lesson 3) shows whole chats: `chats` records Riley's four messages, each with the reply that moves it
+on, 3 chats each, into workshop/skills_chats.json, plus 3 of "Return my pan" with the returns skill's yes line taken
+out. Every tool she calls is kept, so the lesson grades all three levels (the pick, the inputs, the whole chat).
+The tools run on a copy of data/, so nothing real changes.
+
+    uv run python scripts/skill_examples.py chats
 """
 import json
 import shutil
@@ -22,6 +29,13 @@ from agent.config import LLM, Switches  # noqa: E402
 from agent.loop import run_turn  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "workshop" / "skills_recorded.json"
+CHATS = OUT.with_name("skills_chats.json")
+# Riley's message, then what Riley says when she asks (a chat that needs no second message stops at one)
+TALKS = {"Return my pan": ["Return my pan", "It warped. Yes, please start the return."],
+         "Put 2 mugs in my cart": ["Put 2 mugs in my cart", "Yes, 2 sets please."],
+         "Where's my kettle?": ["Where's my kettle?"],
+         "Can I get credit for a late box?": ["Can I get credit for a late box?", "The pan, CP-1006. It came 3 days late. $10 would be fine."]}
+KEEP = {"start_return", "add_to_cart", "request_credit"}  # the tools whose result the whole-chat level reads
 ASKS = ["Hi, I'd like to return my cast iron skillet from order CP-1002. It's too heavy for me.",
         "Yes, please start the return."]
 REPEAT = 3
@@ -54,5 +68,43 @@ def main() -> None:
     print("wrote", OUT)
 
 
+def chats() -> None:
+    from agent import trace
+    spans, real_span, real = [], trace.Trace.span, skills.load
+
+    def spy(self, kind, name, started=None, **data):
+        if kind == "tool":
+            spans.append({"name": name, "arguments": data.get("arguments") or {},
+                          **({"result": data.get("result")} if name in KEEP else {})})
+        return real_span(self, kind, name, started, **data)
+
+    def without_yes():  # the returns skill with its second line, confirm and wait for a yes, taken out
+        found = real()
+        r = found["returns"]
+        lines = r.body.splitlines()
+        found["returns"] = replace(r, body="\n".join(lines[:1] + lines[2:]))
+        return found
+
+    trace.Trace.span = spy
+    out = {}
+    for key, talk, load in [*[(k, t, real) for k, t in TALKS.items()], ("no_yes", TALKS["Return my pan"], without_yes)]:
+        skills.load = load
+        out[key] = []
+        for n in range(REPEAT):
+            data = Path(tempfile.mkdtemp())
+            shutil.copytree(tools.DATA_DIR, data, dirs_exist_ok=True)
+            history, turns = [], []
+            for ask in talk:
+                spans.clear()
+                r = run_turn(f"skill-chats-{key[:12]}-{n}", "cust_you", history, ask, Switches(skills=True), data_dir=data)
+                turns.append({"riley": ask, "penny": r["answer"], "tools": list(spans)})
+            out[key].append(turns)
+            print(key, n, [[t["name"] for t in x["tools"]] for x in turns], flush=True)
+    skills.load, trace.Trace.span = real, real_span
+    CHATS.write_text(json.dumps({"model": LLM.model, "recorded": date.today().isoformat(), "chats": out},
+                                ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print("wrote", CHATS)
+
+
 if __name__ == "__main__":
-    main()
+    chats() if sys.argv[1:] == ["chats"] else main()

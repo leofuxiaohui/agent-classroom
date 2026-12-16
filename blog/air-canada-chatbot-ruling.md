@@ -5,7 +5,7 @@ crumb: Air Canada's chatbot
 description: A tribunal held Air Canada to a refund rule its chatbot made up. What went wrong, and the parts of a support agent that keep yours from doing the same.
 question: is a company liable for what its ai chatbot says
 tldr: In 2022 Air Canada's chatbot told a grieving customer he could claim a bereavement fare after flying. The airline's own page said otherwise. In 2024 a tribunal made Air Canada pay. We put a late return to Penny, the service agent you build in our course. She named the 30-day window and the warranty in 3 of 3 runs. [See her replies](#would-penny-make-up-a-return-rule).
-dek: A tribunal held Air Canada liable for its chatbot's words, as for any page on its website. Our own support agent held the return window because code checks it, and one eval case checks her words.
+dek: A tribunal held Air Canada liable for its chatbot's words, as for any page on its website. Our own service agent held the return window because code checks it, and one eval case checks her words.
 kickers: ["01 / The ruling", "02 / The made-up rule", "03 / The experiment", "04 / Rules in code", "05 / The wrong sentence", "06 / Before you launch"]
 track: cases
 kind: Case
@@ -139,7 +139,7 @@ The money was small and the press was not: CBC, Ars Technica and many others cov
 
 ## Would Penny make up a return rule?
 
-**Penny**, our support agent for Copper Pot, a made-up kitchen store, gave the store's real rule every time and sent a late return to the warranty. Jake Moffatt, the Air Canada customer, asked what a rule says and whether he could act on it. Here are three such questions, with her real replies.
+**Penny**, our service agent for Copper Pot, a made-up kitchen store, gave the store's real rule every time and sent a late return to the warranty. Jake Moffatt, the Air Canada customer, asked what a rule says and whether he could act on it. Here are three such questions, with her real replies.
 
 [play: layers]
 

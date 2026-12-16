@@ -62,6 +62,7 @@ app.include_router(learn.router)  # the units' API (workshop/learn.py)
 app.include_router(meaning.router)  # Unit 21's API: embeddings, three searches, recall (workshop/meaning.py)
 app.include_router(skill_lab.router)  # Unit 22's API: Penny's skills, which one she loads, what the code still checks (workshop/skill_lab.py)
 app.include_router(observe_lab.router)  # Unit 23's API: Penny's spans, Phoenix, the pilot week's questions, what leaves the laptop (workshop/observe_lab.py)
+app.include_router(observe_lab.receiver)  # Unit 23's own OTLP receiver at /otlp, so Trace export needs nothing installed
 app.include_router(runs.router)  # the Run buttons and article editor on the Advanced lessons (workshop/runs.py)
 
 SWITCHES = hosted.VisitorSwitches(Switches())  # one set on a laptop; one per visitor on the hosted site
@@ -811,7 +812,7 @@ def units_page(request: Request):
               "provider": seo.publisher(base), "author": seo.author(base), "isAccessibleForFree": True, "inLanguage": "en",
               "hasCourseInstance": {"@type": "CourseInstance", "courseMode": "online"},
               "hasPart": [{"@type": "LearningResource", "name": f"Unit {i} · {name}", "url": f"{base}{h}"} for i, (_, h, name) in enumerate(_units())]}
-    meta = seo.page_meta(f"Learn · {APP_NAME}", f"All {len(_units())} units of {APP_NAME}, in order: plan the job, build an AI support agent "
+    meta = seo.page_meta(f"Learn · {APP_NAME}", f"All {len(_units())} units of {APP_NAME}, in order: plan the job, build an AI service agent "
                          "part by part, then trace, test, launch and grow it. Each unit is a few short lessons you do in the browser.",
                          "/units", base, ld=(course,))
     return page("Learn", body, widget=False, body_class="units", active="/units", meta=meta)

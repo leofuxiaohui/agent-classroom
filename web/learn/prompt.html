@@ -66,8 +66,8 @@
   const P = await api("/api/learn/prompt");
   const store = P.values.store_name, bot = P.values.assistant_name, who = P.values.customer_name, days = P.values.return_window;
   const first = who.split(" ")[0];
-  const SHORT = `You are ${bot}, the support assistant for ${store}, a kitchen store.\nReturns: ${days} days from delivery.\nAnswer in 2 short sentences, warmly.`;
-  const TEMPLATE = "You are {assistant_name}, the support assistant for {store_name}.\nYou are talking to {customer_name}. Today is {today}.\nBe {voice}.";
+  const SHORT = `You are ${bot}, the service agent for ${store}, a kitchen store.\nReturns: ${days} days from delivery.\nAnswer in 2 short sentences, warmly.`;
+  const TEMPLATE = "You are {assistant_name}, the service agent for {store_name}.\nYou are talking to {customer_name}. Today is {today}.\nBe {voice}.";
   const blanks = (t) => [...new Set([...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))];
   const fillIn = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] !== undefined && v[k] !== "" ? v[k] : m);
   const cost = (k) => `<span class="ls-cost">· ${k} real call${k > 1 ? "s" : ""}</span>`;
@@ -578,12 +578,12 @@
       "laptop": {
         "size": [864, 380],
         "box": { "tok": [344, 0, 176, 56], "tmpl": [20, 108, 176, 56], "sys": [344, 108, 176, 56], "cmp": [668, 108, 176, 56], "ex": [236, 216, 176, 56], "facts": [452, 216, 176, 56], "tools": [452, 324, 176, 56] },
-        "edges": [["tok", "sys", "steered by"], ["tmpl", "sys", "fills in"], ["cmp", "sys", ""], ["sys", "ex", "holds"], ["sys", "facts", "holds"], ["facts", "tools", "come from"]]
+        "edges": [["tok", "sys", "steered by"], ["tmpl", "sys", "fills in"], ["sys", "cmp", "run in"], ["sys", "ex", "holds"], ["sys", "facts", "holds"], ["facts", "tools", "come from"]]
       },
       "phone": {
         "size": [340, 352],
-        "box": { "tmpl": [10, 0, 150, 52], "tok": [180, 0, 150, 52], "cmp": [10, 100, 150, 52], "sys": [180, 100, 150, 52], "ex": [10, 200, 150, 52], "facts": [180, 200, 150, 52], "tools": [180, 300, 150, 52] },
-        "edges": [["tok", "sys", "steered by"], ["tmpl", "sys", "fills in"], ["cmp", "sys", ""], ["sys", "ex", "holds"], ["sys", "facts", "holds"], ["facts", "tools", "come from"]]
+        "box": { "tok": [10, 0, 150, 52], "tmpl": [180, 0, 150, 52], "sys": [95, 100, 150, 52], "ex": [10, 200, 100, 52], "facts": [120, 200, 100, 52], "cmp": [230, 200, 100, 52], "tools": [95, 300, 150, 52] },
+        "edges": [["tok", "sys", "steered by"], ["tmpl", "sys", "fills in"], ["sys", "cmp", "run in"], ["sys", "ex", "holds"], ["sys", "facts", "holds"], ["facts", "tools", "come from"]]
       }
     },
     next: { href: "/learn/memory", label: "Memory" },

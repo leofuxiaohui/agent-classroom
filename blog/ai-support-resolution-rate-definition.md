@@ -166,7 +166,7 @@ The course practices this reading in Unit 14's last lesson, where you sort Penny
 
 ## Why does the course use 48 hours?
 
-Because our course on building a support agent had to pick a window for counting reopens, and it picked one a student can count by hand. In [Unit 15's first lesson](/learn/value#resolved), in the unit on what an agent is worth, a chat back about the same thing within 48 hours is a reopen and does not count as a resolution.
+Because our course on building a service agent had to pick a window for counting reopens, and it picked one a student can count by hand. In [Unit 15's first lesson](/learn/value#resolved), in the unit on what an agent is worth, a chat back about the same thing within 48 hours is a reopen and does not count as a resolution.
 
 The lesson calls the window a choice with no standard behind it. A longer one catches more problems that were never fixed, and some new problems too. Zendesk's 72 hours and Intercom's window with no set hours are different choices for different jobs.
 

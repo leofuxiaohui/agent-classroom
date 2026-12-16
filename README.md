@@ -1,8 +1,8 @@
 # Agent Classroom
 
-Build and test a real customer-support agent, one part at a time.
+Build and test a real AI service agent, one part at a time.
 
-It's the website of **Copper Pot**, a fictional home & kitchen store, with **Penny**, a support assistant in a chat widget. Penny answers from the help articles and the catalog (prices, stock), looks up the signed-in customer's orders, starts returns, and hands off to a person on a built-in **Help desk**. Short units take her apart one part at a time, with real model calls to try. **Traces** shows every step she took: switch a part off and watch what breaks.
+It's the website of **Copper Pot**, a fictional home & kitchen store, with **Penny**, a service agent in a chat widget. Penny answers from the help articles and the catalog (prices, stock), looks up the signed-in customer's orders, starts returns, and hands off to a person on a built-in **Help desk**. Short units take her apart one part at a time, with real model calls to try. **Traces** shows every step she took: switch a part off and watch what breaks.
 
 No agent framework. The whole agent is about 2,250 lines of commented Python in `agent/` (counting a stand-in help desk and a reply drafter for it), small enough to read in one sitting, because the point is to see how it works.
 

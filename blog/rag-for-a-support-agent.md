@@ -6,12 +6,12 @@ description: "RAG for a support agent: the code searches your private help artic
 question: how does rag work for a customer support agent
 tldr: RAG, retrieval-augmented generation, means your code searches your private help articles, cuts them into chunks and ranks the chunks against the question. It pastes the best few into the model's request. The model has never read your articles, so without that step it guesses. Keyword search misses synonyms, so we fix gaps by writing customers' words into the article and add search by meaning only if that isn't enough.
 dek: Your code searches the help articles and pastes the best few chunks into the request, so the model answers from text it never learned. Keyword search found the right article for only 3 of 8 questions asked in other words.
-kickers: ["01 / The idea", "02 / Cut and score", "03 / How many chunks", "04 / Where it misses", "05 / The fix", "06 / Search as a tool", "07 / Your own check"]
+kickers: ["01 / The idea", "02 / Cut and score", "03 / Where it misses", "04 / A real agent's misses", "05 / The fix", "06 / Search as a tool", "07 / Your own check"]
 hero:
   file: rag-for-a-support-agent-hero.html
   text: "A happy dog trots away from a bookshelf carrying a gold book in its mouth."
 date: 2026-12-06
-updated: 2026-12-11
+updated: 2026-12-15
 keywords: [rag for customer support, retrieval augmented generation, why rag search misses, bm25 vs embeddings, top-k chunks]
 about: Retrieval-augmented generation for a support chatbot
 unit: knowledge
@@ -39,11 +39,11 @@ sources:
     note: "Shows that chunks lose context, that BM25 handles exact terms well, and that combining it with embeddings beats embeddings alone. For a small store, Penny departs on the default: keywords stay on, and a miss is fixed first in the article's wording."
 cards:
   - n: "3"
-    text: chunks Penny sends the model with each question
+    text: chunks one working agent sends the model with each question
   - n: 15 of 20
     text: questions where keywords ranked the right article in the top 3
   - n: 3 of 8
-    text: questions in other words that keywords got right, against 8 of 8 for hybrid
+    text: reworded questions keyword search got right, against 8 of 8 adding meaning search
 plays:
   misses:
     kind: lesson
@@ -64,7 +64,7 @@ figures:
         - The model has never read the store's articles
         - It answers from kettles in general and sounds sure
     right:
-      head: B, Penny's top 3 chunks pasted in
+      head: B, the top 3 chunks pasted in
       tone: good
       items:
         - The request carries the store's own answer
@@ -88,11 +88,11 @@ figures:
     title: "BM25 in a few lines: a chunk scores by the question's words it shares"
     caption: "`idf` makes a word few chunks use outweigh a common one, and `norm` stops a long chunk winning on length alone. Nothing here knows what a word means."
 ---
-Maya writes in: her kettle light is blinking red. The answer sits in a help article at Copper Pot, a made-up kitchen store, and the store's articles are private. A model has never read them.
+A customer writes in: her kettle light is blinking red. The answer sits in the store's help article, and the store's articles are private. A model has never read them.
 
-So how does Penny, the service agent you build in our course, answer from text the model never saw? And why does her search sometimes miss the right article?
+So how does a service agent answer from text the model never saw? And why does its search sometimes miss the right article?
 
-We asked a real model the kettle question with no article in the request. It guessed, and it sounded sure. With Penny's top 3 chunks of the store's articles pasted in, it answered from the store's own words. [Unit 3, Knowledge](/learn/knowledge#unread) runs each stage on the real articles. The search had a gap too: on questions asked in words the article doesn't use, keyword search found the right article in the top 3 for only 3 of 8.
+Ask a real model the kettle question with no article in the request, and it guesses, sounding sure. Paste the top 3 chunks of the store's articles in, and it answers from the store's own words. The search has gaps too: on an AI service agent we measured, keyword search found the right article in the top 3 for only 3 of 8 questions asked in words the article doesn't use.
 
 In RAG the model writes the reply, and the search decides what it gets to read.
 
@@ -100,33 +100,33 @@ In RAG the model writes the reply, and the search decides what it gets to read.
 
 **RAG stands for retrieval-augmented generation:** your code finds the article that answers the question and puts it in the request, and the model writes the reply from it. The idea comes from a 2020 paper, [Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks](https://arxiv.org/abs/2005.11401), which paired a model with a searchable index of outside text. The model is unchanged and does not browse. Your code runs the search.
 
-Without it, a model asked about the red light has no article in the request, so it answers from kettles in general. The course's Try it shows this, then compares it with the store's real answer.
+Without it, a model asked about the red light has no article in the request, so it answers from kettles in general. Paste the store's real answer in, and the same model writes from it.
 
 [fig: fed]
 
 ## How does the search find the right chunk?
 
-**It cuts each article into chunks, scores them against the question by shared words, and sends the best few.** A whole article is mostly off topic for any one question, and a longer request costs more. In Penny, our service agent, `agent/knowledge.py` splits articles at each `##` heading (`_chunks`). An `Index` class ranks the chunks with BM25, a classic keyword score that favors chunks sharing rare words with the question. It uses no embeddings (lists of numbers that capture what a text means, so "send it back" can land near "return") and no vector database.
+**It cuts each article into chunks, scores them against the question by shared words, and sends the best few.** A whole article is mostly off topic for any one question, and a longer request costs more. A simple setup splits each article at its headings and ranks the pieces with BM25, a classic keyword score that favors chunks sharing rare words with the question. The other route is embeddings (lists of numbers that capture what a text means, so "send it back" can land near "return"), kept in a vector database.
 
-[fig: bm25]
+Each chunk is read alone. A section that says "it's covered for 2 years" and never names the product is useless once it is cut out. Anthropic's [contextual retrieval piece](https://www.anthropic.com/research/contextual-retrieval) makes the same point and prepends context to every chunk by machine. The cheap fix is to write the product name into each answer.
 
-The articles in `data/articles/` come to 124 chunks. The [Chunks & top-k lesson](/learn/knowledge#chunks) in the course has you step through Cut, Words, Score and Send for any question, then ask the model twice: A with your question alone, B with Penny's top 3 chunks pasted in.
+How many chunks should you send? A few. If you send three and the answer ranks fourth, the model never sees it, and every extra chunk makes each request longer. In its own tests, Anthropic's piece found the top 20 worked better than the top 10 or 5. A small help center can pass with fewer, so measure on your own questions.
 
-Each chunk is read alone. A section that says "it's covered for 2 years" and never names the product is useless once it is cut out. Anthropic's [contextual retrieval piece](https://www.anthropic.com/research/contextual-retrieval) makes the same point and prepends context to every chunk by machine. We write the product name into each answer.
-
-## How many chunks should you send the model?
-
-**Penny sends 3.** In Penny, our service agent, the setting is `k=3` in `search_help_center()` in `agent/tools.py`. A question may match four chunks, and if the answer ranks fourth the model never sees it. More chunks catch a low-ranked answer, but every request gets longer.
-
-In its own tests, Anthropic's contextual retrieval piece reports that passing the top 20 chunks worked better than the top 10 or the top 5. Penny's help center is much smaller, so her cases pass with 3, and we haven't measured other values.
-
-The same piece says that for a knowledge base under 200,000 tokens you can skip RAG and put it all in the prompt. Penny's articles come to about 33,000 characters, so they would fit. We still chunk and search, because a real help center grows past what fits in a prompt.
+The same piece says a knowledge base under 200,000 tokens can skip RAG and go whole into the prompt, though a real help center outgrows that.
 
 ## Why does the search miss my question?
 
-**Because customers use other words.** Keyword search matches the words in the question, so a question in other words misses. A quick test shows it on Penny. On 2026-12-06 we ran the search code in `agent/knowledge.py` with two questions. "my pan went rusty" returned the store credit overview, the cast iron section on cracks and warping, and the product safety section on smoke, but not the cast iron section on rust spots. "send it back" returned the damaged-items and dinnerware sections, but not the returns article.
+**Because customers use other words.** Keyword search matches the words in the question, so a question in other words misses. "Send it back" shares no word with a section headed Returns, and "my pan went rusty" may never reach the one on rust spots. Anthropic's contextual retrieval piece recommends combining keywords with embeddings for this reason.
 
-The lesson's Note tells the same story for product search. Sam, shopping for a gift, typed "gift for someone who loves coffee" and missed the mugs until their description said "for coffee or tea".
+## How often does keyword search miss on a real agent?
+
+**Penny**, an open-source AI service agent whose code and test runs are public, finds help articles with keyword search alone, and it missed 5 of 8 questions asked in other words. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. Her `agent/knowledge.py` splits articles at each `##` heading (`_chunks`), and an `Index` class ranks the chunks with BM25, with no embeddings and no vector database.
+
+[fig: bm25]
+
+The articles in `data/articles/` come to 124 chunks, about 33,000 characters, and `search_help_center()` in `agent/tools.py` sends the top `k=3`. The [Chunks & top-k lesson](/learn/knowledge#chunks) steps through Cut, Words, Score and Send for any question.
+
+On 2026-12-06 we ran her search code with two questions. "my pan went rusty" returned the store credit overview, the cast iron section on cracks and warping, and the product safety section on smoke, but not the cast iron section on rust spots. "send it back" returned the damaged-items and dinnerware sections, but not the returns article. Product search tells the same story. Sam, shopping for a gift, typed "gift for someone who loves coffee" and missed the mugs until their description said "for coffee or tea".
 
 The measured version is in our benchmark log (`benchmarks/LOG.md`), 2026-11-30. On a 20-question retrieval set, keywords put the right article in the top 3 for 15, and hybrid (keywords plus embeddings) and vectors (embeddings alone) for 20. For questions in the article's own words, all three got 9 of 9. For questions in other words, keywords got 3 of 8 and hybrid 8 of 8.
 
@@ -136,7 +136,7 @@ The measured version is in our benchmark log (`benchmarks/LOG.md`), 2026-11-30. 
 
 ## How do you fix a missed search?
 
-**Put the customers' own words in the article.** In the rusty-pan test above, Penny, our service agent, missed the cast iron rust section for "my pan went rusty". A line in their words costs nothing to run and works on the next search, because the index rebuilds when an article changes. A search by meaning would also fix it, but it is a second system to keep up. Anthropic's contextual retrieval piece recommends combining keywords with embeddings, and for a small store the course starts cheaper.
+**Put the customers' own words in the article.** In the rusty-pan test above, Penny missed the cast iron rust section for "my pan went rusty". A line in their words costs nothing to run and works on the next search, because the index rebuilds when an article changes. A search by meaning would also fix it, but it is a second system to keep up, so for a small store the course starts cheaper.
 
 In the [Keyword misses lesson](/learn/knowledge#misses), which you can play below, you pick a question, see where the chunk you want ranks, then add the customer's words to it. The lesson's check has two tempting wrong options: move the rust section to the top (position doesn't matter) or tell the model to look harder (the search ranks first).
 
@@ -149,7 +149,7 @@ Hybrid did score higher on the retrieval set, but Penny's chat cases could not t
 
 ## Does the model decide when to search?
 
-**In Penny, yes.** Penny, our service agent, has search as a tool, so the model writes the query and the code runs it. A "hi there" costs no search, and a long, rambling kettle message becomes a short query in the model's own words. The [Search as a tool lesson](/learn/knowledge#tool) shows this on the Traces page.
+**In Penny, yes.** She has search as a tool, so the model writes the query and the code runs it. A "hi there" costs no search, and a long, rambling kettle message becomes a short query in the model's own words. The [Search as a tool lesson](/learn/knowledge#tool) shows this on the Traces page.
 
 The result can tell the model what to do. With no match, the tool returns "Nothing in the help center matched. Say so; don't guess." So if Riley, a customer whose kettle is on its way, asks whether Copper Pot does engraving and nothing matches, Penny says she cannot find it and offers a person.
 

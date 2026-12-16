@@ -87,7 +87,7 @@ print(json.dumps({
 }))
 """, "stores/_starter")
     got = json.loads(out)
-    assert "Juni, the support assistant for Juniper Plant Co." in got["prompt"] and "kitchen" not in got["prompt"]
+    assert "Juni, the service agent for Juniper Plant Co." in got["prompt"] and "kitchen" not in got["prompt"]
     assert "Poison Control" in got["prompt"] and "JP-2001" in got["tools"] and "CP-" not in got["tools"]
     assert "Juniper Plant Co." in got["home"] and "Why Are My Plant" in got["home"]
     assert got["customers"] == ["cust_ava", "cust_leo"]

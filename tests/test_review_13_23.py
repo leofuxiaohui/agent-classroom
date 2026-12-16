@@ -162,7 +162,7 @@ def test_unit_23_says_up_top_it_needs_a_terminal():
     """Send and Find need a terminal, and nothing said so before the lessons (Unit 23). lead: isn't on the page,
     so it goes in needs:, the pill beside the unit's time."""
     src = read("observe.html")
-    assert 'needs: "2 lessons need a terminal"' in src
+    assert 'needs: "1 lesson needs a terminal"' in src  # Trace export sends from the page since 2026-12-15; Find the worst still opens Phoenix
     lead = src[src.index("    lead:"): src.index("    pov:", src.index("    lead:"))]
     assert "terminal" not in lead, "the lead is only in Kai's index: the page never shows it"
     js = read("lesson.js")
@@ -182,7 +182,7 @@ def test_when_skills_pay_counts_the_whole_chat():
     assert body.index('class="sk-bars"') < body.index('data-row="verdict"'), "the finding sits under the bars"
     for line in ("Skipping four short skills saves less than ${more}.", "Skipping ${c} skills' lines in every call saves more than ${more}."):
         assert line in body, line
-    lesson = src[src.index('{ id: "label"'): src.index('{ id: "pick"')]
+    lesson = src[src.index('{ id: "label"'): src.index('{ id: "enforce"')]
     assert "Over that whole chat" in lesson and "23%" in lesson
     assert "how many skills" in lesson and "5 pages" in lesson, "the check is a new case on what she skips, not the Read's words"
 
@@ -221,3 +221,53 @@ def test_skills_names_the_description_once_and_never_has_her_fill_in_a_skill():
     assert src.count("fill in the tool's inputs right") == 3, "the Read, the idea and the map node"
     page = re.sub(r"//[^\n]*", "", src).split("Lesson.start(", 1)[1]  # code comments and keys may say label
     assert not re.findall(r'(?<!")\b[Ll]abel\b(?!"|\s*:)', page), "the description is called a description, never a label"
+
+
+def test_unit_22_review_order_meter_and_write():
+    """The owner's go on the Unit 22 review (2026-12-15): Which skill? comes before When skills pay, so use_skill is
+    seen before it's priced; the meter opens on its finding (returns loaded, four skills); and four wording fixes.
+    Write a skill keeps its old layout (the owner liked the Before): the lines open, the send under the file."""
+    src = read("skills.html")
+    ids = re.findall(r'\{ id: "(\w+)", short:', src)
+    assert ids == ["ctx", "sort", "pick", "label", "enforce", "write"], ids
+    meter = src[src.index("  function meter(el)"): src.index("  // ---- 3.")]
+    assert 'loaded = new Set(["returns"])' in meter and "let at = 0," in meter and "picked" not in meter
+    w = src[src.index("  function write(el)"): src.index("const val = (id)")]
+    assert w.index('id="sk-w-desc"') < w.index('id="sk-w-body"') < w.index('id="sk-w-file"') < w.index('class="ls-pick"') and "<details" not in w
+    assert "prompt, tool, search, skill or never" in src and src.count("skill or never") == 2, "the idea and its map node"
+    assert "With the Skills switch on" not in src and "Every help article" not in src
+    assert "Code can't stop her saying a number" not in src and "Code checks what she does, not every word she says" in src
+
+
+def test_recorded_skill_chats_grade_as_the_lesson_says():
+    """workshop/skills_chats.json (scripts/skill_examples.py chats) holds 3 recordings a message: each passes every level
+    the lesson grades, and the yes line deleted fails, so the count line reads 3 of 3 and 0 of 3. The shown mugs chat asks
+    before Riley's "Yes, 2 sets", so it reads in order."""
+    import json
+    from workshop import skill_lab
+    rec = skill_lab._chats()
+    assert rec["credit_limit"] == 15 and set(rec["shown"]) == set(rec["chats"])
+    calls = lambda chat: [(i, x) for i, t in enumerate(chat) for x in t["tools"]]
+    for key, chats in rec["chats"].items():
+        assert len(chats) == 3, key
+        for chat in chats:
+            did = calls(chat)
+            skills = [x["arguments"]["name"] for _, x in did if x["name"] == "use_skill"]
+            if key == "Where's my kettle?":
+                assert not skills and re.search(r"in transit|tacoma", chat[-1]["penny"], re.I)
+                continue
+            tool = {"no_yes": "start_return", "Return my pan": "start_return", "Put 2 mugs in my cart": "add_to_cart",
+                    "Can I get credit for a late box?": "request_credit"}[key]
+            turn, call = next((i, x) for i, x in did if x["name"] == tool)
+            assert len(skills) == 1
+            if key == "Return my pan":
+                assert turn == 1 and call["arguments"]["order_id"] == "CP-1006" and "warp" in call["arguments"]["reason"].lower()
+            elif key == "no_yes":
+                assert turn == 0, "started before Riley's yes"
+            elif key == "Put 2 mugs in my cart":
+                assert call["arguments"]["quantity"] == 2 and call["result"]["added"]
+            else:
+                assert call["arguments"]["order_id"] == "CP-1006" and call["result"]["credited"]
+    mugs = rec["chats"]["Put 2 mugs in my cart"][rec["shown"]["Put 2 mugs in my cart"]]
+    assert mugs[0]["penny"].rstrip().endswith("?")
+    assert json.loads(skill_lab.CHATS.read_text(encoding="utf-8"))["model"]

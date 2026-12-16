@@ -39,8 +39,9 @@ def test_what_you_built_links_every_unit():  # the course's last end screen
     assert 'output: {\n      id: "built"' in src
 
 
-def test_skills_meter_opens_with_nothing_picked():  # I2: the first press is the student's
-    assert "let at = 0, picked = false" in page("skills")
+def test_skills_meter_opens_on_the_finding():  # G29, the owner's go (2026-12-15): returns loaded at 4 skills
+    src = page("skills")
+    assert 'let at = 0, loaded = new Set(["returns"])' in src  # the student's first press is 40 or 400
 
 
 def test_voice_has_one_lead_press():  # I2

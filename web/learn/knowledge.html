@@ -76,7 +76,7 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
   const { esc, flow, askBox, reply, api, chat, n, link } = Lesson;
   const P = await api("/api/learn/prompt");
   const bot = P.values.assistant_name, store = P.values.store_name;
-  const SYSTEM = `You are ${bot}, the support assistant for ${store}, a kitchen store. Answer in 2 or 3 sentences.`;
+  const SYSTEM = `You are ${bot}, the service agent for ${store}, a kitchen store. Answer in 2 or 3 sentences.`;
   const explain = (q, k = 5) => api(`/api/learn/explain?q=${encodeURIComponent(q)}&k=${k}`);
   const pick = (items, on) => `<div class="ls-pick">${items.map((x) => `<button type="button" data-q="${esc(x)}" aria-pressed="${x === on}">${esc(x)}</button>`).join("")}</div>`;
   const RAG = [{ label: "The question", sub: "“my kettle is blinking red”", ring: "around", id: "q" }, { label: "Search", sub: "find the best parts of the articles", ring: "code", id: "s" },
@@ -477,12 +477,12 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
       "laptop": {
         "size": [864, 380],
         "box": { "hall": [128, 0, 176, 56], "tools": [560, 0, 176, 56], "art": [128, 108, 176, 56], "tool": [560, 108, 176, 56], "chunk": [128, 216, 176, 56], "kw": [560, 216, 176, 56], "topk": [20, 324, 176, 56], "miss": [344, 324, 176, 56], "vec": [668, 324, 176, 56] },
-        "edges": [["hall", "art", "prevented by"], ["art", "chunk", "cut into"], ["tool", "tools", "is one of"], ["chunk", "kw", "scored by"], ["tool", "kw", "runs"], ["kw", "topk", "returns"], ["kw", "miss", "causes"], ["miss", "vec", "fixed by"]]
+        "edges": [["hall", "art", "prevented by"], ["art", "chunk", "cut into"], ["tools", "tool", "such as"], ["chunk", "kw", "scored by"], ["tool", "kw", "runs"], ["kw", "topk", "returns"], ["kw", "miss", "causes"], ["miss", "vec", "fixed by"]]
       },
       "phone": {
         "size": [340, 552],
         "box": { "hall": [10, 0, 150, 52], "art": [10, 100, 150, 52], "tools": [180, 100, 150, 52], "chunk": [10, 200, 150, 52], "tool": [180, 200, 150, 52], "kw": [95, 300, 150, 52], "topk": [10, 400, 150, 52], "miss": [180, 400, 150, 52], "vec": [180, 500, 150, 52] },
-        "edges": [["hall", "art", "prevented by"], ["art", "chunk", "cut into"], ["tool", "tools", "is one of"], ["chunk", "kw", "scored by"], ["tool", "kw", "runs"], ["kw", "topk", "returns"], ["kw", "miss", "causes"], ["miss", "vec", "fixed by"]]
+        "edges": [["hall", "art", "prevented by"], ["art", "chunk", "cut into"], ["tools", "tool", "such as"], ["chunk", "kw", "scored by"], ["tool", "kw", "runs"], ["kw", "topk", "returns"], ["kw", "miss", "causes"], ["miss", "vec", "fixed by"]]
       }
     },
     next: { href: "/learn/tools", label: "Tools" },

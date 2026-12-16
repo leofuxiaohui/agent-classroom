@@ -4,7 +4,7 @@ crumb: Cursor's support bot
 description: Cursor's support bot told customers a one-device rule existed. It didn't. Why a bot makes up a rule, and how reading chats and one eval case catch it.
 question: why did cursor's ai support bot make up a policy
 tldr: In April 2025 an AI support reply told a Cursor customer that a one-device login limit was company policy. It wasn't. A bug had logged people out, and customers began cancelling before anyone noticed a bot wrote the reply. We asked Penny, the service agent you build in our course, the same kind of question. She found no such rule in 3 of 3 runs. [See her replies](#would-penny-make-up-a-one-device-rule).
-dek: Cursor's bot most likely filled a gap with a rule that sounds real, a one-device login limit that never existed. Our own support agent found no such rule in all three runs, and an eval case now checks it.
+dek: Cursor's bot most likely filled a gap with a rule that sounds real, a one-device login limit that never existed. Our own service agent found no such rule in all three runs, and an eval case now checks it.
 kickers: ["01 / The invented rule", "02 / Reading chats", "03 / The experiment", "04 / The eval case", "05 / Why it held", "06 / A failing case", "07 / Your own agent"]
 track: cases
 kind: Case

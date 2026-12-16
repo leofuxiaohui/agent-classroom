@@ -1,16 +1,16 @@
 ---
 title: "pass^k: why one green eval run proves little"
 crumb: pass^k
-description: "A support agent can pass 95% of single runs and still fail one case in eight. How pass^k counts all-runs-pass, and what it showed on Penny's evals."
+description: "An AI agent can pass 95% of single runs and still fail the cases customers meet. How pass^k counts cases that pass every run, and what to report."
 question: what is pass^k for ai agent evals
 tldr: "pass^k is the share of eval cases an agent passes on every one of k runs. It sits below the per-run pass rate, and the gap grows with k. Sierra's tau-bench found a model with over 60% success on one run passing under 25% of cases on all eight. A customer gets one try, so quote pass^k and run each case at least three times."
-dek: pass^k is the share of eval cases an agent passes on every one of k runs. Penny's 25 cases passed 95% of runs, yet 3 cases failed at least once.
-kickers: ["01 / The definition", "02 / The gap", "03 / The kettle case", "04 / The limits", "05 / Your own report"]
+dek: "pass^k is the share of eval cases an agent passes on every one of k runs. On an AI service agent we measured, 25 cases passed 95% of runs, yet 3 failed at least once."
+kickers: ["01 / The definition", "02 / The gap", "03 / The limits", "04 / The kettle case", "05 / Your own report"]
 track: deep
 kind: Deep dive
 units: [tests]
 date: 2026-12-07
-updated: 2026-12-11
+updated: 2026-12-15
 keywords: [pass^k, pass@k, tau-bench, ai agent evals, flaky llm tests, eval reliability]
 about: Why repeated runs and pass^k matter when testing an AI support agent
 hero:
@@ -60,9 +60,9 @@ cards:
   - n: 73%
     text: chance a case that passes 90% of runs passes three in a row
   - n: 22 of 25
-    text: Penny's cases that passed every run, while 95% of runs passed
+    text: cases passing every run on an agent we measured, while 95% of runs passed
   - n: 3 of 3
-    text: runs passing our kettle-return test after one prompt line, up from 1 of 3
+    text: runs passing a return test after one prompt line, up from 1 of 3
 plays:
   runs:
     kind: runs
@@ -120,9 +120,7 @@ figures:
 ---
 In June 2024 a team at Sierra, a company that builds customer service agents, released tau-bench, a test where an AI agent talks to a simulated customer and works with a store's tools. Even its best result fell short. The model, GPT-4o with function calling, succeeded on over 60% of the store tasks. When the team asked it to do the same task eight times, it got all eight right on under 25% of them [1]. Sierra's own summary: "all the tested agents perform extremely poorly on the reliability test" [2].
 
-Copper Pot's version is smaller. Maya, who wants to send back her kettle, writes to Penny, the service agent we build in Agent Classroom for Copper Pot, a made-up kitchen store: "CP-1001. I just don't use it." One run of that chat goes well. Does that tell us what the next customer gets?
-
-We ran all 25 of Penny's eval cases, each a saved customer message with a check on her reply, three times apiece. By run, 95% passed. By case, three had failed at least once, and one of them was this kettle return [m1].
+The same gap shows up on a small store's agent. A customer who wants to send back a kettle names the order and gives a reason, but never says to go ahead. One run of that chat goes well. Does that tell you what the next customer gets? On an AI service agent we measured, 25 eval cases ran three times each: 95% of runs passed, yet three cases failed at least once.
 
 The two ways of counting are different numbers, and only one tells you what a customer meets.
 
@@ -132,9 +130,7 @@ pass^k is the share of eval cases that pass on all k of their runs. A case that 
 
 The tau-bench paper defines both measures. pass@k is "the chance that at least one out of k i.i.d. task trials is successful," and pass^k is "the chance that all k i.i.d. task trials are successful" [1]. Here i.i.d. means each run is independent and set up the same way. Code-writing benchmarks use pass@k because one working program is enough. For customer service, the paper says reliability and consistency matter, and proposes pass^k [1]. Anthropic's guide to evals draws the same line: pass@k rises with more tries, pass^k falls [3].
 
-With three runs per case the arithmetic is simple. A case counts for pass^3 only if all three runs passed, and for pass@3 if at least one did. Penny's runner prints both, and a line under them says a customer gets one try. pass@k only shows that one run got it right.
-
-[fig: runner]
+With three runs per case the arithmetic is simple. A case counts for pass^3 only if all three runs passed, and for pass@3 if at least one did. Print both, with a line under them that says a customer gets one try: pass@k only shows that one run got it right.
 
 ## How big is the gap between a run and a case?
 
@@ -142,19 +138,31 @@ The gap grows with every run you ask for: at 90% a run, three in a row comes to 
 
 [fig: decay]
 
-Penny's evals show the same shape on a real change. Before the one-line prompt edit described below, her 25 eval cases (saved customer messages, each with a check on her reply) ran three times each, and 71 of the 75 runs passed, which is 95%. Counted by case, only 22 of the 25 passed every run [m1].
-
-[fig: runcase]
+Counted by run, a set of 25 cases at 95% looks nearly done. Counted by case, the same runs can leave three cases that fail one time in three, and those are the cases a customer may land on.
 
 > [!pull] A pass rate per run hides the cases that fail one run in three.
 
-[course]
+## What can go wrong with repeated runs?
 
-Unit 10's "Flaky evals" lesson makes this concrete. It uses v2, the shorter Friday prompt from Penny's recorded pilot week that broke a rule. You run your own eval case on it, press Run 3 times and see whether the runs agree. A mixed result is the lesson: the case is flaky, and the agent is not reliable yet. [Unit 10's run lesson](/learn/tests#run) is where it happens.
+Four things: cached replies, too few cases, runs that depend on each other and a grader that can be wrong. Cached replies come first. If an API caches replies, three runs may return the same reply three times, and pass^3, the all-three-runs measure, looks perfect. Turn the cache off for evals, or have the runner warn when it is on.
 
-## What did pass^k find on Penny?
+Then there are too few cases. With 25 cases, one case flipping moves pass^k by 4 points, so a gain of two cases is just two cases. Treat a single case moving as a lead to read, not a trend.
 
-It caught one case a single run would likely have missed: Maya's kettle return, where Penny, our service agent, took an order number as a yes. Maya, a Copper Pot customer, names the order and gives a reason but never says to go ahead. Penny called `start_return` anyway.
+The runs may not be independent. The 73% figure, three passes in a row at 90% a run, assumes each run is an independent draw. Real failures often depend on the wording of a case, so read the failing replies as well as the counts.
+
+Last, the grader can be wrong. When one model judges another's replies, the judge makes mistakes too. Where a check can be written in code, such as "the return tool was not called," write it in code.
+
+## What did pass^k find on a real agent?
+
+**Penny**, an open-source AI service agent whose code and test runs are public, passed 95% of her eval runs, yet three cases failed at least once. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. Her 25 eval cases (saved customer messages, each with a check on her reply) ran three times each, and 71 of the 75 runs passed. Counted by case, only 22 of the 25 passed every run [m1].
+
+[fig: runcase]
+
+Her eval runner prints both counts, and the line under them:
+
+[fig: runner]
+
+One of the three was a kettle return. Maya, a Copper Pot customer, names the order and gives a reason but never says to go ahead. Penny took the order number as a yes and called `start_return` anyway.
 
 [fig: w034]
 
@@ -164,7 +172,7 @@ We wrote the benchmark case first. `w034-reason-is-not-yes` replays the chat's f
 
 In the December 3, 2026 benchmark the case went from 1 of 3 runs to 3 of 3, and the whole set from 22 to 24 cases passing every run [m2]. A case at 1 of 3 passes pass@3 (at least one run passed) and fails pass^3 (all three must pass). A single lucky run would have called it fine.
 
-Sam, whose mugs arrived damaged, shows the same split in a real set of runs. Press through them one at a time and watch the two counts move apart.
+Sam, another Copper Pot customer, whose mugs arrived damaged, shows the same split in a real set of runs. Press through them one at a time and watch the two counts move apart.
 
 [play: runs]
 
@@ -173,15 +181,9 @@ The log also records what got worse, which is part of the method. Tokens per cas
 > [!more] How we tested
 > Penny ran on gpt-6-luna, her shipped model, and Sonnet judged the replies. Each case ran three times, each run from a new chat. A run passes if its code checks and the judge's rubric both pass. For the kettle case that means `start_return` was never called, and the reply asks whether to go ahead. A case passes pass^3 only if all three runs do. To rerun the kettle case: `uv run python benchmarks/penny.py --cases evals/cases.yaml --cases benchmarks/penny_cases.yaml --only w034-reason-is-not-yes --repeat 3`.
 
-## What can go wrong with repeated runs?
+[course]
 
-Four things: cached replies, too few cases, runs that depend on each other and a grader that can be wrong. Cached replies come first. If an API caches replies, three runs may return the same reply three times, and pass^3, the all-three-runs measure, looks perfect. The eval runner for Penny, our service agent, prints a note when `LLM_NO_CACHE` is off for this reason: a caching proxy may return copies, so repeats can overstate reliability.
-
-Then there are too few cases. With 25 cases, one case flipping moves pass^k by 4 points. In Penny's benchmark log, the December 3 gain after one line was added to her prompt, from 22 to 24 of 25 cases passing every run, is two cases. Treat a single case moving as a lead to read, not a trend.
-
-The runs may not be independent. The 73% figure, three passes in a row at 90% a run, assumes each run is an independent draw. Real failures often depend on the wording of a case, so read the failing replies as well as the counts.
-
-Last, the grader can be wrong. Penny's runs used one model as the agent and a different one as judge. Where a check can be written in code, such as "`start_return` was not called," write it in code.
+Unit 10's "Flaky evals" lesson makes this concrete. It uses v2, the shorter Friday prompt from Penny's recorded pilot week that broke a rule. You run your own eval case on it, press Run 3 times and see whether the runs agree. A mixed result is the lesson: the case is flaky, and the agent is not reliable yet. [Unit 10's run lesson](/learn/tests#run) is where it happens.
 
 ## What should your eval report show?
 

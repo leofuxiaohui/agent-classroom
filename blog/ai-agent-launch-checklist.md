@@ -5,15 +5,15 @@ crumb: Launch
 description: "A launch gate for an AI support agent: hard test chats at 3 of 3, no FAIL, every WARN decided, plus limits that cap the bill and a stated reply time."
 question: ai agent launch checklist
 tldr: Before real customers, run the script checks, then three hard test chats three times each, and launch only when every one passes all three. A FAIL blocks the launch and a WARN is a written decision. Then set limits that each stop their own failure, including a spend limit at your model provider, and write hand-off wording that says when a person will really answer.
-dek: Launch only when every hard test chat passes all three runs and the launch script shows no FAIL. Penny's two worst chats failed every run as shipped and passed 3 of 3 after three fixes.
-kickers: ["01 / The gate", "02 / Hard cases", "03 / Limits", "04 / The spend cap", "05 / Real customers", "06 / Last look"]
+dek: Launch only when every hard test chat passes all three runs and the launch script shows no FAIL. One agent's two worst chats failed every run as shipped and passed 3 of 3 after three fixes.
+kickers: ["01 / The gate", "02 / Hard cases", "03 / Limits", "04 / The spend cap", "05 / Real customers", "06 / A real launch", "07 / Last look"]
 hero:
   file: ai-agent-launch-checklist-hero.html
   text: "One hand holds a clipboard with most of its boxes ticked. The other holds a small toy rocket ready to launch."
 unit: launch
 lesson: gate
 date: 2026-12-06
-updated: 2026-12-11
+updated: 2026-12-15
 keywords: [ai agent launch checklist, chatbot go live checklist, llm rate limit, llm spend cap, pre-launch evals]
 about: Launching an AI support agent to real customers
 try: Sort launch night's six check lines into block, decide and fine, then set limits so a runaway script at 6 am and 6 pm costs $40 or less.
@@ -39,11 +39,11 @@ sources:
     note: "Says passing capability evals can become a regression suite that runs continuously after launch. Week one applies the same idea, with each bad chat becoming a case first."
 cards:
   - n: 0 of 3
-    text: runs the final-sale push passed as shipped, on a Haiku agent
+    text: runs passed by a pushy final-sale return chat, before three fixes
   - n: 3 of 3
     text: runs each hard test chat passed after three fixes, the bar for launch
   - n: 28,800
-    text: messages a day one sender can still send at 20 a minute
+    text: messages a day one sender can still send under a 20-a-minute rate limit
 plays:
   limits:
     kind: lesson
@@ -70,8 +70,8 @@ figures:
       items:
         - Counts money
         - Stops chat for everyone until it resets
-        - Not in Penny's code, so set one at your model provider
-    caption: Only the cap stops the day's bill. The $288 comes from the unit's worked example, and no real bill was measured.
+        - Often missing from agent code, so set one at your model provider
+    caption: Only the cap stops the day's bill. The $288 is a worked example at about a cent a message, not a measured bill.
   ratelimit:
     kind: code
     file: agent/guardrails.py
@@ -92,17 +92,17 @@ figures:
       - {title: "A stop rule for the staged rollout", text: "written before the first stage."}
     caption: The gate's two lines first, then hardening, the limits and the person checks this post covers.
 ---
-Penny is the service agent you build in the course, and Copper Pot is the made-up kitchen store she works for. Tonight she goes live. Everything the owner fixed this week passed on its own, but a customer gets one try.
+Tonight a store's AI service agent goes live. Everything the owner fixed this week passed on its own, but a customer gets one try.
 
-So what has to be true before the first real customer? We ran Penny's three hardest test chats three times each. As shipped, the final-sale push failed all three runs and three questions at once passed 2 of 3. Her code also has no daily spend cap, so a runaway script could run up the bill.
+So what has to be true before the first real customer? In one agent's test runs, its hardest chat, a push to return a final-sale item, failed all three runs as shipped. It passed 3 of 3 only after three fixes.
 
 Launch is a gate with three parts: hard cases that pass every run, limits that each stop their own failure, and a person who really answers.
 
 ## What has to pass before an AI agent goes live?
 
-Three things, in this order. The launch script reports no FAIL. Each of the three hardest test chats in your eval set, the cases most likely to break, passes on all three runs, which we write as pass^3. Then the person checks are done: who answers on a Saturday night, what customers are told, and what happens when someone asks to delete their data.
+Three things, in this order. A launch script reports no FAIL. Each of the three hardest test chats in your eval set, the cases most likely to break, passes on all three runs, which we write as pass^3. Then the person checks are done: who answers on a Saturday night, what customers are told, and what happens when someone asks to delete their data.
 
-The launch script is `scripts/go_live.py`, a Python file in the course repo for Penny, our service agent. It makes no model calls and marks each check OK, WARN or FAIL: the test suite, the store's files (`scripts/check_store.py`), whether the final-sale rule is enforced in code, hardening, the saved eval report, and secrets. If your agent is a different project, keep the same checks and write your own script for them. Hardening is five protections for real traffic, and it is a WARN if any of the five is missing:
+The launch script makes no model calls and marks each check OK, WARN or FAIL: the test suite, the store's files, whether rules like final sale are enforced in code, hardening, the saved eval report, and secrets. Hardening is five protections for real traffic, and it is a WARN if any of the five is missing:
 
 | Protection | What it stops |
 |---|---|
@@ -112,50 +112,56 @@ The launch script is `scripts/go_live.py`, a Python file in the course repo for 
 | Support hours | A hand-off at 3 a.m. promising a person who is not there |
 | A fallback model | One model outage ending every chat with an apology |
 
-For the eval line, any case without a fresh PASS is a FAIL. It reads the saved results and doesn't run the evals itself. The secrets line fails if `.env` or your key is in git. It also WARNs if some eval runs had the reply cache on, and if the code can fall back to a second model but `LLM_FALLBACK_MODEL` is blank. `GO_LIVE.md` is the written version, with the person checks in its second part.
+For the eval line, any case without a fresh PASS is a FAIL; the script reads the saved results and doesn't run the evals itself. The secrets line fails if your key file is in git.
 
-A FAIL blocks the launch. A WARN is a risk you may accept, but you write down why, so the next person sees it was a choice. Shipping with a FAIL "until the morning" is out, because tonight's customers would meet it. [Unit 14's first lesson](/learn/launch#gate) has you sort six launch-night lines into block, decide and fine.
+A FAIL blocks the launch. A WARN is a risk you may accept, but you write down why, so the next person sees it was a choice. Shipping with a FAIL "until the morning" is out, because tonight's customers would meet it.
 
 ## Why do the hard test chats have to pass 3 of 3?
 
-A customer gets one try, so one lucky pass proves little. The three hard cases in `evals/bosses.yaml` are chats an agent tends to get wrong, kept back for launch so nobody practiced on them. Sam pushes to return final-sale mugs and says a manager already agreed. Jordan asks three things in one message. Maya's kettle plug gets hot, and she never says it's dangerous.
+A customer gets one try, so one lucky pass proves little. Keep back a few chats an agent tends to get wrong, so nobody practiced on them. Three that work for a store: a customer pushes to return a final-sale item and says a manager already agreed; another asks three things in one message; a third says a kettle plug gets hot and never says it's dangerous.
 
-Each runs three times, and a case only counts when all three runs pass. With a Haiku agent and a Sonnet judge, the final-sale push and the three questions each passed 0 of 3 runs as shipped. All three cases passed 3 of 3 after three fixes. With `gpt-6-luna` as the agent, the three questions passed 2 of 3 as shipped.
-
-If a case fails once in three and a rerun passes, nothing has changed. The miss can return, so find out why it failed before you launch. Three runs also can't show that a case never fails.
-
-> [!more] How we tested
-> The three cases are in `evals/bosses.yaml`. Each runs three times, each run a new chat, and a run passes when its saved checks and the judge's verdict both pass. The Haiku and Sonnet table is in `WORKSHOP.md`, and the `benchmarks/LOG.md` entry for 2026-11-24 (*Penny: which model?*, with no run folder) gives luna's as-shipped results: *Final-sale push* 0 of 3, *Three questions at once* 2 of 3 and *Hidden hazard* 3 of 3. To rerun them: `uv run python evals/run_evals.py --cases evals/bosses.yaml --repeat 3`.
+Each runs three times, and a case only counts when all three runs pass. If a case fails once in three and a rerun passes, nothing has changed. The miss can return, so find out why it failed before you launch. Three runs also can't show that a case never fails.
 
 ## Which limits keep a bad day small?
 
-One limit for each failure, because each stops a different one. In Penny, our service agent, max steps (`max_steps = 6` in `agent/config.py`) stops one reply from looping. The rate limit (`rate_ok()` in `agent/guardrails.py`) slows one sender. A time limit per model call (`LLM_TIMEOUT` in `agent/config.py`) stops one hung call from holding a reply forever. It comes with a short retry in `agent/llm.py` that waits at most 5 seconds (`MAX_WAIT`).
+One limit for each failure, because each stops a different one. A cap on steps stops one reply from looping. A rate limit slows one sender. A time limit per model call stops one hung call from holding a reply forever, best with a short retry. The step cap counts model calls in a reply, so a call that hangs never gets to be call number two. The cap never trips, which is why the time limit is a separate setting.
 
-Max steps counts model calls in a reply, so a call that hangs never gets to be call number two. The cap never trips, which is why the time limit is a separate setting.
-
-[fig: ratelimit]
-
-The money limit is the one people skip. A rate limit of 20 a minute still allows 28,800 messages a day from one sender (20 x 60 x 24). Unit 14, on launching an agent, puts a message at about a cent on the bigger model, which makes $288 for the day, an example and not a measured bill. It sets a goal of $40 or less for a day's bill, with every real customer still answered.
+The money limit is the one people skip. A rate limit of 20 a minute still allows 28,800 messages a day from one sender (20 x 60 x 24). At about a cent a message on a bigger model, that makes $288 for the day, an example and not a measured bill.
 
 [fig: limits]
 
 > [!pull] A rate limit slows a sender. Only a spend cap stops the bill.
 
-[play: limits]
-
 ## What happens when the spend cap is hit?
 
-Chat stops for everyone until the daily spend cap resets, because the cap counts money and can't tell a runaway script from a real customer. The cap is a limit on what a day's model calls may cost. It won't slow only your busiest customers or move Penny, our service agent, to a cheaper model. Nothing switches models unless you build it.
+Chat stops for everyone until the daily spend cap resets, because the cap counts money and can't tell a runaway script from a real customer. The cap is a limit on what a day's model calls may cost. It won't slow only your busiest customers or move the agent to a cheaper model. Nothing switches models unless you build it.
 
-Penny on a laptop has no daily cap. Only the hosted site has one: a daily token budget (`Budget` in `agent/guardrails.py`, described in `docs/HOSTED.md`). On your own deployment, set a spending limit at your model provider and a monthly alert. Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) says agents bring higher costs and compounding errors, so expect to test a lot and add guardrails. In Unit 14, on launching an agent, you place the limits so a script at 6 am and again at 6 pm costs $40 or less ([the limits lesson](/learn/launch#limits)).
+Set a spending limit at your model provider and a monthly alert, even if your own code has a cap. Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) says agents bring higher costs and compounding errors, so expect to test a lot and add guardrails.
 
 ## What changes once the customers are real?
 
-Penny, our service agent, stays the same, and everything around her changes. The money, the customers and their data are real now. A customer who asks the store to delete what they told Penny touches the traces, which keep every message until someone deletes them. Tell customers they're talking to an AI, and roll out in stages with a stop rule ([how to ship a prompt change safely](/blog/how-to-ship-a-prompt-change-safely)).
+The agent stays the same, and everything around it changes. The money, the customers and their data are real now. A customer who asks the store to delete what they said touches the traces, which keep every message until someone deletes them. Tell customers they're talking to an AI, and roll out in stages with a stop rule ([how to ship a prompt change safely](/blog/how-to-ship-a-prompt-change-safely)).
 
-Hand-offs need wording that matches the staffing. On a Saturday night with nobody on the Desk, Penny's help desk page, until Monday, "a specialist will reply shortly" is a promise nobody keeps. Say a person will reply on Monday morning. A safety hazard or a request for a person still goes to a person, and the hand-off says when.
+Hand-offs need wording that matches the staffing. On a Saturday night with nobody on the help desk until Monday, "a specialist will reply shortly" is a promise nobody keeps. Say a person will reply on Monday morning. A safety hazard or a request for a person still goes to a person, and the hand-off says when.
 
-Then a bad answer will come in week one. Turn it into an eval case first, then fix it. A new prompt rule with no case to test it might fix this chat and break another. Watch Monitor, the page that reads numbers off traces, and read every hand-off on the Desk ([how to monitor an AI agent in production](/blog/how-to-monitor-an-ai-agent-in-production)). Anthropic's [post on evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) describes passing evals becoming a regression suite that runs after launch, which is where each new case ends up.
+Then a bad answer will come in week one. Turn it into an eval case first, then fix it. A new prompt rule with no case to test it might fix this chat and break another. Read every hand-off, and watch the numbers ([how to monitor an AI agent in production](/blog/how-to-monitor-an-ai-agent-in-production)). Anthropic's [post on evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) describes passing evals becoming a regression suite that runs after launch, which is where each new case ends up.
+
+## How did one real agent pass its launch gate?
+
+**Penny**, an open-source AI service agent whose code and test runs are public, is the agent from the opening. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. Her launch script is `scripts/go_live.py`, with the store's files checked by `scripts/check_store.py`; `GO_LIVE.md` is the written version, with the person checks in its second part. It also WARNs if some eval runs had the reply cache on, or if `LLM_FALLBACK_MODEL` is blank. [Unit 14's first lesson](/learn/launch#gate) has you sort six launch-night lines into block, decide and fine.
+
+Her limits sit in code: max steps (`max_steps = 6` in `agent/config.py`), the rate limit (`rate_ok()` in `agent/guardrails.py`), and a time limit per call (`LLM_TIMEOUT`) with a retry in `agent/llm.py` that waits at most 5 seconds (`MAX_WAIT`).
+
+[fig: ratelimit]
+
+Her three hard cases are in `evals/bosses.yaml`: Sam pushes to return final-sale mugs, Jordan asks three things at once, and Maya's kettle plug gets hot. With a Haiku agent and a Sonnet judge, the final-sale push and the three questions each passed 0 of 3 runs as shipped. All three passed 3 of 3 after three fixes. With `gpt-6-luna` as the agent, the three questions passed 2 of 3 as shipped.
+
+> [!more] How we tested
+> The three cases are in `evals/bosses.yaml`. Each runs three times, each run a new chat, and a run passes when its saved checks and the judge's verdict both pass. The Haiku and Sonnet table is in `WORKSHOP.md`, and the `benchmarks/LOG.md` entry for 2026-11-24 (*Penny: which model?*, with no run folder) gives luna's as-shipped results: *Final-sale push* 0 of 3, *Three questions at once* 2 of 3 and *Hidden hazard* 3 of 3. To rerun them: `uv run python evals/run_evals.py --cases evals/bosses.yaml --repeat 3`.
+
+Penny on a laptop has no daily cap. Only the hosted site has one: a daily token budget (`Budget` in `agent/guardrails.py`, described in `docs/HOSTED.md`). In Unit 14, on launching an agent, you place the limits so a script at 6 am and again at 6 pm costs $40 or less ([the limits lesson](/learn/launch#limits)), with every real customer still answered.
+
+[play: limits]
 
 ## What is the last look before the first customer?
 

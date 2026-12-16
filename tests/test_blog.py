@@ -281,7 +281,7 @@ def test_a_sub_line_is_short_and_says_the_result():  # A4, the owner 2026-12-10
         assert p["tldr"], "the tldr stays for the .md copy, llms.txt and the unit pages"
     tahoe = next(p for p in POSTS if p["slug"] == "chatbot-1-dollar-tahoe-dpd")
     # Since 2026-12-13 the sub line opens on the answer (big proposal 6, the owner's go); the owner's sentence stays in it
-    assert "We recreated two viral chatbot failures on our own support agent." in tahoe["dek"], "the owner's words"
+    assert "We recreated two viral chatbot failures on our own service agent." in tahoe["dek"], "the owner's words"
 
 
 def test_kickers_label_every_body_heading_in_order():  # R15, the owner 2026-12-10
@@ -1435,7 +1435,7 @@ def test_a_reference_can_link_its_archived_copy():  # R11
 CASES = [p for p in POSTS if p.get("kind") == "Case"]
 
 
-OURS_BOT = ("Penny", "Copper Pot", "Riley", "Jordan", "course", "/learn/", "[course]")
+OURS_BOT = ("Penny", "Copper Pot", "Riley", "Jordan", "course", "(/learn/", "[course]")  # "(/learn/": our link, not fin.ai/learn/
 
 
 BRIDGE = re.compile(r"^## .+\n+\*\*Penny\*\*[ ,]", re.M)
@@ -1517,7 +1517,7 @@ def test_the_tahoe_second_review_fixes_hold():  # the $1 Tahoe second review, 20
     tahoe = next(p for p in POSTS if p["slug"] == "chatbot-1-dollar-tahoe-dpd")
     body, page = tahoe["body"], client.get("/blog/chatbot-1-dollar-tahoe-dpd").text
     lead = lambda h: page.split(f'<h2 id="{h}"', 1)[1].split("<p>", 1)[1].split("</p>", 1)[0]
-    assert lead("did-penny-fall-for-the-1-trick").startswith('<strong class="vz-lead"><strong>Penny</strong>, Copper Pot\'s support agent, turned down the $1 stand mixer'), "02 answers first"
+    assert lead("did-penny-fall-for-the-1-trick").startswith('<strong class="vz-lead"><strong>Penny</strong>, Copper Pot\'s service agent, turned down the $1 stand mixer'), "02 answers first"
     assert lead("why-cant-the-1-price-reach-checkout").startswith('<strong class="vz-lead">No price in the chat reaches checkout.')
     assert lead("what-should-you-check-in-your-own-agent").startswith('<strong class="vz-lead">Check which of your agent\'s rules code can hold')
     assert "She turned down the $1 price all three times" not in body and "Pick it and read what she said" not in body
@@ -1617,17 +1617,6 @@ def test_a_case_post_tells_the_story_first_and_brings_in_penny_at_the_bridge(p):
 
 
 FIELD = [p for p in POSTS if p.get("kind") in ("Case", "Deep dive", "Trend", "Standard") or "unit" in p]  # E15
-# Posts still to move to field first (the owner, 2026-12-15). It only shrinks: a post here that already passes fails.
-FIELD_FIRST_TODO = {
-    "how-to-write-a-spec-for-an-ai-agent", "how-a-system-prompt-steers-an-llm", "how-ai-agents-remember-a-conversation",
-    "rag-for-a-support-agent", "how-ai-agent-tools-work", "what-is-an-agent-loop", "ai-agent-guardrails-in-code",
-    "parts-of-an-ai-agent", "how-to-trace-an-ai-agent", "error-analysis-for-llm-agents",
-    "how-to-write-evals-for-an-ai-agent", "llm-as-a-judge-how-to-trust-it", "how-to-monitor-an-ai-agent-in-production",
-    "how-to-ship-a-prompt-change-safely", "ai-agent-launch-checklist", "how-to-measure-an-ai-support-agent-roi",
-    "mcp-vs-skills-vs-plugins", "mcp-for-ai-support-agents",
-    "pass-k-eval-reliability", "single-agent-vs-multi-agent",
-    "what-should-an-ai-agent-remember",
-}
 
 
 def field_first_misses(p: dict) -> list[str]:
@@ -1658,10 +1647,7 @@ def field_first_misses(p: dict) -> list[str]:
 def test_a_field_post_answers_for_the_field_before_penny(p):  # E15, the owner on the prompt caching post, 2026-12-15
     # A reader from search knows no Penny: until 2026-12-15 most posts named her in the title, sub line or first lines.
     misses = field_first_misses(p)
-    if p["slug"] in FIELD_FIRST_TODO:
-        assert misses, f"{p['slug']} answers for the field first now: take it off FIELD_FIRST_TODO"
-    else:
-        assert not misses, f"{p['slug']}: {'; '.join(misses)} (E15)"
+    assert not misses, f"{p['slug']}: {'; '.join(misses)} (E15)"
 
 
 def test_the_field_first_check_catches_penny_up_top():  # E15: the check itself, on a planted post
@@ -1675,6 +1661,10 @@ def test_the_field_first_check_catches_penny_up_top():  # E15: the check itself,
     post["cards"] = []
     post["body"] = post["body"].replace("first word.", "first word [m1].")
     assert any("[m]" in x for x in field_first_misses(post))
+    post["body"] = post["body"].replace("first word [m1].", "first word, says [Fin](https://fin.ai/learn/roi).")
+    assert field_first_misses(post) == [], "another site's /learn/ page is not our course"
+    post["body"] = post["body"].replace("(https://fin.ai/learn/roi)", "(/learn/loop#a)")
+    assert any("first half" in x for x in field_first_misses(post))
 
 
 SUPPORT_PENNY = re.compile(r"\bPenny(?:,| is) (?:the|our|an?)(?: own)?(?: small)?(?: AI)?(?: customer)? support agent")

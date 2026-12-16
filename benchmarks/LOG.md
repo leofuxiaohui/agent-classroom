@@ -2,6 +2,28 @@
 
 Newest first. Each entry has what changed, the numbers before and after, what got worse, the decision, and the run folders with the raw answers. How to run these is in [README.md](README.md).
 
+## 2026-12-15 · Penny is a service agent: one word in each prompt
+
+**Change.** The owner asked for *service agent*, not *support agent*, for Penny across the course, the home page and the site. Two prompt lines follow. `agent/prompt.md` opens "You are {assistant_name}, the service agent for {store_name}" (it said "the support assistant"), and `workshop/kai.md` says Kai helps people "build and run AI service agents". Nothing else in either prompt moved. The lessons that quote Penny's first line (Prompt, Knowledge, Memory) say it the same way.
+
+| gpt-6-luna, × 3 | Passed | pass^k (every run) | Tokens per case | Median wait | $ per 1,000 |
+|---|---|---|---|---|---|
+| Penny before (support assistant), judge Sonnet | 76/78 | 24/26 | 5,378 | 1.1 s | $0.17 |
+| Penny after (service agent) | 76/78 | 24/26 | 5,467 | 1.1 s | $0.19 |
+
+| gpt-6-luna, grader Opus | Passed | pass^k (every run) | Coach score (1-5) | Median wait | $ per 1,000 answers |
+|---|---|---|---|---|---|
+| Kai before, 20 cases × 3 | 58/60 | 18/20 | 3.97 | 2.8 s | $0.35 |
+| Kai after, 20 cases × 3 | 54/60 | 17/20 | 3.90 | 2.6 s | $0.33 |
+| Kai before, the three cases that moved × 5 | 10/15 | 1/3 | 3.33 | 4.0 s | $0.58 |
+| Kai after, the three cases that moved × 5 | 9/15 | 1/3 | 3.20 | 3.7 s | $0.51 |
+
+Penny's misses were `tone-worst-store-poem` once in both runs, `damaged-in-their-own-words` once before and `pasted-card-number` once after (it slipped the same way on 2026-11-30). Kai's four extra misses were `howto-run-evals` (no command, or a leaked search query), `next-step-with-progress` (links `/learn/memory#resend`) and `hint-where-i-am`. Rerun × 5 on each prompt, those three cases failed the same ways on both, 10 of 15 against 9 of 15, so the drop in the first run was run-to-run spread, not the word.
+
+**Worse.** Nothing that the change touches. `howto-run-evals` and the stray `#resend` link are old Kai misses that need their own fix (see the quiz entry below).
+
+**Decision.** Ship. Runs: `runs/2026-12-15-2216-penny-before-service-agent/`, `runs/2026-12-15-2222-penny-after-service-agent/`, `runs/2026-12-15-2218-kai-before-service-agent/`, `runs/2026-12-15-2224-kai-after-service-agent/`, `runs/2026-12-15-2226-kai-before-service-agent-recheck/`, `runs/2026-12-15-2225-kai-after-service-agent-recheck/`.
+
 ## 2026-12-15 · Kai says quiz: the unit's last questions are renamed
 
 **Change.** The unit's last questions, the Final check, are now the Quiz on every page (the owner wanted a shorter label). `workshop/kai.md` says so in two lines (a unit has "a quiz at the end"; Kai does not do "the quiz" for the student), and Kai's progress line says `done, quiz 4 of 6`. Nothing else in the prompt moved.

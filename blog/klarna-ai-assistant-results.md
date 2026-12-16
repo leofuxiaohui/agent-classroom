@@ -4,7 +4,7 @@ crumb: Klarna's AI assistant
 description: Klarna said its AI did the work of 700 agents, then its CEO said quality had suffered. Why a cost claim needs a quality number and a stop line.
 question: what did klarna's ai customer service assistant actually achieve
 tldr: In February 2024 Klarna said its AI assistant did the work of 700 full-time agents, and counted chats handled and repeat inquiries. In 2025 its CEO said cost had been too dominant a yardstick. The numbers weren't false. We priced Penny, the service agent you build in our course, the same way. The cheapest model won on price, and its misses were what the price hid. [See the runs](#would-pennys-cheapest-model-look-fine-on-price-alone).
-dek: Klarna reported the work of 700 agents, then its CEO said cost had been too dominant a yardstick. We priced our own support agent the same way, and the cheapest model passed 46 of 48 runs.
+dek: Klarna reported the work of 700 agents, then its CEO said cost had been too dominant a yardstick. We priced our own service agent the same way, and the cheapest model passed 46 of 48 runs.
 kickers: ["01 / The claims", "02 / What each counted", "03 / The experiment", "04 / Code behind the prompt", "05 / A guard number", "06 / The stop line", "07 / Questions to ask"]
 track: cases
 kind: Case

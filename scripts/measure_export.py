@@ -1,7 +1,7 @@
 """How long one turn waits for its spans to go out, when the tool is up, refuses, or hangs (Unit 23, Lesson 4).
 
-    uv run --extra otel python scripts/measure_export.py            # Phoenix at http://localhost:6006 is the "up" case
-    uv run --extra otel python scripts/measure_export.py --up URL   # another tool for "up"
+    uv run python scripts/measure_export.py            # Phoenix at http://localhost:6006 is the "up" case
+    uv run python scripts/measure_export.py --up URL   # another tool for "up"
 
 Each case sends one 5-span pilot-week turn twice: inline (SimpleSpanProcessor, the turn waits for the send) and in the
 background (BatchSpanProcessor, the turn only puts the spans in a queue). "refused" is a port nothing listens on; "hung"
@@ -27,7 +27,7 @@ def main() -> int:
     ap.add_argument("--up", default="http://localhost:6006", help="a tool that's up (default: Phoenix on this laptop)")
     args = ap.parse_args()
     if not otel.installed():
-        print("Needs the otel extra first: uv run --extra otel python scripts/measure_export.py")
+        print("Needs the OpenTelemetry packages first: uv sync")
         return 1
     turn = code_checks.load_set("first_week")[5]["traces"][0]
     hang = socket.socket()

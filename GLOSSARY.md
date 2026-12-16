@@ -96,6 +96,7 @@ Plain meanings for the words in this workshop, in alphabetical order. Each says 
 | **Offline eval** | Running saved eval cases before a change ships. An **online eval** scores real traffic after it ships, with code checks on every trace and a judge on a sample (Unit 12). |
 | **OpenInference** | A shared list of span attribute names on top of OpenTelemetry, like `input.value`, `llm.token_count.prompt` and `tool.name`, so one set of spans reads the same in every tracing tool (Unit 23). |
 | **OpenTelemetry** | The common standard for traces and spans. Tools like Langfuse, Phoenix and LangSmith read it; ours is a JSON file per day in `traces/` (Unit 8). `agent/otel.py` turns Penny's traces into OpenTelemetry spans and sends them over **OTLP**, its way of sending, to any of those tools (Unit 23). |
+| **OTLP** | OpenTelemetry's way of sending spans: packed as protobuf, posted over HTTP to one address. It's the OTLP in `OTEL_EXPORTER_OTLP_ENDPOINT` (OTEL is OpenTelemetry), and only that address changes from one tool to the next (Unit 23). |
 | **Outcome** | The one-word ending of a turn: answered, handed_off, safety_handoff, max_steps or llm_error. Counting them per day is the first thing to watch (Unit 5). |
 | **p50 / p95** | The middle time (half the turns are faster) and the slow end (95 in 100 are faster). An average hides the slow customers; p95 shows them (Unit 12). |
 | **pass@3** | "Passes at least once out of 3". It shows the agent *can* do it, not that it will. |

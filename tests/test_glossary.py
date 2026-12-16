@@ -62,7 +62,7 @@ JARGON = ["git", "commit", "json", "api", "sdk", "crm", "server", "endpoint", "e
           "regex", "ticket", "system prompt", "zero-shot", "a/b test", "unit test", "false positive", "false negative",
           "alert fatigue", "median", "dashboard", "resolution rate", "containment", "rag", "uptime", "streaming",
           "vector database", "embedding model", "reranker", "metadata", "twilio", ".env",
-          "idempotency key", "oauth", "structured output", "zero data retention"]
+          "idempotency key", "oauth", "structured output", "zero data retention", "otlp"]
 
 
 def test_every_term_the_course_uses_has_a_glossary_row_that_can_be_dotted():

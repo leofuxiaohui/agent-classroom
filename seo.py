@@ -39,11 +39,11 @@ ROOT = Path(__file__).resolve().parent
 BLOG = ROOT / "blog"
 COURSE_NAME = "Agent Classroom"  # the course: server.APP_NAME, the certificate, Kai and Penny say this one
 SITE_NAME = COURSE_NAME  # the site (agentclassroom.dev): the corners, the blog, the share pictures, search data. One name since 2026-12-14 (the owner)
-SITE_LINE = "A free, hands-on course: build an AI customer support agent, break it, and prove it works."
+SITE_LINE = "A free, hands-on course: build an AI service agent, break it, and prove it works."
 PUBLISHER = {"@type": "Organization", "name": SITE_NAME}
 OWNER, LINKEDIN = "Ran Fu", "https://www.linkedin.com/in/ran-fu/"  # who writes the posts and made the course: /about
 SF_AUTHOR = "https://www.salesforce.com/blog/author/ran-fu/"  # Ran's posts on the Salesforce blog
-HOME_LINE = ("Build an AI customer support agent in plain Python, break it on purpose, and prove it works with evals and traces. "
+HOME_LINE = ("Build an AI service agent in plain Python, break it on purpose, and prove it works with evals and traces. "
              "A free, hands-on course.")  # the home page's description, in the owner's words (HOME_SOP.md)
 FAVICON = '<link rel="icon" type="image/svg+xml" href="/static/art/kai-paper.svg">'  # Kai, the coach, on every page's tab: the default Look's (Cream paper) face
 REQUIRED = ("title", "description", "question", "tldr", "date", "updated")
@@ -2576,7 +2576,7 @@ def unit_markdown(unit: str, n: int, name: str, base: str) -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
-GLOSSARY_LINE = "Plain-English meanings for the {n} terms an AI support agent course uses, from agent loop to pass^k, each linked to the unit that teaches it."
+GLOSSARY_LINE = "Plain-English meanings for the {n} terms an AI service agent course uses, from agent loop to pass^k, each linked to the unit that teaches it."
 
 
 def glossary_meta(words: list[dict], base: str, *, title: str) -> str:
@@ -2602,7 +2602,7 @@ def glossary_list(words: list[dict]) -> str:
 
 # ---- About: who made the course -------------------------------------------------------------------------------------
 
-ABOUT_LINE = ("Ran Fu made Agent Classroom, a free course on building and testing an AI support agent, "
+ABOUT_LINE = ("Ran Fu made Agent Classroom, a free course on building and testing an AI service agent, "
               "and is a product leader and builder at Salesforce, working on building agents, evals and "
               "making agents better in production.")
 # Ran's public talks and posts, newest first: (kind, title, where, url). A recording on Salesforce+ where there is
