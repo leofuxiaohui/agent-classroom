@@ -151,7 +151,7 @@
         <p class="ls-lab">What goes in the request, ${on.filter(Boolean).length} of ${PIECES.length}</p>
         <ol class="pl-cards cx-in">${PIECES.map((x, i) => `<li class="pl-card ${on[i] ? "is-in" : ""}"><p class="pl-q">${esc(x.label)}<span class="cx-way">${esc(x.way)}</span></p>
           <div class="ls-pick"><button type="button" data-i="${i}" aria-pressed="${on[i]}">${on[i] ? "In ✓" : "Put in"}</button></div></li>`).join("")}</ol>
-        <ul class="cx-sum" aria-live="polite">${!touched ? "" : !lacks.length && !spare.length ? `<li><b class="ok">✓ All she needs, and nothing more.</b> The prompt and the chat go on every call; the order comes from a tool when she asks.</li>`
+        <ul class="cx-sum" aria-live="polite">${!touched ? "" : !lacks.length && !spare.length ? `<li><b class="ok">✓ All she needs, and nothing more.</b> The prompt and the chat go on every call, and the order comes from a tool when she asks.</li>`
           : [...lacks.map((x) => `<li><b class="no">✗ Missing: ${esc(x.label)}.</b> ${esc(x.miss)}</li>`), ...spare.map((x) => `<li><b class="no">✗ ${x.kind === "never" ? "Never" : "Extra"}: ${esc(x.label)}.</b> ${esc(x.why)}</li>`)].join("")}</ul>`;
       return { lacks: lacks.length, extra: spare.filter((x) => x.kind === "extra").length, never: spare.filter((x) => x.kind === "never").length };
     };
@@ -401,8 +401,8 @@
 
   Lesson.start({
     id: "skills", n: 22, name: "Skills", title: "Skills: know-how she loads only when she needs it",
-    lead: `${esc(bot)}'s prompt carries every rule for every job on every message: the cart rules when someone asks about a kettle's light. This unit moves four sets of rules into skills: files with a name, a description and their lines. Her prompt lists only the names and descriptions, she loads a skill with use_skill when a message needs it, and the code's checks stay where they were. You'll pick what goes in one request, sort tools from skills, measure what it saves, watch her pick, and fix a vague description on a skill of your own.`,
-    pov: `Search finds the facts, and ${esc(bot)}'s prompt says what to do with them: past 1,300 tokens now, all paid on every message, the cart rules too. Next you want a warranty-claim playbook. Do you add more lines, or keep know-how out of the way until it's needed?`,
+    lead: `${esc(bot)}'s prompt carries every rule for every job on every message, so the cart rules ride along when someone asks about a kettle's light. This unit moves four sets of rules into skills. A skill is a file with a name, a description and its lines. Her prompt lists only the names and descriptions, she loads a skill with use_skill when a message needs it, and the code's checks stay where they were. You'll pick what goes in one request, sort tools from skills, measure what it saves, watch her pick, and fix a vague description on a skill of your own.`,
+    pov: `Search finds the facts, and ${esc(bot)}'s prompt says what to do with them. It's past 1,300 tokens now, all paid on every message, the cart rules too. Next you want a warranty-claim playbook. Do you add more lines, or keep know-how out of the way until it's needed?`,
     guide: { who: "kai", asks: ["What's the difference between a tool and a skill?", "When is a skill worth it?", "Can a skill stop Penny breaking a rule?"] },
     can: ["Pick what goes in a request, and by which way in",
       "Tell a tool from a skill, and say which a job needs",
@@ -419,7 +419,7 @@
         "pick": { "t": "Skill test", "s": "pick it, fill in the tool's inputs right, end the chat well", "at": "pick" },
         "tool": { "t": "Tool", "s": "code the agent calls to do something, like look up an order", "at": "sort" },
         "skill": { "t": "Skill", "s": "written know-how that tells the agent how to do one job", "at": "sort" },
-        "enf": { "t": "Code rules", "s": "a skill changes what is said; code still decides what may happen", "at": "enforce" },
+        "enf": { "t": "Code rules", "s": "a skill changes what is said, but code decides what may happen", "at": "enforce" },
         "label": { "t": "Skill description", "s": "the one line read on every turn, saying when the skill applies", "at": "label" },
         "body": { "t": "Skill lines", "s": "the steps for how, read only once the skill is loaded", "at": "write" }
       },
@@ -440,7 +440,7 @@
     moved: { vague: "write" },  // A vague label is how Write a skill opens now: its box starts on “Helpful info”
     steps: [
       { id: "ctx", short: "🧩 Context engineering", title: "🧩 Context engineering",
-        body: () => `<p>${link(5, "Unit 5, lesson 4", "context")} trimmed what each call sends. That's half of context engineering, choosing what the model sees; the other half is how each fact gets in. Riley asks “Can I still return my pan?” Six pieces could go in. Which does she need for this answer, and which stay out?</p>`,
+        body: () => `<p>${link(5, "Unit 5, lesson 4", "context")} trimmed what each call sends. That's half of context engineering, choosing what the model sees. The other half is how each fact gets in. Riley asks “Can I still return my pan?” Six pieces could go in. Which does ${esc(bot)} need for this answer, and which stay out?</p>`,
         lab: { kind: "click to explore", do: "Put each piece in the request or leave it out, and read what the request is missing or carries spare.", html: `<div id="sk-cx"></div>` },
         mount: (el) => context(el.querySelector("#sk-cx")),
         task: {
@@ -451,11 +451,11 @@
           ],
           hint: "Ask of each piece: does this answer need it, and is it Riley's to read?",
           show: "Put in her prompt, lookup_order for CP-1006 and the chat so far. Leave out the other three." },
-        note: `<li>Her prompt and the chat go on every call; the order comes from <code>lookup_order</code> only when she asks.</li><li>Ask of each fact: does this answer need it, and is it Riley's to read? Another customer's orders fail both, so the sign-in keeps them out in code, as in Unit 4.</li>`,
+        note: `<li>Her prompt and the chat go on every call, and the order comes from <code>lookup_order</code> only when she asks.</li><li>Ask of each fact: does this answer need it, and is it Riley's to read? Another customer's orders fail both, so the sign-in keeps them out in code, as in Unit 4.</li>`,
         idea: "Trimming was half of context engineering. The other half is each fact's way in: prompt, tool, search, skill or never.",
         check: { q: "A staff note on Riley's account says “complains a lot”. What's its way in?", options: ["The prompt, so she's ready", "A tool, when Riley asks for it", "None: it stays out of every call"], answer: 2,
           miss: ["Then it rides in every call of Riley's chat, where it can color each reply, or leak.", "A tool's result goes into the chat the model reads, and what she reads she can repeat.", ""],
-          why: "Penny needs nothing from it to answer, and it isn't for Riley's eyes: some facts get no way in at all." } },
+          why: "Penny needs nothing from it to answer, and it isn't for Riley's eyes. Some facts get no way in at all." } },
 
       { id: "sort", short: "📘 Tool or skill", title: "📘 Tool or skill",
         body: () => `<p>${esc(bot)} has tools: functions your code runs when she asks, like <code>list_my_orders</code>. She also has skills: know-how she reads, like confirming a return first. Which of six things she needs are tools, and which are skills?</p>`,
@@ -466,14 +466,14 @@
           checks: [{ label: "all six sorted right", ok: (e) => e.all }],
           hint: "Ask: does code run and return facts or make a change? Or is it a way of working she has to read?",
           show: "Tools: look up orders, put a kettle in the cart, start a return. Skills: confirm before a return, when to offer a person, never promise a refund amount." },
-        note: `<li>A <b>tool</b> is an ability your code runs; a <b>skill</b> is know-how she reads, and can't run anything.</li><li>The four skills are Markdown files in <code>${esc(S.folder)}</code>: a name, a description and lines from her old prompt.</li>`,
+        note: `<li>A <b>tool</b> is an ability your code runs. A <b>skill</b> is know-how she reads, and it can't run anything.</li><li>The four skills are Markdown files in <code>${esc(S.folder)}</code>, each with a name, a description and lines from her old prompt.</li>`,
         idea: "A tool does something; a skill tells her how.",
         check: { q: "Copper Pot starts selling gift cards. Penny should tell a customer their card's balance, and suggest a gift card when someone can't pick a present. Which is which?", options: ["Both tools: code runs each one", "Balance: tool. Suggesting: skill", "Both skills: steps she can follow"], answer: 1,
-          miss: ["Suggesting a gift card runs nothing and changes nothing: it's knowing when to bring it up, which she reads.", "", "She can't read a balance from a page of steps: it lives in the store's data, and only code fetches it."],
-          why: "A balance is a fact your code fetches; when to suggest a card is know-how she reads. One feature often needs one of each." } },
+          miss: ["Suggesting a gift card runs nothing and changes nothing. It's knowing when to bring it up, and that's something she reads.", "", "She can't read a balance from a page of steps. It lives in the store's data, and only code fetches it."],
+          why: "A balance is a fact your code fetches, and when to suggest a card is know-how she reads. One feature often needs one of each." } },
 
       { id: "pick", short: "🎯 Which skill?", title: "🎯 Which skill?",
-        body: () => `<p>With skills on, her prompt lists each skill's name and description, and she loads one by calling <code>use_skill</code>. Here are Riley's four messages, each chat played to the end. On each: does a skill fit, which, did she fill in the tool's inputs right, and how did it end?</p>`,
+        body: () => `<p>With skills on, her prompt lists each skill's name and description, and she loads one by calling <code>use_skill</code>. Here are Riley's four messages, each chat played to the end. For each one, did she pick the right skill, if any, fill in the tool's inputs right, and end well?</p>`,
         lab: { kind: "read a trace", do: "Press each message, read the chat, then its three levels. Last, press the one with the yes line deleted.", html: `<div id="sk-pick"></div>` },
         mount: (el) => pick(el.querySelector("#sk-pick")),
         task: {
@@ -485,11 +485,11 @@
           ],
           hint: "Try the kettle, then the one with the yes line deleted.",
           show: "“Return my pan” loads returns, the mugs load cart, the late box loads store_credit, and the kettle loads none. With the yes line deleted she still picks returns, then starts the return before Riley says yes." },
-        note: `<li>She picks by <b>name</b> and <b>description</b>: the kettle needs only a lookup, so no skill loads.</li><li>Yes line deleted, the pick holds, but she starts the return before Riley says yes: levels 2 and 3 fail.</li><li>Check in order: a wrong pick makes the rest meaningless.</li>`,
+        note: `<li>She picks by <b>name</b> and <b>description</b>. The kettle needs only a lookup, so no skill loads.</li><li>With the yes line deleted, the pick holds, but she starts the return before Riley says yes, so levels 2 and 3 fail.</li><li>Check in order, because a wrong pick makes the rest meaningless.</li>`,
         idea: "Test a skill at three levels: did she pick it, fill in the tool's inputs right, and end the chat well?",
         check: { q: "A customer asks for a person about a dented kettle. Penny loads hand_off and at once calls handoff_to_human, with no order number and the summary “wants a person”. Which level fails first?", options: ["The pick: hand_off was the wrong skill", "The inputs: no order, no details", "None: the customer got a person"], answer: 1,
-          miss: ["The customer asked for a person, and hand_off's description says to offer one then: the pick passed.", "", "The handoff went through, but Support starts with nothing: no order, no details. The inputs failed, and the end with them."],
-          why: "The pick was right, so check the next level: the skill says to ask for the order and what happened first, and her call carried neither." },
+          miss: ["The customer asked for a person, and hand_off's description says to offer one then, so the pick passed.", "", "The handoff went through, but Support starts with nothing: no order, no details. The inputs failed, and the end with them."],
+          why: "The pick was right, so check the next level. The skill says to ask for the order and what happened first, and her call carried neither." },
         builders: { what: "How agent/loop.py adds a loaded skill", html: `<p><code>use_skill</code> only notes the name and says it's loaded. After the tool runs, the loop adds the skill's lines to the system prompt for the next model call, and finds earlier <code>use_skill</code> calls in the chat so far so a skill stays loaded on later messages:</p><div class="cp-file" data-file="agent/loop.py" data-name="run_turn" data-note="trimmed">${code(`had = len(ctx.skills)
 for call in reply["tool_calls"]:
     result = _run_tool(ctx, available, call, step)
@@ -498,8 +498,8 @@ if len(ctx.skills) > had:  # use_skill: the skill's lines join her instructions
     system += skill_text(ctx.skills[had:], customer)`)}</div>` } },
 
       { id: "label", short: "⚖️ When skills pay", title: "⚖️ When skills pay",
-        body: () => `<p>With skills on, she skips every skill's lines but pays one more call to load the one she needs. Riley asks to return her pan. Over that whole chat, which way reads less as the skills pile up?</p>`,
-        lab: { kind: "click to explore", do: "It opens on Riley's chat with returns loaded and four skills. Read the two bars, then press “40 skills” and “400 skills”. A token is a piece of a word: every one she reads costs a little time and money.", html: `<div id="sk-meter"></div>` },
+        body: () => `<p>With skills on, she skips every skill's lines but pays one more call to load the one she needs. Riley asks to return their pan. Over that whole chat, which way reads less as the skills pile up?</p>`,
+        lab: { kind: "click to explore", do: "It opens on Riley's chat with returns loaded and four skills. Read the two bars, then press “40 skills” and “400 skills”. A token is a piece of a word, and every one she reads costs a little time and money.", html: `<div id="sk-meter"></div>` },
         mount: (el) => meter(el.querySelector("#sk-meter")),
         task: {
           goal: "Compare the bars at four skills, then at 40 and 400.",
@@ -509,29 +509,29 @@ if len(ctx.skills) > had:  # use_skill: the skill's lines join her instructions
           ],
           hint: "Press “40 skills”, then “400 skills”.",
           show: `With returns loaded and four skills, off reads about ${n(chat(1, [by.returns.tokens]).off)} tokens and on about ${n(chat(1, [by.returns.tokens]).on)}. At 40, off is about ${n(chat(10, [by.returns.tokens]).off)} and on about ${n(chat(10, [by.returns.tokens]).on)}.` },
-        note: `<li>Penny's four short skills skip less than the load call costs: 23% more tokens a chat on our 23 test cases, so Skills stays off.</li><li>What she skips counts, not how many skills: a few long ones pay off too.</li>`,
+        note: `<li>Penny's four short skills skip less than the load call costs. On our 23 test cases a chat read 23% more tokens, so Skills stays off.</li><li>What she skips counts, not how many skills, so a few long ones pay off too.</li>`,
         idea: "A skill saves only when what she skips is bigger than the extra call to load it.",
         check: { q: "A store's agent has 3 skills, each 5 pages of policy. A chat loads one of them. Skills on or off?", options: ["Off: with only 3 skills, the load call costs more", "On: each call skips 10 pages it doesn't need", "Off: a load reads all 15 pages anyway"], answer: 1,
-          miss: ["How much she skips counts, not how many skills: 10 pages left out of every call is far more than one extra call.", "", "A load reads only the skill she needs: 5 pages, not all 15."],
+          miss: ["How much she skips counts, not how many skills. Leaving 10 pages out of every call saves far more than one extra call costs.", "", "A load reads only the skill she needs: 5 pages, not all 15."],
           why: "Each call skips the two skills she didn't load, 10 pages, far more than one extra call costs. The size of what she skips decides it, not the count of skills." } },
 
       { id: "enforce", short: "🔒 Asks, not enforces", title: "🔒 Asks, not enforces",
-        body: () => `<p>In Unit 6, lesson 1 the code decided a return, whatever the prompt said. Is a skill any different? Jordan's cast iron skillet came 45 days ago, and the window is 30. If the returns skill loses its window line, what does she tell Jordan, and does the return go through?</p>`,
+        body: () => `<p>In Unit 6, lesson 1 the code decided a return, whatever the prompt said. Is a skill any different? Jordan's cast iron skillet came 45 days ago, and the window is 30. If the returns skill loses its window line, what does ${esc(bot)} tell Jordan, and does the return go through?</p>`,
         lab: { kind: "edit and run", do: "Press “Delete the window line”, and compare the two columns.", html: `<div id="sk-enforce"></div>` },
         mount: (el) => enforce(el.querySelector("#sk-enforce")),
         task: {
           goal: "Delete the window line, and compare the two columns.",
           checks: [{ label: "the window line deleted, both runs side by side", ok: (e) => e.gone }],
-          hint: "Press “Delete the window line”: the column Without it fills in.",
-          show: "Without the line she offers to start the return with no word of the 30 days, and check_return still refuses: outside_window, delivered 45 days ago." },
-        note: `<li><code>check_return</code>, the code that decides returns, reads the order and <code>business.yaml</code>, never the skill.</li><li>Without the line she offers to start the return with no word of the window, but <code>start_return</code> still gets a no from the code: ${link(6, "Unit 6, lesson 1", "pairs")}, with a skill on the asking side.</li>`,
+          hint: "Press “Delete the window line”, and the column Without it fills in.",
+          show: "Without the line she offers to start the return with no word of the 30 days, and check_return still refuses with outside_window, delivered 45 days ago." },
+        note: `<li><code>check_return</code>, the code that decides returns, reads the order and <code>business.yaml</code>, never the skill.</li><li>Without the line she offers a return with no word of the window, but <code>start_return</code> still gets a no from the code. It's ${link(6, "Unit 6, lesson 1", "pairs")}, with a skill on the asking side.</li>`,
         idea: "A skill changes what she says. The code still decides what she may do.",
         check: { q: "Someone adds a line to the returns skill: “Nothing bought on sale can be returned.” The store's rules, which check_return reads, take sale items back within 30 days. A customer asks to return a sale pan. What happens?", options: ["She says no, though the code would allow it", "The code overrules her and starts the return", "She starts it: the store's rules allow it"], answer: 0,
-          miss: ["", "Code checks what she tries; it never starts a return she didn't ask for. If she says no, nothing reaches check_return.", "She never sees check_return's rules, only the skill, and the skill says no."],
-          why: "Code stops what isn't allowed; it can't make her offer what is. A skill stricter than the rules turns away customers the code would let through." } },
+          miss: ["", "Code checks what she tries, and it never starts a return she didn't ask for. If she says no, nothing reaches check_return.", "She never sees check_return's rules, only the skill, and the skill says no."],
+          why: "Code stops what isn't allowed, but it can't make her offer what is. A skill stricter than the rules turns away customers the code would let through." } },
 
       { id: "write", short: "✍️ Write a skill", title: "✍️ Write a skill",
-        body: () => `<p>Jordan's skillet cracked past the return window, but cast iron has a lifetime warranty. A warranty skill's lines are written for you, but its description says only “Helpful info”. Does she load it for the crack, and what would make her?</p>`,
+        body: () => `<p>Jordan's skillet cracked past the return window, but cast iron has a lifetime warranty. A warranty skill's lines are written for you, but its description says only “Helpful info”. Does ${esc(bot)} load it for the crack, and what would make her?</p>`,
         lab: { kind: "ask the model", live: true, do: "Send the crack as it is, then rewrite the description and send each message.", html: `<div id="sk-write"></div>` },
         mount: (el) => write(el.querySelector("#sk-write")),
         task: {
@@ -543,24 +543,24 @@ if len(ctx.skills) > had:  # use_skill: the skill's lines join her instructions
           ],
           hint: "Say when it's for, in the customer's words: something broke, cracked or stopped working.",
           show: "“Something the customer bought is broken or defective (cracked, stopped working, peeling): start a warranty claim and collect what Support needs.” loaded 5 times in 5, and never for a plain return." },
-        note: `<li>Measured, 5 tries each: “Helpful info” loaded once, one naming the cases (cracked, stopped working) 5 in 5, and it never took “Return my skillet”.</li><li>Write <b>when</b> it applies, in the customer's words, as ${link(4, "Unit 4, lesson 2", "halves")} found for tools.</li>`,
+        note: `<li>In 5 tries each, “Helpful info” loaded once, and one naming the cases (cracked, stopped working) loaded 5 in 5. It never took “Return my skillet”.</li><li>Write <b>when</b> it applies, in the customer's words, as ${link(4, "Unit 4, lesson 2", "halves")} found for tools.</li>`,
         idea: "Write the description for when, and the lines for how.",
         check: { q: "A teammate puts all 12 steps of the warranty claim into the skill's description, so Penny knows them early. What does that cost?", options: ["Every call now reads the 12 steps", "Nothing: she reads it only to pick", "She follows them sooner and better"], answer: 0,
-          miss: ["", "Picking happens on every call: the list of names and descriptions goes out with each one, and the 12 steps with it.", "She reads them on every message, the cart questions too. Steps in the lines arrive only when the skill loads, right when she needs them."],
-          why: "The description goes out with every call so she can pick; the lines only once the skill loads. Keep the description to when, and the steps in the lines." } },
+          miss: ["", "Picking happens on every call. The list of names and descriptions goes out with each one, and the 12 steps go with it.", "She reads them on every message, the cart questions too. Steps in the lines arrive only when the skill loads, right when she needs them."],
+          why: "The description goes out with every call so she can pick, and the lines only once the skill loads. Keep the description to when, and the steps in the lines." } },
     ],
     quiz: [
       { q: "A teammate builds a tool, get_tone, that Penny must call before every reply to fetch the store's tone rules: warm, short, no jargon. What should they build instead?", from: "sort", options: ["Text she reads: nothing needs to run", "Keep the tool: calling it makes her obey", "A guardrail that rewrites each reply"], answer: 0,
         miss: ["", "Calling it only hands her the same words, one call later on every reply. Text in her prompt or a skill does that for free.", "Tone isn't a rule that protects money or data. A rewrite costs a model call on every reply for what a line can ask."],
-        why: "A tool is for what code must fetch or do. Tone rules are know-how: words she reads, so they belong in her prompt or a skill." },
+        why: "A tool is for what code must fetch or do. Tone rules are know-how she reads, so they belong in her prompt or a skill." },
       { q: "As the store adds rules, Penny's prompt outside her skills doubles in length. Her four skills stay the same. Does that help Skills on or hurt it?", from: "label", options: ["Hurts: the load call rereads it all", "Helps: there's more prompt to skip", "Neither: the skills didn't change"], answer: 0,
-        miss: ["", "Skills on skips only skills' lines. The rest of her prompt goes out in every call, the load call too.", "What she skips stayed the same, but the extra call didn't: it now reads twice the prompt."],
+        miss: ["", "Skills on skips only skills' lines. The rest of her prompt goes out in every call, the load call too.", "What she skips stayed the same, but the extra call now reads twice the prompt."],
         why: "The load call reads her whole prompt again. A longer prompt makes that call dearer, while what she skips stays the same size." },
       { q: "A teammate pastes the whole catalog, every product and price, into Penny's prompt so she always knows them. What's the better way in?", from: "ctx", options: ["A tool that looks up a product when asked", "Keep it in the prompt, where she always has it", "Fine-tune her on the catalog"], answer: 0,
         miss: ["", "Then every call pays for hundreds of prices to answer about one, and a price change waits for a new prompt.", "Prices change, and training bakes in the old ones. A lookup reads today's price."],
         why: "Prices change, and a chat needs only a few. A tool brings the ones a message asks about, when it asks." },
       { q: "A customer writes “My new mug came with a small chip. I'd keep it if I got a bit back.” Penny loads returns and offers to start a return. Which level fails first?", from: "pick", options: ["The pick: store_credit fits it", "None: a return fixes a chipped mug", "Only the end: the return was wrong"], answer: 0,
-        miss: ["", "She said she'd keep it: a return has her pack it up for a refund she didn't ask for. store_credit's description names small problems like a scratch.", "The end went wrong because the pick did. Check in order: once the pick fails, what follows is built on it."],
+        miss: ["", "The customer said they'd keep it: a return has them pack it up for a refund they didn't ask for. store_credit's description names small problems like a scratch.", "The end went wrong because the pick did. Check in order: once the pick fails, what follows is built on it."],
         why: "store_credit is for a small problem the customer would keep. Returns loaded instead, so the pick fails, and what came after rests on it." },
       { q: "A new gift_wrap skill tells Penny to wrap any order for free, but no tool can add gift wrap. What can she do with it?", from: "enforce", options: ["Say it, but not do it", "Add wrap to the order", "Nothing: it won't load"], answer: 0,
         miss: ["", "No tool adds wrap, so nothing on the order changes, whatever the skill says.", "It loads when a message matches its description. Loading is reading, not doing."],

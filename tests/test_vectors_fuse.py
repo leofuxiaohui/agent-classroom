@@ -60,7 +60,7 @@ def test_the_note_is_right_that_penny_s_fusion_gives_the_same_order():
     (_, glass, _), (_, ret, _) = CHUNKS
     rrf = lambda s: sum(1 / (RRF_K + at(n, s)[0]) for n in ("keywords", "vectors"))
     assert rrf(ret) > rrf(glass), "reciprocal rank fusion agrees with adding the places"
-    assert "reciprocal rank fusion</b> adds 1 ÷ (${S.rrf_k} + place) from each list, and gives the same order here" in LESSON
+    assert "Reciprocal rank fusion</b> adds 1 ÷ (${S.rrf_k} + place) from each list and gives the same order here" in LESSON
 
 
 def test_the_task_needs_both_ways_and_keeps_the_saved_name():

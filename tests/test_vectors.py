@@ -409,7 +409,7 @@ def test_the_cutoff_read_says_the_search_keeps_up_to_3_over_the_line():
     from agent import vectors
     page = (ROOT / "web" / "learn" / "vectors.html").read_text(encoding="utf-8")
     read = page[page.index('id: "cutoff"'):][:1500]
-    assert "keeps up to 3 chunks that score over one line, the <b>cut-off</b>; if none does" in read
+    assert "keeps up to 3 chunks that score over one line, the <b>cut-off</b>. If none does" in read
     assert "gets back one chunk" not in page
     assert vectors.search.__defaults__ and 3 in vectors.search.__defaults__
 

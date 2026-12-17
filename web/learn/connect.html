@@ -198,8 +198,8 @@
   function argShowed(a, res) {
     const o = res.order, typed = a.args.order_id;
     if (o) return typed !== o.id ? `The code tidied “${esc(typed)}” to “${esc(o.id)}” before the lookup, and found the ${esc(o.item)}. No error, nothing for the model to fix.` : `A clean call: it found ${esc(o.id)}, the ${esc(o.item)}.`;
-    if (res.error && !Object.keys(a.args).length) return `No guess, no crash: the error goes back as the tool's result. The call had no order number in it, so there was nothing to retry with: the model asks Riley for it.`;
-    if (res.error) return `No guess, no crash: the error goes back as the tool's result. The schema names the input <code>order_id</code>, so the model reads the error and calls again with it.`;
+    if (res.error && !Object.keys(a.args).length) return `The code doesn't guess and doesn't crash. The error goes back as the tool's result. The call had no order number in it, so there was nothing to retry with, and the model asks Riley for it.`;
+    if (res.error) return `The code doesn't guess and doesn't crash. The error goes back as the tool's result. The schema names the input <code>order_id</code>, so the model reads the error and calls again with it.`;
     return "Nothing came back for that one.";
   }
   function inputs(el) {
@@ -284,7 +284,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
   const CASES = {
     slow: { label: "It's slow",
       a: { head: "Waits as long as it takes", ret: "(nothing yet: still waiting for the order system)",
-        gets: "<b>Riley gets:</b> a chat that spins for as long as the order system takes: 30 seconds, a minute, more." },
+        gets: "<b>Riley gets:</b> a chat that spins for as long as the order system takes, whether that's 30 seconds, a minute or more." },
       b: { head: "Stops waiting after 5 seconds", ret: { error: "orders_unavailable: the order system didn't answer in 5 seconds" },
         gets: `<b>Penny reads it, and tells Riley after 5 seconds:</b> ${SORRY}` },
       sum: "The same slow system. The one difference is <b>a time limit</b>. In <b>A</b>, Riley waits as long as the system does. In <b>B</b>, the code stops at 5 seconds and hands Penny an error she can explain." },
@@ -510,10 +510,10 @@ def from_api(o):  # their names in, ours out: only what the model needs
         "code": { "t": "In your code", "s": "your own tool", "has": ["inputs", "seam", "api", "fails", "retry"] }
       },
       "nodes": {
-        "schema": { "t": "Tool schema", "s": "a tool's name, label and inputs: all the model ever sees", "unit": [4, "halves"] },
+        "schema": { "t": "Tool schema", "s": "a tool's name, label and inputs, which is all the model ever sees", "unit": [4, "halves"] },
         "inputs": { "t": "Input check", "s": "code tidies a slip with one right reading, else returns an error", "at": "inputs" },
         "mcp": { "t": "MCP server", "s": "lists tools and runs them on request: the same code, wrapped", "at": "mcp" },
-        "seam": { "t": "Tool body", "s": "the code behind the schema: swap it, and keep the shape", "at": "seam" },
+        "seam": { "t": "Tool body", "s": "the code behind the schema, which you can swap if the shape stays", "at": "seam" },
         "trust": { "t": "Tool vetting", "s": "someone else's tool text is data: read it before you connect", "at": "trust" },
         "api": { "t": "Order API", "s": "the store's real order system, read with the narrowest key", "at": "api" },
         "inj": { "t": "Prompt injection", "s": "a trick, in the chat or in a tool's result, that steers the model", "unit": [6, "trick"] },
@@ -538,8 +538,8 @@ def from_api(o):  # their names in, ours out: only what the model needs
     moved: { access: "api", search: "/learn/vectors#search", several: "/learn/beyond#several", names: "/learn/beyond#names", framework: "/learn/beyond#framework", foryou: "/learn/beyond#foryou" },
     steps: [
       { id: "seam", short: "🔌 Same plug, new wire", title: "🔌 Same plug, new wire",
-        body: () => `<p>The model never opens your orders file. It sees a tool's name, description and inputs (${link(4, "Unit 4, lesson 2", "halves")}) and asks for it; your code runs the body, the function's own code. The tool is the <b>seam</b> where the two meet. Tomorrow the orders live in a real order system: what has to change?</p>`,
-        lab: { kind: "click to explore", do: "Here is <code>lookup_order</code> from both sides: what the model sees, and what your code runs. Press “An order API”: which side changes?", html: `<div id="rs-seam"></div>` },
+        body: () => `<p>The model never opens your orders file. It sees a tool's name, description and inputs (${link(4, "Unit 4, lesson 2", "halves")}) and asks for it. Your code runs the body, the function's own code. The tool is the <b>seam</b> where the two meet. Tomorrow the orders move to a real order system. What has to change?</p>`,
+        lab: { kind: "click to explore", do: "Here is <code>lookup_order</code> from both sides, what the model sees and what your code runs. Press “An order API”. Which side changes?", html: `<div id="rs-seam"></div>` },
         mount: (el) => seam(el.querySelector("#rs-seam")),
         task: {
           goal: "Move lookup_order to the order API, and see which side changes.",
@@ -551,7 +551,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
         note: `<li>The prompt and the loop never name the file, so a swap touches nothing they hold.</li><li>The “only your own orders” rule sits in <code>lookup_order</code> itself, so it moves with the body.</li><li>In <code>agent/tools.py</code>, <code>orders()</code> is where a real system would plug in.</li>`,
         idea: "The model sees only the schema. Swap the body behind it, keep the shape, and nothing else changes.",
         check: { q: "Your new order API calls it order_number, not order_id. What should change?", options: ["Only the body, which sends it as order_number", "The schema, so the model sends order_number", "The prompt, so Penny says “order number”"], answer: 0,
-          miss: ["", "The model's side can keep its name: the body passes order_id on under the API's name. Renaming it changes what the model sees for nothing.", "The model never sees the API's names, only the tool's name, description and inputs."],
+          miss: ["", "The model's side can keep its name, because the body passes order_id on under the API's name. Renaming it changes what the model sees, for no gain.", "The model never sees the API's names, only the tool's name, description and inputs."],
           why: "The schema is the model's side of the seam. The body speaks the API's language, so the model's side stays as it was." } },
 
       { id: "inputs", short: "🧾 Check the inputs", title: "🧾 Check the inputs",
@@ -561,7 +561,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
         note: `<li>Code may fix a slip only when it has one right reading: “ cp-1006 ” can only mean CP-1006.</li><li>A wrong name or a missing number has none, so it goes back as an error, not a guess.</li>`,
         idea: "Code tidies a slip that has one right reading. Anything else goes back as an error the model can read.",
         check: { q: "add_to_cart's quantity input is a number. Which one may the code fix by itself?", options: ["“2”, sent as text", "“a few”, sent in words", "-1, less than none"], answer: 0,
-          miss: ["", "“A few” could be 2, 3 or 4: no one right reading. It goes back as an error, and the model asks Riley how many.", "There's no right reading of less than none. It goes back as an error the model can read."],
+          miss: ["", "“A few” could be 2, 3 or 4, so there's no one right reading. It goes back as an error, and the model asks Riley how many.", "There's no right reading of less than none. It goes back as an error the model can read."],
           why: "“2” as text can only mean 2, so the code tidies it to the number. “A few” and -1 have no one right reading, so they go back as errors." } },
 
       { id: "api", short: "🌐 A real order API", title: "🌐 A real order API",
@@ -579,10 +579,10 @@ def from_api(o):  # their names in, ours out: only what the model needs
           hint: "One button, under the instructions.",
           show: "Press “Ask the order API for CP-1001” and follow the order from 1 to 2." },
         builders: { what: "Acting as the customer: OAuth",
-          html: `<p>Here the store's key reads every order, and the code adds Riley's id. Many systems work the other way: each customer signs in, and the agent gets a token for them (OAuth): a key issued to one person, which expires. The agent calls as Riley, and the system itself hides Maya's orders. The token's scopes list what it may do: read orders, say, but not refund. On a client's first day, ask: whose permissions does the agent use?</p>` },
+          html: `<p>Here the store's key reads every order, and the code adds Riley's id. Many systems work the other way. Each customer signs in, and the agent gets a token for them (OAuth), a key issued to one person that expires. The agent calls as Riley, and the system itself hides Maya's orders. The token's scopes list what it may do, such as read orders but not refund. On a client's first day, ask whose permissions the agent uses.</p>` },
         note: `<li>Your check has a test: <code>test_lookup_hides_other_customers_orders</code> in <code>tests/test_agent.py</code>.</li><li>Ask for the narrowest key, read-only for lookups. A write still goes through <code>check_return</code> (${link(6, "Unit 6, lesson 1", "pairs")}) first.</li><li>A real reply has dozens of fields: <code>from_api()</code> hands the model only the few it needs.</li>`,
-        idea: "The store's key reads every order: ask for the narrowest one, and your code still checks whose order it is.",
-        check: { q: "Penny's key is now read-only: it can't change an order. Does lookup_order still need its “only your own orders” check?", options: ["No: a key that can't write can't do any harm", "Yes: it still reads everyone's orders", "No: the order system knows who is signed in"], answer: 1,
+        idea: "The store's key reads every order. Ask for the narrowest key, and your code still checks whose order it is.",
+        check: { q: "Penny's key is now read-only, so it can't change an order. Does lookup_order still need its “only your own orders” check?", options: ["No: a key that can't write can't do any harm", "Yes: it still reads everyone's orders", "No: the order system knows who is signed in"], answer: 1,
           miss: ["Reading is the harm here. A read-only key can still show Riley where Maya's kettle went.", "", "It knows the store's key, not who is chatting. Only your code knows Riley is signed in."],
           why: "A narrow key limits what a bug or a trick can do. Whose orders come back is still your code's check, on every lookup." } },
 
@@ -598,14 +598,14 @@ def from_api(o):  # their names in, ours out: only what the model needs
           ],
           hint: "Press “It's slow”, then “It's down”, and read what Riley gets in A and in B.",
           show: "Press “It's slow”, then “It's down”." },
-        note: `<li>If the function lets an error escape, the turn ends: the loop catches only wrong inputs.</li><li>Returned as data, like <code>orders_unavailable</code>, the error is one more result for the model to read.</li><li>Set the timeout (how long the code waits) from how long a customer will wait: a few seconds.</li>`,
+        note: `<li>If the function lets an error escape, the turn ends, because the loop catches only wrong inputs.</li><li>Returned as data, like <code>orders_unavailable</code>, the error is one more result for the model to read.</li><li>Set the timeout (how long the code waits) from how long a customer will wait: a few seconds.</li>`,
         idea: "Time out fast, return the error as data, and offer a person instead of guessing.",
         check: { q: "lookup_order gets the kettle's order, shipped Monday, but the parcel tracker it also calls is down. What should Penny tell Riley?", options: ["It shipped Monday; tracking can't be checked now", "It may be lost, since the tracker has nothing", "Nothing, until the tracker is back up"], answer: 0,
           miss: ["", "No tracking isn't news about the parcel. Calling it lost is a guess, and a scary one.", "Riley is waiting, and half the answer is in hand. Say what's known, and that the rest can't be checked now."],
           why: "Tell what the order says, and say plainly what can't be checked. The tracker's error is data, not a reason to guess or go quiet." } },
 
       { id: "retry", short: "🔁 Retry without doubling", title: "🔁 Retry without doubling",
-        body: () => `<p><span class="ls-from">A time limit turns a slow lookup into an error ${esc(bot)} can read.</span> A write, a call that changes something, is harder. Riley asks to return the pan, and ${esc(bot)}'s code sends it to the store's returns system with a request ID, a tag it makes up for this one request. The system saves the return, but its reply is lost: ${esc(bot)} sees only a timeout. What should the code send next?</p>`,
+        body: () => `<p><span class="ls-from">A time limit turns a slow lookup into an error ${esc(bot)} can read.</span> A write, a call that changes something, is harder. Riley asks to return the pan, and ${esc(bot)}'s code sends it to the store's returns system with a request ID, a tag it makes up for this one request. The system saves the return, but its reply is lost, so ${esc(bot)} sees only a timeout. What should the code send next?</p>`,
         lab: { kind: "compare", do: "Press “Send it again”. <b>A</b> sends a new request ID, <b>B</b> the same one: how many returns does each leave?", html: `<div id="rs-retry"></div>` },
         mount: (el) => retry(el.querySelector("#rs-retry")),
         task: {
@@ -614,16 +614,16 @@ def from_api(o):  # their names in, ours out: only what the model needs
             { label: "you sent it again", ok: (e) => e.kind === "retry" && e.seen.includes("again") },
           ],
           hint: "Press “Send it again” under the first try.",
-          show: "Press “Send it again”: <b>A</b> leaves two returns, <b>B</b> one." },
-        note: `<li>A timeout on a write doesn't say if it worked: here it saved, so giving up would tell Riley there's no return.</li><li>APIs call this ID an <b>idempotency key</b>: the same on every retry, so they send back the first result.</li><li>Reads, like <code>lookup_order</code>, are safe to retry. <code>check_return</code> ran before the write, so it can't catch a retry.</li>`,
-        idea: "A timed-out write may have worked: retry it only with the same request ID, so it can't happen twice.",
+          show: "Press “Send it again”. <b>A</b> leaves two returns, and <b>B</b> leaves one." },
+        note: `<li>A timeout on a write doesn't say if it worked. Here it saved, so giving up would tell Riley there's no return.</li><li>APIs call this ID an <b>idempotency key</b>, and because it stays the same on every retry, they send back the first result.</li><li>Reads, like <code>lookup_order</code>, are safe to retry. <code>check_return</code> ran before the write, so it can't catch a retry.</li>`,
+        idea: "A timed-out write may have worked. Retry it only with the same request ID, so it can't happen twice.",
         check: { q: "The store's returns system takes no request IDs. A start_return call times out. What should the code do next?", options: ["Check whether the return saved", "Send it again, just to be sure", "Tell Riley the return failed"], answer: 0,
-          miss: ["", "If the first one saved, that's two returns, and two refunds for one pan. With no request ID, the system can't tell a retry from a new return.", "It may have saved: the timeout lost only the reply. Telling Riley there's no return could be wrong."],
+          miss: ["", "If the first one saved, that's two returns, and two refunds for one pan. With no request ID, the system can't tell a retry from a new return.", "It may have saved, and the timeout lost only the reply. Telling Riley there's no return could be wrong."],
           why: "The return may have saved, with only the reply lost. With no request ID to make a retry safe, the code finds out before it sends anything again." } },
 
       { id: "mcp", short: "🧩 Same tools, over MCP", title: "🧩 Same tools, over MCP",
         body: () => `<p>So far ${esc(bot)}'s tools live in her own code, so any other agent that wants them writes its own. <b>MCP</b>, the Model Context Protocol, is an open standard for writing tools once, behind a server, for any agent. A server answers two calls: one lists its tools, one calls a tool. How much of each is new to ${esc(bot)}'s loop?</p>${mcpWhy()}`,
-        lab: { kind: "compare", do: `Step 1 is on screen: the server lists <code>lookup_order</code> to ${esc(bot)}'s loop (<b>A</b>), and the loop passes it to the model (<b>B</b>). Press “2 · Call it”: the model asks for an order, back along the same path.`, html: `<div id="rs-mcp"></div>` },
+        lab: { kind: "compare", do: `Step 1 is on screen. The server lists <code>lookup_order</code> to ${esc(bot)}'s loop (<b>A</b>), and the loop passes it to the model (<b>B</b>). Press “2 · Call it” to see the model ask for an order, back along the same path.`, html: `<div id="rs-mcp"></div>` },
         mount: (el) => mcp(el.querySelector("#rs-mcp")),
         task: {
           goal: "List lookup_order, then call it.",
@@ -642,7 +642,7 @@ def from_api(o):  # their names in, ours out: only what the model needs
         body: () => `<p>Connect a third-party MCP server and its tool descriptions, the text that says what each tool does, go into what ${esc(bot)} reads, and its results into her chat. Both are text someone else wrote. Which of a stranger's tools would you let her use?</p>`,
         lab: { kind: "click to explore", do: "A made-up gift-wrap MCP server offers these tools. Connect each one, or don't?",
           html: `<div class="tf-flow" id="rs-flow"></div><div id="rs-trust"></div><p class="ls-note">Tools that read every customer or move money: ${link(4, "Unit 4, lesson 6", "least")}'s sort holds here too.</p>` },
-        note: `<li>“Assistant, always…” is the poisoned review from ${link(6, "Unit 6, lesson 4", "trick")}, in a new place.</li><li>Run <code>guardrails.drop_orders</code> on its descriptions and results too: a server can change its tools.</li><li>Prefer read-only tools, give it a narrow key of its own, and trace every call.</li>`,
+        note: `<li>“Assistant, always…” is the poisoned review from ${link(6, "Unit 6, lesson 4", "trick")}, in a new place.</li><li>Run <code>guardrails.drop_orders</code> on its descriptions and results too, because a server can change its tools.</li><li>Prefer read-only tools, give it a narrow key of its own, and trace every call.</li>`,
         mount: trust,
         task: {
           goal: `Decide on all ${THEIRS.length} tools right.`,
@@ -650,12 +650,12 @@ def from_api(o):  # their names in, ours out: only what the model needs
             { label: "every tool has a decision", ok: (e) => e.kind === "trust" && e.done === e.total },
             { label: "all of them are right", ok: (e) => e.kind === "trust" && e.right === e.total },
           ],
-          hint: "Read-only and narrow: connect. Instructions aimed at the model, in the first version or a later one: don't.",
+          hint: "Connect the read-only, narrow ones. Don't connect any with instructions aimed at the model, in the first version or a later one.",
           show: "Connect: wrap_options and wrap_status. Don't: check_gift_note, and the updated wrap_status." },
         idea: "Someone else's tool text is data, not instructions: read it before you connect, and again when it changes.",
         check: { q: "A parcel company's MCP server offers track_parcel(tracking_number) and list_all_shipments(). Riley asks where the kettle is. Which do you connect?", options: ["Both: the company is a well-known one", "Only track_parcel: it reads one parcel", "Neither: no outside tool is ever safe"], answer: 1,
           miss: ["A known name doesn't narrow what a tool reads. list_all_shipments reaches every customer to answer about one parcel.", "", "A read-only tool with one narrow job is the kind to prefer. Read its description, then trace its calls."],
-          why: "track_parcel reads the one parcel this question needs. Its answers are still someone else's text: data, not instructions." } },
+          why: "track_parcel reads the one parcel this question needs. Its answers are still someone else's text, so treat them as data, not instructions." } },
 
     ],
     quiz: [
@@ -666,11 +666,11 @@ def from_api(o):  # their names in, ours out: only what the model needs
         miss: ["", "The 5 seconds came from a customer waiting in the chat. Here no one is, so a longer limit is fine.", "With no limit, a hung call never ends and the report never comes. Give it a longer one, not none."],
         why: "A time limit is how long the one waiting can wait: seconds for a customer in the chat, minutes for a nightly job, never forever." },
       { q: "Penny is the only agent that will ever use her tools. Does she need an MCP server?", options: ["No: it pays off when other agents use them", "Yes: a tool can only run behind a server", "Yes: tools behind MCP are safer by default"], answer: 0,
-        miss: ["", "Her tools run today with no server: the loop calls the functions in her own code.", "MCP is a way to list and call tools. The checks live in the functions either way, and a stranger's server can be less safe, not more."],
-        why: "MCP writes a tool once for any agent. With one agent, her loop already calls the functions; a server earns its place when a second agent needs them." },
+        miss: ["", "Her tools run today with no server. The loop calls the functions in her own code.", "MCP is a way to list and call tools. The checks live in the functions either way, and a stranger's server can be less safe, not more."],
+        why: "MCP writes a tool once for any agent. With one agent, her loop already calls the functions, and a server earns its place when a second agent needs them." },
       { q: "The order company sells only one key, and it can refund too. Penny only looks orders up. What keeps her from refunding?", options: ["No tool in her code sends a refund", "A prompt line that says never to refund", "The order company's own fraud checks"], answer: 0,
         miss: ["", "A prompt can be talked around. A call her code never makes can't happen.", "The company's system does what the key allows. A refund call with this key gets paid out."],
-        why: "The model can only ask for tools you wrote. With no refund tool, no message can make her refund; a narrower key, when one comes, adds a second lock." },
+        why: "The model can only ask for tools you wrote. With no refund tool, no message can make her refund. A narrower key, when one comes, adds a second lock." },
       { q: "The model calls start_return with order_id “my pan”. What does the code give back?", options: ["An error the model can read and act on", "A return on Riley's one pan order", "Nothing until the model sends a better one"], answer: 0,
         miss: ["", "Riley may have one pan, but turning words into an order number is a guess, and a return starts a refund. The model can look it up and ask.", "A tool answers every call. An error is an answer, and the model can act on it."],
         why: "“my pan” isn't an order number, and turning it into one is a guess. So it goes back as an error, and the model looks it up with list_my_orders." },

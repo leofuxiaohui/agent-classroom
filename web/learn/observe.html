@@ -198,11 +198,11 @@
     let D = null, open = null;
     const saw = { root: false, llm: false, tool: false };
     const detail = () => {
-      if (open === null) return `<p class="ob-msg">Press <code>penny.turn</code> or any row under it: its fields show here, under the names a tracing tool reads.</p>`;
+      if (open === null) return `<p class="ob-msg">Press <code>penny.turn</code> or any row under it to see its fields here, under the names a tracing tool reads.</p>`;
       const sp = D.spans[open === "root" ? 0 : open + 1], { rows, stay } = spanRows(D.trace, open, sp);
       // six rows show and the rest fold, so a span fits a phone (I8)
       const keep = 6, top = rows.length > keep + 1 ? rows.slice(0, keep) : rows, rest = rows.slice(top.length);
-      return `<div class="ob-span"><h4>${esc(sp.name)}: one span</h4><p class="ob-msg">One span; each row is one of its fields: ${esc(bot)}'s name for it, the name every tracing tool reads, and the value.</p>
+      return `<div class="ob-span"><h4>${esc(sp.name)}: one span</h4><p class="ob-msg">One span. Each row is one of its fields, with ${esc(bot)}'s name for it, the name every tracing tool reads, and the value.</p>
         <table class="ob-kv"><thead><tr><th>${esc(bot)}'s field</th><th>Span attribute</th><th>Value</th></tr></thead><tbody>${top.map(tr).join("")}</tbody></table>
         ${rest.length ? `<details class="ls-peek ob-more"><summary>Show the other ${rest.length}</summary><table class="ob-kv"><tbody>${rest.map(tr).join("")}</tbody></table></details>` : ""}
         ${stay.length ? `<p class="ob-msg ob-stay">Stays in her file only: ${stay.map((k) => `<code>${esc(k)}</code>`).join(", ")}</p>` : ""}</div>`;
@@ -328,7 +328,7 @@
       res();
     };
     const empty = (why = "") => {
-      el.innerHTML = `<div class="ob-box"><p>${why || "The week isn't on this site's receiver yet: Trace export sends it, and a restart of the site clears it."}</p>
+      el.innerHTML = `<div class="ob-box"><p>${why || "The week isn't on this site's receiver yet. Trace export sends it there, and a restart of the site clears it."}</p>
         <button type="button" class="ls-btn main" data-resend>Send the week</button></div>`;
     };
     const load = async () => {
@@ -572,7 +572,7 @@
   Lesson.start({
     id: "observe", n: 23, name: "Observability", title: "Observability: her traces in a tool made for many",
     lead: `${esc(bot)}'s traces live in her own files, and /traces opens them one turn at a time. This unit sends them over OpenTelemetry, the format tracing tools like Phoenix, Langfuse and LangSmith all read, to one built into this site: nothing to install. You'll read a turn as spans, send the pilot week, find its worst turns, send live without slowing a customer, compare two eval runs, and choose which words leave the laptop.`,
-    pov: `Skills, a voice, real systems: more to watch. The pilot week left 202 traces in ${esc(bot)}'s own files, which only /traces reads. You want the slowest turn, the failures and Skills off against on, where the team can look. Build that, or send them to a tool made for it?`,
+    pov: `Skills, voice and real systems mean more to watch. The pilot week left 202 traces in ${esc(bot)}'s files, which only /traces reads. You want the slowest turn, the failures and Skills off against on, where the team can look. Build that, or send them to a tool made for it?`,
     guide: { who: "kai", asks: ["What is OpenTelemetry?", "Phoenix, Langfuse or LangSmith: which should I use?", "Does sending traces slow Penny down?"] },
     can: ["Read a turn as spans, the shape every tracing tool reads",
       "Send her traces to a tracing tool, and find a week's worst turns",
@@ -616,7 +616,7 @@
             { label: "a tool", ok: (e) => e.tool },
           ],
           hint: "Press the purple AGENT row, then a model call row, then a tool row. The help question has all three.",
-          show: "The turn's span carries her message, her answer and the token totals; each step is a span under it, its tokens in llm.token_count.*, a tool's name in tool.name." },
+          show: "The turn's span carries the customer's message, her answer and the token totals. Each step is a span under it, with its tokens in llm.token_count.* and a tool's name in tool.name." },
         note: `<li>One turn is a tree: the <b>root</b> is the turn, and each step hangs under it as a <b>child</b>, as the branches above show.</li><li>The attribute names, like <code>llm.token_count.prompt</code> and <code>tool.name</code>, come from <b>OpenInference</b>, a shared list on top of OpenTelemetry, so they read the same in Phoenix, Langfuse and LangSmith.</li>`,
         idea: "A turn is a tree: the turn on top, its steps under it, in names every tool reads.",
         check: { q: "A teammate sends Penny's spans with names of their own, like penny.tokens_in in place of llm.token_count.prompt. What does a tracing tool show?", options: ["The spans, but no token counts", "Nothing: it refuses the spans", "The same: it works the names out"], answer: 0,
@@ -635,14 +635,14 @@
             { label: "you sent it to Phoenix's address once", ok: (e) => e.phoenix },
           ],
           hint: "Press Send the week, then pick Phoenix, on this laptop, and press it again. Phoenix needn't be running.",
-          show: "This site's receiver gets the 202 traces as 937 spans, none dropped. Sent to Phoenix, only the .env line changes: the same 937 spans go to localhost:6006." },
-        note: `<li><code>agent/otel.py</code> sends each saved trace as spans over <b>OTLP</b>, OpenTelemetry's wire format.</li><li>Tools like Phoenix open on the past week, so the send moves her week to end now.</li><li>Why not build your own? These tools already sort, filter, line up runs and keep history; switching is two <code>.env</code> lines.</li>`,
+          show: "This site's receiver gets the 202 traces as 937 spans, none dropped. Sent to Phoenix, only the .env line changes, and the same 937 spans go to localhost:6006." },
+        note: `<li><code>agent/otel.py</code> sends each saved trace as spans over <b>OTLP</b>, OpenTelemetry's wire format.</li><li>Tools like Phoenix open on the past week, so the send moves her week to end now.</li><li>Why not build your own? These tools sort, filter, line up runs and keep history, and switching takes two <code>.env</code> lines.</li>`,
         idea: "Send her traces once, and a tool can read the whole week together.",
         check: { q: "After the send, the tracing tool shows two turns at 9:14 and 9:17 today. When did the customers really send them?", options: ["3 minutes apart, on an older day", "Today, at the times shown", "Nothing: the send makes up times"], answer: 0,
           miss: ["", "The pilot week is older. The send moves every turn later by the same amount, so the week ends now.", "Each turn keeps its recorded time, moved by the same amount as all the others."],
-          why: "The send shifts every turn by one amount so the week ends today. The 3 minutes between them are real; the date isn't." },
+          why: "The send shifts every turn by one amount so the week ends today. The 3 minutes between them are real, but the date isn't." },
         builders: { what: "The .env lines for Langfuse or LangSmith",
-          html: `<p>Pick a tool and fill in its keys to build the lines. <code>agent/otel.py</code>, the spans and their names stay as they are; restart the site after you edit <code>.env</code>. <code>scripts/send_traces.py</code> makes the same send, and its <code>--source chat</code> sends your own store chats.</p><div id="ob-swap"></div>`, open: (fb) => swap(fb.querySelector("#ob-swap")) } },
+          html: `<p>Pick a tool and fill in its keys to build the lines. <code>agent/otel.py</code>, the spans and their names stay as they are. Restart the site after you edit <code>.env</code>. <code>scripts/send_traces.py</code> makes the same send, and its <code>--source chat</code> sends your own store chats.</p><div id="ob-swap"></div>`, open: (fb) => swap(fb.querySelector("#ob-swap")) } },
 
       { id: "find", short: "🔎 Find the worst", title: "🔎 Find the worst", mins: 8,  // three answers to find in the week the send brought: a table to sort and filter
         body: () => `<p><span class="ls-from">Trace export sent the week to this site's receiver: 937 spans.</span> A tracing tool sorts the turns by any column and filters on any attribute the spans carry, like <code>metadata['version'] == 'v2'</code> to keep only the turns on v2. How fast do you answer three questions about the whole week?</p>`,
@@ -652,16 +652,16 @@
           goal: "Answer all three.",
           checks: [{ label: "all three right", ok: (e) => e.right >= 3 }],
           hint: "Press Duration, then Tokens, and read the top row each time. For the count, press the llm_error filter and read how many match.",
-          show: "7 turns ended in llm_error: the model never answered. The slowest asked about free shipping, at 122.6 s. The most tokens went on the kettle lid that won't stay closed." },
-        note: `<li>The slowest turn waited <b>121.6 s</b> on its first model call. No tool that week took over 4 ms: the wait is the model's.</li><li>Each turn's outcome and version sit in its root span's <b>metadata</b>, labels that ride on the span, so one filter splits the week by release.</li>`,
+          show: "7 turns ended in llm_error, which means the model never answered. The slowest asked about free shipping, at 122.6 s. The most tokens went on the kettle lid that won't stay closed." },
+        note: `<li>The slowest turn waited <b>121.6 s</b> on its first model call. No tool that week took over 4 ms, so the wait is the model's.</li><li>Each turn's outcome and version sit in its root span's <b>metadata</b>, labels that ride on the span, so one filter splits the week by release.</li>`,
         idea: "One filter or sort answers a question about the whole week.",
         check: { q: "A customer says the phone line felt slow this week. How do you find its slowest turn?", options: ["Filter to phone, sort by duration", "Sort the whole week by duration", "Open each phone turn in /traces"], answer: 0,
           miss: ["", "The top of that list may be all chat turns. Filter on the channel first, then sort.", "That works, one turn at a time. A filter and a sort answer it at once."],
-          why: "The channel sits beside the outcome and version on each turn's root span: one filter keeps the phone turns, one sort ranks them." } },
+          why: "The channel sits beside the outcome and version on each turn's root span, so one filter keeps the phone turns and one sort ranks them." } },
 
       { id: "live", short: "🔴 Send it live", title: "🔴 Send it live",
         body: () => `<p><span class="ls-from">The week is in; new turns should follow on their own.</span> One line in <code>.env</code> sends every turn as it finishes. But what if the tracing tool is off, or hangs, while a customer is waiting for ${esc(bot)}?</p>`,
-        lab: { kind: "compare", do: "Pick each state of the tracing tool, and see how long the customer waits for the reply: <b>A</b> spans sent first, <b>B</b> sent after.", html: `<div id="ob-wait"></div>` },
+        lab: { kind: "compare", do: "Pick each state of the tracing tool, and see how long the customer waits for the reply. <b>A</b> sends the spans first, and <b>B</b> sends them after.", html: `<div id="ob-wait"></div>` },
         mount: async (el) => wait(el.querySelector("#ob-wait"), await O("live")),
         task: {
           goal: "See what an off tool and a hung tool cost, each way.",
@@ -670,13 +670,13 @@
             { label: "The tool hangs", ok: (e) => e.hung },
           ],
           hint: "Press “The tool is off”, then “The tool hangs”, and read both bars each time.",
-          show: "Off: inline waits 33.5 s more, background 0.9 ms. Hung: inline waits 50.0 s more, background 0.2 ms." },
-        note: `<li>Sent <b>inline</b>, every turn waits out the exporter's timeout and retries: 50 s when the tool hangs.</li><li>${esc(bot)} sends in the <b>background</b>: the turn only queues its spans, and a thread sends them. What the tool refuses is dropped and counted; her trace file still has every turn.</li>`,
+          show: "When the tool is off, inline waits 33.5 s more and background 0.9 ms. When it hangs, inline waits 50.0 s more and background 0.2 ms." },
+        note: `<li>Sent <b>inline</b>, every turn waits out the exporter's timeout and retries: 50 s when the tool hangs.</li><li>${esc(bot)} sends in the <b>background</b>. The turn only queues its spans, and a thread sends them. What the tool refuses is dropped and counted, and her trace file still has every turn.</li>`,
         idea: "Send in the background, so a down tool never makes a customer wait.",
         check: { q: "Penny will also email a receipt after each return, through a mail service that's sometimes slow. When should the email go?", options: ["In the background, after the reply", "Inline, before she replies", "Inline, with a 1-second timeout"], answer: 0,
           miss: ["", "Then every reply waits on the mail service, and a hung one holds the customer for its whole timeout.", "Then a slow mail service still adds up to a second to every reply, and a customer waits on an email they didn't ask to watch."],
-          why: "Anything that isn't the answer can wait: queue it and send it after the reply, so a slow service never holds up a customer." },
-        builders: { what: "Send your own turns live, and background or inline in agent/otel.py", html: `<p>To send your own turns live, the site needs <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> in <code>.env</code>:</p><p class="ls-agentask"><b>Ask your coding agent</b>“Add OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:6006 to my .env and restart the site.”</p><p>Then send her a message:</p><div id="ob-status"></div><p>Background or inline: one line picks it. <code>BatchSpanProcessor</code> queues spans and sends them from its own thread; <code>SimpleSpanProcessor</code> sends each span as it ends, in the caller's thread, so the turn waits:</p><div class="cp-file" data-file="agent/otel.py" data-name="provider" data-note="one line"><pre class="ag-pre">p.add_span_processor(BatchSpanProcessor(exporter) if background
+          why: "Anything that isn't the answer can wait. Queue it and send it after the reply, so a slow service never holds up a customer." },
+        builders: { what: "Send your own turns live, and background or inline in agent/otel.py", html: `<p>To send your own turns live, the site needs <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> in <code>.env</code>:</p><p class="ls-agentask"><b>Ask your coding agent</b>“Add OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:6006 to my .env and restart the site.”</p><p>Then send her a message:</p><div id="ob-status"></div><p>One line picks background or inline. <code>BatchSpanProcessor</code> queues spans and sends them from its own thread. <code>SimpleSpanProcessor</code> sends each span as it ends, in the caller's thread, so the turn waits:</p><div class="cp-file" data-file="agent/otel.py" data-name="provider" data-note="one line"><pre class="ag-pre">p.add_span_processor(BatchSpanProcessor(exporter) if background
                      else SimpleSpanProcessor(exporter))</pre></div><p><code>scripts/measure_export.py</code> measures both against a tool that's up, off and hung.</p>`, open: (fb) => status(fb.querySelector("#ob-status")) } },
 
       { id: "runs", short: "🧪 Compare two runs", title: "🧪 Compare two runs",
@@ -690,31 +690,31 @@
             { label: "opened the eval case that changed", ok: (e) => e.flip },
           ],
           hint: "Press the case's name: return-outside-window.",
-          show: "Only return-outside-window changed. The customer had already said yes, but with Skills off, run 1 asked to confirm again, so it never tried the return or named the warranty. The returns skill says a clear go-ahead is the yes. On, all 3 runs named it." },
-        note: `<li>A <b>dataset</b> is the fixed list of cases; an <b>experiment</b> is one scored run of them all. Phoenix, Langfuse and LangSmith line them up the same way.</li><li>1 case in 23 moved, by 1 run of 3, which could be chance: rerun it first. Tokens rose 18%, as in ${link(17, "Unit 17, lesson 4", "model")}.</li>`,
+          show: "Only return-outside-window changed. The customer had already said yes, but with Skills off, run 1 asked to confirm again, so it never tried the return or named the warranty. The returns skill says a clear go-ahead is the yes. With Skills on, all 3 runs named it." },
+        note: `<li>A <b>dataset</b> is the fixed list of cases, and an <b>experiment</b> is one scored run of them all. Phoenix, Langfuse and LangSmith line them up the same way.</li><li>1 case in 23 moved, by 1 run of 3, which could be chance, so rerun it first. Tokens rose 18%, as in ${link(17, "Unit 17, lesson 4", "model")}.</li>`,
         idea: "Run the same eval cases both ways, and compare them case by case.",
         check: { q: "A prompt change keeps the pass rate at 60 of 69 runs (23 eval cases, 3 runs each). Is it safe to ship?", options: ["Yes: the same score means no change", "Yes, as long as it costs no more", "Not yet: check which cases moved"], answer: 2,
-          miss: ["The same total can hide one eval case that broke while another got fixed.", "Cost comes after you know what broke: a hazard case can newly fail at the same total.", ""],
-          why: "Line the two runs up case by case: one fix and one break cancel out in the total." } },
+          miss: ["The same total can hide one eval case that broke while another got fixed.", "Cost comes after you know what broke. A hazard case can newly fail at the same total.", ""],
+          why: "Line the two runs up case by case, because one fix and one break cancel out in the total." } },
 
       { id: "redact", short: "🔐 Trace redaction", title: "🔐 Trace redaction",
         body: () => `<p><span class="ls-from">A hosted tool keeps her traces on someone else's server.</span> Customers write emails, phone numbers and addresses into the chat. <code>TRACE_CONTENT</code> in <code>.env</code> says which words a span carries: <code>full</code>, <code>redacted</code> or <code>none</code>. What reaches the tool at each?</p>`,
         lab: { kind: "edit and run", do: "Pick a sample or write your own, then compare the three levels.", html: `<div id="ob-redact"></div>` },
         mount: (el) => redact(el.querySelector("#ob-redact")),
         task: {
-          goal: "Find a message redacted masks, and one it sends as typed.",
+          goal: "Find a message that redacted masks, and one it sends as typed.",
           checks: [
             { label: "a message it masks", ok: (e) => e.masked },
             { label: "a message it sends as typed", ok: (e) => e.same },
           ],
           hint: "Try “Email and phone”, then “Name and address”.",
-          show: "The email and the phone number come out as [EMAIL] and [PHONE]. Sam Lee and 12 Elm Street go through: no pattern can tell a name from other words." },
+          show: "The email and the phone number come out as [EMAIL] and [PHONE]. Sam Lee and 12 Elm Street go through, because no pattern can tell a name from other words." },
         builders: { what: "The model provider sees every word too",
-          html: `<p><code>TRACE_CONTENT</code> covers the trace tool. Every word of the chat also goes to the model's provider, on every call. Read its terms on how long it keeps inputs and whether it trains on them: business API terms often say inputs aren't used for training, many still keep them for a set time to check for abuse, and some offer zero data retention on request. When nothing may leave, an open-weights model you host can sit behind the same loop, and the evals tell you what that costs.</p>` },
+          html: `<p><code>TRACE_CONTENT</code> covers the trace tool. Every word of the chat also goes to the model's provider, on every call. Read its terms on how long it keeps inputs and whether it trains on them. Business API terms often say inputs aren't used for training, but many still keep them for a set time to check for abuse, and some offer zero data retention on request. When nothing may leave, an open-weights model you host can sit behind the same loop, and the evals tell you what that costs.</p>` },
         note: `<li><code>redacted</code>, the default, masks what a pattern spots (an email, a phone number), not names or addresses.</li><li>A card number is masked before the trace is saved (${link(6, "Unit 6, lesson 2", "secrets")}). <code>none</code> sends only step names, times and counts.</li>`,
         idea: "Choose what leaves: redacted masks patterns, and only none sends no words.",
         check: { q: "Your team wants to search the week's turns for “refund”, and no customer email may leave. Which TRACE_CONTENT?", options: ["redacted: words go, emails masked", "none: no words leave the store", "full: a search needs every word"], answer: 0,
-          miss: ["", "Then there's no “refund” to find: none sends no words at all.", "Full sends the emails too. Redacted keeps every other word, “refund” included."],
+          miss: ["", "Then there's no “refund” to find, because none sends no words at all.", "Full sends the emails too. Redacted keeps every other word, “refund” included."],
           why: "redacted swaps emails and phone numbers for [EMAIL] and [PHONE] and keeps every other word, so the search still works." } },
     ],
     quiz: [
@@ -728,13 +728,13 @@
         miss: ["", "Most messages never say it. A word search finds a few and misses the rest.", "A tool only knows what it's sent, and nothing in the spans says who was signed in."],
         why: "A filter works only on what the spans carry. Add the field where agent/otel.py fills the root's metadata, and one filter splits the week." },
       { q: "The tracing tool was down for an hour on Saturday, and the store ran fine. Where is that hour's record now?", options: ["In Penny's own saved traces", "In the tool, sent once it woke up", "Nowhere: it was dropped"], answer: 0,
-        miss: ["", "The sender doesn't hold spans for an hour: what the tool won't take is dropped and counted.", "Only the copy for the tool was dropped. Each trace is saved on Penny's side before any send."],
+        miss: ["", "The sender doesn't hold spans for an hour. What the tool won't take is dropped and counted.", "Only the copy for the tool was dropped. Each trace is saved on Penny's side before any send."],
         why: "A turn saves its trace first and sends spans after, so /traces still has every turn of that hour." },
-      { q: "Your change's run has 28 eval cases: the old 23 plus 5 a teammate added. It passes 80%; the run before, on the 23, passed 87%. What do you compare to judge your change?", options: ["The 23 cases both runs share", "The two pass rates as they are", "The 5 new ones: they're what changed"], answer: 0,
-        miss: ["", "The questions changed too: the drop could come from the 5 new ones alone and say nothing about your change.", "They have no run from before your change to compare with. Judge them on their own."],
-        why: "A change shows only on the same questions. Line up the 23 both runs share; the 5 new ones start a record of their own." },
+      { q: "Your change's run has 28 eval cases: the old 23 plus 5 a teammate added. It passes 80%, and the run before, on the 23, passed 87%. What do you compare to judge your change?", options: ["The 23 cases both runs share", "The two pass rates as they are", "The 5 new ones: they're what changed"], answer: 0,
+        miss: ["", "The questions changed too, so the drop could come from the 5 new ones alone and say nothing about your change.", "They have no run from before your change to compare with. Judge them on their own."],
+        why: "A change shows only on the same questions. Line up the 23 both runs share. The 5 new ones start a record of their own." },
       { q: "With TRACE_CONTENT=redacted, a caller on the phone line spells out their email: “jordan at example dot com”. What reaches the tool?", options: ["Those words, as said", "[EMAIL], like a typed one", "No words: calls send none"], answer: 0,
-        miss: ["", "The pattern looks for an @ and a dot. Spoken, the address has neither, so it goes through as words.", "A call's turns are traced like chat ones: the transcript is her message, sent at the same setting."],
+        miss: ["", "The pattern looks for an @ and a dot. Spoken, the address has neither, so it goes through as words.", "A call's turns are traced like chat ones. The transcript is the caller's message, sent at the same setting."],
         why: "redacted catches only what fits a pattern. An address said aloud doesn't, so it leaves like a name: use none when no words may go." },
     ],
   });

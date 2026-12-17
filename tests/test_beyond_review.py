@@ -55,7 +55,7 @@ def test_the_personal_agent_lesson_names_it_and_says_penny_plays_one():
     """COURSE_SOP G1 and G30 (2026-12-16): *An agent for you* named no concept, and Penny shopped as you unexplained."""
     you = lesson("foryou")
     assert 'title: "🛍️ A personal agent"' in you and "An agent for you" not in B
-    assert "Here ${esc(bot)} plays one: the same tools, now acting for you" in you.split("lab:", 1)[0]
+    assert "Here ${esc(bot)} plays one, with the same tools now acting for you" in you.split("lab:", 1)[0]
 
 
 def test_the_last_lesson_ties_back_to_the_plan():
@@ -63,4 +63,4 @@ def test_the_last_lesson_ties_back_to_the_plan():
     case = lesson("case")
     assert 'idea: "Plan before you build, as you did for Penny:' in case
     assert '${link(0, "Unit 0, lesson 1", "job")} planned Penny the same way' in case
-    assert "the course opens on the plan and ends on it." in case
+    assert "The course opens on the plan and ends on it." in case

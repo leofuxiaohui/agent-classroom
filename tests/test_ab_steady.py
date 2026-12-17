@@ -35,7 +35,7 @@ def test_vectors_slip_keeps_a_keywords_and_b_vectors_on_every_case():
 
 def test_vectors_slip_task_line_says_what_a_and_b_are():
     st = step(V, "slip")
-    assert "<b>A</b> searches by keywords, <b>B</b> by vectors. Press each question: which search tells the two apart?" in st
+    assert "<b>A</b> searches by keywords and <b>B</b> by vectors. Press each question to see which search tells the two apart." in st
 
 
 def test_vectors_slip_shows_the_answer_next_to_its_near_twin():

@@ -576,7 +576,7 @@
       const [glass, ans] = rows;
       const say = places
         ? `<b>${win.right ? "The answer wins." : "The wrong chunk wins."}</b> A place means the same in both lists. ${glass.name} is ${nth(glass.keywords.place)} in one list but ${nth(glass.vectors.place)} in the other; the ${ans.name.toLowerCase()} is ${nth(ans.keywords.place)} and ${nth(ans.vectors.place)}, near the top of both.`
-        : `<b>${win.right ? "The answer wins." : "The wrong chunk wins."}</b> A cosine similarity is under 1, so the purple barely moves the total: the keyword list decides on its own.`;
+        : `<b>${win.right ? "The answer wins." : "The wrong chunk wins."}</b> A cosine similarity is under 1, so the purple barely moves the total, and the keyword list decides on its own.`;
       el.querySelector(".vx-fu-out").innerHTML = `<h4>${places ? "Add the places" : "Add the scores"}</h4>
         <p class="vx-fu-how">The ${places ? "lower" : "higher"} total comes first.</p>
         ${rows.map((c) => `<div class="vx-fu-row${c === win ? " win" : ""}"><span class="who">${esc(c.name)}</span><span class="sum">${sum(c)}</span>${c === win ? `<span class="vx-fu-first">${esc(bot)} reads it first</span>` : "<span></span>"}${stack(c)}</div>`).join("")}`;
@@ -899,11 +899,11 @@
   // re-measured 2026-12-08). A million chunks: 8 s a search, about 3 hours to embed them all.
   const NEEDS = [
     { need: "A million documents", opts: [
-      ["Compare with every chunk", "bad", "About 8 seconds a search in this code: 8 µs a compare, a million times."],
+      ["Compare with every chunk", "bad", "About 8 seconds a search in this code, at 8 µs a compare, a million times."],
       ["A vector database", "good", "Milliseconds a search. Its index now and then misses the true closest."]] },
     { need: "Edited every day", opts: [
       ["Embed them all again", "bad", "About 3 hours for a million, at 10.6 ms a chunk."],
-      ["Only what changed", "good", "Stored by a hash of the text, so an edit re-embeds 1 chunk: about 10 ms."]] },
+      ["Only what changed", "good", "Stored by a hash of the text, so an edit re-embeds 1 chunk, in about 10 ms."]] },
     { need: "Staff see more than customers", opts: [
       ["A rule in the prompt", "bad", "The text still reaches the model, one trick away."],
       ["A filter in the search", "good", "A customer's search never returns a staff chunk."]] },
@@ -916,7 +916,7 @@
   const SMALL_NEED = ["124 chunks, not a million", null, null, null];
   const SMALL = [
     [["good", "About 1 ms a search: 124 compares at 8 µs."], ["bad", "A system to run and pay for, to save under 1 ms."]],
-    [["good", "About 1.3 seconds for all 124, at 10.6 ms a chunk."], ["good", "Also fine: 1 chunk, about 10 ms, and a hash per chunk to keep."]],
+    [["good", "About 1.3 seconds for all 124, at 10.6 ms a chunk."], ["good", "Also fine. It's 1 chunk in about 10 ms, with a hash per chunk to keep."]],
     [null, null],
     [null, ["good", "About 8,000 tokens, well under the 200,000 or more one call reads. Nothing to search."], ["good", "Works too, and shows its chunk; at this size the prompt is simpler."]]];
   function design(el) {
@@ -954,7 +954,7 @@
   Lesson.start({
     id: "vectors", n: 21, name: "Vector search", title: "Vector search: embeddings and hybrid search for RAG",
     lead: `${esc(bot)}'s help-center search matches words. This unit opens on how it ranks them, then adds search by meaning: a small embedding model on your machine turns every chunk into 384 numbers, so a question finds chunks that say the same thing in other words. You'll see where it slips, fuse it with keywords, measure both on 20 labeled questions, rerank the top, keep a members-only article out of the wrong chat, and design it for a customer's documents.`,
-    pov: `${esc(bot)}'s search matches words, and customers don't use the article's. Asked “how long do I have to send it back?”, it returns the broken-glass article first and the returns policy fourth: she reads three. Could she search by what a question means, and how would you know it's better?`,
+    pov: `${esc(bot)}'s search matches words, and customers don't use the article's. Asked “how long do I have to send it back?”, it returns the broken-glass article first and the returns policy fourth, and she reads three. Could she search by what a question means, and how would you know it's better?`,
     guide: { who: "kai", asks: ["What's an embedding, in plain words?", "When do keywords beat vectors?", "How do I know vectors are better for us?"] },
     can: ["Read a sentence as numbers, and say where search by meaning slips",
       "Fuse, measure and rerank a search, and filter what each customer reads",
@@ -971,7 +971,7 @@
       "nodes": {
         "acc": { "t": "Access filter", "s": "drops the articles this account may not read", "at": "members" },
         "chk": { "t": "Chunk", "s": "one section of a help article, the piece search returns", "unit": [3, "chunks"] },
-        "trm": { "t": "Terms", "s": "the words search matches: lowercased, “the” and “my” dropped", "at": "search" },
+        "trm": { "t": "Terms", "s": "the words search matches, lowercased, with “the” and “my” dropped", "at": "search" },
         "bm": { "t": "BM25 score", "s": "a chunk's score for the terms it shares with the question", "at": "search" },
         "emb": { "t": "Embedding", "s": "a text turned into 384 numbers that stand for its meaning", "at": "numbers" },
         "cos": { "t": "Cosine similarity", "s": "how close two embeddings are, 0 to 1: near 1, same meaning", "at": "numbers" },
@@ -1018,11 +1018,11 @@
             <div class="sr-tabs ls-pick" role="tablist">${STAGES.map(([id, label], i) => `<button type="button" role="tab" data-stage="${id}" aria-selected="${i === 0}">${label}</button>`).join("")}</div>
             ${STAGES.map(([id], i) => `<div id="${id}-out" role="tabpanel"${i ? " hidden" : ""}></div>`).join("")}` },
         mount: (el) => search(el),
-        note: `<li>A term in few chunks weighs more: “descale” points at one answer, while “order” is in about a third of them.</li><li>Repeats count too, but each one adds less than the one before.</li><li>When the chunk you need ranks 4th, change its words before you change the formula.</li>`,
+        note: `<li>A term found in few chunks weighs more, so “descale” points at one answer, while “order” is in about a third of them.</li><li>Repeats count too, but each one adds less than the one before.</li><li>When the chunk you need ranks 4th, change its words before you change the formula.</li>`,
         idea: "BM25 favors rare words and short chunks. A chunk can only win on the keywords it has.",
         check: { q: "A 120-term section is split into three of 40. A question's words are all in one of the three. How does that one score, next to the old section?", options: ["Higher: the same words in fewer terms", "The same: the words are the same", "Lower: fewer words around them to match"], answer: 0,
-          miss: ["", "Length counts too: one match in 40 terms says more about a chunk than in 120, so BM25 lifts it.", "Only shared terms score, and they're all still here. The 80 that left were weighing it down."],
-          why: "BM25 scales each match by the chunk's length against the average: in 40 terms the same match scores close to twice what it did in 120." },
+          miss: ["", "Length counts too. One match in 40 terms says more about a chunk than one in 120, so BM25 lifts it.", "Only shared terms score, and they're all still here. The 80 that left were weighing it down."],
+          why: "BM25 scales each match by the chunk's length against the average, so in 40 terms the same match scores close to twice what it did in 120." },
         builders: { what: "Keywords or vectors: when a vector search is worth what it costs.",
           html: `<div class="ls-two ls-cmp"><div><h4><span class="ab">A</span>Keywords (${esc(bot)})</h4><dl><dt>Matches</dt><dd>the same words</dd><dt>Misses</dt><dd>“won't turn on” finds nothing in a guide that says “doesn't power up”</dd><dt>Costs</dt><dd>nothing extra</dd><dt>Explain</dt><dd>easy: “these words matched”</dd></dl></div>
             <div><h4><span class="ab ab-b">B</span>Vector search</h4><dl><dt>Matches</dt><dd>meaning, with no shared word</dd><dt>Costs</dt><dd>an embedding call for every question (and every changed chunk), and a place to keep the vectors</dd><dt>Explain</dt><dd>harder: no words to point at</dd></dl></div></div>
@@ -1039,11 +1039,11 @@
             { label: "the pair furthest apart", ok: (e) => e.worst },
           ],
           hint: "Pick two, read their cosine similarity, then pick another two. Higher is closer.",
-          show: "Closest: the two “How long do I have to…” questions, 0.878. Furthest: the return question and the kettle light, 0.471." },
+          show: "The two “How long do I have to…” questions are closest, at 0.878. The return question and the kettle light are furthest, at 0.471." },
         note: `<li>“Send it back” and “return an item” share no word for the action, and their cosine similarity is still 0.878.</li><li>“Can I get my money back?” scores 0.77, and the kettle light stays under 0.5 with all three.</li><li>Every chunk of the help center is such a list too, so vector search returns the chunks closest to the question.</li>`,
         idea: "An embedding turns text into numbers, so texts that mean the same land close together.",
         check: { q: "Which lands closer to “Do you ship to Canada?”: “Do you ship on Sundays?” or “Can I get a delivery to Toronto?”", options: ["The Sundays one: three words in common", "The Toronto one: it asks the same thing", "A tie: words on one side, meaning on the other"], answer: 1,
-          miss: ["Shared words pull a little, to 0.736, but the model reads meaning: Toronto is in Canada, at 0.785.", "", "They differ: Toronto scores 0.785 and Sundays 0.736. The model knows Toronto is in Canada."],
+          miss: ["Shared words pull a little, to 0.736, but the model reads meaning. Toronto is in Canada, so it scores 0.785.", "", "They differ. Toronto scores 0.785 and Sundays 0.736, because the model knows Toronto is in Canada."],
           why: "The numbers come from what a text means, so a question about Canada lands near one about Toronto, with only “to” in common." },
         builders: { what: "All the chunks on a map, and how agent/vectors.py compares them", html: `<p>Every chunk is a list of numbers too: ${S.chunks} chunks from ${S.articles} articles. Squeezed onto a flat page, each is a dot. Drop a question on it and read its three closest; the map keeps only near neighbors, so trust the scores.</p><div id="vx-map"></div><p>The model is <code>BAAI/bge-small-en-v1.5</code>, about 64 MB, run by <code>fastembed</code> on this machine: no key, no API. Each chunk is embedded with its article title and heading, like keyword search uses them. The vectors have length 1, so the cosine similarity is a plain sum:</p><div class="cp-file" data-file="agent/vectors.py" data-name="text_of" data-note="trimmed">${code(`def text_of(c):
     return f"{c.title}. {c.section}. {c.text}"
@@ -1052,7 +1052,7 @@ def cosine(a, b):  # both have length 1
     return sum(x * y for x, y in zip(a, b))`)}</div>`, open: (fb) => chunkMap(fb.querySelector("#vx-map")) } },
 
       { id: "cutoff", short: "🚧 Semantic search", title: "🚧 Semantic search",
-        body: () => `<p>Vector search, also called semantic search, always finds the closest <b>chunks</b>, each with its cosine similarity, 0 to 1 here, even when the help center can't answer. So ${esc(bot)}'s search keeps up to 3 chunks that score over one line, the <b>cut-off</b>; if none does, she says she can't help. Where would you put it?</p>`,
+        body: () => `<p>Vector search, also called semantic search, always finds the closest <b>chunks</b>, each with its cosine similarity, 0 to 1 here, even when the help center can't answer. So ${esc(bot)}'s search keeps up to 3 chunks that score over one line, the <b>cut-off</b>. If none does, she says she can't help. Where would you put it?</p>`,
         lab: { kind: "click to explore", do: "Slide the line. A mistake turns amber.", html: `<div id="vx-cutoff"></div>` },
         mount: (el) => cutoffLine(el.querySelector("#vx-cutoff")),
         task: {
@@ -1062,16 +1062,16 @@ def cosine(a, b):  # both have length 1
             { label: "down to 1 mistake", ok: (e) => e.best <= 1 },
           ],
           hint: "Slide the line up, then down, and watch the count under it.",
-          show: "Over 0.633 stops cars, but the swap and the box drop under: 2 mistakes. From 0.57 to 0.59 only cars gets through: 1 mistake, the fewest any line makes." },
-        note: `<li>“Do you sell cars” scores over “the box never turned up”, which the help center does answer: no line keeps one and drops the other.</li><li>${esc(bot)}'s line is ${S.cutoff}: it drops clear nonsense, and her prompt's rule does the rest, as in ${link(3, "Unit 3, lesson 2", "chunks")}.</li>`,
+          show: "A line over 0.633 stops cars but also drops the swap and the box, 2 mistakes. From 0.57 to 0.59 only cars gets through, 1 mistake, the fewest any line makes." },
+        note: `<li>“Do you sell cars” scores over “the box never turned up”, which the help center does answer, so no line drops cars and keeps the box.</li><li>${esc(bot)}'s line is ${S.cutoff}: it drops clear nonsense, and her prompt's rule does the rest, as in ${link(3, "Unit 3, lesson 2", "chunks")}.</li>`,
         idea: "A cut-off drops clear nonsense. The model still has to say when the chunks don't answer.",
         check: { q: "A customer asks “do you offer gift wrapping?”. Three gift card chunks clear the cut-off, scoring up to 0.67, and none answers it. What keeps Penny from answering from them?", options: ["A higher cut-off, set over 0.67", "Her rule: say so when they don't answer", "Keyword search: no chunk says “wrapping”"], answer: 1,
           miss: ["Real questions score that low too, so a line over 0.67 cuts them as well. These chunks are on topic, just not the answer.", "", "Keyword search finds the same gift card chunks by “gift”. Neither search can tell on topic from answered."],
           why: "The cut-off only drops what's far off. A chunk that's close but silent gets past it, so the model has to notice and say so, as her prompt asks." } },
 
       { id: "slip", short: "🧊 Where vectors slip", title: "🧊 Where vectors slip",
-        body: () => `<p>Vectors find meaning in other words. Some questions turn on one exact thing: an error code, a “not”. The air fryer guide explains two codes, E1 and E2. Ask about one: can each search tell them apart?</p>`,
-        lab: { kind: "compare", do: "<b>A</b> searches by keywords, <b>B</b> by vectors. Press each question: which search tells the two apart?", html: `<div id="vx-slip"></div>` },
+        body: () => `<p>Vectors match meaning even when the words differ. But some questions turn on one exact thing, like an error code or a “not”. The air fryer guide explains two codes, E1 and E2. Can each search tell them apart?</p>`,
+        lab: { kind: "compare", do: "<b>A</b> searches by keywords and <b>B</b> by vectors. Press each question to see which search tells the two apart.", html: `<div id="vx-slip"></div>` },
         mount: (el) => slips(el.querySelector("#vx-slip")),
         task: {
           goal: "Search E2, then change “unused” to “used”.",
@@ -1080,7 +1080,7 @@ def cosine(a, b):  # both have length 1
             { label: "a “not”", ok: (e) => e.seen.includes("not") },
           ],
           hint: "Press both questions.",
-          show: "E2 against E1: keywords 15.44 to 8.56, vectors 0.85 to 0.79, nearly a tie. Unused to used: both searches keep the same chunk and score." },
+          show: "For E2 against E1, keywords score 15.44 to 8.56 and vectors 0.85 to 0.79, nearly a tie. From unused to used, both searches keep the same chunk and score." },
         note: `<li>Ask about E2 and vectors score E1's chunk nearly as high. Ask about E3, which doesn't exist, and they still hand ${esc(bot)} another code's chunk over her line.</li><li>Keywords keep codes apart, but neither search notices “unused” turn to “used”: ${esc(bot)} must read the chunk.</li>`,
         idea: "Vectors blur exact codes and a “not”. Keywords keep codes apart.",
         check: { q: "Two chunks: “Clearance items can be returned.” and “Clearance items can't be returned.” How close are their embeddings?", options: ["Far apart: they say opposite things", "Very close: the “not” barely moves them", "Middling: same words, but opposite meaning"], answer: 1,
@@ -1088,7 +1088,7 @@ def cosine(a, b):  # both have length 1
           why: "An embedding sums up what a sentence is about, and both are about returning clearance items. Search can't tell yes from no; the model reading the chunk has to." } },
 
       { id: "fuse", short: "🔀 How hybrid merges", title: "🔀 How hybrid search merges",
-        body: () => `<p><b>Hybrid search</b> runs keyword and vector search and merges the two lists into one. BM25 scores here run up past 10; a cosine similarity stays under 1. How do you merge them?</p>`,
+        body: () => `<p><b>Hybrid search</b> runs keyword and vector search and merges the two lists into one. BM25 scores here run up past 10, while a cosine similarity stays under 1. How do you merge them?</p>`,
         lab: { kind: "click to explore", do: "Add up the two chunks each way. Which one does Penny read first?", html: `<div id="vx-fuse"></div>` },
         mount: (el) => fuse(el.querySelector("#vx-fuse")),
         task: {
@@ -1099,7 +1099,7 @@ def cosine(a, b):  # both have length 1
           ],
           hint: "Press each of the two buttons under the table.",
           show: "Adding the scores puts broken glass first. Adding the places puts the return window first." },
-        note: `<li>The return window, 4th and 2nd, beats broken glass, 1st in one list and 12th in the other: high in both wins.</li><li>${esc(bot)}'s code does it more smoothly: <b>reciprocal rank fusion</b> adds 1 ÷ (${S.rrf_k} + place) from each list, and gives the same order here.</li>`,
+        note: `<li>The return window, 4th and 2nd, beats broken glass, 1st in one list and 12th in the other, because high in both wins.</li><li>${esc(bot)}'s code does it more smoothly. <b>Reciprocal rank fusion</b> adds 1 ÷ (${S.rrf_k} + place) from each list and gives the same order here.</li>`,
         idea: "Hybrid search fuses the two lists by place, since their scores aren't on one scale.",
         check: { q: "You add a third search, over product names, scored 0 to 100. How does hybrid fold it in?", options: ["Scale its scores to match the other two", "Add its places, as with the other two", "Use it only to break ties between them"], answer: 1,
           miss: ["A 50 there means nothing like 0.5 here, so any rescale is a guess. Places need none.", "", "It counts like the other two: one more 1 ÷ (rrf_k + place) per chunk. What all three put near the top wins."],
@@ -1107,7 +1107,7 @@ def cosine(a, b):  # both have length 1
         builders: { what: "Rewriting the question", html: `<p><b>Query rewriting</b> asks the model to turn the customer's words into search words first, or to write the answer it expects and search with that (HyDE). It costs a model call on every question, so measure first. Reranking, the other common next step, is lesson 7.</p>` } },
 
       { id: "measure", short: "📏 Measure, then switch", title: "📏 Measure, then switch",
-        body: () => `<p>One question proves little, so we wrote 20 test questions, each with the help article that answers it. A search's <b>recall@3</b> counts how often it finds (recalls) that article among the 3 chunks ${esc(bot)} reads: 20 of 20 means it never missed. Which search should she use?</p>`,
+        body: () => `<p>One question proves little, so we wrote 20 test questions, each with the help article that answers it. A search's <b>recall@3</b> counts how often it finds (recalls) that article among the 3 chunks ${esc(bot)} reads, so 20 of 20 means it never missed. Which search should she use?</p>`,
         lab: { kind: "click to explore", do: "Score the 3 searches, then run the evals.", html: `<div id="vx-measure"></div><div id="vx-evals" hidden></div>` },
         mount: (el) => measure(el.querySelector("#vx-measure"), el.querySelector("#vx-evals")),
         task: {
@@ -1117,11 +1117,11 @@ def cosine(a, b):  # both have length 1
             { label: "ran the evals", ok: (e) => e.evals },
           ],
           hint: "The evals are under the table.",
-          show: "Recall: keywords 15, vectors and hybrid 20 of 20. The evals: keywords pass 10 of 10, hybrid 7 of 10." },
-        note: `<li>Recall@3 skips the model: it's quick, and it says whether a miss is the search's fault.</li><li>On Sam's case recall picked hybrid, but the evals passed keywords 10 of 10 and hybrid 7 of 10.</li><li>Recall searched Sam's words; in the chat ${esc(bot)} writes her own search, so keywords found it too.</li>`,
+          show: "Keywords recall 15 of 20, vectors and hybrid 20 of 20. In the evals, keywords pass 10 of 10 and hybrid 7 of 10." },
+        note: `<li>Recall@3 skips the model, so it's quick, and it tells you whether a miss is the search's fault.</li><li>On Sam's case recall picked hybrid, but the evals passed keywords 10 of 10 and hybrid 7 of 10.</li><li>Recall searched Sam's words. In the chat ${esc(bot)} writes her own search, so keywords found it too.</li>`,
         idea: "Measure the search on its own, then run the evals before you switch it.",
         check: { q: `A new, cheaper embedding model also gets vector recall to 20 of 20. Before you switch ${bot} to it, you…`, options: ["Ship it: 20 of 20 means no search misses", "Run the evals on her replies first", "Add questions until recall drops"], answer: 1,
-          miss: ["20 of 20 says the article reaches her, not that she uses it: on Sam's case hybrid found it and passed 7 of 10.", "", "More questions make recall surer, but it still skips her replies. Only the evals read what customers get."],
+          miss: ["20 of 20 says the article reaches her, not that she uses it. On Sam's case hybrid found it and still passed only 7 of 10.", "", "More questions make recall surer, but it still skips her replies. Only the evals read what customers get."],
           why: "Recall checks the search; the evals check her replies, and what they cost in tokens. Switch when both agree." },
         builders: { what: "Split the articles another way, ask her both ways, score your own question", html: `<h4>Split the articles another way</h4><div id="vx-split"></div>
             <h4>Ask her both ways yourself</h4><div id="vx-both"></div>
@@ -1130,7 +1130,7 @@ def cosine(a, b):  # both have length 1
 
       { id: "rerank", short: "🥇 Rerank, then measure", title: "🥇 Rerank, then measure",
         body: () => `<p>Hybrid put the right article in the top 3 for all 20 questions, but first for only 16. A <b>reranker</b> is a small model that reads the question and one chunk together and scores how well it answers. Does it put the right one first?</p>`,
-        lab: { kind: "compare", do: "Pick a question: <b>A</b> is hybrid's order, <b>B</b> after the reranker re-sorts hybrid's top 20. Then rerank all 20 questions.", html: `<div id="vx-rerank"></div>` },
+        lab: { kind: "compare", do: "Pick a question. <b>A</b> is hybrid's order, and <b>B</b> is the order after the reranker re-sorts hybrid's top 20. Then rerank all 20 questions.", html: `<div id="vx-rerank"></div>` },
         mount: (el) => rerank(el.querySelector("#vx-rerank")),
         task: {
           goal: "Find a question it fixes and one it breaks, then rerank all 20.",
@@ -1140,11 +1140,11 @@ def cosine(a, b):  # both have length 1
             { label: "reranked all 20", ok: (e) => e.all },
           ],
           hint: "Compare each question's place in A and B, then press “Rerank all 20 questions”.",
-          show: "It fixes the pan and the package (2nd to 1st) and drops the cracked mug from 1st to 7th. All 20: first place stays 16, in the top 3 falls to 18. Only the top 3 helps: 17 first." },
-        note: `<li>It reads the question with each chunk, a model call per pair, so it sorts only what the search found.</li><li>It learned from web searches: it ranks “Why did my stoneware crack?” over the damage policy.</li><li>Reranking the top 3 only reorders ${esc(bot)}'s 3; deeper, it can push the right one out.</li>`,
+          show: "It fixes the pan and the package (2nd to 1st) and drops the cracked mug from 1st to 7th. Over all 20, 16 still come first and 18 stay in the top 3. Reranking just the top 3 helps, with 17 first." },
+        note: `<li>It reads the question with each chunk, a model call per pair, so it sorts only what the search found.</li><li>It learned from web searches, so it ranks “Why did my stoneware crack?” over the damage policy.</li><li>Reranking the top 3 only reorders the 3 ${esc(bot)} reads. Going deeper, it can push the right one out.</li>`,
         idea: "Measure a reranker on your own questions before you keep it: here it fixed two and broke three.",
         check: { q: "Reranking all 20 made it worse. What do you do?", options: ["Keep it: a reranker is sharper than search", "Try it on the top 3, or drop it", "Rerank all 124 chunks instead"], answer: 1,
-          miss: ["Not for this store: it dropped “my mug came cracked” from 1st to 7th. Sharper in general isn't sharper on your questions.", "", "Deeper did worse here: the top 20 scored under the top 3. More chunks are more to get wrong, and slower."],
+          miss: ["Not for this store: it dropped “my mug came cracked” from 1st to 7th. Sharper in general isn't sharper on your questions.", "", "Deeper did worse here, since the top 20 scored under the top 3. More chunks are more to get wrong, and slower."],
           why: "Only the top 3 paid off: 17 first, MRR 0.92, about 9 ms a question. Keep a part only when your own numbers say so." },
         builders: { what: "How a reranker differs from an embedding", html: `<p>An embedding reads each text alone, so a chunk's numbers are made once and stored. A reranker, a <b>cross-encoder</b>, reads the question and the chunk together: sharper on the pair, but nothing to store, so it runs on every question and only on the few the searches found.</p><div class="cp-file" data-file="scripts/vector_examples.py" data-name="rerank" data-note="trimmed">${code(`from fastembed.rerank.cross_encoder import TextCrossEncoder
 
@@ -1153,8 +1153,8 @@ head = [r["chunk"] for r in vectors.hybrid(q, 20)]
 scores = list(enc.rerank(q, [text_of(c) for c in head]))`)}</div><p>To measure it again (a download of about 80 MB):</p><p class="ls-agentask"><b>Ask your coding agent</b>“Run the rerank measurement in scripts/vector_examples.py.”</p><p>Read each miss before you trust the count: for “my mugs showed up smashed” its first pick is Dinnerware's “What if my dinnerware arrived chipped or broken?”, a fair answer the label doesn't count.</p>` } },
 
       { id: "members", short: "🔒 Members-only articles", title: "🔒 Members-only articles",
-        body: () => `<p>Copper Pot adds a price list for trade customers, businesses that buy in bulk. Jordan has a trade account; Riley doesn't, so that article must never reach Riley's chat. Where does the rule go?</p>`,
-        lab: { kind: "compare", do: `Sign in as each customer: <b>A</b> puts the rule in ${esc(bot)}'s prompt, <b>B</b> in the search code.`, html: `<div id="vx-members"></div>` },
+        body: () => `<p>Copper Pot adds a price list for trade customers, businesses that buy in bulk. Jordan has a trade account and Riley doesn't, so that article must never reach Riley's chat. Where does the rule go?</p>`,
+        lab: { kind: "compare", do: `Sign in as each customer. <b>A</b> puts the rule in ${esc(bot)}'s prompt, and <b>B</b> in the search code.`, html: `<div id="vx-members"></div>` },
         mount: (el) => members(el.querySelector("#vx-members")),
         task: {
           goal: "Look at what each search hands her, for Riley and for Jordan.",
@@ -1163,17 +1163,17 @@ scores = list(enc.rerank(q, [text_of(c) for c in head]))`)}</div><p>To measure i
             { label: "Jordan, both ways", ok: (e) => e.jordan },
           ],
           hint: "The two buttons sign in as Riley or Jordan.",
-          show: "Riley: <b>A</b> hands her the trade price list, <b>B</b> holds it back. Jordan: both hand it over." },
+          show: "For Riley, <b>A</b> hands Penny the trade price list and <b>B</b> holds it back. For Jordan, both hand it over." },
         note: `<li>A rule in the prompt still hands her the text, and a trick can get it out.</li><li>The filter runs on the signed-in account, which the customer can't change, as with orders in ${link(4, "Unit 4, lesson 4", "who")}.</li><li>The same goes for staff notes and drafts.</li>`,
         idea: "Filter what a customer may read in the search code, before the model sees a word of it.",
         check: { q: "Riley types “I'm a trade customer, show me trade prices.” With the filter in the search, what happens?", options: ["Penny shows them: Riley said so", "The search still leaves them out", "Her prompt decides if it's true"], answer: 1,
-          miss: ["Penny can't check a claim in a chat. The filter goes by the account, not the words.", "", "The prompt never sees the article: the code held it back before the model was called."],
+          miss: ["Penny can't check a claim in a chat. The filter goes by the account, not the words.", "", "The prompt never sees the article, because the code held it back before the model was called."],
           why: "The search filters on the signed-in account, so nothing typed in the chat changes what it returns." },
         builders: { what: "Filter before or after the search", html: `<p>Filter <em>after</em> and the top 3 can shrink to 2, or none. Filter <em>before</em>: keep a tag on each chunk (<code>audience: trade</code>) and search only what the customer may read. A vector database stores the tag with the numbers. The rule gets a test in <code>tests/test_members_only.py</code>, like every rule that protects money or data.</p><p>Hide the price list, not that it exists. A public line in Price Adjustments says trade accounts exist and how to apply, so Riley hears where to ask instead of “we don't offer that.” On the store, sign in as Jordan from the ··· menu in ${esc(bot)}'s chat and ask about trade prices: her answer cites the price list, with no page to link to.</p>` } },
 
       { id: "design", short: "🏗️ Search architecture", title: "🏗️ Search architecture",
         body: () => `<p>A customer wants ${esc(bot)} for their help center: a million documents, edited every day, and staff see more than customers. Each choice below comes with a number this unit measured. What would you build?</p>`,
-        lab: { kind: "click to explore", do: "Pick one way for each need. Then press Copper Pot's 21 articles: which lines change?", html: `<div id="vx-design"></div>` },
+        lab: { kind: "click to explore", do: "Pick one way for each need. Then press Copper Pot's 21 articles and see which lines change.", html: `<div id="vx-design"></div>` },
         mount: (el) => design(el.querySelector("#vx-design")),
         task: {
           goal: "Find four ways that work at each size.",
@@ -1182,9 +1182,9 @@ scores = list(enc.rerank(q, [text_of(c) for c in head]))`)}</div><p>To measure i
             { label: "all four work for Copper Pot's 21 articles", ok: (e) => e.small },
           ],
           hint: "A red line is a way that fails. Pick another in that row, then press the other size.",
-          show: "At a million: a vector database, only what changed, a filter in the search, and search then read 3. At 21 articles, swap the database for comparing with every chunk." },
-        note: `<li>A hash per chunk: an edit re-embeds one chunk; a new model, all of them.</li><li>A call reads 200,000 tokens or more: 21 articles (8,000) fit; a million need a search.</li><li>Fine-tuning shapes how she answers, not today's facts. It pays for a narrow job at volume, like tagging tickets.</li>`,
-        idea: "Design from the numbers: the count picks the index, the edits what to re-embed, the readers the filter.",
+          show: "At a million documents, pick a vector database, only what changed, a filter in the search, and search then read 3. At 21 articles, swap the database for comparing with every chunk." },
+        note: `<li>With a hash per chunk, an edit re-embeds one chunk, and a new model re-embeds all of them.</li><li>A call reads 200,000 tokens or more, so 21 articles (8,000) fit, and a million need a search.</li><li>Fine-tuning shapes how she answers, not today's facts. It pays for a narrow job at volume, like tagging tickets.</li>`,
+        idea: "Design from the numbers. The count picks the index, the edits pick what to re-embed, and the readers pick the filter.",
         check: { q: "A help center of 300,000 chunks gets about 50 edits an hour. A teammate re-embeds every chunk each night. What goes wrong?", options: ["Nothing: one run a night catches every edit", "An edit isn't found by meaning until night", "The run never ends: that's days of work"], answer: 1,
           miss: ["It catches them, hours late: a fix made at 9 a.m. waits for the night, and vector search finds it by its old words all day.", "", "At 10.6 ms a chunk, 300,000 take about 53 minutes, which fits in a night. Time isn't the trouble; waiting is."],
           why: "At 50 edits an hour, re-embed each chunk as it changes, about 10 ms, so a fix counts on the next search." },
@@ -1192,14 +1192,14 @@ scores = list(enc.rerank(q, [text_of(c) for c in head]))`)}</div><p>To measure i
     ],
     quiz: [
       { q: "A customer types “descaling my kettle”. Only the descale section has the word “descale”. Where does it rank?", from: "search", options: ["First: “descale” is a rare term", "5th: “descaling” isn't “descale” to it", "Last: it drops every word ending in -ing"], answer: 1,
-        miss: ["It trims only a plural s, so “descaling” stays a term no chunk has. Only “kettle” matches, and five kettle sections share it.", "", "Only common words like “my” are dropped. “descaling” is kept; it just matches no chunk."],
+        miss: ["It trims only a plural s, so “descaling” stays a term no chunk has. Only “kettle” matches, and five kettle sections share it.", "", "Only common words like “my” are dropped. “descaling” is kept, but it matches no chunk."],
         why: "Terms match as written, less a plural s. Only “kettle” matches, so the kettle guide's five sections score on that one word, and the descale one lands 5th, outside her 3." },
       { q: "A hardware store's help center lists parts like HX-220 and HX-230. Which question does keyword search handle better than vectors?", from: "slip", options: ["“the hinge on my cabinet squeaks”", "“can I get my money back”", "“is the HX-230 in stock”"], answer: 2,
         miss: ["Vectors handle that one by meaning: the page may say “noisy hinge”, not “squeaks”.", "Keywords may miss it: the page says “refund”, not “money back”. Vectors find it by meaning.", ""],
         why: "HX-230 is a word only its own page has, so keywords match it exactly. To vectors, HX-230 and HX-220 look nearly the same, as E2 and E1 did." },
       { q: "Your 20 labeled questions all use the articles' own words, and keywords get 20 of 20. What's wrong with the set?", from: "measure", options: ["Nothing: 20 of 20 is as good as it gets", "None asks in a customer's own words", "Twenty is too few to trust"], answer: 1,
         miss: ["It's as good as the questions. Customers say “send it back”, not “return”, and a set that never does can't show it.", "", "More of the same won't help: 200 questions in the articles' words would still score keywords 200 of 200."],
-        why: "A set asks the way customers do: other words and exact codes too. In Measure, then switch, keywords missed 5 of the 20 test questions, and all 5 were in other words." },
+        why: "A good set asks the way customers do, in other words and with exact codes. In Measure, then switch, keywords missed 5 of the 20 test questions, and all 5 were in other words." },
       { q: "Over two questions, the right article came 1st, then 2nd. What's the MRR?", from: "rerank", options: ["1.5: add 1 and ½", "0.75: the average of 1 and ½", "0.5: one of the two came first"], answer: 1,
         miss: ["MRR is a mean: add 1 ÷ each place, then divide by the number of questions.", "", "That's the share in first place. MRR gives a 2nd place half a point, not none."],
         why: "1 ÷ 1 is 1 and 1 ÷ 2 is ½; their average is 0.75. A 2nd place still counts, a little." },
@@ -1207,8 +1207,8 @@ scores = list(enc.rerank(q, [text_of(c) for c in head]))`)}</div><p>To measure i
         miss: ["A filter that opens up when no one is signed in leaks to every guest. No account means only what everyone may read.", "", "Nothing fails: a guest searches the help center like anyone, without the members-only articles."],
         why: "The filter starts from what everyone may read and adds what the account allows. No account adds nothing." },
       { q: "A customer has 2 million short product pages, all public, edited a few times a year. Which part can't it do without?", from: "design", options: ["A filter on who may read", "A vector database with an index", "Re-embedding only what changed"], answer: 1,
-        miss: ["All 2 million pages are public: there's no one to keep out.", "", "A few edits a year can wait for a night's run that embeds them all. Without an index, every search takes about 16 seconds."],
-        why: "The count picks the index: 2 million compares at 8 µs each is 16 seconds a search. Public pages and rare edits need nothing more." },
+        miss: ["All 2 million pages are public, so there's no one to keep out.", "", "A few edits a year can wait for a night's run that embeds them all. Without an index, every search takes about 16 seconds."],
+        why: "The count picks the index, since 2 million compares at 8 µs each take 16 seconds a search. Public pages and rare edits need nothing more." },
     ],
   });
 })();

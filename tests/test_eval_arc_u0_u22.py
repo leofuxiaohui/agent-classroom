@@ -48,7 +48,7 @@ def test_unit_22_grades_all_three_levels_from_recorded_whole_chats():
 
 def test_unit_22_pick_lesson_words():
     s = step(SKILLS, "pick", "label")
-    assert "does a skill fit, which, did she fill in the tool's inputs right, and how did it end?" in s
+    assert "did she pick the right skill, if any, fill in the tool's inputs right, and end well?" in s
     assert "levels 2 and 3 fail" in s and "a chat that fails a level" in s
     assert "Test a skill at three levels" in s
     # The questions name a level for a new chat (Unit 22 review, 2026-12-16): the inputs, then the pick.
