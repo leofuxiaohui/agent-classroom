@@ -22,7 +22,7 @@ TOOLS = ROOT / "web" / "tools"
 PATH = "/tools/roi"
 RUN = "2026-12-08-0143-penny-unit17-model-table"  # the benchmark run the cost table quotes (WORKSHOP.md)
 
-TITLE = "AI customer service agent ROI calculator"
+TITLE = "AI Agent ROI calculator"
 DESCRIPTION = ("A free calculator for what an AI customer service agent saves, what it costs to run and keep up, and when "
                "it pays back. Type your own numbers and see every line of the sum.")
 # The course's lessons on this sum, and the posts that explain it (their titles come from the posts themselves).

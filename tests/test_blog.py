@@ -609,9 +609,11 @@ def test_every_blog_bar_links_about_me(path):  # F7, row 539
     nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', client.get(path).text, re.S).group(1)
     nav = re.sub(r'<span class="bl-dd-menu">.*?</span>', "", nav)  # Tools' box of the tools (tests/test_free_tools.py)
     # the owner, 2026-12-10: no Course or Glossary up top (the foot keeps both, and Start the free course is the button),
-    # and Home first, so a reader of a post finds the site (F7); 2026-12-16: Tools, the free tools page, before About me
-    assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/tools", "/about"]
+    # and Home first, so a reader of a post finds the site (F7); 2026-12-16: Tools, the free tools page, before About me,
+    # and the GitHub mark after it, as on the home bar
+    assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/tools", "/about", seo.REPO]
     assert ('<a href="/about" aria-current="page">About me</a>' in nav) == (path == "/about")
+    assert 'class="bl-gh" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course\'s code on GitHub"' in nav
 
 
 def test_the_foot_says_what_agent_classroom_is():  # F7: the bar and the foot say one name (2026-12-14)

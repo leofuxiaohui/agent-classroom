@@ -256,7 +256,7 @@ def render(base: str) -> str:
     body = (TOOLS / "chef.html").read_text(encoding="utf-8")
     body = body[body.index("-->") + 3:].lstrip() if body.startswith("<!--") else body  # its note names the fields below
     for k, v in {"{COURSE}": course, "{POSTS}": posts, "{CODE}": f"{seo.REPO}/blob/main/web/tools/chef.js", "{SHARE}": seo.tool_share("chef"),
-                 "{FAQ}": "\n".join(f"<details><summary>{html.escape(q)}</summary><p>{html.escape(a)}</p></details>" for q, a in FAQ)}.items():
+                 "{FAQ}": "\n".join(f'<div class="qa"><h3>{html.escape(q)}</h3><p>{html.escape(a)}</p></div>' for q, a in FAQ)}.items():
         body = body.replace(k, v)
     game = json.dumps(data()).replace("</", "<\\/")  # raw text in a script tag: only "</" could end it early
     # The bar marks Tools as here, as a post marks Blog (HOME_SOP D7).

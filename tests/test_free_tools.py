@@ -37,7 +37,7 @@ def test_tools_in_every_top_bar_opens_it_and_marks_it_here():
     for path in ("/tools", rag_sim.PATH, roi_calc.PATH, detective.PATH, chef.PATH):
         nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', client.get(path).text, re.S).group(1)
         nav = re.sub(r'<span class="bl-dd-menu">.*?</span>', "", nav)  # its box of the tools, tested below
-        assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/tools", "/about"], path
+        assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/tools", "/about", seo.REPO], path
         assert re.findall(r"aria-current", nav) == ["aria-current"] and '<a href="/tools" aria-current="page">Tools</a>' in nav, path
     nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', client.get("/blog").text, re.S).group(1)
     assert '<a href="/tools">Tools</a>' in nav, "a page that isn't a tool doesn't mark Tools"
@@ -137,3 +137,12 @@ def test_the_games_and_the_calculator_share_through_the_menu():
     # the calculator's card downloads a CSV instead (the owner, 2026-12-16; tests/test_roi_calc.py); Share is by its title
     roi = (ROOT / "web" / "tools" / "roi.html").read_text(encoding="utf-8")
     assert ">Download as CSV</button>" in roi and 'id="share"' not in roi
+
+
+def test_every_tool_ends_on_learn_why_then_open_answers():  # UAT rows 670, 675, 684, 685: one pattern on all four (the owner, 2026-12-16)
+    for path, mod in (("/tools/rag", rag_sim), ("/tools/roi", roi_calc), ("/tools/detective", detective), ("/tools/chef", chef)):
+        page = client.get(path).text
+        assert page.count("<h2>Learn why</h2>") == 1 and "<h3>In the free course</h3>" in page and "<h3>On the blog</h3>" in page, path
+        assert page.index("<h2>Learn why</h2>") < page.index("<h2>Questions people ask</h2>"), path
+        faq = re.search(r'<section class="faq">(.*?)</section>', page, re.S).group(1)
+        assert "<details" not in faq and faq.count('<div class="qa"><h3>') == len(mod.FAQ), path

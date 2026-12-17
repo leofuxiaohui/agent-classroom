@@ -6,6 +6,8 @@ import html
 import importlib.util
 import json
 import re
+import shutil
+import subprocess
 
 import pytest
 from fastapi.testclient import TestClient
@@ -44,26 +46,33 @@ def test_the_page_is_public_with_its_faq_and_structured_data():
     assert {"WebApplication", "FAQPage", "BreadcrumbList"} <= kinds
     app = next(b for b in blocks if b.get("@type") == "WebApplication")
     assert app["isAccessibleForFree"] is True and app["offers"]["price"] == "0"
-    # the course links: the unit that teaches RAG, and the one that adds embeddings and hybrid search
-    assert 'href="/learn/knowledge"' in page and 'href="/learn/vectors"' in page
+    # the course links: lessons of the unit that teaches RAG, and of the one that adds embeddings and hybrid search
+    assert 'href="/learn/knowledge#' in page and 'href="/learn/vectors#' in page
 
 
-def test_the_faq_is_open_and_links_the_lessons_that_teach_each_answer():
-    # open, not folded: a reader scans every answer, and the links to the lessons show (the owner, 2026-12-16)
+def test_the_faq_is_open_and_learn_why_links_lessons_and_posts_that_exist():
+    # open, not folded: a reader scans every answer (the owner, 2026-12-16). The lessons that teach each step and the
+    # posts sit in Learn why, as on the other tools' pages, once, not under each answer as well (the owner, 2026-12-16).
+    from tests.test_blog import lesson_ids
     page = client.get("/tools/rag").text
     faq = re.search(r'<section class="faq">(.*?)</section>', page, re.S).group(1)
-    assert "<details" not in faq and faq.count('<div class="qa"><h3>') == len(rag_sim.FAQ)
-    linked = 0
-    for q, a, lessons in rag_sim.FAQ:
-        for unit, name, href in lessons:
-            path, lesson = href.split("#")
-            src = (ROOT / "web" / "learn" / f"{path.rsplit('/', 1)[1]}.html").read_text(encoding="utf-8")
-            ids = re.findall(r'^\s{6}\{ id: "([^"]+)", short: "[^"]*?([A-Z][^"]*)"', src, re.M)
-            n = [i for i, _ in ids].index(lesson) + 1  # a link names its lesson by its place in the unit
-            assert unit.endswith(f"lesson {n}") and dict(ids)[lesson].startswith(name.split(" ")[0]), (href, ids)
-            assert f'<a href="{href}">{html.escape(unit)}: {html.escape(name)}</a>' in faq
-            linked += 1
-    assert linked >= 6
+    assert "<details" not in faq and faq.count('<div class="qa"><h3>') == len(rag_sim.FAQ) and "/learn/" not in faq
+    learn = re.search(r'<section class="learn">(.*?)</section>\s*<section class="faq">', page, re.S).group(1)
+    assert "<h2>Learn why</h2>" in learn and "In the free course" in learn and "On the blog" in learn
+    for href, name, what in rag_sim.COURSE:
+        key, anchor = href.removeprefix("/learn/").split("#")
+        assert anchor in lesson_ids(key), href
+        src = (ROOT / "web" / "learn" / f"{key}.html").read_text(encoding="utf-8")
+        unit = re.search(rf'id: "{key}", n: (\d+)', src).group(1)
+        ids = re.findall(r'^\s{6}\{ id: "([^"]+)", short: "\S+ ([^"]*)"', src, re.M)
+        n = [i for i, _ in ids].index(anchor) + 1  # a link names its lesson by its unit, its place and its name
+        assert name == f"Unit {unit}, lesson {n}: {dict(ids)[anchor]}", (href, name)
+        assert f'<li><a href="{href}">{html.escape(name)}</a>: {html.escape(what)}</li>' in learn
+    assert {k for k in (h.removeprefix("/learn/").split("#")[0] for h, _, _ in rag_sim.COURSE)} == {"knowledge", "vectors"}
+    slugs = {p["slug"] for p in seo.posts()}
+    assert set(rag_sim.POSTS) <= slugs
+    for s in rag_sim.POSTS:
+        assert f'href="/blog/{s}">{html.escape(seo.post(s)["title"])}</a>' in learn
     # the structured data keeps the plain answers
     ld = next(json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S) if '"FAQPage"' in b)
     assert all("<a" not in e["acceptedAnswer"]["text"] for e in ld["mainEntity"])
@@ -131,20 +140,70 @@ def test_a_break_names_its_step_and_rings_the_knob_that_fixes_it():
     assert ".rs .ring {" in CSS and ".brk-tag {" in CSS and ".goldline.miss {" in CSS
 
 
+def test_fix_and_break_list_what_changed_and_the_card_follows_the_knobs():
+    # UAT row 694: the card lists each setting old → new, then the ★ count and the answer; a knob moved by hand
+    # makes it say so, since the card reads the knobs, not a flag set by the button
+    assert '<ul class="chg" aria-label="What changed">' in JS and "S.was = snapshot()" in JS
+    assert "function presetState()" in JS and "S.fixed" not in JS and "fixed: false" not in JS
+    assert '<b class="ct">Changed by hand</b>' in JS and 'data-act="rebreak">Back to the break' in JS
+    assert '"★ sent"' in JS and '<span class="sr">was </span>' in JS and '<span class="sr">now </span>' in JS
+    assert JS.count('presetState() === "broken"') == 2  # the ring and the rail tile go with the break
+    assert ".chg li {" in CSS and ".callout.own {" in CSS and "@keyframes chg-now" in CSS
+    assert "prefers-reduced-motion: no-preference) { .chg .now" in CSS
+
+
 def test_search_draws_top_k_as_one_line_not_a_tag_on_every_hit():
     # UAT rows 670 and 675: one dashed line under hit k; hybrid shows both ranks as bars (and the score, row 688)
     assert '<li class="kline">' in JS and "✂ top-k 0 · nothing goes to the model" in JS
     assert not re.search(r'class="tag (in|out|rr)"', JS) and not re.search(r"\.tag\.(in|out|rr)\b", CSS)
-    assert '[["keyword", r.kr], ["meaning", r.vr]]' in JS
+    assert '[["keyword", r.kr], ["vector", r.vr]]' in JS
+    assert "by ${C.method}" not in JS and "by ${METHOD[C.method].toLowerCase()}" in JS  # the rail's Search tile says vector, not the code name
 
+
+
+def miss_lines(cases):
+    """Run rag.js's missLine in node on each answer's {method, k, goldRank}."""
+    fn = JS[JS.index("function missLine(c) {"):]
+    fn = fn[:fn.index("\n}\n") + 3]
+    consts = "\n".join(l for l in JS.splitlines() if l.startswith(("const METHOD =", "const K_MAX =", "const KNOB_BASE =")))
+    src = f"{consts}\n{fn}\nconsole.log(JSON.stringify({json.dumps(cases)}.map(missLine)))"
+    return json.loads(subprocess.run(["node", "-e", src], capture_output=True, text=True, check=True).stdout)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node to run rag.js missLine()")
+def test_a_miss_names_the_method_and_what_would_send_the_answer():
+    # UAT row 697: a page left on Vector said only "ranked #7, so it was left out", and read as if the default had failed
+    pan, mugs = {"keyword": 2, "meaning": 7, "hybrid": 2}, {"keyword": 0, "meaning": 1, "hybrid": 3}
+    vector, keyword, few, far = miss_lines([{"method": "meaning", "k": 3, "goldRank": pan}, {"method": "keyword", "k": 3, "goldRank": mugs},
+                                            {"method": "hybrid", "k": 1, "goldRank": {"keyword": 2, "meaning": 2, "hybrid": 2}},
+                                            {"method": "keyword", "k": 3, "goldRank": {"keyword": 9, "meaning": 8, "hybrid": 6}}])
+    # a tie goes to the default; the best rank wins otherwise (Vector #1 beats Hybrid #3, as the break's Fix it says)
+    assert vector == "Vector search ranked the chunk with the answer #7, so it was left out. Hybrid search, the default, ranks it #2, so it would go to the model."
+    assert keyword == "Keyword search never found the chunk with the answer. Vector search ranks it #1, so it would go to the model."
+    assert few == "Hybrid search ranked the chunk with the answer #2, so it was left out. With top-k 2 it would go to the model."
+    assert far == "Keyword search ranked the chunk with the answer #9, so it was left out."  # nothing in reach: no hint
+    assert "check = sent + missLine(c)" in JS and "goldRank[m] = lists[m].findIndex" in JS and "S.k >= K_MAX" in JS
 
 def test_every_hybrid_hit_shows_its_score_and_the_sum_is_written_out_once():
     # UAT row 688: the fused score was in a tooltip; now each hybrid hit shows it, and one line under the list adds it up
     assert '<div class="rr sum"><span>score</span><b>${r.s.toFixed(4)}</b></div>' in JS and 'title="Hybrid score' not in JS
-    assert "Score = 1/(${RRF_K} + keyword rank) + 1/(${RRF_K} + meaning rank)" in JS and ", and a rank past ${DEPTH} adds 0" in JS
+    assert "Score = 1/(${RRF_K} + keyword rank) + 1/(${RRF_K} + vector rank)" in JS and ", and a rank past ${DEPTH} adds 0" in JS
     assert '", nearly a tie"' in JS and '", a tie to 4 places"' in JS and '$("fuse").innerHTML = fuse' in JS
     assert HTML.index('id="hits"') < HTML.index('id="fuse"') < HTML.index('id="goldline"')
     assert ".rr.sum {" in CSS and ".fuse:empty { display: none; }" in CSS and ".fuse .fs { white-space: nowrap; }" in CSS
+
+
+def test_the_answer_reads_the_run_back_hybrid_ranks_drop_their_bars_and_the_fix_card_uses_short_verdicts():
+    # UAT row 698: the check line opens on what search sent; a hybrid hit's ranks are numbers (the bars drew them twice);
+    # the Fix card's Answer row uses the rail's short words (the long ones took three lines)
+    assert "const sent = `Search sent ${c.ids.length} of ${c.cut.chunks.length} chunks. `;" in JS
+    assert "check = sent + `The chunk with the answer went to the model as" in JS
+    ranks = JS[JS.index("const ranks = r =>"):]
+    ranks = ranks[:ranks.index(";\n")]
+    assert 'class="bar"' not in ranks and "rw(" not in JS
+    assert 'changeRow(6, "Answer", was.v ? RAIL_V[was.v] : null, RAIL_V[v])' in JS
+    assert ".hit.hy { grid-template-columns: 34px minmax(0, 1fr) 112px; }" in CSS and ".rr .bar" not in CSS
+    assert ".hit.hy .scw { display: flex;" in CSS  # one line per hit on a phone
 
 
 def test_the_chunk_step_opens_on_the_best_ranked_answer_and_says_why_it_was_left_out():
@@ -195,7 +254,7 @@ def test_the_top_nav_has_tools_and_marks_it_here():
     # tools page (/tools, UAT row 671), and a tool's page marks it as here, as a post marks Blog.
     nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', client.get("/tools/rag").text, re.S).group(1)
     nav = re.sub(r'<span class="bl-dd-menu">.*?</span>', "", nav)  # Tools' box of the tools (tests/test_free_tools.py)
-    assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/tools", "/about"]
+    assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/tools", "/about", seo.REPO]  # the GitHub mark ends it (UAT row 695)
     assert re.findall(r"aria-current", nav) == ["aria-current"] and '<a href="/tools" aria-current="page">Tools</a>' in nav
 
 

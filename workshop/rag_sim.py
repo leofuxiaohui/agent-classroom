@@ -270,39 +270,43 @@ TITLE = "RAG simulator: see how retrieval-augmented generation works"
 DESCRIPTION = ("A free RAG simulator. Ask a store's help center a question and watch every step: chunking, embeddings, "
                "keyword and vector search, the prompt and the model's answer. Then break it on purpose.")
 U3, U21 = "/learn/knowledge", "/learn/vectors"
-# Each answer: (question, answer, the lessons that teach it). The lessons show under the answer as links; the
-# FAQPage structured data keeps the plain answer.
+# Learn why, under the tool as on the other tools' pages: the lessons that teach each step, and the posts.
+COURSE = [(f"{U3}#unread", "Unit 3, lesson 1: Why models hallucinate", "asked what only your articles know, a model guesses"),
+          (f"{U3}#chunks", "Unit 3, lesson 2: Chunks & top-k", "only the top few chunks reach the model"),
+          (f"{U3}#misses", "Unit 3, lesson 3: Keyword misses", "keyword search misses the customer's own words"),
+          (f"{U3}#tool", "Unit 3, lesson 4: Search as a tool", "give Penny a search over these same articles"),
+          (f"{U21}#numbers", "Unit 21, lesson 2: What an embedding is", "texts that mean the same land close together"),
+          (f"{U21}#fuse", "Unit 21, lesson 5: How hybrid merges", "keyword and vector lists fused by place")]
+POSTS = ["rag-for-a-support-agent", "air-canada-chatbot-ruling", "how-ai-agent-tools-work"]
 FAQ = [
     ("What is RAG?", "Retrieval-augmented generation: before the model answers, code searches your documents and pastes "
-     "the best pieces into the prompt, so the model answers from your facts instead of from memory.",
-     (("Unit 3, lesson 1", "Why models hallucinate", f"{U3}#unread"), ("Unit 3, lesson 2", "Chunks & top-k", f"{U3}#chunks"))),
+     "the best pieces into the prompt, so the model answers from your facts instead of from memory."),
     ("Why does a RAG bot say \"I don't know\" when the answer is in the docs?", "Usually search missed: the chunk with the "
-     "answer ranked below top-k, or shared no words with the question. Try \"Wrong chunk wins\" above, then look at step 4.",
-     (("Unit 3, lesson 2", "Chunks & top-k", f"{U3}#chunks"), ("Unit 3, lesson 3", "Keyword misses", f"{U3}#misses"))),
-    ("Keyword, meaning or hybrid search?", "Keyword search (BM25) is exact and cheap but needs shared words. Meaning search "
+     "answer ranked below top-k, or shared no words with the question. Try \"Wrong chunk wins\" above, then look at step 4."),
+    ("Keyword, vector or hybrid search?", "Keyword search (BM25) is exact and cheap but needs shared words. Vector search "
      "(embeddings) matches paraphrases but can drift. Hybrid merges both rankings. Penny, the agent you build in the "
-     "course, starts on keyword search and gets meaning and hybrid search in Unit 21.",
-     (("Unit 21, lesson 1", "How word search ranks", f"{U21}#search"), ("Unit 21, lesson 2", "What an embedding is", f"{U21}#numbers"),
-      ("Unit 21, lesson 5", "How hybrid search merges", f"{U21}#fuse"))),
+     "course, starts on keyword search and gets vector and hybrid search in Unit 21."),
     ("How big should chunks be?", "Big enough to hold one whole answer, small enough that search can tell them apart. "
-     "Help articles cut well at their headings, since each section answers one question. Try \"Chunks too small\" above.",
-     (("Unit 3, lesson 2", "Chunks & top-k", f"{U3}#chunks"),)),
+     "Help articles cut well at their headings, since each section answers one question. Try \"Chunks too small\" above."),
     ("Which model answers, and what does it cost?", "The sample settings play back answers recorded from a real model, so "
      "they're instant and free. Any other setting asks the model live on our server, so you need no API key: each "
-     "visitor gets {RUNS_DAY} live answers a day.", ()),
+     "visitor gets {RUNS_DAY} live answers a day."),
     ("Is the text I paste private?", "It's cut and searched in your browser. To embed it, its chunks go to our server, and "
-     "the chunks in the prompt go to the model when you press Run. Nothing is saved, but don't paste anything private.", ()),
+     "the chunks in the prompt go to the model when you press Run. Nothing is saved, but don't paste anything private."),
 ]
 
 
 def faq_html(faq) -> str:
-    """The questions, open: each answer shows with the lessons that teach it (crawlers read them either way)."""
-    def lessons(ls):
-        if not ls:
-            return ""
-        links = " · ".join(f'<a href="{h}">{html.escape(u)}: {html.escape(name)}</a>' for u, name, h in ls)
-        return f'<p class="go">Learn it: {links}</p>'
-    return "\n".join(f'<div class="qa"><h3>{html.escape(q)}</h3><p>{html.escape(a)}</p>{lessons(ls)}</div>' for q, a, ls in faq)
+    """The questions, open, as on the other tools' pages: a reader scans every answer (crawlers read them either way)."""
+    return "\n".join(f'<div class="qa"><h3>{html.escape(q)}</h3><p>{html.escape(a)}</p></div>' for q, a in faq)
+
+
+def _links() -> tuple[str, str]:
+    """The course's lessons and the blog's posts, as list items."""
+    course = "".join(f'<li><a href="{href}">{html.escape(name)}</a>: {html.escape(what)}</li>' for href, name, what in COURSE)
+    by = {p["slug"]: p for p in seo.posts()}
+    posts = "".join(f'<li><a href="/blog/{s}">{html.escape(by[s]["title"])}</a></li>' for s in POSTS)
+    return course, posts
 
 
 @lru_cache(maxsize=16)
@@ -316,7 +320,7 @@ def _v(name: str) -> str:
 
 def render(base: str) -> str:
     url, runs = f"{base}{PATH}", str(guardrails.RAG_RUNS_DAY)
-    faq = [(q, a.replace("{RUNS_DAY}", runs), ls) for q, a, ls in FAQ]
+    faq = [(q, a.replace("{RUNS_DAY}", runs)) for q, a in FAQ]
     ld = seo._ld(
         {"@context": "https://schema.org", "@type": "WebApplication", "name": "RAG simulator", "url": url,
          "description": DESCRIPTION, "applicationCategory": "EducationalApplication", "operatingSystem": "Any",
@@ -324,13 +328,14 @@ def render(base: str) -> str:
          "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
          "author": seo.author(base), "publisher": seo.publisher(base)},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
-            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a, _ in faq]},
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
         seo._crumbs(base, ("Home", "/"), ("RAG simulator", PATH)))
     # The tool's styles come after the blog's, so a rule of the same weight in rag.css wins.
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.tool_card("rag"), base),
                      ld=ld + f'<link rel="stylesheet" href="{_v("rag.css")}">')
+    course, posts = _links()
     body = (TOOLS / "rag.html").read_text(encoding="utf-8").replace("{RUNS_DAY}", runs).replace(
-        "{SHARE}", seo.tool_share("rag")).replace("{FAQ}", faq_html(faq))
+        "{SHARE}", seo.tool_share("rag")).replace("{COURSE}", course).replace("{POSTS}", posts).replace("{FAQ}", faq_html(faq))
     return (head + f"""<body>{seo._bar("tools")}<main class="rs" id="rs" data-data="{_v("rag_data.json")}" data-answers="{_v("rag_answers.json")}">
 {body}</main>{seo.FOOT}
 <div class="stalebar" id="stalebar"><span id="staleText">Settings changed</span><button class="btn small" type="button" id="runBar">Run</button></div>

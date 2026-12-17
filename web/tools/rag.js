@@ -47,8 +47,8 @@ const clip = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
 const PRESETS = {
   wrong: { label: "Wrong chunk wins", step: 4, knob: "methSeg", q: 4, set: { cut: "heading", method: "keyword", k: 3, rule: true },
     why: "Keyword search scores the words a chunk shares with the question. The damaged-items article never says “mugs” or “smashed”, so the only word that matches anything is “up”, and three chunks about other things win.",
-    fix: { label: "Search by meaning", set: { method: "meaning" } },
-    after: "Meaning search finds the damaged-items article, though it shares no words with the question: embeddings match what it means, not how it's spelled." },
+    fix: { label: "Use vector search", set: { method: "meaning" } },
+    after: "Vector search finds the damaged-items article, though it shares no words with the question: embeddings match what it means, not how it's spelled." },
   notin: { label: "Not in the docs", step: 1, knob: null, q: 5, set: { cut: "heading", method: "hybrid", k: 3, rule: true },
     why: "The help center never lists store hours. Search still hands over its three closest chunks, because it always returns something. The rule in the prompt tells the model to say it doesn't know, and that's the right answer here.",
     fix: { label: "Turn the rule off", set: { rule: false } },
@@ -67,10 +67,20 @@ const PRESETS = {
     after: "With the articles in the prompt, the model gives Copper Pot's real policy and cites it." },
 };
 const TRY = [0, 1, 2, 3];
+const K_MAX = 5;  // the most chunks top-k sends
 const STEP = ["Documents", "Chunk", "Embed", "Search", "Prompt", "Answer"];
+// A break's card follows its settings, not the last button pressed: turn the knob back by hand and it says Broken
+// again; turn another one and it says Changed by hand (presetState).
+const KNOB_BASE = { cut: "heading", size: 40, ov: 0, method: "hybrid", k: 3, rule: true };
+const knobsOf = o => { const v = {}; for (const k in KNOB_BASE) v[k] = o[k]; if (v.cut !== "size") v.size = v.ov = null; return v; };
+const sameKnobs = (a, b) => { const x = knobsOf(a), y = knobsOf(b); return Object.keys(x).every(k => x[k] === y[k]); };
+// The settings a row can name, with the step each belongs to (changeRows)
+const METHOD = { keyword: "Keyword", meaning: "Vector", hybrid: "Hybrid" };  // "meaning" stays the code name; the page says Vector, as the course does
+const KNOB_ROWS = [[2, "Chunks", o => o.cut === "heading" ? "by heading" : `${o.size} words`], [4, "Method", o => METHOD[o.method]],
+  [4, "Top-k", o => String(o.k)], [5, "The rule", o => o.rule ? "On" : "Off"]];
 const WHY = {
   keyword: "Keyword search (BM25) scores each chunk by the words it shares with your question. Rare words count more than common ones.",
-  meaning: "Meaning search compares your question's 384 numbers with each chunk's (cosine similarity, closer to 1 is closer in meaning).",
+  meaning: "Vector search compares your question's 384 numbers, its vector, with each chunk's (cosine similarity, closer to 1 is closer in meaning).",
   hybrid: "Hybrid runs both searches and merges the two rankings (reciprocal rank fusion): a chunk that does well in both lists can beat one that tops just one.",
 };
 const HOW = { keyword: "shared words", meaning: "closeness in meaning", hybrid: "shared words and meaning" };  // what search ranks by
@@ -81,7 +91,7 @@ const RAIL_V = { grounded: "from the articles", idk: "doesn't know", guess: "gue
 let D, ANS = {}, MODEL = "", A = [], CUT = {}, W = [];
 const status = { known: false, hosted: false, left: null, per_day: 10, embed: false };
 const S = { docs: "cp", q: "", cut: "heading", size: 40, ov: 0, method: "hybrid", k: 3, rule: true, show: null,
-  preset: null, fixed: false, last: null, mine: "", asking: false };
+  preset: null, was: null, last: null, mine: "", asking: false };
 const EMB = new Map();   // embedding requests: key -> {state: pending | ok | off | err, sim, xy, msg, promise}
 const XY = new Map();    // pasted text's map, by text and cut: it doesn't change with the question
 const LIVE = new Map();  // live answers already paid for, by prompt
@@ -159,15 +169,16 @@ function compute() {
   const kw = bm25(docs, q);
   const vec = emb.sim ? emb.sim.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0] || b[1] - a[1]) : [];
   const kwRank = new Map(kw.map(([, i], r) => [i, r + 1])), vecRank = new Map(vec.map(([, i], r) => [i, r + 1]));
-  let ranked;
-  if (method === "keyword") ranked = kw.map(([s, i]) => ({ i, s }));
-  else if (method === "meaning") ranked = vec.map(([s, i]) => ({ i, s }));
-  else {
+  // every method's ranking, so a miss can say which other one would have sent the answer (missLine)
+  const lists = { keyword: kw };
+  if (emb.sim) {
     const f = new Map();
     for (const lst of [kw.slice(0, DEPTH).map(x => x[1]), vec.slice(0, DEPTH).map(x => x[1])])
       lst.forEach((i, r) => f.set(i, (f.get(i) || 0) + 1 / (RRF_K + r + 1)));
-    ranked = [...f].map(([i, s]) => [s, i]).sort((a, b) => b[0] - a[0] || b[1] - a[1]).map(([s, i]) => ({ i, s }));
+    lists.meaning = vec;
+    lists.hybrid = [...f].map(([i, s]) => [s, i]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
   }
+  const ranked = lists[method].map(([s, i]) => ({ i, s }));
   ranked.forEach(r => { r.kr = kwRank.get(r.i); r.vr = vecRank.get(r.i); });
   const k = S.k, rule = S.rule, ids = ranked.slice(0, k).map(r => r.i);
   const gold = new Set();
@@ -176,6 +187,8 @@ function compute() {
     if (heading) D.gold[qi].forEach(i => gold.add(i));
     else cut.chunks.forEach((c, i) => { if (g.some(h => h.a === c.a && c.s < h.e && c.e > h.s)) gold.add(i); });
   }
+  const goldRank = {};  // method: where its best chunk with the answer ranks, 0 if it never finds one
+  for (const m in lists) goldRank[m] = lists[m].findIndex(([, i]) => gold.has(i)) + 1;
   let system, user;
   if (k === 0) { system = NO_SEARCH; user = q; }
   else {
@@ -185,7 +198,7 @@ function compute() {
   }
   const sig = k === 0 ? `${qi}|none` : `${qi}|${cutId}|${ids.join(",")}|${rule ? 1 : 0}`;
   const rec = qi >= 0 ? ANS[sig] || null : null;
-  return { mine, arts, Wd, cut, cutId, heading, text, label, ptext, q, qi, k, rule, emb, method, kw, vec, ranked, ids, gold,
+  return { mine, arts, Wd, cut, cutId, heading, text, label, ptext, q, qi, k, rule, emb, method, kw, vec, ranked, ids, gold, goldRank,
     system, user, sig, rec, tokens: Math.round((system.length + user.length) / 4), promptKey: system + "\u0000" + user };
 }
 
@@ -305,6 +318,7 @@ function runsLine() {
   if (!status.hosted) return "";  // on your own computer: your key, no cap, nothing to say
   return `${status.left} of ${status.per_day} live answers left today. The sample settings play recorded answers for free.`;
 }
+let calloutHtml = "";
 function renderAsk() {
   if ($("q").value !== S.q) $("q").value = S.q;
   $("qLabel").textContent = C.mine ? "Ask your text" : "Ask the Copper Pot help center";
@@ -313,20 +327,55 @@ function renderAsk() {
   $("run").disabled = $("runBar").disabled = busy;
   document.querySelectorAll("#try .chip").forEach(b => b.setAttribute("aria-pressed", String(S.docs === "cp" && C.q === D.questions[+b.dataset.q] && !S.preset)));
   document.querySelectorAll("#breaks .chip").forEach(b => b.setAttribute("aria-pressed", String(S.preset === b.dataset.p)));
-  const co = $("callout"), p = S.preset && PRESETS[S.preset];
+  const co = $("callout"), p = S.preset && PRESETS[S.preset], st = presetState();
   co.hidden = !p;
-  if (p) {
-    co.className = "callout" + (S.fixed ? " fixed" : "");
-    co.innerHTML = S.fixed
-      ? `<b class="ct">Fixed: ${esc(p.fix.label.toLowerCase())}</b><p>${esc(p.after)}</p><button class="btn small ghost" type="button" data-act="rebreak">Break it again</button>`
-      : `<b class="ct">Broken at step ${p.step} · ${STEP[p.step - 1]}</b><p>${esc(p.why)} <a class="see" href="#st${p.step}">See step ${p.step} ↓</a></p><button class="btn small" type="button" data-act="fix">Fix it: ${esc(p.fix.label.toLowerCase())}</button>`;
-  }
+  if (!p) return;
+  const fix = esc(p.fix.label.toLowerCase()), list = rows => rows ? `<ul class="chg" aria-label="What changed">${rows}</ul>` : "";
+  const done = S.was && !busy && S.last && !isStale() ? list(changeRows(S.was)) : "";
+  const h = st === "fixed"
+    ? `<b class="ct">Fixed: ${fix}</b>${done}<p>${esc(p.after)}</p><button class="btn small ghost" type="button" data-act="rebreak">Break it again</button>`
+    : st === "broken"
+    ? `<b class="ct">Broken at step ${p.step} · ${STEP[p.step - 1]}</b>${done}<p>${esc(p.why)} <a class="see" href="#st${p.step}">See step ${p.step} ↓</a></p><button class="btn small" type="button" data-act="fix">Fix it: ${fix}</button>`
+    : `<b class="ct">Changed by hand</b>${list(knobRows({ ...KNOB_BASE, ...p.set }, S))}<p>That's not the break or its fix${isStale() ? ". Press Run to see what it does" : ""}.</p><button class="btn small ghost" type="button" data-act="rebreak">Back to the break</button>`;
+  co.className = "callout" + (st === "broken" ? "" : ` ${st}`);
+  if (h !== calloutHtml) co.innerHTML = calloutHtml = h;  // only when it changes, so the new values flash once
+}
+function presetState() {
+  const p = S.preset && PRESETS[S.preset];
+  if (!p) return null;
+  const broken = { ...KNOB_BASE, ...p.set };
+  return sameKnobs(S, broken) ? "broken" : sameKnobs(S, { ...broken, ...p.fix.set }) ? "fixed" : "own";
+}
+
+// What a press of Fix it or Break it again changed: the setting, old → new, then what that did to the ★ chunk and
+// the answer, each with its step. Taken from the runs before and after, so it holds for every break (UAT row 694).
+function starOf(c) {  // how many of the chunks that hold the answer went to the model: a count, since a new cut makes new chunks
+  if (!c.gold.size) return null;
+  const sent = c.ranked.slice(0, c.k).filter(x => c.gold.has(x.i)).length;
+  return `${sent} of ${c.gold.size}` + (c.k === 0 ? ", search off" : c.ranked.some(x => c.gold.has(x.i)) ? "" : ", not found");
+}
+function snapshot() {  // the settings now and what they gave, if known: the last run, a recorded answer or one you got
+  const L = !isStale() && S.last?.ans ? S.last : C.rec ? { C, ans: { text: C.rec[0] } } : LIVE.has(C.promptKey) ? { C, ans: LIVE.get(C.promptKey) } : null;
+  return { knobs: knobsOf(S), star: starOf(C), v: L ? verdictOf(L) : null };
+}
+function changeRow(st, k, a, b) {
+  const v = a === b ? `<span class="same">still ${esc(b)}</span>`
+    : (a === null ? "" : `<s class="was"><span class="sr">was </span>${esc(a)}</s>`) + `<span><span class="arr" aria-hidden="true">→</span> <b class="now"><span class="sr">now </span>${esc(b)}</b></span>`;
+  return `<li><span class="chs"><span class="sr">Step </span>${st}</span><span class="chk">${k}</span><span class="chv">${v}</span></li>`;
+}
+const knobRows = (a, b) => KNOB_ROWS.map(([st, k, f]) => [st, k, f(a), f(b)]).filter(([, , x, y]) => x !== y).map(r => changeRow(...r)).join("");
+function changeRows(was) {
+  const L = S.last, star = starOf(L.C), v = verdictOf(L);
+  let h = knobRows(was.knobs, S);
+  if (star && star !== was.star) h += changeRow(4, "★ sent", was.star, star);
+  if (v) h += changeRow(6, "Answer", was.v ? RAIL_V[was.v] : null, RAIL_V[v]);  // the rail's short words: the long ones took three lines
+  return h;
 }
 
 // A break marks where it broke: its step says so, the knob that fixes it is ringed, and its rail tile turns red
 // (renderRail). Fixed, the marks go.
 function renderBreak() {
-  const p = S.preset && !S.fixed ? PRESETS[S.preset] : null;
+  const p = presetState() === "broken" ? PRESETS[S.preset] : null;
   document.querySelectorAll(".brk-tag").forEach(e => e.remove());
   document.querySelectorAll(".rs .ring").forEach(e => e.classList.remove("ring"));
   if (!p) return;
@@ -340,11 +389,11 @@ function renderRail() {
     ["st1", "Documents", C.mine ? "your text" : `${A.length} articles`],
     ["st2", "Chunk", `${C.cut.chunks.length} chunks`],
     ["st3", "Embed", C.method === "keyword" ? "not used by keyword" : "384 numbers each"],
-    ["st4", "Search", C.k === 0 ? "top 0: off" : `top ${C.k} by ${C.method}`],
+    ["st4", "Search", C.k === 0 ? "top 0: off" : `top ${C.k} by ${METHOD[C.method].toLowerCase()}`],
     ["st5", "Prompt", `≈ ${C.tokens} tokens`],
     ["answer", "Answer", S.asking ? "asking…" : isStale() || !L ? "press Run" : v ? RAIL_V[v] : ""],
   ];
-  const broke = S.preset && !S.fixed ? PRESETS[S.preset].step - 1 : -1;
+  const broke = presetState() === "broken" ? PRESETS[S.preset].step - 1 : -1;
   $("rail").innerHTML = items.map(([id, t, m], n) => {
     const cls = [n === broke ? "broke" : "", n === railHere ? "here" : ""].filter(Boolean).join(" ");
     return `<li><a href="#${id}" data-n="${n}"${cls ? ` class="${cls}"` : ""}${n === railHere ? ` aria-current="step"` : ""}><span class="rn">${n + 1}</span><span class="rt"${n === 0 ? ` data-short="Docs"` : ""}>${t}</span><span class="rm">${n === broke ? "✕ the cause" : esc(m)}</span></a></li>`;
@@ -540,7 +589,7 @@ function snippet(t, qt, mark) {
 }
 function methodNote() {
   if (S.method === C.method || !C.q) return "";
-  const E = C.emb, name = S.method === "meaning" ? "Meaning" : "Hybrid";
+  const E = C.emb, name = METHOD[S.method];
   if (E.state === "pending") return `Embedding your question for ${name.toLowerCase()} search… keyword results for now.`;
   if (E.state === "err") return `${E.msg} Showing keyword search.`;
   if (E.state === "big") return `${name} search needs your chunks embedded, and there are too many. Showing keyword search.`;
@@ -554,14 +603,15 @@ function renderSearch() {
   });
   const mn = methodNote();
   $("methNote").hidden = !mn; $("methNote").textContent = mn;
-  $("kOut").textContent = S.k; $("kDown").disabled = S.k <= 0; $("kUp").disabled = S.k >= 5;
+  $("kOut").textContent = S.k; $("kDown").disabled = S.k <= 0; $("kUp").disabled = S.k >= K_MAX;
   $("s4why").textContent = WHY[C.method];
   $("s4stat").textContent = C.k === 0 ? "nothing picked" : `top ${Math.min(C.k, C.ranked.length)} of ${C.cut.chunks.length} go in`;
   const qt = new Set(tokenize(C.q)), inP = new Map(C.ids.map((i, n) => [i, n + 1]));
   const max = C.ranked.length ? C.ranked[0].s : 1, show = C.ranked.slice(0, Math.max(6, C.k));
-  const hy = C.method === "hybrid", rw = n => n && n <= DEPTH ? Math.max(6, (DEPTH + 1 - n) / DEPTH * 100) : 0;
-  // hybrid: each hit's two ranks, which say why it's there (only the top 20 of each count), and the score they add up to
-  const ranks = r => [["keyword", r.kr], ["meaning", r.vr]].map(([l, n]) => `<div class="rr"><span>${l}</span><b>${n ? "#" + n : "–"}</b><div class="bar"><i style="width:${rw(n).toFixed(0)}%"></i></div></div>`).join("")
+  const hy = C.method === "hybrid";
+  // hybrid: each hit's two ranks, which say why it's there (only the top 20 of each count), and the score they add up to;
+  // numbers only: a bar under a rank only drew the rank again, twelve bars on six hits
+  const ranks = r => [["keyword", r.kr], ["vector", r.vr]].map(([l, n]) => `<div class="rr"><span>${l}</span><b>${n ? "#" + n : "–"}</b></div>`).join("")
     + `<div class="rr sum"><span>score</span><b>${r.s.toFixed(4)}</b></div>`;
   const items = show.map((r, n) => {
     const c = C.cut.chunks[r.i], p = inP.get(r.i), sc = C.method === "keyword" ? r.s.toFixed(1) : C.method === "meaning" ? r.s.toFixed(2) : r.s.toFixed(4);
@@ -584,7 +634,7 @@ function renderSearch() {
     const part = n => n && n <= DEPTH ? `1/${RRF_K + n}` : "0", zero = [a.kr, a.vr, b.kr, b.vr].some(n => !n || n > DEPTH);
     const sum = (r, n) => `<span class="fs">#${n}: ${part(r.kr)} + ${part(r.vr)} = <b>${r.s.toFixed(4)}</b></span>`;
     const tie = a.s.toFixed(4) === b.s.toFixed(4) ? ", a tie to 4 places" : (a.s - b.s) / a.s < .02 ? ", nearly a tie" : "";
-    fuse = `Score = 1/(${RRF_K} + keyword rank) + 1/(${RRF_K} + meaning rank)${zero ? `, and a rank past ${DEPTH} adds 0` : ""}. ${sum(a, 1)}. ${sum(b, j + 1)}${tie}.`;
+    fuse = `Score = 1/(${RRF_K} + keyword rank) + 1/(${RRF_K} + vector rank)${zero ? `, and a rank past ${DEPTH} adds 0` : ""}. ${sum(a, 1)}. ${sum(b, j + 1)}${tie}.`;
   }
   $("fuse").innerHTML = fuse;
   const more = C.ranked.length - show.length;
@@ -604,6 +654,18 @@ function renderSearch() {
   }
   $("goldline").textContent = g;
   $("goldline").classList.toggle("miss", !!g && miss);
+}
+
+// The answer's chunk wasn't sent: say which method ranked it where, then what would send it: another method that ranks it
+// in the top k (the best rank; the default on a tie), else a bigger top-k. Vector alone ranks the pan question's #7, and
+// a page left on Vector said only "ranked #7", so it read as if the default had failed (renderAnswer)
+function missLine(c) {
+  const r = c.goldRank[c.method], dflt = KNOB_BASE.method;
+  const s = r ? `${METHOD[c.method]} search ranked the chunk with the answer #${r}, so it was left out.` : `${METHOD[c.method]} search never found the chunk with the answer.`;
+  const [m, n] = Object.entries(c.goldRank).filter(([m, n]) => m !== c.method && n && n <= c.k)
+    .sort((a, b) => a[1] - b[1] || (b[0] === dflt) - (a[0] === dflt))[0] || [];
+  if (m) return `${s} ${METHOD[m]} search${m === dflt ? ", the default," : ""} ranks it #${n}, so it would go to the model.`;
+  return r && r <= K_MAX ? `${s} With top-k ${r} it would go to the model.` : s;
 }
 
 function renderPrompt() {
@@ -659,8 +721,9 @@ function renderAnswer() {
   else if (c.qi >= 0 && !D.gold[c.qi].length) { check = v === "idk" ? "Right call: no article has this answer." : "No article has this answer."; cls = v === "idk" ? "good" : "bad"; }
   else if (c.qi >= 0) {
     const n = c.ids.findIndex(i => c.gold.has(i));
-    if (n >= 0) { check = `The chunk with the answer went to the model as ${stale ? `<span class="slot">${n + 1}</span>` : slot(n + 1)}.`; cls = "good"; }
-    else { const r = c.ranked.findIndex(x => c.gold.has(x.i)); check = r < 0 ? "Search never found the chunk with the answer." : `The chunk with the answer ranked #${r + 1}, so it was left out.`; cls = "bad"; }
+    const sent = `Search sent ${c.ids.length} of ${c.cut.chunks.length} chunks. `;  // the run in one line, beside the answer
+    if (n >= 0) { check = sent + `The chunk with the answer went to the model as ${stale ? `<span class="slot">${n + 1}</span>` : slot(n + 1)}.`; cls = "good"; }
+    else { check = sent + missLine(c); cls = "bad"; }
   }
   const secs = (a.ms / 1000).toFixed(1);
   const meta = `${esc(a.model || "the model")} · took ${secs} s`;
@@ -719,12 +782,13 @@ async function run(user = true) {
   if (reveal) { reveal = false; showAnswer(); }
 }
 const set = o => Object.assign(S, o);
-function applyPreset(key) {
+function applyPreset(key, was = null) {
   const p = PRESETS[key];
-  set({ docs: "cp", q: D.questions[p.q], cut: "heading", size: 40, ov: 0, method: "hybrid", k: 3, rule: true, show: null, preset: key, fixed: false });
-  set(p.set); mineOpen = false; run();
+  set({ docs: "cp", q: D.questions[p.q], ...KNOB_BASE, show: null, preset: key, was });
+  set(p.set); mineOpen = false; return run();
 }
-const change = o => { back = null; set(o); render(); };
+const change = o => { back = null; if (Object.keys(o).some(k => k in KNOB_BASE)) S.was = null; set(o); render(); };
+const focusCallout = () => $("callout").querySelector("button")?.focus({ preventScroll: true });
 function backToCopperPot() {
   mineOpen = false;
   set({ docs: "cp", q: D.questions[0], cut: "heading", method: "hybrid", k: 3, rule: true, preset: null, show: null });
@@ -749,15 +813,15 @@ function wire() {
     if (t.matches("#try .chip, #breaks .chip, [data-act]")) reveal = true;
     if (t.matches("#try .chip")) { set({ docs: "cp", q: D.questions[+t.dataset.q], preset: null, show: null }); mineOpen = false; run(); }
     else if (t.matches("#breaks .chip")) applyPreset(t.dataset.p);
-    else if (t.dataset.act === "fix") { set(PRESETS[S.preset].fix.set); S.fixed = true; run(); }
-    else if (t.dataset.act === "rebreak") applyPreset(S.preset);
+    else if (t.dataset.act === "fix") { S.was = snapshot(); set(PRESETS[S.preset].fix.set); run().then(focusCallout); }
+    else if (t.dataset.act === "rebreak") applyPreset(S.preset, snapshot()).then(focusCallout);
     else if (t.dataset.act === "reset") backToCopperPot();
     else if (t.matches("#cutSeg button")) change({ cut: t.dataset.v });
     else if (t.matches("#sizeSeg button")) change({ size: +t.dataset.v });
     else if (t.matches("#ovSeg button")) change({ ov: +t.dataset.v });
     else if (t.matches("#methSeg button")) change({ method: t.dataset.v });
     else if (t.id === "kDown") change({ k: Math.max(0, S.k - 1) });
-    else if (t.id === "kUp") change({ k: Math.min(5, S.k + 1) });
+    else if (t.id === "kUp") change({ k: Math.min(K_MAX, S.k + 1) });
     else if (t.matches("button.slot[data-go]")) jumpTo(+t.dataset.go, t);
     else if (t.matches(".mslot")) jumpTo(+t.dataset.i, t);
     else if (t.id === "backBtn") goBack();

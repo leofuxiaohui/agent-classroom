@@ -46,7 +46,7 @@ def test_the_page_is_public_with_its_faq_and_structured_data():
     assert [q["name"] for q in kinds["FAQPage"]["mainEntity"]] == [q for q, _ in chef.FAQ]
     assert [i["name"] for i in kinds["BreadcrumbList"]["itemListElement"]] == ["Home", "Tools", "Context Chef"]
     for q, a in chef.FAQ:
-        assert f"<summary>{html.escape(q)}</summary><p>{html.escape(a)}</p>" in page
+        assert f"<h3>{html.escape(q)}</h3><p>{html.escape(a)}</p>" in page  # open, as on the other tools
     assert not re.search(r"\{[A-Z]+\}", page), "a field in chef.html was left unfilled"
     assert "<noscript>" in page, "without JavaScript the page says the game needs it"
 

@@ -328,7 +328,6 @@ $("csv").addEventListener("click", () => {
   a.href = URL.createObjectURL(new Blob([roiCSV(n, location.origin + location.pathname)], { type: "text/csv;charset=utf-8" }));
   a.download = "roi-calculator.csv"; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  $("copied").textContent = "Open it in Excel, Google Sheets or Numbers: change a number and the sum follows.";
 });
 
 // The phone's bar: hidden while the result, the sum or the footer is on screen; a tap goes to the result.

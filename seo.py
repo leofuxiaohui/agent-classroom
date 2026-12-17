@@ -283,6 +283,7 @@ img { max-width: 100%; }
 .bl-brand img { width: 28px; height: 28px; flex: none; display: block; }
 .bl-top nav { display: flex; gap: 18px; font-size: 15px; }
 .bl-top nav a { color: var(--muted); text-decoration: none; } .bl-top nav a:hover, .bl-top nav a[aria-current] { color: var(--ink); }
+.bl-top nav .bl-gh { display: inline-flex; align-items: center; } .bl-top nav .bl-gh .vz-gitmark { width: 20px; height: 20px; }  /* the GitHub mark after About me, as the home bar (BLOG_SOP F7) */
 /* Tools opens a box of the tools where a pointer can hover; a phone's tap opens /tools, which lists them */
 .bl-dd { position: relative; } .bl-dd-menu { display: none; }
 @media (hover: hover) {
@@ -951,7 +952,7 @@ def _bar(active: str = "", extra: str = "", hub: bool = False) -> str:
     blog's front page) keeps the links on a phone, as a row of their own."""
     cur = ' aria-current="page"'
     return f"""<header class="bl-bar{' bl-hub' if hub else ''}"><div class="bl-top"><a class="bl-brand" href="/"><img src="/static/art/kai-paper.svg" alt="" width="28" height="28">{SITE_NAME}</a>
-<nav aria-label="Site"><a href="/"{cur if active == "home" else ""}>Home</a><a href="/blog"{cur if active == "blog" else ""}>Blog</a><span class="bl-dd"><a href="/tools"{cur if active == "tools" else ""}>Tools</a><span class="bl-dd-menu">{_tools_menu()}</span></span><a href="/about"{cur if active == "about" else ""}>About me</a></nav>
+<nav aria-label="Site"><a href="/"{cur if active == "home" else ""}>Home</a><a href="/blog"{cur if active == "blog" else ""}>Blog</a><span class="bl-dd"><a href="/tools"{cur if active == "tools" else ""}>Tools</a><span class="bl-dd-menu">{_tools_menu()}</span></span><a href="/about"{cur if active == "about" else ""}>About me</a><a class="bl-gh" href="{REPO}" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub">{GH_MARK}</a></nav>
 <a class="bl-btn" href="/learn/plan">Start the free course</a></div>{extra}</header>"""
 
 

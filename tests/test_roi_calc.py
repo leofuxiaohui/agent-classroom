@@ -44,8 +44,8 @@ def _page() -> str:
 
 def test_the_page_is_public_with_its_faq_and_structured_data():
     page = _page()
-    assert "<title>AI customer service agent ROI calculator | " in page
-    assert "<h1>AI customer service agent ROI calculator</h1>" in page
+    assert "<title>AI Agent ROI calculator | " in page
+    assert "<h1>AI Agent ROI calculator</h1>" in page
     blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
     found = [x for b in blocks for x in (b if isinstance(b, list) else b.get("@graph", [b]))]
     kinds = {x["@type"]: x for x in found}

@@ -45,6 +45,21 @@ html { scroll-padding-top: 76px; }
 .callout p { margin: 0 0 10px; }
 .callout.fixed { background: #e3f8ea; }
 .callout a.see { font-weight: 750; white-space: nowrap; }
+.callout.own { background: #fff; }
+/* What Fix it or Break it again changed (rag.js changeRows): step, setting, old struck → new highlighted */
+.chg { list-style: none; margin: 6px 0 10px; padding: 0; }
+.chg li { display: grid; grid-template-columns: 22px 66px minmax(0, 1fr); gap: 8px; align-items: start; padding: 3px 0; position: relative; line-height: 1.45; }
+.chg li + li::before { content: ""; position: absolute; left: 10px; top: -5px; height: 9px; border-left: 2px solid var(--ink); }
+.chg .chs { display: grid; place-items: center; width: 22px; height: 22px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 6px; background: #fff; font: 800 12px/1 var(--round); }
+.chg .chk { font-weight: 750; font-size: 13px; color: var(--muted); padding-top: 1px; }
+.chg .chv { display: flex; flex-wrap: wrap; column-gap: 6px; min-width: 0; }
+.chg .was { color: var(--muted); text-decoration-color: #c0392b; text-decoration-thickness: 2px; }
+.chg .arr { font-weight: 800; }
+.chg .now { font-weight: 800; background: #ffe58a; border-radius: 4px; padding: 0 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.chg .same { color: var(--muted); font-style: italic; }
+.chg .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: no-preference) { .chg .now { animation: chg-now 1.4s ease-out; } }
+@keyframes chg-now { from { background: #ffc61a; box-shadow: 0 0 0 3px #ffc61a; } }
 /* where a break broke: its step's tag, its rail tile, and the knob that fixes it (rag.js renderBreak) */
 .brk-tag { display: inline-block; font-size: 12.5px; font-weight: 800; color: #fff; background: #c0392b; border-radius: 999px; padding: 2px 10px; }
 .rs .ring { outline: 3px solid #c0392b; outline-offset: 5px; border-radius: 12px; }
@@ -207,11 +222,12 @@ button.slot { cursor: pointer; }
 /* top-k: one cut line under hit k */
 .hits li.kline { display: block; padding: 5px 12px; border-top: 2.5px dashed var(--brand); background: #fff; font-size: 12.5px; font-weight: 750; color: var(--brand); }
 /* hybrid: each hit's keyword and meaning ranks */
-.hit.hy { grid-template-columns: 34px minmax(0, 1fr) 168px; }
-.rr { display: grid; grid-template-columns: 58px 28px minmax(0, 1fr); align-items: center; gap: 4px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
-.rr b { color: var(--ink); font-variant-numeric: tabular-nums; } .rr .bar { margin: 0; }
-.rr.sum { grid-template-columns: 58px minmax(0, 1fr); border-top: 1.5px dashed var(--line); margin-top: 3px; padding-top: 2px; }
-.rr.sum b { text-align: right; font-size: 12.5px; }
+/* hybrid: two ranks and the score, numbers only (a bar drew the rank again), so the snippet gets the room */
+.hit.hy { grid-template-columns: 34px minmax(0, 1fr) 112px; }
+.rr { display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: center; gap: 4px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+.rr b { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+.rr.sum { border-top: 1.5px dashed var(--line); margin-top: 3px; padding-top: 2px; }
+.rr.sum b { font-size: 12.5px; }
 /* hybrid: the sum written out once under the list */
 .fuse { font-size: 13.5px; color: var(--muted); margin: 10px 0 0; font-variant-numeric: tabular-nums; }
 .fuse b { color: var(--ink); } .fuse .fs { white-space: nowrap; }
@@ -238,11 +254,13 @@ button.slot { cursor: pointer; }
 .switch input:checked::after { transform: translateX(18px); }
 .switch input:disabled { opacity: .5; cursor: not-allowed; }
 
+/* Learn why: the course's lessons and the blog's posts, two cards as on the other tools' pages */
 .learn { margin-top: 44px; }
-.rs .cta { margin-top: 0; padding: 20px 22px; display: flex; gap: 12px 18px; align-items: center; flex-wrap: wrap; background: #e9f7f2; }
-.cta div { flex: 1 1 380px; }
-.cta b { font-family: var(--round); font-size: 20px; display: block; }
-.cta p { margin: 4px 0 0; color: var(--muted); }
+.learn h2 { font-size: 26px; margin: 0 0 10px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.rs .two > .card { padding: 20px; font-size: 15px; }
+.two h3 { font-size: 16.5px; margin: 0 0 8px; }
+ul.plain { margin: 0; padding-left: 20px; } ul.plain li { margin: 5px 0; }
 .faq { margin-top: 36px; max-width: 820px; }
 .faq h2 { font-size: 26px; margin: 0 0 10px; }
 .faq .qa { border-top: 1.5px solid var(--line); padding: 12px 0; }
@@ -262,6 +280,7 @@ button.slot { cursor: pointer; }
   .rail.stuck a { padding: 4px 2px; text-align: center; border-radius: 9px; }
   .rail.stuck .rn { font-size: 10.5px; } .rail.stuck .rt { font-size: 11.5px; }
 }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
   .rs { padding: 18px 14px 90px; }
   .rs-lede { font-size: 16.5px; }
@@ -275,6 +294,9 @@ button.slot { cursor: pointer; }
   .hit .scw { grid-column: 2; }
   .hit .sc { text-align: left; }
   .hit.hy { grid-template-columns: 26px minmax(0, 1fr); }
+  .hit.hy .scw { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }  /* one line: keyword #3 vector #5 ┆ score 0.0313 */
+  .hit.hy .rr { display: inline-flex; gap: 5px; }
+  .rr.sum { border-top: 0; margin-top: 0; padding: 0 0 0 12px; border-left: 1.5px dashed var(--line); }
   .rail.stuck .rt[data-short] { font-size: 0; }
   .rail.stuck .rt[data-short]::after { content: attr(data-short); font-size: 11.5px; }
   .chip, .seg button, .tabs button, .art { min-height: 40px; }
