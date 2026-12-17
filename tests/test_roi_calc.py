@@ -58,10 +58,10 @@ def test_the_page_is_public_with_its_faq_and_structured_data():
     assert not re.search(r"\{[A-Z]+\}", page), "a field in roi.html was left unfilled"
 
 
-def test_the_top_nav_marks_no_link_as_here():
-    # The bar's Tools goes to the RAG simulator (HOME_SOP D7), so on this page none of its links is "here".
+def test_the_top_nav_marks_tools_as_here():
+    # The bar's Tools opens the free tools page (HOME_SOP D7), and a tool's page marks it, as a post marks Blog.
     bar = _page().split('<nav aria-label="Site">', 1)[1].split("</nav>", 1)[0]
-    assert '/tools/rag"' in bar and "aria-current" not in bar
+    assert re.findall(r"aria-current", bar) == ["aria-current"] and '<a href="/tools" aria-current="page">Tools</a>' in bar
 
 
 def test_search_engines_and_ai_assistants_can_find_it():
@@ -142,7 +142,7 @@ def test_it_links_lessons_and_posts_that_exist():
     page = _page()
     for s in roi_calc.POSTS:
         assert f'href="/blog/{s}">{html.escape(seo.post(s)["title"])}</a>' in page
-    assert f'href="{seo.REPO}/blob/main/web/tools/roi.js"' in page and 'href="/tools/rag"' in page
+    assert f'href="{seo.REPO}/blob/main/web/tools/roi.js"' in page and 'href="/tools/rag"' in page and 'href="/tools"' in page
 
 
 def test_the_page_assets_are_served_and_versioned_by_content():

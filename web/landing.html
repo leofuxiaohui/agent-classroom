@@ -81,6 +81,17 @@
   .ld-menu nav { position: absolute; right: 0; top: 50px; background: var(--white); border: 1.5px solid var(--ink); border-radius: 12px; padding: 8px; min-width: 200px; box-shadow: 4px 5px 0 var(--ink); }
   .ld-menu nav a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; font-size: 15px; font-weight: 650; color: var(--ink); text-decoration: none; border-radius: 8px; }
   .ld-menu nav a:hover { background: var(--cream); }
+  .ld-menu nav a.ld-sub { padding-left: 28px; font-weight: 500; color: #4e514e; white-space: nowrap; }  /* the tools, under Tools */
+  /* Tools opens a box of the tools where a pointer can hover, as on the blog's bar; a tap opens /tools */
+  .ld-dd { position: relative; display: inline-flex; } .ld-dd-menu { display: none; }
+  @media (hover: hover) {
+    .ld-dd > a::after { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 1px 3px 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+    .ld-dd-menu { flex-direction: column; position: absolute; left: -14px; top: calc(100% + 16px); min-width: 230px; padding: 6px; background: var(--white); border: 1.5px solid var(--ink); border-radius: 12px; box-shadow: 4px 5px 0 var(--ink); z-index: 5; }  /* shut, it takes no room: fitBar() measures the bar */
+    .ld-dd-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -18px; height: 18px; }  /* the pointer's bridge from Tools */
+    .ld-dd:hover .ld-dd-menu, .ld-dd:focus-within .ld-dd-menu { display: flex; }
+    .ld-nav .ld-dd-menu a { display: flex; align-items: center; min-height: 40px; padding: 0 12px; margin: 0; border-radius: 8px; color: var(--ink); font-weight: 600; text-decoration: none; }
+    .ld-nav .ld-dd-menu a:hover, .ld-nav .ld-dd-menu a:focus-visible { background: var(--cream); color: var(--ink); }
+  }
   .ld-menu nav hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
 
   /* hero */
@@ -479,7 +490,9 @@
   @media (hover: hover) { .ld-foot nav a:hover { color: var(--brand); text-decoration: underline; } }
   .ld-foot p { margin: 0 auto; max-width: 720px; color: var(--muted); }
   /* its edges are the page's own (.ld-wrap), so the brand starts where the headings do (HOME_SOP D9) */
-  @media (max-width: 1000px) { .ld-top { padding: 0 28px; } }
+  @media (max-width: 1000px) { .ld-top { padding: 0 28px; }
+    /* from 921 the links left Continue too little room once Tools joined them (2026-12-16): they close up, and Tools drops its caret (its box still opens) */
+    .ld-top .ld-nav, .ld-top .ld-nav .ld-site { gap: 12px; } .ld-top .ld-nav .ld-site { padding-left: 12px; } .ld-dd > a::after { display: none; } }
   @media (max-width: 760px) { .ld-top { padding: 0 20px; } }
   @media (max-width: 370px) { .ld-top { padding: 0 15px; } }
   @media (max-width: 560px) {  /* the blog's phone bar: a 40px button, and the menu still fits beside it */
@@ -522,10 +535,10 @@
   <header class="ld-top">
     <a class="ld-brand" href="/"><img class="ld-logo" src="/static/art/kai-paper.svg" alt="" width="28" height="28">Agent Classroom</a>
     <nav class="ld-nav" aria-label="Sections"><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a>
-      <span class="ld-site"><a href="/blog">Blog</a><a href="/tools/rag">Tools</a><a href="/about">About me</a><a class="ld-gh" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub"><svg class="ld-ico ld-ghi"><use href="#i-github"/></svg></a></span></nav>
+      <span class="ld-site"><a href="/blog">Blog</a><span class="ld-dd"><a href="/tools">Tools</a><span class="ld-dd-menu"><a href="/tools/rag">RAG simulator</a><a href="/tools/roi">Cost and ROI calculator</a></span></span><a href="/about">About me</a><a class="ld-gh" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub"><svg class="ld-ico ld-ghi"><use href="#i-github"/></svg></a></span></nav>
     <a class="ld-btn small" href="/units" data-go><span>Start<span class="ld-rest"> the <span class="ld-free">free </span>course</span></span></a>
     <details class="ld-menu" id="ld-menu"><summary aria-label="Menu"><svg class="ld-ico"><use href="#i-menu"/></svg></summary>
-      <nav aria-label="Site"><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a><hr><a href="/units">All units</a><a href="/blog">Blog</a><a href="/tools/rag">Tools</a><a href="/glossary">Glossary</a><a href="/about">About me</a><a href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener">Code on GitHub</a></nav></details>
+      <nav aria-label="Site"><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a><hr><a href="/units">All units</a><a href="/blog">Blog</a><a href="/tools">Tools</a><a class="ld-sub" href="/tools/rag">RAG simulator</a><a class="ld-sub" href="/tools/roi">Cost and ROI calculator</a><a href="/glossary">Glossary</a><a href="/about">About me</a><a href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener">Code on GitHub</a></nav></details>
   </header>
 </div>
 <main class="ld" id="top">

@@ -10,8 +10,8 @@
   const known = (id) => SKINS.some((s) => s.id === id);
   const current = () => { try { const s = localStorage.getItem("site.skin"); return known(s) ? s : DEFAULT; } catch { return DEFAULT; } };
 
-  // Kai's and the customers' pictures follow the look (web/art/kai-paper.svg in light, kai-soft.svg in dark; riley,
-  // maya, jordan, sam and you the same): skinArt() in faces.js picks the file from data-skin. Penny never changes.
+  // Kai's and the customers' pictures are the line drawings in both looks (web/art/kai-paper.svg; riley, maya, jordan,
+  // sam and you the same): skinArt() in faces.js picks the file from data-skin. Penny never changes.
   function apply(id) {
     document.documentElement.dataset.skin = id;
     draw();
@@ -37,6 +37,14 @@
   }
   if (button) button.addEventListener("click", () => choose(current() === "dark" ? "paper" : "dark"));
   window.addEventListener("storage", (e) => { if (e.key === "site.skin") apply(current()); });
+  // Paper prints light: a page printed from Dark would come out as grey words on white, so it prints in the light
+  // look and goes back to Dark after. Nothing is saved.
+  let printedFrom = null;
+  window.addEventListener("beforeprint", () => {
+    printedFrom = document.documentElement.dataset.skin;
+    if (printedFrom === "dark") apply("paper");
+  });
+  window.addEventListener("afterprint", () => { if (printedFrom === "dark") apply("dark"); printedFrom = null; });
 
   apply(current());
   window.Skin = { SKINS, current, choose };

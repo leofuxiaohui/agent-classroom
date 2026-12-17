@@ -8,12 +8,10 @@ html { scroll-padding-top: 76px; }
 .rs button { font: inherit; color: inherit; }
 .rs .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .rs h1, .rs h2, .rs h3 { font-family: var(--round); font-weight: 700; }
-.rs h1 { font-size: clamp(34px, 5vw, 46px); line-height: 1.08; margin: 12px 0 6px; letter-spacing: -.01em; }
+.rs h1 { font-size: clamp(34px, 5vw, 46px); line-height: 1.08; margin: 4px 0 6px; letter-spacing: -.01em; }
 .rs-hero { margin: 0 0 22px; }
 .rs-lede { font-size: 18px; color: var(--muted); margin: 0; max-width: 860px; }
 .bench { margin-top: 16px; display: grid; gap: 8px; }
-.sticker { display: inline-block; background: var(--sun); border: var(--pw2) solid var(--ink); border-radius: 999px; padding: 2px 12px;
-  font-size: 13px; font-weight: 750; box-shadow: 2px 2px 0 var(--ink); transform: rotate(-1.5deg); }
 .rs .card { background: var(--card); border: var(--pw) solid var(--ink); border-radius: 14px; box-shadow: var(--sd); }
 
 .rs-play { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 26px; align-items: start; }
@@ -119,8 +117,19 @@ html { scroll-padding-top: 76px; }
 .chunks { position: relative; font-size: 15px; line-height: 1.95; max-height: 380px; overflow: auto; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 14px; background: #fffdf8; }
 .chunks .ln { min-height: .7em; }
 .chunks .hd { font-weight: 750; margin-top: 4px; }
-.chunks span.w0, .sw.w0 { background: #dcebfa; } .chunks span.w1, .sw.w1 { background: #f8e3c2; }
-.chunks span.wo, .sw.wo { background: repeating-linear-gradient(135deg, #dcebfa 0 4px, #f8e3c2 4px 8px); }
+/* a dashed cut line above each chunk, as in Unit 3's lesson 2 (web/learn/knowledge.html .kn-cut): plain text between */
+.chunks .cut { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; width: 100%; margin: 10px 0 2px;
+  padding-top: 3px; border-top: 2px dashed #a8a29e; color: #57534e; font: 700 12px/1.6 ui-sans-serif, system-ui, sans-serif; }
+.chunks .ln:first-child > .cut:first-child { margin-top: 0; }
+.chunks .cut.in { border-top-color: var(--brand); color: var(--ink); }
+.chunks .cut .cr { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.chunks .cut .cb, .chunks .cut .slot { margin: 0; }
+.chunks .cut.flash { animation: rs-flash 1200ms var(--ease); }
+.chunks .back { font: 750 12px/1 ui-sans-serif, system-ui, sans-serif; color: #fff; background: var(--ink); border: 0; border-radius: 999px; padding: 5px 10px;
+  cursor: pointer; min-height: 24px; }
+.chunks .back:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.chunks span.wo, .sw.wo { background: #fbe3b0; }
+.sw.cutk { height: 0 !important; border-top: 2px dashed #78716c; border-radius: 0 !important; }
 .chunks span.wp, .sw.wp { background: #aeeec5; box-shadow: inset 0 -2px 0 var(--brand); }
 .cb { display: inline-block; font-size: 11px; font-weight: 800; line-height: 1.35; border: 1.5px solid var(--ink); border-radius: 5px; padding: 0 4px;
   margin: 0 3px 0 1px; background: #fff; vertical-align: 1px; }
@@ -133,19 +142,26 @@ html { scroll-padding-top: 76px; }
 .p-lbl .slot { height: auto; padding: 0 2px; margin-right: 1px; font: inherit; font-weight: 800; vertical-align: 0; }
 .slot.lit-slot, .cite.lit-slot { background: var(--ink); color: #fff; outline: 2.5px solid var(--brand); outline-offset: 1px; }
 .chunks span.wp.lit-slot { background: #6fd897; }
+.chunks .cut.lit-slot { border-top-style: solid; }
 .hit.lit-slot { box-shadow: inset 4px 0 0 var(--brand), inset 0 0 0 2px var(--brand); }
 .p-art.lit-slot { background: #d6f5e1; }
 .map .mslot rect { fill: var(--mint); stroke: var(--ink); }
 .map .mslot text { fill: var(--ink); }
 .map .mslot.lit-slot rect { fill: var(--ink); }
 .map .mslot.lit-slot text { fill: #fff; }
-.follow { font-size: 14px; line-height: 1.6; color: var(--muted); margin: -6px 0 16px; }
-.follow b { color: var(--ink); }
-.follow .slot { margin: 0 1px; }
+/* a number outside step 2 is a button: it opens its chunk in step 2 (rag.js jumpTo) */
+button.slot { cursor: pointer; }
+.map .mslot { cursor: pointer; }
+.slots { display: inline-flex; gap: 3px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--muted); margin-top: 8px; align-items: center; }
-.legend > span { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px 2px 6px; background: #fff; }
+.legend > span, .legend > .tg { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px 2px 6px; background: #fff; }
+/* the map's topics turn their dots on and off (rag.js renderMap) */
+.legend > .tg { font: inherit; font-weight: 650; color: var(--ink); border: 1.5px solid #b9b1a0; cursor: pointer; min-height: 26px; }
+.legend > .tg:hover { border-color: var(--ink); }
+.legend > .tg:focus-visible { outline: 3px solid var(--brand); outline-offset: 1px; }
+.legend > .tg[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; background: transparent; border-style: dashed; }
+.legend > .tg[aria-pressed="false"] .dot { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--muted); }
 .legend i { display: inline-block; width: 18px; height: 12px; border-radius: 3px; }
-.legend i.nx { margin-left: -5px; }
 .legend .dot { width: 10px; height: 10px; border-radius: 50%; }
 .legend .cb, .legend .slot { margin: 0; }
 .pick { font-size: 14px; display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
@@ -164,8 +180,10 @@ html { scroll-padding-top: 76px; }
   align-items: start; }
 .hit:first-child { border-top: 0; }
 .hit.in { background: #edf9f1; box-shadow: inset 4px 0 0 var(--brand); }
-.hit.flash { animation: rs-flash 900ms var(--ease); }
+.hit.flash, .p-art.flash, .cite.flash, .art.flash, #artsNote.flash { animation: rs-flash 1200ms var(--ease); }
 @keyframes rs-flash { 0%, 40% { background: var(--sun); } }
+.map .mslot.flash rect { animation: rs-flash-fill 1200ms var(--ease); }
+@keyframes rs-flash-fill { 0%, 40% { fill: var(--sun); } }
 .hit .rk { font-weight: 800; font-size: 15px; color: var(--muted); padding-top: 1px; }
 .hit .hl { font-weight: 700; font-size: 14.5px; line-height: 1.35; }
 .hit .sn { font-size: 13.5px; color: var(--muted); margin-top: 2px; line-height: 1.45; overflow-wrap: anywhere; }

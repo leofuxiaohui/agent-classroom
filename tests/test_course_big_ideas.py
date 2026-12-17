@@ -53,6 +53,17 @@ def test_find_the_worst_shows_the_metadata_a_filter_reads():
     assert "you'd open the turns one by one" not in o, "/traces sorts and filters too"
 
 
+def test_send_it_live_says_what_off_and_hangs_mean():
+    """Row 372: "off" and "hangs" read the same until a line under the picker tells them apart, and A and B say in plain
+    words when the spans go (the owner couldn't follow A vs B or off vs hang, 2026-12-16)."""
+    o = page("observe.html")
+    assert '<p class="ob-why" aria-live="polite">${WHY[at](m, M)}</p>' in o
+    for lead in ("<b>Up:</b>", "<b>Off:</b> nothing is listening", "<b>Hangs:</b> Phoenix takes the call and never answers"):
+        assert lead in o, lead
+    assert "${esc(bot)} sends the spans, then replies" in o and "${esc(bot)} replies, and the spans go after" in o
+    assert "the turn only queues it</span>" not in o and "the turn waits for the send" not in o
+
+
 def test_traces_orders_by_the_worst_too():
     """Row 658: /traces' Order sorts by Slowest and Most tokens as well as by time."""
     t = (Path(__file__).resolve().parents[1] / "web" / "traces.html").read_text(encoding="utf-8")

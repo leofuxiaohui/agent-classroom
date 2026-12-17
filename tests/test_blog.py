@@ -581,7 +581,7 @@ def test_a_share_picture_names_the_kind_once():  # T1: "Case studies", not "Case
 @pytest.mark.parametrize("path", ["/blog", f"/blog/{POSTS[0]['slug']}"])
 def test_every_blog_page_links_home_course_glossary_about_the_code_and_the_feed(path):  # F7
     foot = re.search(r'<footer class="bl-foot">(.*?)</footer>', client.get(path).text, re.S).group(1)
-    assert re.findall(r'href="([^"]+)"', foot) == ["/", "/units", "/glossary", "/about", seo.REPO, "/blog/feed.xml"]
+    assert re.findall(r'href="([^"]+)"', foot) == ["/", "/units", "/tools", "/glossary", "/about", seo.REPO, "/blog/feed.xml"]
     assert '<a href="/about">About me</a>' in foot
     # the owner, 2026-12-11: the GitHub mark, then the words, as on the home page's foot (and the About page, which shares it)
     assert f'<a class="bl-ghl" href="{seo.REPO}" rel="noopener">{seo.GH_MARK}Code on GitHub</a>' in foot
@@ -607,9 +607,10 @@ def test_unit_tags_are_soft_and_the_side_column_has_no_wall_of_underlines():  # 
 @pytest.mark.parametrize("path", ["/blog", f"/blog/{POSTS[0]['slug']}", "/about"])
 def test_every_blog_bar_links_about_me(path):  # F7, row 539
     nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', client.get(path).text, re.S).group(1)
+    nav = re.sub(r'<span class="bl-dd-menu">.*?</span>', "", nav)  # Tools' box of the tools (tests/test_free_tools.py)
     # the owner, 2026-12-10: no Course or Glossary up top (the foot keeps both, and Start the free course is the button),
-    # and Home first, so a reader of a post finds the site (F7); 2026-12-16: Tools, the RAG simulator, before About me
-    assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/tools/rag", "/about"]
+    # and Home first, so a reader of a post finds the site (F7); 2026-12-16: Tools, the free tools page, before About me
+    assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/tools", "/about"]
     assert ('<a href="/about" aria-current="page">About me</a>' in nav) == (path == "/about")
 
 

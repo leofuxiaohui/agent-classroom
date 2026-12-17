@@ -1,0 +1,59 @@
+"""The free tools page at /tools: one card for each tool, its print, what it does and a button that opens it.
+
+Tools in every top bar opens it (seo._bar, web/landing.html), and on a laptop a box under Tools names each tool from
+TOOLS; each tool's page marks Tools as here. A card's link comes from the tool's own module, so it can't drift. The
+lede and the unit chips are gone (the owner, 2026-12-16): the page is the title and the two cards. Each card opens on
+its print, web/art/tools-<key>-hero.webp, in the blog's green-and-gold style, as the /blog cards do (seo.hero_img).
+"""
+import html
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse
+
+import seo
+from workshop import rag_sim, roi_calc
+
+router = APIRouter()
+PATH = "/tools"
+TITLE = "Free tools for building AI customer service agents"
+DESCRIPTION = ("Free tools for building an AI customer service agent: a RAG simulator that shows every step, and a "
+               "calculator for what an agent costs and saves.")
+# (path, name, what you do there, its open button, its print)
+TOOLS = [(rag_sim.PATH, "RAG simulator", "Ask a store's help center a question and watch every step: chunking, embeddings, "
+          "keyword and vector search, the prompt and the model's answer. Then break it on purpose.", "Try the simulator", "rag"),
+         (roi_calc.PATH, "Cost and ROI calculator", "Work out what an AI customer service agent saves, what it costs to run "
+          "and keep up, and when it pays back. Type your own numbers and see every line of the sum.", "Open the calculator", "roi")]
+
+
+def _pic(key: str) -> str:
+    """The card's print: a card catalog lifting one gold card (RAG), a coin plant beside an hourglass (ROI). alt is
+    empty: the card's title, in the same link, says where it goes."""
+    small, big = (seo.stamp_art(f"/static/art/tools-{key}-hero{w}.webp") for w in ("-720", ""))
+    return (f'<img class="bl-pic" alt="" src="{small}" srcset="{small} 720w, {big} 1440w" '
+            'sizes="(max-width: 700px) calc(100vw - 32px), 520px" width="720" height="240" decoding="async">')
+
+
+def _card(path: str, name: str, desc: str, go: str, pic: str) -> str:
+    return (f'<li><a href="{path}">{_pic(pic)}<span><b>{html.escape(name)}</b><span class="bl-stat">{html.escape(desc)}</span></span></a>'
+            f'<p class="bl-open"><a class="bl-btn" href="{path}">{html.escape(go)} <span aria-hidden="true">→</span></a></p></li>')
+
+
+def render(base: str) -> str:
+    url = f"{base}{PATH}"
+    ld = seo._ld(
+        {"@context": "https://schema.org", "@type": "CollectionPage", "name": TITLE, "url": url, "description": DESCRIPTION,
+         "publisher": seo.publisher(base), "mainEntity": {"@type": "ItemList", "itemListElement": [
+             {"@type": "ListItem", "position": n, "url": f"{base}{path}", "name": name}
+             for n, (path, name, *_) in enumerate(TOOLS, 1)]}},
+        seo._crumbs(base, ("Home", "/"), ("Tools", PATH)))
+    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.og_card("home"), base), ld=ld)
+    cards = "".join(_card(*t) for t in TOOLS)
+    return (head + f"""<body>{seo._bar("tools")}<main class="bl-wrap bl-tools">
+<nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Tools</nav>
+<h1>Free tools</h1>
+<ul class="bl-list bl-grid">{cards}</ul></main>{seo.FOOT}</body></html>""")
+
+
+@router.get(PATH, response_class=HTMLResponse)
+def page(request: Request):
+    return HTMLResponse(render(seo.base_url(request)))

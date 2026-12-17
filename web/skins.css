@@ -4,7 +4,7 @@
    Every selector starts with :where([data-skin...]), which adds no specificity, so a rule here beats the same
    selector in style.css only because this file loads after it. A look's colors are set on the body, or on the
    sidebar alone on the store's pages: the store keeps its own look. A look never changes Penny's picture;
-   in Dark, Kai and the customers get the flat drawings (web/art/*-soft.svg, through skinArt() in web/faces.js).
+   in Dark too, Kai and the customers keep Light's line drawings (web/art/*-paper.svg, through skinArt() in web/faces.js).
    Dark's colors for every hard-coded color in style.css, and in this file's shared rules, are made by
    workshop/dark.py: /skin/dark.css loads before this file, and /skin/skins.css serves this file with its own
    turned rules put in just before the Dark section below, so the hand-written rules there have the last word. */
@@ -244,6 +244,10 @@
 :where([data-skin="dark"]) .sw input[type=checkbox]::after { background: #f4f5f7; }
 :where([data-skin="dark"]) .face:has(> img) { background: #e9ece8; }
 :where([data-skin="dark"]) .tour-dim { fill: rgba(0,0,0,.55); }
+/* The Help desk's late timer sits on the picked row's teal tint too, where --bad-text is too dark a red. */
+:where([data-skin="dark"]) .dt-time.late { color: #fca5a5; }
+/* The page's own scrollbar belongs to <html>, not <body>: dark too, on the workshop pages only. */
+:where([data-skin="dark"]):has(> body:not(.site)) { color-scheme: dark; }
 
 /* ---- the light/dark button (web/skin.js): a moon in Light, a sun in Dark ---- */
 .side-top { display: flex; align-items: center; gap: 4px; margin: 0 0 12px; }

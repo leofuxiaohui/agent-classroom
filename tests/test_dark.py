@@ -116,3 +116,25 @@ def test_body_classes_match_server():
     src = Path("server.py").read_text(encoding="utf-8")
     classes = set(re.findall(r'body_class="([\w-]+)"', src)) - {"site", "landing"}
     assert classes <= dark.BODY, classes - dark.BODY
+
+
+def test_a_half_white_panel_turns_but_a_faint_white_track_stays():
+    """A box at .55 white (the Agent page's "both at once" box) would stay a pale veil on a dark sheet, with light
+    words on it: from half white up it becomes the card as see-through. A fainter white is a track on a strong fill
+    (a unit card's progress bar) and stays."""
+    out = dark.dark_css(".a{background:rgba(255,255,255,.55)} .b{background:rgba(255,255,255,.3)}")
+    assert re.search(r"\.a \{ background: rgba\(30,34,40,0\.55\); \}", out), out
+    assert " .b " not in out
+
+
+def test_the_certificate_paper_keeps_its_colors():
+    """The certificate is a sheet of paper in both looks: its rules get no Dark twin, so it prints and saves the
+    same, and web/certificate.html gives the paper the light ink back in Dark. What's around it still turns."""
+    page = (ROOT / "web" / "certificate.html").read_text(encoding="utf-8")
+    out = dark.dark_css(page[page.index("<style>"):page.index("</style>")])
+    for keep in (".ct-paper", ".ct-seal", ".ct-st", ".ct-ring", ".ct-togo", ".ct-level", ".ct-arc", ".ct-foot"):
+        assert keep + " " not in out and keep + "." not in out and keep + ":" not in out, keep
+    assert ".ct-tier" in out and ".ct-form" in out, "the tiers and the name form are on the dark page and turn"
+    assert re.search(r':where\(\[data-skin="dark"\]\) \.ct-paper \{ color-scheme: light; color: var\(--ink\); --ink: #1f1f27;', page)
+    # Dark's own rule for links in main (skins.css) weighs (0,1,2): the stamps' links need more to keep their ink
+    assert ":is(main, .kai-log, .du-card) a:not([class])" in SKINS and "  .ct-paper .ct-st a {" in page

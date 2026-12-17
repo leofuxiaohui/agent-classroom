@@ -41,7 +41,7 @@ TASKS = {
     "connect.html": ["to ${esc(bot)}'s loop (<b>A</b>), and the loop passes it to the model (<b>B</b>)",
                      "two versions of <code>lookup_order</code>, <b>A</b> and <b>B</b>: what does Riley get from each?"],
     "beyond.html": ["Pick a part: <b>A</b> is ${esc(bot)}'s code, <b>B</b> the same part in the SDK"],
-    "observe.html": ["each way: <b>A</b> inline, <b>B</b> in the background",
+    "observe.html": ["for the reply: <b>A</b> spans sent first, <b>B</b> sent after",
                      "<b>A</b> Skills off against <b>B</b> Skills on"],
     "tools.html": ["ask both, <b>A</b> the FAQ bot and <b>B</b> ${esc(bot)}"],
     "voice.html": ["Ask the same question <b>A</b> as typed, then <b>B</b> as voice"],
@@ -59,7 +59,7 @@ def test_every_comparison_names_its_sides_a_and_b():
 # Two versions side by side get a teal A and a violet B on their headings (COURSE_SOP E5). These five had headings
 # with names and no chips, found in the Dec 6 2026 sweep of every unit.
 HEADS = {
-    "observe.html": ['<span class="ab">A</span>Inline: the turn waits', '<span class="ab ab-b">B</span>Background: the turn only queues',
+    "observe.html": ['<span class="ab">A</span>Inline: ${esc(bot)} sends the spans', '<span class="ab ab-b">B</span>Background: ${esc(bot)} replies',
                      '<dt><span class="ab">A</span>Skills off</dt>', '<dt><span class="ab ab-b">B</span>Skills on</dt>',
                      '<th><span class="ab">A</span>Off</th><th><span class="ab ab-b">B</span>On</th>'],
     "change.html": ['<span class="ab">A</span>Cut or reworded (v1)', '<span class="ab ab-b">B</span>New (v2,',

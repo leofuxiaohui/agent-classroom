@@ -83,8 +83,8 @@ def render(base: str) -> str:
                  "{RUN}": f"{seo.REPO}/tree/main/benchmarks/runs/{RUN}",
                  "{FAQ}": "\n".join(f"<details><summary>{html.escape(q)}</summary><p>{html.escape(a)}</p></details>" for q, a in FAQ)}.items():
         body = body.replace(k, v)
-    # The bar marks no link as here: its Tools goes to the RAG simulator (HOME_SOP D7).
-    return (head + f"""<body>{seo._bar()}<main class="roi" id="roi">
+    # The bar marks Tools as here, as a post marks Blog (HOME_SOP D7).
+    return (head + f"""<body>{seo._bar("tools")}<main class="roi" id="roi">
 {body}</main>{seo.FOOT}
 <button type="button" class="roi-pb" id="pb"><span><span id="pbNet"></span><small id="pbPay"></small></span><span class="go">See how ↓</span></button>
 <script src="{_v("roi.js")}" defer></script></body></html>""")

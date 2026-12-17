@@ -16,9 +16,14 @@
   .ct-form label { display: grid; gap: 4px; font-weight: 600; flex: 1 1 260px; }
   .ct-form input { font: inherit; padding: 10px 12px; border-radius: 10px; border: 2px solid #d9dee5; }
   /* Basic is teal, Advanced gold: the same paper, its own colors and seal. */
-  .ct-paper { --c1: #e3b93c; --c2: #efd98e; --kick: #9a7a1c; --seal-a: #fde68a; --seal-b: #f59e0b; --seal-ink: #92400e; --foot: #6b5a2a;
+  .ct-paper { --c1: #e3b93c; --c2: #efd98e; --kick: #85691a; --seal-a: #fde68a; --seal-b: #f59e0b; --seal-ink: #92400e; --foot: #6b5a2a;
     position: relative; background: #fffdf6; border: 3px solid var(--c1); border-radius: 18px; padding: 48px 56px; text-align: center;
     box-shadow: inset 0 0 0 10px #fffdf6, inset 0 0 0 12px var(--c2); }
+  /* A sheet of paper in both looks: in Dark it keeps the light ink (workshop/dark.py's KEEP leaves its rules alone),
+     so it reads, prints and saves as an image the same way. */
+  :where([data-skin="dark"]) .ct-paper { color-scheme: light; color: var(--ink); --ink: #1f1f27; --muted: #4a4a55; --line: #e8e1d1;
+    --soft: #e8e1d1; --sheet: #fff; --card: #fff; --brand: #0d7c6d; --brand-hi: #14a38f; --brand-deep: #0a5f54; --brand-soft: #e6f4f1;
+    --brand-ink: #fff; --brand-text: #0d7c6d; --bad-text: #b91c1c; --ok-text: #15803d; --sun: #ffd95e; }
   .ct-paper.basic { --c1: #2a9d8f; --c2: #a7dcd3; --kick: #0f766e; --seal-a: #99f6e4; --seal-b: #14b8a6; --seal-ink: #134e4a; --foot: #35635d; background: #fbfffe; }
   .ct-paper .ct-kick { letter-spacing: .18em; text-transform: uppercase; font-size: .8rem; color: var(--kick); margin: 0; }
   .ct-level { display: inline-block; margin: 10px 0 0; padding: 3px 12px; border-radius: 99px; font-size: .74rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #1a1a1a; background: var(--seal-b); }
@@ -74,7 +79,7 @@
   /* one stamp per unit */
   .ct-stamps { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 4px; margin: 20px auto 12px; padding: 0; list-style: none; }
   .ct-st { flex: 0 0 92px; }
-  .ct-st a { display: grid; justify-items: center; gap: 3px; color: var(--ink); text-decoration: none; font-size: 12.5px; line-height: 1.25; border-radius: 12px; padding: 4px 2px 6px; position: relative; }
+  .ct-paper .ct-st a { display: grid; justify-items: center; gap: 3px; color: var(--ink); text-decoration: none; font-size: 12.5px; line-height: 1.25; border-radius: 12px; padding: 4px 2px 6px; position: relative; }  /* .ct-paper: it outweighs Dark's rule for links in main */
   .ct-st a:hover, .ct-st a:focus-visible { background: rgba(15, 118, 110, .06); }
   .ct-st i { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; position: relative;
     color: #a3acb9; border: 2px dashed #cfd6df; background: #fff; margin-bottom: 4px; }
@@ -106,10 +111,11 @@
     .ct-st { flex-basis: calc((100% - 8px) / 3); }
   }
   @media print {
-    .side, .ct-form, .ct-note, .ct-head, .ct-tiers, .ct-up, .ct-next { display: none !important; }
+    .side, .ct-form, .ct-note, .ct-head, .ct-tiers, .ct-up, .ct-next, nav.seg, nav.tabs, .du-rain, #kai-open, #kai-panel { display: none !important; }
     main { padding: 0 !important; margin: 0 !important; }
-    .ct-paper { box-shadow: none; break-inside: avoid; }
+    .ct-paper { box-shadow: none; break-inside: avoid; padding: 32px 44px; }  /* one page, Letter or A4, a long name too */
   }
+  @page { margin: .4in; }
   /* Before it's earned: the form is only the name (it saves as you type), and the way on is its own card under it. */
   .ct-saved { flex: 1 1 100%; margin: -4px 0 0; font-size: 13px; font-weight: 600; color: #15803d; }
   .ct-next { --tone: #b45309; } .ct-next.basic { --tone: var(--brand); }
@@ -391,7 +397,7 @@
   // skills, the date and ID, and the QR once the course has a home. Drawn here, in this browser: nothing is uploaded.
   const PAL = {
     basic: { c1: "#2a9d8f", c2: "#a7dcd3", kick: "#0f766e", a: "#99f6e4", b: "#14b8a6", ink: "#134e4a", foot: "#35635d", bg: "#fbfffe" },
-    advanced: { c1: "#e3b93c", c2: "#efd98e", kick: "#9a7a1c", a: "#fde68a", b: "#f59e0b", ink: "#92400e", foot: "#6b5a2a", bg: "#fffdf6" },
+    advanced: { c1: "#e3b93c", c2: "#efd98e", kick: "#85691a", a: "#fde68a", b: "#f59e0b", ink: "#92400e", foot: "#6b5a2a", bg: "#fffdf6" },
   };
   const svgImg = (svg) => new Promise((ok, no) => {
     const im = new Image(); im.onload = () => ok(im); im.onerror = no;

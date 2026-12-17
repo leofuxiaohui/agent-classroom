@@ -85,7 +85,7 @@ def test_on_your_own_computer_the_runs_line_says_nothing():
 
 def test_one_mark_per_chunk_sent_to_the_model_in_every_step():
     # a chunk in the prompt wears the same numbered mark in each step, and the star means only "holds the answer"
-    for where in ("map(n => slot(n))", "out += slot(p)", "slot(p) : n + 1", "slot(m[1], m[0])", 'data-slot="${m + 1}"', "${slots()}"):
+    for where in ("map(n => slot(n))", "sent to the model ${slot(p)}", "slot(p, p, r.i) : n + 1", "slot(m[1], m[0], C.ids[m[1] - 1])", 'data-slot="${m + 1}"', "${slots()}"):
         assert where in JS, where
     assert "star(X(qx)" not in JS and "diamond(qx, qy" in JS
     # drawn before the numbered squares, so a square next to the question stays seen and pressable (a phone hid square 3)
@@ -93,19 +93,65 @@ def test_one_mark_per_chunk_sent_to_the_model_in_every_step():
     assert 'class="cn"' not in JS and 'class="cb p"' not in JS
 
 
+HTML = (ROOT / "web" / "tools" / "rag.html").read_text(encoding="utf-8")
+CSS = (ROOT / "web" / "tools" / "rag.css").read_text(encoding="utf-8")
+
+
+def test_the_page_opens_on_the_tool_and_keys_the_numbers_once_in_documents():
+    # no banner and no line of its own under the rail (the owner, 2026-12-16; UAT rows 670 and 673): the key to the numbers is
+    # the Documents note, under both panels, so it holds for pasted text too
+    assert "sticker" not in HTML + CSS and "Free tool" not in HTML
+    assert 'id="follow"' not in HTML and "renderFollow" not in JS and ".follow" not in CSS
+    assert HTML.index('id="docsMine"') < HTML.index('id="artsNote"') < HTML.index('id="st2"')
+    assert '"is the chunk" : "are the chunks"} search sent to the model' in JS
+
+
+def test_prose_never_calls_a_chunk_by_its_bracket_label():
+    # [1] is how the prompt labels its first chunk; the page says it once, in the Prompt step, and elsewhere shows the badge
+    assert re.findall(r"\[1\]", HTML) == ["[1]"] and "numbered [1], [2], [3] so the answer can cite them" in HTML
+    assert "as [" not in JS + HTML and "went in as" not in JS
+    assert "sent to the model, best match first" in JS
+
+
+def test_the_chunk_view_cuts_with_a_dashed_line_like_the_lesson():
+    # Unit 3's lesson 2 marks each cut with a dashed line and "chunk k of n" (web/learn/knowledge.html .kn-cut)
+    assert "✂ chunk ${mineChunks.indexOf(ci) + 1} of ${mineChunks.length}" in JS
+    assert "cov[0] % 2" not in JS and ".w0" not in CSS and "one chunk, then the next" not in HTML
+    assert re.search(r"\.chunks \.cut \{[^}]*border-top: 2px dashed", CSS) and "✂ a cut" in HTML
+
+
+def test_a_number_opens_its_chunk_with_a_button_back():
+    # outside step 2 a number is a button; the chunk's cut line then names where you came from, until you change anything
+    assert 'data-go="${go}"' in JS and 'jumpTo(+t.dataset.go, t)' in JS and 'jumpTo(+t.dataset.i, t)' in JS
+    for label in ("Back to Search", "Back to the map", "Back to the prompt", "Back to the answer", "Back to Documents"):
+        assert label in JS, label
+    assert "const change = o => { back = null;" in JS and 'id="backBtn"' in JS
+    cite = JS[JS.index('t.classList.contains("cite")'):]
+    assert "jumpTo(i, t)" in cite[:600]
+
+
+def test_the_map_legend_turns_a_topic_on_and_off_but_never_the_numbered_squares():
+    assert 'class="tg" data-t="${i}" aria-pressed="${!offTopics.has(i)}"' in JS
+    dots = JS[JS.index("C.cut.chunks.forEach((c, i) => {\n    if (inP.has(i) ||"):JS.index('class="mslot"')]
+    assert "offTopics.has(" in dots
+    assert "offTopics" not in JS[JS.index('C.ids.forEach((i, m) => {'):JS.index("svg.innerHTML = s + stars")]
+
+
 def test_the_top_nav_has_tools_and_marks_it_here():
-    # Tools went up top, between Blog and About me, on the owner's pick (2026-12-16; UAT row 664)
+    # Tools went up top, between Blog and About me, on the owner's pick (2026-12-16; UAT row 664). It opens the free
+    # tools page (/tools, UAT row 671), and a tool's page marks it as here, as a post marks Blog.
     nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', client.get("/tools/rag").text, re.S).group(1)
-    assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/tools/rag", "/about"]
-    assert re.findall(r"aria-current", nav) == ["aria-current"] and '<a href="/tools/rag" aria-current="page">Tools</a>' in nav
+    nav = re.sub(r'<span class="bl-dd-menu">.*?</span>', "", nav)  # Tools' box of the tools (tests/test_free_tools.py)
+    assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/tools", "/about"]
+    assert re.findall(r"aria-current", nav) == ["aria-current"] and '<a href="/tools" aria-current="page">Tools</a>' in nav
 
 
 def test_the_home_page_links_tools_in_its_bar_and_its_menu():
     page = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
-    site = re.search(r'<span class="ld-site">(.*?)</span>', page, re.S).group(1)
+    site = re.search(r'<span class="ld-site">(.*?)</span></nav>', page, re.S).group(1)
     menu = re.search(r'<details class="ld-menu"[^>]*>(.*?)</details>', page, re.S).group(1)
-    assert '<a href="/blog">Blog</a><a href="/tools/rag">Tools</a><a href="/about">' in site
-    assert '<a href="/blog">Blog</a><a href="/tools/rag">Tools</a><a href="/glossary">' in menu
+    assert re.search(r'<a href="/blog">Blog</a><span class="ld-dd"><a href="/tools">Tools</a><span class="ld-dd-menu">.*?</span></span><a href="/about">', site)
+    assert re.search(r'<a href="/blog">Blog</a><a href="/tools">Tools</a>(<a class="ld-sub"[^>]*>[^<]*</a>)+<a href="/glossary">', menu)
 
 
 @pytest.mark.parametrize("unit", ["knowledge", "vectors"])

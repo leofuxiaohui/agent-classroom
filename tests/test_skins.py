@@ -103,8 +103,8 @@ CUSTOMERS = ("riley", "maya", "jordan", "sam", "you")
 
 
 def test_skin_art_picks_each_skins_file():
-    """skinArt() in faces.js, run in node: Kai and the customers get -paper in Light and the flat -soft drawings in Dark,
-    a page with no look the plain file, Penny never."""
+    """skinArt() in faces.js, run in node: Kai and the customers get the -paper line drawings in Light and
+    in Dark (the flat -soft files until 2026-12-16), a page with no look the plain file, Penny never."""
     import json, shutil, subprocess
     node = shutil.which("node")
     if not node:
@@ -116,7 +116,7 @@ def test_skin_art_picks_each_skins_file():
           "console.log(JSON.stringify(out));")
     got = json.loads(subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout)
     assert got["today"] == ["kai", "riley.svg", "you", "sam.svg", "penny", "penny.svg", "samuel", "riley-x"]
-    assert got["dark"] == ["kai-soft", "riley-soft.svg", "you-soft", "sam-soft.svg", "penny", "penny.svg", "samuel", "riley-x"]
+    assert got["dark"] == ["kai-paper", "riley-paper.svg", "you-paper", "sam-paper.svg", "penny", "penny.svg", "samuel", "riley-x"]
     assert got["paper"] == ["kai-paper", "riley-paper.svg", "you-paper", "sam-paper.svg", "penny", "penny.svg", "samuel", "riley-x"]
 
 
@@ -258,3 +258,18 @@ def test_a_ghost_button_stays_plain_in_every_skin():
         if ".du-go.ghost" in sel:
             assert "var(--brand)" not in body, f"{sel} fills a ghost again"
     assert len(re.findall(r'class="du-go ghost"', (WEB / "learn" / "lesson.js").read_text(encoding="utf-8"))) >= 6
+
+
+def test_a_page_printed_from_dark_prints_light():
+    """Grey words on white is what a Dark page comes out as on paper: skin.js flips to the light look for the print
+    and back after, without saving it (UAT row 674)."""
+    before = JS[JS.index('"beforeprint"'):JS.index('"afterprint"')]
+    assert 'apply("paper")' in before and "localStorage" not in before
+    after = JS[JS.index('"afterprint"'):]
+    assert 'apply("dark")' in after.split("\n")[0]
+
+
+def test_dark_reaches_the_pages_own_scrollbar():
+    """The scrollbar is the root's: the workshop's <html> says color-scheme dark too, the store's and the landing
+    page's (body.site) never."""
+    assert ':where([data-skin="dark"]):has(> body:not(.site)) { color-scheme: dark; }' in CSS

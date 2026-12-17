@@ -31,12 +31,15 @@ UNDER = (61, 61, 61)  # a gray that bright: words with no background of their ow
 _HEX = r"#[0-9a-fA-F]{3,8}(?![0-9a-zA-Z])"
 _FUNC = r"(?:rgba?|hsla?)\([^()]*\)"
 COLOR = re.compile(rf"{_HEX}|{_FUNC}|(?<![-\w])(?:white|black)(?![-\w])")
-# Rules about a face's frame or Penny's button keep their colors: the drawings sit on a light circle in every look.
 # Classes a workshop page's <body> carries (server.py's body_class, and the ones web/*.js toggle): a rule that starts
 # on one of them, like `.crm .ok`, is matched on the body itself too (a test keeps the list in step with server.py).
 BODY = {"agent", "cert", "crm", "desk", "fbp", "gloss", "learn", "monitor", "owp", "review", "traces", "units", "you",
         "kai-open", "as-bot", "pp-bar-on", "stale"}
-KEEP = re.compile(r"\.face\b|kai-face|cl-launch|penny", re.I)
+# Rules about a face's frame or Penny's button keep their colors: the drawings sit on a light circle in every look.
+# So do the certificate's paper and what's on it (web/certificate.html): it's a sheet of paper in both looks, the
+# same one that prints and saves as an image, and that page gives it the light ink back in Dark.
+KEEP = re.compile(r"\.face\b|kai-face|cl-launch|penny"
+                  r"|\.ct-(?:paper|kick|level|t|name|list|foot3?|seal|sign|ghost|veil|ring|arc|lock|stamps|st|togo|skills|course)\b", re.I)
 
 
 # ---- colors ----------------------------------------------------------------------------------------------------
@@ -120,7 +123,7 @@ def surface(c):
     if c[3] < 1:
         if max(c[:3]) < 60 and c[3] < .3:  # a faint black wash (a hover, a stripe) becomes a faint white one
             return (255, 255, 255, round(min(c[3] * 1.3, .3), 3))
-        if min(c[:3]) > 200 and c[3] >= .7:  # a near-solid white panel becomes a near-solid card
+        if min(c[:3]) > 200 and c[3] >= .5:  # a mostly white panel becomes a card as see-through (a fainter white is a track on a fill)
             return SHEET + (c[3],)
         return c
     if not pale(c):

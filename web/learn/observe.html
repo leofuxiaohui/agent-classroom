@@ -64,6 +64,7 @@
   .ob-bar h4 { margin: 0 0 4px; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .ob-bar h4 b { font-variant-numeric: tabular-nums; }
   .ob-track { display: flex; height: 18px; border-radius: 6px; overflow: hidden; background: #eef2f6; }
   .ob-track i { display: block; height: 100%; } .ob-track .ans { background: #94a3b8; } .ob-track .send { background: #ef4444; }
+  .ob-why { margin: 4px 0 2px; padding: 8px 10px; border-left: 3px solid #0f766e; background: #f0fdfa; border-radius: 0 8px 8px 0; font-size: 14px; }
   .ob-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; font-size: 13px; color: var(--muted); }
   .ob-sw { display: inline-block; width: .85em; height: .85em; border-radius: 3px; vertical-align: -.1em; margin-right: .3em; }
   .ob-grid { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -383,6 +384,12 @@
   }
   const STATES = [["up", "The tool is up"], ["refused", "The tool is off"], ["hung", "The tool hangs"]];
   const ANSWER_MS = 2727;  // Maya's descale question, start to answer
+  // What each state does, said under the picker: "off" and "hangs" read the same until a line tells them apart (owner, 2026-12-16).
+  const WHY = {
+    up: (m) => `<b>Up:</b> Phoenix takes the spans in ${nf(m.inline)} ms, so either way the customer waits only for the answer.`,
+    refused: (m) => `<b>Off:</b> nothing is listening, so each send is refused at once, but the exporter, the code that sends the spans, keeps retrying, with a longer pause each time: ${secs(m.inline)} in all.`,
+    hung: (m, M) => `<b>Hangs:</b> Phoenix takes the call and never answers, so the exporter waits out its ${M.timeout_s} s timeout and tries again: ${secs(m.inline)} in all.`,
+  };
   function wait(el, M) {
     let at = "up";
     const saw = { refused: false, hung: false };
@@ -390,12 +397,13 @@
       const m = M.measured[at], top = ANSWER_MS + Math.max(m.inline, m.background);
       const bar = (send) => `<div class="ob-track"><i class="ans" style="width:${(100 * ANSWER_MS / top).toFixed(2)}%"></i><i class="send" style="width:${(100 * send / top).toFixed(2)}%"></i></div>`;
       el.innerHTML = `<div class="ls-pick">${STATES.map(([k, label]) => `<button type="button" data-s="${k}" aria-pressed="${at === k}">${label}</button>`).join("")}</div>
+        <p class="ob-why" aria-live="polite">${WHY[at](m, M)}</p>
         <div class="ob-bars">
-          <div class="ob-bar" data-side="inline"><h4><span><span class="ab">A</span>Inline: the turn waits for the send</span><b>${secs(ANSWER_MS + m.inline)}</b></h4>${bar(m.inline)}</div>
-          <div class="ob-bar" data-side="background"><h4><span><span class="ab ab-b">B</span>Background: the turn only queues it</span><b>${secs(ANSWER_MS + m.background)}</b></h4>${bar(m.background)}</div>
+          <div class="ob-bar" data-side="inline"><h4><span><span class="ab">A</span>Inline: ${esc(bot)} sends the spans, then replies</span><b>${secs(ANSWER_MS + m.inline)}</b></h4>${bar(m.inline)}</div>
+          <div class="ob-bar" data-side="background"><h4><span><span class="ab ab-b">B</span>Background: ${esc(bot)} replies, and the spans go after</span><b>${secs(ANSWER_MS + m.background)}</b></h4>${bar(m.background)}</div>
         </div>
-        <p class="ob-legend"><span><i class="ob-sw" style="background:#94a3b8"></i>${esc(bot)}'s answer, ${secs(ANSWER_MS)}</span><span><i class="ob-sw" style="background:#ef4444"></i>waiting on the send</span></p>
-        <p class="ob-msg">Measured on a laptop: one ${M.spans}-span turn. The exporter, the code that sends the spans, has a ${M.timeout_s} s timeout and retries.</p>`;
+        <p class="ob-legend"><span><i class="ob-sw" style="background:#94a3b8"></i>${esc(bot)} writes her answer, ${secs(ANSWER_MS)}</span><span><i class="ob-sw" style="background:#ef4444"></i>the customer waits on the send</span></p>
+        <p class="ob-msg">Each bar is how long the customer waits for the reply. Measured on a laptop: one ${M.spans}-span turn sent to Phoenix.</p>`;
     };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-s]");
@@ -616,8 +624,8 @@
           why: "The channel sits beside the outcome and version on each turn's root span: one filter keeps the phone turns, one sort ranks them." } },
 
       { id: "live", short: "🔴 Send it live", title: "🔴 Send it live",
-        body: () => `<p><span class="ls-from">The week is in; new turns should follow on their own.</span> One line in <code>.env</code> sends every turn as it finishes. But what if the tool is off, or hangs, while a customer is waiting for ${esc(bot)}?</p>`,
-        lab: { kind: "compare", do: "Pick each state of the tracing tool, and compare how long the customer waits each way: <b>A</b> inline, <b>B</b> in the background.", html: `<div id="ob-wait"></div>` },
+        body: () => `<p><span class="ls-from">The week is in; new turns should follow on their own.</span> One line in <code>.env</code> sends every turn as it finishes. But what if the tracing tool is off, or hangs, while a customer is waiting for ${esc(bot)}?</p>`,
+        lab: { kind: "compare", do: "Pick each state of the tracing tool, and see how long the customer waits for the reply: <b>A</b> spans sent first, <b>B</b> sent after.", html: `<div id="ob-wait"></div>` },
         mount: async (el) => wait(el.querySelector("#ob-wait"), await O("live")),
         task: {
           goal: "See what an off tool and a hung tool cost, each way.",

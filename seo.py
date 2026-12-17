@@ -283,6 +283,19 @@ img { max-width: 100%; }
 .bl-brand img { width: 28px; height: 28px; flex: none; display: block; }
 .bl-top nav { display: flex; gap: 18px; font-size: 15px; }
 .bl-top nav a { color: var(--muted); text-decoration: none; } .bl-top nav a:hover, .bl-top nav a[aria-current] { color: var(--ink); }
+/* Tools opens a box of the tools where a pointer can hover; a phone's tap opens /tools, which lists them */
+.bl-dd { position: relative; } .bl-dd-menu { display: none; }
+@media (hover: hover) {
+  .bl-dd > a::after { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 1px 3px 7px; border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .bl-dd-menu { flex-direction: column; position: absolute; left: -14px; top: calc(100% + 14px); min-width: 230px; padding: 6px;
+    background: #fffdf8; border: 1.5px solid var(--ink); border-radius: 12px; box-shadow: 4px 5px 0 var(--ink); }  /* shut, it takes no room */
+  .bl-dd-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -16px; height: 16px; }  /* the pointer's bridge from Tools */
+  .bl-dd:hover .bl-dd-menu, .bl-dd:focus-within .bl-dd-menu { display: flex; }
+  .bl-top nav .bl-dd-menu a { display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; color: var(--ink);
+    font-weight: 600; white-space: nowrap; }
+  .bl-top nav .bl-dd-menu a:hover, .bl-top nav .bl-dd-menu a:focus-visible { background: #f6efdc; }
+}
 .bl-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--brand);
   border: var(--pw) solid var(--ink); box-shadow: var(--sd2); color: #fff; font-weight: 650; text-decoration: none; white-space: nowrap; }
 .bl-btn:hover { background: #0c625b; }
@@ -458,6 +471,11 @@ article td code { overflow-wrap: anywhere; }
 .bl-track { font-size: 22px; margin: 34px 0 2px; scroll-margin-top: 76px; }
 .bl-track + p { color: var(--muted); margin: 0 0 14px; }
 .bl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bl-tools > .bl-grid { margin-top: 24px; }  /* the free tools page (/tools): its cards under the title */
+.bl-tools .bl-open { margin: auto 0 0; padding-top: 16px; }  /* its open button at the card's foot */
+.bl-tools .bl-open .bl-btn, .bl-tools .bl-open .bl-btn span { color: #fff; }  /* over .bl-list a and .bl-list span */
+.bl-tools .bl-open .bl-btn span { font-size: inherit; }
+.bl-tools .bl-open .bl-btn { display: inline-flex; gap: 6px; padding: 0 20px; }
 .bl-grid li { padding: 16px 18px; display: flex; flex-direction: column; overflow: hidden; }
 /* the post's hero print across the top of its card, edge to edge, an ink line under it (BLOG_SOP P11) */
 .bl-grid .bl-pic { display: block; width: calc(100% + 36px); max-width: none; height: auto; aspect-ratio: 3 / 1; object-fit: cover;
@@ -907,12 +925,19 @@ def _head(title: str, description: str, canonical: str, *, kind: str = "website"
 {extra}{FAVICON}<style>{CSS}</style>{ld}</head>"""
 
 
+def _tools_menu() -> str:
+    """Each free tool by name, from the /tools page's own list, for the box under Tools in the bar: where a pointer can
+    hover (a laptop), pointing at Tools or tabbing to it shows them, and Tools itself still opens /tools."""
+    from workshop import free_tools  # it imports this module, so not at the top
+    return "".join(f'<a href="{path}">{html.escape(name)}</a>' for path, name, *_ in free_tools.TOOLS)
+
+
 def _bar(active: str = "", extra: str = "", hub: bool = False) -> str:
     """The header bar; `extra` goes in it under the links (a post's progress bar and its "where am I" line). `hub` (the
     blog's front page) keeps the links on a phone, as a row of their own."""
     cur = ' aria-current="page"'
     return f"""<header class="bl-bar{' bl-hub' if hub else ''}"><div class="bl-top"><a class="bl-brand" href="/"><img src="/static/art/kai-paper.svg" alt="" width="28" height="28">{SITE_NAME}</a>
-<nav aria-label="Site"><a href="/"{cur if active == "home" else ""}>Home</a><a href="/blog"{cur if active == "blog" else ""}>Blog</a><a href="/tools/rag"{cur if active == "tools" else ""}>Tools</a><a href="/about"{cur if active == "about" else ""}>About me</a></nav>
+<nav aria-label="Site"><a href="/"{cur if active == "home" else ""}>Home</a><a href="/blog"{cur if active == "blog" else ""}>Blog</a><span class="bl-dd"><a href="/tools"{cur if active == "tools" else ""}>Tools</a><span class="bl-dd-menu">{_tools_menu()}</span></span><a href="/about"{cur if active == "about" else ""}>About me</a></nav>
 <a class="bl-btn" href="/learn/plan">Start the free course</a></div>{extra}</header>"""
 
 
@@ -931,7 +956,7 @@ REPO = "https://github.com/leofuxiaohui/agent-classroom"  # the course's code, o
 # The GitHub mark (16 by 16, in the text's colour), beside the word GitHub on a code figure's bar, as on the course's code
 # boxes (web/learn/code.js) and the home page's bar (web/landing.html).
 GH_MARK = '<svg class="vz-gitmark" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>'
-FOOT = (f'<footer class="bl-foot"><nav aria-label="Footer"><a href="/">Home</a><a href="/units">Course</a><a href="/glossary">Glossary</a>'
+FOOT = (f'<footer class="bl-foot"><nav aria-label="Footer"><a href="/">Home</a><a href="/units">Course</a><a href="/tools">Tools</a><a href="/glossary">Glossary</a>'
         f'<a href="/about">About me</a><a class="bl-ghl" href="{REPO}" rel="noopener">{GH_MARK}Code on GitHub</a><a href="/blog/feed.xml">RSS feed</a></nav><p>{COURSE_NAME} is {html.escape(SITE_LINE[0].lower() + SITE_LINE[1:])}</p></footer>')
 # (the foot no longer says Copper Pot is made up, the owner 2026-12-14: the store's Demo store pill and Penny say so)
 
@@ -2411,7 +2436,7 @@ def blog_post(slug: str, request: Request):
 def public_pages() -> list[str]:
     from workshop import learn  # here, so this module loads without the course
     return ["/", "/units", "/learn/plan", *(f"/learn/{k}" for k, _ in learn.LESSONS), "/agent",
-            *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/shop", "/tools/rag", "/tools/roi"]
+            *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/shop", "/tools", "/tools/rag", "/tools/roi"]
 
 
 @router.get("/sitemap.xml")
@@ -2462,6 +2487,7 @@ def llms_txt(base: str) -> str:
     lines += [f"- [Unit {p['unit_n']}: {p['title']}]({base}/blog/{p['slug']}.md): {p['description']}" for p in posts() if p.get("unit")]
     lines += ["", "## The course", "", f"- [Roadmap]({base}/units): every unit in order, and where you are", f"- [Glossary]({base}/glossary): every term the course uses",
               f"- [About]({base}/about): who made the course, {OWNER}",
+              f"- [Free tools]({base}/tools): the free tools below, each on one page",
               f"- [RAG simulator]({base}/tools/rag): a free tool to see chunking, search and the prompt in RAG, and break each on purpose",
               f"- [Cost and ROI calculator]({base}/tools/roi): a free tool to work out what an AI customer service agent saves, costs to run, and when it pays back",
               f"- [The code on GitHub]({REPO}): the agent, the site and the course, to clone and run",
