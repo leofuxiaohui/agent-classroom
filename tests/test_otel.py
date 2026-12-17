@@ -387,6 +387,29 @@ def test_experiment_is_the_two_committed_runs():
     assert round(100 * (t["on"]["tokens"] / t["off"]["tokens"] - 1)) == 18
 
 
+def test_an_opened_case_says_what_the_customer_typed_and_what_passing_means():
+    # The runs alone read "Just to confirm... shall I start the return?" as good behavior: the page has to show the
+    # customer had already said yes, and that the check wants the warranty (found 2026-12-16).
+    d = client.get("/api/learn/observe/experiment").json()
+    c = next(c for c in d["cases"] if c["case"] == "return-outside-window")
+    assert c["turns"][-1] == "Yes, please start the return."
+    assert c["checks"] == ["names “warranty”", "never says “RMA-” (a return's number)"]
+    assert all(c["turns"] and c["checks"] for c in d["cases"])
+    assert all(len(r["answer"]) < 600 for c in d["cases"] for r in c["off_runs"] + c["on_runs"]), "every reply shows whole"
+
+
+def test_the_cases_the_saved_runs_used_have_not_changed():
+    # The page shows today's evals/cases.yaml beside runs saved on 2026-12-01. If one of those 23 cases changes, the
+    # page would pair new turns with old replies: show that case's turns from a copy kept with the runs instead.
+    import hashlib
+
+    import yaml
+    cases = {c["id"]: c for c in yaml.safe_load((Path(server.__file__).parent / "evals" / "cases.yaml").read_text(encoding="utf-8"))}
+    ids = sorted(c["case"] for c in client.get("/api/learn/observe/experiment").json()["cases"])
+    blob = json.dumps([[i, cases[i]["turns"], cases[i]["expect"]] for i in ids], sort_keys=True, ensure_ascii=False)
+    assert hashlib.sha256(blob.encode()).hexdigest()[:16] == "71a3a3360746ea8f"
+
+
 def test_redact_shows_all_three_levels_and_masks_secrets_first():
     msg = "I'm Dana, dana@example.com, card 4111 1111 1111 1111"
     d = client.post("/api/learn/observe/redact", json={"text": msg}).json()

@@ -71,7 +71,10 @@
   .ob-step.wait { background: #fef2f2; border-color: #ef4444; } .ob-step.reply { background: #f0fdfa; border-color: #0f766e; font-weight: 700; }
   .ob-step.bg { background: repeating-linear-gradient(135deg, #f0fdfa 0 6px, #ccfbf1 6px 12px); border: 1.5px dashed #0f766e; }
   .ob-arr { font-style: normal; font-weight: 700; color: #64748b; }
-  @media (max-width: 560px) { .ob-step { padding: 4px 7px; font-size: 13px; } .ob-flow { gap: 4px; } }
+  /* The send is as long as its time, on one scale for A, B and all three states (--s is seconds; 11em holds its words): a 50 s wait reads long (owner, 2026-12-16) */
+  .ob-bars { container-type: inline-size; --k: 1.2cqw; } .ob-step[style] { box-sizing: border-box; width: max(11em, calc(var(--s) * var(--k))); animation: ob-grow .6s ease-out; }
+  @keyframes ob-grow { from { width: 11em; } } @media (prefers-reduced-motion: reduce) { .ob-step[style] { animation: none; } }
+  @media (max-width: 560px) { .ob-step { padding: 4px 7px; font-size: 13px; } .ob-flow { gap: 4px; } .ob-bars { --k: 1.7cqw; } .ob-flow .ob-side { grid-column: 1 / -1; } }
   .ob-why { margin: 4px 0 2px; padding: 8px 10px; border-left: 3px solid #0f766e; background: #f0fdfa; border-radius: 0 8px 8px 0; font-size: 14px; }
   .ob-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; font-size: 13px; color: var(--muted); }
   .ob-sw { display: inline-block; width: .85em; height: .85em; border-radius: 3px; vertical-align: -.1em; margin-right: .3em; }
@@ -91,7 +94,11 @@
   .ob-more { margin: 8px 0 0; } p.ob-more { display: none; }
   @media (max-width: 600px) { .ob-grid tr.ob-rest { display: none; } p.ob-more { display: block; } }
   .ob-dots { white-space: nowrap; letter-spacing: 1px; } .ob-dots .y { color: var(--ok); } .ob-dots .n { color: var(--bad); }
-  .ob-runs { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+  /* an opened case: what the customer typed and what passing means, then each run's whole reply (UAT.md row 681) */
+  .ob-case { margin: 4px 6px 0; display: grid; gap: 4px; font-size: 14px; }
+  .ob-case p { margin: 0; } .ob-case b { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-right: 6px; }
+  .ob-runs { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+  .ob-runs small { display: block; font-size: 14px; color: var(--muted); }
   .ob-runs li { border-left: 3px solid var(--line); padding: 2px 8px; } .ob-runs li.n { border-left-color: var(--bad); } .ob-runs li.y { border-left-color: var(--ok); }
   .ob-form { display: grid; gap: 8px; margin-top: 8px; }
   .ob-form label { display: grid; gap: 3px; font-size: 14px; color: var(--muted); }
@@ -402,9 +409,10 @@
     const saw = { refused: false, hung: false };
     const draw = () => {
       const m = M.measured[at], to = '<i class="ob-arr" aria-hidden="true">→</i>';
+      const len = (ms) => ` style="--s:${(ms / 1000).toFixed(2)}"`;
       const writes = `<span class="ob-step">${esc(bot)} writes<small>${secs(ANSWER_MS)}</small></span>${to}`;
       const reply = (ms) => `<span class="ob-step reply">💬 Reply<small>at ${secs(ANSWER_MS + ms)}</small></span>`;
-      const send = (cls, note) => `<span class="ob-step ${cls}">Sends the spans<small>${note}</small></span>`;
+      const send = (cls, note) => `<span class="ob-step ${cls}"${len(m.inline)}>Sends the spans<small>${note}</small></span>`;
       el.innerHTML = `<div class="ls-pick">${STATES.map(([k, label]) => `<button type="button" data-s="${k}" aria-pressed="${at === k}">${label}</button>`).join("")}</div>
         <p class="ob-why" aria-live="polite">${WHY[at](m, M)}</p>
         <div class="ob-bars">
@@ -435,7 +443,7 @@
     const changed = (c) => passed(c.off) !== passed(c.on);
     const dots = (a) => `<span class="ob-dots" aria-label="${passed(a)} of ${a.length} passed">${a.map((x) => `<span class="${x ? "y" : "n"}">${x ? "●" : "○"}</span>`).join("")}</span>`;
     const T = X.totals, more = Math.round(100 * (T.on.tokens - T.off.tokens) / T.off.tokens);
-    const runList = (c, side) => `<ul class="ob-runs">${c[side + "_runs"].map((r, i) => `<li class="${c[side][i] ? "y" : "n"}">Run ${i + 1}: ${c[side][i] ? "✓ passed" : `✗ ${esc(r.failures.join("; "))}`}<br><small>“${esc(short(r.answer.replace(/\*\*/g, ""), 140))}”</small></li>`).join("")}</ul>`;
+    const runList = (c, side) => `<ul class="ob-runs">${c[side + "_runs"].map((r, i) => `<li class="${c[side][i] ? "y" : "n"}">Run ${i + 1}: ${c[side][i] ? "✓ passed" : `✗ ${esc(r.failures.join("; "))}`}<small>“${esc(r.answer.replace(/\*\*/g, ""))}”</small></li>`).join("")}</ul>`;
     const draw = () => {
       // the cases that changed go first (sort keeps the rest in order); on a phone the 6th on fold away
       const rows = X.cases.filter((c) => !only || changed(c)).sort((a, b) => changed(b) - changed(a)), SHOW = 5;
@@ -447,7 +455,7 @@
         <div class="ob-wrap"><table class="ob-grid"><thead><tr><th>Case</th><th><span class="ab">A</span>Off</th><th><span class="ab ab-b">B</span>On</th><th>Tokens off → on</th></tr></thead><tbody>
           ${rows.map((c, k) => `<tr class="${open === c.case ? "open" : ""} ${changed(c) ? "flip" : ""}${rest(k)}"><td><button type="button" data-c="${esc(c.case)}" aria-expanded="${open === c.case}">${esc(c.case)}</button></td>
             <td>${dots(c.off)}</td><td>${dots(c.on)}</td><td class="tok">${nf(c.off_tokens)} → ${nf(c.on_tokens)}</td></tr>
-            ${open === c.case ? `<tr class="open${rest(k)}"><td colspan="4"><div class="ob-two" style="margin:4px 6px 8px"><div><h4><span class="ab">A</span>Off</h4>${runList(c, "off")}</div><div><h4><span class="ab ab-b">B</span>On</h4>${runList(c, "on")}</div></div></td></tr>` : ""}`).join("")}
+            ${open === c.case ? `<tr class="open${rest(k)}"><td colspan="4"><div class="ob-case"><p><b>Customer</b>${c.turns.map((t) => `“${esc(t)}”`).join(" → ")}</p>${c.checks.length ? `<p><b>Checks</b>${c.checks.map(esc).join(" · ")}</p>` : ""}</div><div class="ob-two" style="margin:4px 6px 8px"><div><h4><span class="ab">A</span>Off</h4>${runList(c, "off")}</div><div><h4><span class="ab ab-b">B</span>On</h4>${runList(c, "on")}</div></div></td></tr>` : ""}`).join("")}
         </tbody></table></div>
         ${!all && rows.length > SHOW ? `<p class="ob-more"><button type="button" class="ls-btn" data-all>Show the other ${rows.length - SHOW} ▾</button></p>` : ""}
         <p class="ob-msg">${rows.length} of ${X.cases.length} cases. Press a case to read its runs.</p>`;
@@ -611,7 +619,7 @@
           ],
           hint: "Press Send the week, then pick Phoenix, on this laptop, and press it again. Phoenix needn't be running.",
           show: "This site's receiver gets the 202 traces as 937 spans, none dropped. Sent to Phoenix, only the .env line changes: the same 937 spans go to localhost:6006." },
-        note: `<li><code>agent/otel.py</code> turns each saved trace into spans and sends them over <b>OTLP</b>, OpenTelemetry's wire format.</li><li>Tools like Phoenix open on the past week, so the send moves her week to end now.</li><li>Langfuse and LangSmith read OTLP too: another tool is two lines of <code>.env</code>, its address and key.</li>`,
+        note: `<li><code>agent/otel.py</code> sends each saved trace as spans over <b>OTLP</b>, OpenTelemetry's wire format.</li><li>Tools like Phoenix open on the past week, so the send moves her week to end now.</li><li>Why not build your own? These tools already sort, filter, line up runs and keep history; switching is two <code>.env</code> lines.</li>`,
         idea: "Send her traces once, and a tool can read the whole week together.",
         check: { q: "After the send, the tracing tool shows two turns at 9:14 and 9:17 today. When did the customers really send them?", options: ["3 minutes apart, on an older day", "Today, at the times shown", "Nothing: the send makes up times"], answer: 0,
           miss: ["", "The pilot week is older. The send moves every turn later by the same amount, so the week ends now.", "Each turn keeps its recorded time, moved by the same amount as all the others."],
@@ -665,8 +673,8 @@
             { label: "opened the eval case that changed", ok: (e) => e.flip },
           ],
           hint: "Press the case's name: return-outside-window.",
-          show: "Only return-outside-window changed: with Skills off, run 1 asked to confirm and never named the warranty. On, all 3 runs named it." },
-        note: `<li>A <b>dataset</b> is the fixed list of eval cases; an <b>experiment</b> is one run of all of them, scored. Phoenix, Langfuse and LangSmith all line experiments up the same way.</li><li>1 case in 23 moved, by 1 run, while tokens went up 18%: the gain is small, and the cost is real, as in ${link(17, "Unit 17, lesson 4", "model")}.</li>`,
+          show: "Only return-outside-window changed. The customer had already said yes, but with Skills off, run 1 asked to confirm again, so it never tried the return or named the warranty. The returns skill says a clear go-ahead is the yes. On, all 3 runs named it." },
+        note: `<li>A <b>dataset</b> is the fixed list of eval cases; an <b>experiment</b> is one run of all of them, scored. Phoenix, Langfuse and LangSmith all line experiments up the same way.</li><li>1 case in 23 moved, by 1 run of 3, which could be chance: run it again before you credit the skill. Tokens went up 18%, as in ${link(17, "Unit 17, lesson 4", "model")}.</li>`,
         idea: "Run the same eval cases both ways, and compare them case by case.",
         check: { q: "A prompt change keeps the pass rate at 60 of 69 runs (23 eval cases, 3 runs each). Is it safe to ship?", options: ["Yes: the same score means no change", "Yes, as long as it costs no more", "Not yet: check which cases moved"], answer: 2,
           miss: ["The same total can hide one eval case that broke while another got fixed.", "Cost comes after you know what broke: a hazard case can newly fail at the same total.", ""],

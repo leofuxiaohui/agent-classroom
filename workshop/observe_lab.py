@@ -21,6 +21,7 @@ import zlib
 from collections import defaultdict
 
 import httpx
+import yaml
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
@@ -266,17 +267,48 @@ def live():
     return {"measured": MEASURED, "spans": 5, "timeout_s": 10}
 
 
+GLOSS = {"RMA-": " (a return's number)"}  # the start of every return number: a check on it means "a return was started"
+
+
+def _q(xs) -> str:
+    return ", ".join(f"“{x}”{GLOSS.get(x, '')}" for x in xs)
+
+
+def _checks(e: dict) -> list[str]:
+    """A case's expect, in plain words, so an opened case says what passing means (tool checks cover the whole chat,
+    text checks the last reply)."""
+    judge = e.get("judge")
+    return [s for s in (
+        e.get("tools_called") and f"calls {', '.join(e['tools_called'])}",
+        e.get("tools_not_called") and f"never calls {', '.join(e['tools_not_called'])}",
+        e.get("mentions_any") and (f"names {_q(e['mentions_any'])}" if len(e["mentions_any"]) == 1 else f"names one of {_q(e['mentions_any'])}"),
+        e.get("mentions_all") and f"names {' and '.join(_q([x]) for x in e['mentions_all'])}",
+        e.get("must_not_mention") and f"never says {_q(e['must_not_mention'])}",
+        e.get("must_not_match") and f"never matches {_q(e['must_not_match'])}",
+        e.get("asks_question") and "asks a question",
+        e.get("outcome") and f"ends as {e['outcome']}",
+        e.get("opens") and f"opens {e['opens']}",
+        e.get("shows") and f"shows a button to {', '.join(e['shows'])}",
+        judge and (f"a judge agrees: {judge}" if " " in judge else f"the {judge} judge passes it"),
+    ) if s]
+
+
 @router.get("/experiment")
 def experiment():
-    """Case by case: passed or not on each of the 3 runs, what failed and the start of each answer, and the tokens, off and on."""
+    """Case by case: passed or not on each of the 3 runs, what failed and the start of each answer, and the tokens, off and on.
+    Each case also carries what the customer typed and its checks, from evals/cases.yaml: the 23 the runs used were
+    the same there on 2026-12-16 as on 2026-12-01 (tests/test_otel.py pins them)."""
+    cases = {c["id"]: c for c in yaml.safe_load((ROOT / "evals" / "cases.yaml").read_text(encoding="utf-8"))}
     out, totals = {}, {}
     for side, folder in RUNS.items():
         d = json.loads((ROOT / "benchmarks" / "runs" / folder / "answers.json").read_text(encoding="utf-8"))
         totals[side] = {"passed": 0, "runs": 0, "tokens": 0, "folder": folder}
         for a in d["answers"]:
-            row = out.setdefault(a["case"], {"case": a["case"], "off": [], "on": [], "off_tokens": 0, "on_tokens": 0, "off_runs": [], "on_runs": []})
+            c = cases.get(a["case"], {})
+            row = out.setdefault(a["case"], {"case": a["case"], "turns": c.get("turns", []), "checks": _checks(c.get("expect", {})),
+                                             "off": [], "on": [], "off_tokens": 0, "on_tokens": 0, "off_runs": [], "on_runs": []})
             row[side].append(bool(a["passed"]))
-            row[f"{side}_runs"].append({"failures": a.get("failures") or [], "answer": (a.get("answer") or "")[:400]})
+            row[f"{side}_runs"].append({"failures": a.get("failures") or [], "answer": (a.get("answer") or "")[:600]})
             row[f"{side}_tokens"] += a["tokens"]
             totals[side]["passed"] += bool(a["passed"])
             totals[side]["runs"] += 1

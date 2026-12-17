@@ -105,17 +105,21 @@ def test_the_left_column_fits_rileys_orders_and_six_badges():
     assert "@media (min-width: 1180px) { .yo .sc-wrap { grid-template-columns: 350px minmax(0, 1fr); } }" in YOU
 
 
-def test_your_paths_badges_come_first_the_shapes_are_named_and_the_rest_fold():
-    """UAT row 616: the shelf shows the badges on your path (by Learn's own rule), the three shapes named under the
-    count, and the others under one button that says where they are and opens them."""
-    rule = 'explorer: (l) => !!l.core, builder: (l) => !l.optional, engineer: () => true'
-    assert rule in YOU and "(l) => !!l.core], builder: [\"AI Product Builder\", (l) => !l.optional], engineer: [\"AI Engineer\", () => true]" in UNITS
-    assert "on your path earned · ${card.earned} of ${card.total} in all" in YOU
-    for words in ("Your work, checked", "A code challenge", "A hard case"):
-        assert words in YOU
-    assert 'id="more" aria-expanded="false" aria-controls="shelf-more" hidden' in YOU and 'id="shelf-more" hidden' in YOU
-    assert '"Hide them" : "Show them"' in YOU and 'in Grow" : "off your path"' in YOU
-    assert "left.find(onPath) || left[0]" in YOU, "Next badge is one on your path while there is one"
+def test_every_badge_is_on_one_shelf_and_each_kind_is_a_button():
+    """UAT row 680 (the owner, 2026-12-16: "no need for path focused and hide other path, we can just show them all"):
+    one count, all 25 on one shelf, and a button per kind that counts it and, pressed, shows only it. Until then your
+    path's badges came first, a key named the shapes, and the rest folded under one button (row 616)."""
+    assert "<b>${card.earned} of ${card.total}</b> earned" in YOU and "on your path" not in YOU
+    for gone in ('id="more"', 'id="shelf-more"', "onPath", "learn.path", "moreOpen", "sc-legend"):
+        assert gone not in YOU, gone
+    assert '<div class="sc-kinds" id="legend" role="group" aria-label="Show one kind of badge"></div>' in YOU
+    for kind, words in (("work", "Your work, checked"), ("challenge", "Code challenges"), ("boss", "Hard cases")):
+        assert f'["{kind}", "{words}"' in YOU
+    assert 'data-kind="${k}" aria-pressed="false"' in YOU and 'data-kind="${kindOf(b)}"' in YOU
+    assert 'pathLength="100" stroke-dasharray="${pct} 100"' in YOU, "a kind's shape is drawn round as far as you've got"
+    assert "kind = kind === b.dataset.kind ? null : b.dataset.kind" in YOU, "pressed again, it shows them all"
+    assert ".sc-shelf .sc-badge[hidden] { display: none; }" in YOU, "style.css's display: flex would show a hidden badge"
+    assert "const todo = left[0]" in YOU, "Next badge is the first one not earned, whatever your path"
 
 
 def test_the_four_new_badges_each_have_a_your_work_block():

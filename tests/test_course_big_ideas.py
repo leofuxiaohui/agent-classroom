@@ -65,6 +65,9 @@ def test_send_it_live_says_what_off_and_hangs_mean():
     assert '<div class="ob-flow line">${writes}${send("wait", `customer waits ${secs(m.inline)}`)}${to}${reply(m.inline)}</div>' in o
     assert '<div class="ob-flow">${writes}${reply(m.background)}<span class="ob-side">' in o and "while the customer reads" in o
     assert "ob-track" not in o and "Each bar is how long" not in o
+    # the send is as long as its time, on one scale for A, B and every state (owner, 2026-12-16: "why scale don't change?")
+    assert 'const send = (cls, note) => `<span class="ob-step ${cls}"${len(m.inline)}>' in o
+    assert "container-type: inline-size" in o and "width: max(11em, calc(var(--s) * var(--k)))" in o
     assert "the turn only queues it</span>" not in o and "the turn waits for the send" not in o
 
 
