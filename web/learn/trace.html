@@ -194,11 +194,11 @@
   // how its shape differs from hers. The card number is here as a shape: how redaction works is Unit 6, lesson 2.
   const ENDS = {
     outage: ["Outage", "w053", 0, (t, by) => [`Where Maya's traces have a model call after <b>build</b>, this one has an <b>error</b> span: the provider didn't answer.`,
-      `So <b>${t.llm_calls} model calls</b> and <b>${n(t.input_tokens)} tokens</b>. The outcome is <code>${esc(t.outcome)}</code>, a failed model call, and ${esc(by)} got the fallback reply.`]],
-    safety: ["Safety", "w003", 0, (t) => [`<b>One span</b>, the <code>safety</code> guardrail, where Maya's traces have a context span and model calls.`,
+      `It shows <b>${t.llm_calls} model calls</b> and <b>${n(t.input_tokens)} tokens</b>. The outcome is <code>${esc(t.outcome)}</code>, a failed model call, and ${esc(by)} got the fallback reply.`]],
+    safety: ["Safety", "w003", 0, (t) => [`It has <b>one span</b>, the <code>safety</code> guardrail, where Maya's traces have a context span and model calls.`,
       `<b>${t.llm_calls} model calls</b>, <b>${n(t.input_tokens)} tokens</b>, ${t.duration_ms} ms in all. The outcome is <code>${esc(t.outcome)}</code>.`]],
     card: ["A card number", "w059", 0, () => [`It starts with <code>redact_secrets</code>, before the context span Maya's traces start with.`,
-      `The trace keeps <code>[REDACTED CARD_NUMBER]</code> and that one was found, never the digits. How it works: ${link(6, "Unit 6, lesson 2", "secrets")}.`]],
+      `The trace keeps <code>[REDACTED CARD_NUMBER]</code>, a note that one was found, and never the digits. How it works: ${link(6, "Unit 6, lesson 2", "secrets")}.`]],
   };
   function ends(el) {
     el.innerHTML = `${pills(Object.entries(ENDS).map(([k, v]) => [k, v[0]]), "data-e", null)}<div id="rt-e"></div>`;
@@ -217,7 +217,7 @@
 
   Lesson.start({
     id: "trace", n: 8, name: "Tracing", title: "Tracing: find out why",
-    lead: `Penny is in her pilot: before launch, a small group of invited customers chat with her. To find out <i>why</i> she did something, you open the <b>trace</b>: the record of what she did for one message. You'll read real ones from her pilot week.`,
+    lead: `It's Penny's pilot week, when a small group of invited customers chat with her before launch. To find out <i>why</i> she did something, you open the <b>trace</b>, the record of what she did for one message. You'll read real ones from that week.`,
     pov: `On Monday you opened Penny to a few invited customers, her pilot week. Tuesday, day 2. At 19:26, Maya asks to return a kettle, and Penny starts the return before Maya says yes. Was it the model, a tool or a missing rule? How would you prove it?`,
     guide: { who: "kai", asks: ["What's a span?", "Why would a message be slow?", "What does an outage look like in a trace?"] },
     can: ["Read the trace of one message, from the first step to the reply",
@@ -267,7 +267,7 @@
           miss: ["A conversation holds the words, but each message has its own trace. The tool and the rule are in that one.", "", "One message makes one trace. The tool and the rule are spans inside it, not traces of their own."],
           why: "One message makes one trace, and everything Penny did for it is a span inside." },
         builders: {
-          what: `Every span is one call to <code>span()</code>, and <code>finish()</code> saves the whole trace as one JSON line in <code>traces/</code>, a file a day. Below: the code, and the span you have open above, as it's stored.`,
+          what: `Every span is one call to <code>span()</code>, and <code>finish()</code> saves the whole trace as one JSON line (text in a set format) in <code>traces/</code>, a file a day. Below are the code and the span you have open above, as it's stored.`,
           html: `<div id="rt-c"></div>`,
           open: (el) => rawSpan(el.querySelector("#rt-c")),
         } },
@@ -276,11 +276,11 @@
         body: () => `<p>Maya says Penny feels slow. Each span of a trace says how long it took. Below are both of her messages, span by span. Where does the time go?</p>`,
         lab: { kind: "read a trace", do: "Your code that runs between two model calls shares one row. Where did the time go: the model calls or your code?", html: `<div id="rt-t"></div>` },
         mount: (el) => calls(el.querySelector("#rt-t")),
-        note: `<li>Your code, the tools and guardrails, takes milliseconds; each model call takes a second or two.</li><li>So a faster tool saves almost nothing, and one model call fewer saves seconds.</li><li>Each call also sends the whole chat again, more <b>tokens</b> (pieces of words) each time (${link(5, "Unit 5, lesson 4", "context")}).</li>`,
+        note: `<li>Your code (the tools and guardrails) takes milliseconds, and each model call takes a second or two.</li><li>So a faster tool saves almost nothing, and one model call fewer saves seconds.</li><li>Each call also sends the whole chat again, more <b>tokens</b> (pieces of words) each time (${link(5, "Unit 5, lesson 4", "context")}).</li>`,
         idea: "In Penny's traces model calls take nearly all the time, so a faster reply means fewer or smaller calls. Read your own trace first.",
         check: { q: "A reply took 9 seconds: three model calls of about 3 s each, and one tool of 40 ms. What makes it faster?", options: ["A tool that answers in 5 ms instead of 40", "One model call fewer for the same answer", "Turning tracing off for this message"], answer: 1,
           miss: ["That tool is 8 times faster, but it saves 35 ms out of 9 seconds. Nobody would notice.", "", "Writing a trace is tiny next to a model call, and without it you can't see where the time went."],
-          why: "Almost all of the 9 seconds is the model calls. Dropping one saves about 3 seconds; nothing in your code comes close." } },
+          why: "Almost all of the 9 seconds is the model calls. Dropping one saves about 3 seconds, and nothing in your code comes close." } },
 
       { id: "why", short: "🕵️ Debugging with traces", title: "🕵️ Debugging with traces",
         body: () => `<p>Back to 19:26 that evening: Maya asked about the same kettle again, and Penny started the return before Maya said yes. <b>Which span made that happen?</b></p>`,
@@ -305,7 +305,7 @@
         body: () => `<p>Maya's traces have the usual shape: context, model calls, tools. Below are three from the pilot that don't: an outage, a safety stop and a card number. What does each one's shape tell you?</p>`,
         lab: { kind: "click to explore", do: "Pick one, and read what its spans tell you.", html: `<div id="rt-x"></div>` },
         mount: (el) => ends(el.querySelector("#rt-x")),
-        note: `<li>An outage and a safety stop both end with no answer from the model, but only an outage leaves an error span.</li><li>Why the loop sends a fallback, and what each ending sends the customer: ${link(5, "Unit 5, lesson 6", "wrong")}.</li><li>Count these shapes across a day's traces: a sudden jump in one is often the first sign something changed.</li>`,
+        note: `<li>An outage and a safety stop both end with no answer from the model, but only an outage leaves an error span.</li><li>${link(5, "Unit 5, lesson 6", "wrong")} shows why the loop sends a fallback, and what each ending sends the customer.</li><li>Count these shapes across a day's traces. A sudden jump in one is often the first sign that something changed.</li>`,
         idea: "You can read what happened from a trace's shape alone, without reading any code.",
         check: { q: "A customer writes “my pan is smoking”. The trace shows a context span and two model calls, and no safety span. What does that tell you?", options: ["The safety check crashed, so the model took over", "No safety phrase matched, so the model answered", "The safety stop fired, but the trace left it out"], answer: 1,
           miss: ["A crash would leave an error span. This trace has the usual shape, so the check ran and found nothing.", "", "A guardrail that fires writes its own span, as the safety stop above does. No span means it didn't fire."],
@@ -325,7 +325,7 @@
           miss: ["", "A tool sends its result to the next model call. Only a model call writes words for the customer.", "That call asked for lookup_order. A call that asks for a tool doesn't reply yet."],
         why: "A model call before a tool asks for it, and your code runs it and sends the result back. The call with no tool after it writes the reply.", from: "one" },
       { q: "Penny says she can't confirm the kettle is dishwasher safe, though the kettle's specs answer that. Her trace shows search_help_center. Where is the cause?", options: ["The model knows too little about kettles", "The tool she picked, which lacks those specs", "The help center, which has the wrong facts"], answer: 1,
-          miss: ["It looks like missing knowledge. But the specs exist: she looked in the wrong place.", "", "The help center isn't wrong. It just doesn't hold product specs; search_products does."],
+          miss: ["It looks like missing knowledge, but the specs exist. She looked in the wrong place.", "", "The help center isn't wrong. It just doesn't hold product specs; search_products does."],
         why: "The trace shows which tool ran and what it sent back. The facts were in search_products, so the cause was the tool she picked, not what the model knew.", from: "why" },
       { q: "What do OpenTelemetry, Langfuse and Phoenix have in common with Penny's traces?", options: ["They all grade each reply as pass or fail", "Each shows one reply as a tree of spans", "They all call the model for you and log it"], answer: 1,
           miss: ["Grading is a judge's job. These tools record what happened, as a trace.", "", "They record calls your code makes. They don't make the model calls for you."],

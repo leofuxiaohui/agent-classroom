@@ -26,14 +26,30 @@ def _defaults() -> dict[str, float]:
     return {k: float(v.strip('"')) for k, v in re.findall(r'(\w+): ("?[\d.]+"?)', line)}
 
 
-def roi(chats, ticket, res, reopen, cpc, build, upkeep, **_):
-    """The page's sum, line for line (draw() in roi.js)."""
+def roi(chats, ticket, res, reopen, cpc, build, upkeep, handoff=0, ramp=0, **_):
+    """The page's sum, line for line (draw(), cum() and payOf() in roi.js)."""
     resolved = chats * res / 100
     real = resolved - resolved * reopen / 100
+    h = handoff / 100
     costs = chats * cpc + upkeep
-    net = real * ticket - costs
-    be = costs / ticket / (1 - reopen / 100) / chats
-    return {"net": net, "pay": build / net if net > 0 else None, "be": be, "per_real": costs / real}
+    extra = (chats - real) * ticket * h  # every chat a person still takes is h slower
+    net = real * ticket - extra - costs
+    be = (costs + chats * ticket * h) / (ticket * (1 + h)) / (1 - reopen / 100) / chats
+    k = real * ticket * (1 + h)  # what the resolved chats are worth at the full rate
+    R = ramp if k > 0 else 0
+
+    def cum(m):
+        if not R or m >= R:
+            return -build + net * m - (k * R / 2 if R else 0)
+        return -build + (net - k) * m + k * m * m / (2 * R)
+
+    pay = None
+    if net > 0:
+        pay = (build + k * R / 2) / net
+        if R and pay < R:
+            a, b = k / (2 * R), net - k
+            pay = (-b + (b * b + 4 * a * build) ** 0.5) / (2 * a)
+    return {"net": net, "pay": pay, "be": be, "per_real": costs / real, "extra": extra, "climb": k * R / 2, "cum": cum}
 
 
 def _page() -> str:
@@ -81,7 +97,7 @@ def test_unit_15_ends_on_a_row_to_the_calculator():  # UAT row 669
 def test_the_faq_states_what_the_sum_gives():
     d = _defaults()
     assert d == {"chats": 2000, "ticket": 4, "mins": 8, "rate": 30, "res": 40, "reopen": 6, "cpc": 0.00021, "build": 5000,
-                 "upkeep": 800}
+                 "upkeep": 800, "handoff": 0, "ramp": 0}
     assert d["mins"] / 60 * d["rate"] == d["ticket"]  # the $4 a chat is 8 minutes at $30 an hour, as the FAQ says
     base, flat = roi(**d), roi(**{**d, "cpc": 2})
     assert round(base["be"] * 100) == 11 and round(flat["be"] * 100) == 64
@@ -201,8 +217,14 @@ def test_a_touch_keeps_its_month_tip():  # UAT row 676
 def test_the_waterfall_numbers_its_bars_as_the_lines_of_the_sum():  # UAT row 689
     # Time saved, Running it, Upkeep, Left over: lines 3, 4, 5 and 6 of the sum, each a button that finds its line.
     assert '<svg id="fallChart" role="group"' in BODY and 'id="fallHint">point at a bar to find its line<' in BODY
-    for name, line in (('"Time saved"', 3), ('"Running it"', 4), ('"Upkeep"', 5), ('"Left over" : "Lost"', 6)):
+    for name, line in (('"Time saved"', 3), ('"Running it"', 4), ('"Upkeep"', 5), ('"Hand-offs"', 6)):
         assert re.search(re.escape(name) + r"[^}]*line: " + str(line), JS), name
+    # the last bar is the line after the costs: 6, or 7 when slower hand-offs add a bar and a line (UAT row 699)
+    assert re.search(r'"Left over" : "Lost"[^}]*line: bars\.length \+ 3', JS) and "if (n.extra > 0) bars.push(" in JS
+    assert "cw = W / bars.length" in JS
+    # five bars on a phone: a name wider than its column breaks onto two lines, and the bars rise a line (UAT row 699)
+    assert "probe.getComputedTextLength() > cw - 6" in JS and 'svg("tspan", { x: cx, dy: 13 }' in JS
+    assert "const BB = B + (bars.some((b) => b.wrap) ? 13 : 0);" in JS
     assert 'role: "button"' in JS and 'e.key === "Enter"' in JS and "fall(now)" in JS
     d = _defaults()
     # the bars step down from what a person's time saved to what's left: the sum's own lines 3 to 6
@@ -226,3 +248,59 @@ def test_the_card_downloads_a_csv_to_change_in_a_spreadsheet():  # UAT row 693 (
     assert "window.roiCSV" in csv and 'download = "roi-calculator.csv"' in JS and "roiCSV(n," in JS
     # the sheet keeps the sum's rules: res and come-backs capped at 100, as draw() does
     assert 'Math.min(v("res"), 100)' in JS and 'Math.min(v("reopen"), 100)' in JS
+
+
+def test_slower_hand_offs_cost_a_line_of_their_own():  # UAT row 699
+    # A box under step 2: every chat a person still takes is that much slower. At 0% (the start) nothing changes.
+    assert '<input id="handoff" type="number" min="0" max="200" step="5" inputmode="decimal">' in BODY
+    d = _defaults()
+    assert roi(**d)["extra"] == 0 and round(roi(**d)["net"]) == 2208
+    slow = roi(**{**d, "handoff": 20})
+    # 2,000 − 752 = 1,248 chats reach a person, each 20% of $4 slower: $998, so $1,209 is left, and it needs 27% resolved
+    assert round(slow["extra"]) == 998 and round(slow["net"]) == 1209 and round(slow["be"] * 100) == 27
+    assert "<b>Slower hand-offs.</b>" in JS and 'WORDS[h > 0 ? 9 : 8]' in JS and '<span id="lineCount">Eight</span> lines' in BODY
+    assert "A hand-off can take a person longer" not in BODY, "What this leaves out no longer lists what the sum now counts"
+
+
+def test_a_climb_to_the_full_rate_bends_the_payback_line():  # UAT row 699
+    assert '<input id="ramp" type="number" min="0" max="24" step="1" inputmode="numeric">' in BODY
+    d = _defaults()
+    # 3 months from 0% to 40%: it saves k × 3 ÷ 2 = $4,512 less on the way, so ($5,000 + $4,512) ÷ $2,208 = 4.3 months
+    r = roi(**{**d, "ramp": 3})
+    assert round(r["climb"]) == 4512 and f"{r['pay']:.1f}" == "4.3"
+    assert f"{roi(**{**d, 'handoff': 20, 'ramp': 3})['pay']:.1f}" == "8.6"
+    # a small build pays back while it still climbs: the running total is $0 at that month, and the line has no jump
+    small = roi(**{**d, "build": 500, "ramp": 3})
+    assert small["pay"] < 3 and abs(small["cum"](small["pay"])) < 1e-6 and f"{small['pay']:.1f}" == "2.1"
+    assert abs(small["cum"](3 - 1e-9) - small["cum"](3)) < 1e-3
+    assert "function cum({ b, net, k, R }, m)" in JS and "function payOf({ b, net, k, R })" in JS
+
+
+def test_a_build_of_nothing_has_nothing_to_pay_back():  # UAT row 700
+    assert '"Build to pay back"' in JS and '"None"' in JS and '"you put $0 to build it"' in JS
+    assert "Nothing to build, so nothing to pay back." in JS and '"nothing to build"' in JS
+
+
+def test_a_box_past_its_limit_is_set_back_with_a_note():  # UAT row 700
+    assert "const CAP = { res: 100, reopen: 100, handoff: 200, ramp: 24, t_cache: 100 };" in JS
+    assert "% is the most, so it's set to ${cap}%." in JS and "It can't be below 0, so it's set to 0." in JS
+    # numbers in a link are checked as typed ones are
+    assert 'for (const el of document.querySelectorAll(".roi input[type=number]")) clamp(el);' in JS
+    # ...and a box set back inside a closed fold opens it, so its note shows
+    assert 'el.closest("details")?.setAttribute("open", "");' in JS
+
+
+def test_the_address_and_share_keep_your_numbers():  # UAT row 700
+    # The FAQ says a copied link holds the numbers you typed: the address follows them, and Share and the CSV use it.
+    assert "history.replaceState(history.state, \"\", url)" in JS and "keep();" in JS
+    assert 'window.shareUrl = () => location.href.split("#")[0];' in JS and "roiCSV(n, shareUrl())" in JS
+    assert "window.shareUrl ? window.shareUrl() : location.origin + location.pathname" in seo.TOOL_SHARE_JS
+    assert "only the numbers you typed" in dict(roi_calc.FAQ)["Is what I type saved?"]
+
+
+def test_the_result_says_the_hours_it_frees():  # UAT row 699
+    # 752 chats that stay resolved × 8 minutes = 100 hours, 0.6 of a 160-hour month
+    d = _defaults()
+    real = d["chats"] * d["res"] / 100 * (1 - d["reopen"] / 100)
+    assert round(real * d["mins"] / 60) == 100 and f"{real * d['mins'] / 60 / 160:.1f}" == "0.6"
+    assert '<p class="hours" id="hours"></p>' in BODY and "of a person's time a month" in JS and "of a full-time person." in JS

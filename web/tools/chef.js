@@ -80,7 +80,8 @@
     const waste = S.pot.filter((k) => !t.needs.includes(k)).reduce((a, k) => a + sz(t, k), 0);
     const late = !S.relaxed && S.el > P;
     const d = { id: t.id, pot: [...S.pot], spilled: S.spilled.filter((k) => !S.pot.includes(k)), v: r.v, why: r.why, reply: r.reply,
-      tokens, lean: lean(t), calls, cost: (tokens * calls + r.out) * PER, waste, late, secs: Math.round(S.el), stars: 0, tip: 0, bonus: 0,
+      tokens, lean: lean(t), calls, cost: (tokens * calls + r.out) * PER, waste, late,
+      leanCost: (lean(t) * (1 + t.needs.filter((k) => I[k].kind === "tool").length) + r.out) * PER, secs: Math.round(S.el), stars: 0, tip: 0, bonus: 0,
       missing: t.needs.filter((k) => !S.pot.includes(k)) };
     if (r.v === "right") {
       d.stars = waste === 0 ? 3 : waste <= D.spare ? 2 : 1;
@@ -221,6 +222,21 @@
       <p class="ch-res ${d.v === "right" ? "ok" : "no"}">${d.v === "right" ? starsOf(d.stars) : stamp(d.v)} · ${usd(d.tip + d.bonus)}</p></div>`;
   }
 
+  // A right dish's pot beside the lean one, on the pot's own scale up to the rim: what you added past the lean pot is
+  // hatched. Then the cost as a multiple of the lean pot's, which counts each tool's extra call too.
+  const pc = (n) => `${Math.min(100, (n / W) * 100).toFixed(1)}%`;
+  function cmp(d) {
+    const extra = Math.max(0, d.tokens - d.lean);
+    return `<div class="ch-cmp" role="img" aria-label="Lean pot ${num(d.lean)} tokens, yours ${num(d.tokens)}">
+      <div class="r"><span>Lean</span><i><s class="lean" style="width:${pc(d.lean)}"></s></i><b>${num(d.lean)}</b></div>
+      <div class="r"><span>Yours</span><i><s class="lean" style="width:${pc(d.lean)}"></s>${extra ? `<s class="extra" style="width:${pc(extra)}"></s>` : ""}</i><b>${num(d.tokens)}</b></div>
+      <div class="rim" aria-hidden="true"><span>0</span><span>the rim, ${num(W)}</span></div></div>`;
+  }
+  const times = (d) => {
+    const x = d.v === "right" && d.leanCost ? d.cost / d.leanCost : 0;
+    return x >= 1.05 ? `<small class="x">${x.toFixed(1)}× the lean pot</small>` : "";
+  };
+
   function dish() {
     const d = S.dishes[S.dishes.length - 1], t = T[d.id], ok = d.v === "right";
     const head = ok ? ["Right, and lean", "Right", "Right, but a heavy pot"][3 - d.stars] : d.v === "guess" ? "Sent back: she guessed" : "Sent back: she couldn't answer";
@@ -237,9 +253,9 @@
       <div class="ch-served"><img src="${ART}${ok ? "celebrate" : "thinking"}.webp" alt="Penny"><div class="bub">${fmt(d.reply)}</div></div>
       ${ok ? `<div class="ch-stars" role="img" aria-label="${d.stars} of 3 stars">${starsOf(d.stars)}</div>` : `<div class="ch-bad">${stamp(d.v)}</div>`}
       <div class="ch-verdict">${head}</div>
-      <p class="ch-lean">${ok ? `Lean pot <b>${num(d.lean)}</b> tokens · yours <b>${num(d.tokens)}</b>` : `She needed ${names(t, t.needs)}.`}</p>
+      ${ok ? cmp(d) : `<p class="ch-lean">She needed ${names(t, t.needs)}.</p>`}
       <div class="ch-pay"><div class="tip"><small>Tip</small><b class="${d.tip < 0 ? "neg" : ""}">${usd(d.tip)}</b>${d.bonus ? '<small class="bonus">🔥 streak +$1</small>' : ""}</div>
-        <div><small>Cost</small><b>${per1k(d.cost)}</b><small>per 1,000 chats</small></div></div>
+        <div><small>Cost</small><b>${per1k(d.cost)}</b><small>per 1,000 chats</small>${times(d)}</div></div>
       ${notes.length ? `<div class="ch-notes ${ok ? "soft" : ""}">${notes.map((n) => `<p>${n}</p>`).join("")}</div>` : ""}
       <button type="button" class="gm-btn" data-next>${last ? "See your night →" : "Next ticket →"}</button></div>`;
   }

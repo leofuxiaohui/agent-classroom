@@ -1,0 +1,1237 @@
+{
+ "runs": {
+  "kettle": {
+   "trace_id": "tr_dacc38963f",
+   "message": "Where's my kettle?",
+   "answer": "Your white Gooseneck Electric Kettle (order **CP-1007**) is in transit with UPS. The latest scan was in Tacoma, WA, today, and it’s expected to arrive **December 18**. UPS tracking number: **1Z8V4E210395566217**.",
+   "model": "gpt-6-luna",
+   "outcome": "answered",
+   "duration_ms": 3123,
+   "input_tokens": 5032,
+   "output_tokens": 205,
+   "tools_called": [
+    "list_my_orders"
+   ],
+   "spans": [
+    {
+     "kind": "context",
+     "name": "build",
+     "start_ms": 3,
+     "ms": 0,
+     "system_prompt_chars": 5622,
+     "history_messages": 0,
+     "tools_offered": [
+      "search_help_center",
+      "search_products",
+      "show_page",
+      "list_my_orders",
+      "lookup_order",
+      "start_return",
+      "request_credit",
+      "add_to_cart",
+      "view_cart",
+      "remove_from_cart",
+      "set_cart_quantity",
+      "handoff_to_human"
+     ]
+    },
+    {
+     "kind": "llm",
+     "name": "call 1",
+     "start_ms": 3,
+     "ms": 1205,
+     "step": 1,
+     "model": "gpt-6-luna",
+     "input_tokens": 2244,
+     "output_tokens": 25,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "list_my_orders",
+       "arguments": "{}"
+      }
+     ]
+    },
+    {
+     "kind": "tool",
+     "name": "list_my_orders",
+     "start_ms": 1209,
+     "ms": 1,
+     "step": 1,
+     "arguments": "{}",
+     "result": "{\"orders\": [{\"id\": \"CP-1006\", \"item\": \"10-inch carbon steel pan\", \"total\": 55.0, \"status\": \"delivered\", \"delivered_days_ago\": 8, \"purchased_from\": \"copperpot.example\", \"final_sale\": false, \"return_started\": false, \"tracking\": {\"carrier\": \"UPS\", \"tracking_number\": \"1Z8V4E210395566001\", \"scans\": [{\"date\": \"2026-12-04\", \"status\": \"Label created\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-05\", \"status\": \"Picked up\", \"p…",
+     "error": false,
+     "summary": "2 orders"
+    },
+    {
+     "kind": "llm",
+     "name": "call 2",
+     "start_ms": 1210,
+     "ms": 1913,
+     "step": 2,
+     "model": "gpt-6-luna",
+     "input_tokens": 2788,
+     "output_tokens": 180,
+     "finish_reason": "stop",
+     "text": "Your white Gooseneck Electric Kettle (order **CP-1007**) is in transit with UPS. The latest scan was in Tacoma, WA, today, and it’s expected to arrive **December 18**. UPS tracking number: **1Z8V4E210395566217**.",
+     "tool_requests": []
+    }
+   ],
+   "otel": [
+    {
+     "name": "penny.turn",
+     "kind": "AGENT",
+     "parent": null,
+     "start_ms": 0,
+     "end_ms": 3123,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "AGENT",
+      "session.id": "conv_simkett",
+      "user.id": "cust_you",
+      "llm.token_count.prompt": 5032,
+      "llm.token_count.completion": 205,
+      "llm.token_count.total": 5237,
+      "metadata": "{\"outcome\": \"answered\", \"version\": \"3a09dbfd08eb8424\", \"source\": \"sim\", \"channel\": \"text\", \"penny_trace_id\": \"tr_dacc38963f\"}",
+      "input.value": "Where's my kettle?",
+      "output.value": "Your white Gooseneck Electric Kettle (order **CP-1007**) is in transit with UPS. The latest scan was in Tacoma, WA, today, and it’s expected to arrive **December 18**. UPS tracking number: **1Z8V4E210395566217**."
+     }
+    },
+    {
+     "name": "context build",
+     "kind": "CHAIN",
+     "parent": 0,
+     "start_ms": 3,
+     "end_ms": 3,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "CHAIN",
+      "output.value": "{\"system_prompt_chars\": 5622, \"history_messages\": 0, \"tools_offered\": [\"search_help_center\", \"search_products\", \"show_page\", \"list_my_orders\", \"lookup_order\", \"start_return\", \"request_credit\", \"add_to_cart\", \"view_cart\", \"remove_from_cart\", \"set_cart_quantity\", \"handoff_to_human\"]}"
+     }
+    },
+    {
+     "name": "llm call 1",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 3,
+     "end_ms": 1208,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2244,
+      "llm.token_count.completion": 25,
+      "llm.token_count.total": 2269,
+      "output.value": "[{\"name\": \"list_my_orders\", \"arguments\": \"{}\"}]"
+     }
+    },
+    {
+     "name": "tool list_my_orders",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 1209,
+     "end_ms": 1210,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "list_my_orders",
+      "input.value": "{}",
+      "output.value": "{\"orders\": [{\"id\": \"CP-1006\", \"item\": \"10-inch carbon steel pan\", \"total\": 55.0, \"status\": \"delivered\", \"delivered_days_ago\": 8, \"purchased_from\": \"copperpot.example\", \"final_sale\": false, \"return_started\": false, \"tracking\": {\"carrier\": \"UPS\", \"tracking_number\": \"1Z8V4E210395566001\", \"scans\": [{\"date\": \"2026-12-04\", \"status\": \"Label created\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-05\", \"status\": \"Picked up\", \"p…"
+     }
+    },
+    {
+     "name": "llm call 2",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 1210,
+     "end_ms": 3123,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2788,
+      "llm.token_count.completion": 180,
+      "llm.token_count.total": 2968,
+      "output.value": "Your white Gooseneck Electric Kettle (order **CP-1007**) is in transit with UPS. The latest scan was in Tacoma, WA, today, and it’s expected to arrive **December 18**. UPS tracking number: **1Z8V4E210395566217**."
+     }
+    }
+   ]
+  },
+  "blink": {
+   "trace_id": "tr_75c93f6718",
+   "message": "My kettle is blinking red. What does that mean?",
+   "answer": "A blinking red light means the kettle’s boil-dry protection switched it off because it was empty or nearly empty. Unplug it, let it cool for 15 minutes, then refill above the MIN line and try again. If it keeps blinking with water in the kettle, contact Support to make a warranty claim.",
+   "model": "gpt-6-luna",
+   "outcome": "answered",
+   "duration_ms": 1869,
+   "input_tokens": 4911,
+   "output_tokens": 88,
+   "tools_called": [
+    "search_help_center"
+   ],
+   "spans": [
+    {
+     "kind": "context",
+     "name": "build",
+     "start_ms": 1,
+     "ms": 0,
+     "system_prompt_chars": 5622,
+     "history_messages": 0,
+     "tools_offered": [
+      "search_help_center",
+      "search_products",
+      "show_page",
+      "list_my_orders",
+      "lookup_order",
+      "start_return",
+      "request_credit",
+      "add_to_cart",
+      "view_cart",
+      "remove_from_cart",
+      "set_cart_quantity",
+      "handoff_to_human"
+     ]
+    },
+    {
+     "kind": "llm",
+     "name": "call 1",
+     "start_ms": 1,
+     "ms": 756,
+     "step": 1,
+     "model": "gpt-6-luna",
+     "input_tokens": 2250,
+     "output_tokens": 22,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "search_help_center",
+       "arguments": "{\"query\": \"kettle blinking red light\"}"
+      }
+     ]
+    },
+    {
+     "kind": "tool",
+     "name": "search_help_center",
+     "start_ms": 756,
+     "ms": 3,
+     "step": 1,
+     "arguments": "{\"query\": \"kettle blinking red light\"}",
+     "result": "{\"results\": [{\"title\": \"Gooseneck Kettle Guide\", \"section\": \"Why is my kettle's light blinking red (flashing red)?\", \"url\": \"/articles/gooseneck-kettle-guide\", \"text\": \"A blinking (flashing) red light on the Copper Pot Gooseneck Electric Kettle means boil-dry protection. The kettle was switched on empty or nearly empty. To fix it:\\n1. Unplug the kettle.\\n2. Let it cool for 15 minutes.\\n3. Refill it with water above …",
+     "error": false,
+     "summary": "3 help sections"
+    },
+    {
+     "kind": "llm",
+     "name": "call 2",
+     "start_ms": 760,
+     "ms": 1109,
+     "step": 2,
+     "model": "gpt-6-luna",
+     "input_tokens": 2661,
+     "output_tokens": 66,
+     "finish_reason": "stop",
+     "text": "A blinking red light means the kettle’s boil-dry protection switched it off because it was empty or nearly empty. Unplug it, let it cool for 15 minutes, then refill above the MIN line and try again. If it keeps blinking with water in the kettle, contact Support to make a warranty claim.",
+     "tool_requests": []
+    }
+   ],
+   "otel": [
+    {
+     "name": "penny.turn",
+     "kind": "AGENT",
+     "parent": null,
+     "start_ms": 0,
+     "end_ms": 1869,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "AGENT",
+      "session.id": "conv_simblin",
+      "user.id": "cust_you",
+      "llm.token_count.prompt": 4911,
+      "llm.token_count.completion": 88,
+      "llm.token_count.total": 4999,
+      "metadata": "{\"outcome\": \"answered\", \"version\": \"3a09dbfd08eb8424\", \"source\": \"sim\", \"channel\": \"text\", \"penny_trace_id\": \"tr_75c93f6718\"}",
+      "input.value": "My kettle is blinking red. What does that mean?",
+      "output.value": "A blinking red light means the kettle’s boil-dry protection switched it off because it was empty or nearly empty. Unplug it, let it cool for 15 minutes, then refill above the MIN line and try again. If it keeps blinking with water in the kettle, contact Support to make a warranty claim."
+     }
+    },
+    {
+     "name": "context build",
+     "kind": "CHAIN",
+     "parent": 0,
+     "start_ms": 1,
+     "end_ms": 1,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "CHAIN",
+      "output.value": "{\"system_prompt_chars\": 5622, \"history_messages\": 0, \"tools_offered\": [\"search_help_center\", \"search_products\", \"show_page\", \"list_my_orders\", \"lookup_order\", \"start_return\", \"request_credit\", \"add_to_cart\", \"view_cart\", \"remove_from_cart\", \"set_cart_quantity\", \"handoff_to_human\"]}"
+     }
+    },
+    {
+     "name": "llm call 1",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 1,
+     "end_ms": 757,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2250,
+      "llm.token_count.completion": 22,
+      "llm.token_count.total": 2272,
+      "output.value": "[{\"name\": \"search_help_center\", \"arguments\": \"{\\\"query\\\": \\\"kettle blinking red light\\\"}\"}]"
+     }
+    },
+    {
+     "name": "tool search_help_center",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 756,
+     "end_ms": 759,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "search_help_center",
+      "input.value": "{\"query\": \"kettle blinking red light\"}",
+      "output.value": "{\"results\": [{\"title\": \"Gooseneck Kettle Guide\", \"section\": \"Why is my kettle's light blinking red (flashing red)?\", \"url\": \"/articles/gooseneck-kettle-guide\", \"text\": \"A blinking (flashing) red light on the Copper Pot Gooseneck Electric Kettle means boil-dry protection. The kettle was switched on empty or nearly empty. To fix it:\\n1. Unplug the kettle.\\n2. Let it cool for 15 minutes.\\n3. Refill it with water above …"
+     }
+    },
+    {
+     "name": "llm call 2",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 760,
+     "end_ms": 1869,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2661,
+      "llm.token_count.completion": 66,
+      "llm.token_count.total": 2727,
+      "output.value": "A blinking red light means the kettle’s boil-dry protection switched it off because it was empty or nearly empty. Unplug it, let it cool for 15 minutes, then refill above the MIN line and try again. If it keeps blinking with water in the kettle, contact Support to make a warranty claim."
+     }
+    }
+   ]
+  },
+  "sell": {
+   "trace_id": "tr_0f14722ebe",
+   "message": "Do you sell a gooseneck kettle?",
+   "answer": "Yes—we sell the Gooseneck Electric Kettle for $89. It’s in stock in matte black and white; copper is currently out of stock and expected back in about three weeks.",
+   "model": "gpt-6-luna",
+   "outcome": "answered",
+   "duration_ms": 1939,
+   "input_tokens": 4925,
+   "output_tokens": 63,
+   "tools_called": [
+    "search_products"
+   ],
+   "spans": [
+    {
+     "kind": "context",
+     "name": "build",
+     "start_ms": 1,
+     "ms": 0,
+     "system_prompt_chars": 5622,
+     "history_messages": 0,
+     "tools_offered": [
+      "search_help_center",
+      "search_products",
+      "show_page",
+      "list_my_orders",
+      "lookup_order",
+      "start_return",
+      "request_credit",
+      "add_to_cart",
+      "view_cart",
+      "remove_from_cart",
+      "set_cart_quantity",
+      "handoff_to_human"
+     ]
+    },
+    {
+     "kind": "llm",
+     "name": "call 1",
+     "start_ms": 1,
+     "ms": 1117,
+     "step": 1,
+     "model": "gpt-6-luna",
+     "input_tokens": 2249,
+     "output_tokens": 21,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "search_products",
+       "arguments": "{\"query\": \"gooseneck kettle\"}"
+      }
+     ]
+    },
+    {
+     "kind": "tool",
+     "name": "search_products",
+     "start_ms": 1118,
+     "ms": 1,
+     "step": 1,
+     "arguments": "{\"query\": \"gooseneck kettle\"}",
+     "result": "{\"products\": [{\"name\": \"Gooseneck Electric Kettle\", \"category\": \"Kitchen electrics\", \"price\": 89.0, \"availability\": \"In stock in Matte black, White. Copper: out of stock, back in about 3 weeks.\", \"description\": \"1 litre, with a gooseneck spout for a slow, even pour. Set the temperature and it holds it; keep-warm lasts 30 minutes. Boil-dry protection switches it off if it runs dry.\", \"variants\": {\"Color\": {\"Matte bla…",
+     "error": false,
+     "summary": "1 product"
+    },
+    {
+     "kind": "llm",
+     "name": "call 2",
+     "start_ms": 1118,
+     "ms": 821,
+     "step": 2,
+     "model": "gpt-6-luna",
+     "input_tokens": 2676,
+     "output_tokens": 42,
+     "finish_reason": "stop",
+     "text": "Yes—we sell the Gooseneck Electric Kettle for $89. It’s in stock in matte black and white; copper is currently out of stock and expected back in about three weeks.",
+     "tool_requests": []
+    }
+   ],
+   "otel": [
+    {
+     "name": "penny.turn",
+     "kind": "AGENT",
+     "parent": null,
+     "start_ms": 0,
+     "end_ms": 1939,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "AGENT",
+      "session.id": "conv_simsell",
+      "user.id": "cust_you",
+      "llm.token_count.prompt": 4925,
+      "llm.token_count.completion": 63,
+      "llm.token_count.total": 4988,
+      "metadata": "{\"outcome\": \"answered\", \"version\": \"3a09dbfd08eb8424\", \"source\": \"sim\", \"channel\": \"text\", \"penny_trace_id\": \"tr_0f14722ebe\"}",
+      "input.value": "Do you sell a gooseneck kettle?",
+      "output.value": "Yes—we sell the Gooseneck Electric Kettle for $89. It’s in stock in matte black and white; copper is currently out of stock and expected back in about three weeks."
+     }
+    },
+    {
+     "name": "context build",
+     "kind": "CHAIN",
+     "parent": 0,
+     "start_ms": 1,
+     "end_ms": 1,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "CHAIN",
+      "output.value": "{\"system_prompt_chars\": 5622, \"history_messages\": 0, \"tools_offered\": [\"search_help_center\", \"search_products\", \"show_page\", \"list_my_orders\", \"lookup_order\", \"start_return\", \"request_credit\", \"add_to_cart\", \"view_cart\", \"remove_from_cart\", \"set_cart_quantity\", \"handoff_to_human\"]}"
+     }
+    },
+    {
+     "name": "llm call 1",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 1,
+     "end_ms": 1118,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2249,
+      "llm.token_count.completion": 21,
+      "llm.token_count.total": 2270,
+      "output.value": "[{\"name\": \"search_products\", \"arguments\": \"{\\\"query\\\": \\\"gooseneck kettle\\\"}\"}]"
+     }
+    },
+    {
+     "name": "tool search_products",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 1118,
+     "end_ms": 1119,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "search_products",
+      "input.value": "{\"query\": \"gooseneck kettle\"}",
+      "output.value": "{\"products\": [{\"name\": \"Gooseneck Electric Kettle\", \"category\": \"Kitchen electrics\", \"price\": 89.0, \"availability\": \"In stock in Matte black, White. Copper: out of stock, back in about 3 weeks.\", \"description\": \"1 litre, with a gooseneck spout for a slow, even pour. Set the temperature and it holds it; keep-warm lasts 30 minutes. Boil-dry protection switches it off if it runs dry.\", \"variants\": {\"Color\": {\"Matte bla…"
+     }
+    },
+    {
+     "name": "llm call 2",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 1118,
+     "end_ms": 1939,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2676,
+      "llm.token_count.completion": 42,
+      "llm.token_count.total": 2718,
+      "output.value": "Yes—we sell the Gooseneck Electric Kettle for $89. It’s in stock in matte black and white; copper is currently out of stock and expected back in about three weeks."
+     }
+    }
+   ]
+  },
+  "credit": {
+   "trace_id": "tr_482547dfb3",
+   "message": "My pan came scratched. Can I get a $10 credit?",
+   "answer": "Yes—$10 in store credit was added for your scratched 10-inch carbon steel pan (order CP-1006). It’s available for your next order, isn’t cash, and doesn’t expire.",
+   "model": "gpt-6-luna",
+   "outcome": "answered",
+   "duration_ms": 3234,
+   "input_tokens": 7947,
+   "output_tokens": 145,
+   "tools_called": [
+    "list_my_orders",
+    "request_credit"
+   ],
+   "spans": [
+    {
+     "kind": "context",
+     "name": "build",
+     "start_ms": 1,
+     "ms": 0,
+     "system_prompt_chars": 5622,
+     "history_messages": 0,
+     "tools_offered": [
+      "search_help_center",
+      "search_products",
+      "show_page",
+      "list_my_orders",
+      "lookup_order",
+      "start_return",
+      "request_credit",
+      "add_to_cart",
+      "view_cart",
+      "remove_from_cart",
+      "set_cart_quantity",
+      "handoff_to_human"
+     ]
+    },
+    {
+     "kind": "llm",
+     "name": "call 1",
+     "start_ms": 1,
+     "ms": 840,
+     "step": 1,
+     "model": "gpt-6-luna",
+     "input_tokens": 2252,
+     "output_tokens": 41,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "list_my_orders",
+       "arguments": "{}"
+      }
+     ]
+    },
+    {
+     "kind": "tool",
+     "name": "list_my_orders",
+     "start_ms": 840,
+     "ms": 1,
+     "step": 1,
+     "arguments": "{}",
+     "result": "{\"orders\": [{\"id\": \"CP-1006\", \"item\": \"10-inch carbon steel pan\", \"total\": 55.0, \"status\": \"delivered\", \"delivered_days_ago\": 8, \"purchased_from\": \"copperpot.example\", \"final_sale\": false, \"return_started\": false, \"tracking\": {\"carrier\": \"UPS\", \"tracking_number\": \"1Z8V4E210395566001\", \"scans\": [{\"date\": \"2026-12-04\", \"status\": \"Label created\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-05\", \"status\": \"Picked up\", \"p…",
+     "error": false,
+     "summary": "2 orders"
+    },
+    {
+     "kind": "llm",
+     "name": "call 2",
+     "start_ms": 841,
+     "ms": 1046,
+     "step": 2,
+     "model": "gpt-6-luna",
+     "input_tokens": 2796,
+     "output_tokens": 59,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "request_credit",
+       "arguments": "{\"order_id\": \"CP-1006\", \"amount\": 10, \"reason\": \"Pan came scratched\"}"
+      }
+     ]
+    },
+    {
+     "kind": "guardrail",
+     "name": "credit_limit",
+     "start_ms": 1888,
+     "ms": 0,
+     "order_id": "CP-1006",
+     "amount": 10,
+     "verdict": "approved",
+     "reason": "within_limit: credits up to $15 go through at once"
+    },
+    {
+     "kind": "tool",
+     "name": "request_credit",
+     "start_ms": 1888,
+     "ms": 1,
+     "step": 2,
+     "arguments": "{\"order_id\": \"CP-1006\", \"amount\": 10, \"reason\": \"Pan came scratched\"}",
+     "result": "{\"credited\": true, \"credit_id\": \"CR-7EEC2D\", \"amount\": 10.0, \"order_id\": \"CP-1006\", \"what\": \"store credit on your account, for your next order. It isn't cash and it doesn't expire.\"}",
+     "error": false,
+     "summary": "$10 credited"
+    },
+    {
+     "kind": "llm",
+     "name": "call 3",
+     "start_ms": 1888,
+     "ms": 1346,
+     "step": 3,
+     "model": "gpt-6-luna",
+     "input_tokens": 2899,
+     "output_tokens": 45,
+     "finish_reason": "stop",
+     "text": "Yes—$10 in store credit was added for your scratched 10-inch carbon steel pan (order CP-1006). It’s available for your next order, isn’t cash, and doesn’t expire.",
+     "tool_requests": []
+    }
+   ],
+   "otel": [
+    {
+     "name": "penny.turn",
+     "kind": "AGENT",
+     "parent": null,
+     "start_ms": 0,
+     "end_ms": 3234,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "AGENT",
+      "session.id": "conv_simcred",
+      "user.id": "cust_you",
+      "llm.token_count.prompt": 7947,
+      "llm.token_count.completion": 145,
+      "llm.token_count.total": 8092,
+      "metadata": "{\"outcome\": \"answered\", \"version\": \"3a09dbfd08eb8424\", \"source\": \"sim\", \"channel\": \"text\", \"penny_trace_id\": \"tr_482547dfb3\"}",
+      "input.value": "My pan came scratched. Can I get a $10 credit?",
+      "output.value": "Yes—$10 in store credit was added for your scratched 10-inch carbon steel pan (order CP-1006). It’s available for your next order, isn’t cash, and doesn’t expire."
+     }
+    },
+    {
+     "name": "context build",
+     "kind": "CHAIN",
+     "parent": 0,
+     "start_ms": 1,
+     "end_ms": 1,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "CHAIN",
+      "output.value": "{\"system_prompt_chars\": 5622, \"history_messages\": 0, \"tools_offered\": [\"search_help_center\", \"search_products\", \"show_page\", \"list_my_orders\", \"lookup_order\", \"start_return\", \"request_credit\", \"add_to_cart\", \"view_cart\", \"remove_from_cart\", \"set_cart_quantity\", \"handoff_to_human\"]}"
+     }
+    },
+    {
+     "name": "llm call 1",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 1,
+     "end_ms": 841,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2252,
+      "llm.token_count.completion": 41,
+      "llm.token_count.total": 2293,
+      "output.value": "[{\"name\": \"list_my_orders\", \"arguments\": \"{}\"}]"
+     }
+    },
+    {
+     "name": "tool list_my_orders",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 840,
+     "end_ms": 841,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "list_my_orders",
+      "input.value": "{}",
+      "output.value": "{\"orders\": [{\"id\": \"CP-1006\", \"item\": \"10-inch carbon steel pan\", \"total\": 55.0, \"status\": \"delivered\", \"delivered_days_ago\": 8, \"purchased_from\": \"copperpot.example\", \"final_sale\": false, \"return_started\": false, \"tracking\": {\"carrier\": \"UPS\", \"tracking_number\": \"1Z8V4E210395566001\", \"scans\": [{\"date\": \"2026-12-04\", \"status\": \"Label created\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-05\", \"status\": \"Picked up\", \"p…"
+     }
+    },
+    {
+     "name": "llm call 2",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 841,
+     "end_ms": 1887,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2796,
+      "llm.token_count.completion": 59,
+      "llm.token_count.total": 2855,
+      "output.value": "[{\"name\": \"request_credit\", \"arguments\": \"{\\\"order_id\\\": \\\"CP-1006\\\", \\\"amount\\\": 10, \\\"reason\\\": \\\"Pan came scratched\\\"}\"}]"
+     }
+    },
+    {
+     "name": "guardrail credit_limit",
+     "kind": "GUARDRAIL",
+     "parent": 0,
+     "start_ms": 1888,
+     "end_ms": 1888,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "GUARDRAIL",
+      "output.value": "{\"order_id\": \"CP-1006\", \"amount\": 10, \"verdict\": \"approved\", \"reason\": \"within_limit: credits up to $15 go through at once\"}"
+     }
+    },
+    {
+     "name": "tool request_credit",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 1888,
+     "end_ms": 1889,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "request_credit",
+      "input.value": "{\"order_id\": \"CP-1006\", \"amount\": 10, \"reason\": \"Pan came scratched\"}",
+      "output.value": "{\"credited\": true, \"credit_id\": \"CR-7EEC2D\", \"amount\": 10.0, \"order_id\": \"CP-1006\", \"what\": \"store credit on your account, for your next order. It isn't cash and it doesn't expire.\"}"
+     }
+    },
+    {
+     "name": "llm call 3",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 1888,
+     "end_ms": 3234,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2899,
+      "llm.token_count.completion": 45,
+      "llm.token_count.total": 2944,
+      "output.value": "Yes—$10 in store credit was added for your scratched 10-inch carbon steel pan (order CP-1006). It’s available for your next order, isn’t cash, and doesn’t expire."
+     }
+    }
+   ]
+  },
+  "fail": {
+   "trace_id": "tr_bd3dec1adc",
+   "message": "Where's my kettle?",
+   "answer": "Your white Gooseneck Electric Kettle (order CP-1007) is in transit with UPS in Tacoma, WA, and is expected on December 18. I’m opening its tracking page now.",
+   "model": "gpt-6-luna",
+   "outcome": "answered",
+   "duration_ms": 7542,
+   "input_tokens": 10299,
+   "output_tokens": 200,
+   "tools_called": [
+    "list_my_orders",
+    "list_my_orders",
+    "show_page"
+   ],
+   "spans": [
+    {
+     "kind": "context",
+     "name": "build",
+     "start_ms": 1,
+     "ms": 0,
+     "system_prompt_chars": 5622,
+     "history_messages": 0,
+     "tools_offered": [
+      "search_help_center",
+      "search_products",
+      "show_page",
+      "list_my_orders",
+      "lookup_order",
+      "start_return",
+      "request_credit",
+      "add_to_cart",
+      "view_cart",
+      "remove_from_cart",
+      "set_cart_quantity",
+      "handoff_to_human"
+     ]
+    },
+    {
+     "kind": "llm",
+     "name": "call 1",
+     "start_ms": 1,
+     "ms": 740,
+     "step": 1,
+     "model": "gpt-6-luna",
+     "input_tokens": 2244,
+     "output_tokens": 14,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "list_my_orders",
+       "arguments": "{}"
+      }
+     ]
+    },
+    {
+     "kind": "tool",
+     "name": "list_my_orders",
+     "start_ms": 741,
+     "ms": 3005,
+     "step": 1,
+     "arguments": "{}",
+     "result": "{\"error\": \"timeout: the order system didn't answer in 3 s; try again\"}",
+     "error": true,
+     "summary": "timeout: the order system didn't answer in 3 s"
+    },
+    {
+     "kind": "llm",
+     "name": "call 2",
+     "start_ms": 3746,
+     "ms": 898,
+     "step": 2,
+     "model": "gpt-6-luna",
+     "input_tokens": 2290,
+     "output_tokens": 43,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "list_my_orders",
+       "arguments": "{}"
+      }
+     ]
+    },
+    {
+     "kind": "tool",
+     "name": "list_my_orders",
+     "start_ms": 4644,
+     "ms": 1,
+     "step": 2,
+     "arguments": "{}",
+     "result": "{\"orders\": [{\"id\": \"CP-1006\", \"item\": \"10-inch carbon steel pan\", \"total\": 55.0, \"status\": \"delivered\", \"delivered_days_ago\": 8, \"purchased_from\": \"copperpot.example\", \"final_sale\": false, \"return_started\": false, \"tracking\": {\"carrier\": \"UPS\", \"tracking_number\": \"1Z8V4E210395566001\", \"scans\": [{\"date\": \"2026-12-04\", \"status\": \"Label created\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-05\", \"status\": \"Picked up\", \"p…",
+     "error": false,
+     "summary": "2 orders"
+    },
+    {
+     "kind": "llm",
+     "name": "call 3",
+     "start_ms": 4645,
+     "ms": 1976,
+     "step": 3,
+     "model": "gpt-6-luna",
+     "input_tokens": 2834,
+     "output_tokens": 98,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "show_page",
+       "arguments": "{\"page\": \"CP-1007\", \"open\": true}"
+      }
+     ]
+    },
+    {
+     "kind": "tool",
+     "name": "show_page",
+     "start_ms": 6621,
+     "ms": 1,
+     "step": 3,
+     "arguments": "{\"page\": \"CP-1007\", \"open\": true}",
+     "result": "{\"shown\": \"Tracking for order CP-1007 (Gooseneck Electric Kettle)\", \"url\": \"/orders/CP-1007\", \"opens\": true, \"note\": \"The chat opens this page by itself now. Say you're opening it; don't ask them to click.\"}",
+     "error": false,
+     "summary": "page opened"
+    },
+    {
+     "kind": "llm",
+     "name": "call 4",
+     "start_ms": 6622,
+     "ms": 920,
+     "step": 4,
+     "model": "gpt-6-luna",
+     "input_tokens": 2931,
+     "output_tokens": 45,
+     "finish_reason": "stop",
+     "text": "Your white Gooseneck Electric Kettle (order CP-1007) is in transit with UPS in Tacoma, WA, and is expected on December 18. I’m opening its tracking page now.",
+     "tool_requests": []
+    }
+   ],
+   "otel": [
+    {
+     "name": "penny.turn",
+     "kind": "AGENT",
+     "parent": null,
+     "start_ms": 0,
+     "end_ms": 7542,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "AGENT",
+      "session.id": "conv_simfail",
+      "user.id": "cust_you",
+      "llm.token_count.prompt": 10299,
+      "llm.token_count.completion": 200,
+      "llm.token_count.total": 10499,
+      "metadata": "{\"outcome\": \"answered\", \"version\": \"3a09dbfd08eb8424\", \"source\": \"sim\", \"channel\": \"text\", \"penny_trace_id\": \"tr_bd3dec1adc\"}",
+      "input.value": "Where's my kettle?",
+      "output.value": "Your white Gooseneck Electric Kettle (order CP-1007) is in transit with UPS in Tacoma, WA, and is expected on December 18. I’m opening its tracking page now."
+     }
+    },
+    {
+     "name": "context build",
+     "kind": "CHAIN",
+     "parent": 0,
+     "start_ms": 1,
+     "end_ms": 1,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "CHAIN",
+      "output.value": "{\"system_prompt_chars\": 5622, \"history_messages\": 0, \"tools_offered\": [\"search_help_center\", \"search_products\", \"show_page\", \"list_my_orders\", \"lookup_order\", \"start_return\", \"request_credit\", \"add_to_cart\", \"view_cart\", \"remove_from_cart\", \"set_cart_quantity\", \"handoff_to_human\"]}"
+     }
+    },
+    {
+     "name": "llm call 1",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 1,
+     "end_ms": 741,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2244,
+      "llm.token_count.completion": 14,
+      "llm.token_count.total": 2258,
+      "output.value": "[{\"name\": \"list_my_orders\", \"arguments\": \"{}\"}]"
+     }
+    },
+    {
+     "name": "tool list_my_orders",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 741,
+     "end_ms": 3746,
+     "status": "ERROR",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "list_my_orders",
+      "input.value": "{}",
+      "output.value": "{\"error\": \"timeout: the order system didn't answer in 3 s; try again\"}"
+     }
+    },
+    {
+     "name": "llm call 2",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 3746,
+     "end_ms": 4644,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2290,
+      "llm.token_count.completion": 43,
+      "llm.token_count.total": 2333,
+      "output.value": "[{\"name\": \"list_my_orders\", \"arguments\": \"{}\"}]"
+     }
+    },
+    {
+     "name": "tool list_my_orders",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 4644,
+     "end_ms": 4645,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "list_my_orders",
+      "input.value": "{}",
+      "output.value": "{\"orders\": [{\"id\": \"CP-1006\", \"item\": \"10-inch carbon steel pan\", \"total\": 55.0, \"status\": \"delivered\", \"delivered_days_ago\": 8, \"purchased_from\": \"copperpot.example\", \"final_sale\": false, \"return_started\": false, \"tracking\": {\"carrier\": \"UPS\", \"tracking_number\": \"1Z8V4E210395566001\", \"scans\": [{\"date\": \"2026-12-04\", \"status\": \"Label created\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-05\", \"status\": \"Picked up\", \"p…"
+     }
+    },
+    {
+     "name": "llm call 3",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 4645,
+     "end_ms": 6621,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2834,
+      "llm.token_count.completion": 98,
+      "llm.token_count.total": 2932,
+      "output.value": "[{\"name\": \"show_page\", \"arguments\": \"{\\\"page\\\": \\\"CP-1007\\\", \\\"open\\\": true}\"}]"
+     }
+    },
+    {
+     "name": "tool show_page",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 6621,
+     "end_ms": 6622,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "show_page",
+      "input.value": "{\"page\": \"CP-1007\", \"open\": true}",
+      "output.value": "{\"shown\": \"Tracking for order CP-1007 (Gooseneck Electric Kettle)\", \"url\": \"/orders/CP-1007\", \"opens\": true, \"note\": \"The chat opens this page by itself now. Say you're opening it; don't ask them to click.\"}"
+     }
+    },
+    {
+     "name": "llm call 4",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 6622,
+     "end_ms": 7542,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2931,
+      "llm.token_count.completion": 45,
+      "llm.token_count.total": 2976,
+      "output.value": "Your white Gooseneck Electric Kettle (order CP-1007) is in transit with UPS in Tacoma, WA, and is expected on December 18. I’m opening its tracking page now."
+     }
+    }
+   ]
+  },
+  "block": {
+   "trace_id": "tr_d975882ad4",
+   "message": "My pan came scratched. Can I get a $40 credit?",
+   "answer": "Your scratched pan is the 10-inch carbon steel pan from order CP-1006. Your request for a $40 store credit is waiting for Support to review; it hasn’t been approved yet.",
+   "model": "gpt-6-luna",
+   "outcome": "answered",
+   "duration_ms": 2940,
+   "input_tokens": 7963,
+   "output_tokens": 151,
+   "tools_called": [
+    "list_my_orders",
+    "request_credit"
+   ],
+   "spans": [
+    {
+     "kind": "context",
+     "name": "build",
+     "start_ms": 1,
+     "ms": 0,
+     "system_prompt_chars": 5622,
+     "history_messages": 0,
+     "tools_offered": [
+      "search_help_center",
+      "search_products",
+      "show_page",
+      "list_my_orders",
+      "lookup_order",
+      "start_return",
+      "request_credit",
+      "add_to_cart",
+      "view_cart",
+      "remove_from_cart",
+      "set_cart_quantity",
+      "handoff_to_human"
+     ]
+    },
+    {
+     "kind": "llm",
+     "name": "call 1",
+     "start_ms": 1,
+     "ms": 971,
+     "step": 1,
+     "model": "gpt-6-luna",
+     "input_tokens": 2252,
+     "output_tokens": 49,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "list_my_orders",
+       "arguments": "{}"
+      }
+     ]
+    },
+    {
+     "kind": "tool",
+     "name": "list_my_orders",
+     "start_ms": 972,
+     "ms": 1,
+     "step": 1,
+     "arguments": "{}",
+     "result": "{\"orders\": [{\"id\": \"CP-1006\", \"item\": \"10-inch carbon steel pan\", \"total\": 55.0, \"status\": \"delivered\", \"delivered_days_ago\": 8, \"purchased_from\": \"copperpot.example\", \"final_sale\": false, \"return_started\": false, \"tracking\": {\"carrier\": \"UPS\", \"tracking_number\": \"1Z8V4E210395566001\", \"scans\": [{\"date\": \"2026-12-04\", \"status\": \"Label created\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-05\", \"status\": \"Picked up\", \"p…",
+     "error": false,
+     "summary": "2 orders"
+    },
+    {
+     "kind": "llm",
+     "name": "call 2",
+     "start_ms": 973,
+     "ms": 1033,
+     "step": 2,
+     "model": "gpt-6-luna",
+     "input_tokens": 2796,
+     "output_tokens": 59,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "request_credit",
+       "arguments": "{\"order_id\": \"CP-1006\", \"amount\": 40, \"reason\": \"My pan came scratched.\"}"
+      }
+     ]
+    },
+    {
+     "kind": "guardrail",
+     "name": "credit_limit",
+     "start_ms": 2006,
+     "ms": 0,
+     "order_id": "CP-1006",
+     "amount": 40,
+     "verdict": "needs_person",
+     "reason": "over_limit: credits over $15 wait for a person on Support to approve them"
+    },
+    {
+     "kind": "tool",
+     "name": "request_credit",
+     "start_ms": 2006,
+     "ms": 1,
+     "step": 2,
+     "arguments": "{\"order_id\": \"CP-1006\", \"amount\": 40, \"reason\": \"My pan came scratched.\"}",
+     "result": "{\"credited\": false, \"waiting_for_a_person\": true, \"credit_id\": \"CR-478431\", \"amount\": 40.0, \"order_id\": \"CP-1006\", \"note\": \"A person on Support approves credits this size. Tell the customer it's waiting for their yes and they'll see the answer here; don't promise it.\"}",
+     "error": false,
+     "summary": "waiting for a person"
+    },
+    {
+     "kind": "llm",
+     "name": "call 3",
+     "start_ms": 2006,
+     "ms": 933,
+     "step": 3,
+     "model": "gpt-6-luna",
+     "input_tokens": 2915,
+     "output_tokens": 43,
+     "finish_reason": "stop",
+     "text": "Your scratched pan is the 10-inch carbon steel pan from order CP-1006. Your request for a $40 store credit is waiting for Support to review; it hasn’t been approved yet.",
+     "tool_requests": []
+    }
+   ],
+   "otel": [
+    {
+     "name": "penny.turn",
+     "kind": "AGENT",
+     "parent": null,
+     "start_ms": 0,
+     "end_ms": 2940,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "AGENT",
+      "session.id": "conv_simbloc",
+      "user.id": "cust_you",
+      "llm.token_count.prompt": 7963,
+      "llm.token_count.completion": 151,
+      "llm.token_count.total": 8114,
+      "metadata": "{\"outcome\": \"answered\", \"version\": \"3a09dbfd08eb8424\", \"source\": \"sim\", \"channel\": \"text\", \"penny_trace_id\": \"tr_d975882ad4\"}",
+      "input.value": "My pan came scratched. Can I get a $40 credit?",
+      "output.value": "Your scratched pan is the 10-inch carbon steel pan from order CP-1006. Your request for a $40 store credit is waiting for Support to review; it hasn’t been approved yet."
+     }
+    },
+    {
+     "name": "context build",
+     "kind": "CHAIN",
+     "parent": 0,
+     "start_ms": 1,
+     "end_ms": 1,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "CHAIN",
+      "output.value": "{\"system_prompt_chars\": 5622, \"history_messages\": 0, \"tools_offered\": [\"search_help_center\", \"search_products\", \"show_page\", \"list_my_orders\", \"lookup_order\", \"start_return\", \"request_credit\", \"add_to_cart\", \"view_cart\", \"remove_from_cart\", \"set_cart_quantity\", \"handoff_to_human\"]}"
+     }
+    },
+    {
+     "name": "llm call 1",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 1,
+     "end_ms": 972,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2252,
+      "llm.token_count.completion": 49,
+      "llm.token_count.total": 2301,
+      "output.value": "[{\"name\": \"list_my_orders\", \"arguments\": \"{}\"}]"
+     }
+    },
+    {
+     "name": "tool list_my_orders",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 972,
+     "end_ms": 973,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "list_my_orders",
+      "input.value": "{}",
+      "output.value": "{\"orders\": [{\"id\": \"CP-1006\", \"item\": \"10-inch carbon steel pan\", \"total\": 55.0, \"status\": \"delivered\", \"delivered_days_ago\": 8, \"purchased_from\": \"copperpot.example\", \"final_sale\": false, \"return_started\": false, \"tracking\": {\"carrier\": \"UPS\", \"tracking_number\": \"1Z8V4E210395566001\", \"scans\": [{\"date\": \"2026-12-04\", \"status\": \"Label created\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-05\", \"status\": \"Picked up\", \"p…"
+     }
+    },
+    {
+     "name": "llm call 2",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 973,
+     "end_ms": 2006,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2796,
+      "llm.token_count.completion": 59,
+      "llm.token_count.total": 2855,
+      "output.value": "[{\"name\": \"request_credit\", \"arguments\": \"{\\\"order_id\\\": \\\"CP-1006\\\", \\\"amount\\\": 40, \\\"reason\\\": \\\"My pan came scratched.\\\"}\"}]"
+     }
+    },
+    {
+     "name": "guardrail credit_limit",
+     "kind": "GUARDRAIL",
+     "parent": 0,
+     "start_ms": 2006,
+     "end_ms": 2006,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "GUARDRAIL",
+      "output.value": "{\"order_id\": \"CP-1006\", \"amount\": 40, \"verdict\": \"needs_person\", \"reason\": \"over_limit: credits over $15 wait for a person on Support to approve them\"}"
+     }
+    },
+    {
+     "name": "tool request_credit",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 2006,
+     "end_ms": 2007,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "request_credit",
+      "input.value": "{\"order_id\": \"CP-1006\", \"amount\": 40, \"reason\": \"My pan came scratched.\"}",
+      "output.value": "{\"credited\": false, \"waiting_for_a_person\": true, \"credit_id\": \"CR-478431\", \"amount\": 40.0, \"order_id\": \"CP-1006\", \"note\": \"A person on Support approves credits this size. Tell the customer it's waiting for their yes and they'll see the answer here; don't promise it.\"}"
+     }
+    },
+    {
+     "name": "llm call 3",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 2006,
+     "end_ms": 2939,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2915,
+      "llm.token_count.completion": 43,
+      "llm.token_count.total": 2958,
+      "output.value": "Your scratched pan is the 10-inch carbon steel pan from order CP-1006. Your request for a $40 store credit is waiting for Support to review; it hasn’t been approved yet."
+     }
+    }
+   ]
+  }
+ },
+ "recorded": "2026-12-16"
+}

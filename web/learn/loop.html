@@ -68,7 +68,7 @@
 .cx-peek li + li { margin-top: 3px; } .cx-peek code { background: none; color: #93c5fd; padding: 0; font: inherit; }
 .cx-q { margin: 0 0 2px; font-weight: 700; }
 .cx-row .ls-pick { margin: 6px 0 2px; }
-.cx-o-t { font-weight: 400; opacity: .75; font-variant-numeric: tabular-nums; margin-left: 2px; }
+.cx-o-t { font-weight: 400; font-variant-numeric: tabular-nums; margin-left: 2px; }
 .cx-say { margin: 4px 0 0; font-size: 14px; } .cx-say.ok { color: #15803d; font-weight: 600; } .cx-say.no { color: var(--bad); font-weight: 600; }
 .cx-row details { margin-top: 6px; font-size: 13px; } .cx-row details pre { max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
 .cx-next { margin-top: 10px; font: inherit; font-weight: 700; background: var(--brand); color: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 6px 14px; cursor: pointer; }
@@ -80,14 +80,14 @@
 /* The pseudocode in lesson 1's builders fold, marked 1 to 4 like the picture's four nodes: the model's one line in
    the picture's model purple, your code's lines in the harness's teal. The same marks as Tools and Skills (hv-m). */
 .hv-m { border-radius: 3px; padding: 0 2px; }
-.hv-n, .hv-m[data-n]::before { display: inline-block; min-width: 15px; height: 15px; margin-right: 3px; border-radius: 50%; background: var(--ink); color: #fff;
+.hv-n, .hv-m[data-n]::before { display: inline-block; min-width: 15px; height: 15px; margin-right: 3px; border-radius: 50%; background: var(--ink); color: var(--card);
   font: 600 10px/15px system-ui, sans-serif; font-style: normal; text-align: center; vertical-align: 1px; }
 .hv-m[data-n]::before { content: attr(data-n); margin-left: -1px; }
 /* In code the number goes after the marked words, so it never pushes a line off its indentation. */
 .lp-code .hv-m { margin-left: -2px; }  /* its padding, so the marked words start where unmarked ones would */
 .lp-code .hv-m[data-n]::before { content: none; }
 .lp-code .hv-m[data-n]::after { content: attr(data-n); display: inline-block; min-width: 15px; height: 15px; margin-left: 4px; border-radius: 50%;
-  background: var(--ink); color: #fff; font: 600 10px/15px system-ui, sans-serif; text-align: center; vertical-align: 1px; }
+  background: var(--ink); color: var(--card); font: 600 10px/15px system-ui, sans-serif; text-align: center; vertical-align: 1px; }
 .hv-key { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 .hv-key li { line-height: 1.45; }
 .hv-key .hv-m { font: 12px ui-monospace, Menlo, monospace; }
@@ -229,7 +229,7 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
   // that found nothing. No chat that week hit the other five, so theirs are what agent/loop.py sends back for Riley's
   // "Is my kettle on its way?": tests/test_tryit_units_5_10.py runs the real loop with a scripted model to check each one.
   const KETTLE = "Is my kettle on its way?";
-  const LATER = "Nothing for the customer yet: call 2 reads the error.";
+  const LATER = "Nothing goes to the customer yet. Call 2 reads the error.";
   // What the model writes once its fixed ask has found the order (CP-1007 in data/orders.json): shipped, UPS, 2 days.
   const RETRIED = "Your Gooseneck Electric Kettle (order CP-1007) has shipped. UPS expects to deliver it in 2 days.";
   const WRONG = [
@@ -240,10 +240,10 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
       broke: (t) => { const x = t.spans.find((s) => s.kind === "tool"); return `It asks for <code>${esc(x.name)}</code> with <code>${esc(JSON.stringify(x.arguments))}</code>. That order isn't on this customer's account.`; },
       reads: (t) => `<code>${esc(JSON.stringify(t.spans.find((s) => s.kind === "tool").result))}</code>`, sees: (t) => t.answer, trace: (t) => t.outcome },
     { top: "Empty reply", k: "Empty reply", shape: "empty", broke: () => "Call 1 comes back with no words and no tool.",
-      reads: () => "Nothing more: there is nothing to send back, so the turn ends.", sees: () => FALLBACK, trace: () => "answered, with the fallback as the answer" },
+      reads: () => "Nothing more. There's nothing to send back, so the turn ends.", sees: () => FALLBACK, trace: () => "answered, with the fallback as the answer" },
     { top: "Bad tool request", k: "A tool that doesn't exist", shape: "bad", ask: ["track_order", '{"order_id": "CP-1007"}'], broke: () => `Call 1 asks for <code>track_order</code>, a tool ${esc(bot)} doesn't have.`,
       reads: () => `<code>{"error": "unknown tool track_order"}</code>`, sees: () => RETRIED, trace: () => "answered, with a tool span for the error" },
-    { top: "Bad tool request", k: "Inputs that aren't JSON", shape: "bad", ask: ["lookup_order", '{"order_id": "CP-1007"'], broke: () => `Call 1 asks for <code>lookup_order</code> with <code>{"order_id": "CP-1007"</code>: the closing brace is missing.`,
+    { top: "Bad tool request", k: "Inputs that aren't JSON", shape: "bad", ask: ["lookup_order", '{"order_id": "CP-1007"'], broke: () => `Call 1 asks for <code>lookup_order</code> with <code>{"order_id": "CP-1007"</code>. That JSON (a text format for data) has no closing brace.`,
       reads: () => `<code>{"error": "arguments were not valid JSON; try again"}</code>`, sees: () => RETRIED, trace: () => "answered, with a tool span for the error" },
     { top: "Bad tool request", k: "Wrong input names", shape: "bad", ask: ["lookup_order", '{"order": "CP-1007"}'], broke: () => `Call 1 asks for <code>lookup_order</code> with <code>{"order": "CP-1007"}</code>, not <code>order_id</code>.`,
       reads: () => `<code>{"error": "bad arguments: lookup_order() got an unexpected keyword argument 'order'"}</code>`, sees: () => RETRIED, trace: () => "answered, with a tool span for the error" },
@@ -370,7 +370,7 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
         done.splice(0, done.length, ...done.filter((d) => d.q !== run.q), run);
         out.innerHTML = `<ol class="lv-calls">${rows}</ol>
           <div class="fs-sum"><p class="fs-diff"><b>${lead}</b> ${line}</p></div>
-          ${r.stopped ? `<p class="ls-cut">The limit came first: it still wanted a tool after ${limit} call${limit > 1 ? "s" : ""}. In ${esc(bot)}, the customer would get “${esc(FALLBACK)}”, and the trace, the record of the turn, would say <code>max_steps</code>.</p>${Lesson.turn(r)}`
+          ${r.stopped ? `<p class="ls-cut">The limit came first. It still wanted a tool after ${limit} call${limit > 1 ? "s" : ""}, so ${esc(bot)} would send the customer “${esc(FALLBACK)}”, and the trace, the record of the turn, would say <code>max_steps</code>.</p>${Lesson.turn(r)}`
             : reply(r)}`;
       } catch (err) { out.innerHTML = Lesson.oops(err); }
     };
@@ -398,7 +398,7 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
       lean: ["Just the facts", kettle ? `She still knows ${esc(kettle.id)} is the kettle and it came ${kettle.delivered_days_ago} days ago, inside the return window.` : "Both orders: what, when it came, where from, final sale or not. No scans."],
       bare: ["Order numbers only", `She can't tell which order is the kettle, or that it came ${kettle?.delivered_days_ago ?? 12} days ago, so she can't say it's still in the return window.`, true] },
     help: { top3: ["Top 3", "Three matches, and none of them is about a lid."],
-      top1: ["Top 1", "Only the best match. Enough here, since none of the three is about a lid. Fewer results is a bet that the best match comes first: check it with the evals."] },
+      top1: ["Top 1", "Only the best match. Enough here, since none of the three is about a lid. Fewer results is a bet that the best match comes first, so check it with the evals."] },
   };
   // The question each step asks, and what's in each piece, line by line: which picks keep a part, and whether she needs it.
   const CX_ASK = { earlier: `${esc(who)} now says “${esc(C.message)}” What does ${esc(bot)} need from the turn before?`,
@@ -577,9 +577,9 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
             { label: "every one is sorted", ok: (e) => e.kind === "jobs" && e.done === e.total },
             { label: "all of them are right", ok: (e) => e.kind === "jobs" && e.right === e.total },
           ],
-          hint: "Ask of each job: is it writing words, or doing something? The model only writes words.",
+          hint: "For each job, ask whether it writes words or does something. The model only writes words.",
           show: "Model: picks the tool, decides it has enough, writes the reply. Harness: the other five." },
-        note: `<li>Every job under <b>Harness</b> is your code: the chat it sends, the search, running tools, rules and traces.</li><li>Swap the model and the harness stays, so most of what you build, test and fix in this course is the harness.</li><li>Rules in code come next, in ${link(6, "Unit 6, lesson 1", "pairs")}.</li>`,
+        note: `<li>Every job under <b>Harness</b> is your code: the chat it sends, the search, running tools, rules and traces (turn records).</li><li>Swap the model and the harness stays, so most of what you build, test and fix in this course is the harness.</li><li>Rules in code come next, in ${link(6, "Unit 6, lesson 1", "pairs")}.</li>`,
         idea: "An agent is a model plus a harness: the model decides, and your code runs the tools and everything else.",
         check: { q: "Riley's chat is 20 messages long. Who decides which of them go in the next call to the model?", options: ["The model: it rereads only what it needs", "Your code, as it builds the request", "Riley, by scrolling back in the chat"], answer: 1,
           miss: ["The model sees only what it's sent. It can't reach back for a message that isn't in the request.", "", "Riley sees the chat, but the model never sees Riley's screen. Only what your code sends reaches it."],
@@ -591,23 +591,23 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
 
       { id: "calls", short: "🔧 Two calls, one turn", title: "🔧 Two calls, one turn",
         body: () => `<p>A <b>turn</b> is one customer message and the reply. When the model asks for a tool, the harness runs it and calls the model again, so one turn can hold two calls. What does the second call get that the first didn't?</p>`,
-        lab: { kind: "read a trace", do: "Follow the four steps of one turn: press Next step and watch what each call sends the model (a dashed outline) and what joins the chat in between (highlighted).", html: `<div id="tm"><p class="ls-wait">Loading the example…</p></div>` },
+        lab: { kind: "read a trace", do: "Follow the four steps of one turn. Press Next step, and watch what each call sends the model (in a dashed outline) and what joins the chat in between (highlighted).", html: `<div id="tm"><p class="ls-wait">Loading the example…</p></div>` },
         mount: (el) => toolMemory(el.querySelector("#tm")),
         note: `<li>The model reads call 2 from scratch too, so each tool result goes with every later call in the turn.</li>`,
         idea: "Whatever the model needs on the next call must be in the messages, tool results too.",
         check: { q: "The model asks to look up an order, and the order system finds no order with that number. What does call 2 get?", options: ["Her request, and “not found” as its result", "Nothing new: the code drops a failed lookup", "Call 1 again, so the model can retry"], answer: 0,
           miss: ["", "Then the model would never learn the lookup failed. “Not found” is a result like any other, and it goes in.", "A retry with nothing new would ask the same thing again. Call 2 adds what the tool said, even a miss."],
-          why: "Between the two calls, the chat gains the model's tool request, then what the tool said, “not found” too. So she can tell the customer, or ask for the number again." } },
+          why: "Between the two calls, the chat gains the model's tool request and then the tool's answer, even “not found”. So she can tell the customer, or ask for the number again." } },
 
       { id: "walk", short: "🔢 The agent loop", title: "🔢 The agent loop",
         body: () => `<p>Each model call adds to the bill and to the customer's wait. Riley asks three questions. How many model calls does each one take?</p>`,
-        lab: { kind: "ask the model", live: true, do: `Run it as Riley, with ${esc(bot)}'s real prompt and tools. Run each question and compare how many calls it takes.`, html: `<div id="lv-box"></div>` },
+        lab: { kind: "ask the model", live: true, do: `Run each question as Riley, with ${esc(bot)}'s real prompt and tools, and compare the calls and tokens (pieces of words) each one takes.`, html: `<div id="lv-box"></div>` },
         note: "<li>Every call starts with the same prompt and tools, so a <b>prompt cache</b> at the company that runs the model bills that start for a fraction of the price.</li><li>The model can also ask for two tools <b>at once</b>, which saves a call.</li>",
         mount: (el) => live(el.querySelector("#lv-box")),
         idea: "A message takes as many model calls as its question needs: one, or several.",
         check: { q: "A question needs two lookups, and the second needs an order number that only the first returns. How many model calls, at least?", options: ["Three: one lookup, the next, then the reply", "Two: both lookups at once, then the reply", "One: it looks up and answers in the same call"], answer: 0,
           miss: ["", "Asking for both at once needs the number in call 1, and only the first lookup's result has it. So the second waits a call.", "One call can ask for tools or answer, not both. Each lookup's result comes back before the next call."],
-          why: "Lookups can share a call only when neither needs the other. Here the second lookup needs the number the first returns: call 1 asks, call 2 asks again, call 3 answers." } },
+          why: "Lookups can share a call only when neither needs the other. Here the second lookup needs the number the first returns. So call 1 asks, call 2 asks again and call 3 answers." } },
 
       { id: "context", short: "🎒 Context window", title: "🎒 Context window",
         body: () => `<p>Every tool result goes back to the model on each call, the long ones too. ${esc(who)} writes a second time: “${esc(C.message)}” By call ${C.call}, ${esc(bot)} is reading ${n(C.input_tokens)} tokens. What can you cut and still leave her what she needs?</p>`,
@@ -622,10 +622,10 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
           hint: "The big savings are in the tool results. Each pick in red has lost something she needs.",
           show: "Pick Words only for the earlier turn, Just the facts for the order record, and Top 1 for the help results.",
         },
-        note: `<li>Extra text costs money, slows the reply and buries the fact that matters.</li><li>Each trim is a bet she won't miss what's cut: run her evals (saved test chats, Unit 10) before and after.</li><li>One call holds only so much, its <b>context window</b>; offering only the tools a chat needs is a trim too.</li>`,
+        note: `<li>Extra text costs money, slows the reply and buries the fact that matters.</li><li>Each trim is a bet she won't miss what's cut: run her evals (saved test chats, Unit 10) before and after.</li><li>One call holds only so much, its <b>context window</b>. Offering only the tools a chat needs is a trim too.</li>`,
         idea: "Context engineering: give the model what it needs on each call, and trim the rest.",
         check: { q: "Six messages ago, Riley said the pan arrived cracked. To save tokens, your code now sends only the newest 4 messages. Riley asks “Can I get a refund?” What can go wrong?", options: ["She answers as if the pan arrived fine", "Nothing: the trace still keeps that message", "She tells Riley that some messages are missing"], answer: 0,
-          miss: ["", "The trace is your record, and the model never reads it. Only what your code sends in the request reaches her.", "She can't tell anything was cut: the request looks like a whole chat, just a shorter one."],
+          miss: ["", "The trace is your record, and the model never reads it. Only what your code sends in the request reaches her.", "She can't tell anything was cut. The request looks like a whole chat, just a shorter one."],
           why: "The crack was only in an old message. Cut it, and the call that needs it never sees it, so she answers without it." } },
 
       { id: "limit", short: "🛑 Loop limit", title: "🛑 Loop limit",
@@ -633,7 +633,7 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
         lab: [{ kind: "click to explore", do: "Move both sliders and see when the limit stops the loop.", html: `<div id="lm"></div>` },
           { kind: "on the site", do: `Now on the <a href="/agent#sw-max_steps">Agent page</a>, set Max steps to 1, ask the kettle question and read her reply. Then press Reset to finished agent.`,
             say: { at: "/agent#sw-max_steps", items: ["My kettle is blinking red. What do I do?"] }, html: "", work: { day: 1 } }],
-        note: `<li>A prompt only asks, and the model can't count its own calls, so the loop counts them.</li><li>Set <code>max_steps</code> from real traces: a little above the most calls a good answer needs.</li><li>Other caps work the same way: a timeout on each call, a limit on the tokens a reply may write.</li>`,
+        note: `<li>A prompt only asks, and the model can't count its own calls, so the loop counts them.</li><li>Set <code>max_steps</code> from real traces, a little above the most calls a good answer needs.</li><li>Other caps work the same way: a timeout on each call, a limit on the tokens a reply may write.</li>`,
         mount: (el) => limiter(el.querySelector("#lm")),
         task: {
           goal: "Make the limit hit first: the model needs more calls than max_steps allows.",
@@ -642,21 +642,21 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
             { label: "the limit hit first", ok: (e) => e.kind === "limit" && e.hit },
           ],
           hint: "Lower max_steps, or raise how many times the model asks for a tool.",
-          show: "Drag max_steps down to 2, and the tool requests up to 4. The picture shows “stopped”.",
+          show: "Drag max_steps down to 2, then drag “The model asks for a tool” up to 4. The picture shows “stopped”.",
         },
         idea: "A limit on calls caps what one message can cost, and it lives in the code, not the prompt.",
-        check: { q: "The order lookup, a tool, never returns: a minute goes by with no answer. Does max_steps stop the wait?", options: ["No: it counts calls, not time", `Yes: the loop stops at step ${maxSteps}`, "Yes: the long wait uses up steps"], answer: 0,
+        check: { q: "The order lookup, a tool, never returns, and a minute goes by with no answer. Does max_steps stop the wait?", options: ["No: it counts calls, not time", `Yes: the loop stops at step ${maxSteps}`, "Yes: the long wait uses up steps"], answer: 0,
           miss: ["", "The loop counts a step each time it calls the model. While it waits on the lookup, no call is made, so the count stands still.", "A step is a call to the model, not a stretch of time. However long the wait, it's still the one step it started on."],
           why: "Each cap guards one thing. max_steps counts calls to the model; a lookup that hangs needs a timeout, a cap on how long it may take." } },
 
       { id: "wrong", short: "🧯 When it breaks", title: "🧯 When it breaks",
-        body: () => `<p>Besides the limit, other things go wrong: the model can't be reached, it asks for a tool that doesn't exist, or a tool fails. What does the customer see each time?</p>`,
+        body: () => `<p>Besides the limit, other things can go wrong. The model can't be reached, it asks for a tool that doesn't exist, or a tool fails. What does the customer see each time?</p>`,
         lab: { kind: "click to explore", do: "Pick a failure. See what broke, what the model reads next, and what the customer sees.", html: `<div id="wr"></div>` },
         mount: (el) => wrong(el.querySelector("#wr")),
-        note: `<li>The model reads the error and fixes most mistakes on its next call, so a new tool returns an error, never a crash.</li><li>Each trace names its <b>outcome</b>: <code>answered</code> or <code>handed_off</code> from the model, <code>llm_error</code>, <code>max_steps</code> or <code>safety_handoff</code> from your code. Both hand-offs pass the chat to a person.</li>`,
+        note: `<li>The model reads the error and fixes most mistakes on its next call, so a new tool should return an error, not crash.</li><li>Each trace names its <b>outcome</b>: <code>answered</code> or <code>handed_off</code> from the model, <code>llm_error</code>, <code>max_steps</code> or <code>safety_handoff</code> from your code. Both hand-offs pass the chat to a person.</li>`,
         idea: "Each error becomes a result the model can read, or a polite fallback, and the trace names how the turn ended.",
         check: { q: "The model service drops out for half a second, then comes back. What reaches the customer?", options: ["Her usual answer, a moment later", "The fallback, since the call failed", "An error message saying what broke"], answer: 0,
-          miss: ["", "The fallback comes only once three tries have failed, and the retries wait out a half-second drop.", "The customer never sees a raw error. It goes in the trace; at worst they get the fallback."],
+          miss: ["", "The fallback comes only once three tries have failed, and the retries wait out a half-second drop.", "The customer never sees a raw error. It goes in the trace, and at worst they get the fallback."],
           why: "Your code tries a failed call twice more, waiting half a second, then a second, before it gives up. A brief drop passes on a retry, and the turn goes on as if nothing happened." } },
     ],
     quiz: [
@@ -664,11 +664,11 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
         miss: ["", "The form does that too, every time. What it can't do is decide it needs something else.", "Each model call adds to the wait, so a fixed form is usually faster. The loop buys choice, not speed."],
         why: "The form runs the same step for every request. In the loop, the model reads each question and picks what to look up, how often, or nothing at all." },
       { q: "Call 1 of a turn reads 3,000 tokens. The order lookup it asks for returns 2,000. About how many tokens does call 2 read?", from: "calls", options: ["Over 5,000: all of call 1 and the result", "About 2,000: only what's new since call 1", "About 3,000: the same request, sent again"], answer: 0,
-        miss: ["", "The model keeps nothing from call 1, so call 2 sends it all again: the prompt, the chat and now the result.", "Call 2 isn't the same request: your code adds the tool request and its result before it goes."],
+        miss: ["", "The model keeps nothing from call 1, so call 2 sends it all again: the prompt, the chat and now the result.", "Call 2 isn't the same request. Your code adds the tool request and its result before it goes."],
         why: "Each call sends everything the one before it did, plus what's new: the tool request and its 2,000-token result. So a turn's calls get dearer as they go." },
       { q: `A teammate raises max_steps from ${maxSteps} to 20 so ${esc(bot)} can “try harder”. Riley writes “Thanks, that's all!” How many model calls does that take now?`, from: "limit", options: ["One: there's nothing to look up", "More: with room for 20, she checks harder", "20: the loop always runs to its limit"], answer: 0,
-        miss: ["", "The limit doesn't make her try harder; the model never sees it. She answers once she has what she needs, here at once.", "The loop stops as soon as a reply comes back with no tool request. The limit is only for turns that never get there."],
-        why: "max_steps is a ceiling, not a target. A message that needs no tools ends on call 1 at any limit; a higher one only lets a stuck turn cost more." },
+        miss: ["", "The limit doesn't make her try harder, since the model never sees it. She answers once she has what she needs, here right away.", "The loop stops as soon as a reply comes back with no tool request. The limit is only for turns that never get there."],
+        why: "max_steps is a ceiling, not a target. A message that needs no tools ends on call 1 at any limit. A higher limit only lets a stuck turn cost more." },
       { q: "Your traces show 30 turns ending in llm_error, all between 9:00 and 9:20. Where do you look first?", from: "wrong", options: ["The model service, or the network", "Her prompt: a rule there must be off", "The order tools: one must be down"], answer: 0,
         miss: ["", "A bad prompt still gets replies, just poor ones. llm_error means no reply came back at all.", "A broken tool sends an error back to the model, and the turn goes on. llm_error means the model itself couldn't be reached."],
         why: "llm_error is written when the call to the model fails for good: the service is down, the network cuts out, or it turns you away. Each trace keeps the error's text, so start there." },

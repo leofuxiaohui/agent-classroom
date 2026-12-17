@@ -41,7 +41,11 @@
 :where([data-skin]) .xp-lv { color: #121212 !important; background: var(--sun) !important; border: 2.5px solid #121212; box-shadow: none; }
 :where([data-skin]) .xp-lv small { color: #121212 !important; }
 :where([data-skin]) .kai-ask { background: var(--brand); color: var(--brand-ink); border: 2.5px solid var(--side-n-edge); border-radius: 16px; box-shadow: 3px 3px 0 var(--side-card-sd); font-family: var(--round); }
-:where([data-skin]) .kai-ask small { color: var(--brand-ink); opacity: .85; }
+:where([data-skin]) .kai-ask small { color: var(--brand-ink); }  /* full white: at 85% it was 4.15 to 1 on the teal (UAT row 696) */
+/* While the store tour is up the button steps back; style.css mixes the teal into the sidebar's color, which in Cream paper is
+   cream, so white words sat on pale teal at 1.55 to 1: here it steps back to the sheet with teal words (UAT row 696) */
+:where([data-skin]:not([data-skin="dark"])) .kai-ask.tour-quiet { background: var(--sheet); color: var(--brand); }
+:where([data-skin]:not([data-skin="dark"])) .kai-ask.tour-quiet small { color: var(--brand); }
 :where([data-skin]) .kai-ask b { font-size: 17px; }
 :where([data-skin]) .side-cont { background: var(--side-card) !important; border: 2.5px solid var(--side-n-edge); border-radius: 16px !important; box-shadow: 3px 3px 0 var(--side-card-sd); }
 :where([data-skin]) .side-cont small { color: #c2335e !important; }
@@ -127,7 +131,7 @@
 :where([data-skin]) .lvup-badge b { background: var(--pop); color: #fff; border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); font-family: var(--round); text-shadow: 2px 2px 0 var(--ink); }
 :where([data-skin]) .lvup-badge small { color: #fff; }
 :where([data-skin]) .lvup-rays { background: repeating-conic-gradient(var(--sun) 0 6deg, transparent 6deg 30deg); opacity: .55; }
-:where([data-skin]) .lvup-kick { color: #d43d6a; font-size: 14px; }
+:where([data-skin]) .lvup-kick { color: #c2335f; font-size: 14px; }
 :where([data-skin]) .lvup h2 { font-size: 30px; }
 :where([data-skin]) .lvup-q { border: var(--o-mid); border-radius: 16px; background: #fff7d6; }
 :where([data-skin]) .ct-tier, :where([data-skin]) .ct-form input, :where([data-skin]) .ct-next { border: var(--o-mid) !important; border-radius: 16px !important; box-shadow: var(--hard); }
@@ -235,12 +239,13 @@
 :where([data-skin="dark"]) .tr-quick button[aria-pressed="true"] { background: var(--brand) !important; color: #fff !important; }
 :where([data-skin="dark"]) .tr-open { box-shadow: 0 3px 0 var(--edge-d); }
 :where([data-skin="dark"]) .wf-track i { box-shadow: none; }
-:where([data-skin="dark"]) .wf-ms.inside { background: var(--ink); }
+:where([data-skin="dark"]) .wf-ms.inside { background: var(--ink); color: var(--sheet); } :where([data-skin="dark"]) .wf-ms.inside small { color: var(--sheet); }  /* white words on the light ink read 1.24 to 1 (UAT row 702) */
 @media (max-width: 760px) {
   :where([data-skin="dark"]) .du-card { border: 0; box-shadow: none; }
 }
 /* Hand fixes the made rules can't know: what has to stay light, and teal text that must read on near-black. */
-:where([data-skin="dark"]) :is(main, .kai-log, .du-card) a:not([class]) { color: var(--brand-text); }
+/* a workshop page's links (the store keeps its own: its selected category tab was dark ink on teal in Dark) */
+:where([data-skin="dark"] :is(body:not(.site), body.site > .side)) :is(main, .kai-log, .du-card) a:not([class]) { color: var(--brand-text); }
 :where([data-skin="dark"]) .sw input[type=checkbox]::after { background: #f4f5f7; }
 :where([data-skin="dark"]) .face:has(> img) { background: #e9ece8; }
 :where([data-skin="dark"]) .tour-dim { fill: rgba(0,0,0,.55); }

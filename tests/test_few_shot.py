@@ -93,6 +93,6 @@ def test_it_is_called_few_shot_on_the_page():
 
 def test_the_task_line_is_plain():
     # The sides are A and B, as their headings are: "on the left" is wrong on a phone, where they stack (UAT row 291).
-    assert "Now a sorting job. <b>A</b> has just the rule; <b>B</b> has the same rule and 3 examples." in HTML
+    assert "Now a sorting job. <b>A</b> has just the rule, and <b>B</b> has the same rule and 3 examples." in HTML
     assert "On the left" not in HTML
     assert "one rule, against the same rule" not in HTML

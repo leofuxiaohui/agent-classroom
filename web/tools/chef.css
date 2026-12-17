@@ -90,12 +90,21 @@
   border: 3.5px solid var(--alarm); border-radius: 8px; padding: 6px 12px 5px; transform: rotate(-5deg); }
 .ch-verdict { font: 800 20px/1.2 var(--round); }
 .ch-lean { margin: 4px 0 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; } .ch-lean b { color: var(--ink); }
+.ch-cmp { margin: 8px 0 0; display: grid; gap: 5px; font-size: 13.5px; }
+.ch-cmp .r { display: grid; grid-template-columns: 52px 1fr 40px; gap: 8px; align-items: center; }
+.ch-cmp .r > span { font-weight: 700; color: var(--muted); }
+.ch-cmp i { display: flex; height: 14px; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; background: #fff; }
+.ch-cmp s { display: block; height: 100%; text-decoration: none; flex: none; }
+.ch-cmp s.lean { background: var(--mint); } .ch-cmp s.extra { background: repeating-linear-gradient(-45deg, #d6403a 0 4px, #f6c9c4 4px 8px); }
+.ch-cmp .r b { font: 800 14px/1 var(--round); text-align: right; font-variant-numeric: tabular-nums; }
+.ch-cmp .rim { margin: 0 48px 0 60px; display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; font-weight: 700; }
 .ch-pay { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 0; }
 .ch-pay div { border: 2px solid var(--ink); border-radius: 10px; padding: 4px 10px; }
 .ch-pay small { display: block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; color: var(--muted); letter-spacing: .05em; }
 .ch-pay b + small { text-transform: none; letter-spacing: 0; font-weight: 600; }
 .ch-pay b { font: 800 20px/1.2 var(--round); } .ch-pay .tip b { color: var(--ok); } .ch-pay .tip b.neg { color: var(--alarm); }
 .ch-pay .bonus { color: #8a4b00 !important; text-transform: none !important; letter-spacing: 0 !important; }
+.ch-pay .x { margin-top: 7px; font: 800 13px/1.3 var(--round); color: #b3261e; text-transform: none; letter-spacing: 0; }
 .ch-notes { margin: 14px 0 0; background: #fff1f1; border: 2px dashed var(--alarm); border-radius: 12px; padding: 9px 12px; font-size: 14px; line-height: 1.45; }
 .ch-notes p { margin: 0 0 6px; } .ch-notes p:last-child { margin: 0; }
 .ch-notes b { color: #b3202a; }
@@ -130,7 +139,8 @@
   .ch-main { grid-template-columns: 1fr 1fr; } .ch-main > :nth-child(3) { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
-  .ch-page:has(.ch-bar) { padding-bottom: 96px; }
+  /* the page's end clears the bar, footer and all: the bar shows whenever the pot's Fire is out of view (UAT row 696) */
+  body:has(.ch-bar) { padding-bottom: 96px; }
   .gm-chip small.u, .gm-chip.wide { display: none; }
   .ch-main { grid-template-columns: 1fr; }
   .ch-tix { grid-template-columns: 1fr; } .ch-tix .ch-t:not(.now) { display: none; }

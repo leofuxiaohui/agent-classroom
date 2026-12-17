@@ -4,6 +4,8 @@
   .cs-band { margin: 10px 0 0; padding-left: 10px; border-left: 4px solid var(--c); }
   .cs-band .wl-chart { margin: 2px 0 0; }
   .cs-grp { font-size: 14px; font-weight: 700; color: var(--c); }
+  /* --c is set in the page's script, so Dark can't turn it: the words take it lighter there (2.25 to 1 before) */
+  :where([data-skin="dark"]) .cs-grp { color: color-mix(in srgb, var(--c) 45%, #fff); }
   .cs-grp small { margin-left: 6px; font-size: 14px; font-weight: 400; color: var(--muted); }
   .cs-back { margin: 12px 0 0; padding-top: 6px; border-top: 2px dashed #94a3b8; font-size: 14px; font-weight: 700; color: #334155; }
   .cs-kpis { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }  /* the dashboard's three numbers, v1 → v2 */
@@ -14,7 +16,7 @@
   /* Staged rollout: the six habits as one row of numbered chips, so the rollout below starts on screen. */
   .cs-habits { display: flex; flex-wrap: wrap; gap: 6px 8px; list-style: none; margin: 8px 0 10px; padding: 0; }
   .cs-habits li { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px 4px 4px; background: var(--card); font-size: 14px; }
-  .cs-habits b { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; display: grid; place-items: center; }
+  .cs-habits b { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--card); font-size: 13px; display: grid; place-items: center; }
 </style>
 <script>
 // Unit 13, Releases: Friday's "snappier" prompt looked better on the dashboard and was worse in the traces (lesson 1).

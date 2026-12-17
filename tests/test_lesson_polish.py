@@ -128,3 +128,47 @@ def test_end_screen_says_some_when_it_cuts_the_lessons():
     # and still said "These lessons cover the ones you missed". When the cap cuts one, it says "some of".
     assert "look = all.slice(0, 3)" in JS
     assert "missed.every((q) => lessonFor(q) >= 0) && all.length === look.length" in JS
+
+
+def test_a_hyphenated_word_in_a_lesson_title_stays_whole():
+    # A phone broke "Long-" from "term memory" (the site sweep, UAT row 696): the title keeps such a word in one .nb,
+    # and none is so long that keeping it whole could push a 390-wide phone sideways.
+    assert "esc(bare(s.title)).replace(/\\S+-\\S+/g, (w) => `<span class=\"nb\">${w}</span>`)" in JS
+    words = set()
+    for f in (ROOT / "web" / "learn").glob("*.html"):
+        for t in re.findall(r'\btitle: "([^"]*)"', f.read_text(encoding="utf-8")):
+            words |= set(re.findall(r"\S+-\S+", t))
+    assert "Long-term" in words and max(map(len, words)) <= 14, sorted(words, key=len)[-3:]
+
+
+def test_the_answer_bar_links_take_a_thumb_on_a_phone():
+    # Ask Kai and the ★ core path link sat 3 and 8 points from each other and Continue (row 696): a 44-point row each.
+    touch = CSS.split("/* ---- touch screens: everything you tap is at least 44 by 44 points ---- */", 1)[1].split("\n}", 1)[0]
+    assert touch.lstrip().startswith("@media (pointer: coarse) {")
+    assert re.search(r"\.du-fb \.du-ask, \.du-fb \.du-corenext \{[^}]*min-height: 44px", touch)
+
+
+def test_kai_by_a_trace_row_and_unit_11s_folds_take_a_thumb():
+    # The site sweep (row 696) on a phone: Kai's round K by a waterfall row was 38 points, Unit 11's two folds 22 and
+    # stacked. The K keeps its look and gets a 44-point tap (an ::after 3 points past it); the folds' summaries grow.
+    assert re.search(r"@media \(pointer: coarse\) \{ \.ka-ask\.ka-round \{ --d: 38px;[^}]*\} "
+                     r"\.ka-ask\.ka-round::after \{ content: \"\"; position: absolute; inset: -3px; \} \}", CSS)
+    touch = CSS.split("/* ---- touch screens: everything you tap is at least 44 by 44 points ---- */", 1)[1].split("\n}", 1)[0]
+    assert re.search(r"\.jj-fold > summary[^{]*\{ padding-block: 12px; \}", touch)
+
+
+def test_a_wrong_answer_never_shakes_the_bar_off_a_phone():
+    # The site sweep (row 696): a wrong pick shook the whole answer bar 6 px; on a phone the bar runs edge to edge, so
+    # it went past the screen and scrolled the page sideways (Units 11 and 21). Its rule also beat less motion's.
+    assert ".du-foot.bad.just { animation: du-up .3s ease-out, du-shake .4s .3s; }" in CSS
+    reduce = re.search(r"@media \(prefers-reduced-motion: reduce\) \{ \.du-opts button\.just[^}]*\{ animation: none; \} \}", CSS)
+    assert reduce and ".du-foot.bad.just," in reduce.group(0)
+    phone = CSS.split("/* The Check bar runs edge to edge,", 1)[1].split("\n}", 1)[0]
+    assert ".du-foot.bad.just { animation: du-up .3s ease-out; }" in phone
+    assert "@media (max-width: 860px) and (prefers-reduced-motion: reduce) { .du-foot.near, .du-foot.bad.just { animation: none; } }" in CSS
+
+
+def test_unit_13s_cut_lines_take_a_thumb():
+    # The site sweep (row 696): each line v2 cut opens when tapped, and on a phone the eight sat 28 points tall, 3 apart.
+    assert "@media (pointer: coarse) { .cs-diff.cut li[aria-expanded] { padding-block: 12px; } }" in CSS
+    assert 'role="button" aria-expanded="false"' in (ROOT / "web" / "learn" / "change.html").read_text(encoding="utf-8")

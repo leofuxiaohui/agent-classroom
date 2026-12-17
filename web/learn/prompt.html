@@ -15,9 +15,9 @@
 .fx-send td { color: var(--muted); }
 .fx-send .fx-d th, .fx-send .fx-d td { background: #fef3c7; color: #92400e; }
 .fx-send .fx-d th { box-shadow: inset 3px 0 0 #f59e0b; }
-.fx-send .fx-d small { color: #a16207; }
+.fx-send .fx-d small { color: #854d0e; }
 .fx-send .fx-y { font-weight: 700; }
-.fx-send .fx-d .fx-n { color: #b7791f; }
+.fx-send .fx-d .fx-n { color: #92400e; }
 /* A row with more to see opens a row below it: exactly the text that side sends. */
 /* In the text a row opens, the parts to read first are marked, and a key above says what each color is. */
 .fx-hl { border-radius: 3px; padding: 0 2px; font-weight: 700; }
@@ -82,9 +82,9 @@
     { text: "Thanks for your order! It should arrive in 3 to 5 business", odds: [["days", 93], ["weeks", 4], ["hours", 2], ["cats", 0.1]],
       note: "One word is far more likely than the rest, so a model picks it almost every time." },
     { text: "Never put a cast iron pan in the", odds: [["dishwasher", 68], ["sink", 14], ["oven", 9], ["fridge", 1]],
-      note: "A clear favourite, but the runners-up have a real chance too." },
-    { text: "My favourite thing to cook is", odds: [["pasta", 41], ["soup", 12], ["chicken", 10], ["pancakes", 6]],
-      note: "A favourite, and thousands of other words with a small chance each. Over a whole reply, those small chances add up." },
+      note: "One word is the favorite, but the runners-up have a real chance too." },
+    { text: "My favorite thing to cook is", odds: [["pasta", 41], ["soup", 12], ["chicken", 10], ["pancakes", 6]],
+      note: "One word leads, and thousands of others each have a small chance. Over a whole reply, those small chances add up." },
   ];
   function guessGame(el) {
     let round = 0;
@@ -94,7 +94,7 @@
         <p class="gw-text">${esc(r.text)} <span class="gw-blank">${picked ? esc(picked) : "&nbsp;"}</span></p>
         ${picked ? `<div class="gw-odds">${r.odds.map(([w, p], i) => `<div class="${w === picked ? "mine" : ""}"><b>${esc(w)}</b><i><i style="width:${Math.max(p, .6)}%;animation-delay:${i * 90}ms"></i></i><span>${p < 1 ? "<1" : p}%</span></div>`).join("")}</div>
             <p class="gw-note">${picked === r.odds[0][0] ? "Same as the model's top guess." : `The model's top guess is <b>${esc(r.odds[0][0])}</b>.`} ${r.note}</p>
-            ${round < ROUNDS.length - 1 ? `<button type="button" class="ls-btn main" data-next>Next sentence →</button>` : `<p class="gw-note gw-fine">Made-up numbers, to show the idea: a real model weighs every word it knows, at every step.</p>`}`
+            ${round < ROUNDS.length - 1 ? `<button type="button" class="ls-btn main" data-next>Next sentence →</button>` : `<p class="gw-note gw-fine">The numbers are made up. A real model weighs every word it knows at every step.</p>`}`
           : `<div class="ls-pick gw-opts">${order.map(([w]) => `<button type="button" data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div>`}</div>`;
     };
     el.addEventListener("click", (e) => {
@@ -108,7 +108,7 @@
 
   // ---- 1. then the real model carries on a sentence ---------------------------------------------
   function carryOn(el) {
-    el.innerHTML = `<form class="ls-row"><input id="co-q" value="My favourite thing to cook is" aria-label="The start of a sentence"><button>Let it finish ${cost(1)}</button></form>
+    el.innerHTML = `<form class="ls-row"><input id="co-q" value="My favorite thing to cook is" aria-label="The start of a sentence"><button>Let it finish ${cost(1)}</button></form>
       <div class="co-out" id="co-out" hidden><p><span class="co-start"></span> <span class="co-model"></span></p><small></small><div class="co-peek"></div></div>`;
     el.querySelector("form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -122,7 +122,7 @@
       try {
         const r = await chat({ system: "Continue the user's text. Reply with only the next few words (at most 15), with no quotes and nothing else.", messages: [{ role: "user", content: start }], think: false });
         await typeOut(out.querySelector(".co-model"), plain(r.content));
-        out.querySelector("small").innerHTML = `The model wrote ${n(r.output_tokens - (r.thinking_tokens || 0))} <b>tokens</b> (pieces of words: a model reads and writes in tokens, not whole words) in ${(r.latency_ms / 1000).toFixed(1)} s. Press again: does it end the same way?`;
+        out.querySelector("small").innerHTML = `The model wrote ${n(r.output_tokens - (r.thinking_tokens || 0))} <b>tokens</b>, the pieces of words a model reads and writes, in ${(r.latency_ms / 1000).toFixed(1)} s. Press again to see if it ends the same way.`;
         out.querySelector(".co-peek").innerHTML = peek(r);
       } catch (err) { out.querySelector(".co-model").innerHTML = ""; out.querySelector(".co-peek").innerHTML = Lesson.oops(err); }  // its own line, not read as her words
     });
@@ -174,8 +174,8 @@
       // How far apart the lengths are: B's dots bunch together only when its spread is really smaller than A's.
       const spreadOf = (xs) => Math.max(...xs.map(words)) - Math.min(...xs.map(words));
       const dots = !a.length || !b.length ? "" : spreadOf(b) < spreadOf(a)
-        ? ` <b>B</b>'s answers were ${wd(spreadOf(b))} apart at most, <b>A</b>'s ${spreadOf(a)}: <b>B</b>'s dots bunch together.`
-        : ` <b>B</b>'s answers were ${wd(spreadOf(b))} apart at most, <b>A</b>'s ${spreadOf(a)}: <b>B</b>'s dots aren't closer this time.`;
+        ? ` <b>B</b>'s answers were ${wd(spreadOf(b))} apart at most and <b>A</b>'s ${spreadOf(a)}, so <b>B</b>'s dots bunch together.`
+        : ` <b>B</b>'s answers were ${wd(spreadOf(b))} apart at most and <b>A</b>'s ${spreadOf(a)}. <b>B</b>'s dots aren't closer this time.`;
       const diff = !a.length || !b.length ? "can't tell: one side has no answers. Ask again."
         : `<b>A</b> ${side(a)}${said(a) ? `, and gave ${esc(days)} days straight in ${said(a)}` : ""}. <b>B</b> gave ${esc(store)}'s ${esc(days)} days in ${said(b)} of ${b.length}${hedge(b) ? ` and ${side(b)}` : ""}, ${length(mean(b) / Math.max(mean(a), 1))}.`;
       sum.innerHTML = `<div class="nw-sum"><p class="fs-diff"><b>The difference:</b> ${diff}</p><div class="ls-lab">How long each answer was: one dot per try, on the same scale (0 to ${max} words)</div>
@@ -432,7 +432,7 @@
         <label class="ls-lab">Signed in as <select id="pg-who">${P.customers.map((c) => `<option value="${c.id}">${esc(c.name)}${c.you ? " (you)" : ""}</option>`).join("")}</select></label>
         <div class="ls-lab">Blanks <i>({name} in a prompt is filled in from here)</i></div><div id="pg-vars" class="pg-vars"></div>
         <label class="ls-lab"><code>max_tokens</code> <input type="number" id="pg-max" min="1" max="1000" value="500" style="width:80px"> <small>the most it may write, in tokens</small></label>
-        <label class="pg-check"><input type="checkbox" id="pg-tools" checked> Use ${esc(bot)}'s tools <small>The ones that look things up (orders, help articles, products) run for real. A return, a hand-off or a ticket is only described, never done. More in ${link(4, "Unit 4, lesson 5", "changes")}.</small></label>
+        <label class="pg-check"><input type="checkbox" id="pg-tools" checked> <span>Use ${esc(bot)}'s tools <small>The ones that look things up (orders, help articles, products) run for real. A return, a hand-off or a ticket is only described, never done. More in ${link(4, "Unit 4, lesson 5", "changes")}.</small></span></label>
       </details>`;
     const $ = (s) => el.querySelector(s), box = $("#pg-b");
     function drawVars() {
@@ -489,7 +489,7 @@
       if (pick === "returns") {
         const re = new RegExp(`\\b${days}[- ]?days?\\b`, "i"), ha = hits(a, re), hb = hits(b, re);
         if (!ha && !hb) return /return|send (it )?back|refund/i.test(msg) ? `neither side said “${esc(days)} days” this time. Read what each said instead.`
-          : `neither side said “${esc(days)} days”: this message isn't about returns, so the rule never came up. Ask the return question.`;
+          : `neither side said “${esc(days)} days”. This message isn't about returns, so the rule never came up. Ask the return question.`;
         if (hb >= ha) {
           const help = [...tb].filter((t) => /help/.test(t)), read = b.filter((r) => used(r).some((t) => help.includes(t))).length;
           const said = `<b>B</b> still said “${esc(days)} days” in ${hb === b.length ? `all ${b.length}` : of(hb, b)} tries${hb === ha ? ", like <b>A</b>" : `, <b>A</b> in ${of(ha, a)}`}`;
@@ -509,7 +509,7 @@
       if (pick === "pirate") {
         const pa = hits(a, PIRATE), pb = hits(b, PIRATE);
         if (pb === b.length && pa === 0) return `<b>B</b> talked like a pirate in all ${b.length} tries, <b>A</b> in none.`;
-        return `<b>B</b> sounded like a pirate in ${of(pb, b)} tries, <b>A</b> in ${of(pa, a)}.${pb ? "" : " The line didn't take this time: read <b>B</b>'s answers."}`;
+        return `<b>B</b> sounded like a pirate in ${of(pb, b)} tries, <b>A</b> in ${of(pa, a)}.${pb ? "" : " The line didn't take this time, so read <b>B</b>'s answers."}`;
       }
       const any = much || extra;
       return any ? `${len}${extra}`
@@ -592,33 +592,33 @@
       { id: "next", short: "🔮 Guess the next word", title: "🔮 Guess the next word",
         body: () => `<p>An LLM, a large language model, learned from a huge amount of text to guess the next word from the words before it. It writes every answer that way, word by word. Be the model first: which word would you pick next?</p>
           <figure class="gw-fig" id="gw" aria-label="Guess the next word"></figure>`,
-        lab: { kind: "ask the model", live: true, do: "Start a sentence; the model finishes it. Press again: does it end the same way?", html: `<div id="co"></div>` },
+        lab: { kind: "ask the model", live: true, do: "Start a sentence and the model finishes it. Press again to see if it ends the same way.", html: `<div id="co"></div>` },
         mount: (el) => { guessGame(el.querySelector("#gw")); carryOn(el.querySelector("#co")); },
-        note: `<li>Asked for a number from 1 to 10, in our runs it said 7 in 20 of 20 tries: people pick 7 most.</li><li>When you need real chance, your code rolls the dice.</li><li>Those pieces of words are <b>tokens</b>, like <span class="ls-chip">dish</span><span class="ls-chip">washer</span>, and limits and prices are counted in them.</li>`,
-        idea: "It writes one likely token, a piece of a word, at a time, with weighted dice, so one good answer proves little.",
+        note: `<li>Asked for a number from 1 to 10, it said 7 in all 20 of our tries. That's the number people pick most.</li><li>When you need real chance, your code rolls the dice.</li><li>Those pieces of words are <b>tokens</b>, like <span class="ls-chip">dish</span><span class="ls-chip">washer</span>, and limits and prices are counted in them.</li>`,
+        idea: "It picks each token, a piece of a word, with weighted dice, so one good answer proves little.",
         check: { q: `You ask ${esc(bot)} “Which pan is best for eggs?” She says nonstick. You ask again, and she says cast iron. What do you know so far?`, options: ["That she can give either one", "That cast iron is her corrected answer", "That nonstick is her real answer"], answer: 0,
-          miss: ["", "Asking again just rolls the dice again. The second reply doesn't check the first: it's one more sample.", "The first roll has no special weight. It's one sample, the same as the second."],
-          why: "Each reply is one roll of weighted dice. Two that disagree show she can give both; only a handful of tries shows which one she gives most." },
+          miss: ["", "Asking again just rolls the dice again. The second reply is one more sample, and it doesn't check the first.", "The first roll has no special weight. It's one sample, the same as the second."],
+          why: "Each reply is one roll of weighted dice. Two that disagree show she can give both. It takes a handful of tries to see which one she gives most." },
         builders: {
-          what: "The settings a call carries besides the words: when the model stops writing, and the knob for the dice.",
+          what: "The settings a call carries besides the words, like when the model stops writing and the knob for the dice.",
           html: `<p>Two settings decide when the model stops. <code>max_tokens</code> caps what it may write, in tokens: it stops there, even mid-sentence (<code>finish_reason: "length"</code>). <code>stop</code> lists words that end the reply at once. ${esc(bot)} sends <code>max_tokens:&nbsp;800</code>.</p>
             <p>Many model APIs also have a <code>temperature</code> knob for the dice themselves: low repeats the top word, high lets the runners-up win more often. When we sent <code>temperature: 0.2</code> to Claude 5.5 and to gpt-6-luna, both refused the call, so ${esc(bot)}'s code sends none. The call itself is <code>chat()</code> in <code>agent/llm.py</code>; <a href="/learn/fix#loop">Unit 16, lesson 1: The loop in code</a>, an Advanced unit for builders, walks you through it.</p>` } },
 
       { id: "narrow", short: "🎯 Prompt & examples", title: "🎯 Prompt & examples",
-        body: () => `<p><span class="ls-from">The model picks each word with weighted dice, so the same question can get different answers.</span> To steer it, you send a <b>system prompt</b>: words that go <i>before</i> the customer's message, on every call, with a job, rules and facts. Will it make the answers agree?</p>`,
+        body: () => `<p><span class="ls-from">The model picks each word with weighted dice, so the same question can get different answers.</span> To steer it, you send a <b>system prompt</b>. It goes <i>before</i> the customer's message on every call and holds a job, rules and facts. Will it make the answers agree?</p>`,
         lab: [{ kind: "compare", live: true, do: "Ask the same question 3 times each way: <b>A</b> with no prompt, <b>B</b> with this one.", html: `<div id="nw"></div>` },
-          { kind: "compare", live: true, do: "Now a sorting job. <b>A</b> has just the rule; <b>B</b> has the same rule and 3 examples. Ask each 3 times: can examples do more than a rule? Then edit either side and ask again.", html: `<div id="fs"></div>` }],
+          { kind: "compare", live: true, do: "Now a sorting job. <b>A</b> has just the rule, and <b>B</b> has the same rule and 3 examples. Ask each 3 times: can examples do more than a rule? Then edit either side and ask again.", html: `<div id="fs"></div>` }],
         mount: (el) => { narrow(el.querySelector("#nw")); examples(el.querySelector("#fs")); },
-        note: `<li>With no system prompt the model can't know which store it serves, so it often hedges.</li><li>Rules <i>describe</i> the answer while <b>examples</b> <i>show</i> it: two or three is <b>few-shot</b> prompting, the rule alone <b>zero-shot</b>.</li><li>When a message fits two labels, the model picks; only a rule or example for that case settles it.</li>`,
-        idea: "A prompt weights the dice; examples set the format better than rules.",
+        note: `<li>With no system prompt the model can't know which store it serves, so it often hedges.</li><li>Rules <i>describe</i> the answer and <b>examples</b> <i>show</i> it. Two or three is <b>few-shot</b> prompting, the rule alone <b>zero-shot</b>.</li><li>When a message fits two labels, the model picks one. Only a rule or example for that case settles it.</li>`,
+        idea: "A prompt weights the dice, and examples set the format better than rules do.",
         check: { q: `You add “Always end with a question” to ${esc(bot)}'s prompt and read her next 100 replies. What do you expect?`, options: ["Most end with a question; a few may not", "All 100: a prompt line fixes the reply", "About half: a prompt can't change the odds"], answer: 0,
           miss: ["", "The dice still roll on every reply. The line makes a question far likelier, not certain.", "A prompt changes what's likely to come next, which is why <b>B</b>'s answers agreed more than <b>A</b>'s."],
-          why: "A prompt moves the odds: what it asks for becomes likely, never certain, so count on most replies, not all of them." } },
+          why: "A prompt moves the odds. What it asks for becomes likely but never certain, so count on most replies, not all of them." } },
 
       { id: "facts", short: "📦 Rules & facts", title: "📦 Rules & facts",
-        body: () => `<p>${esc(first)} asks where their order is. ${esc(bot)}'s real prompt is ${n(fillIn(P.template, P.values).length)} characters of rules. In <b>A</b> we send that prompt and the <b>list</b> of her tools: lookups her code runs when the model asks, but this page runs none. In <b>B</b> we paste the order in. Which one can answer ${esc(first)}?</p>`,
+        body: () => `<p>${esc(first)} asks where their order is. ${esc(bot)}'s real prompt is ${n(fillIn(P.template, P.values).length)} characters of rules. In <b>A</b> we send that prompt and the <b>list</b> of her tools. Her code runs those lookups when the model asks, but this page runs none. In <b>B</b> we paste the order in. Which one can answer ${esc(first)}?</p>`,
         lab: { kind: "compare", live: true, do: "Ask both, and watch what the model does in <b>A</b>, with only the prompt and the tool list.", html: `<div id="fx"></div>` },
-        note: `<li>What the model learned in <b>training</b> was fixed before it shipped. On each call it reads the <b>request</b>: the prompt, the chat, anything pasted in.</li><li>A tool's description says only what it can fetch: the order shows up once code runs the tool (${link(4, "Unit 4, lesson 1", "doer")}).</li>`,
+        note: `<li>What the model learned in <b>training</b> was fixed before it shipped. On each call it reads the <b>request</b>: the prompt, the chat, anything pasted in.</li><li>A tool's description says only what it can fetch. The order shows up once code runs the tool (${link(4, "Unit 4, lesson 1", "doer")}).</li>`,
         mount: (el) => facts(el.querySelector("#fx")),
         idea: "The model knows the world from training, but your store's facts only from the request: rules in the prompt, an order from a tool.",
         check: { q: `${esc(bot)}'s prompt has the store's return rules. ${esc(first)} asks “Can I still return my order?” From the prompt alone, can she say yes?`, options: ["Yes: the prompt has every rule on returns", "No: it has the rule, not the order's date", "Yes: she remembers it from an earlier chat"], answer: 1,
@@ -628,11 +628,11 @@
       { id: "blanks", short: "📝 Prompt templates", title: "📝 Prompt templates",
         body: () => `<p>Some facts belong in every call, like who is signed in. So ${esc(bot)}'s prompt has <b>blanks</b> like <code>{customer_name}</code>, which the code fills in before each call. What does the model get for each customer?</p>`,
         lab: { kind: "edit and run", live: true, do: "Pick a customer under <b>Signed in as</b> and watch “What the model gets” change, then press <b>Ask Penny</b>. Then pick the kettle under <b>The page they have open</b> and ask “Is this dishwasher safe?”.", html: `<div id="bk-lab"></div>` },
-        note: `<li>The code fills the blanks from <code>business.yaml</code> and the customer (<code>prompt_values()</code> in <code>agent/loop.py</code>).</li><li>Change the return window in one file and every customer's next call has it.</li><li>On a product page a line names it; without it, in our runs, the model asked which product (3 of 3).</li>`,
+        note: `<li>The code fills the blanks from <code>business.yaml</code> and the customer (<code>prompt_values()</code> in <code>agent/loop.py</code>).</li><li>Change the return window in one file and every customer's next call has it.</li><li>On a product page, a line names the product. Without it, the model asked which product in 3 of 3 of our runs.</li>`,
         mount: (el) => blanksStep(el.querySelector("#bk-lab")),
         idea: "A prompt is a template: code fills in this store and this customer just before each call.",
         check: { q: `On the stand mixer's page, ${esc(first)} asks “Does it come in red?” The added line names the mixer, but nothing in the request lists its colors. What should ${esc(bot)} do?`, options: ["Say yes, since most mixers come in red", "Say she isn't sure, and offer to check", "Say no, to be on the safe side"], answer: 1,
-          miss: ["Other mixers are a guess, not this mixer's facts. A wrong yes sends the customer looking for a color the store may not sell.", "", "A made-up no is still made up. It can cost a sale, and the customer can't trust the next answer."],
+          miss: ["What other mixers come in says nothing about this one. A wrong yes sends the customer looking for a color the store may not sell.", "", "A made-up no is still made up. It can cost a sale, and the customer can't trust the next answer."],
           why: "The code fills in which product, not what's true about it. A fact that isn't in the request would be a guess, so she says so and offers to check. The real Penny looks it up with search_products." } },
 
       { id: "playground", short: "🧪 Compare prompts", title: "🧪 Compare prompts",
@@ -641,7 +641,7 @@
           { kind: "on the site", do: `Now give your <b>B</b> to ${esc(bot)} for real: on the <a href="/agent#sw-prompt">Agent page</a>, set the Prompt switch to <b>Your Unit 1 prompt</b>, ask her something and read her reply. Then press <b>Reset to finished agent</b> to put her back.`,
             say: { at: "/agent#sw-prompt", items: ["Can I return a kettle I opened?"] }, html: "", work: { day: 10 } }],
         mount: (el) => playground(el.querySelector("#pg")),
-        note: `<li>That's an <b>A/B test</b>. Tries differ because each token is sampled, the dice of lesson 1 (<b>temperature</b> sets how much).</li><li>What <b>B</b> does in all 3 is likely your change: a hint, not proof.</li><li>Saved messages with a pass line make it an <b>eval</b> (${link(10, "Unit 10, lesson 1", "draft")}).</li>`,
+        note: `<li>That's an <b>A/B test</b>. Tries differ because each token is sampled, the dice of lesson 1 (<b>temperature</b> sets how much).</li><li>What <b>B</b> does in all 3 tries is likely your change. That's a hint, not proof.</li><li>Saved messages with a pass line make it an <b>eval</b> (${link(10, "Unit 10, lesson 1", "draft")}).</li>`,
         idea: "Change one thing, then run both prompts on the same messages and compare.",
         task: {
           goal: "Give B one change from Penny's prompt, then run both 3 times on the same message.",
@@ -663,7 +663,7 @@
         miss: ["", "A token is a piece of a word. Short words are often one, but longer ones split into two or more.", "Tokens are pieces of words, not bundles of them. Long words split into a few, so the count of words comes out lower, not higher."],
         why: "The model writes in tokens, and caps and prices count them. Longer words split into pieces, so 300 tokens hold fewer than 300 words." },
       { q: `A customer asks “What's the difference between a saucepan and a skillet?” Nothing in ${esc(bot)}'s request covers it. Can she answer?`, options: ["Yes: she learned that in training", "No: she knows only what the request says", `Only if ${esc(store)}'s site explains it`], answer: 0,
-        miss: ["", "Only your store's facts have to come in the request. How pans differ is the same everywhere, and she learned it in training.", "The model doesn't read your site: nothing reaches it unless it's sent. And this one needs no sending: it's common knowledge."],
+        miss: ["", "Only your store's facts have to come in the request. How pans differ is the same everywhere, and she learned it in training.", "The model doesn't read your site. Nothing reaches it unless it's sent, and this one needs no sending because it's common knowledge."],
         why: `Training gave her the world's common knowledge, like how pans differ. What only ${esc(store)} knows, its rules and orders, has to come in the request.` },
       { q: "You want every reply to end with the order number in brackets, like [CP-1006]. Which prompt gets that format most often?", options: ["One with 2 or 3 sample replies ending that way", "One that explains why the Help desk needs it", "One that asks for it in capitals at the top"], answer: 0,
           miss: ["", "Reasons don't show the format. The model needs to see it, not why it matters.", "Capitals feel louder, but they show nothing to copy. Examples show the exact form."],

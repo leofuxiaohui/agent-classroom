@@ -182,11 +182,19 @@ html { scroll-padding-top: 76px; }
 button.slot { cursor: pointer; }
 .map .mslot { cursor: pointer; }
 .slots { display: inline-flex; gap: 3px; }
+/* On a phone the note says "Tap one to read it": each number is 30 points with a tap 45 tall (27 inside its border, 9
+   past it each way) that stops short of the next (UAT row 696) */
+@media (pointer: coarse) {
+  #artsNote .slots { gap: 6px; }
+  #artsNote button.slot { position: relative; min-width: 30px; height: 30px; font-size: 13px; }
+  #artsNote button.slot::after { content: ""; position: absolute; inset: -9px -3px; }
+}
 .legend { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--muted); margin-top: 8px; align-items: center; }
 .legend > span, .legend > .tg { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px 2px 6px; background: #fff; }
 /* the map's topics turn their dots on and off (rag.js renderMap) */
 .legend > .tg { font: inherit; font-weight: 650; color: var(--ink); border: 1.5px solid #b9b1a0; cursor: pointer; min-height: 26px; }
 .legend > .tg:hover { border-color: var(--ink); }
+@media (pointer: coarse) { .legend > .tg { min-height: 44px; } }  /* each topic hides or shows its dots: 26 points and 6 apart was a miss on a thumb (UAT row 696) */
 .legend > .tg:focus-visible { outline: 3px solid var(--brand); outline-offset: 1px; }
 .legend > .tg[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; background: transparent; border-style: dashed; }
 .legend > .tg[aria-pressed="false"] .dot { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--muted); }

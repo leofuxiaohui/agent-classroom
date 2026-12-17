@@ -37,7 +37,7 @@ def test_lesson_4_check_cuts_an_old_message_not_the_notes_example():
 
 def test_lesson_5_check_is_a_hung_tool_not_the_reads_definition():
     c = check("limit")
-    assert "never returns: a minute goes by" in c and "No: it counts calls, not time" in c
+    assert "never returns, and a minute goes by" in c and "No: it counts calls, not time" in c
     assert "Where should a limit like max_steps" not in c
 
 

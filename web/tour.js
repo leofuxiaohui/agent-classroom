@@ -209,7 +209,9 @@
     if (!T || card.hidden || !text || innerWidth < 860) return;
     tag.textContent = text; tag.hidden = false;
     const w = tag.offsetWidth, h = tag.offsetHeight, C = rect(card), g = 18;
-    const avoid = [grow(C, 6), ...[$("#cl-launch"), $("#cl-panel.open")].filter((el) => el?.offsetWidth && !lit.includes(el)).map((el) => grow(rect(el), 6))];
+    // The tag and its arrow keep off the card, Penny's button and chat, and the sidebar, unless the step points into one
+    const avoid = [grow(C, 6), ...[$("#cl-launch"), $("#cl-panel.open"), $("aside.side")]
+      .filter((el) => el?.offsetWidth && !lit.some((l) => el.contains(l))).map((el) => grow(rect(el), 6))];
     const spots = [[C.l + 18, C.t - g - h], [C.r - w - 18, C.t - g - h], [C.r + g, C.t + 12], [C.r + g, C.b - h - 12],
       [C.l + 18, C.b + g], [C.r - w - 18, C.b + g], [C.l - g - w, C.t + 12]];
     let best = null;
@@ -291,6 +293,7 @@
   }
   function show(on, focus = true, from = 0) {
     if (on && card.hidden) back = document.activeElement;  // where the focus goes back to when the tour closes
+    if (on) { const hi = $("#cl-hello"); if (hi) hi.hidden = true; }  // one card at a time: Penny's hello waits (web/widget.js)
     card.hidden = !on;
     open?.setAttribute("aria-expanded", on);
     // When the tour closes, put the page and the sidebar back where they were before the tour scrolled them.

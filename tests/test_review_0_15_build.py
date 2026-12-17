@@ -95,7 +95,7 @@ def test_permissions_idea_and_its_new_check():
 def test_guess_the_next_word_has_no_dice_and_narrow_does_not_lean_on_them():
     nxt, narrow = step(PROMPT, "next"), step(PROMPT, "narrow")
     assert "function dice(" not in PROMPT and 'id="dz"' not in PROMPT and "const DICE" not in PROMPT
-    assert "in our runs it said 7 in 20 of 20 tries" in nxt, "the measured 7 stays in the note"
+    assert "it said 7 in all 20 of our tries" in nxt, "the measured 7 stays in the note"
     assert '<span class="ls-from">The model picks each word with weighted dice, so the same question can get different answers.</span>' in narrow
     assert "Asked the same question 5 times" not in narrow
 

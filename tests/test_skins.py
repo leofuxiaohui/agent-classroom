@@ -89,6 +89,12 @@ def test_the_store_page_keeps_its_own_look():
                 assert last.startswith("body:not(.site)") or last.startswith("body.learn"), one
 
 
+def test_the_dark_link_color_stays_off_the_store():
+    """Dark's plain-link color is for workshop pages: on /shop it painted the selected category tab dark ink on teal."""
+    links = [one for sel in _rules(CSS) for one in re.split(r",(?![^(]*\))", sel) if "a:not([class])" in one]
+    assert links and all("body:not(.site)" in one for one in links), links
+
+
 def test_penny_never_changes():
     code = lambda t: re.sub(r"/\*.*?\*/|//[^\n]*", "", t, flags=re.S).lower()
     assert "penny" not in code(CSS) and "penny" not in code(JS)

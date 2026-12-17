@@ -114,6 +114,8 @@ def to_spans(trace: dict, content: str = "full") -> list[dict]:
             a["tool.name"] = s.get("name", "")
             _put(a, "input.value", s.get("arguments", {}), content)
             _put(a, "output.value", s.get("result", ""), content)
+            if s.get("error"):  # a tool that failed (the trace simulator marks its timeout): ERROR, as its red bar says
+                status = "ERROR"
         elif kind == "error":
             status = "ERROR"
             _put(a, "output.value", s.get("error", ""), content)

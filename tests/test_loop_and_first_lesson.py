@@ -111,7 +111,7 @@ def test_the_harness_is_named_once_in_unit_5_and_means_one_thing_everywhere():
     assert '${bare ? "" : ", which only writes words' in svg, "the picture's label for screen readers too"
     assert list_markup().index('node("ask"') < list_markup().index('class="lp-h"'), "the model sits outside the box"
     learn = LEARN
-    for unit, words in [("tools", 'the <b>harness</b>, the code around it'), ("guardrails", "in the harness"), ("beyond", "A framework is a harness")]:
+    for unit, words in [("tools", 'The <b>harness</b>, the code around it'), ("guardrails", "in the harness"), ("beyond", "A framework is a harness")]:
         assert words in (learn / f"{unit}.html").read_text(encoding="utf-8"), unit
     agent = (LEARN.parent / "agent.html").read_text(encoding="utf-8")
     assert "The harness builds them" in agent and "in their own harness" not in agent

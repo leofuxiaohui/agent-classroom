@@ -128,7 +128,8 @@
   bubble.querySelector(".cl-hello-go").addEventListener("click", () => { hello(false); toggle(true); });
   bubble.querySelector(".cl-hello-x").addEventListener("click", () => hello(false));
   if (document.body.classList.contains("site") && !localStorage.getItem("cl.hello") && !localStorage.getItem("cl.open") && !linked.chat)
-    setTimeout(() => { if (!panel.classList.contains("open")) hello(true); }, 1500);
+    // Not while a tour card is up: its first card already says hi from her button, and two cards would stack there
+    setTimeout(() => { if (!panel.classList.contains("open") && !document.querySelector("#tour:not([hidden])")) hello(true); }, 1500);
   const $ = (id) => panel.querySelector("#" + id);
   const log = $("cl-log"), input = $("cl-input"), who = $("cl-who"), menu = $("cl-menu"), send = $("cl-send");
 

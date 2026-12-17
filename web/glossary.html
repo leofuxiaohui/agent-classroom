@@ -49,6 +49,10 @@
     .gl-az { display: flex; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
     .gl-az::-webkit-scrollbar { display: none; }
     .gl-az a, .gl-az span { flex: none; width: 38px; height: 38px; font-size: .9rem; }
+    /* the letters fade out at an edge with more to swipe to, so J to Z don't look missing */
+    .gl-az.gl-r { mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+    .gl-az.gl-l { mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); }
+    .gl-az.gl-l.gl-r { mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
     .gl-list { padding: 0 14px; } .gl-item:target, .gl-item.gl-hit { margin: 0 -14px; padding: 12px 14px; }
     .gl-chip { margin-left: 0; } .gl-letter, .gl-item { scroll-margin-top: 130px; } }
 </style>
@@ -70,6 +74,10 @@
   const words = G.words.slice().sort((a, b) => a.word.replace(/^[^a-z0-9]+/i, "").localeCompare(b.word.replace(/^[^a-z0-9]+/i, ""), "en", { sensitivity: "base" }));
   const $ = (id) => document.getElementById(id);
   const q = $("gl-q"), unit = $("gl-unit"), out = $("gl-out"), count = $("gl-count"), az = $("gl-az");
+  // On a phone the A to Z is one row you swipe: mark the edges that have more letters past them (the fade above)
+  const edges = () => { const more = az.scrollWidth - az.clientWidth;
+    az.classList.toggle("gl-l", more > 2 && az.scrollLeft > 2); az.classList.toggle("gl-r", more > 2 && az.scrollLeft < more - 2); };
+  az.addEventListener("scroll", edges, { passive: true }); addEventListener("resize", edges);
   const letter = (w) => { const c = w.word.replace(/^[^a-z0-9]+/i, "")[0].toUpperCase(); return /[A-Z]/.test(c) ? c : "#"; };
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -119,6 +127,7 @@
     az.style.setProperty("--n", keys.length);
     az.innerHTML = keys
       .map((c) => have.has(c) ? `<a href="#gl-${c === "#" ? "sym" : c}">${c}</a>` : `<span>${c}</span>`).join("");
+    edges();
     if (!shown.length) {
       out.innerHTML = `<div class="gl-none"><p>No word matches “${esc(q.value.trim())}”${pick ? " in this unit" : ""}.</p>` +
         (document.getElementById("kai-open") ? '<button type="button" id="gl-kai">Ask Kai what it means</button>' : "") + "</div>";

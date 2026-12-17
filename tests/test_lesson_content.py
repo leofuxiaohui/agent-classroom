@@ -346,11 +346,22 @@ def test_a_try_it_can_hold_its_lessons_task():
     assert "const taskAt = marked >= 0 ? marked : ls.reduce((k, lb, i) => lb.html ? i : k, ls.length - 1);" in js
 
 
+UK = re.compile(r"\b(behaviour|colour|favourite|neighbour|honour|labell|modell|travell|cancell|judgement|catalogue|centre|licence"
+                r"|organis|recognis|realis|apologis|prioritis|summaris|customis|analys(?:e|ed|es|ing)\b)\w*", re.I)
+SAID_BY_A_CUSTOMER = ("can I swap it for another colour", "Want to swap it for another colour")  # a customer's own words, a key in recorded vectors
+
+
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
-def test_the_pages_spell_behavior_the_us_way(path):
+def test_the_pages_spell_the_us_way(path):
     """The store and Penny write US English (color, behavior), and the course teaches behavior evals, so a unit never
-    says "behaviour". Unit 10 had it three times and Unit 13 once (COURSE_SOP C12)."""
-    assert not re.search(r"\bbehaviours?\b", path.read_text(encoding="utf-8"), re.I), f"{path.name}: write behavior"
+    says "behaviour". Unit 10 had it three times and Unit 13 once; the 2026-12-17 wording pass found neighbour in Unit 0,
+    favourite in Unit 1 and judgement in two more, so the check reads every common UK spelling (COURSE_SOP C12). Code
+    comments may say colour."""
+    text = path.read_text(encoding="utf-8")
+    text = re.sub(r"/\*.*?\*/|<!--.*?-->|(?<![:\"'])//[^\n]*", "", text, flags=re.S)
+    for quote in SAID_BY_A_CUSTOMER:
+        text = text.replace(quote, "")
+    assert not UK.search(text), f"{path.name}: write the US way, not {UK.search(text) and UK.search(text).group(0)}"
 
 
 def test_a_count_and_a_quoted_message_say_whose_they_are():

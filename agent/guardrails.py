@@ -302,6 +302,12 @@ RAG_RUNS_DAY = 10
 RAG_RUNS_IP_DAY = 40              # a new cookie doesn't start a new count
 RAG_EMBEDS = 60                   # embeddings of a typed question or pasted text, in any 10 minutes
 
+# The trace simulator (/tools/trace, workshop/trace_sim.py) is open to anyone too, and a typed message runs one whole
+# Penny turn, about 5,000 tokens, so it gets a smaller count: TRACE_RUNS_DAY a visitor, TRACE_RUNS_IP_DAY an address.
+# Its sample runs replay recorded traces, which cost nothing and count nothing.
+TRACE_RUNS_DAY = 5
+TRACE_RUNS_IP_DAY = 20
+
 
 # ---- the model: only the ones set up in .env --------------------------------------
 # A request may name a model (the Agent page's Model switch, a lesson's call, the judge lesson), but only one
@@ -326,6 +332,10 @@ LIMIT_WORDS = {
            "answers start again at midnight UTC.",
     "rag_ip": "Your network has used today's live answers. The recorded answers and every knob still work, and live "
               "answers start again at midnight UTC.",
+    "trace": f"You've used today's {TRACE_RUNS_DAY} live runs. Every sample run still replays, and live runs start "
+             "again at midnight UTC.",
+    "trace_ip": "Your network has used today's live runs. Every sample run still replays, and live runs start again at "
+                "midnight UTC.",
     "embeds": "That's a lot of searches in a few minutes. Try again shortly; keyword search still works.",
 }
 

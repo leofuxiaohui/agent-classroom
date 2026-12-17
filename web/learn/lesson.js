@@ -888,7 +888,8 @@
       const marked = ls.findIndex((lb) => lb.taskHere);
       const taskAt = marked >= 0 ? marked : ls.reduce((k, lb, i) => lb.html ? i : k, ls.length - 1);
       const body = typeof s.body === "function" ? s.body() : s.body, wait = (lb) => lb.waits && s.task && !taskState(L, s).done;
-      return `<h2><span class="du-num">Lesson ${L.steps.indexOf(s) + 1}:</span> ${esc(bare(s.title))}</h2><div class="ls-step"><div class="ls-body" data-blk="Read">${linked(body, L.n)}${keyWords(body)}</div>
+      // A hyphenated word (Long-term, top-k) stays whole: a phone broke "Long-" from "term memory".
+      return `<h2><span class="du-num">Lesson ${L.steps.indexOf(s) + 1}:</span> ${esc(bare(s.title)).replace(/\S+-\S+/g, (w) => `<span class="nb">${w}</span>`)}</h2><div class="ls-step"><div class="ls-body" data-blk="Read">${linked(body, L.n)}${keyWords(body)}</div>
         ${ls.map((lb, i) => `<section class="du-try${wait(lb) ? " du-wait" : ""}"${lb.waits ? " data-waits" : ""} data-blk="Try it">${tag(window.icon("play"), "Try it", liveTag(lb))}
           ${lb.do ? `<p class="du-do">${linked(lb.do, L.n)}</p>` : ""}${lb.steps ? `<ol class="du-do-steps">${lb.steps.map((x) => `<li>${linked(x, L.n)}</li>`).join("")}</ol>` : ""}${lb.say ? sayHtml(lb.say, L.n) : ""}${linked(lb.html || "", L.n)}${lb.work ? workHtml(lb.work) : ""}${s.task && i === taskAt ? task : ""}${wait(lb)
             ? `<p class="du-shut-bar du-wait-bar"><span>It opens once the Try it above is done.</span><button type="button" class="du-unshut" data-unwait>Open it now</button></p>` : ""}</section>`).join("")}

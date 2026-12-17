@@ -16,7 +16,7 @@
     const history = [], sizes = [];
     let marks = null;  // the last turn: which chat messages it sent (numbered 1, 2, 3 as in Behind the scenes) and its reply
     el.innerHTML = `<div class="mc">
-      <label class="pg-check"><input type="checkbox" id="mc-on" checked> <b>Send the chat so far</b> with each new message (this is memory)</label>
+      <label class="pg-check"><input type="checkbox" id="mc-on" checked> <span><b>Send the chat so far</b> with each new message (this is memory)</span></label>
       <div class="mc-log" id="mc-log"><p class="ls-note">Try: “Hi, I'm Riley and I ordered a kettle.” Then: “What's my name, and what did I order?”</p></div>
       <form class="ls-row" id="mc-f"><input id="mc-in" placeholder="Type a message" aria-label="Your message" value="Hi, I'm Riley and I ordered a kettle.">
         <button>Send</button><button type="button" class="ls-btn ls-sec" id="mc-new">New chat</button></form>
@@ -98,12 +98,12 @@
       const [a, b] = got, name = nameIn(first.msg), aSaid = says(a.r.content, name), bSaid = says(b.r.content, name);
       const sent = (g) => `${g.sent} ${g.sent === 1 ? "message" : "messages"} (${n(g.r.input_tokens)} tokens in)`;
       let p;
-      if (!name) p = `<b>A</b> sent ${sent(a)} and <b>B</b> sent ${sent(b)}, call 1 among them. There was no name in call 1 to look for: try “Hi, my name is Riley.”`;
+      if (!name) p = `<b>A</b> sent ${sent(a)} and <b>B</b> sent ${sent(b)}, call 1 among them. There was no name in call 1 to look for, so try “Hi, my name is Riley.”`;
       else if (!aSaid && bSaid) p = `<b>A</b> sent ${sent(a)} and never said “${esc(name)}”. <b>B</b> sent ${sent(b)}, call 1 among them, and said “${esc(name)}”. Same question: only <b>B</b>'s request had your name in it.`;
       else if (aSaid && says(q, name)) p = `Your call 2 question has “${esc(name)}” in it, so <b>A</b>'s request had the name too. Ask without it, like “What's my name?”`;
-      else if (aSaid && bSaid) p = `Both said “${esc(name)}” this time, though <b>A</b> sent ${sent(a)} with no name in it: a lucky guess. Run it again.`;
+      else if (aSaid && bSaid) p = `Both said “${esc(name)}” this time, though <b>A</b> sent ${sent(a)} with no name in it, so A made a lucky guess. Run it again.`;
       else if (!aSaid && !bSaid) p = `Neither said “${esc(name)}” this time, though <b>B</b> sent ${sent(b)} with call 1 among them. Read <b>B</b>'s answer, then run it again.`;
-      else p = `<b>A</b> said “${esc(name)}” and <b>B</b> didn't: unusual, so run it again. Only <b>B</b>'s request had call 1 in it (${sent(b)}).`;
+      else p = `<b>A</b> said “${esc(name)}” and <b>B</b> didn't. That's unusual, so run it again. Only <b>B</b>'s request had call 1 in it (${sent(b)}).`;
       sum.innerHTML = `<div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${p}</p></div>`;
     });
   }
@@ -158,12 +158,12 @@
 
   // Sort what Riley said in past chats: remember it, look it up, or forget it.
   const FACTS = [
-    { text: "Riley cooks on an induction stove.", answer: 0, why: "Small, stable, and it makes the next answer better: only pans that work on induction. None of the store's systems keeps it." },
+    { text: "Riley cooks on an induction stove.", answer: 0, why: "It's small and stable, and it lets the next answer suggest only pans that work on induction. No store system keeps it." },
     { text: "Riley's kettle, CP-1007, is in transit.", answer: 1, why: "The order system has it, fresh. A saved copy is wrong the day the kettle arrives." },
     { text: "Riley pasted a card number into the chat by mistake.", answer: 2, why: "Payment data never goes in a memory. Keeping it would spread it to every chat that reads the memory." },
-    { text: "Riley would rather get updates by email than by text.", answer: 0, why: "A preference Riley would expect a store to keep, and it holds for months. Let them see it and change it." },
-    { text: "Riley's pan, CP-1006, cost $55 and was delivered.", answer: 1, why: "Already in the order record, the one place it's kept right. Look it up; don't keep a second copy." },
-    { text: "Riley gave their sister's home address, for a gift.", answer: 2, why: "Someone else's data, given for one job. Use it for that order and keep none of it." },
+    { text: "Riley would rather get updates by email than by text.", answer: 0, why: "Riley would expect a store to keep this preference, and it holds for months. Let them see it and change it." },
+    { text: "Riley's pan, CP-1006, cost $55 and was delivered.", answer: 1, why: "The order record already keeps it right. Look it up, and don't keep a second copy." },
+    { text: "Riley gave their sister's home address, for a gift.", answer: 2, why: "It's someone else's data, given for one job. Use it for that order and keep none of it." },
   ];
   function sorter(el, { cards, buckets, kind }) {
     const picked = cards.map(() => -1);
@@ -250,7 +250,7 @@
     map: {
       "can": "See how an agent remembers a chat, what that costs, and what to keep from one chat to the next.",
       "nodes": {
-        "model": { "t": "Stateless model", "s": "the model keeps nothing between calls: it reads only what is sent", "at": "forget" },
+        "model": { "t": "Stateless model", "s": "the model keeps nothing between calls and reads only what is sent", "at": "forget" },
         "chat": { "t": "Chat history", "s": "every message so far, which the code sends again on each turn", "at": "forget" },
         "cost": { "t": "Token cost", "s": "each turn resends a longer chat, so each one costs a bit more", "at": "long" },
         "trim": { "t": "Context trimming", "s": "keeping only the latest messages: cheaper, but the rest is gone", "at": "long" },
@@ -276,7 +276,7 @@
         body: () => `<p>Each message you send starts a <b>call</b>: one request to the model, and its reply. Riley's “and the pan?” only makes sense next to what came before it. So does the model keep anything from one call to the next?</p>`,
         lab: [{ kind: "compare", live: true, do: "Tell the model your name in call 1. Then ask for it in call 2, two ways: <b>A</b> as a new request, <b>B</b> with call 1 sent along. Open <b>Behind the scenes</b> on each and look for your name.",
           html: `<div id="m12"></div>` },
-          { kind: "ask the model", live: true, do: "Now the code keeps the chat. Chat a few turns and watch the tokens sent (pieces of words) grow under the chat. Then untick the switch and ask about something you said earlier.", html: `<div id="mc"></div>` }],
+          { kind: "ask the model", live: true, do: "Now the code keeps the chat. Chat a few turns, and watch the bars under the chat grow with the tokens (pieces of words) sent each turn. Then untick the switch and ask about something you said earlier.", html: `<div id="mc"></div>` }],
         mount: (el) => { callTwice(el.querySelector("#m12")); miniChat(el.querySelector("#mc")); },
         builders: {
           what: `Between turns the chat waits on the server, found by a conversation id. <b>New chat</b> makes a new id, so no earlier messages are sent. On <a href="/traces">Traces</a>, a turn's context row says how many earlier messages were sent.`,
@@ -298,7 +298,7 @@
           why: "Nothing carries over inside the model, so turn 3's request has to hold turns 1 and 2 itself." } },
 
       { id: "long", short: "✂️ Context trimming", title: "✂️ Context trimming",
-        body: () => `<p>Every turn makes the chat longer. A long chat costs more each turn, and every model has a limit on how much it can read at once, so agents with long chats send only the newest messages. What does that cost?</p>`,
+        body: () => `<p>Every turn makes the chat longer. A long chat costs more each turn, and every model has a limit on how much it reads at once. So agents with long chats send only the newest messages. What does that cost?</p>`,
         lab: { kind: "click to explore", do: `Jordan's ${LONG.length}-message chat about a chipped skillet ends with a question. Slide to keep fewer messages, and see what the model loses.`, html: `<div id="tr-box"></div>` },
         mount: (el) => trimmer(el.querySelector("#tr-box")),
         note: `<li>Cutting by age drops facts by accident.</li><li>Pin the ones that matter, like a name or an order number, or swap the old messages for a short summary.</li>`,
@@ -313,8 +313,8 @@
             html: `<ul class="ls-cards3"><li class="go"><b>Remember</b>Small and stable, and the customer would expect it kept.</li>
               <li class="look"><b>Look it up</b>A system already keeps it, like orders. A copy goes stale.</li>
               <li class="no"><b>Forget</b>Payment data, someone else's details, or a one-off.</li></ul><div id="ac-sort"></div>` },
-          { kind: "click to explore", do: "Here's the Look it up pile at work: run the lookup a new chat makes.", html: `<div id="ac-rec"></div>` },
-          { kind: "click to explore", do: "Last, the Remember pile. Start all three chats, then tick <b>Also save</b> and start the kettle chat again.",
+          { kind: "click to explore", do: "Here's the Look it up pile at work. Run the lookup a new chat makes.", html: `<div id="ac-rec"></div>` },
+          { kind: "click to explore", do: "Last, the Remember pile. Press all three chat buttons, then tick <b>Also save</b> and press the kettle one again.",
             html: `<div id="ac-mem"></div>` }],
         mount: (el) => { sorter(el.querySelector("#ac-sort"), { cards: FACTS, buckets: ["Remember", "Look it up", "Forget"], kind: "across" }); record(el.querySelector("#ac-rec")); keeper(el.querySelector("#ac-mem")); },
         task: {
@@ -340,13 +340,13 @@
         why: "500 for the prompt, 300 for the six messages and 50 for the new one make 850. Next turn the same 850 go again, plus whatever was added.", from: "forget" },
       { q: "Which of these should Penny look up in a new chat, not remember?", options: ["That Riley likes short, plain answers", "Whether Riley's refund went through", "Riley's one-time sign-in code"], answer: 1,
           miss: ["A preference holds for months and no system keeps it, so it's one to remember, if Riley can see and change it.", "", "A one-time code is a secret, and it's useless after one use. Keep it nowhere."],
-        why: "A refund's status changes, and the order system always has today's answer. Remember what only the chat told you; look up what a system already keeps." },
+        why: "A refund's status changes, and the order system always has today's answer. Remember what only the chat told you, and look up what a system already keeps." },
       { q: "Mid-chat, Riley presses New chat and types “and the pan?”. What does the model get?", options: ["The old chat, found by Riley's account", "The prompt and that one message", "A summary of the chat before it"], answer: 1,
           miss: ["The chat is found by its conversation id, not by who is typing. A new chat has a new id, with nothing under it.", "", "Nobody wrote one. A summary exists only if your code makes it and sends it."],
         why: "A new chat starts a new history. The old messages are still saved, but the code sends only this chat's, so “the pan” has nothing to point at.", from: "forget" },
       { q: "Last month Riley told Penny they're left-handed. Today, in a new chat, they ask which knife to buy. Does Penny know?", options: ["Yes: she learned it in last month's chat", "No, unless it was saved and read back", "Yes: the order system keeps it on file"], answer: 1,
           miss: ["The model keeps nothing between calls, and a new chat starts with no earlier messages.", "", "Orders hold what Riley bought, not which hand they cut with. No store system keeps it."],
-        why: "Penny keeps no memory across chats today. To know it, she'd need a long-term memory: the fact saved between chats and read back at the start of the next one." },
+        why: "Penny keeps no memory across chats today. To know it, she'd need a long-term memory, where the fact is saved between chats and read back at the start of the next one." },
       { q: "A 30-turn chat keeps only its newest 10 messages, but the order number was in turn 2. What helps most?", options: ["Send a summary of the older turns, number included", "Make the system prompt much longer and more careful", "Keep the newest 12 messages instead of just 10"], answer: 0,
           miss: ["", "A longer prompt adds rules. It can't bring back a fact from turn 2.", "Two more messages won't reach back: a 30-turn chat has about 60, and turn 2 is near the start. A summary keeps the number however long the chat runs."],
         why: "A summary keeps the facts that matter, the order number among them, for a fraction of the tokens." },

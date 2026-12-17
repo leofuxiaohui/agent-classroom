@@ -37,9 +37,10 @@ BODY = {"agent", "cert", "crm", "desk", "fbp", "gloss", "learn", "monitor", "owp
         "kai-open", "as-bot", "pp-bar-on", "stale"}
 # Rules about a face's frame or Penny's button keep their colors: the drawings sit on a light circle in every look.
 # So do the certificate's paper and what's on it (web/certificate.html): it's a sheet of paper in both looks, the
-# same one that prints and saves as an image, and that page gives it the light ink back in Dark.
+# same one that prints and saves as an image, and that page gives it the light ink back in Dark. (The skill chips
+# went dark on the cream paper, 2.37 to 1, until chips joined the list: UAT row 696.)
 KEEP = re.compile(r"\.face\b|kai-face|cl-launch|penny"
-                  r"|\.ct-(?:paper|kick|level|t|name|list|foot3?|seal|sign|ghost|veil|ring|arc|lock|stamps|st|togo|skills|course)\b", re.I)
+                  r"|\.ct-(?:paper|kick|level|t|name|list|foot3?|seal|sign|ghost|veil|ring|arc|lock|stamps|st|togo|skills|course|chips)\b", re.I)
 
 
 # ---- colors ----------------------------------------------------------------------------------------------------

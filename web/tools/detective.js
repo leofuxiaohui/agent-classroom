@@ -84,7 +84,7 @@
     const pts = cold ? 0 : 100 + (S.relaxed ? 0 : l) + (sharp ? D.sharp : 0);
     const medal = cold ? "cold" : sharp ? "sharp" : "closed", id = cur().id;
     S.results.push({ id, pts, left: l, sharp, cold, medal, opens: S.open.length, wrong: S.wrong1.length + S.wrong2.length,
-      secs: Math.round(S.el), relaxed: S.relaxed });
+      spans: [...S.wrong1], fixes: [...S.wrong2], secs: Math.round(S.el), relaxed: S.relaxed });  // the picks feed the end's lessons
     if ((ORDER[medal] || 0) > (ORDER[B.medals[id]] || 0)) B.medals[id] = medal;
     keep(BEST, B);
     save();
@@ -151,10 +151,10 @@
   function board(c) {
     const T = c.total || 1, show = closed();
     const spans = c.spans.map((s, k) => {
-      const j = k + 1, open = S.open.includes(j) || show, culprit = show && j === c.culprit;
+      const j = k + 1, open = S.open.includes(j) || show, culprit = show && j === c.culprit, mine = show && S.wrong1.includes(j);
       const a = (s.start / T) * 100, w = Math.max(1.2, (s.ms / T) * 100);
-      return `<li class="td-s${culprit ? " culprit" : ""}${open ? " open" : ""}${s.ok ? "" : " bad"}" style="--r:${[-.6, .5, -.3, .7, -.5, .3, -.4][k % 7]}deg">
-        ${culprit ? '<span class="tag">Culprit</span>' : ""}
+      return `<li class="td-s${culprit ? " culprit" : ""}${mine ? " mine" : ""}${open ? " open" : ""}${s.ok ? "" : " bad"}" style="--r:${[-.6, .5, -.3, .7, -.5, .3, -.4][k % 7]}deg">
+        ${culprit ? '<span class="tag">Culprit</span>' : mine ? `<span class="tag">Your pick${S.relaxed ? "" : `<span class="cost"> · −${D.wrong_cost} s</span>`}</span>` : ""}
         <button type="button" class="h" data-span="${j}"${open ? " disabled" : ""} aria-expanded="${open}">
           <span class="n">${j}</span><span class="k ${s.kind === "guardrail" ? "grd" : s.kind}">${KIND[s.kind]}</span>
           <span class="nm">${esc(s.name)}</span>${s.ok ? "" : '<span class="x">✕ error</span>'}<span class="ms">${ms(s.ms)}</span>
@@ -224,11 +224,51 @@
       <p>${nextR ? `<b>${num(nextR[0] - pts)}</b> more points to ${nextR[1]}.` : "The top rank: every case closed with time to spare."}</p></div>`;
   }
 
+  // The end's three lessons come from your run: the red span you picked, the layer you put a fix in, the spans you
+  // picked before the culprit. A clean run (or one saved before the picks were) gets the lesson the cases teach anyway.
+  const ALSO = { code: "A prompt can be talked out of a rule; code can't.",
+    prompt: "The tools and the articles had it right; what she said didn't.",
+    articles: "Penny passed on what the article said, and the article was wrong." };
+  const TITLE = { code: "Code decides what the tools and the loop do.", prompt: "What she says goes in the prompt.", articles: "What she knows goes in the articles." };
+  const lc = (f) => D.fixes[f].replace(/^The /, "the ").replace(/^Code$/, "code");
+  const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+  const times = (n) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
+  function taught(R) {
+    const byId = Object.fromEntries(C.map((c) => [c.id, c])), picks = [];
+    R.forEach((r) => (r.spans || []).forEach((j) => { const c = byId[r.id]; if (c && c.spans[j - 1]) picks.push({ c, j, red: !c.spans[j - 1].ok }); }));
+    const red = picks.filter((p) => p.red), other = picks.filter((p) => !p.red), out = [];
+    const first = (t) => t.split(/(?<=\.) /)[0];
+    if (red.length) {
+      const { c, j } = red[0];
+      out.push([`red fooled you ${times(new Set(red.map((p) => p.c.id)).size)}`, "warn", "Red isn't always the cause.",
+        `In <i>${esc(c.title)}</i> you picked span ${j}, which failed. ${esc(first(c.why))}`, "/learn/errors#read", "Unit 9 · Write notes"]);
+    } else out.push(["red didn't fool you", "good", "Fix what started it.",
+      "In the spinning chat every round failed after the first timeout, so fix that one. In the refund case a timeout came first and Penny recovered: worth a note, not the cause.",
+      "/learn/errors#read", "Unit 9 · Write notes"]);
+    const pairs = {};  // the layer you picked → the one it was: the pair you got wrong most often
+    R.forEach((r) => { const c = byId[r.id]; if (c) (r.fixes || []).forEach((f) => { const k = `${f}>${c.fix}`; (pairs[k] = pairs[k] || []).push(c); }); });
+    const top = Object.entries(pairs).sort((a, b) => b[1].length - a[1].length)[0];
+    if (top) {
+      const [f, fix] = top[0].split(">"), cs = top[1];
+      out.push([`${f} ✕ ${cs.length}`, "warn", TITLE[fix],
+        `In ${andList(cs.map((c) => `<i>${esc(c.title)}</i>`))} you picked ${lc(f)}; ${cs.length === 1 ? "the fix went" : "each fix went"} in ${lc(fix)}. ${ALSO[fix]}`,
+        "/learn/errors#fix", "Unit 9 · Fix the right layer"]);
+    } else {
+      const tally = { code: 0, prompt: 0, articles: 0 };
+      C.forEach((c) => { tally[c.fix] += 1; });
+      out.push([`code ${tally.code} · prompt ${tally.prompt} · articles ${tally.articles}`, "good", "Each fix has its place.",
+        "Money, data and the loop go in code, what she says goes in the prompt, and what she knows goes in the articles.", "/learn/errors#fix", "Unit 9 · Fix the right layer"]);
+    }
+    const clean = R.filter((r) => !r.cold && !r.wrong).length, o = other[0];
+    out.push([`${clean} of ${C.length} clean`, o || clean * 2 < C.length ? "warn" : "good", "A trace shows which step made the decision.",
+      o ? `In <i>${esc(o.c.title)}</i> you picked span ${o.j}; it was span ${o.c.culprit}. Open the spans first: what each step saw says which one went wrong.`
+        : "The kinds, the times and the red marks say where to look; opening a span shows what that step saw.", "/learn/trace#why", "Unit 8 · Debugging with traces"]);
+    return out;
+  }
+
   function endView() {
     const menu = window.Share && !Share.sys() ? ' aria-haspopup="menu" aria-expanded="false"' : "";  // a laptop's Share opens a menu
     const { n, sharp, avg, pts } = stats(), R = S.results, by = Object.fromEntries(R.map((r) => [r.id, r]));
-    const tally = { code: 0, prompt: 0, articles: 0 };
-    C.forEach((c) => { tally[c.fix] += 1; });
     const lesson = (tag, cls, title, body, href, unit) => `<li class="gm-l"><span class="gm-pill ${cls}">${tag}</span><b>${title}</b><p>${body}</p><a href="${href}">${unit} →</a></li>`;
     const r = rank(pts);
     return `<div class="gm-endgrid"><div>
@@ -246,14 +286,7 @@
         return `<li class="${x.cold ? "miss" : ""}"><span class="md" title="${word}" aria-label="${word}">${icon}</span><span>${esc(c.title)}<small>${x.cold ? "went cold" : x.sharp ? "sharp eye" : plural(x.wrong, "wrong answer")}${best}</small></span>
           <span class="fx">${D.fixes[c.fix]}</span><b>${x.pts}</b></li>`;
       }).join("")}</ul></div></div>
-      <div class="gm-card"><h2>What the cases taught you</h2><ul class="gm-learn">
-        ${lesson("look, then open", "good", "A trace shows which step made the decision.",
-          "The kinds, the times and the red marks say where to look; opening a span shows what that step saw.", "/learn/trace#why", "Unit 8 · Debugging with traces")}
-        ${lesson("red isn't always the cause", "warn", "Fix what started it.",
-          "In the spinning chat every round failed after the first timeout, so fix that one. In the refund case a timeout came first and Penny recovered: worth a note, not the cause.", "/learn/errors#read", "Unit 9 · Write notes")}
-        ${lesson(`code ${tally.code} · prompt ${tally.prompt} · articles ${tally.articles}`, "good", "Each fix has its place.",
-          "Money, data and the loop go in code, what she says goes in the prompt, and what she knows goes in the articles.", "/learn/errors#fix", "Unit 9 · Fix the right layer")}
-      </ul></div></div>`;
+      <div class="gm-card"><h2>What the cases taught you</h2><ul class="gm-learn">${taught(R).map((x) => lesson(...x)).join("")}</ul></div></div>`;
   }
 
   function render() {

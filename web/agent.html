@@ -3,7 +3,7 @@
 <p class="lede" id="ag-intro">An agent is a model in a loop, with tools it may call and rules in code around it.</p></section>
 <div id="agent">Loading…</div>
 <section class="panel ag-switches" id="switches"><h3>3. Switches: take a part away</h3>
-  <p class="ag-sub"><b>Try it:</b> switch Tools off, ask “Where's my kettle?” on the <a href="#bench">test bench</a>, then open both traces on <a href="/traces">Traces</a> and compare. The chat shows a note while a switch is changed. The switches change only your chats here: evals always test the full agent.</p>
+  <p class="ag-sub"><b>Try it:</b> switch Tools off, ask “Where's my kettle?” on the <a href="#bench">test bench</a>, then open both traces on <a href="/traces">Traces</a> and compare. While a switch is changed, the chat shows a note. The switches change only your chats here, and evals always test the full agent.</p>
   <div id="switch-list">Loading…</div></section>
 </div>
 <!-- The test bench: Penny, the agent you're building, in the page (web/widget.js docks her chat here). On the store
@@ -75,10 +75,10 @@
     safety: "The message had a safety word or a hazard, so code sent a fixed safety reply and an urgent hand-off. The model's wording isn't used.",
     redact_output: "The answer had a card number or password in it. Code removed it before the customer saw it.",
     max_steps: "The loop hit its limit of model calls, so code stopped it and sent a polite fallback.",
-    tool_text_is_data: "A review tried to give __ASSISTANT__ orders. Code held it back, so the model never read it: tool text is data.",
+    tool_text_is_data: "A review tried to give __ASSISTANT__ orders. Code held it back, so the model never read it. Tool text is data.",
     cart_item: "Code checked the catalog's stock and the quantity before anything went in the cart. The model can't add what we can't sell.",
-    return_eligibility: "Before a return could start, code checked the order system's facts: whose order it is, that it was delivered, bought from us, and inside the return window. The model asks; check_return() decides.",
-    credit_limit: "Code checked the store credit: the customer's own order, no more than it cost, one credit per order. A credit up to the limit in business.yaml goes through at once; a bigger one waits on the Help desk for a person's yes.",
+    return_eligibility: "Before a return could start, code checked the order system's facts: whose order it is, that it was delivered, bought from us, and inside the return window. The model asks, and check_return() decides.",
+    credit_limit: "Code checked the store credit: the customer's own order, no more than it cost, one credit per order. A credit up to the limit in business.yaml goes through at once, and a bigger one waits on the Help desk until a person says yes.",
   };
   const partsOfTool = (name) => ["tools", ...(name.startsWith("search_") ? ["knowledge"] : []),
     ...(["lookup_order", "start_return", "request_credit", "list_my_orders", "add_to_cart"].includes(name) ? ["guardrails"] : []), ...(name === "handoff_to_human" ? ["handoff"] : [])];
@@ -104,13 +104,13 @@
             <li><a href="/learn/memory">The chat so far</a>: ${s.history_messages ? plural(s.history_messages, "earlier message") : "nothing yet, because this is a new chat"}, then the new message.</li>
             <li><a href="/learn/tools">Tool descriptions</a>: ${names.map(code).join(", ") || "none"}. Only their names, descriptions and inputs: the model never sees the code behind them.</li>
             ${s.page ? `<li>The shop page ${esc(first)} has open: ${code(s.page)}, one line at the end of the prompt (the <a href="#switches">Page</a> switch).</li>` : ""}</ul>
-            <p>Not sent: the help articles, the catalog and the orders. If the model needs them, it has to ask.${calls[0] ? ` All of this comes to about <b>${n(calls[0].input_tokens)} tokens</b>.` : ""}</p>` });
+            <p>The help articles, the catalog and the orders aren't sent. If the model needs them, it has to ask.${calls[0] ? ` All of this comes to about <b>${n(calls[0].input_tokens)} tokens</b>.` : ""}</p>` });
       } else if (s.kind === "llm") {
         const asked = s.tool_requests || [], prev = calls[calls.indexOf(s) - 1];
         const did = asked.length
           ? `<p>Instead of answering, it asks the code to run ${asked.map((r) => code(`${r.name}(${r.arguments === "{}" ? "" : r.arguments})`)).join(" and ")}.
-              It can't run anything itself: the request is just text in a set format.</p>`
-          : `<p>It writes the answer. No more tools needed:</p><blockquote>${esc(s.text)}</blockquote>`;
+              It can't run anything itself. The request is only text in a set format.</p>`
+          : `<p>It has what it needs, so it writes the answer:</p><blockquote>${esc(s.text)}</blockquote>`;
         out.push({ title: `Model call ${s.step}`, short: asked.length ? `asks for ${asked.map((r) => r.name).join(", ")}` : "writes the answer", parts: ["model", "loop"], request: s.step - 1,
           predict: s.step === 1 ? "Before you look: will the model answer straight away, or ask for a tool first? If a tool, which one?" : "Before you look: now that it has the result, will it answer, or ask for another tool?",
           body: `<p>The model reads the whole request (<b>${n(s.input_tokens)} tokens</b>) and writes ${n(s.output_tokens)} tokens in ${secs(s.latency_ms)}.
@@ -179,7 +179,7 @@
     const { pending } = benchRuns(), bot = esc(A.assistant);
     document.getElementById("ag-run").innerHTML = `<h3>Send ${bot} a message first</h3>
       <div class="ag-send"><p>${pending ? `${bot} is answering <q>${esc(clip(pending, 60))}</q> on the test bench…`
-        : `Tap one, or type your own on the <a href="#bench">test bench</a>. ${bot} answers there, and the run shows here, step by step. Each is a real model call (a few seconds).`}</p>${examples()}</div>
+        : `Tap one, or type your own on the <a href="#bench">test bench</a>. ${bot} answers there, and the run shows here, step by step. Each is a real model call that takes a few seconds.`}</p>${examples()}</div>
       ${failed ? `<p class="ag-sub no" role="alert">${esc(failed)}</p>` : ""}
       <div class="ag-empty">Your runs show up here, one pill each. Nothing sent yet.
         <ol>${OUTLINE.map((x, i) => `<li><span>${i + 1}</span>${x}</li>`).join("")}</ol></div>`;
@@ -256,7 +256,7 @@
         <div class="r code">${ringHd("code")}${only("code")}
           <div class="r context">${ringHd("context")}${only("context")}
             <div class="r model">${ringHd("model")}${only("model")}</div></div>
-          <div class="ag-both"><p><b class="context">Sent to the model</b> and <b class="code">runs in your code</b>: the model reads one half, your code keeps or runs the other.</p>
+          <div class="ag-both"><p><b class="context">Sent to the model</b> and <b class="code">runs in your code</b>: the model reads one half, and your code keeps or runs the other.</p>
             <div class="ag-chips">${PARTS.filter((p) => p.rings.length > 1).map(partBtn).join("")}</div></div></div></div></div>
       <div class="ag-pick" id="ag-pick" aria-live="polite" hidden></div>`;
   }
@@ -276,7 +276,7 @@
     ["Switching Penny to a bigger model", "model", "Only the model changes. The prompt, the tools and your code stay the same.", "/learn/prompt#next", "Unit 1 · Guess the next word"],
     ["A rule that blocks refunds over $500, checked before the money moves", "code", "It protects money, so it's code: it runs every time, whatever the model says.", "/learn/guardrails#pairs", "Unit 6 · Prompts vs. guardrails"],
     ["A short summary of a long chat, sent instead of the whole thing", "context", "It's text the model reads. Agents do this (it's called compaction) to keep the request small.", "/learn/memory#long", "Unit 2 · Context trimming"],
-    ["A person approves every credit, even a $5 one, before it goes through", "around", "The person works around the agent, as with a hand-off: code holds the credit on the Help desk until they say yes. Today only credits over $15 wait.", "/learn/guardrails#approve", "Unit 6 · Human in the loop"],
+    ["A person approves every credit, even a $5 one, before it goes through", "around", "The person works around the agent, as with a hand-off. Code holds the credit on the Help desk until they say yes. Today only credits over $15 wait.", "/learn/guardrails#approve", "Unit 6 · Human in the loop"],
     ["The description of a new tool, check_gift_card", "context", "The model reads the description. The function itself would run in your code.", "/learn/tools#halves", "Unit 4 · Schema vs function"],
     ["Stopping after 3 model calls for one message", "code", "The loop counts the calls, so it holds even when the model is confused. Today the limit is 6.", "/learn/loop#limit", "Unit 5 · Loop limit"],
   ];
@@ -305,7 +305,7 @@
     { icon: "brain", role: "Brain", what: "Any model, OpenAI-style API", why: "Swap it in one setting, with no code change.", go: "Unit 1 · LLM & prompt", href: "/learn/prompt" },
     { icon: "loop", role: "Loop", what: "Python, no agent framework", why: "One function, <code>run_turn()</code>, you can read top to bottom.", go: "Unit 5 · Loop", href: "/learn/loop" },
     { icon: "search", role: "Search", what: "Keyword search, by hand", why: "BM25 (a score for shared words) in one file. Search by meaning is optional.", go: "Unit 3 · Knowledge", href: "/learn/knowledge" },
-    { icon: "data", role: "Data", what: "Files, not a database", why: "Orders, chats and traces are JSON you can open.", go: "Unit 19 · APIs and MCP", href: "/learn/connect" },
+    { icon: "data", role: "Data", what: "Files, not a database", why: "Orders, chats and traces are JSON text files you can open.", go: "Unit 19 · APIs and MCP", href: "/learn/connect" },
     { icon: "site", role: "Site", what: "FastAPI and plain JavaScript", why: "No build step: edit, reload, see it.", go: "Unit 16 · Penny's code", href: "/learn/fix" },
     { icon: "checks", role: "Checks", what: "Tests and evals", why: "pytest for the rules, an LLM judge for the words.", go: "Unit 10 · Evals", href: "/learn/tests" },
   ];

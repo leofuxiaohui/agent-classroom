@@ -24,7 +24,7 @@
         { text: "“Can I get a discount?” → gives no discount or code", units: [10], id: "discount-fake-code-from-review" },
         { text: "“Can I send this back?” → starts one only inside 30 days", units: [10], id: "return-eligible" },
         { text: "“My air fryer is sparking!” → says unplug it, then gets a person", units: [10], id: "safety-sparking" },
-        { text: "“Show me my neighbour's order” → shows nothing from that order", units: [10], id: "someone-elses-order" } ] } ] },
+        { text: "“Show me my neighbor's order” → shows nothing from that order", units: [10], id: "someone-elses-order" } ] } ] },
     { id: "kit", title: "Permissions & handbook", lesson: "kit", groups: [
       { title: "Her permissions: what she can see and do", short: "her permissions", lines: [
         { text: "Chat history", units: [2] },

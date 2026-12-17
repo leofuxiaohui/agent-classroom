@@ -116,7 +116,7 @@ def test_two_halves_marks_each_part_the_same_on_both_sides(api):
     the page cuts it. The rule checks are marked only where the code really checks a guardrail."""
     t = page("tools")
     for words in ["what the model asks for", "how it tells when the tool fits", "the inputs it fills in",
-                  "the same name: the request runs this", "the inputs, as arguments", "never by the model",
+                  "the same name, so asking for it runs this", "the inputs, as arguments", "never by the model",
                   "runs here, where the model can't skip it", "what goes back to the model"]:
         assert words in t, words
     for tool in api.get("/api/agent").json()["tools"]:
@@ -178,7 +178,7 @@ def test_the_cart_marks_turn_the_input_the_rule_caught_red():
     copper = next(o for o in kettle["variants"]["options"] if o["name"] == "Copper")
     assert guardrails.check_cart_item(kettle, None, 12)[1].startswith("bad_quantity:")
     assert guardrails.check_cart_item(kettle, copper, 1)[1].startswith("out_of_stock:")
-    for words in ["what the model filled in, and all the check reads", "the rule in code: it caught the ${caught}, and says why",
+    for words in ["what the model filled in, and all the check reads", "the rule in code, which caught the ${caught} and says why",
                   "what the model is told, so it can explain"]:
         assert words in t, words
 
@@ -322,8 +322,8 @@ def test_search_as_a_tool_labels_the_chunks_and_says_why_when_the_help_center_wa
         return best
     days = p["values"]["return_window"]
     assert from_prompt(f"You have {days} days from delivery to start a return.") == f"Returns: {days} days from delivery."
-    assert from_prompt("Hi! How can I help?") == "" and "No search this time: the model decided it didn't need one." in k
-    assert "No search: the answer was already in the prompt" in k and "Ask again: it may check anyway." in k
+    assert from_prompt("Hi! How can I help?") == "" and "No search this time. The model decided it didn't need one." in k
+    assert "No search: the answer was already in the prompt" in k and "Ask again, and it may check anyway." in k
     # The task's "Show me" uses the kettle question, which searches every time; the returns question often doesn't.
     kettle = json.loads(re.search(r"const TOOL_QS = (\[.*?\]);", k)[1])[2][0]
     assert kettle.startswith("My kettle's light") and f"Press the kettle question, “{kettle}”." in k

@@ -288,6 +288,53 @@ def rag_refund() -> None:
                 table[who] -= 1
 
 
+# ---- the trace simulator's live runs: a count a day, per visitor and per address (guardrails.TRACE_RUNS_DAY) --
+_trace = {"day": "", "visitor": {}, "ip": {}}
+
+
+def _trace_today() -> None:
+    day = _day()
+    if _trace["day"] != day:
+        _trace.update(day=day, visitor={}, ip={})
+
+
+def trace_runs_left() -> int | None:
+    """How many live runs this visitor has left today. None on a laptop, where your own key pays and nothing counts."""
+    v = CURRENT.get()
+    if not HOSTED or v is None:
+        return None
+    with _budget_lock:
+        _trace_today()
+        return max(0, min(guardrails.TRACE_RUNS_DAY - _trace["visitor"].get(v.id, 0),
+                          guardrails.TRACE_RUNS_IP_DAY - _trace["ip"].get(v.ip, 0)))
+
+
+def trace_run() -> None:
+    """Before a live run: count it, or raise OverLimit if this visitor or their address has used today's."""
+    v = CURRENT.get()
+    if not HOSTED or v is None:
+        return
+    with _budget_lock:
+        _trace_today()
+        if _trace["visitor"].get(v.id, 0) >= guardrails.TRACE_RUNS_DAY:
+            raise OverLimit(guardrails.LIMIT_WORDS["trace"])
+        if _trace["ip"].get(v.ip, 0) >= guardrails.TRACE_RUNS_IP_DAY:
+            raise OverLimit(guardrails.LIMIT_WORDS["trace_ip"])
+        _trace["visitor"][v.id] = _trace["visitor"].get(v.id, 0) + 1
+        _trace["ip"][v.ip] = _trace["ip"].get(v.ip, 0) + 1
+
+
+def trace_refund() -> None:
+    """Penny failed, so the run gave nothing: it doesn't count."""
+    v = CURRENT.get()
+    if not HOSTED or v is None:
+        return
+    with _budget_lock:
+        for table, who in ((_trace["visitor"], v.id), (_trace["ip"], v.ip)):
+            if table.get(who, 0) > 0:
+                table[who] -= 1
+
+
 def rag_embed_ok(now: float | None = None) -> bool:
     """One more embedding for this visitor? guardrails.RAG_EMBEDS in any 10 minutes."""
     v = CURRENT.get()

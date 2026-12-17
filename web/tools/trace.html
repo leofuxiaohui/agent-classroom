@@ -1,0 +1,91 @@
+<!-- The trace simulator's page body: workshop/trace_sim.py puts it inside <main class="ts"> under the site's bar, and
+     fills {RUNS_DAY}, {SHARE}, {TRIES}, {BREAKS}, {MAX}, {COURSE}, {POSTS} and {FAQ}. web/tools/trace.js runs it;
+     web/tools/trace.css styles it. -->
+  <section class="ts-hero">
+    <div class="tl-title"><h1>Trace simulator</h1>{SHARE}</div>
+    <p class="ts-lede">Send Penny, a store's AI agent, a message and watch her trace draw itself: each model call, tool and guardrail, with its time and cost. Then break it.</p>
+    <div class="bench">
+      <div class="chips" id="try"><span class="clbl">Try a message</span>{TRIES}</div>
+      <div class="chips" id="breaks"><span class="clbl">Break it on purpose</span>{BREAKS}</div>
+    </div>
+  </section>
+
+  <div class="play">
+    <aside class="card chat" aria-label="The chat">
+      <div class="ch-head"><img src="/static/art/penny.svg" alt="" width="34" height="34"><div><b>Penny</b><small>Copper Pot's service agent · you're Riley, a made-up customer</small></div></div>
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="callout" id="callout" hidden></div>
+      <form class="ask-row" id="ask">
+        <label class="sr" for="msg">Your own message to Penny</label>
+        <input id="msg" maxlength="{MAX}" placeholder="Or type your own message" autocomplete="off" enterkeyhint="send">
+        <button class="btn small" type="submit" id="send">Send</button>
+      </form>
+      <p class="runs" id="runs"></p>
+    </aside>
+
+    <section class="card trace" id="trace" aria-labelledby="trTitle">
+      <div class="tr-head">
+        <h2 id="trTitle">The trace</h2>
+        <div class="seg" role="tablist" aria-label="How to show the trace">
+          <button type="button" role="tab" id="vWf" aria-selected="true" aria-controls="pWf">Waterfall</button><button type="button" role="tab" id="vTree" aria-selected="false" aria-controls="pTree" tabindex="-1">Tree</button><button type="button" role="tab" id="vOtel" aria-selected="false" aria-controls="pOtel" tabindex="-1">OpenTelemetry</button>
+        </div>
+      </div>
+      <div class="transport" id="transport">
+        <button type="button" class="tbtn" id="tStart" aria-label="Back to the start">⏮</button>
+        <button type="button" class="tbtn big" id="tPlay" aria-label="Play">▶</button>
+        <button type="button" class="tbtn" id="tNext" aria-label="Next span">⏭</button>
+        <span class="clock" id="clock" aria-live="off">0.00 s</span>
+        <input type="range" class="scrub" id="scrub" min="0" max="1000" step="1" value="0" aria-label="Time in the turn">
+        <span class="seg" id="speed" role="group" aria-label="Speed"><button type="button" data-v="1" aria-pressed="true">1×</button><button type="button" data-v="0.25" aria-pressed="false">¼×</button></span>
+      </div>
+      <div id="pWf" role="tabpanel" aria-labelledby="vWf">
+        <div class="wf" id="wf"></div>
+        <p class="hint" id="wfHint">Time runs left to right. <span class="who m">model</span> can answer differently each time; <span class="who c">code</span> runs the same way every time. Click a bar to open its span.</p>
+      </div>
+      <div id="pTree" role="tabpanel" aria-labelledby="vTree" hidden>
+        <ul class="tree" id="tree"></ul>
+        <p class="hint">The turn is the root span and each step is a child of it, under the names tracing tools read. A step shows when it starts and gets its status when it ends. Click one to open its span.</p>
+      </div>
+      <div id="pOtel" role="tabpanel" aria-labelledby="vOtel" hidden>
+        <div class="json"><pre id="json"></pre></div>
+        <div class="copy"><button class="btn small ghost" type="button" id="copyJson">Copy as JSON</button><span class="note" id="copied" aria-live="polite"></span></div>
+        <p class="hint">The same spans as OpenTelemetry, the open standard Phoenix, Langfuse and LangSmith read. A span is written when it ends, with its end time and status, so the turn, the root, is written last. Penny's code sends them with agent/otel.py.</p>
+      </div>
+      <p class="now" id="now" aria-live="polite"></p>
+      <div class="detail" id="detail" hidden></div>
+    </section>
+  </div>
+
+  <section class="card cmp" id="cmp" aria-labelledby="cmpTitle">
+    <div class="cmp-head">
+      <h2 id="cmpTitle">Compare two runs</h2>
+      <label class="with">Compare with <select id="cmpWith"></select></label>
+    </div>
+    <div id="cmpRuns"></div>
+    <ul class="diffs" id="diffs" aria-label="What changed"></ul>
+  </section>
+
+  <section class="card split" id="split" aria-labelledby="splitTitle">
+    <h2 id="splitTitle">Where the time and money went</h2>
+    <div class="sx"><div id="splitTime"></div><div id="splitCost"></div></div>
+    <p class="note" id="splitNote"></p>
+  </section>
+
+  <section class="learn">
+    <h2>Learn why</h2>
+    <div class="two">
+      <section class="card">
+        <h3>In the free course</h3>
+        <ul class="plain">{COURSE}</ul>
+      </section>
+      <section class="card">
+        <h3>On the blog</h3>
+        <ul class="plain">{POSTS}</ul>
+      </section>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2>Questions people ask</h2>
+{FAQ}
+  </section>

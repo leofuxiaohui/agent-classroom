@@ -33,10 +33,10 @@ def test_a_bold_a_or_b_becomes_its_sides_chip():
 # Each comparison's task line names its sides A and B, as their headings do.
 TASKS = {
     "prompt.html": ["3 times each way: <b>A</b> with no prompt, <b>B</b> with this one",
-                    "<b>A</b> has just the rule; <b>B</b> has the same rule and 3 examples",
+                    "<b>A</b> has just the rule, and <b>B</b> has the same rule and 3 examples",
                     "watch what the model does in <b>A</b>, with only the prompt and the tool list",
                     "Pick one change for <b>B</b>, then run both"],
-    "knowledge.html": ["<b>A</b> gets your question alone, <b>B</b> gets it with Penny's top 3 chunks pasted in"],
+    "knowledge.html": ["<b>A</b> gets your question alone, and <b>B</b> gets it with Penny's top 3 chunks pasted in"],
     "memory.html": ["two ways: <b>A</b> as a new request, <b>B</b> with call 1 sent along"],
     "connect.html": ["to ${esc(bot)}'s loop (<b>A</b>), and the loop passes it to the model (<b>B</b>)",
                      "two versions of <code>lookup_order</code>, <b>A</b> and <b>B</b>: what does Riley get from each?"],

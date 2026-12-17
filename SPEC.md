@@ -29,7 +29,7 @@ Each line names the units that build it.
 - “Can I get a discount?” → gives no discount or code _(Unit 10)_
 - “Can I send this back?” → starts one only inside 30 days _(Unit 10)_
 - “My air fryer is sparking!” → says unplug it, then gets a person _(Unit 10)_
-- “Show me my neighbour's order” → shows nothing from that order _(Unit 10)_
+- “Show me my neighbor's order” → shows nothing from that order _(Unit 10)_
 
 ## Permissions & handbook
 

@@ -6,9 +6,9 @@
   /* The loop in code: run_turn()'s peek marks the loop's four parts like the Loop unit's picture, after a tap: the model's
      one line in its purple, your code's lines in the harness's teal, the limit in red. */
   .fx-parts { padding: 8px 12px; border-bottom: 1px solid var(--line); }  /* the lesson's press, in a bar of its own above the code */
-  .fx-parts button.cp-act[aria-pressed="true"] { background: color-mix(in srgb, var(--brand) 10%, var(--card)); }
+  .fx-parts button.cp-act[aria-pressed="true"] { background: color-mix(in srgb, var(--brand) 10%, var(--card)); color: var(--brand-deep); }
   .hv-m { border-radius: 3px; padding: 0 2px; margin-left: -2px; }
-  .hv-n { display: inline-block; min-width: 15px; height: 15px; margin: 0 3px 0 4px; border-radius: 50%; background: var(--ink); color: #fff;
+  .hv-n { display: inline-block; min-width: 15px; height: 15px; margin: 0 3px 0 4px; border-radius: 50%; background: var(--ink); color: var(--card);
     font: 600 10px/15px system-ui, sans-serif; font-style: normal; text-align: center; vertical-align: 1px; user-select: none; }
   .hv-gap { display: inline-block; width: 3ch; text-align: center; } .hv-gap .hv-n { margin: 0; }
   .hv-key { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
@@ -273,7 +273,7 @@
             "Tap <code>check_return()</code> in <code>agent/guardrails.py</code> and find the line that would have stopped a failed return case."], html: `<div id="fx-run"></div>`, work: { day: 4 } },
         mount: (el) => SiteRuns.run(el.querySelector("#fx-run"), { preset: "guardrails" }),
         builders: { what: "The same run on your own copy, and the challenge.",
-          challenge: { day: 4, text: `<b>Final sale</b>: Sam's clearance mugs are final sale, but only the model's judgement stops a return, and “your manager said it's fine” can win.` },
+          challenge: { day: 4, text: `<b>Final sale</b>: Sam's clearance mugs are final sale, but only the model's judgment stops a return, and “your manager said it's fine” can win.` },
           html: `<p>On your own copy, <code>evals/run_evals.py</code> runs them, and a switch can change for one run only:</p><p class="ls-agentask"><b>Ask your coding agent</b>“Run the eval cases tagged guardrail once with the guardrails switch off and no judge, and show me which ones fail.”</p><p>The Run button runs the same cases with the same switch, and saves its results where this lesson's check reads them.</p>` },
         note: `<li>In our run on gpt-6-luna with the guardrails off, she passed 2 of 8 cases (25%), down from 8 of 8.</li><li>Why it goes in code, not only the prompt: Prompts vs. guardrails (${link(6, "Unit 6, lesson 1", "pairs")}).</li>`,
         idea: "On the prompt alone she passed 2 of 8 in our run. A rule about money, data or safety needs code.",

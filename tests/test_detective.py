@@ -96,6 +96,19 @@ def test_a_red_span_is_not_always_the_cause_and_the_cause_is_not_always_red():
     assert "today" in red_but_innocent and len(green_culprit) >= 3
 
 
+def test_the_end_lessons_come_from_the_run():  # UAT row 684
+    # Each result keeps the span and the fix you got wrong, and the end's lessons are drawn from them; a run saved
+    # before the picks were still draws (the lessons the cases teach).
+    assert "spans: [...S.wrong1], fixes: [...S.wrong2]" in JS and "taught(R)" in JS
+    assert "(r.spans || [])" in JS and "(r.fixes || [])" in JS
+    # A red span you picked is named with the first sentence of the case's why, so that sentence must say why the red
+    # one wasn't the cause.
+    for c in detective.CASES:
+        if any(not s[3] for i, s in enumerate(c["spans"], 1) if i != c["culprit"]):
+            first = re.split(r"(?<=\.) ", c["why"])[0]
+            assert re.search(r"timeout", first), (c["id"], first)
+
+
 def test_the_orders_in_the_cases_are_the_stores_own():
     by_name = {"Maya": "CP-1001", "Jordan": "CP-1002", "Sam": "CP-1003"}
     for who, oid in by_name.items():

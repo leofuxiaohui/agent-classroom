@@ -174,7 +174,7 @@ def test_each_success_metric_says_how_she_could_make_it_go_up():
     for x in ("Chats answered", "Chats Penny handled alone", "Problems fixed"):  # each names its own metric, not "this number"
         assert f'label: "{x}", n: ' in nums and f'says: "{x} goes up ' in nums, x
     assert "This number" not in PAGE and "Tap each number" not in PAGE
-    assert "We wait 2 days: if the customer hasn't written back about it, it counts as fixed." in nums
+    assert "We wait 2 days. If the customer hasn't written back about it, it counts as fixed." in nums
 
 
 def test_the_done_card_unfolds_the_whole_spec_on_the_page():

@@ -53,6 +53,20 @@
           <label class="f">Come back within 48 hours<small>share of the resolved ones: a person takes them after all</small><span class="inp"><input id="reopen" type="number" min="0" max="100" step="1" inputmode="decimal"><span>%</span></span></label>
         </div>
       </details>
+      <details class="fold" id="handFold">
+        <summary id="handSum"></summary>
+        <div class="fields one">
+          <label class="f">How much longer<small>than a fresh chat: a person reads the agent's chat first</small><span class="inp"><input id="handoff" type="number" min="0" max="200" step="5" inputmode="decimal"><span>%</span></span></label>
+        </div>
+        <p class="derived" id="handOut"></p>
+      </details>
+      <details class="fold" id="rampFold">
+        <summary id="rampSum"></summary>
+        <div class="fields one">
+          <label class="f"><span id="rampLabel">Months to reach its full rate</span><small>a new agent often starts lower and climbs as you fix what it misses</small><span class="inp"><input id="ramp" type="number" min="0" max="24" step="1" inputmode="numeric"></span></label>
+        </div>
+        <p class="derived" id="rampOut"></p>
+      </details>
     </section>
 
     <section class="card grp" aria-labelledby="g3">
@@ -104,6 +118,7 @@
         <div class="paid" id="paid" aria-hidden="true" hidden></div>
         <p class="tip" id="payTip" aria-hidden="true" hidden></p>
       </div>
+      <p class="hours" id="hours"></p>
       <p class="per" id="perReal"></p>
     </div>
     <div class="acts"><button type="button" class="bl-sh" id="csv"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-4-4 4 4 4-4M6 19h12"/></svg>Download as CSV</button></div>
@@ -112,7 +127,7 @@
 </div>
 
 <h2 id="how">How the sum works</h2>
-<p class="lede under">Eight lines in three parts, with your numbers in them. Nothing is hidden: this is the whole method.</p>
+<p class="lede under"><span id="lineCount">Eight</span> lines in three parts, with your numbers in them. Nothing is hidden: this is the whole method.</p>
 <div class="card fall" id="fall">
   <p class="fall-head"><b>Where each month's money goes</b><span id="fallHint">point at a bar to find its line</span></p>
   <svg id="fallChart" role="group" aria-label="Where each month's money goes, as bars"></svg>
@@ -131,7 +146,6 @@
     <ul class="plain">
       <li>If your team is salaried, saved time goes to other work. It comes off the bill only when you hire less.</li>
       <li>A person may still glance over chats the agent closed. If so, lower a person's cost per chat a little.</li>
-      <li>A hand-off can take a person longer than a fresh chat, since they read the chat first.</li>
       <li>Customers who give up without writing back look resolved but aren't.</li>
     </ul>
   </section>

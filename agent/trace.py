@@ -27,7 +27,8 @@ class Trace:
                  source: str = "chat", channel: str = "text"):
         self.data = {
             "trace_id": "tr_" + uuid.uuid4().hex[:10],
-            "source": source,  # chat (a person in the widget), bench (the Agent page's test bench) or eval (evals/run_evals.py)
+            "source": source,  # chat (a person in the widget), bench (the Agent page's test bench), eval (evals/run_evals.py)
+            # or sim (a message typed into the trace simulator at /tools/trace, workshop/trace_sim.py)
             "channel": channel,  # text (typed), voice (the mic in the chat) or phone (a call): agent/voice.py
             "conversation_id": conversation_id,
             "customer_id": customer_id,

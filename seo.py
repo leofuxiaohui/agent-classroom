@@ -353,6 +353,8 @@ article td code { overflow-wrap: anywhere; }
   box-shadow: 2px 2px 0 var(--ink); cursor: pointer; white-space: nowrap; }
 .bl-sh:hover { background: #eef7f4; } .bl-sh[aria-expanded=true] { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
 .bl-sh svg, .bl-share svg { width: 15px; height: 15px; flex: none; }
+/* On a touch screen the pill keeps its 30 points but takes a 44-point tap: it sits by the author's link (UAT row 696) */
+@media (pointer: coarse) { .bl-sh { position: relative; } .bl-sh::after { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); } }
 /* A free tool's title and its Share pill (seo.tool_share): the pill beside the title, under it when there's no room */
 .tl-title { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 4px; }
 .tl-title .bl-sh { margin-left: 0; flex: none; }
@@ -629,7 +631,8 @@ article .vz-quote { margin: 0; padding: 4px 0 4px 18px; border-left: 5px solid v
 .vz-lane > div { border: 1.5px solid var(--ink); border-radius: 10px; padding: 8px 10px; background: var(--card); font-size: 14px; line-height: 1.4; height: 100%; box-sizing: border-box; }
 .vz-lane > .vz-end { font-weight: 650; background: #e6f4ef; }
 .vz-lane > span { text-align: center; font-weight: 700; }
-@media (max-width: 600px) { .vz-lane { grid-template-columns: 1fr; gap: 4px; } .vz-lane > b { margin-top: 6px; } .vz-lane > span { transform: rotate(90deg); line-height: 1; } }
+@media (max-width: 600px) { .vz-lane { grid-template-columns: 1fr; gap: 4px; } .vz-lane > b { margin-top: 6px; } .vz-lane > span { transform: rotate(90deg); line-height: 1; justify-self: center; } }
+/* justify-self: a full-width arrow turned on its end stood 300 points tall over the boxes above and below it (UAT row 696) */
 .vz-row { margin: 0 0 12px; }
 .vz-row > small { display: block; font-size: 13.5px; color: var(--muted); margin-bottom: 4px; }
 .vz-track { display: flex; gap: 3px; }
@@ -851,7 +854,7 @@ article h2 { scroll-margin-top: 76px; }
   .bl-hub ~ main .bl-track { scroll-margin-top: 108px; }
   .bl-grid b { font-size: 17px; }
   .bl-grid .bl-stat em { font-size: 22px; }
-  .bl-btn { min-height: 40px; padding: 0 16px; font-size: 15px; }
+  .bl-btn { min-height: 44px; padding: 0 16px; font-size: 15px; }  /* 44: the hub's Start the free course sits by the logo */
   .bl-wrap { padding: 18px 16px 48px; }
   article h2 { font-size: 23px; }
   article th, article td { padding: 10px 8px; }  /* a table that stays a grid keeps room for its words */
@@ -866,6 +869,10 @@ article h2 { scroll-margin-top: 76px; }
   .bl-stack td[data-k]::before { content: attr(data-k); display: table; margin-bottom: 3px; }
   .bl-stack td[data-k]:not([class])::before { border: 0; padding: 0; font-size: 12px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
 }
+/* The bar's button gets shorter on a narrow phone, as the home page's does, so logo and button fit without a sideways
+   scroll: "Start the course" at 375, "Start" at 360 and under (its aria-label keeps the whole name) */
+@media (max-width: 400px) { .bl-top .bl-btn .bl-free { display: none; } }
+@media (max-width: 370px) { .bl-top .bl-btn .bl-rest { display: none; } }
 /* The same cross-fade as the app's pages on a phone (web/style.css), so a link from the landing page into the blog
    finishes its transition instead of aborting it. */
 @media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
@@ -953,7 +960,7 @@ def _bar(active: str = "", extra: str = "", hub: bool = False) -> str:
     cur = ' aria-current="page"'
     return f"""<header class="bl-bar{' bl-hub' if hub else ''}"><div class="bl-top"><a class="bl-brand" href="/"><img src="/static/art/kai-paper.svg" alt="" width="28" height="28">{SITE_NAME}</a>
 <nav aria-label="Site"><a href="/"{cur if active == "home" else ""}>Home</a><a href="/blog"{cur if active == "blog" else ""}>Blog</a><span class="bl-dd"><a href="/tools"{cur if active == "tools" else ""}>Tools</a><span class="bl-dd-menu">{_tools_menu()}</span></span><a href="/about"{cur if active == "about" else ""}>About me</a><a class="bl-gh" href="{REPO}" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub">{GH_MARK}</a></nav>
-<a class="bl-btn" href="/learn/plan">Start the free course</a></div>{extra}</header>"""
+<a class="bl-btn" href="/learn/plan" aria-label="Start the free course">Start<span class="bl-rest">&nbsp;the <span class="bl-free">free </span>course</span></a></div>{extra}</header>"""
 
 
 # Who's who, in each .md copy (posts and units), which an AI assistant reads without the site around it. The pages
@@ -1681,7 +1688,7 @@ def _terms(body_html: str, title: str, words: tuple = TERMS, cards: tuple = (COU
             w = re.escape(g["word"])
             rx = re.compile(rf"\b({w})\b" if course else rf"\b({w}s?)\b" if g["word"].isupper() else rf"(?i)\b({w}(?:s|es)?)\b")
             for k, piece in enumerate(pieces):
-                m = None if piece.startswith("<button") else rx.search(piece)
+                m = None if piece.startswith(("<button", '<span class="vz-nb">')) else rx.search(piece)
                 if m:
                     break
             if not m:
@@ -1689,8 +1696,13 @@ def _terms(body_html: str, title: str, words: tuple = TERMS, cards: tuple = (COU
             left.remove(g)
             n += not course
             gid = f"g-{g['id']}"
-            pieces[k:k + 1] = [piece[:m.start()], f'<button type="button" class="vz-term" popovertarget="{gid}" '
-                               f'style="anchor-name:--{gid}">{m.group(1)}</button>', piece[m.end():]]
+            btn = (f'<button type="button" class="vz-term" popovertarget="{gid}" '
+                   f'style="anchor-name:--{gid}">{m.group(1)}</button>')
+            # A button is a box of its own, so a line could break between it and the comma after it: glue them
+            glue = re.match(r"[,.;:!?)\u2019\u201d]+", piece[m.end():])
+            glue = glue.group(0) if glue else ""
+            pieces[k:k + 1] = [piece[:m.start()], f'<span class="vz-nb">{btn}{glue}</span>' if glue else btn,
+                               piece[m.end() + len(glue):]]
             pops.append(g["pop"](gid) if course else
                         f'<div id="{gid}" popover class="vz-pop" role="note" style="position-anchor:--{gid}"><b>{g["html"]}</b> '
                         f'{g["meaning"]} <a href="/glossary#{g["id"]}">In the glossary</a></div>')
@@ -2125,12 +2137,13 @@ def tool_share(key: str) -> str:
 
 
 # web/share.js and the pill's binding, on each free tool's page before its own script: a game's end-screen Share calls
-# Share.press with its own words.
+# Share.press with its own words. A tool that keeps its state in the address (the ROI calculator's numbers) sets
+# window.shareUrl, asked at the press, so the link opens on that state.
 TOOL_SHARE_JS = "<script>" + SHARE_JS + """
 (() => {
   if (!window.Share) return;
-  document.querySelectorAll('.tl-title [data-share]').forEach(b =>
-    Share.button(b, { url: location.origin + location.pathname, title: b.dataset.title || document.title }));
+  document.querySelectorAll('.tl-title [data-share]').forEach(b => Share.button(b, () => ({
+    url: window.shareUrl ? window.shareUrl() : location.origin + location.pathname, title: b.dataset.title || document.title })));
 })();
 </script>"""
 
@@ -2471,7 +2484,7 @@ def blog_post(slug: str, request: Request):
 def public_pages() -> list[str]:
     from workshop import learn  # here, so this module loads without the course
     return ["/", "/units", "/learn/plan", *(f"/learn/{k}" for k, _ in learn.LESSONS), "/agent",
-            *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/shop", "/tools", "/tools/rag", "/tools/roi", "/tools/detective", "/tools/chef"]
+            *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/shop", "/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/detective", "/tools/chef"]
 
 
 @router.get("/sitemap.xml")
@@ -2525,6 +2538,7 @@ def llms_txt(base: str) -> str:
               f"- [Tools & Games]({base}/tools): the free tools and games below, each on one page",
               f"- [RAG simulator]({base}/tools/rag): a free tool to see chunking, search and the prompt in RAG, and break each on purpose",
               f"- [ROI calculator]({base}/tools/roi): a free tool to work out what an AI customer service agent saves, costs to run, and when it pays back",
+              f"- [Trace simulator]({base}/tools/trace): a free tool to send an AI agent a message and watch her trace draw itself, span by span, then make a tool fail or a guardrail block",
               f"- [Trace Detective]({base}/tools/detective): a free game: read an AI agent's traces, find the span that caused each complaint, and say where the fix goes",
               f"- [Context Chef]({base}/tools/chef): a free game: pack an AI agent's context window with just what each customer asks, and watch what spills",
               f"- [The code on GitHub]({REPO}): the agent, the site and the course, to clone and run",

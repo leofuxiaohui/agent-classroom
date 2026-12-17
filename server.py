@@ -44,7 +44,7 @@ from agent import loop as agent_loop
 from evals import code_checks, monitor, online
 from evals import report as eval_report
 from evals import review
-from workshop import challenges, chef, coach, dark, detective, feedback, free_tools, learn, meaning, observe_lab, progress, rag_sim, roi_calc, runs, skill_lab, story
+from workshop import challenges, chef, coach, dark, detective, feedback, free_tools, learn, meaning, observe_lab, progress, rag_sim, roi_calc, runs, skill_lab, story, trace_sim
 
 app = FastAPI(title="Agent Classroom")
 app.middleware("http")(hosted.middleware)  # the hosted site: a cookie per visitor and a folder each (agent/hosted.py); off on a laptop
@@ -88,6 +88,7 @@ app.include_router(skill_lab.router)  # Unit 22's API: Penny's skills, which one
 app.include_router(observe_lab.router)  # Unit 23's API: Penny's spans, Phoenix, the pilot week's questions, what leaves the laptop (workshop/observe_lab.py)
 app.include_router(observe_lab.receiver)  # Unit 23's own OTLP receiver at /otlp, so Trace export needs nothing installed
 app.include_router(rag_sim.router)  # the free RAG simulator at /tools/rag and its capped API (workshop/rag_sim.py)
+app.include_router(trace_sim.router)  # the free trace simulator at /tools/trace and its capped live run (workshop/trace_sim.py)
 app.include_router(roi_calc.router)  # the free ROI calculator at /tools/roi (workshop/roi_calc.py)
 app.include_router(detective.router)  # Trace Detective, the free game at /tools/detective (workshop/detective.py)
 app.include_router(chef.router)  # Context Chef, the free game at /tools/chef (workshop/chef.py)
@@ -299,7 +300,7 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
     has_tour = not on_site and "window.PAGE_TOUR" in body
     page_tour = f'\n<script src="{asset("tour.js")}"></script>' if has_tour else ""
     coach = ('<button type="button" class="kai-ask" id="tour-open" aria-haspopup="dialog" aria-controls="tour">'
-             '<span class="kai-face"></span><span><b>Store tour</b><small>Five quick cards with Kai</small></span></button>' if on_site else
+             '<span class="kai-face"></span><span><b>Store tour</b><small>Five cards with Kai</small></span></button>' if on_site else
              '<button type="button" class="kai-ask" id="kai-open" aria-haspopup="dialog" aria-controls="kai-panel">'
              f'<span class="kai-face"></span><span><b>Ask Kai</b><small>{"Tour or a question" if has_tour else "Your coach"}</small></span></button>')
     if widget:

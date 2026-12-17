@@ -27,7 +27,7 @@ def test_unit_0_goal_starts_from_the_pilot_weeks_own_number():
 
 def test_unit_0_lesson_asks_for_the_goal_and_keeps_its_rules():
     s = step(PLAN, "number")
-    assert "and where should it get to?" in s and "set a goal" in s
+    assert "and what goal should it reach?" in s and "set a goal" in s
     idea = re.search(r'idea: "([^"]+)"', s).group(1)
     assert "today's number" in idea and "goal" in idea and "before she starts" in idea
     assert len(re.findall(r"<li>", re.search(r"note: `(.*?)`,", s, re.S).group(1))) <= 3

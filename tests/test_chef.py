@@ -129,6 +129,21 @@ def test_the_pot_makes_packing_a_choice():
     assert chef.size("chat", TICKET["canada"]) == 0 and chef.size("chat", TICKET["stools"]) > 0
 
 
+def test_a_right_dish_compares_its_pot_and_its_cost_with_the_lean_one():  # UAT row 685
+    # The bars are drawn on the pot's own scale (the rim), and the multiple is the cost's, not the tokens': the lean
+    # pot's cost counts its own tool calls, as the dish's does.
+    assert "(n / W) * 100" in JS and "the rim, ${num(W)}" in JS
+    assert 'leanCost: (lean(t) * (1 + t.needs.filter((k) => I[k].kind === "tool").length) + r.out) * PER' in JS
+    # Sam's first ticket with the returns article as well as shipping is heavy enough to show its multiple. Computed from
+    # the page's own numbers, not fixed ones: the Day 5 mission edits the shipping article, so its size moves (the UAT
+    # checks today's 420, 860 and 2.0×).
+    assert "x >= 1.05 ?" in JS
+    t = _game()["tickets"][0]
+    size = lambda ks: sum(t["sizes"][k] for k in ["prompt", "ask"] + ks)
+    out = t["replies"]["shipping"]["out"]
+    assert t["id"] == "canada" and (size(["shipping", "returns"]) + out) / (size(["shipping"]) + out) >= 1.05
+
+
 def test_the_facts_the_tickets_turn_on_are_the_stores_own():
     ship, ret, care = (chef._article(s) for s in ("shipping-options-and-delivery-times", "returns-and-refunds", "cast-iron-care-and-seasoning"))
     assert "We ship within the US only" in ship and "furniture and oversized items take 7-14 business days" in ship

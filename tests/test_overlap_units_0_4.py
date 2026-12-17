@@ -75,7 +75,7 @@ def test_the_measured_seven_is_in_the_note_labelled_as_ours():
     p = page("prompt")
     assert "const seven" not in p, "no fixed claim about 7 in a Try it"
     # the dice Try it is cut (2026-12-07); the measured 7-of-20 stays in the note, labelled as ours
-    assert "in our runs it said 7 in 20 of 20 tries" in parts(lesson("prompt", "next"))["note"]
+    assert "it said 7 in all 20 of our tries" in parts(lesson("prompt", "next"))["note"]
 
 
 def test_narrow_bunch_together_only_when_b_is_closer():
@@ -111,8 +111,8 @@ def test_across_chats_links_its_try_its():
     m = page("memory")
     assert 'do: "Sort six things Riley said in past chats into the three piles.", taskHere: true,' in m
     assert "<b>Look it up</b>A system already keeps it, like orders. A copy goes stale." in m and "like the orders above" not in m
-    assert "Nothing came from memory." in m and 'do: "Here\'s the Look it up pile at work: run the lookup a new chat makes.", html:' in m
-    assert 'do: "Last, the Remember pile. Start all three chats,' in m
+    assert "Nothing came from memory." in m and 'do: "Here\'s the Look it up pile at work. Run the lookup a new chat makes.", html:' in m
+    assert 'do: "Last, the Remember pile. Press all three chat buttons,' in m
 
 
 # ---- Takeaways: the note doesn't retell the run, and each why has its own angle ------------------------------------
@@ -151,7 +151,7 @@ def test_takeaway_part_lost_its_repeat(unit, sid, part, gone):
 @pytest.mark.parametrize("unit, sid, part, has", [
     ("plan", "tryout", "note", "Written first, a test says what done means"),
     ("plan", "kit", "note", 'link(4, "Unit 4, lesson 6", "least")'),
-    ("plan", "number", "note", "so no one picks a flattering one later"),
+    ("plan", "number", "note", "so no one picks a flattering number later"),
     ("plan", "number", "why", "Whatever you count is what she chases"),
     ("prompt", "narrow", "note", "few-shot prompting"),
     ("memory", "across", "note", "a saved order status is wrong the day it changes"),

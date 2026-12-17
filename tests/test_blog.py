@@ -922,6 +922,19 @@ def test_the_course_name_opens_what_it_is_once():  # R4: the owner, 2026-12-11
     assert any("g-course" in client.get(f"/blog/{p['slug']}").text for p in POSTS), "no post names the course in plain text"
 
 
+def test_a_dotted_word_keeps_the_comma_after_it():  # R17, row 702
+    # A dotted word is a button, a box of its own, so a line could break between it and its comma (", our course"
+    # began a line on a phone): the button and the punctuation after it sit in one .vz-nb, which doesn't break.
+    glued = 0
+    for p in POSTS:
+        a = client.get(f"/blog/{p['slug']}").text.split("<article", 1)[1].split("</article>")[0]
+        for nb, word, punct in re.findall(r'(<span class="vz-nb">)?<button type="button" class="vz-term"[^>]*>([^<]+)</button>'
+                                          r'([,.;:!?)\u2019\u201d]*)', a):
+            assert bool(nb) == bool(punct), f"{p['slug']}: {word!r} and the {punct!r} after it can part at a line end"
+            glued += bool(nb)
+    assert glued, "no post has a dotted word before a comma, so this test checks nothing"
+
+
 def test_about_dots_evals_trace_the_course_and_penny_once():  # R4, row 622: the owner, 2026-12-14
     # About's story leans on two words a newcomer may not know (evals, the trace) and two names (the course, Penny):
     # each first mention is a dotted word with its card, in the order the story meets them, and nothing else is dotted.
@@ -1928,3 +1941,13 @@ def test_the_share_menu_makes_the_same_links_as_the_row():  # F13: web/share.js 
         assert say in js and say in seo.share_row("https://a.test/blog/x", "X"), say
     # the phone's one button has a display of its own, which beat its hidden attribute: a laptop showed it under the row
     assert ".bl-share:not(.sys) .bl-sh-sys { display: none; }" in seo.CSS
+
+
+def test_the_bar_button_gets_shorter_on_a_narrow_phone():
+    """At 375 the logo and "Start the free course" ran 12px past the screen on every page with this bar (2026-12-17):
+    the button drops "free" at 400 and under, and keeps only "Start" at 370 and under; its name stays whole."""
+    bar = seo._bar()
+    assert ('<a class="bl-btn" href="/learn/plan" aria-label="Start the free course">Start<span class="bl-rest">&nbsp;the '
+            '<span class="bl-free">free </span>course</span></a>') in bar
+    assert "@media (max-width: 400px) { .bl-top .bl-btn .bl-free { display: none; } }" in seo.CSS
+    assert "@media (max-width: 370px) { .bl-top .bl-btn .bl-rest { display: none; } }" in seo.CSS
