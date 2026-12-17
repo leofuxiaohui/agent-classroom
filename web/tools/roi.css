@@ -43,6 +43,26 @@ label.f .inp { margin-top: auto; }
 .derived b { color: var(--ink); }
 .res-say { font-size: 14.5px; margin: 10px 0 0; }
 .res-say b { color: var(--brand); }
+/* the break-even bar: red where the agent loses money, green where it saves; drag the rate across the line */
+.meter { margin: 10px 0 6px; }
+.track { position: relative; height: 34px; border: var(--pw2) solid var(--ink); border-radius: 10px; background: #fff; }
+.track:has(input:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; }
+.loss, .gain { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; overflow: hidden; white-space: nowrap;
+  font: 750 12.5px var(--round); }
+.loss { left: 0; background: var(--bad-soft); color: var(--bad); border-radius: 8px 0 0 8px; }
+.gain { right: 0; background: var(--ok-soft); color: var(--brand); border-radius: 0 8px 8px 0; }
+.loss span, .gain span { position: absolute; }
+.meter.out .loss { border-radius: 8px; }
+.meter.out .gain, .meter.out .be-mark { display: none; }
+.be-mark { position: absolute; top: -6px; bottom: -6px; width: 0; border-left: 2px dashed var(--ink); }
+.be-mark span { position: absolute; top: 100%; margin-top: 2px; transform: translateX(-50%); white-space: nowrap; font: 750 12px var(--round); }
+.be-mark.lo span { transform: translateX(-6px); }
+.be-mark.hi span { transform: translateX(calc(-100% + 6px)); }
+.thumb { position: absolute; top: 50%; transform: translate(-50%, -50%); background: var(--sun); border: 2px solid var(--ink); border-radius: 999px;
+  padding: 1px 9px; font: 800 13.5px var(--round); box-shadow: 2px 2px 0 var(--ink); pointer-events: none; white-space: nowrap; }
+.meter:not(.drag) :is(.thumb, .loss, .gain, .be-mark) { transition: left .25s, width .25s; }
+.roi .meter input { position: absolute; inset: -6px 0; width: 100%; height: calc(100% + 12px); margin: 0; opacity: 0; cursor: ew-resize; }
+.scale { display: flex; justify-content: space-between; margin-top: 20px; font-size: 12px; color: var(--muted); }
 .presets { margin-top: 14px; }
 .ask { font-size: 14px; font-weight: 650; margin: 0 0 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
@@ -78,6 +98,21 @@ details.fold .btn { margin: 8px 0 6px; }
 .roi .stat p.why { margin-top: 6px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .pair .num { font-size: 26px; }
+/* the payback line: the money month by month, the build out first and each month's net back */
+.paybox { position: relative; margin-top: 10px; border: var(--pw2) solid var(--ink); border-radius: 12px; padding: 8px 10px 6px; background: #fff; }
+.roi p.pay-head { margin: 0 0 4px; font-size: 13.5px; font-weight: 750; }
+.roi p.pay-sub { margin: 0 0 2px; font-size: 13px; color: var(--muted); }
+.paybox svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
+.paybox text { font: 700 11.5px var(--round); fill: var(--muted); }
+.paybox text.end { font-size: 13px; }
+.paybox text.pos { fill: var(--brand); } .paybox text.neg { fill: var(--bad); }
+.paid { position: absolute; transform-origin: left top; white-space: nowrap; background: var(--sun); border: 2px solid var(--ink); border-radius: 999px;
+  padding: 1px 10px; font: 800 12.5px var(--round); box-shadow: 2px 2px 0 var(--ink); pointer-events: none; }
+.paid.never { background: var(--bad-soft); color: var(--bad); transform-origin: right top; }
+.paid.pop { animation: paid-pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes paid-pop { from { transform: scale(.4); } to { transform: scale(1); } }
+.roi p.tip { position: absolute; transform: translateX(-50%); margin: 0; white-space: nowrap; background: var(--ink); color: #fff; border-radius: 8px;
+  padding: 2px 8px; font: 750 12.5px var(--round); pointer-events: none; }
 .roi p.per { margin: 0; font-size: 14.5px; }
 .acts { margin-top: 14px; }
 .roi .copied { font-size: 13.5px; color: var(--brand); min-height: 20px; margin: 4px 0 0; }
@@ -135,4 +170,5 @@ ul.plain { margin: 0; padding-left: 20px; } ul.plain li { margin: 5px 0; }
 @media (prefers-reduced-motion: reduce) {
   .roi *, .roi-pb { transition: none !important; scroll-behavior: auto !important; }
   .sticker { transform: none; }
+  .paid.pop { animation: none; }
 }

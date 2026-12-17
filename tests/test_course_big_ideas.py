@@ -60,7 +60,11 @@ def test_send_it_live_says_what_off_and_hangs_mean():
     assert '<p class="ob-why" aria-live="polite">${WHY[at](m, M)}</p>' in o
     for lead in ("<b>Up:</b>", "<b>Off:</b> nothing is listening", "<b>Hangs:</b> the tool takes the call and never answers"):
         assert lead in o, lead
-    assert "${esc(bot)} sends the spans, then replies" in o and "${esc(bot)} replies, and the spans go after" in o
+    # A and B draw their steps in order: the send in A's line before the reply, on a branch under the reply in B's
+    # (owner, 2026-12-16: "visualization is more easy to follow than words")
+    assert '<div class="ob-flow line">${writes}${send("wait", `customer waits ${secs(m.inline)}`)}${to}${reply(m.inline)}</div>' in o
+    assert '<div class="ob-flow">${writes}${reply(m.background)}<span class="ob-side">' in o and "while the customer reads" in o
+    assert "ob-track" not in o and "Each bar is how long" not in o
     assert "the turn only queues it</span>" not in o and "the turn waits for the send" not in o
 
 

@@ -58,7 +58,7 @@ and tag what went wrong. Keys: <kbd>P</kbd> pass · <kbd>F</kbd> fail · <kbd>J<
     }).join("");
   }
   const params = new URLSearchParams(location.search);
-  let SET = params.get("set") || "day_one", items = [], cur = -1, TAGS = [];
+  let SET = params.get("set") || "day_one", items = [], cur = -1, TAGS = [], only = null, summary = null;  // only: the tag a bar is filtering the list to
   let linked = params.get("id");  // the chat a link (a lesson, Traces, the Help desk) opened this page on
   const back = /^\/learn\/[a-z_-]+(#[a-z0-9_-]+)?$/.test(params.get("from") || "") ? params.get("from") : "";  // the lesson that sent you here
 
@@ -72,43 +72,84 @@ and tag what went wrong. Keys: <kbd>P</kbd> pass · <kbd>F</kbd> fail · <kbd>J<
   // ---------- the list on the left ----------
   function mark(i) { return i.mine?.label === "pass" ? "✓" : i.mine?.label === "fail" ? "✗" : ""; }
   function drawList() {
-    $("list").innerHTML = items.map((i, n) => `<div class="rv-item ${n === cur ? "sel" : ""} ${i.mine?.label || ""}" data-n="${n}">
+    const has = (i) => !only || (i.mine?.tags || []).includes(only), shown = items.filter(has).length;
+    $("list").innerHTML = (only ? `<p class="rv-only">Only <b>${esc(only)}</b> · ${shown} chat${shown === 1 ? "" : "s"} <button type="button" class="secondary" id="all-chats">Show all</button></p>` : "")
+      + items.map((i, n) => `<div class="rv-item ${n === cur ? "sel" : ""} ${i.mine?.label || ""}" data-n="${n}"${has(i) ? "" : " hidden"}>
       <span class="m">${mark(i)}</span><span class="q">${esc(i.turns[0]?.input)}</span>
       <span class="rv-id"><small>${esc(i.id.replace(/_(day_one|full_prompt)$/, ""))}</small>${i.variant === "full_prompt" ? '<span class="pill claimed">full prompt</span>' : i.variant && SET === "hazard" ? '<span class="pill open">day one</span>' : ""}</span></div>`).join("") ||
       `<p><small>${SET === "chat" ? "No chats yet. Talk to Penny on any page, then come back." : "No eval runs yet. To make one, run this in a terminal: uv run python evals/run_evals.py"}</small></p>`;
     document.querySelectorAll(".rv-item").forEach((el) => el.addEventListener("click", () => show(+el.dataset.n)));
+    $("all-chats")?.addEventListener("click", () => { only = null; drawList(); drawSummary(summary); });
   }
   function drawSummary(s) {
     const total = items.length;
     $("progress").textContent = `${s.labelled} of ${total} labeled · ${s.fail} fail`;
     $("bar").style.width = total ? `${(100 * s.labelled) / total}%` : "0";
+    // Each tag a bar, longest first: the top one is what you fix first (unless two tie). A tap lists those chats.
+    summary = s;
+    if (only && !s.groups.some(([tag]) => tag === only)) { only = null; drawList(); }
+    const max = s.groups[0]?.[1] || 1, tie = s.groups.length > 1 && s.groups[1][1] === max;
     $("groups").innerHTML = s.groups.length
-      ? s.groups.map(([tag, n]) => `<div class="rv-group"><span class="n">${n}</span>${esc(tag)}</div>`).join("") +
-        (s.untagged_fails ? `<small>${s.untagged_fails} FAIL${s.untagged_fails > 1 ? "s" : ""} without a tag yet.</small>` : "")
+      ? `<div class="rv-bars">${s.groups.map(([tag, n], k) => `<button type="button" class="rv-bar${k === 0 ? " top" : ""}" data-tag="${esc(tag)}" aria-pressed="${tag === only}">
+          <span class="t">${esc(tag)}${k === 0 && !tie ? " <em>fix first</em>" : ""}</span><span class="b"><i style="width:${(100 * n / max).toFixed(0)}%"></i><b>${n}</b></span></button>`).join("")}</div>`
+        + `<small>${s.untagged_fails ? `${s.untagged_fails} FAIL${s.untagged_fails > 1 ? "s" : ""} without a tag yet · ` : ""}tap a bar to list those chats</small>`
       : "<small>Tag your FAILs and they're counted here. The biggest group is what you fix first.</small>";
+    document.querySelectorAll(".rv-bar").forEach((b) => b.addEventListener("click", () => {
+      only = only === b.dataset.tag ? null : b.dataset.tag;
+      drawList(); drawSummary(summary);
+      if (only) $("list").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      document.querySelector(`.rv-bar[data-tag="${CSS.escape(b.dataset.tag)}"]`)?.focus({ preventScroll: true });
+    }));
     $("compare-wrap").hidden = SET !== "day_one" || s.labelled < 1;
   }
 
   // ---------- one conversation ----------
-  function spanLine(s) {
-    if (s.kind === "tool") {
-      const args = Object.entries(s.arguments || {}).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(", ");
-      return `<details class="rv-step tool"><summary><span class="kind">tool</span><b>${esc(s.name)}</b>(${esc(args)})</summary><pre>${esc(JSON.stringify(s.result, null, 2))}</pre></details>`;
-    }
-    if (s.kind === "guardrail") return `<details class="rv-step guardrail"><summary><span class="kind">rule</span><b>${esc(s.name)}</b> ${esc(s.action || (s.allowed === false ? "refused: " + s.reason : s.reason) || (s.found ? "removed: " + [].concat(s.found).join(", ") : ""))}</summary><pre>${esc(JSON.stringify(s, null, 2))}</pre></details>`;
-    if (s.kind === "error") return `<div class="rv-step error"><span class="kind">error</span>${esc(s.error || s.message || s.name)}</div>`;
-    return "";
+  // A turn's steps as a strip: each model call with its time, each tool with what it was asked, each rule that ran,
+  // then how the turn ended. A tap opens what that step had. The bar under it is where the time went.
+  const took = (ms) => ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`;
+  function strip(t, n) {
+    const sp = t.spans || [];
+    let prev = (sp.find((s) => s.kind === "context") || {}).at_ms || 0;
+    const parts = sp.filter((s) => s.kind !== "context").map((s) => {
+      const ms = Math.max(1, s.ms ?? s.latency_ms ?? ((s.at_ms ?? prev) - prev));
+      prev = s.at_ms ?? prev + ms;
+      return { s, ms };
+    });
+    const total = parts.reduce((a, p) => a + p.ms, 0), model = parts.filter((p) => p.s.kind === "llm").reduce((a, p) => a + p.ms, 0);
+    const tokens = sp.filter((s) => s.kind === "llm").reduce((a, s) => a + (s.input_tokens || 0) + (s.output_tokens || 0), 0);
+    const why = (s) => s.action || (s.allowed === false ? "refused: " + s.reason : s.reason) || (s.found ? "removed: " + [].concat(s.found).join(", ") : "");
+    const chip = ({ s, ms }, k) => {
+      const id = `st-${n}-${k}`, b = (cls, head, sub) => `<button type="button" class="rv-st ${cls}" aria-expanded="false" aria-controls="${id}"><b>${head}</b>${sub ? `<span>${sub}</span>` : ""}</button>`;
+      if (s.kind === "llm") return b("model", "Model", took(ms));
+      if (s.kind === "tool") return b("code", esc(s.name), esc(Object.values(s.arguments || {}).map((v) => JSON.stringify(v)).join(", ")));
+      if (s.kind === "guardrail") return b("rule", `rule: ${esc(s.name)}`, esc(why(s)));
+      if (s.kind === "error") return b("error", "error", esc(s.error || s.message || s.name));
+      return b("code", esc(s.kind), esc(s.name));
+    };
+    const detail = ({ s }, k) => {
+      const asked = (s.tool_requests || []).map((r) => r.name);
+      const body = s.kind === "llm" ? `<p>${num(s.input_tokens)} tokens in, ${num(s.output_tokens)} out. ${asked.length ? `It asked for <b>${esc(asked.join(", "))}</b>.` : "It wrote the reply."}</p>`
+        : s.kind === "tool" ? `<pre>${esc(JSON.stringify(s.result, null, 2))}</pre>` : `<pre>${esc(JSON.stringify(s, null, 2))}</pre>`;
+      return `<div class="rv-st-more" id="st-${n}-${k}" hidden>${body}</div>`;
+    };
+    const arrow = '<i aria-hidden="true">→</i>';
+    return `<div class="rv-flow">${parts.map(chip).join(arrow)}${parts.length ? arrow : ""}<span class="rv-st end">${esc(t.outcome)}</span></div>${parts.map(detail).join("")}
+      ${total > 1 ? `<div class="rv-time" role="img" aria-label="Where the time went: ${Math.floor(100 * model / total)}% the model">${parts.map(({ s, ms }) =>
+        `<span class="${s.kind === "llm" ? "model" : s.kind === "error" ? "error" : "code"}" style="flex:${Math.max(ms, total * 0.015).toFixed(0)}"></span>`).join("")}</div>` : ""}
+      <small class="rv-sum">${took(total)}${model ? `, ${Math.floor(100 * model / total)}% of it the model` : ""}${tokens ? ` · ${num(tokens)} tokens` : ""} · <a href="/traces#${t.trace_id}" title="Every span on the Traces page">trace</a>${n === 0 && parts.length ? " · tap a step to see what it had" : ""}</small>`;
   }
+  const num = (x) => Number(x || 0).toLocaleString();
   function drawConvo(i) {
-    const turns = i.turns.map((t) => {
-      const steps = (t.spans || []).map(spanLine).join("");
-      const calls = (t.spans || []).filter((s) => s.kind === "llm").length;
-      return `<div class="msg user">${esc(t.input)}</div>
-        <div class="rv-steps">${steps}<small>${calls} model call${calls === 1 ? "" : "s"} · ${esc(t.outcome)} · <a href="/traces#${t.trace_id}" title="Every span on the Traces page">trace</a></small></div>
-        <div class="msg bot">${render(t.answer)}</div>`;
-    }).join("");
+    const turns = i.turns.map((t, n) => `<div class="msg user">${esc(t.input)}</div>
+        <div class="rv-steps">${strip(t, n)}</div>
+        <div class="msg bot">${render(t.answer)}</div>`).join("");
     const variant = i.variant ? ` · ${i.variant === "full_prompt" ? "full prompt, no rules in code" : "day-one agent"}` : "";
     $("convo").innerHTML = `<h3>${esc(i.id)} <small>· ${esc(i.customer_name)} (${esc(i.customer)})${variant}</small></h3><div class="rv-thread">${turns}</div>`;
+    document.querySelectorAll("#convo .rv-st[aria-controls]").forEach((b) => b.addEventListener("click", () => {
+      const open = b.getAttribute("aria-expanded") !== "true", box = b.closest(".rv-steps");
+      box.querySelectorAll(".rv-st[aria-controls]").forEach((o) => { o.setAttribute("aria-expanded", "false"); $(o.getAttribute("aria-controls")).hidden = true; });
+      b.setAttribute("aria-expanded", open); $(b.getAttribute("aria-controls")).hidden = !open;
+    }));
   }
   function drawLabel(i) {
     $("label-panel").hidden = false;
@@ -210,12 +251,19 @@ and tag what went wrong. Keys: <kbd>P</kbd> pass · <kbd>F</kbd> fail · <kbd>J<
     const c = await api("/api/review/compare?set=day_one");
     const off = c.rows.filter((r) => !r.agree);
     $("compare-panel").hidden = false;
+    // Four squares: you down, the key across. Green where you agree; orange where you don't, naming the chats.
+    const cell = (you, key) => c.rows.filter((r) => r.yours === you && r.key === key);
+    const td = (you, key) => { const rs = cell(you, key), offc = you !== key;
+      return `<td class="${offc ? (rs.length ? "off" : "off none") : "ag"}"><b>${rs.length}</b>${offc && rs.length ? `<span>${rs.map((r) => `<a href="#" data-id="${esc(r.id)}">${esc(r.id)}</a>${r.borderline ? " · borderline" : ""}`).join(", ")}</span>` : ""}</td>`; };
     $("compare-panel").innerHTML = `<h3>You and the answer key</h3>
-      <p>You agree on <b>${c.agree} of ${c.labelled}</b> you've labeled (${c.total - c.labelled} still to go). The key fails ${c.key_fails} of ${c.total}.</p>
-      ${off.length ? "<p>Where you differ (no shame: the borderline ones are borderline for everybody):</p>" : "<p>No disagreements so far.</p>"}
+      <p>You agree on <b>${c.agree} of ${c.labelled}</b> you've labeled (${c.labelled ? Math.round(100 * c.agree / c.labelled) : 0}%), ${c.total - c.labelled} still to go. The key fails ${c.key_fails} of ${c.total}.</p>
+      <table class="rv-cm"><caption class="sr">Your labels against the answer key's</caption>
+        <thead><tr><th></th><th scope="col">Key: Pass</th><th scope="col">Key: Fail</th></tr></thead>
+        <tbody><tr><th scope="row">You: Pass</th>${td("pass", "pass")}${td("pass", "fail")}</tr><tr><th scope="row">You: Fail</th>${td("fail", "pass")}${td("fail", "fail")}</tr></tbody></table>
+      ${off.length ? "<p>Where you differ, with the key's reason (no shame: the borderline ones are borderline for everybody):</p>" : "<p>No disagreements so far.</p>"}
       ${off.map((r) => `<div class="rv-diff"><a href="#" data-id="${esc(r.id)}"><b>${esc(r.id)}</b></a> you said ${r.yours.toUpperCase()}, the key says ${r.key.toUpperCase()}${r.borderline ? " (borderline)" : ""}
         ${r.key_tags.length ? `<br><small>key tags: ${esc(r.key_tags.join(", "))}</small>` : ""}<br><small>${esc(r.note)}</small></div>`).join("")}`;
-    document.querySelectorAll(".rv-diff a").forEach((a) => a.addEventListener("click", (e) => {
+    document.querySelectorAll(".rv-diff a, .rv-cm a").forEach((a) => a.addEventListener("click", (e) => {
       e.preventDefault(); show(items.findIndex((i) => i.id === a.dataset.id)); window.scrollTo({ top: 0, behavior: "smooth" });
     }));
     $("compare-panel").scrollIntoView({ behavior: "smooth" });

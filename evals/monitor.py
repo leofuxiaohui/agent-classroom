@@ -116,6 +116,9 @@ def report(traces: list[dict]) -> dict:
         "by_day": by_day,
         "by_version": [{"version": v, "note": ts[0].get("version_note", ""), **summarize(ts, marks)} for v, ts in versions.items()],
         "alert_lines": {name: {"what": what, "line": line} for name, (what, _, line) in ALERTS.items()},
+        # every turn on its own, small: Monitor draws one dot each (when, how long, how it ended)
+        "each": [{"id": t["trace_id"], "at": t.get("started_at", ""), "ms": t.get("duration_ms", 0), "outcome": t.get("outcome", ""),
+                  "says": (t.get("input") or "")[:80]} for t in sorted(traces, key=lambda t: t.get("started_at", ""))],
         "signals": online.SIGNALS,
         "priced": price() is not None,
     }

@@ -43,30 +43,31 @@ function bm25(docs, q) {
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 const clip = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
 
-// ---- the broken settings ----------------------------------------------------------------------------------------
+// ---- the broken settings: each says the step where it breaks and the knob that fixes it (rag.js renderBreak) ------
 const PRESETS = {
-  wrong: { label: "Wrong chunk wins", q: 4, set: { cut: "heading", method: "keyword", k: 3, rule: true },
+  wrong: { label: "Wrong chunk wins", step: 4, knob: "methSeg", q: 4, set: { cut: "heading", method: "keyword", k: 3, rule: true },
     why: "Keyword search scores the words a chunk shares with the question. The damaged-items article never says “mugs” or “smashed”, so the only word that matches anything is “up”, and three chunks about other things win.",
     fix: { label: "Search by meaning", set: { method: "meaning" } },
     after: "Meaning search finds the damaged-items article, though it shares no words with the question: embeddings match what it means, not how it's spelled." },
-  notin: { label: "Not in the docs", q: 5, set: { cut: "heading", method: "hybrid", k: 3, rule: true },
+  notin: { label: "Not in the docs", step: 1, knob: null, q: 5, set: { cut: "heading", method: "hybrid", k: 3, rule: true },
     why: "The help center never lists store hours. Search still hands over its three closest chunks, because it always returns something. The rule in the prompt tells the model to say it doesn't know, and that's the right answer here.",
     fix: { label: "Turn the rule off", set: { rule: false } },
     after: "With the rule off, this model still says it has no store hours. The rule is what tells it to say so, and to offer a person." },
-  few: { label: "Too few chunks", q: 6, set: { cut: "heading", method: "hybrid", k: 1, rule: true },
+  few: { label: "Too few chunks", step: 4, knob: "kStep", q: 6, set: { cut: "heading", method: "hybrid", k: 1, rule: true },
     why: "Top-k is 1, so only the best chunk goes in: the one about a flashing red light. The two chunks that explain amber rank #2 and #3, and they're left out.",
     fix: { label: "Set top-k to 3", set: { k: 3 } },
     after: "With 3 chunks, the light-colors table and the amber section make it in, and the answer is right." },
-  small: { label: "Chunks too small", q: 7, set: { cut: "size", size: 20, ov: 0, method: "keyword", k: 3, rule: true },
+  small: { label: "Chunks too small", step: 2, knob: "cutSeg", q: 7, set: { cut: "size", size: 20, ov: 0, method: "keyword", k: 3, rule: true },
     why: "20-word chunks cut the return steps in half. The prompt gets “Go to Account → Orders → Start a return” and “choose the items”, but not the label and the drop-off that come next.",
     fix: { label: "Cut by heading", set: { cut: "heading" } },
     after: "Cut by heading, each chunk is a whole section, so all the steps arrive together." },
-  none: { label: "No search", q: 0, set: { cut: "heading", method: "hybrid", k: 0, rule: true },
+  none: { label: "No search", step: 4, knob: "kStep", q: 0, set: { cut: "heading", method: "hybrid", k: 0, rule: true },
     why: "Top-k is 0, so no articles go in and the model answers from what it learned in training. It says used pans usually can't be returned. Copper Pot takes them back within 30 days if they're gently used.",
     fix: { label: "Set top-k to 3", set: { k: 3 } },
     after: "With the articles in the prompt, the model gives Copper Pot's real policy and cites it." },
 };
 const TRY = [0, 1, 2, 3];
+const STEP = ["Documents", "Chunk", "Embed", "Search", "Prompt", "Answer"];
 const WHY = {
   keyword: "Keyword search (BM25) scores each chunk by the words it shares with your question. Rare words count more than common ones.",
   meaning: "Meaning search compares your question's 384 numbers with each chunk's (cosine similarity, closer to 1 is closer in meaning).",
@@ -238,7 +239,7 @@ function verdictOf(L) {
 }
 function render() {
   C = compute();
-  renderAsk(); renderDocs(); renderChunks(); renderMap(); renderSearch(); renderPrompt(); renderAnswer(); renderRail();
+  renderAsk(); renderDocs(); renderChunks(); renderMap(); renderSearch(); renderPrompt(); renderAnswer(); renderRail(); renderBreak();
   lightSlot(litSlot, true);
   scheduleEmbed();
 }
@@ -317,8 +318,19 @@ function renderAsk() {
     co.className = "callout" + (S.fixed ? " fixed" : "");
     co.innerHTML = S.fixed
       ? `<b class="ct">Fixed: ${esc(p.fix.label.toLowerCase())}</b><p>${esc(p.after)}</p><button class="btn small ghost" type="button" data-act="rebreak">Break it again</button>`
-      : `<b class="ct">Broken: ${esc(p.label.toLowerCase())}</b><p>${esc(p.why)}</p><button class="btn small" type="button" data-act="fix">Fix it: ${esc(p.fix.label.toLowerCase())}</button>`;
+      : `<b class="ct">Broken at step ${p.step} · ${STEP[p.step - 1]}</b><p>${esc(p.why)} <a class="see" href="#st${p.step}">See step ${p.step} ↓</a></p><button class="btn small" type="button" data-act="fix">Fix it: ${esc(p.fix.label.toLowerCase())}</button>`;
   }
+}
+
+// A break marks where it broke: its step says so, the knob that fixes it is ringed, and its rail tile turns red
+// (renderRail). Fixed, the marks go.
+function renderBreak() {
+  const p = S.preset && !S.fixed ? PRESETS[S.preset] : null;
+  document.querySelectorAll(".brk-tag").forEach(e => e.remove());
+  document.querySelectorAll(".rs .ring").forEach(e => e.classList.remove("ring"));
+  if (!p) return;
+  $(`st${p.step}`).querySelector(".st-head h2").insertAdjacentHTML("afterend", `<span class="brk-tag">✕ broke here</span>`);
+  if (p.knob) $(p.knob).parentElement.classList.add("ring");  // the knob with its label: "Top-k [− 1 +]"
 }
 
 function renderRail() {
@@ -331,15 +343,60 @@ function renderRail() {
     ["st5", "Prompt", `≈ ${C.tokens} tokens`],
     ["answer", "Answer", S.asking ? "asking…" : isStale() || !L ? "press Run" : v ? RAIL_V[v] : ""],
   ];
-  $("rail").innerHTML = items.map(([id, t, m], n) => `<li><a href="#${id}" data-n="${n}"><span class="rn">${n + 1}</span><span class="rt">${t}</span><span class="rm">${esc(m)}</span></a></li>`).join("");
+  const broke = S.preset && !S.fixed ? PRESETS[S.preset].step - 1 : -1;
+  $("rail").innerHTML = items.map(([id, t, m], n) => {
+    const cls = [n === broke ? "broke" : "", n === railHere ? "here" : ""].filter(Boolean).join(" ");
+    return `<li><a href="#${id}" data-n="${n}"${cls ? ` class="${cls}"` : ""}${n === railHere ? ` aria-current="step"` : ""}><span class="rn">${n + 1}</span><span class="rt"${n === 0 ? ` data-short="Docs"` : ""}>${t}</span><span class="rm">${n === broke ? "✕ the cause" : esc(m)}</span></a></li>`;
+  }).join("");
+  fitRail();
 }
 
+// The rail stays pinned under the site bar as you scroll: small, the step you're in dark (rag.css .rail.stuck).
+// Its place in the page keeps one height, stuck or not, so nothing below it jumps.
+let railHere = -1, railSmall = 0;
+const barH = () => document.querySelector(".bl-bar")?.getBoundingClientRect().height || 0;
+function fitRail() {
+  const rail = $("rail"), stuck = rail.classList.contains("stuck");
+  rail.classList.remove("stuck"); rail.style.marginBottom = "";
+  const h0 = rail.offsetHeight, base = parseFloat(getComputedStyle(rail).marginBottom) || 0;
+  rail.classList.add("stuck");
+  railSmall = rail.offsetHeight;
+  if (stuck) rail.style.marginBottom = `${base + h0 - railSmall}px`; else rail.classList.remove("stuck");
+  // a jump to a step lands below the bar and the pinned rail
+  document.documentElement.style.scrollPaddingTop = `${barH() + railSmall + 10}px`;
+}
+function pinRail() {
+  const rail = $("rail"), top = barH();
+  rail.style.top = `${top}px`;
+  const stuck = $("railMark").getBoundingClientRect().top < top - 1;
+  if (stuck !== rail.classList.contains("stuck")) { rail.classList.toggle("stuck", stuck); fitRail(); }
+  let here = -1;
+  if (stuck) {
+    const line = top + railSmall + 24;
+    for (let n = 0; n < 5; n++) if ($(`st${n + 1}`).getBoundingClientRect().top <= line) here = n;
+  }
+  if (here === railHere) return;
+  railHere = here;
+  rail.querySelectorAll("a").forEach((a, n) => {
+    a.classList.toggle("here", n === here);
+    if (n === here) a.setAttribute("aria-current", "step"); else a.removeAttribute("aria-current");
+  });
+}
+let pinQueued = false;
+const queuePin = () => { if (!pinQueued) { pinQueued = true; requestAnimationFrame(() => { pinQueued = false; pinRail(); }); } };
+
+// The Chunk step opens on the article that holds the answer, at its best-ranked ★ chunk: the one the ★ line under Search names
+const goldChunk = () => C.ranked.find(r => C.gold.has(r.i))?.i ?? [...C.gold][0];
 function shownArticle() {
   if (C.mine) return 0;
   if (S.show !== null) return S.show;
+  if (C.gold.size) return C.cut.chunks[goldChunk()].a;
   if (C.ids.length) return C.cut.chunks[C.ids[0]].a;
-  if (C.gold.size) return C.cut.chunks[[...C.gold][0]].a;
   return C.ranked.length ? C.cut.chunks[C.ranked[0].i].a : 0;
+}
+function leftOut(ci) {  // why a ★ chunk didn't go to the model
+  const r = C.ranked.findIndex(x => x.i === ci) + 1;
+  return C.k === 0 ? "left out: top-k is 0" : r ? `left out · ranked #${r}` : C.method === "keyword" ? "left out · no shared words" : "left out · ranked below 20";
 }
 function renderDocs() {
   $("tabCp").setAttribute("aria-selected", String(!C.mine && !mineOpen));
@@ -390,7 +447,8 @@ function renderChunks() {
     for (let j = 0; j < lw.length; j++, w++) {
       if (starts.has(w)) {  // a cut line: which chunk of the article this is, and its number if it went to the model
         const ci = starts.get(w), p = inPrompt.get(ci);
-        const right = (p ? `sent to the model ${slot(p)}` : "") + (C.gold.has(ci) ? `<span class="cb g" title="Holds the answer">★</span>` : "")
+        const right = (p ? `sent to the model ${slot(p)}` : C.gold.has(ci) && C.q ? `<span class="left">${leftOut(ci)}</span>` : "")
+          + (C.gold.has(ci) ? `<span class="cb g" title="Holds the answer">★</span>` : "")
           + (back && back.i === ci ? `<button type="button" class="back" id="backBtn">↩ ${back.label}</button>` : "");
         out += `<span class="cut${p ? " in" : ""}" data-i="${ci}"${p ? ` data-slot="${p}"` : ""}><span>✂ chunk ${mineChunks.indexOf(ci) + 1} of ${mineChunks.length}</span>${right ? `<span class="cr">${right}</span>` : ""}</span>`;
       }
@@ -405,7 +463,8 @@ function renderChunks() {
   box.innerHTML = html;
   if (box.dataset.key !== key) {
     box.dataset.key = key;
-    const first = box.querySelector(".cut.in") || box.querySelector(".cut .cb.g")?.closest(".cut");
+    const g = C.gold.size ? box.querySelector(`.cut[data-i="${goldChunk()}"]`) : null;
+    const first = g || box.querySelector(".cut .cb.g")?.closest(".cut") || box.querySelector(".cut.in");
     box.scrollTop = box._top = first ? Math.max(0, first.offsetTop - 8) : 0;
   } else box.scrollTop = box._top || 0;
 }
@@ -499,13 +558,23 @@ function renderSearch() {
   $("s4stat").textContent = C.k === 0 ? "nothing picked" : `top ${Math.min(C.k, C.ranked.length)} of ${C.cut.chunks.length} go in`;
   const qt = new Set(tokenize(C.q)), inP = new Map(C.ids.map((i, n) => [i, n + 1]));
   const max = C.ranked.length ? C.ranked[0].s : 1, show = C.ranked.slice(0, Math.max(6, C.k));
-  $("hits").innerHTML = show.length ? show.map((r, n) => {
+  const hy = C.method === "hybrid", rw = n => n && n <= DEPTH ? Math.max(6, (DEPTH + 1 - n) / DEPTH * 100) : 0;
+  // hybrid: each hit's two ranks, which say why it's there (only the top 20 of each count); the fused score is in the tooltip
+  const ranks = r => [["keyword", r.kr], ["meaning", r.vr]].map(([l, n]) => `<div class="rr"><span>${l}</span><b>${n ? "#" + n : "–"}</b><div class="bar"><i style="width:${rw(n).toFixed(0)}%"></i></div></div>`).join("");
+  const items = show.map((r, n) => {
     const c = C.cut.chunks[r.i], p = inP.get(r.i), sc = C.method === "keyword" ? r.s.toFixed(1) : C.method === "meaning" ? r.s.toFixed(2) : r.s.toFixed(4);
-    const tags = [p ? `<span class="tag in">sent to the model</span>` : `<span class="tag out">left out</span>`];
-    if (C.gold.has(r.i)) tags.push(`<span class="tag gold">★ holds the answer</span>`);
-    if (C.method === "hybrid") tags.push(`<span class="tag rr">keyword ${r.kr ? "#" + r.kr : "no match"} · meaning #${r.vr}</span>`);
-    return `<li class="hit${p ? " in" : ""}" data-i="${r.i}"${p ? ` data-slot="${p}"` : ""}><span class="rk">${p ? slot(p, p, r.i) : n + 1}</span><div><div class="hl">${esc(C.label(c))}</div><div class="sn">${snippet(C.text(c), qt, C.method !== "meaning")}</div><div class="tags">${tags.join("")}</div></div><div class="scw"><div class="sc">${sc}</div><div class="bar"><i style="width:${Math.max(3, 100 * r.s / max).toFixed(0)}%"></i></div></div></li>`;
-  }).join("") : `<li class="hit"><span class="rk">–</span><div class="sn">${C.q ? "No chunk shares a word with your question, so keyword search finds nothing." : "Type a question to search."}</div></li>`;
+    const tags = C.gold.has(r.i) ? `<div class="tags"><span class="tag gold">★ holds the answer</span></div>` : "";
+    const score = hy ? `<div class="scw" title="Hybrid score ${sc}: 1/(60 + keyword rank) + 1/(60 + meaning rank)">${ranks(r)}</div>`
+      : `<div class="scw"><div class="sc">${sc}</div><div class="bar"><i style="width:${Math.max(3, 100 * r.s / max).toFixed(0)}%"></i></div></div>`;
+    return `<li class="hit${p ? " in" : ""}${hy ? " hy" : ""}" data-i="${r.i}"${p ? ` data-slot="${p}"` : ""}><span class="rk">${p ? slot(p, p, r.i) : n + 1}</span><div><div class="hl">${esc(C.label(c))}</div><div class="sn">${snippet(C.text(c), qt, C.method !== "meaning")}</div>${tags}</div>${score}</li>`;
+  });
+  // top-k is one cut line: what's above it goes to the model, what's below stays out
+  const all = C.ranked.length <= C.k, n = C.ranked.length;
+  const kline = C.k === 0 ? "✂ top-k 0 · nothing goes to the model"
+    : all ? `✂ top-k ${C.k} · ${n === 1 ? "the one match goes" : `all ${n} matches go`} to the model`
+    : `✂ top-k ${C.k} · above the line goes to the model · below stays out`;
+  if (items.length) items.splice(Math.min(C.k, items.length), 0, `<li class="kline">${kline}</li>`);
+  $("hits").innerHTML = items.length ? items.join("") : `<li class="hit"><span class="rk">–</span><div class="sn">${C.q ? "No chunk shares a word with your question, so keyword search finds nothing." : "Type a question to search."}</div></li>`;
   const more = C.ranked.length - show.length;
   $("s4note").textContent = more > 0 ? `${more} more chunks scored lower.` : "";
   let g = "";
@@ -518,6 +587,7 @@ function renderSearch() {
     }
   }
   $("goldline").textContent = g;
+  $("goldline").classList.toggle("miss", !!g);
 }
 
 function renderPrompt() {
@@ -577,7 +647,7 @@ function renderAnswer() {
     else { const r = c.ranked.findIndex(x => c.gold.has(x.i)); check = r < 0 ? "Search never found the chunk with the answer." : `The chunk with the answer ranked #${r + 1}, so it was left out.`; cls = "bad"; }
   }
   const secs = (a.ms / 1000).toFixed(1);
-  const meta = a.kind === "live" ? `${esc(a.model || "the model")} · answered live in ${secs} s` : `${esc(a.model)} · recorded answer · took ${secs} s`;
+  const meta = `${esc(a.model || "the model")} · took ${secs} s`;
   $("ansBody").innerHTML = `<p class="ans-text">${txt}</p><span class="verdict ${v}">${VERDICT[v]}</span>${check ? `<p class="check ${cls}">${check}</p>` : ""}<p class="meta">${meta}</p>`;
 }
 
@@ -728,6 +798,8 @@ function wire() {
   addEventListener("scroll", () => { if (matchMedia("(hover: none)").matches) tip.style.display = "none"; }, { passive: true });
   let lastW = innerWidth;
   addEventListener("resize", () => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; renderMap(); } });
+  addEventListener("scroll", queuePin, { passive: true });
+  addEventListener("resize", () => { fitRail(); queuePin(); });
 }
 
 async function load() {
@@ -745,6 +817,7 @@ async function load() {
   wire();
   window.__rs = { S, compute, set, render, run, status, EMB, LIVE, D, ANS, get C() { return C; } };
   await run(false);
+  pinRail();
   main.dataset.ready = "1";
 }
 load();

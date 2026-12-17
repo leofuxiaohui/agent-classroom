@@ -72,6 +72,11 @@ function draw() {
   $("perReal").innerHTML = real > 0 ? `Each chat it resolves for good costs <b>${usd(costs / real)}</b> to run and keep up, against <b>${usd(t)}</b> of a person's time.`
     : "No chats stay resolved, so nothing is saved.";
   $("cpcNote").textContent = MODELS[cpc] || "";
+  $("paySub").innerHTML = (b > 0 ? `It starts at ${usd(-b)}, the build, and ` : "With nothing to build, it ")
+    + (net > 0 ? `climbs ${usd(net)} a month.` : net < 0 ? `falls ${usd(-net)} a month.` : "stays there.")
+    + `<span class="sr"> After ${span(pay)} months: ${signed(net * span(pay) - b)}.</span>`;
+  now = { res, be, b, net, pay };
+  meter(now); moveLine(now); stick();
   $("pbNet").textContent = net >= 0 ? `Saves ${usd(net)} a month` : `Loses ${usd(-net)} a month`;
   $("pbPay").textContent = pay === null ? "never pays back" : `pays back in ${months(pay)}`;
   clearTimeout(liveT);
@@ -110,6 +115,126 @@ function draw() {
   $("whatWhy").textContent = before === null ? "Some platforms bill a flat fee per conversation in place of the model's cost." : "";
 }
 
+// The break-even bar under step 2: red up to the rate that covers the costs, green after it, and your rate as a pill
+// you can drag (a real range input over the bar, so keys work too). Net grows with the rate, so left of the line loses.
+function meter({ res, be }) {
+  const m = $("meter"), r = Math.min(res * 100, 100), out = !(be <= 1), w = out ? 100 : be * 100;
+  const loss = m.querySelector(".loss"), gain = m.querySelector(".gain"), mark = m.querySelector(".be-mark"), th = $("thumb");
+  m.classList.toggle("out", out);
+  loss.style.width = w + "%"; gain.style.width = 100 - w + "%";
+  loss.firstChild.textContent = out ? "loses money at every rate" : "loses money";
+  mark.style.left = w + "%"; mark.classList.toggle("lo", w < 18); mark.classList.toggle("hi", w > 82);
+  $("beMark").textContent = `breaks even ${pct(w)}`;
+  const at = Math.max(4, Math.min(r, 96));
+  th.style.left = at + "%"; th.textContent = pct(r);
+  // each zone's words go where the pill leaves room in it, or not at all
+  const tw = m.querySelector(".track").clientWidth, lw = (w / 100) * tw, pc = (at / 100) * tw, ph = th.offsetWidth / 2 + 6;
+  for (const [zone, a, z] of [[loss, 0, lw], [gain, lw, tw]]) {
+    const sp = zone.firstChild, need = sp.scrollWidth, gaps = pc > a && pc < z ? [[a, pc - ph], [pc + ph, z]] : [[a, z]];
+    const [g0, g1] = gaps.sort((x, y) => y[1] - y[0] - (x[1] - x[0]))[0];
+    sp.style.visibility = g1 - g0 >= need + 16 ? "visible" : "hidden";
+    sp.style.left = g0 + (g1 - g0 - need) / 2 - a + "px";
+  }
+  const range = $("resRange");
+  range.value = r;
+  range.setAttribute("aria-valuetext", `${pct(r)}: ${out ? "it can't break even" : `${r >= w ? "saves" : "loses"} money, breaks even at ${pct(w)}`}`);
+}
+
+// The payback line in the result: the build goes out on day one, then each month's net comes back. Plain SVG, drawn from
+// the same sum; on a change it moves to the new numbers over a third of a second (at once with less motion).
+const NS = "http://www.w3.org/2000/svg", calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const svg = (tag, at, text) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+const signed = (x) => (x > 0 ? "+" : "") + usd(x);
+// A year, or longer when it pays back late: up to three years, in steps of six months.
+const span = (pay) => (pay && pay > 9 ? Math.min(36, Math.ceil((pay * 1.3) / 6) * 6) : 12);
+let now = null, shown = null, frame = 0, geo = null;
+
+function line(n, pop) {
+  const box = $("paybox"), el = $("payLine"), W = el.clientWidth || 300, H = 160, L = 4, R = 6, T = 22, B = 22;
+  const M = span(n.pay), end = -n.b + n.net * M;
+  let lo = Math.min(0, -n.b, end), hi = Math.max(0, -n.b, end);
+  // a falling line gets twice the room below it, so its end label clears the month labels
+  const pad = (hi - lo) * 0.1 || 1; lo -= end < 0 ? pad * 2 : pad; hi += pad * 0.6;
+  const x = (m) => L + (m / M) * (W - L - R), y = (val) => T + ((hi - val) / (hi - lo)) * (H - T - B), z = y(0);
+  el.setAttribute("viewBox", `0 0 ${W} ${H}`); el.setAttribute("height", H); el.replaceChildren();
+  // green above $0, red below: the same shape twice, each clipped to its side of the zero line
+  const defs = svg("defs"), up = svg("clipPath", { id: "payUp" }), down = svg("clipPath", { id: "payDown" });
+  up.append(svg("rect", { x: 0, y: 0, width: W, height: z })); down.append(svg("rect", { x: 0, y: z, width: W, height: H - z }));
+  defs.append(up, down); el.append(defs);
+  const pts = `${x(0)},${y(-n.b)} ${x(M)},${y(end)}`, area = `${x(0)},${z} ${pts} ${x(M)},${z}`;
+  el.append(svg("polygon", { points: area, fill: "var(--ok-soft)", "clip-path": "url(#payUp)" }));
+  el.append(svg("polygon", { points: area, fill: "var(--bad-soft)", "clip-path": "url(#payDown)" }));
+  el.append(svg("line", { x1: L, x2: W - R, y1: z, y2: z, stroke: "var(--ink)", "stroke-width": 1.5 }));
+  el.append(svg("text", { x: W - R, y: z - 4, "text-anchor": "end" }, "$0"));
+  const most = W < 360 ? 3 : 5, step = [3, 6, 9, 12, 15, 18].find((s) => M % s === 0 && M / s <= most) || M;
+  for (let m = 0; m <= M; m += step) {
+    el.append(svg("text", { x: x(m), y: H - 4, "text-anchor": m === 0 ? "start" : m === M ? "end" : "middle" }, m === M ? `${m} months` : String(m)));
+  }
+  el.append(svg("polyline", { points: `${x(0)},${z} ${pts}`, fill: "none", stroke: "var(--ink)", "stroke-width": 3, "stroke-linejoin": "round" }));
+  el.append(svg("text", { x: x(M), y: y(end) + (end >= 0 ? -7 : 16), "text-anchor": "end", class: "end " + (end >= 0 ? "pos" : "neg") }, signed(end)));
+  el.append(svg("line", { class: "guide", x1: 0, x2: 0, y1: T - 6, y2: H - B, stroke: "var(--ink)", "stroke-dasharray": "2 3", opacity: 0 }));
+  el.append(svg("circle", { class: "at", r: 5, cx: 0, cy: 0, fill: "var(--sun)", stroke: "var(--ink)", "stroke-width": 2, opacity: 0 }));
+  // the sticker sits below the zero line, right of where the line crosses it: the one corner the line never passes through
+  const st = $("paid"), sr = el.getBoundingClientRect(), br = box.getBoundingClientRect();
+  const ox = sr.left - br.left - box.clientLeft, oy = sr.top - br.top - box.clientTop;
+  st.hidden = n.b === 0;  // nothing was built, so nothing pays back
+  if (n.pay !== null && n.pay <= M) {
+    el.append(svg("circle", { cx: x(n.pay), cy: z, r: 6, fill: "var(--sun)", stroke: "var(--ink)", "stroke-width": 2 }));
+    st.className = "paid" + (pop && !calm() ? " pop" : "");
+    st.textContent = `Paid back · month ${n.pay.toFixed(1)}`;
+    st.style.left = Math.min(ox + x(n.pay) + 8, box.clientWidth - st.offsetWidth - 6) + "px";
+  } else {
+    st.className = "paid never" + (pop && !calm() ? " pop" : "");
+    st.textContent = n.pay === null ? "Never pays back" : `Pays back in month ${n.pay.toFixed(0)}`;
+    st.style.left = ox + W - R - st.offsetWidth + "px";
+  }
+  st.style.top = oy + z + 6 + "px";
+  geo = { n, M, L, R, x, y, ox, oy };
+}
+
+function moveLine(n) {
+  const was = shown, pop = !was || (was.pay === null) !== (n.pay === null);
+  cancelAnimationFrame(frame);
+  if (!was || calm()) { line((shown = n), pop); return; }
+  const t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / 320), e = 1 - (1 - k) ** 3, b = was.b + (n.b - was.b) * e, net = was.net + (n.net - was.net) * e;
+    shown = k < 1 ? { b, net, pay: net > 0 ? b / net : null } : n;
+    line(shown, pop && k === 1);
+    if (k < 1) frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+}
+
+// Point at the line (or touch it) to read any month's running total. A touch keeps its tip after the finger lifts.
+function readMonth(e) {
+  if (!geo) return;
+  const el = $("payLine"), tip = $("payTip"), r = el.getBoundingClientRect();
+  const m = Math.max(0, Math.min(geo.M, Math.round(((e.clientX - r.left - geo.L) / (r.width - geo.L - geo.R)) * geo.M))), val = -geo.n.b + geo.n.net * m;
+  tip.hidden = false; tip.textContent = `Month ${m}: ${signed(val)}`; tip.style.top = geo.oy - 4 + "px";
+  tip.style.left = Math.max(tip.offsetWidth / 2 + 2, Math.min(geo.ox + geo.x(m), $("paybox").clientWidth - tip.offsetWidth / 2 - 2)) + "px";
+  const g = el.querySelector(".guide"), at = el.querySelector(".at");
+  g.setAttribute("x1", geo.x(m)); g.setAttribute("x2", geo.x(m)); g.setAttribute("opacity", 1);
+  at.setAttribute("cx", geo.x(m)); at.setAttribute("cy", geo.y(val)); at.setAttribute("opacity", 1);
+}
+$("payLine").addEventListener("pointermove", readMonth);
+$("payLine").addEventListener("pointerdown", readMonth);
+$("payLine").addEventListener("pointerleave", (e) => {
+  if (e.pointerType !== "mouse") return;
+  $("payTip").hidden = true;
+  for (const s of [".guide", ".at"]) $("payLine").querySelector(s)?.setAttribute("opacity", 0);
+});
+
+// On a laptop the result sticks under the top bar; a card taller than the window sticks by its foot instead, so its last
+// line, the share button, stays in view (the $2 what-if makes it taller).
+const card = $("result");
+function stick() {
+  card.style.top = "";
+  if (getComputedStyle(card).position !== "sticky") return;
+  card.style.top = Math.min(parseFloat(getComputedStyle(card).top), innerHeight - card.offsetHeight - 16) + "px";
+}
+addEventListener("resize", () => { if (!now) return; cancelAnimationFrame(frame); meter(now); line((shown = now)); stick(); });
+
 function tok() {
   const t = v("t_turns"), i = v("t_in"), o = v("t_out"), ca = Math.min(v("t_cache"), 100) / 100, pi = v("t_pin"), po = v("t_pout");
   const per = (t * (i * ((1 - ca) * pi + ca * pi * 0.1) + o * po)) / 1e6;
@@ -121,8 +246,13 @@ function tok() {
 document.addEventListener("input", (e) => {
   if (!e.target.closest(".roi")) return;
   if (e.target.id.startsWith("t_")) tok();
-  else { if (e.target.id === "cpc") before = null; draw(); }
+  else {
+    if (e.target.id === "cpc") before = null;
+    if (e.target.id === "resRange") { $("res").value = e.target.value; $("meter").classList.add("drag"); }
+    draw();
+  }
 });
+$("resRange").addEventListener("change", () => $("meter").classList.remove("drag"));
 document.querySelectorAll("[data-res]").forEach((b) => b.addEventListener("click", () => { $("res").value = b.dataset.res; draw(); }));
 document.querySelectorAll("[data-cpc]").forEach((b) => b.addEventListener("click", () => { $("cpc").value = b.dataset.cpc; before = null; draw(); }));
 $("useTok").addEventListener("click", () => { $("cpc").value = +tok().toPrecision(2); before = null; draw(); });
@@ -149,8 +279,7 @@ const watch = new IntersectionObserver((es) => {
 }, { rootMargin: "0px 0px -80px 0px" });
 for (const el of [$("result"), $("sum"), document.querySelector(".bl-foot")]) if (el) watch.observe(el);
 bar.addEventListener("click", () => {
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  $("result").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  $("result").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
 });
 // Never let the bar sit over the box being typed in.
 document.addEventListener("focusin", (e) => {

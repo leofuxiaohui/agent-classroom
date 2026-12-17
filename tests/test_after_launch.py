@@ -93,6 +93,35 @@ def test_monitor_sees_wednesdays_outage_and_fridays_flags():
     assert v["v2"]["flags"].get("return_without_yes") and v["v2"]["tokens_per_turn"] < v["v1"]["tokens_per_turn"]
 
 
+def test_monitor_lists_every_turn_for_its_dots():
+    # Monitor's "Every turn" chart draws one dot each from this list, so it needs no second fetch
+    r = monitor.report(week())
+    each = r["each"]
+    assert len(each) == 202 and [e["at"] for e in each] == sorted(e["at"] for e in each)
+    assert set(each[0]) == {"id", "at", "ms", "outcome", "says"} and all(len(e["says"]) <= 80 for e in each)
+    errors = [e for e in each if e["outcome"] == "llm_error"]
+    assert len(errors) == 7 and {e["at"][:13] for e in errors} <= {"2026-11-18T14"} and all(e["ms"] == 0 for e in errors)
+    slow = max(each, key=lambda e: e["ms"])
+    assert slow["at"].startswith("2026-11-18T22") and slow["ms"] > 100_000  # the turn Wednesday's p95 hides
+
+
+def test_monitor_and_review_pictures_stay_pressable():
+    # UAT rows 677 to 679: what the pictures need to be used with a key, a finger and a screen reader
+    mon = (ROOT / "web" / "monitor.html").read_text(encoding="utf-8")
+    rev = (ROOT / "web" / "review.html").read_text(encoding="utf-8")
+    css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
+    assert 'role="slider"' in mon and "aria-valuenow" in mon and "PageUp: 5" in mon and 'e.key === "Home"' in mon  # the alert line moves by key
+    # Chrome reads touch-action only on an HTML box, not on a shape in an SVG, so a finger drags the line through these
+    assert 'class="mn-touch"' in mon and ".mn-touch" in mon.split("closest(")[1]
+    assert "#line-chart .mn-touch { position: absolute; touch-action: none;" in css
+    # a day's number is drawn after the dashed lines, with a halo, so a line never strikes it out
+    assert mon.index('class="you"') < mon.index('class="val') and "stroke: var(--card)" in css.split("svg.mn-chart .val {")[1].split("}")[0]
+    assert 'aria-live="polite"' in mon and "Open its trace" in mon  # a picked dot is read out, and opens its trace
+    assert "aria-pressed" in rev and "aria-expanded" in rev and "aria-controls" in rev  # tag bars and the turn's steps
+    assert '<caption class="sr">' in rev  # the 2 x 2 says what its rows and columns are
+    assert ".rv-item[hidden] { display: none; }" in css  # .rv-item's display: grid would show a filtered-out chat
+
+
 def test_percentiles_and_price(monkeypatch):
     assert monitor.percentile([], 0.5) == 0
     assert monitor.percentile([5, 1, 3], 0.5) == 3 and monitor.percentile(list(range(1, 101)), 0.95) == 95

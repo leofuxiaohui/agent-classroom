@@ -120,6 +120,43 @@ def test_the_chunk_view_cuts_with_a_dashed_line_like_the_lesson():
     assert re.search(r"\.chunks \.cut \{[^}]*border-top: 2px dashed", CSS) and "✂ a cut" in HTML
 
 
+def test_a_break_names_its_step_and_rings_the_knob_that_fixes_it():
+    # UAT row 675: the callout, the rail tile, the step's head and the knob all point at the one place it broke
+    steps = {k: int(s) for k, s, _ in re.findall(r'(\w+): \{ label: "[^"]+", step: (\d), knob: (?:"(\w+)"|null)', JS)}
+    assert steps == {"wrong": 4, "notin": 1, "few": 4, "small": 2, "none": 4}
+    for knob in re.findall(r'knob: "(\w+)"', JS):
+        assert f'id="{knob}"' in HTML, knob
+    assert "Broken at step ${p.step} · ${STEP[p.step - 1]}" in JS and 'href="#st${p.step}">See step ${p.step} ↓' in JS
+    assert "✕ broke here" in JS and ".parentElement.classList.add(\"ring\")" in JS and "✕ the cause" in JS
+    assert ".rs .ring {" in CSS and ".brk-tag {" in CSS and ".goldline.miss {" in CSS
+
+
+def test_search_draws_top_k_as_one_line_not_a_tag_on_every_hit():
+    # UAT rows 670 and 675: one dashed line under hit k; hybrid shows both ranks as bars, the fused score in a tooltip
+    assert '<li class="kline">' in JS and "✂ top-k 0 · nothing goes to the model" in JS
+    assert not re.search(r'class="tag (in|out|rr)"', JS) and not re.search(r"\.tag\.(in|out|rr)\b", CSS)
+    assert '[["keyword", r.kr], ["meaning", r.vr]]' in JS and "1/(60 + keyword rank) + 1/(60 + meaning rank)" in JS
+
+
+def test_the_chunk_step_opens_on_the_best_ranked_answer_and_says_why_it_was_left_out():
+    assert "const goldChunk = () => C.ranked.find(r => C.gold.has(r.i))?.i" in JS
+    assert "C.cut.chunks[goldChunk()].a" in JS
+    for why in ("left out: top-k is 0", "left out · ranked #${r}", "left out · no shared words", "left out · ranked below 20"):
+        assert why in JS, why
+
+
+def test_the_rail_stays_pinned_under_the_bar_and_marks_the_step_in_view():
+    assert re.search(r"\.rail \{[^}]*position: sticky", CSS) and ".rail.stuck {" in CSS
+    assert 'id="railMark"' in HTML and HTML.index('id="railMark"') < HTML.index('id="rail"')
+    assert 'aria-current="step"' in JS and "scrollPaddingTop" in JS and 'data-short="Docs"' in JS
+
+
+def test_the_page_says_each_thing_once():
+    # the cards under the tool repeated the steps above them, and the answer said "recorded" beside its badge
+    assert "cards3" not in HTML + CSS and "What the simulator shows" not in HTML
+    assert "took ${secs} s" in JS and "recorded answer ·" not in JS
+
+
 def test_a_number_opens_its_chunk_with_a_button_back():
     # outside step 2 a number is a button; the chunk's cut line then names where you came from, until you change anything
     assert 'data-go="${go}"' in JS and 'jumpTo(+t.dataset.go, t)' in JS and 'jumpTo(+t.dataset.i, t)' in JS

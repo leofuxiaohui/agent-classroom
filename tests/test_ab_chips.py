@@ -59,7 +59,7 @@ def test_every_comparison_names_its_sides_a_and_b():
 # Two versions side by side get a teal A and a violet B on their headings (COURSE_SOP E5). These five had headings
 # with names and no chips, found in the Dec 6 2026 sweep of every unit.
 HEADS = {
-    "observe.html": ['<span class="ab">A</span>Inline: ${esc(bot)} sends the spans', '<span class="ab ab-b">B</span>Background: ${esc(bot)} replies',
+    "observe.html": ['<span class="ab">A</span>Inline</span>', '<span class="ab ab-b">B</span>Background</span>',
                      '<dt><span class="ab">A</span>Skills off</dt>', '<dt><span class="ab ab-b">B</span>Skills on</dt>',
                      '<th><span class="ab">A</span>Off</th><th><span class="ab ab-b">B</span>On</th>'],
     "change.html": ['<span class="ab">A</span>Cut or reworded (v1)', '<span class="ab ab-b">B</span>New (v2,',

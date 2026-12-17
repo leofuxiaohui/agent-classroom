@@ -145,6 +145,57 @@ def test_it_links_lessons_and_posts_that_exist():
     assert f'href="{seo.REPO}/blob/main/web/tools/roi.js"' in page and 'href="/tools/rag"' in page and 'href="/tools"' in page
 
 
+def test_the_break_even_bar_is_a_real_range_input():  # UAT row 676
+    # The bar under step 2 is a range input over the drawing, so a mouse, a finger and the arrow keys all set the rate.
+    assert '<input id="resRange" type="range" min="0" max="100" step="1" aria-label="Chats it resolves, in percent">' in BODY
+    assert 'breaks even at ${pct(w)}' in JS and "it can't break even" in JS and "loses money at every rate" in JS
+
+
+def test_the_payback_line_is_a_picture_with_its_words_for_screen_readers():  # UAT row 676
+    assert '<svg id="payLine" aria-hidden="true">' in BODY
+    assert '<div class="paid" id="paid" aria-hidden="true" hidden>' in BODY and 'id="payTip" aria-hidden="true"' in BODY
+    assert '<span class="sr"> After ${span(pay)} months:' in JS
+    # with less motion the sticker doesn't pop (the line already moves at once: moveLine checks calm())
+    assert re.search(r"prefers-reduced-motion: reduce\)[^@]*\.paid\.pop \{ animation: none; \}", (TOOLS / "roi.css").read_text(encoding="utf-8"), re.S)
+
+
+def test_the_payback_line_ends_where_the_sum_does():  # UAT row 676
+    d = _defaults()
+    start = roi(**d)
+    assert round(-d["build"] + 12 * start["net"]) == 21491
+    assert round(-d["build"] + 6 * start["net"]) == 8245  # the tip at month 6
+    assert round(-d["build"] + 12 * roi(**{**d, "cpc": 2})["net"]) == -26504
+    assert round(-d["build"] + 12 * roi(**{**d, "res": 60})["net"]) == 39539
+
+
+def _span(pay):
+    # span() in roi.js: a year, or longer when it pays back late, in steps of six months up to three years
+    return 12 if not pay or pay <= 9 else min(36, -(-pay * 1.3 // 6) * 6)
+
+
+def test_the_line_runs_a_year_or_longer_in_whole_months():  # UAT row 676
+    assert "Math.min(36, Math.ceil((pay * 1.3) / 6) * 6) : 12" in JS
+    assert "[3, 6, 9, 12, 15, 18].find((s) => M % s === 0 && M / s <= most) || M" in JS
+    d = _defaults()
+    assert _span(roi(**{**d, "build": 30000})["pay"]) == 18 and round(-30000 + 18 * roi(**d)["net"]) == 9736
+    # every span gets whole-month ticks, five at most on a laptop and three on a phone
+    for pay in [None, 2.3, 9.5, 12, 15, 20, 25, 40, 100]:
+        m = _span(pay)
+        for most in (5, 3):
+            step = next((s for s in (3, 6, 9, 12, 15, 18) if m % s == 0 and m / s <= most), m)
+            assert m % step == 0 and m / step <= most, (pay, m, most)
+
+
+def test_a_card_taller_than_the_window_sticks_by_its_foot():  # UAT row 676
+    # At $2 the result is taller than the window: stuck by its top, its share button would sit below the fold.
+    assert "innerHeight - card.offsetHeight - 16" in JS
+
+
+def test_a_touch_keeps_its_month_tip():  # UAT row 676
+    # pointerleave fires after a finger lifts, so only a mouse that leaves takes the tip away
+    assert 'if (e.pointerType !== "mouse") return;' in JS
+
+
 def test_the_page_assets_are_served_and_versioned_by_content():
     page = _page()
     for name in ("roi.js", "roi.css"):

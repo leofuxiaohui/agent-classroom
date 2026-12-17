@@ -473,14 +473,42 @@ body.desk main { max-width: 1480px; padding-bottom: 32px; }
 .rv-item .q { color: var(--ink); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-item .rv-id { grid-column: 2; display: flex; gap: 6px; align-items: baseline; color: var(--muted); font-size: 11px; }
 .rv-item .pill { margin: 0; justify-self: start; }
-.rv-group { font-size: 13px; padding: 3px 0; }
-.rv-group .n { display: inline-block; min-width: 24px; font-weight: 700; color: var(--bad); }
+/* What went wrong most: each tag a bar, longest first; the top one is what you fix first. A tap lists those chats. */
+.rv-bars { display: grid; gap: 2px; margin: 0 0 6px; }
+.rv-bar { display: grid; grid-template-columns: minmax(0, 12em) minmax(0, 1fr); gap: 8px; align-items: center; width: 100%; min-height: 36px; box-sizing: border-box;
+  border: 1px solid transparent; background: none; border-radius: 6px; padding: 3px 6px; font: inherit; font-size: 13px; text-align: left; cursor: pointer; color: var(--ink); }
+.rv-bar:hover { border-color: var(--line); }
+.rv-bar[aria-pressed="true"] { border-color: var(--bad); background: #fdecec; }
+.rv-bar .t { overflow-wrap: anywhere; }
+.rv-bar em { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; background: var(--bad); color: #fff; border-radius: 4px; padding: 1px 5px; margin-left: 4px; white-space: nowrap; }
+.rv-bar .b { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rv-bar .b i { display: block; height: 10px; min-width: 4px; border-radius: 3px; background: #f4a3a3; }
+.rv-bar.top .b i { background: var(--bad); }
+.rv-bar .b b { font-size: 12px; color: var(--bad); }
+.rv-item[hidden] { display: none; }  /* a bar's filter: .rv-item's grid would show it anyway */
+.rv-only { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; padding: 6px 10px; font-size: 13px; background: var(--card); box-shadow: inset 3px 0 var(--bad); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 1; }
+.rv-only button { margin-left: auto; font: inherit; font-size: 12px; min-height: 32px; padding: 2px 12px; border: 1px solid var(--line); background: var(--card); border-radius: 8px; cursor: pointer; }
 .rv-thread { display: flex; flex-direction: column; gap: 8px; }
-.rv-steps { align-self: flex-start; max-width: 88%; border-left: 2px dashed var(--line); padding: 2px 0 2px 10px; margin-left: 6px; font-size: 12px; color: var(--muted); }
-.rv-step { margin: 2px 0; }
-.rv-step summary { cursor: pointer; } .rv-step b { color: var(--ink); }
-.rv-step.guardrail b { color: #b45309; } .rv-step.error { color: var(--bad); }
-.rv-step pre { white-space: pre-wrap; word-break: break-word; background: #f6f8fa; padding: 6px; border-radius: 6px; margin: 4px 0; max-height: 200px; overflow: auto; }
+/* A turn's steps as a strip: model calls (purple), the code it ran (teal), rules (amber), then how it ended. The bar under it is where the time went. */
+.rv-steps { align-self: stretch; border-left: 2px dashed var(--line); padding: 2px 0 2px 10px; margin-left: 6px; font-size: 12px; color: var(--muted); }
+.rv-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.rv-flow > i { font-style: normal; color: var(--muted); }
+.rv-st { display: inline-flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: 34px; max-width: 100%; box-sizing: border-box; border: 1px solid var(--line);
+  border-radius: 8px; padding: 2px 9px; font: inherit; font-size: 12px; line-height: 1.3; text-align: left; background: var(--card); color: var(--ink); cursor: pointer; }
+.rv-st b { font-weight: 600; }
+.rv-st span { max-width: 22em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px ui-monospace, Menlo, monospace; }
+.rv-st.model { background: #f3e8ff; color: #6d28d9; border-color: #ddc7fb; }
+.rv-st.code { background: #ccfbf1; color: #0f5e57; border-color: #99e6d8; }
+.rv-st.rule { background: #fef3c7; color: #92400e; border-color: #f7d77a; }
+.rv-st.error { background: #fdecec; color: #b42318; border-color: #f4a3a3; }
+.rv-st.end { cursor: default; background: transparent; border-style: dashed; color: var(--muted); }
+.rv-st[aria-expanded="true"] { box-shadow: 0 0 0 2px currentColor; }
+.rv-st-more { margin: 6px 0 2px; color: var(--ink); }
+.rv-st-more p { margin: 0; }
+.rv-st-more pre { white-space: pre-wrap; word-break: break-word; background: #f6f8fa; padding: 6px; border-radius: 6px; margin: 0; max-height: 200px; overflow: auto; }
+.rv-time { display: flex; gap: 1px; height: 8px; max-width: 420px; margin: 6px 0 2px; border-radius: 4px; overflow: hidden; }
+.rv-time .model { background: #a78bfa; } .rv-time .code { background: #2dd4bf; } .rv-time .error { background: var(--bad); }
+.rv-sum { display: block; }
 .rv-label { margin-top: 16px; position: sticky; bottom: 12px; box-shadow: 0 6px 24px rgba(15, 23, 42, .08); }
 /* The chat runs on under the sticky panel: a fade above it (rv-more, set in review.html while the chat runs under it) says there's more, so the last line doesn't look like the end */
 .rv-label.rv-more::before { content: ""; position: absolute; left: 0; right: 0; top: -29px; height: 28px; background: linear-gradient(to bottom, transparent, var(--card)); pointer-events: none; }
@@ -508,6 +536,18 @@ kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-
 .rv-cmd { background: #0f172a; color: #e2e8f0; padding: 8px 10px; border-radius: 6px; font-size: 13px; overflow-x: auto; }
 .ok { color: var(--ok); } .bad { color: var(--bad); }
 .rv-diff { border-bottom: 1px solid var(--line); padding: 6px 0; font-size: 13px; }
+/* You and the answer key as four squares: green where you agree, orange where you don't, naming those chats */
+.rv-cm { border-collapse: separate; border-spacing: 4px; margin: 6px 0 10px -4px; font-size: 13px; }
+.rv-cm th { font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; padding: 2px 4px; white-space: nowrap; }
+.rv-cm thead th { text-align: center; }
+.rv-cm td { width: 11em; height: 58px; box-sizing: border-box; vertical-align: top; border-radius: 8px; padding: 6px 9px; }
+.rv-cm td b { display: block; font-size: 20px; line-height: 1.15; }
+.rv-cm td span { display: block; font-size: 12px; line-height: 1.6; }
+.rv-cm td a { color: inherit; font-weight: 600; }
+.rv-cm td.ag { background: #d9f2e1; color: #14532d; }
+.rv-cm td.off { background: #ffe2b8; color: #7c2d12; box-shadow: inset 0 0 0 2px #f59e0b; }
+.rv-cm td.off.none { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+@media (max-width: 640px) { .rv-cm td { width: auto; min-width: 7em; } }
 @media (max-width: 800px) { .rv-grid, .traces-grid { grid-template-columns: 1fr; } }
 .rv-jump { font-size: 13px; font-weight: 600; }
 @media (max-width: 800px) {
@@ -1971,6 +2011,45 @@ a.tm-lesson { white-space: nowrap; }
 .mn-tile small { display: block; color: var(--muted); font-size: 12px; }
 .mn-tile b { display: block; font-size: 26px; font-weight: 650; margin: 2px 0; font-variant-numeric: tabular-nums; }
 .mn-tile span { font-size: 12px; color: var(--muted); }
+/* Monitor's pictures: a week in each tile, every turn as a dot, and an alert line you can drag */
+svg.mn-spark { display: block; margin-top: 8px; overflow: visible; }
+svg.mn-spark .sl { fill: none; stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; }
+svg.mn-spark .line { stroke: var(--bad); stroke-width: 1.2; stroke-dasharray: 3 3; opacity: .8; }
+svg.mn-spark .dt { fill: var(--brand); } svg.mn-spark .dt.over { fill: var(--bad); }
+svg.mn-spark text { fill: var(--muted); font-size: 9.5px; }
+.mn-cv { width: 100%; }
+svg.mn-chart { display: block; overflow: visible; font-family: inherit; user-select: none; -webkit-user-select: none; }
+svg.mn-chart .g { stroke: var(--soft); stroke-width: 1; }
+svg.mn-chart .ax { fill: var(--muted); font-size: 11px; }
+svg.mn-chart .val { fill: var(--ink); font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }  /* drawn over the lines, so a press goes through to the line */
+svg.mn-chart.sm .val { font-size: 10.5px; } svg.mn-chart .val.over { fill: var(--bad-text, var(--bad)); }  /* SVG words take the lighter red Dark gives words; a fill keeps --bad */
+svg.mn-chart rect.in { fill: #a7ddd3; } svg.mn-chart rect.over { fill: var(--bad); }
+svg.mn-chart .real { stroke: #8a8f98; stroke-width: 1.5; stroke-dasharray: 3 3; }
+svg.mn-chart .you { stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 8 5; }
+svg.mn-line { touch-action: pan-y; cursor: ns-resize; }
+#line-chart .mn-cv { position: relative; }
+#line-chart .mn-touch { position: absolute; touch-action: none; cursor: ns-resize; }
+svg.mn-line .grab { fill: transparent; } svg.mn-line .grab, svg.mn-line .you, svg.mn-line .mn-knob { touch-action: none; }
+svg.mn-chart .mn-knob { cursor: ns-resize; outline: none; } svg.mn-chart .mn-knob rect { fill: var(--ink); }
+svg.mn-chart .mn-knob text { fill: var(--card); font-size: 12px; font-weight: 750; pointer-events: none; }
+svg.mn-chart .mn-knob:focus-visible rect { stroke: var(--brand-hi); stroke-width: 3; }
+.mn-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 24px; }
+.mn-chips button { font: inherit; font-size: 13px; font-weight: 650; padding: 5px 12px; min-height: 36px; border-radius: 999px;
+  border: 2px solid var(--ink); background: var(--card); color: var(--ink); cursor: pointer; }
+.mn-chips button[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.mn-read { font-size: 14px; margin: 8px 0 14px; } .mn-read b.bad { color: var(--bad); }
+svg.mn-chart .band.b1 { fill: #fff1d1; } svg.mn-chart .band.b0 { fill: #e3f3ef; } svg.mn-chart .band.err { fill: #fdecec; }
+svg.mn-chart .bl { font-size: 11px; font-weight: 750; fill: var(--muted); }
+svg.mn-chart .d-a { fill: #0d7c6d; fill-opacity: .7; } svg.mn-chart .d-h { fill: #d97706; } svg.mn-chart .d-m { fill: #7c3aed; }
+svg.mn-chart .d-e { stroke: var(--bad); stroke-width: 2.2; }
+svg.mn-dots circle[data-i] { stroke: var(--card); stroke-width: .8; } svg.mn-dots { cursor: pointer; }
+svg.mn-chart .hot { fill: none; stroke: var(--ink); stroke-width: 2; pointer-events: none; }
+svg.mn-chart .ring { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+svg.mn-chart .ann { font-size: 12px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+svg.mn-chart .ann.bad { fill: var(--bad-text, var(--bad)); }
+.mn-pick { font-size: 14px; min-height: 1.5em; margin: 8px 0 0; overflow-wrap: anywhere; }
+.mn-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.mn-key .a { color: #0d7c6d; } .mn-key .h { color: #d97706; } .mn-key .m { color: #7c3aed; } .mn-key .e { color: var(--bad); } .mn-key b { font-size: 15px; }
 .monitor .panel { margin-bottom: 16px; }
 .mn-scroll { overflow-x: auto; }
 /* In a lesson, a table that scrolls sideways says so: a soft shadow on the edge where more is hidden (like Unit 19's code). */

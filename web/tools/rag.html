@@ -25,6 +25,7 @@
     </aside>
 
     <div class="rs-right">
+      <div id="railMark" aria-hidden="true"></div>
       <ol class="rail" id="rail" aria-label="The six steps"></ol>
 
       <section class="stage card" id="st1">
@@ -67,7 +68,7 @@
         <p class="st-why" id="s4why"></p>
         <div class="ctl">
           <span><span class="cl">Method</span><span class="seg" id="methSeg"><button type="button" data-v="keyword">Keyword</button><button type="button" data-v="meaning">Meaning</button><button type="button" data-v="hybrid">Hybrid</button></span></span>
-          <span><span class="cl">Top-k</span><span class="step"><button type="button" id="kDown" aria-label="Fewer chunks">−</button><output id="kOut">3</output><button type="button" id="kUp" aria-label="More chunks">+</button></span></span>
+          <span><span class="cl">Top-k</span><span class="step" id="kStep"><button type="button" id="kDown" aria-label="Fewer chunks">−</button><output id="kOut">3</output><button type="button" id="kUp" aria-label="More chunks">+</button></span></span>
         </div>
         <p class="note warn" id="methNote" hidden></p>
         <ol class="hits" id="hits"></ol>
@@ -85,12 +86,6 @@
   </div>
 
   <section class="learn">
-    <h2>What the simulator shows</h2>
-    <div class="cards3">
-      <div class="card"><b>The model reads only what search finds</b><p>Every answer comes from the chunks in step 5. When search misses, a careful model says it doesn't know, though the answer sits in the help center.</p></div>
-      <div class="card"><b>Keyword and meaning miss different things</b><p>Keyword search needs the same words. Meaning search matches ideas but can drift. Hybrid runs both and merges the lists.</p></div>
-      <div class="card"><b>No search, no grounding</b><p>With top-k at 0 the model answers from training. It sounds sure, and it gets the store's policy wrong.</p></div>
-    </div>
     <div class="cta card">
       <div><b>Build this into a real agent</b><p>In the free course you give Penny, Copper Pot's support agent, a search tool over these same articles, then test when it finds the answer and when it doesn't.</p></div>
       <a class="btn" href="/learn/knowledge">Unit 3 · Knowledge</a><a class="btn ghost" href="/learn/vectors">Unit 21 · Vector search</a>

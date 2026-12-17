@@ -10,6 +10,7 @@
 <div id="alerts"></div>
 <div id="tiles" class="mn-tiles"></div>
 <section class="panel"><h3>Day by day <small>click a number to open those traces</small></h3><div id="days" class="mn-scroll"></div></section>
+<section class="panel" id="each-panel"><h3>Every turn <small>one dot each · tap one to read it</small></h3><div id="each"></div></section>
 <section class="panel"><h3>By version <small>every trace says which version answered it</small></h3><div id="versions" class="mn-scroll"></div></section>
 <section class="panel"><h3>The alert lines</h3><div id="lines"></div></section>
 <script>
@@ -93,13 +94,178 @@
     }).join("")}</div>`;
   }
 
+  // ---------- pictures, drawn to the width they have (again when it changes) ----------
+  const short = (d) => { const t = new Date(d + "T12:00:00"); return `${t.toLocaleDateString([], { weekday: "short" })} ${t.getDate()}`; };  // Tue 17
+  const wday = (d) => new Date(d + "T12:00:00").toLocaleDateString([], { weekday: "short" });  // Tue
+  const inner = (el) => { const cs = getComputedStyle(el); return el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); };
+
+  // Each tile draws its days as a line, one dot a day; where the tile has an alert line, it's dashed and a day over it is red.
+  const SPARK = [[(d) => d.turns], [(d) => d.rates.llm_error, "errors"], [(d) => d.p50_ms], [(d) => R.priced ? d.cost : d.tokens_per_turn],
+    [(d) => d.flags_total, "flags"], [hand, "hand_offs"]];
+  function sparks() {
+    const D = R.by_day;
+    document.querySelectorAll("#tiles .mn-tile").forEach((el, i) => {
+      el.querySelector(".mn-spark")?.remove();
+      if (D.length < 2) return;
+      const [f, alert] = SPARK[i], v = D.map(f), line = alert ? R.alert_lines[alert].line : null;
+      const w = inner(el), h = 30, hi = Math.max(...v), lo = alert ? 0 : Math.min(...v) * 0.9;
+      const top = Math.max(hi, alert && line <= hi ? line : 0) * 1.08 || 1;
+      const x = (k) => 4 + k * (w - 8) / (v.length - 1), y = (val) => h - 3 - (val - lo) / ((top - lo) || 1) * (h - 8);
+      const over = (k) => alert && v[k] > line;
+      el.insertAdjacentHTML("beforeend", `<svg class="mn-spark" width="${w}" height="${h + 12}" viewBox="0 0 ${w} ${h + 12}" aria-hidden="true">
+        ${alert && line <= top ? `<line x1="0" x2="${w}" y1="${y(line)}" y2="${y(line)}" class="line"/>` : ""}
+        <polyline points="${v.map((val, k) => `${x(k).toFixed(1)},${y(val).toFixed(1)}`).join(" ")}" class="sl"/>
+        ${v.map((val, k) => `<circle cx="${x(k).toFixed(1)}" cy="${y(val).toFixed(1)}" r="${over(k) ? 3.6 : 2.2}" class="dt${over(k) ? " over" : ""}"/>`).join("")}
+        <text x="0" y="${h + 11}">${esc(wday(D[0].day))}</text><text x="${w}" y="${h + 11}" text-anchor="end">${esc(wday(D.at(-1).day))}</text></svg>`);
+    });
+  }
+
+  // Every turn as a dot. Across: the day and the hour it came in. Up: how long it took, on a log scale so 1 s and 2 min
+  // both fit. A model error took no time, so it's a ✕ in a band of its own. A tap shows the turn and a link to its trace.
+  const KIND = { answered: "a", handed_off: "h", safety_handoff: "h", max_steps: "m", llm_error: "e" };
+  let pick = null;
+  function dots() {
+    const box = $("each"), E = R.each || [], D = R.by_day;
+    if (!E.length) { box.innerHTML = ""; return; }
+    const W = inner(box), phone = W < 500, days = D.map((d) => d.day), dw = (W - (phone ? 34 : 42) - 6) / days.length;
+    const ok = E.filter((e) => e.outcome !== "llm_error"), errs = E.filter((e) => e.outcome === "llm_error");
+    const H = phone ? 240 : 260, L = phone ? 34 : 42, Rm = 6, Tm = 22, Bm = 24, EB = errs.length ? 18 : 0;
+    const hr = (s) => +s.slice(11, 13) + +s.slice(14, 16) / 60, hs = E.map((e) => hr(e.at));
+    const H0 = Math.floor(Math.min(...hs)), H1 = Math.max(H0 + 1, Math.floor(Math.max(...hs)) + 1);
+    const X = (e) => L + days.indexOf(e.at.slice(0, 10)) * dw + dw * (0.06 + 0.88 * (hr(e.at) - H0) / (H1 - H0));
+    const pb = H - Bm - EB - (EB ? 8 : 0), lo = Math.log(0.5), hi = Math.log(Math.max(Math.max(1000, ...ok.map((e) => e.ms)) / 1000 * 1.25, 5));
+    const Y = (ms) => Tm + (1 - (Math.log(Math.max(ms / 1000, 0.5)) - lo) / (hi - lo)) * (pb - Tm), yE = H - Bm - EB / 2;
+    const at = (e) => e.outcome === "llm_error" ? [X(e), yE] : [X(e), Y(e.ms)];
+    const TICKS = [[1000, "1 s"], [3000, "3 s"], [10000, "10 s"], [30000, "30 s"], [120000, "2 min"], [600000, "10 min"]].filter(([ms]) => Math.log(ms / 1000) <= hi);
+    const runs = []; D.forEach((d, i) => { const v = d.versions.join(", "); if (runs.length && runs.at(-1).v === v) runs.at(-1).n++; else runs.push({ v, i, n: 1 }); });
+    const label = (i) => dw < (phone ? 30 : 46) && i % Math.ceil((phone ? 30 : 46) / dw) ? "" : phone || dw < 60 ? wday(days[i]) : short(days[i]);
+    // the slowest turn, when its day's p95 hides it: the point of seeing every turn
+    const slow = ok.length ? ok.reduce((a, e) => e.ms > a.ms ? e : a) : null, sd = slow && D.find((d) => d.day === slow.at.slice(0, 10));
+    const outlier = slow && sd && slow.ms > 3 * sd.p95_ms && slow.ms >= 10000;
+    const eh = [...new Set(errs.map((e) => e.at.slice(0, 13)))], oneDay = new Set(errs.map((e) => e.at.slice(0, 10))).size === 1;
+    const ex = errs.map(X), ey = `${errs.length} error${errs.length === 1 ? "" : "s"}${oneDay && eh.length <= 2 ? `, all ${eh[0].slice(11)}:00${phone ? "" : ` to ${String(+eh.at(-1).slice(11) + 1).padStart(2, "0")}:00`}` : ""}`;
+    const right = errs.length && Math.max(...ex) < W * 0.55;
+    let svg = `<svg class="mn-chart mn-dots${phone ? " sm" : ""}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img"
+      aria-label="Every turn: ${E.length} dots by day and hour, higher took longer${errs.length ? `; ${esc(ey)}` : ""}">`;
+    if (runs.length > 1) svg += runs.map((r, k) => (k ? `<rect x="${L + r.i * dw}" y="${Tm - 18}" width="${r.n * dw}" height="${pb - Tm + 18}" class="band b${k % 2}"/>` : "")
+      + `<text x="${L + r.i * dw + 5}" y="${Tm - 6}" class="bl">${esc(r.v)}</text>`).join("");
+    svg += TICKS.map(([ms, t]) => `<line x1="${L}" x2="${W - Rm}" y1="${Y(ms)}" y2="${Y(ms)}" class="g"/><text x="${L - 5}" y="${Y(ms) + 4}" text-anchor="end" class="ax">${t}</text>`).join("");
+    if (EB) svg += `<rect x="${L}" y="${yE - EB / 2}" width="${W - L - Rm}" height="${EB}" rx="4" class="band err"/><text x="${L - 5}" y="${yE + 4}" text-anchor="end" class="ax">error</text>`;
+    svg += days.map((d, i) => (i ? `<line x1="${L + i * dw}" x2="${L + i * dw}" y1="${Tm - 18}" y2="${H - Bm}" class="g"/>` : "")
+      + `<text x="${L + i * dw + dw / 2}" y="${H - 6}" text-anchor="middle" class="ax">${esc(label(i))}</text>`).join("");
+    svg += E.map((e, i) => { const [x, y] = at(e), k = KIND[e.outcome] || "a";
+      return k === "e" ? `<path d="M${(x - 3).toFixed(1)} ${(y - 3).toFixed(1)}l6 6m0 -6l-6 6" class="d-e" data-i="${i}"/>`
+        : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${phone ? 2.8 : 3.4}" class="d-${k}" data-i="${i}"/>`; }).join("");
+    if (errs.length) svg += `<text x="${right ? Math.max(...ex) + 8 : Math.min(...ex) - 8}" y="${yE + 4}" text-anchor="${right ? "start" : "end"}" class="ann bad">${esc(ey)}</text>`;
+    if (outlier) { const [sx, sy] = at(slow), side = sx > W / 2;
+      svg += `<circle cx="${sx}" cy="${sy}" r="8" class="ring"/><text x="${side ? sx - 12 : sx + 12}" y="${sy + 4}" text-anchor="${side ? "end" : "start"}" class="ann">${phone
+        ? slow.ms >= 90000 ? `${Math.round(slow.ms / 60000)} min` : `${Math.round(slow.ms / 1000)} s`
+        : `${Math.round(slow.ms / 1000)} s; the day's p95 says ${secs(sd.p95_ms)}`}</text>`; }
+    svg += `<circle r="7" class="hot" visibility="hidden"/></svg>`;
+    const has = (k) => E.some((e) => KIND[e.outcome] === k);
+    box.innerHTML = `<div class="mn-cv">${svg}</div><p class="mn-pick" aria-live="polite"></p>
+      <p class="mn-key">${has("a") ? '<span class="a"><b>●</b> answered</span>' : ""}${has("h") ? '<span class="h"><b>●</b> handed to a person</span>' : ""}${has("m") ? '<span class="m"><b>●</b> stopped at max_steps</span>' : ""}${has("e") ? '<span class="e"><b>✕</b> model error, no reply</span>' : ""}</p>`;
+    const el = box.querySelector("svg"), hot = el.querySelector(".hot");
+    const near = (ev, r) => { const b = el.getBoundingClientRect(), px = ev.clientX - b.left, py = ev.clientY - b.top;
+      let best = -1, d = r * r; E.forEach((e, i) => { const [x, y] = at(e), dd = (x - px) ** 2 + (y - py) ** 2; if (dd < d) { d = dd; best = i; } }); return best; };
+    const show = (i, open) => {
+      if (i < 0) { hot.setAttribute("visibility", "hidden"); return; }
+      const e = E[i], [x, y] = at(e); hot.setAttribute("cx", x); hot.setAttribute("cy", y); hot.setAttribute("visibility", "visible");
+      const how = e.outcome === "llm_error" ? "model error, no reply" : `${secs(e.ms)} · ${e.outcome === "answered" ? "answered" : e.outcome === "max_steps" ? "stopped at max_steps" : "handed to a person"}`;
+      box.querySelector(".mn-pick").innerHTML = `<b>${esc(short(e.at.slice(0, 10)))}, ${esc(e.at.slice(11, 16))}</b> · ${how}: “${esc(e.says)}”`
+        + (open ? ` <a href="${traces(`day=${e.at.slice(0, 10)}`)}#${encodeURIComponent(e.id)}">Open its trace →</a>` : "");
+    };
+    el.addEventListener("pointermove", (ev) => { if (ev.pointerType === "mouse" && pick === null) show(near(ev, 12), false); });
+    el.addEventListener("pointerleave", () => { if (pick === null) { hot.setAttribute("visibility", "hidden"); box.querySelector(".mn-pick").textContent = ""; } });
+    el.addEventListener("click", (ev) => { const i = near(ev, ev.pointerType === "mouse" ? 12 : 20); pick = i < 0 ? null : E[i].id; show(i, true);
+      if (i < 0) box.querySelector(".mn-pick").textContent = ""; });
+    if (pick !== null && E.some((e) => e.id === pick)) show(E.findIndex((e) => e.id === pick), true); else pick = null;
+  }
+
+  // The alert lines, as a picture: pick a measure and drag its line (or tap where it should be, or use the arrow keys),
+  // and the days over it turn red. The code's own line stays grey, so you see what moving it would change.
+  const MEASURE = {
+    hand_offs: { name: "Handed to a person", f: hand, step: 0.01 },
+    errors: { name: "Model errors", f: (d) => d.rates.llm_error, step: 0.005 },
+    repeats: { name: "Said it again", f: (d) => d.signal_rates.rephrased || 0, step: 0.005 },
+    slow: { name: "Slow turns (p95)", f: (d) => d.p95_ms / 1000, step: 0.5 },
+  };
+  let mkey = "hand_offs";
+  const yours = {};
+  function lineChart() {
+    const box = $("line-chart"); if (!box) return;
+    const D = R.by_day, m = MEASURE[mkey], real = R.alert_lines[mkey].line, v = D.map(m.f), sec = mkey === "slow";
+    const fmt = (x) => sec ? `${+x.toFixed(1)} s` : `${+(100 * x).toFixed(1)}%`;
+    const showV = (x) => sec ? `${x.toFixed(1)} s` : pct(x);
+    const top = Math.max(...v, real, m.step * 4) * 1.15, snap = (x) => Math.min(top, Math.max(0, Math.round(x / m.step) * m.step));
+    let line = yours[mkey] ?? real;
+    box.innerHTML = `<div class="mn-chips" role="group" aria-label="Which measure">${Object.entries(MEASURE).map(([k, x]) =>
+      `<button type="button" data-k="${k}" aria-pressed="${k === mkey}">${esc(x.name)}</button>`).join("")}</div><div class="mn-cv"></div><p class="mn-read" aria-live="polite"></p>`;
+    box.querySelectorAll(".mn-chips button").forEach((b) => b.addEventListener("click", () => { mkey = b.dataset.k; lineChart(); box.querySelector(`[data-k="${mkey}"]`).focus(); }));
+    const cv = box.querySelector(".mn-cv"), W = inner(box), phone = W < 500, n = D.length;
+    const H = phone ? 210 : 230, L = phone ? 34 : 44, Rm = phone ? 58 : 74, Tm = 16, Bm = 40, bw = (W - L - Rm) / n;
+    const y = (x) => Tm + (1 - x / top) * (H - Tm - Bm), fromY = (yy) => (1 - (yy - Tm) / (H - Tm - Bm)) * top;
+    const tick = sec ? (top <= 6 ? 1 : top <= 15 ? 2 : 5) : top <= 0.06 ? 0.01 : top <= 0.15 ? 0.025 : top <= 0.35 ? 0.05 : 0.1;
+    const every = Math.ceil((phone ? 30 : 54) / bw), dayAt = (i) => i % every ? "" : phone || bw < 70 ? wday(D[i].day) : short(D[i].day);
+    function paint() {
+      const over = v.map((x) => x > line), kw = phone ? 50 : 60, ticks = [];
+      for (let t = 0; t <= top + 1e-9; t += tick) ticks.push(+t.toFixed(4));
+      const focused = document.activeElement?.classList.contains("mn-knob");
+      cv.innerHTML = `<svg class="mn-chart mn-line${phone ? " sm" : ""}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+        ${ticks.map((t) => `<line x1="${L}" x2="${W - Rm}" y1="${y(t)}" y2="${y(t)}" class="g"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end" class="ax">${fmt(t)}</text>`).join("")}
+        ${v.map((x, i) => `<rect x="${L + i * bw + bw * 0.17}" y="${y(x)}" width="${bw * 0.66}" height="${Math.max(y(0) - y(x), 1)}" rx="${Math.min(4, bw * 0.2)}" class="${over[i] ? "over" : "in"}"/>`
+          + `<text x="${L + i * bw + bw / 2}" y="${H - Bm + 16}" text-anchor="middle" class="ax">${esc(dayAt(i))}</text>`
+          + (dayAt(i) ? `<text x="${L + i * bw + bw / 2}" y="${H - Bm + 31}" text-anchor="middle" class="ax">${esc(D[i].versions.join(", "))}</text>` : "")).join("")}
+        <line x1="${L}" x2="${W - Rm}" y1="${y(real)}" y2="${y(real)}" class="real"/>
+        <text x="${L + 6}" y="${y(real) - 5}" class="ax">the line in the code now: ${fmt(real)}</text>
+        <rect x="${L}" y="${y(line) - 14}" width="${W - L}" height="28" class="grab"/>
+        <line x1="${L}" x2="${W - Rm}" y1="${y(line)}" y2="${y(line)}" class="you"/>
+        ${n <= 14 ? v.map((x, i) => `<text x="${L + i * bw + bw / 2}" y="${y(x) - 6}" text-anchor="middle" class="val${over[i] ? " over" : ""}">${showV(x)}</text>`).join("") : ""}
+        <g class="mn-knob" tabindex="0" role="slider" aria-label="${esc(m.name)}: your alert line" aria-valuemin="0" aria-valuemax="${+top.toFixed(3)}"
+          aria-valuenow="${+line.toFixed(3)}" aria-valuetext="${fmt(line)}, ${over.filter(Boolean).length} of ${n} days over it">
+          <rect x="${W - Rm + 4}" y="${y(line) - 13}" width="${kw}" height="26" rx="13"/><text x="${W - Rm + 4 + kw / 2}" y="${y(line) + 4.5}" text-anchor="middle">↕ ${fmt(line)}</text></g>
+      </svg><div class="mn-touch" aria-hidden="true" style="left:${W - Rm}px;top:${Tm - 14}px;width:${Rm}px;height:${H - Tm - Bm + 28}px"></div>
+      <div class="mn-touch" aria-hidden="true" style="left:${L}px;top:${y(line) - 16}px;width:${W - L - Rm}px;height:32px"></div>`;
+      // Chrome reads touch-action on an HTML box, not on shapes in an SVG: these two (the knob's track, and a band on
+      // the line) are where a finger drags; anywhere else on the chart it scrolls the page.
+      if (focused) cv.querySelector(".mn-knob").focus();
+      const k = over.filter(Boolean).length, names = D.filter((d, i) => over[i]).map((d) => short(d.day)), nReal = v.filter((x) => x > real).length;
+      const vs = [...new Set(D.filter((d, i) => over[i]).flatMap((d) => d.versions))];
+      const list = k && k <= 4 ? `: ${names.slice(0, -1).join(", ")}${k > 1 ? " and " : ""}${names.at(-1)}${k > 1 && vs.length === 1 ? `, ${k === 2 ? "both" : "all"} on ${vs[0]}` : ""}` : "";
+      const moved = Math.abs(line - real) > 1e-9;
+      box.querySelector(".mn-read").innerHTML = `<b class="${k ? "bad" : ""}">${k} of ${n} day${n === 1 ? "" : "s"}</b> over ${moved ? `your ${fmt(line)} line` : `the ${fmt(real)} line in the code now`}${list}. `
+        + (moved ? `At ${fmt(real)}, the line in the code now, ${nReal ? `${nReal} go${nReal === 1 ? "es" : ""} off` : "none goes off"}.` : "Drag the line to try another.");
+    }
+    const set = (x) => { line = yours[mkey] = snap(x); paint(); };
+    paint();
+    // Drag the line or its knob; a tap anywhere else puts the line there. Off the line, a finger still scrolls the page.
+    cv.addEventListener("pointerdown", (e) => {
+      if (!e.target.closest(".mn-knob, .grab, .you, .mn-touch") && e.pointerType !== "mouse") return;
+      const at = (ev) => set(fromY(Math.min(Math.max(ev.clientY - cv.getBoundingClientRect().top, Tm), H - Bm)));
+      at(e); cv.setPointerCapture?.(e.pointerId);
+      const up = () => { cv.removeEventListener("pointermove", at); cv.removeEventListener("pointerup", up); cv.removeEventListener("pointercancel", up); };
+      cv.addEventListener("pointermove", at); cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+    });
+    cv.addEventListener("click", (e) => { if (e.pointerType && e.pointerType !== "mouse" && !e.target.closest(".mn-knob, .grab, .you, .mn-touch"))
+      set(fromY(Math.min(Math.max(e.clientY - cv.getBoundingClientRect().top, Tm), H - Bm))); });
+    cv.addEventListener("keydown", (e) => {
+      const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key];
+      if (d) set(line + d * m.step); else if (e.key === "Home") set(0); else if (e.key === "End") set(top); else return;
+      e.preventDefault();
+    });
+  }
+
+  let drawnW = 0;
+  function charts() { drawnW = $("tiles").clientWidth; sparks(); dots(); lineChart(); }
+  addEventListener("resize", () => { if (R && R.total.turns && $("tiles").clientWidth !== drawnW) charts(); });
+
   function draw() {
     const t = R.total;
     $("mn-note").textContent = source === "first_week"
       ? "Mon 16 to Sun 22 Nov. v1 Mon to Thu, a model outage Wed 14:00 to 15:00, the “snappier” v2 Fri and Sat, then v3 on Sunday, back to v1's prompt."
       : `${num(t.turns)} turns from traces/ on this machine.`;
     if (!t.turns) {
-      $("alerts").innerHTML = ""; $("tiles").innerHTML = ""; $("versions").innerHTML = ""; $("lines").innerHTML = "";
+      $("alerts").innerHTML = ""; $("tiles").innerHTML = ""; $("versions").innerHTML = ""; $("lines").innerHTML = ""; $("each").innerHTML = "";
       $("days").innerHTML = "<p>No traces here yet. Chat with Penny on the Website or the Agent page's test bench, or pick Penny's pilot week.</p>";
       return;
     }
@@ -110,7 +276,6 @@
     // (each opens that day), and one pill: the total for a count, the worst day for a rate or a time.
     const line = (a) => a.alert === "slow" ? a.line + " s" : a.line >= 1 || a.alert === "flags" ? a.line : pct(a.line);
     const kinds = [...new Set(hits.map((a) => a.alert))].map((k) => hits.filter((a) => a.alert === k));
-    const short = (d) => { const t = new Date(d + "T12:00:00"); return `${t.toLocaleDateString([], { weekday: "short" })} ${t.getDate()}`; };  // Tue 17
     const kind = (as) => {
       const a = as[0], f = LINK[a.alert], count = a.line >= 1 || a.alert === "flags";
       const at = (d) => traces(`day=${d}${f ? "&" + f : ""}`);
@@ -126,13 +291,16 @@
       (d, r) => r.link !== undefined ? traces(`day=${d.day}${r.link ? "&" + r.link : ""}`) : "");
     $("versions").innerHTML = grid(R.by_version, (v) => `<th scope="col">${esc(v.version)}<small>${esc(v.note)}</small></th>`,
       (v, r) => r.link !== undefined && v.version !== "unlabelled" ? traces(`version=${v.version}${r.link ? "&" + r.link : ""}`) : "");
-    $("lines").innerHTML = `<p>An alert is a line you draw before anything goes wrong. A day over a line shows ▲ above. These lines are a first guess: move them in <code>evals/monitor.py</code> (ALERTS) once you know what a normal day looks like. Too low and it goes off every day, so people stop reading alerts; too high and you miss the bad day.</p>
+    $("lines").innerHTML = `<p>An alert is a line you draw before anything goes wrong. A day over a line shows ▲ above. Pick a measure and drag its line. Too low and it goes off every day, so people stop reading alerts; too high and you miss the bad day. To keep a line, change ALERTS in <code>evals/monitor.py</code>.</p>
+      <div id="line-chart"></div>
       <table class="ls-table ls-stack"><tr><th>Alert</th><th>Watches</th><th>Line</th></tr>${Object.entries(R.alert_lines).map(([k, a]) =>
         `<tr><td><code>${esc(k)}</code></td><td data-th="Watches">${esc(a.what)}</td><td data-th="Line">more than ${k === "slow" ? a.line + " s" : k === "flags" ? a.line : pct(a.line)}</td></tr>`).join("")}</table>`;
+    charts();
   }
 
   async function load() {
     R = await (await fetch(`/api/monitor?source=${encodeURIComponent(source)}`)).json();
+    pick = null;
     draw();
   }
   $("source").addEventListener("change", () => {
