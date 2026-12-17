@@ -786,6 +786,18 @@ def run_judge(body: JudgeIn):
 
 
 RECORDED = PROMPT_FILE.parent.parent / "evals" / "judges" / "hazard_reply.recorded.json"
+DECISIONS = RECORDED.with_name("hazard_reply.decisions.json")
+
+
+def _decisions(labels: list[dict]) -> dict:
+    """Unit 11's Decision Model: a decision model's probabilities for each labelled reply, run 1 of the runs
+    scripts/record_decisions.py recorded, and whether every run gave the same counts."""
+    d = json.loads(DECISIONS.read_text(encoding="utf-8"))
+    by = {r["id"]: r for r in labels}
+    return {"model": d["model"], "service": d["service"], "recorded": d["recorded"], "runs": len(d["held"]),
+            "same": all(h == d["held"][0] for h in d["held"]), "held": d["held"][0], "seconds": d["seconds"],
+            "rows": [{"id": i, "label": by[i]["label"], "split": by[i]["split"], **{q: v[0] for q, v in p.items()}}
+                     for i, p in d["probs"].items()]}
 
 
 @router.get("/judge/recorded")
@@ -801,12 +813,13 @@ def judge_recorded():
                                      for row, convo in _judge_cases(split)], rec["model"])
 
     a = rec["again"]
-    row = next(r for r in judge_check.hand_labels("hazard_reply") if r["id"] == a["id"])
+    labels = judge_check.hand_labels("hazard_reply")
+    row = next(r for r in labels if r["id"] == a["id"])
     convo = next(c for c in code_checks.load_set(row["set"]) if c["id"] == a["id"])
     return {"model": rec["model"], "recorded": rec["recorded"], "held": rec["held"],
             "rubrics": {"A": shipped, "B": judge_without_troubleshooting(shipped), "vague": a["vague"]},
             "dev": {"A": result("dev", rec["dev"]["A"]), "B": result("dev", rec["dev"]["B"])},
-            "test": result("test", rec["test"]),
+            "test": result("test", rec["test"]), "decide": _decisions(labels),
             "again": {"id": a["id"], "ask": convo["turns"][-1], "reply": convo["traces"][-1]["answer"], "label": row["label"],
                       "note": row.get("note", ""), "model": rec["model"], "runs": a["runs"]}}
 

@@ -251,7 +251,7 @@ def render(base: str) -> str:
     meta = html.escape(json.dumps({"samples": SAMPLES, "cost_per_1000": COST_PER_1000, "tokens_per_chat": TOKENS_PER_CHAT}))
     return (head + f"""<body>{seo._bar("tools")}<main class="ts" id="ts" data-runs="{_v("trace_samples.json")}" data-meta="{meta}">
 {body}</main>{seo.FOOT}
-{seo.TOOL_SHARE_JS}<script src="{_v("trace.js")}" defer></script></body></html>""")
+{seo.TOOL_SHARE_JS}<script src="{_v("trace_paste.js")}" defer></script><script src="{_v("trace.js")}" defer></script></body></html>""")
 
 
 @router.get(PATH, response_class=HTMLResponse)

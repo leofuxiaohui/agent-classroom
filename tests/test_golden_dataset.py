@@ -44,7 +44,7 @@ def test_golden_dataset_follows_maya_s_case_and_did_it_happen_ends_the_unit():
     # is part of Run it again, and Fix or test? and Did it happen? moved to Unit 11, so the unit ends on the golden dataset.
     # 2026-12-14: Multi-turn evals (saved) follows Run it again: the same case, its replies replayed or saved
     j = read("web/learn/judge.html")
-    assert re.findall(r'\{\s*id:\s*"([\w-]+)",\s*short:', j) == ["kinds", "need", "rubric", "labels", "break", "record"]
+    assert re.findall(r'\{\s*id:\s*"([\w-]+)",\s*short:', j) == ["kinds", "need", "rubric", "labels", "break", "decide", "record"]
     assert 'moved: { sure: "run", kinds: "/learn/judge#kinds", record: "/learn/judge#record" }' in t
     assert "<b>golden dataset</b>" in g, "its Read names the set"
     assert "golden dataset" in re.search(r'\n    can: \[(.*?)\],\n', t, re.S).group(1), "the Intro's goals say so too"

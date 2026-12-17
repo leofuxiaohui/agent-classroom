@@ -981,6 +981,20 @@ def post_feedback(body: FeedbackIn):
         raise HTTPException(400, str(e))
 
 
+class RoleIn(BaseModel):
+    role: str = Field(max_length=40)
+    text: str = Field(default="", max_length=200)  # cut to feedback.ROLE_TEXT once emails and phone numbers are masked
+
+
+@app.post("/api/learn/role")
+def post_role(body: RoleIn):
+    """What do you do?, on Unit 0's end card: one pick, and a few words for Something else. Latest wins."""
+    try:
+        return feedback.save_role(body.role, body.text)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 def _owner_only(request: Request) -> None:
     """The owner's pages on the hosted site: a 404 for everyone else, as if they weren't there (agent/hosted.py)."""
     if not hosted.is_owner(request):
@@ -990,7 +1004,7 @@ def _owner_only(request: Request) -> None:
 @app.get("/api/learn/feedback")
 def get_feedback(request: Request):
     _owner_only(request)  # what students wrote is for whoever runs the workshop
-    return {"faces": feedback.FACES, "units": feedback.rows()}
+    return {"faces": feedback.FACES, "units": feedback.rows(), "roles": feedback.roles()}
 
 
 FACE_EMOJI = feedback.EMOJI
@@ -1020,6 +1034,12 @@ def feedback_page(request: Request):
     num = {h.rsplit("/", 1)[-1]: n for n, (_, h, _) in enumerate(_units())}
     rows = feedback.rows()
     count = {f: sum(r["face"] == f for r in rows) for f in feedback.FACES}
+    who = feedback.roles()
+    whos = (f'''<section class="fb-who" aria-labelledby="fb-who-h"><h2 id="fb-who-h">What they do</h2>
+<ul class="fb-sum" aria-label="What they do">{"".join(f'<li{" class=fb-zero" if not n else ""}>{e(r)} · {n}</li>' for r, n in who["count"].items())}</ul>
+{f'<p class="fb-other">In their words, for {e(feedback.OTHER)}:</p><ul class="fb-chips">{"".join(f"<li>{e(t)}</li>" for t in who["other"])}</ul>' if who["other"] else ""}
+<p class="fb-from">From <b>What do you do?</b> on Unit 0's end card: one pick per student, and a new one replaces theirs.</p></section>'''
+            if any(who["count"].values()) else "")
     items = "".join(
         f'''<li class="fb-item"><div class="fb-head"><a href="/learn/{e(r["unit"])}">Unit {num.get(r["unit"], "")} · {e(r["name"])}</a>
 <span class="fb-face f{r["face"]}"><span aria-hidden="true">{FACE_EMOJI[r["face"]]}</span> {e(feedback.FACES[r["face"]])}</span></div>
@@ -1044,9 +1064,14 @@ def feedback_page(request: Request):
   .fb-said {{ margin: 8px 0 0; line-height: 1.5; overflow-wrap: anywhere; }}
   .fb-item time {{ display: block; margin-top: 6px; color: var(--muted); font-size: .78rem; }}
   .fb-none {{ color: var(--muted); }}
+  .fb-who {{ margin: 0 0 16px; }} .fb-who h2 {{ font-size: 1.05rem; margin: 0 0 8px; }}
+  .fb-who .fb-sum {{ margin: 0; }} .fb-who .fb-zero {{ color: var(--muted); font-weight: 500; }}
+  .fb-other {{ margin: 10px 0 0; font-weight: 700; font-size: .9rem; }} .fb-who .fb-chips {{ margin-top: 6px; }}
+  .fb-from {{ margin: 8px 0 0; color: var(--muted); font-size: .85rem; }}
 </style>
 <section class="fb"><h1>Unit feedback</h1>
 <p class="fb-lead">{FEEDBACK_LEAD[hosted.HOSTED]}</p>
+{whos}
 {f'<ul class="fb-sum" aria-label="All answers">{"".join(f"<li>{FACE_EMOJI[f]} {count[f]} · {e(feedback.FACES[f])}</li>" for f in (3, 2, 1))}</ul><ul class="fb-list">{items}</ul>'
   if rows else '<p class="fb-none">No answers yet. They show up here when someone finishes a unit and picks a face.</p>'}
 </section>'''
@@ -1183,7 +1208,9 @@ def lesson_page(lesson: str, request: Request):
     # The end screen's How was this unit? card: the faces and each one's chips (workshop/feedback.py, the one list).
     # This unit's challenges, for its builders folds (workshop/challenges.py): the brief, the fix and its tests.
     chs = json.dumps({d: challenges.for_page(d) for d, (unit, _) in learn.CHALLENGE.items() if unit == lesson}).replace("</", "<\\/")
-    fb = json.dumps({"faces": feedback.FACES, "emoji": feedback.EMOJI, "good": feedback.GOOD, "bad": feedback.BAD, "prompts": feedback.PROMPTS})
+    # Unit 0's card asks What do you do? as well: the roles, only there.
+    fb = json.dumps({"faces": feedback.FACES, "emoji": feedback.EMOJI, "good": feedback.GOOD, "bad": feedback.BAD, "prompts": feedback.PROMPTS,
+                     "roles": feedback.ROLES if lesson == feedback.ROLE_UNIT else [], "other": feedback.OTHER, "roleMax": feedback.ROLE_TEXT})
     script = (f'<script>window.UNIT_WORDS = {keys};</script>'
               f'<script>window.UNIT_TERMS = {terms};</script>'
               f'<script>window.UNIT_SWITCHES = {switches};</script>'

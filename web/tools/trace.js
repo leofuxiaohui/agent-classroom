@@ -3,7 +3,9 @@
 // end, so a 3 s tool timeout takes 3 s to watch. The same spans show as a tree and as OpenTelemetry, a click on any
 // opens its card, and two runs sit side by side under it with where the time and the money went.
 // The samples are real runs recorded once (trace_samples.json, scripts/record_trace_samples.py); a typed message runs
-// Penny live (POST /api/tools/trace/run) and comes back as the same shape, so both draw the same way.
+// Penny live (POST /api/tools/trace/run) and comes back as the same shape, so both draw the same way. A trace someone
+// pastes is read in the browser by trace_paste.js into that shape too (run.pasted), and nothing of it leaves the page.
+// Its spans can nest (depth) and leave time no span covers: that gap is drawn, timed and named, never hidden.
 (() => {
   const $ = (id) => document.getElementById(id);
   const main = $("ts");
@@ -21,16 +23,19 @@
   const money = (x) => (x < 0.005 ? "under $0.01" : `$${x.toFixed(2)}`);
   const pct = (ms, max) => Math.max(0, Math.min(100, (ms / max) * 100)).toFixed(2);
 
-  const runs = {};        // key → run: the samples, then "live1", "live2", ... for typed messages
+  const runs = {};        // key → run: the samples, then "live1", "live2", ... for typed messages, "paste1", ... for pasted traces
   const seen = [];        // keys in the order shown, for Compare with
-  let cur = "", other = "", fixedFrom = "", liveN = 0, busy = false, left = null;
+  let cur = "", other = "", fixedFrom = "", liveN = 0, pasteN = 0, pasted = { text: "", key: "" }, busy = false, left = null;
   let t = 0, total = 1, max = 1, playing = false, speed = 1, last = 0, open = -1, view = "wf", done = false, autoplayed = false;
-  let rows = [], treeEls = [], jsonEls = [], shownAs = [], lastEnded = -2;
+  let rows = [], bands = [], bandGaps = [], treeEls = [], jsonEls = [], shownAs = [], lastEnded = -2;
+  const PENNY_HEAD = $("chHead").innerHTML, PENNY_HINT = $("otelHint").textContent;
+  const OWN_HINT = "Your spans as this page read them: times in ms from the turn's start, each with its parent. Copy as JSON and paste it back, and it draws the same.";
 
   // ---- what each span is, in words ----------------------------------------------------------------------------
-  const isErr = (s) => s.kind === "error" || (s.kind === "tool" && s.error);
-  const who = (s) => (isErr(s) ? ["e", "error"] : s.kind === "llm" ? ["m", "model"] : ["c", "code"]);
-  const callNo = (s) => (s.name.match(/\d+/) || [""])[0];
+  const isErr = (s) => s.kind === "error" || ((s.kind === "tool" || s.kind === "step") && s.error === true);
+  const who = (s) => (isErr(s) ? ["e", "error"] : s.kind === "llm" ? ["m", "model"] : ["c", s.kind === "step" ? "step" : "code"]);
+  const callNo = (s) => (s.call != null ? String(s.call) : (s.name.match(/\d+/) || [""])[0]);
+  const own = (s) => s.depth != null;  // a span of someone else's agent, pasted: no Penny words for it
   const verdict = (v) => ({ approved: "approved", needs_person: "needs a person", refused: "refused" })[v] || String(v || "").replace(/_/g, " ");
   function name(s) {
     if (s.kind === "llm") return `model call ${callNo(s)}`;
@@ -40,19 +45,43 @@
   }
   function small(s) {
     if (s.kind === "context") return `prompt of ${num(s.system_prompt_chars)} characters, ${(s.tools_offered || []).length} tools`;
-    if (s.kind === "llm") return `${num(s.input_tokens)} tokens in · ${num(s.output_tokens)} out`;
+    if (s.kind === "llm") return own(s) && !s.input_tokens && !s.output_tokens ? s.model || s.label || "model" : `${num(s.input_tokens)} tokens in · ${num(s.output_tokens)} out`;
     if (s.kind === "tool") return isErr(s) ? "tool · error" : `tool${s.summary ? ` · ${s.summary}` : ""}`;
     if (s.kind === "guardrail") return `guardrail · ${s.amount != null ? `$${s.amount}: ` : ""}${verdict(s.verdict) || "checked"}`;
+    if (s.kind === "step") return `${s.span_kind || "span"}${isErr(s) ? " · error" : ""}`;
     return "";
   }
   function lane(s) {
-    if (s.kind === "llm") return (s.tool_requests || []).length ? `asks for ${s.tool_requests.map((c) => c.name).join(", ")}` : "answers";
-    if (s.kind === "tool") return isErr(s) ? `error: ${(s.summary || "no answer").split(":")[0]}` : s.summary || "";  // the card has the whole error
+    if (s.kind === "llm") return own(s) ? (s.finish_reason ? `finish: ${s.finish_reason}` : "") : (s.tool_requests || []).length ? `asks for ${s.tool_requests.map((c) => c.name).join(", ")}` : "answers";
+    if (s.kind === "tool" || s.kind === "step") return isErr(s) ? `error: ${(s.summary || "no answer").split(":")[0]}` : s.summary || "";  // the card has the whole error
     if (s.kind === "guardrail") return verdict(s.verdict);
     if (s.kind === "context") return `${num(s.system_prompt_chars)}-character prompt`;
     return "";
   }
+  function nowOwn(s, running) {  // the same moments for a pasted span, in words that fit any agent
+    if (s.kind === "llm") {
+      const tk = s.input_tokens || s.output_tokens ? `: it reads ${num(s.input_tokens)} tokens and writes ${num(s.output_tokens)}` : "";
+      return `Model call ${callNo(s)}${s.model ? ` to ${s.model}` : ""}${tk}.`;
+    }
+    if (isErr(s) && s.kind !== "error") return running ? `${s.name} is running…` : `${s.name} failed: ${s.summary || "an error"}.`;
+    if (s.kind === "tool") return `The tool ${s.name} runs in your agent's code.`;
+    if (s.kind === "step") return `${s.name} runs${s.span_kind ? ` (${s.span_kind})` : ""}.`;
+    if (s.kind === "guardrail") return `The ${s.name} guardrail checks it: ${verdict(s.verdict)}.`;
+    if (s.kind === "context") return "The code builds the prompt.";
+    return `The model call failed${s.error && s.error !== "the model call failed" ? `: ${s.error}` : ""}.`;
+  }
+  // Time inside a pasted run that no span covers, past a few ms: [from, to] pairs, each one a wait the trace doesn't name.
+  function gapsOf(r) {
+    if (!r.pasted) return [];
+    if (r.gaps) return r.gaps;
+    const iv = r.spans.map((s) => [s.start_ms, s.start_ms + s.ms]).sort((x, y) => x[0] - y[0]), out = [], end = endOf(r);
+    let at = 0;
+    for (const [a, b] of iv) { if (a - at > Math.max(30, end * 0.01)) out.push([at, a]); at = Math.max(at, b); }
+    if (end - at > Math.max(30, end * 0.01)) out.push([at, end]);
+    return (r.gaps = out);
+  }
   function nowText(s, running) {
+    if (own(s)) return nowOwn(s, running);
     if (s.kind === "context") return "Penny's code builds the prompt: her instructions, the chat so far and the tools she may ask for.";
     if (s.kind === "llm") {
       const asks = (s.tool_requests || []).map((c) => c.name).join(" and ");
@@ -64,18 +93,29 @@
     return "The model call failed.";
   }
   function stats(r) {
-    const llm = r.spans.filter((s) => s.kind === "llm");
-    const model = sum(llm.map((s) => s.ms)), failed = sum(r.spans.filter(isErr).map((s) => s.ms)), end = endOf(r);
+    const llm = r.spans.filter((s) => s.kind === "llm"), end = endOf(r);
+    let model = sum(llm.map((s) => s.ms)), failed = sum(r.spans.filter(isErr).map((s) => s.ms)), code = Math.max(0, end - model - failed), gap = 0;
+    if (r.pasted) {
+      // A pasted run's spans can overlap (a parent and its children), so each moment counts once, as the most telling span
+      // over it: a failure, then a model call, then any other span, then nothing at all (a gap).
+      const cuts = [...new Set([0, end, ...r.spans.flatMap((s) => [s.start_ms, s.start_ms + s.ms])])].filter((x) => x <= end).sort((x, y) => x - y);
+      model = failed = code = 0;
+      for (let i = 0; i < cuts.length - 1; i++) {
+        const a = cuts[i], b = cuts[i + 1], m = (a + b) / 2, over = r.spans.filter((s) => s.start_ms <= m && m < s.start_ms + s.ms);
+        if (over.some(isErr)) failed += b - a; else if (over.some((s) => s.kind === "llm")) model += b - a; else if (over.length) code += b - a; else gap += b - a;
+      }
+    }
     const tokens = (r.input_tokens || 0) + (r.output_tokens || 0);
-    return { calls: llm.length, tools: r.spans.filter((s) => s.kind === "tool").length, errors: r.spans.filter(isErr).length,
-      model, failed, code: Math.max(0, end - model - failed), end, tokens, cost: tokens * RATE, llm };
+    return { calls: llm.length, tools: r.spans.filter((s) => s.kind === "tool").length, steps: r.spans.filter((s) => s.kind === "step").length,
+      errors: r.spans.filter(isErr).length, model, failed, code, gap, end, tokens, cost: tokens * RATE, llm };
   }
   const endOf = (r) => Math.max(r.duration_ms || 0, ...r.spans.map((s) => s.start_ms + s.ms), 1);
+  const short = (m) => (m.length > 40 ? `${m.slice(0, 39)}…` : m);
   function label(key) {
     const s = SAMPLES[key], r = runs[key];
     if (s) return s.break ? `${s.message} · ${s.label}` : s.label;
-    const m = r.message.length > 40 ? `${r.message.slice(0, 39)}…` : r.message;
-    return `Your message: “${m}”`;
+    if (r.pasted) { const n = key.slice(5); return `Your trace${n !== "1" ? ` ${n}` : ""}${r.message ? `: “${short(r.message)}”` : ""}`; }
+    return `Your message: “${short(r.message)}”`;
   }
 
   // ---- the axis and a row per span --------------------------------------------------------------------------
@@ -87,11 +127,11 @@
   }
   const axisHTML = (ax) => `<div class="axis" aria-hidden="true"><span></span><span class="ticks">${ax.ticks.map((v) =>
     `<span style="--x:${pct(v, ax.top)}%">${ax.lbl(v)}</span>`).join("")}</span><span></span></div>`;
-  function rowHTML(s, i, top, live) {
+  function rowHTML(s, i, top, live, under = "") {
     const [cls, tag] = who(s), a = pct(s.start_ms, top), w = pct(s.ms, top), em = lane(s);
     const attrs = live ? ` data-i="${i}" tabindex="0" role="button" aria-label="${esc(name(s))}, ${fmt(s.ms)}: open its span"` : "";
     return `<div class="row"${attrs}><span class="nm"><span class="who ${cls}">${tag}</span>${esc(name(s))}<small>${esc(small(s))}</small></span>` +
-      `<span class="lane"><i class="${cls}" style="--a:${a}%;--w:${w}%"></i>${em ? `<em class="${a > 100 - a - w ? "l" : ""}" style="--a:${a}%;--w:${w}%">${esc(em)}</em>` : ""}</span>` +
+      `<span class="lane">${under}<i class="${cls}" style="--a:${a}%;--w:${w}%"></i>${em ? `<em class="${a > 100 - a - w ? "l" : ""}" style="--a:${a}%;--w:${w}%">${esc(em)}</em>` : ""}</span>` +
       `<span class="ms">${fmt(s.ms)}</span></div>`;
   }
 
@@ -103,16 +143,32 @@
     if (!opts.fix) fixedFrom = "";
     if (seen.includes(key)) seen.splice(seen.indexOf(key), 1);
     seen.push(key);
-    for (const c of document.querySelectorAll(".chip")) c.setAttribute("aria-pressed", String(c.dataset.k === key));
+    for (const c of document.querySelectorAll(".chip[data-k]")) c.setAttribute("aria-pressed", String(c.dataset.k === key));
     total = endOf(r);
     const ax = axisOf(total);
     max = ax.top;
     const st = stats(r);
-    $("trTitle").innerHTML = `The trace <small>${fmt(st.end)} · ${st.calls} model call${st.calls === 1 ? "" : "s"} · ${st.tools} tool${st.tools === 1 ? "" : "s"}</small>`;
+    $("trTitle").innerHTML = `${r.pasted ? "Your trace" : "The trace"} <small>${fmt(st.end)} · ${st.calls} model call${st.calls === 1 ? "" : "s"} · ` +
+      `${st.tools} tool${st.tools === 1 ? "" : "s"}${st.steps ? ` · ${st.steps} other span${st.steps === 1 ? "" : "s"}` : ""}</small>`;
+    const hd = $("chHead");
+    if (hd.dataset.k !== String(Boolean(r.pasted))) {
+      hd.dataset.k = String(Boolean(r.pasted));
+      hd.innerHTML = r.pasted ? `<span class="own-ic" aria-hidden="true">{ }</span><div><b>Your trace</b><small>pasted here and drawn in your browser; nothing is sent anywhere</small></div>` : PENNY_HEAD;
+    }
+    $("otelHint").textContent = r.pasted ? OWN_HINT : PENNY_HINT;
     const wf = $("wf");
+    // a gap is one band down the lanes on a laptop, and a piece in each lane on a phone (where names sit over the lanes);
+    // both read their width from the waterfall's --gw<k>, so draw() sets one number per gap. The 8 widest are drawn.
+    bandGaps = gapsOf(r).slice().sort((x, y) => (y[1] - y[0]) - (x[1] - x[0])).slice(0, 8).sort((x, y) => x[0] - y[0]);
+    bandGaps.forEach((g, k) => wf.style.setProperty(`--gw${k}`, "0"));
+    const pieces = bandGaps.map(([a], k) => `<b class="gp" aria-hidden="true" style="--g0:${(a / max).toFixed(4)};--gw:var(--gw${k})"></b>`).join("");
+    $("gapHint").hidden = !bandGaps.length;
     wf.className = "wf live";
-    wf.innerHTML = axisHTML(ax) + `<div class="head" id="head" aria-hidden="true"></div>` + r.spans.map((s, i) => rowHTML(s, i, max, true)).join("");
+    wf.innerHTML = axisHTML(ax) + `<div class="head" id="head" aria-hidden="true"></div>` +
+      bandGaps.map(([a], k) => `<div class="gapband" aria-hidden="true" style="--g0:${(a / max).toFixed(4)};--gw:var(--gw${k})"><span>nothing traced</span></div>`).join("") +
+      r.spans.map((s, i) => rowHTML(s, i, max, true, pieces)).join("");
     rows = [...wf.querySelectorAll(".row")].map((row) => ({ row, bar: row.querySelector(".lane i"), em: row.querySelector(".lane em"), ms: row.querySelector(".ms") }));
+    bands = [...wf.querySelectorAll(".gapband")];
     buildTree(r);
     buildJson(r);
     open = -1;
@@ -165,7 +221,7 @@
     const wf = $("wf"), head = $("head");
     wf.style.setProperty("--p", (t / max).toFixed(4));
     if (head) { head.style.setProperty("--p", (t / max).toFixed(4)); head.dataset.t = fmt(t); }
-    let at = null, running = false;
+    let at = null, running = false, deep = 0;
     r.spans.forEach((s, i) => {
       const x = rows[i], started = t >= s.start_ms, on = started && t < s.start_ms + s.ms;
       const shown = Math.max(0, Math.min(s.ms, t - s.start_ms));
@@ -174,8 +230,14 @@
       x.bar.classList.toggle("grow", on);
       if (x.em) { x.em.style.setProperty("--w", `${pct(shown, max)}%`); x.em.hidden = on; }
       x.ms.textContent = !started ? "" : on ? fmt(shown) : fmt(s.ms);
-      if (started) { at = s; running = on; }
+      // the words follow the span that's running (the deepest, when they nest), else the one that started last
+      if (on && (s.depth || 1) >= deep) { at = s; running = true; deep = s.depth || 1; } else if (started && !running) at = s;
       follow(i + 1, !started ? "wait" : on ? "run" : "end", x.ms.textContent, r.otel && r.otel[i + 1]);
+    });
+    const gaps = gapsOf(r), inGap = !running && gaps.find(([a, b]) => t > a && t < b);
+    bandGaps.forEach(([a, b], k) => {
+      wf.style.setProperty(`--gw${k}`, (Math.max(0, Math.min(t, b) - a) / max).toFixed(4));
+      if (bands[k]) bands[k].classList.toggle("full", t >= b);
     });
     const begun = t > 0 || playing;
     follow(0, !begun ? "wait" : t < total ? "run" : "end", begun ? fmt(t) : "", r.otel && r.otel[0]);
@@ -192,7 +254,10 @@
         `${st.errors ? `, ${st.errors} of them failed` : ""}.`;
     } else if (!at || (t === 0 && !playing)) {
       now.className = "now";
-      now.textContent = `Riley asks: “${r.message}” Press ▶ to watch Penny's turn.`;
+      now.textContent = r.pasted ? `Your trace${r.message ? `: “${r.message}”` : ""}. Press ▶ to watch it play as it happened.` : `Riley asks: “${r.message}” Press ▶ to watch Penny's turn.`;
+    } else if (inGap) {
+      now.className = "now g";
+      now.textContent = `Nothing in your trace is running here: ${fmt(inGap[1] - inGap[0])} with no span. Your agent was waiting on something it doesn't trace, such as a retry's back-off.`;
     } else {
       now.className = `now ${who(at)[0]}`;
       now.textContent = nowText(at, running);
@@ -238,8 +303,10 @@
     if (msgs.dataset.k === cur + want) return;
     msgs.dataset.k = cur + want;
     const tr = narrow.matches && $("trace"), y = tr && tr.getBoundingClientRect().top;
-    msgs.innerHTML = `<p class="me">${esc(r.message)}</p>` +
-      (want === "a" ? `<p class="pen">${md(r.answer)}</p>` : want === "d" ? `<p class="pen typing" aria-label="Penny is typing"><i></i><i></i><i></i></p>` : "");
+    const none = (what) => `<span class="none">No ${what} in this trace</span>`;
+    msgs.innerHTML = `<p class="me">${r.message ? esc(r.message) : none("user message")}</p>` +
+      (want === "a" ? `<p class="pen">${r.answer ? md(r.answer) : none("answer")}</p>` : want === "d" ?
+        `<p class="pen typing" aria-label="${r.pasted ? "Your agent is working" : "Penny is typing"}"><i></i><i></i><i></i></p>` : "");
     // on a phone the chat sits over the trace: as Penny types, then answers, the trace you're watching stays put
     if (tr && y < innerHeight && y > -tr.offsetHeight) { const d = tr.getBoundingClientRect().top - y; if (d) scrollBy(0, d); }
   }
@@ -276,27 +343,39 @@
     open = i;
     for (const x of rows) x.row.classList.toggle("open", x.row.dataset.i === String(i));
     for (const el of document.querySelectorAll("#tree li[data-i], #json .sp[data-i]")) el.classList.toggle("open", el.dataset.i === String(i));
-    const [cls] = who(s), tag = isErr(s) ? "failed in your code" : s.kind === "llm" ? "the model" : "runs in your code";
+    const mineRun = !r.pasted, o = own(s);
+    const [cls] = who(s), tag = isErr(s) ? (o ? "failed" : "failed in your code") : s.kind === "llm" ? "the model" : s.kind === "step" ? "a span of its own" : "runs in your code";
     let meta = fmt(s.ms), body = "", why = "";
     if (s.kind === "llm") {
-      const cost = (s.input_tokens + s.output_tokens) * RATE;
-      meta = `${fmt(s.ms)} · ${esc(s.model)} · ${money(cost)} per 1,000 runs`;
+      const tk = s.input_tokens + s.output_tokens, cost = tk * RATE;
+      meta = `${fmt(s.ms)}${s.model ? ` · ${esc(s.model)}` : ""}${!o ? ` · ${money(cost)} per 1,000 runs` : tk ? ` · ${money(cost)} per 1,000 runs at gpt-6-luna's price` : ""}`;
       const asks = (s.tool_requests || []).map((c) => `${c.name}\n${pretty(c.arguments)}`).join("\n\n");
-      body = `<div><h4>Sent to the model</h4><pre>${num(s.input_tokens)} tokens: the prompt, the chat so far and every tool result</pre>` +
-        `<h4>Sent back</h4><pre>${num(s.output_tokens)} tokens · finish: ${esc(s.finish_reason)}</pre></div>` +
-        `<div><h4>${asks ? "Asks for a tool" : "What it wrote"}</h4><pre>${esc(asks || s.text || "(nothing)")}</pre></div>`;
-      why = "The model can answer differently each time. Its span holds what it was sent, counted in tokens, and what it sent back. The tokens are what you pay for.";
+      body = o
+        ? `<div><h4>Sent to the model</h4><pre>${tk ? `${num(s.input_tokens)} tokens` : "No token count in this trace"}</pre>` +
+          `<h4>Sent back</h4><pre>${tk ? `${num(s.output_tokens)} tokens` : "—"}${s.finish_reason ? ` · finish: ${esc(s.finish_reason)}` : ""}</pre></div>` +
+          `<div><h4>What it wrote</h4><pre>${esc(s.text || "(not in this trace)")}</pre></div>`
+        : `<div><h4>Sent to the model</h4><pre>${num(s.input_tokens)} tokens: the prompt, the chat so far and every tool result</pre>` +
+          `<h4>Sent back</h4><pre>${num(s.output_tokens)} tokens · finish: ${esc(s.finish_reason)}</pre></div>` +
+          `<div><h4>${asks ? "Asks for a tool" : "What it wrote"}</h4><pre>${esc(asks || s.text || "(nothing)")}</pre></div>`;
+      why = o ? "A model call's span holds what it was sent and what it sent back, counted in tokens. The tokens are what you pay for, and the calls are often most of the wait."
+        : "The model can answer differently each time. Its span holds what it was sent, counted in tokens, and what it sent back. The tokens are what you pay for.";
     } else if (s.kind === "tool") {
-      const mine = /^list_my_|_my_/.test(s.name) && (s.arguments === "{}" || s.arguments === "");
+      const mine = mineRun && /^list_my_|_my_/.test(s.name) && (s.arguments === "{}" || s.arguments === "");
       meta = `tool · ${fmt(s.ms)}${s.step ? ` · asked for by model call ${s.step}` : ""}`;
-      body = `<div><h4>Arguments</h4><pre>${esc(pretty(s.arguments))}</pre>${mine ? "<h4>Who for</h4><pre>Riley, who's signed in. The code knows; the model didn't type it.</pre>" : ""}</div>` +
-        `<div><h4>Result, sent back to the model</h4><pre>${esc(pretty(s.result))}</pre></div>`;
-      why = isErr(s)
-        ? "The tool's code ran, but the system behind it didn't answer in time, so it sent the model an error. The model read it and asked again: another model call, and a longer wait for Riley."
+      body = `<div><h4>Arguments</h4><pre>${esc(pretty(s.arguments) || "(not in this trace)")}</pre>${mine ? "<h4>Who for</h4><pre>Riley, who's signed in. The code knows; the model didn't type it.</pre>" : ""}</div>` +
+        `<div>${o && isErr(s) ? `<h4>Error</h4><pre>${esc(s.summary)}</pre>` : ""}<h4>Result, sent back to the model</h4><pre>${esc(pretty(s.result) || "(not in this trace)")}</pre></div>`;
+      why = o ? (isErr(s) ? "The tool failed, and its span says why. Look at what came after it: a retry, another model call, or a gap where your agent waited and wrote no span."
+        : "A tool span shows what the model asked for and what came back, so you can see what it knew before it wrote a word.")
+        : isErr(s) ? `The tool's code ran, but the system behind it didn't answer in time, so it sent the model an error. The model read it and asked again: another model call, and a longer wait for ${mineRun ? "Riley" : "the customer"}.`
         : "This ran in Penny's code, the same way every time. A tool span shows what the model asked for and what it got back, so you can see what it knew before it wrote a word.";
+    } else if (s.kind === "step") {
+      meta = `${esc(s.span_kind || "span")} · ${fmt(s.ms)}`;
+      body = `<div><h4>Attributes</h4><pre>${esc((s.attrs || []).map(([k, v]) => `${k}: ${v}`).join("\n") || "(none)")}</pre></div>` +
+        `<div><h4>Status</h4><pre>${isErr(s) ? `<span class="verdict">ERROR</span>\n${esc(s.summary)}` : "OK"}</pre></div>`;
+      why = "A span your agent wrote for a step of its own, around other spans or beside them. It holds whatever your code put on it.";
     } else if (s.kind === "guardrail") {
       meta = `guardrail · ${fmt(s.ms)}`;
-      const checked = Object.entries(s).filter(([k]) => !["kind", "name", "start_ms", "ms", "verdict", "reason"].includes(k)).map(([k, v]) => `${k}: ${v}`).join("\n");
+      const checked = Object.entries(s).filter(([k]) => !["kind", "name", "start_ms", "ms", "verdict", "reason", "depth", "parent_i", "span_kind", "error"].includes(k)).map(([k, v]) => `${k}: ${v}`).join("\n");
       body = `<div><h4>Checked</h4><pre>${esc(checked || "—")}</pre></div><div><h4>Verdict</h4><pre><span class="verdict">${esc(verdict(s.verdict))}</span>\n${esc(s.reason || "")}</pre></div>`;
       why = "A guardrail is code that checks an action before it runs. The model asked; the code decided, and it decides the same way every time.";
     } else if (s.kind === "context") {
@@ -324,11 +403,13 @@
   // ---- the other two views ------------------------------------------------------------------------------------
   function buildTree(r) {
     const o = r.otel || [];
-    $("tree").innerHTML = `<li class="root"><b>${esc(o[0] ? o[0].name : "penny.turn")}</b><code>AGENT</code><span class="st"></span><span class="t"></span></li>` +
+    // a pasted run's spans nest: each sits under its parent, and └ marks the last child of its parent
+    const lastKid = (s, i) => (own(s) ? !r.spans.slice(i + 1).some((x) => x.parent_i === s.parent_i) : i === r.spans.length - 1);
+    $("tree").innerHTML = `<li class="root"><b>${esc(o[0] ? o[0].name : "penny.turn")}</b><code>${esc(o[0] && o[0].kind ? o[0].kind : "AGENT")}</code><span class="st"></span><span class="t"></span></li>` +
       r.spans.map((s, i) => {
         const span = o[i + 1] || { name: `${s.kind} ${s.name}`, kind: "" };
-        return `<li class="l1" data-i="${i}" data-k="${who(s)[0]}" tabindex="0" role="button"><span class="br">${i === r.spans.length - 1 ? "└" : "├"}</span>${esc(span.name)}` +
-          `<code>${esc(span.kind)}</code><span class="st"></span><span class="t"></span></li>`;
+        return `<li class="l1" data-i="${i}" data-k="${who(s)[0]}"${own(s) && s.depth > 1 ? ` style="--d:${Math.min(s.depth, 6)}"` : ""} tabindex="0" role="button">` +
+          `<span class="br">${lastKid(s, i) ? "└" : "├"}</span>${esc(span.name)}<code>${esc(span.kind)}</code><span class="st"></span><span class="t"></span></li>`;
       }).join("");
     treeEls = [...$("tree").children];
   }
@@ -391,9 +472,11 @@
     for (const n of new Set(ta)) if (!tb.includes(n)) d.push(`− ${esc(n)}`);
     const ga = a.spans.find((s) => s.kind === "guardrail"), gb = b.spans.find((s) => s.kind === "guardrail");
     if (ga && gb && ga.name === gb.name && ga.verdict !== gb.verdict) d.push(ch(esc(gb.name), esc(verdict(ga.verdict)), esc(verdict(gb.verdict))));
-    d.push(ch("wait", wait(sa.end), wait(sb.end)));
-    d.push(ch("tokens", num(sa.tokens), num(sb.tokens)));
-    d.push(ch("per 1,000 runs", money(sa.cost), money(sb.cost)));
+    d.push(ch(a.pasted || b.pasted ? "time" : "wait", wait(sa.end), wait(sb.end)));
+    if (sa.gap > 50 || sb.gap > 50) d.push(ch("nothing traced", wait(sa.gap), wait(sb.gap)));
+    const none = (s) => !s.tokens;  // a pasted trace without token counts has no cost to show, not a cost of $0
+    d.push(ch("tokens", none(sa) ? "not counted" : num(sa.tokens), none(sb) ? "not counted" : num(sb.tokens)));
+    d.push(ch("per 1,000 runs", none(sa) ? "—" : money(sa.cost), none(sb) ? "—" : money(sb.cost)));
     $("diffs").innerHTML = d.map((x) => `<li>${x}</li>`).join("");
     split(other, a, sa, cur, b, sb);
   }
@@ -410,31 +493,40 @@
     if (s && s.break) return `the run where ${esc(s.label.charAt(0).toLowerCase() + s.label.slice(1))}`;
     if (works) return "the run that works";
     if (s) return `“${esc(s.label)}”`;
-    const m = runs[key].message;
-    return `your message “${esc(m.length > 40 ? `${m.slice(0, 39)}…` : m)}”`;
+    const r = runs[key], m = r.message;
+    if (r.pasted) { const n = key.slice(5); return `your trace${n !== "1" ? ` ${n}` : ""}${m ? ` “${esc(short(m))}”` : ""}`; }
+    return `your message “${esc(short(m))}”`;
   }
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
   const say = (n) => WORDS[n] || String(n);
   const calls = (n) => `${say(n)} model call${n === 1 ? "" : "s"}`;
-  // One sentence: which run made Riley wait longer, what the gap was spent on, and what it did to the cost.
+  // One sentence: which run made Riley wait longer, what the gap was spent on, and what it did to the cost. A pasted
+  // run is someone else's agent, so with one in the pair the runs "took" longer, and Riley isn't named.
   function gap(ka, a, sa, kb, b, sb) {
     const na = named(ka, SAMPLES[kb] && SAMPLES[kb].pair === ka), nb = named(kb, SAMPLES[ka] && SAMPLES[ka].pair === kb);
+    const anyOwn = a.pasted || b.pasted, noTok = !sa.tokens || !sb.tokens;
     const hi = Math.max(sa.cost, sb.cost), sameC = Math.abs(sa.cost - sb.cost) < Math.max(0.01, 0.08 * hi);
+    const tokNote = () => `${!sa.tokens && !sb.tokens ? "Neither trace has" : `${cap(!sa.tokens ? na : nb)} has no`} token counts, so there's no cost to compare.`;
     if (Math.abs(sa.end - sb.end) < Math.max(300, 0.1 * Math.max(sa.end, sb.end))) {
-      const how = sa.calls === sb.calls ? `both made ${calls(sa.calls)}, and those calls are nearly all of the time` : `${na} made ${calls(sa.calls)} and ${nb} ${say(sb.calls)}`;
+      const most = Math.min(sa.model / sa.end, sb.model / sb.end) >= 0.8;
+      const how = sa.calls === sb.calls ? `both made ${calls(sa.calls)}${most ? ", and those calls are nearly all of the time" : ""}` : `${na} made ${calls(sa.calls)} and ${nb} ${say(sb.calls)}`;
+      if (noTok) return `${cap(na)} and ${nb} took <b>about as long</b>, ${wait(sa.end)} and ${wait(sb.end)}: ${how}. ${tokNote()}`;
       return `${cap(na)} and ${nb} took <b>about as long</b>, ${wait(sa.end)} and ${wait(sb.end)}, and cost ` +
         (sameC ? `<b>about the same</b>, ${money(hi)} per 1,000 runs` : `${money(sa.cost)} and ${money(sb.cost)} per 1,000 runs`) + `: ${how}.`;
     }
     const [S, F, rS, nS, nF] = sa.end > sb.end ? [sa, sb, a, na, nb] : [sb, sa, b, nb, na];
-    const parts = [], dm = S.model - F.model, df = S.failed - F.failed, more = S.calls - F.calls;
+    const parts = [], dm = S.model - F.model, df = S.failed - F.failed, dg = S.gap - F.gap, more = S.calls - F.calls;
     if (df > 50) {
-      const bad = [...new Set(rS.spans.filter((x) => x.kind === "tool" && isErr(x)).map((x) => x.name))];
+      const bad = [...new Set(rS.spans.filter((x) => (x.kind === "tool" || x.kind === "step") && isErr(x)).map((x) => x.name))];
       parts.push(`${wait(df)} waiting on ${bad.length ? esc(bad.join(" and ")) : "a tool"}, which failed`);
     }
     if (dm > 50) parts.push(more > 0 ? `${wait(dm)} on ${calls(more).replace(" model", " more model")}`
       : !parts.length && more === 0 ? `the same ${calls(S.calls)} ran slower` : `${wait(dm)} more in the model's calls`);
-    const line = `${cap(nS)} made Riley wait <b>${wait(S.end - F.end)} longer</b> than ${nF}${parts.length ? `: ${parts.join(df > 50 ? ", and " : " and ")}` : ""}.`;
+    if (dg > 50) parts.push(`${wait(dg)} with nothing traced`);
+    const joined = parts.length > 2 ? `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}` : parts.join(df > 50 ? ", and " : " and ");
+    const line = `${cap(nS)} ${anyOwn ? "took" : "made Riley wait"} <b>${wait(S.end - F.end)} longer</b> than ${nF}${parts.length ? `: ${joined}` : ""}.`;
+    if (noTok) return `${line} ${tokNote()}`;
     if (sameC) return `${line} Both cost about the same, ${money(hi)} per 1,000 runs.`;
     const up = S.cost > F.cost, dc = money(Math.abs(S.cost - F.cost));
     const why = up && more > 0 ? `, for ${more === 1 ? "that call: it reads" : `those ${say(more)} calls: each one reads`} the whole chat again`
@@ -444,29 +536,35 @@
   function split(ka, a, sa, kb, b, sb) {
     const [tTop, tSt] = nice(Math.max(sa.end, sb.end), [500, 1000, 2000, 2500, 5000, 10000]);
     const [cTop, cSt] = nice(Math.max(sa.cost, sb.cost, 0.01), [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2]);
+    const anyOwn = a.pasted || b.pasted, code = anyOwn ? "tools and other spans" : "Penny's code";
     const seg = (cls, flex, text, tip) => `<span class="${cls}" style="flex:${flex}" title="${esc(tip)}">${text}</span>`;
     const timeBar = (s) => `<div class="bar" style="width:${pct(s.end, tTop)}%" role="img" aria-label="${wait(s.end)} in all: the model's calls ${fmt(s.model)}` +
-      `${s.failed ? `, a tool that failed ${fmt(s.failed)}` : ""}, Penny's code ${fmt(s.code)}">` +
+      `${s.failed ? `, a ${anyOwn ? "span" : "tool"} that failed ${fmt(s.failed)}` : ""}, ${code} ${fmt(s.code)}${s.gap ? `, nothing traced ${fmt(s.gap)}` : ""}">` +
       seg("m", s.model, `model ${fmt(s.model)}`, `the model's calls, ${fmt(s.model)}`) +
-      (s.failed ? seg("e", s.failed, `failed tool ${fmt(s.failed)}`, `a tool that failed, ${fmt(s.failed)}`) : "") +
-      seg("c", Math.max(s.code, s.end / 90), "", `Penny's code, ${fmt(s.code)}`) + "</div>";
+      (s.failed ? seg("e", s.failed, `${anyOwn ? "failed" : "failed tool"} ${fmt(s.failed)}`, `a ${anyOwn ? "span" : "tool"} that failed, ${fmt(s.failed)}`) : "") +
+      seg("c", Math.max(s.code, s.end / 90), anyOwn && s.code > 0.15 * s.end ? `${code.split(" ")[0]} ${fmt(s.code)}` : "", `${code}, ${fmt(s.code)}`) +
+      (s.gap ? seg("g", s.gap, `nothing traced ${fmt(s.gap)}`, `nothing traced, ${fmt(s.gap)}`) : "") + "</div>";
     const tok = (c) => c.input_tokens + c.output_tokens;
-    const costBar = (s) => `<div class="bar" style="width:${pct(s.cost, cTop)}%" role="img" aria-label="${money(s.cost)} per 1,000 runs: ` +
+    const costBar = (s) => (!s.tokens ? `<p class="nocost">No token counts in this trace, so no cost to draw.</p>` :
+      `<div class="bar" style="width:${pct(s.cost, cTop)}%" role="img" aria-label="${money(s.cost)} per 1,000 runs: ` +
       `${s.llm.map((c) => `call ${callNo(c)} ${num(tok(c))} tokens`).join(", ")}">` +
       s.llm.map((c, i) => seg(i % 2 ? "m2" : "m", tok(c), `call ${callNo(c)}`,
-        `call ${callNo(c)}: ${num(c.input_tokens)} tokens in, ${num(c.output_tokens)} out, ${money(tok(c) * RATE)} per 1,000 runs`)).join("") + "</div>";
+        `call ${callNo(c)}: ${num(c.input_tokens)} tokens in, ${num(c.output_tokens)} out, ${money(tok(c) * RATE)} per 1,000 runs`)).join("") + "</div>");
     const row = (key, s, v, bar) => `<div class="bx"><p class="lb">${esc(label(key))}<b>${v}</b></p>${bar(s)}</div>`;
     $("splitSay").innerHTML = gap(ka, a, sa, kb, b, sb);
-    $("splitTime").innerHTML = `<h3>Time Riley waited</h3>${scale(tTop, tSt, (v) => `${v / 1000} s`)}` +
+    $("splitTime").innerHTML = `<h3>${anyOwn ? "How long each run took" : "Time Riley waited"}</h3>${scale(tTop, tSt, (v) => `${v / 1000} s`)}` +
       row(ka, sa, wait(sa.end), timeBar) + row(kb, sb, wait(sb.end), timeBar) +
-      `<p class="key"><span><i class="m"></i>the model's calls</span>${sa.failed || sb.failed ? `<span><i class="e"></i>a tool that failed</span>` : ""}` +
-      `<span><i class="c"></i>Penny's code, a few ms</span></p>`;
+      `<p class="key"><span><i class="m"></i>the model's calls</span>${sa.failed || sb.failed ? `<span><i class="e"></i>a ${anyOwn ? "span" : "tool"} that failed</span>` : ""}` +
+      `<span><i class="c"></i>${anyOwn ? code : "Penny's code, a few ms"}</span>${sa.gap || sb.gap ? `<span><i class="g"></i>nothing traced: a wait no span covers</span>` : ""}</p>`;
     const most = sa.calls >= sb.calls ? sa : sb, c1 = most.llm[0], cN = most.llm[most.llm.length - 1];
+    const many = most.calls > 1 && c1.input_tokens && cN.input_tokens;
     $("splitCost").innerHTML = `<h3>What it costs, per 1,000 runs like this</h3>${scale(cTop, cSt, (v) => `$${v.toFixed(2)}`)}` +
-      row(ka, sa, money(sa.cost), costBar) + row(kb, sb, money(sb.cost), costBar) +
-      `<p class="note" id="splitWhy">A call is as wide as its tokens.${most.calls > 1 ? ` Each one reads the whole chat so far, so call ${callNo(c1)} read ` +
-        `${num(c1.input_tokens)} tokens and call ${callNo(cN)} read ${num(cN.input_tokens)}.` : ""} Tools and guardrails run in Penny's code, at no cost per run.</p>`;
-    $("splitNote").textContent = `Priced at gpt-6-luna's measured rate, about $${META.cost_per_1000.toFixed(2)} per 1,000 chats of about ${num(META.tokens_per_chat)} tokens.`;
+      row(ka, sa, sa.tokens ? money(sa.cost) : "—", costBar) + row(kb, sb, sb.tokens ? money(sb.cost) : "—", costBar) +
+      `<p class="note" id="splitWhy">A call is as wide as its tokens.${many ? ` Each one reads the whole chat so far, so call ${callNo(c1)} read ` +
+        `${num(c1.input_tokens)} tokens and call ${callNo(cN)} read ${num(cN.input_tokens)}.` : ""} ` +
+        `${anyOwn ? "Tools and other spans run in code, at no cost per run." : "Tools and guardrails run in Penny's code, at no cost per run."}</p>`;
+    $("splitNote").textContent = `Priced at gpt-6-luna's measured rate, about $${META.cost_per_1000.toFixed(2)} per 1,000 chats of about ${num(META.tokens_per_chat)} tokens.` +
+      `${anyOwn ? " A pasted trace is priced at the same rate, whatever model it ran on, so the two compare." : ""}`;
     fitBars();
   }
   // A segment too narrow for its words shows none (its tooltip and the bar's label still say it), so no word is cut in half.
@@ -524,7 +622,40 @@
     const top = $("trace").getBoundingClientRect().top;
     if (top > innerHeight * 0.6 || top < -40) (narrow.matches ? document.querySelector(".chat") : $("trace")).scrollIntoView({ behavior: less.matches ? "auto" : "smooth", block: "start" });
   }
-  for (const c of document.querySelectorAll(".chip")) c.addEventListener("click", () => { if (!runs[c.dataset.k] || busy) return; show(c.dataset.k, { play: true }); goTo(); });
+  for (const c of document.querySelectorAll(".chip[data-k]")) c.addEventListener("click", () => { if (!runs[c.dataset.k] || busy) return; show(c.dataset.k, { play: true }); goTo(); });
+  // Paste a trace: read here by trace_paste.js, never sent or kept. The same text pressed again shows the same run.
+  $("pasteOpen").onclick = () => {
+    const p = $("paste"), opening = p.hidden;
+    p.hidden = !opening;
+    $("pasteOpen").setAttribute("aria-expanded", String(opening));
+    if (opening) $("pasteText").focus();
+  };
+  function drawPaste() {
+    const text = $("pasteText").value, said = $("pasteSay");
+    let got;
+    try {
+      if (typeof globalThis.readTrace !== "function") throw new Error("The reader didn't load. Reload the page to try again.");
+      got = globalThis.readTrace(text);
+    } catch (e) {
+      said.className = "said bad";
+      said.textContent = e.message;
+      return;
+    }
+    const key = text === pasted.text && runs[pasted.key] ? pasted.key : `paste${++pasteN}`;
+    runs[key] = got.run;
+    pasted = { text, key };
+    said.className = "said ok";
+    said.textContent = `✓ ${got.read}`;
+    show(key, { play: true });
+    goTo();
+  }
+  $("pasteDraw").onclick = drawPaste;
+  $("pasteEx").onclick = () => {
+    const box = $("pasteText");
+    box.value = globalThis.readTrace ? globalThis.readTrace.example : "";
+    box.scrollTop = 0;
+    drawPaste();
+  };
   $("tPlay").onclick = () => (playing ? stop() : play());
   $("tStart").onclick = () => { seek(0); done = false; draw(); };
   $("tNext").onclick = () => {

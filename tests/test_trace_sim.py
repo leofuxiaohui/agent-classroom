@@ -4,6 +4,8 @@ once (web/tools/trace_samples.json); a typed message runs Penny live, which the 
 import html
 import json
 import re
+import shutil
+import subprocess
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,6 +19,7 @@ from workshop import trace_sim
 
 JS = (ROOT / "web" / "tools" / "trace.js").read_text(encoding="utf-8")
 CSS = (ROOT / "web" / "tools" / "trace.css").read_text(encoding="utf-8")
+PASTE = (ROOT / "web" / "tools" / "trace_paste.js").read_text(encoding="utf-8")
 DATA = json.loads((ROOT / "web" / "tools" / "trace_samples.json").read_text(encoding="utf-8"))
 client = TestClient(server.app)
 
@@ -345,8 +348,95 @@ def test_where_the_time_and_money_went_puts_both_runs_on_one_scale_and_says_the_
 def test_a_typed_message_is_never_put_in_the_page_as_html():
     # the message, the answer and every span field reach the page through esc() or textContent; the answer's **bold**
     # is the only markup it makes
-    assert "const md = (s) => esc(s)" in JS and '`<p class="me">${esc(r.message)}</p>`' in JS
+    # a pasted trace's text is anyone's (UAT row 716): it takes the same road, and a missing message says so in words
+    assert "const md = (s) => esc(s)" in JS and '`<p class="me">${r.message ? esc(r.message) : none("user message")}</p>`' in JS
     assert re.findall(r"\$\{(?:esc\()?label\(", JS) == ["${esc(label("] * JS.count("${esc(label(") and JS.count("${esc(label(") >= 2
-    assert "now.textContent = `Riley asks: “${r.message}”" in JS
+    assert "now.textContent = r.pasted ? `Your trace${r.message ? `: “${r.message}”` : \"\"}" in JS and "`Riley asks: “${r.message}”" in JS
     lines = [l for l in JS.splitlines() if "${r.message}" in l]
     assert all("textContent" in l for l in lines), lines
+
+
+# ---- Paste a trace: read in the page by trace_paste.js (UAT row 716) -------------------------------------------------
+
+def read_pasted(*exprs):
+    """Run trace_paste.js's readTrace in node on each JS expression (a string to paste): its {run, read}, or {error}."""
+    src = PASTE + "\nconsole.log(JSON.stringify([" + ",".join(exprs) + "].map((t) => { try { return readTrace(t); } catch (e) { return { error: e.message }; } })));"
+    return json.loads(subprocess.run(["node", "-"], input=src, capture_output=True, text=True, check=True).stdout)
+
+
+def shape(run):
+    return [(s["kind"], s["start_ms"], s["ms"], bool(s.get("error"))) for s in run["spans"]]
+
+
+def otlp(*spans):
+    """OpenTelemetry JSON for spans given as (id, parent, name, start ms, end ms, attributes)."""
+    t0 = 1765900800000000000
+    kv = lambda d: [{"key": k, "value": {"intValue": str(v)} if isinstance(v, int) else {"stringValue": v}} for k, v in d.items()]
+    return json.dumps({"resourceSpans": [{"scopeSpans": [{"spans": [
+        {"traceId": "ab" * 16, "spanId": i, **({"parentSpanId": p} if p else {}), "name": n, "startTimeUnixNano": str(t0 + a * 10**6),
+         "endTimeUnixNano": str(t0 + b * 10**6), "attributes": kv(at)} for i, p, n, a, b, at in spans]}]}]})
+
+
+def test_a_pasted_trace_is_read_in_the_page_and_sent_nowhere():
+    # the box says nothing pasted is sent anywhere: the reader makes no request and keeps nothing, and Draw it only reads
+    for word in ("fetch(", "XMLHttpRequest", "sendBeacon", "WebSocket", "localStorage", "sessionStorage", "import("):
+        assert word not in PASTE, word
+    body = re.search(r"  function drawPaste\(\) \{(.*?)\n  \}", JS, re.S).group(1)
+    assert "readTrace(text)" in body and "fetch" not in body and "Storage" not in body
+    page = client.get(trace_sim.PATH).text
+    assert page.index("/static/tools/trace_paste.js") < page.index("/static/tools/trace.js?")
+    html_ = (ROOT / "web" / "tools" / "trace.html").read_text(encoding="utf-8")
+    for id_ in ("pasteOpen", "paste", "pasteText", "pasteDraw", "pasteEx", "pasteSay", "chHead", "otelHint", "gapHint"):
+        assert f'id="{id_}"' in html_, id_
+    assert "nothing you paste is sent anywhere" in html_ and 'aria-controls="paste"' in html_
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node to run trace_paste.js")
+def test_the_example_reads_as_two_calls_two_tools_and_a_second_nothing_traced():
+    got, = read_pasted("readTrace.example")
+    r = got["run"]
+    assert got["read"] == "Read 5 spans of OpenTelemetry JSON: 2 model calls, 2 tools, 1 failed."
+    assert shape(r) == [("llm", 10, 1240, False), ("tool", 1260, 380, True), ("tool", 2650, 250, False), ("llm", 2910, 2390, False)]
+    assert r["pasted"] and not r.get("penny") and r["duration_ms"] == 5310 and r["model"] == "gpt-6-luna"
+    assert r["message"] == "Find me a flight to Lisbon on Friday" and r["answer"].startswith("There's a 9:40 flight to Lisbon")
+    assert (r["input_tokens"], r["output_tokens"]) == (4150, 86) and "429 Too Many Requests" in r["spans"][1]["summary"]
+    assert [o["status"] for o in r["otel"]] == ["OK", "OK", "ERROR", "OK", "OK"] and r["otel"][0]["name"] == "invoke_agent trip_agent"
+    ends = sorted((s["start_ms"], s["start_ms"] + s["ms"]) for s in r["spans"])
+    assert max(b[0] - a[1] for a, b in zip(ends, ends[1:])) == 1010  # the retry's back-off: the gap the page hatches
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node to run trace_paste.js")
+def test_copy_as_json_and_one_of_pennys_traces_paste_back_as_the_same_run():
+    keys = list(DATA["runs"])
+    out = read_pasted(*[json.dumps(json.dumps(DATA["runs"][k]["otel"])) for k in keys], *[json.dumps(json.dumps(DATA["runs"][k])) for k in keys])
+    for k, back, whole in zip(keys, out[:len(keys)], out[len(keys):]):
+        want = shape(DATA["runs"][k])
+        assert "error" not in back and shape(back["run"]) == want, k
+        assert whole["read"].startswith(f"Read {len(want) + 1} spans of one of Penny's traces") and whole["run"]["penny"], k
+        assert shape(whole["run"]) == want and whole["run"]["message"] == DATA["runs"][k]["message"], k
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node to run trace_paste.js")
+def test_another_agents_spans_nest_and_keep_what_they_are():
+    text = otlp(("r", None, "invoke_agent planner", 0, 900, {"gen_ai.operation.name": "invoke_agent"}),
+                ("k", "r", "retrieve docs", 5, 120, {"openinference.span.kind": "RETRIEVER"}),
+                ("s", "r", "invoke_agent writer", 130, 890, {"gen_ai.operation.name": "invoke_agent"}),
+                ("l", "s", "chat", 140, 880, {"gen_ai.operation.name": "chat", "gen_ai.request.model": "m-1", "gen_ai.usage.input_tokens": 300}))
+    r = read_pasted(json.dumps(text))[0]["run"]
+    assert [(s["kind"], s["name"], s["depth"]) for s in r["spans"]] == [("step", "retrieve docs", 1), ("agent", "invoke_agent writer", 1), ("llm", "chat", 2)] \
+        or [(s["kind"], s["depth"]) for s in r["spans"]] == [("step", 1), ("step", 1), ("llm", 2)]
+    assert r["spans"][0]["span_kind"] == "retriever" and r["spans"][2]["parent_i"] == 1 and r["spans"][2]["input_tokens"] == 300
+    assert [o["parent"] for o in r["otel"]] == [None, 0, 0, 2]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node to run trace_paste.js")
+def test_a_paste_that_cant_be_drawn_says_what_to_do():
+    two = otlp(("a", None, "turn", 0, 100, {})).replace("ab" * 16, "cd" * 16)
+    jsonl = "\n".join([otlp(("a", None, "turn", 0, 100, {})), otlp(("b", "a", "chat", 10, 90, {"gen_ai.operation.name": "chat"}))])
+    out = read_pasted('""', '"  "', '"{oops"', json.dumps('{"hello": "world"}'), '"x".repeat(5e6 + 1)',
+                      json.dumps(json.dumps([{"name": "a", "start_ms": None}, {"name": "b", "startTimeUnixNano": ""}])), json.dumps(jsonl), json.dumps("[" + otlp(("a", None, "turn", 0, 100, {})) + "," + two + "]"))
+    assert [o.get("error", "")[:30] for o in out[:6]] == ["Paste a trace first, or press ", "Paste a trace first, or press ", "That isn't JSON. Expected prop"[:30],
+                                                          "No spans in that JSON. Paste O", "That's over 5 MB. Paste one tr", "Those spans have no start time"]
+    assert out[6]["run"]["spans"][0]["kind"] == "llm" and "error" not in out[6]
+    assert "Your JSON holds 2 traces; this is the first." in out[7]["read"]
+

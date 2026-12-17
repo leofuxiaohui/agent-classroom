@@ -29,7 +29,7 @@ With the switch off, nothing changes: every function in `agent/hosted.py` hands 
   - your copy of a help article (`data/mine/articles/`);
   - the Agent page's switches.
 - **Everything stays on.** The lessons, Traces, Help desk, CRM, Review and the Agent page all work, each on the student's own copy. A visitor sees only their own eval runs; another visitor's run is a 404.
-- **Unit feedback** is kept per student, under a hash of the id, so two students' answers don't overwrite each other.
+- **Unit feedback** is kept per student, under a hash of the id, so two students' answers don't overwrite each other. So is the answer to *What do you do?* on Unit 0's end card: one pick, and for *Something else* up to 40 characters, with any email or phone number masked before it's kept.
 - **Threads.** A request knows its visitor through a context variable. A thread started inside a request doesn't inherit it, so the eval runs and the lessons' parallel calls go through `hosted.carry(fn)`.
 
 ### 2. Limits before every model call

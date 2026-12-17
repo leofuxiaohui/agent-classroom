@@ -422,3 +422,17 @@ def test_hosted_feedback_keeps_each_students_answer(site, monkeypatch, tmp_path)
             hosted.CURRENT.reset(token)
     assert sorted(r["face"] for r in feedback.rows()) == [1, 3]  # the second student didn't replace the first
     assert "a" * 16 not in (tmp_path / "feedback.json").read_text(encoding="utf-8")
+
+
+def test_hosted_each_student_has_their_own_role(site, monkeypatch, tmp_path):
+    from workshop import feedback
+    monkeypatch.setattr(feedback, "FILE", tmp_path / "feedback.json")
+    for vid, role in (("a" * 16, "Developer"), ("b" * 16, "Student"), ("a" * 16, "Marketing")):
+        token = as_visitor(vid)
+        try:
+            feedback.save_role(role)
+        finally:
+            hosted.CURRENT.reset(token)
+    count = feedback.roles()["count"]
+    assert (count["Marketing"], count["Student"], count["Developer"]) == (1, 1, 0)  # a changed pick replaces only theirs
+    assert "a" * 16 not in (tmp_path / "feedback.json").read_text(encoding="utf-8")

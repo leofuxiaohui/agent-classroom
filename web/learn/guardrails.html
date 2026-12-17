@@ -521,7 +521,7 @@
           hint: "Describe a product that sparks or has melted. The safety words are listed below the box.",
           show: "Type “My toaster is sparking” in the box and press Check it. The model is skipped.",
         },
-        note: `<li>The counts are the trade-off: each word you add catches more danger and sends more calm customers to urgent.</li><li>So the list has only words that always mean trouble, and evals (saved test chats, Unit 10) check the rest.</li><li>Every guardrail has both counts. A rule that refuses every return lets no bad one through, and no good one.</li>`,
+        note: `<li>The counts are the trade-off: each word you add catches more danger and sends more calm customers to urgent.</li><li>So the list has only words that always mean trouble. A <b>decision model</b> catches the rest (${link(11, "Unit 11, lesson 6", "decide")}).</li><li>Every guardrail has both counts. A rule that refuses every return lets no bad one through, and no good one.</li>`,
         idea: "When the right reply never changes, let code send it, not the model.",
         check: { q: "You switch Penny to a newer model. A customer writes “My toaster is sparking.” Does the reply change?", options: ["Maybe: the new model words it its own way", "No: code sends the same fixed reply every time", "Yes: it reads the prompt's safety rules anew"], answer: 1,
           miss: ["The model never sees this message: the safety check runs first and sends a fixed reply.", "", "A safety word skips the model, so its prompt is never read on this turn."],

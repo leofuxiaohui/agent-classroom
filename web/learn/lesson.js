@@ -1525,10 +1525,50 @@
     const fbWrite = (f) => localStorage.setItem(fbKey, JSON.stringify(f));
     let fbOpen = false;  // Change, pressed: the card again, with what you said
     const fbHint = (f) => f.face !== 3 && f.chips?.length ? "Which lesson, and what happened?" : "Anything else? (optional)";
+    // What do you do? Unit 0's card only (FB.roles is empty elsewhere): an even grid, one pick, a tap saves it
+    // (POST /api/learn/role). Something else opens a box for a few words, with its own Save. Kept in learn.role.
+    const ROLES = FB.roles || [], OTHER = FB.other || "Something else";
+    const whoRead = () => { try { return JSON.parse(localStorage.getItem("learn.role")) || {}; } catch { return {}; } };
+    let whoNote = "";
+    function whoHtml() {
+      if (!ROLES.length) return "";
+      const w = whoRead();
+      return `<div class="du-who"><h3 id="du-who-h">What do you do?</h3><p class="du-who-sub">Optional, one tap. It helps shape the course.</p>
+        <div class="du-who-grid" role="group" aria-labelledby="du-who-h">${ROLES.map((r) => `<button type="button" data-who-role="${esc(r)}" aria-pressed="${w.role === r}">${esc(r)}</button>`).join("")}</div>
+        ${w.role === OTHER ? `<div class="du-who-other"><input id="du-who-text" type="text" maxlength="${FB.roleMax || 40}" autocomplete="off" value="${esc(w.text || "")}"
+          aria-label="Your role, in a few words (optional)" placeholder="Your role, in a few words"><button type="button" class="du-go" data-who-save>Save</button></div>` : ""}
+        <small class="du-who-note" id="du-who-note" role="status">${whoNote || (w.role ? "Saved. Tap another to change it." : "")}</small></div>`;
+    }
+    function whoPost(w) {
+      return fetch("/api/learn/role", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role: w.role, text: w.text || "" }) })
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    }
+    function whoSave(w, focus) {
+      localStorage.setItem("learn.role", JSON.stringify(w));
+      whoNote = "Saving…"; whoRedraw(focus);
+      whoPost(w).then((got) => {
+        const t = root.querySelector("#du-who-text"), more = t && t.value.trim() !== (w.text || "") ? t.value : null;  // typed on since: keep it
+        localStorage.setItem("learn.role", JSON.stringify({ role: got.role, text: got.text }));  // the words as kept, any email masked
+        whoNote = "Saved. Thanks!"; whoRedraw(null, more);
+      }).catch(() => { whoNote = "Couldn't save it. Is the site still running? Try again."; whoRedraw(); });
+    }
+    // Redraw the grid alone, focus back where it was (a keyboard keeps its place once the save comes back)
+    function whoRedraw(focus, typed) {
+      const el = root.querySelector(".du-who");
+      if (!el) return;
+      const a = el.contains(document.activeElement) ? document.activeElement : null, at = a?.id === "du-who-text" ? a.selectionStart : null;
+      const back = focus || (a?.id === "du-who-text" ? "#du-who-text" : a?.dataset.whoSave !== undefined ? "[data-who-save]"
+        : a?.dataset.whoRole ? `[data-who-role="${CSS.escape(a.dataset.whoRole)}"]` : "");
+      el.outerHTML = whoHtml();
+      const t = root.querySelector("#du-who-text");
+      if (t && typed != null) t.value = typed;
+      const n = back && root.querySelector(`.du-who ${back}`);
+      if (n) { n.focus({ preventScroll: true }); if (n === t && at != null) t.setSelectionRange(at, at); }
+    }
     function feedbackHtml() {
       const f = fbRead();
       if (f.sent && !fbOpen) return `<section class="du-fb sent" aria-label="Your feedback"><p><span aria-hidden="true">${FACE[f.face]}</span>
-        <span>Thanks! Your feedback on this unit is saved.</span></p><button type="button" class="ls-link du-linkbtn" data-fb-change>Change</button></section>`;
+        <span>Thanks! Your feedback on this unit is saved.</span></p><button type="button" class="ls-link du-linkbtn" data-fb-change>Change</button>${whoHtml()}</section>`;
       const set = f.face === 3 ? FB.good : f.face ? FB.bad : [], picked = new Set(f.chips || []);
       return `<section class="du-fb" aria-labelledby="du-fb-h"><h3 id="du-fb-h">How was this unit?</h3>
         <div class="du-faces" role="group" aria-labelledby="du-fb-h">${[1, 2, 3].map((n) => `<button type="button" data-fb-face="${n}" aria-pressed="${f.face === n}">
@@ -1536,7 +1576,7 @@
         ${f.face ? `<p class="du-fb-q" id="du-fb-q">${esc(f.face === 3 ? FB.prompts.good : FB.prompts.bad)}</p>
         <div class="du-fb-chips" role="group" aria-labelledby="du-fb-q">${set.map((c) => `<button type="button" class="du-chip" data-fb-chip="${esc(c)}" aria-pressed="${picked.has(c)}">${esc(c)}</button>`).join("")}</div>
         <textarea id="du-fb-text" rows="2" maxlength="500" aria-label="Say more (optional)" placeholder="${fbHint(f)}">${esc(f.text || "")}</textarea>
-        <div class="du-fb-row"><small id="du-fb-note" role="status"></small><button type="button" class="du-go" data-fb-send>Send</button></div>` : ""}</section>`;
+        <div class="du-fb-row"><small id="du-fb-note" role="status"></small><button type="button" class="du-go" data-fb-send>Send</button></div>` : ""}${whoHtml()}</section>`;
     }
     function fbPost(f) {
       return fetch("/api/learn/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -1550,7 +1590,13 @@
     }
     function fbAct(b) {
       const f = fbRead();
-      if (b.dataset.fbFace) {
+      if (b.dataset.whoRole) {
+        const role = b.dataset.whoRole, w = whoRead();
+        const typed = root.querySelector("#du-who-text")?.value.trim() ?? (w.role === OTHER ? w.text || "" : "");
+        whoSave({ role, text: role === OTHER ? typed : "" }, role === OTHER ? "#du-who-text" : `[data-who-role="${CSS.escape(role)}"]`);
+      } else if (b.dataset.whoSave !== undefined) {
+        whoSave({ role: OTHER, text: root.querySelector("#du-who-text")?.value.trim() || "" }, "[data-who-save]");
+      } else if (b.dataset.fbFace) {
         const face = +b.dataset.fbFace, same = (face === 3) === (f.face === 3);
         const next = { face, chips: same ? f.chips || [] : [], text: root.querySelector("#du-fb-text")?.value ?? f.text ?? "", sent: false };
         fbWrite(next);
@@ -1817,6 +1863,10 @@
       else if (b.dataset.kaiOpen !== undefined) document.getElementById("kai-open")?.click();
     }
     // Keys A-D (or 1-4) pick an answer, Enter checks it (when you're not typing in a box).
+    // In What do you do?'s box, Enter saves the words, as Save does, and the caret stays in the box.
+    root.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing && e.target.id === "du-who-text") { e.preventDefault(); whoSave({ role: OTHER, text: e.target.value.trim() }, "#du-who-text"); }
+    });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && sheetEl() && !sheetEl().hidden) return closeSheet();
       if (e.target.closest("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey || at < 0 || at >= last || folded()) return;

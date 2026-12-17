@@ -61,7 +61,7 @@ def test_search_a_unit_and_ask_kai():
 JARGON = ["git", "commit", "json", "api", "sdk", "crm", "server", "endpoint", "environment variable", "script", "python",
           "regex", "ticket", "system prompt", "zero-shot", "a/b test", "unit test", "false positive", "false negative",
           "alert fatigue", "median", "dashboard", "resolution rate", "containment", "rag", "uptime", "streaming",
-          "vector database", "embedding model", "reranker", "metadata", "twilio", ".env",
+          "vector database", "embedding model", "decision model", "reranker", "metadata", "twilio", ".env",
           "idempotency key", "oauth", "structured output", "zero data retention", "otlp", "ci", "token", "trace"]
 
 

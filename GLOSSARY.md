@@ -35,6 +35,7 @@ Plain meanings for the words in this workshop, in alphabetical order. Each says 
 | **CSAT** | Customer satisfaction: the score from a survey after a chat. Few answer, and not a fair few, so read it next to reopens (Unit 15). |
 | **CSV** | A spreadsheet saved as plain text, one row per line. Your orders are a CSV (`orders.csv`); any spreadsheet app can export one. |
 | **Dashboard** | A page of charts and counts kept up to date, to read at a glance. It shows that something moved, not why: for that you read the chats (Unit 9). |
+| **Decision model** | A model that answers a narrow question, like a yes or no, with a probability, and writes no words. It's faster than a judge, so it can read every reply; the unsure few go to a judge. Jev and OpenAI's Decisions are two (Unit 11). |
 | **Dev and test** (split) | Replies people have labelled, split in two. Tune a judge on dev; quote its score on test, which it was never tuned on (Unit 11). Dev is also called a *validation set*; test, a *held-out set*. |
 | **Diff** | The lines a change adds and removes. Read a prompt's diff and ask what each removed line was protecting (Unit 13). |
 | **Embedding** | A list of numbers that stands for the meaning of a text: 384 of them here, however long the text. Close numbers mean close meanings, which is how a vector search finds other words for the same thing (Unit 21). |

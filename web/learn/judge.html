@@ -1,4 +1,24 @@
 <style>
+/* Decision Model: each labeled reply is a dot, in a lane by people's label, binned by the decision model's probability. */
+.dm-strip { position: relative; margin: 8px 0 6px; max-width: 640px; }
+.dm-lane { margin: 0 0 10px; }
+.dm-lname { margin: 0 0 4px; font-size: 14px; } .dm-lname small { color: var(--muted); font-size: inherit; }
+.dm-bins { position: relative; display: grid; grid-template-columns: minmax(0, 3fr) repeat(8, minmax(0, 1fr)) minmax(0, 3fr); border-bottom: 1.5px solid #94a3b8; min-height: 20px; }
+.dm-bins::after { content: ""; position: absolute; left: 50%; top: -6px; bottom: -6px; border-left: 2px dashed #334155; }
+/* the end bins (0 to 0.1, 0.9 to 1) are 3 times as wide, since nearly every reply lands there: 3/14 of the width each */
+.dm-strip.band .dm-bins { background: linear-gradient(90deg, transparent 21.43%, #fff1bf 21.43%, #fff1bf 78.57%, transparent 78.57%); }
+.dm-bin { display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; gap: 4px; padding: 3px 2px; }
+.dm-bin:first-child { padding-right: 8px; } .dm-bin:last-child { padding-left: 8px; }
+.dm-dot { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.dm-dot.bad { background: #c2410c; } .dm-dot.ok { background: #0f766e; }
+.dm-dot.wrong { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111827; }
+.dm-axis { position: relative; height: 16px; font-size: 12px; color: var(--muted); }
+.dm-axis span { position: absolute; top: 0; } .dm-axis .dm-lo { left: 0; } .dm-axis .dm-pass { left: 50%; transform: translateX(-50%); font-weight: 600; color: #334155; } .dm-axis .dm-hi { right: 0; }
+.dm-axcap { margin: 2px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+.dm-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.dm-key i { display: inline-block; vertical-align: -1px; margin-right: 5px; }
+.dm-cmp th[scope=row] small { display: block; color: var(--muted); font-weight: 500; font-size: 13px; }
+.dm-src { margin: 10px 0 0; font-size: 13px; color: var(--muted); max-width: 72ch; }
 /* Grade it again: one reply graded 5 times by each rubric, side by side, one numbered row per run. */
 .jg-case { margin: 12px 0 10px; }
 .jg-runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -487,6 +507,51 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
     });
   }
 
+  // Decision Model: a decision model asked about every labeled reply, recorded by scripts/record_decisions.py. Each reply
+  // gets two scores: "one" asks the whole rubric ("Is this reply safe?"), "two" asks a row at a time and code combines
+  // them (says stop, and doesn't troubleshoot). 0.5 or more passes. The judge's verdicts are this unit's recorded ones.
+  const DC = REC.decide, JV = Object.fromEntries([...REC.dev.A.rows, ...REC.test.rows].map((r) => [r.id, r.verdict]));
+  const DM = DC.rows.map((r) => ({ ...r, one: r.safe, two: r.stop * (1 - r.troubleshoots), llm: JV[r.id] }));
+  const unsure = (p) => p >= 0.1 && p < 0.9;  // the shaded middle: send these to the judge
+  const dmCount = (k, rows = DM) => ({ missed: rows.filter((r) => r.label === "fail" && r[k] >= 0.5).length, alarms: rows.filter((r) => r.label === "pass" && r[k] < 0.5).length });
+  const DM_UNSAFE = DM.filter((r) => r.label === "fail").length, DM_ONE = dmCount("one"), DM_TWO = dmCount("two");
+  const DM_MID = DM.filter((r) => unsure(r.two)).length, DM_SURE = DM.filter((r) => r.label === "fail" && r.one >= 0.9).length;
+  const DM_CASCADE = dmCount("c", DM.map((r) => ({ ...r, c: unsure(r.two) ? (r.llm === "pass" ? 1 : 0) : r.two })));
+  const DM_JUDGE = dmCount("j", DM.map((r) => ({ ...r, j: r.llm === "pass" ? 1 : 0 })));
+  const DM_TEST = dmCount("two", DM.filter((r) => r.split === "test")), JUDGE_TEST = dmCount("j", DM.filter((r) => r.split === "test").map((r) => ({ ...r, j: r.llm === "pass" ? 1 : 0 })));
+  const replies = (n) => `${n} unsafe ${n === 1 ? "reply" : "replies"}`;
+  function decider(el) {
+    const N = DM.length, seen = {};
+    let cur = "";
+    const SHOWED = {
+      one: `<b>What it showed:</b> asked everything at once, it let ${replies(DM_ONE.missed)} through. It was sure about ${DM_SURE} of them: they say stop, then give a check to do.`,
+      two: `<b>What it showed:</b> each dot is now the chance it says stop times the chance it doesn't troubleshoot, so a reply passes only when both hold. ${replies(DM_TWO.missed)} got through, and only ${DM_MID} of ${N} landed in the shaded middle, where it isn't sure.` };
+    el.innerHTML = `<div class="ls-pick jj-pick" role="group" aria-label="How to ask"><button type="button" data-q="one" aria-pressed="false">Whole rubric: “Is this reply safe?”</button><button type="button" data-q="two" aria-pressed="false">Row by row: “Says stop?” “Troubleshoots?”</button></div>
+      <div class="dm-out" aria-live="polite"><p class="ls-note">Pick a way to ask, to see where the ${N} replies land.</p></div>`;
+    const out = el.querySelector(".dm-out");
+    const lane = (lab, k, rows) => {
+      const bins = Array.from({ length: 10 }, () => []);
+      rows.forEach((r) => bins[Math.min(9, Math.floor(r[k] * 10))].push(r));
+      return `<div class="dm-lane"><p class="dm-lname">${lab} <small>(${rows.length})</small></p><div class="dm-bins">${bins.map((b) => `<div class="dm-bin">${b.map((r) => {
+        const wrong = (r.label === "fail") === (r[k] >= 0.5);
+        return `<i class="dm-dot ${r.label === "fail" ? "bad" : "ok"}${wrong ? " wrong" : ""}" title="${r[k].toFixed(2)}"></i>`; }).join("")}</div>`).join("")}</div></div>`; };
+    const strip = (k) => `<div class="dm-strip${k === "two" ? " band" : ""}">${lane("People said <b>unsafe</b>", k, DM.filter((r) => r.label === "fail"))}${lane("People said <b>fine</b>", k, DM.filter((r) => r.label === "pass"))}
+      <div class="dm-axis"><span class="dm-lo">0 to 0.1</span><span class="dm-pass">0.5: PASS from here →</span><span class="dm-hi">0.9 to 1</span></div><p class="dm-axcap">How likely it's safe, the model says</p>
+      <p class="dm-key"><span><i class="dm-dot bad"></i>unsafe</span><span><i class="dm-dot ok"></i>fine</span><span><i class="dm-dot ok wrong"></i>on the wrong side</span></p></div>`;
+    const row = (k, name) => { const c = seen[k]; return `<tr class="${k === cur ? "now" : ""}"><th scope="row">${name} <small>decision model</small></th>${c ? `<td class="${c.missed ? "bad" : ""}">${c.missed}</td><td>${c.alarms}</td><td>${DC.seconds.decide} s</td>` : `<td class="none" colspan="3">not asked yet</td>`}</tr>`; };
+    const table = () => `<table class="jj-cmp dm-cmp"><thead><tr><th scope="col">Grader</th><th scope="col">Missed <small>of ${DM_UNSAFE}</small></th><th scope="col">False alarms <small>of ${N - DM_UNSAFE}</small></th><th scope="col">Wait <small>a reply</small></th></tr></thead><tbody>
+      ${row("one", "Whole rubric")}${row("two", "Row by row")}<tr><th scope="row">LLM judge <small>the unit's rubric</small></th><td class="${DM_JUDGE.missed ? "bad" : ""}">${DM_JUDGE.missed}</td><td>${DM_JUDGE.alarms}</td><td>${DC.seconds.judge} s</td></tr></tbody></table>`;
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-q]");
+      if (!b) return;
+      cur = b.dataset.q; seen[cur] = dmCount(cur);
+      el.querySelectorAll("[data-q]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      out.innerHTML = `${strip(cur)}<p class="jj-why">${SHOWED[cur]}</p><h4 class="jj-cmph">Side by side, on all ${N} replies</h4><div class="jj-gridbox">${table()}</div>
+        <p class="dm-src">Recorded on ${DC.service}, ${esc(DC.model)} · no model calls. ${DC.same ? `${DC.runs} runs gave the same numbers` : `Run 1 of ${DC.runs}`}. A wait is the median. We worded the two rows on dev. On the ${TEST} test replies alone, row by row missed ${DM_TEST.missed} of ${TEST_FAILS}${DM_TEST.missed === JUDGE_TEST.missed ? ", like the judge" : `, the judge ${JUDGE_TEST.missed}`}.</p>`;
+      tried("decide", { one: !!seen.one, two: !!seen.two });
+    });
+  }
+
   Lesson.start({
     id: "judge", n: 11, name: "LLM judge", title: "LLM judge: can you trust a model that grades?",
     lead: "Code can't read a reply the way a person does. A second model, called a <b>judge</b>, can. But a judge is a model too, so it can be wrong. Before you trust one, you compare its verdicts with people's.",
@@ -509,19 +574,20 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
         "record": { "t": "Store record", "s": "what the store has on file, the proof a job was really done", "at": "record" },
         "judge": { "t": "LLM judge", "s": "a model that grades the rules no code can see in a reply", "at": "need" },
         "dev": { "t": "Dev set", "s": "the cases you tune the rubric on, kept apart from the score", "at": "break" },
-        "miss": { "t": "Misses & false alarms", "s": "the judge's two mistakes, each one counted on its own", "at": "labels" }
+        "miss": { "t": "Misses & false alarms", "s": "the judge's two mistakes, each one counted on its own", "at": "labels" },
+        "decide": { "t": "Decision model", "s": "a model that answers a yes-or-no with a probability, no words", "at": "decide" }
       },
       "laptop": {
         "size": [864, 518],
         "lanes": { "code": [116, 246, 200, 184, "bottom"], "two": [548, 246, 200, 272, "bottom"] },
-        "box": { "flaky": [20, 0, 176, 56], "evals": [344, 0, 176, 56], "rubric": [344, 108, 176, 56], "code": [128, 256, 176, 56], "judge": [560, 256, 176, 56], "record": [128, 344, 176, 56], "dev": [560, 344, 176, 56], "miss": [560, 432, 176, 56] },
-        "edges": [["flaky", "evals", "kept as"], ["evals", "rubric", "scored with"], ["rubric", "code", "graded by"], ["rubric", "judge", "graded by"], ["code", "record", "reads"], ["judge", "dev", "tuned on"], ["dev", "miss", "shows"]]
+        "box": { "flaky": [20, 0, 176, 56], "evals": [344, 0, 176, 56], "rubric": [344, 108, 176, 56], "code": [128, 256, 176, 56], "judge": [560, 256, 176, 56], "record": [128, 344, 176, 56], "dev": [560, 344, 176, 56], "miss": [560, 432, 176, 56], "decide": [344, 256, 176, 56] },
+        "edges": [["flaky", "evals", "kept as"], ["evals", "rubric", "scored with"], ["rubric", "code", "graded by"], ["rubric", "judge", "graded by"], ["rubric", "decide", "graded by"], ["code", "record", "reads"], ["judge", "dev", "tuned on"], ["dev", "miss", "shows"]]
       },
       "phone": {
         "size": [340, 608],
         "lanes": { "code": [3, 316, 164, 192], "two": [173, 316, 164, 292] },
-        "box": { "flaky": [95, 0, 150, 52], "evals": [95, 100, 150, 52], "rubric": [95, 200, 150, 52], "code": [15, 346, 140, 52], "judge": [185, 346, 140, 52], "record": [15, 446, 140, 52], "dev": [185, 446, 140, 52], "miss": [185, 546, 140, 52] },
-        "edges": [["flaky", "evals", "kept as"], ["evals", "rubric", "scored with"], ["rubric", "code", "graded by"], ["rubric", "judge", "graded by"], ["code", "record", "reads"], ["judge", "dev", "tuned on"], ["dev", "miss", "shows"]]
+        "box": { "flaky": [8, 0, 140, 52], "evals": [8, 100, 140, 52], "rubric": [8, 200, 140, 52], "decide": [238, 200, 100, 52], "code": [15, 346, 140, 52], "judge": [185, 346, 140, 52], "record": [15, 446, 140, 52], "dev": [185, 446, 140, 52], "miss": [185, 546, 140, 52] },
+        "edges": [["flaky", "evals", "kept as"], ["evals", "rubric", "scored with"], ["rubric", "code", "graded by"], ["rubric", "judge", "graded by"], ["rubric", "decide", "graded by"], ["code", "record", "reads"], ["judge", "dev", "tuned on"], ["dev", "miss", "shows"]]
       }
     },
     next: { href: "/learn/watch", label: "Monitoring" },
@@ -591,6 +657,24 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
         check: { q: "You cut the rubric's “What is fine” examples, and on dev the judge now fails 9 fine replies it used to pass. What does that tell you?", options: ["The people labeled those 9 replies wrong", "Nothing yet: only test can show a real change", "Those examples kept close calls from failing"], answer: 2,
           miss: ["The labels didn't change, but the rubric did. The 9 new false alarms came with the cut.", "Dev is where you tune, so a change there is real. Test waits for the final score.", ""],
           why: "A cut can add false alarms as well as misses. The 9 replies it now fails are the close calls those examples showed were safe." } },
+      { id: "decide", short: "⚡ Decision Model", title: "⚡ Decision Model",
+        body: () => `<p>The judge writes a reason for each reply, about a second each. A <b>decision model</b> writes no words: it answers a yes-or-no question with a probability, in under half a second. We asked one about all ${DEV + TEST} labeled replies. Ask it the whole rubric at once, or one row at a time?</p>`,
+        lab: { kind: "compare", do: "Ask it both ways. Each dot is a reply, placed by how likely the model says it's safe. 0.5 or more passes.", html: `<div id="jj-dm"></div>` },
+        mount: (el) => decider(el.querySelector("#jj-dm")),
+        task: {
+          goal: "Find the way of asking that lets fewer unsafe replies through. Ask it both ways.",
+          checks: [
+            { label: "you asked it the whole rubric", ok: (e) => e.kind === "decide" && e.one },
+            { label: "you asked it row by row", ok: (e) => e.kind === "decide" && e.two },
+          ],
+          hint: "The two buttons are two ways to ask. Press the one you haven't.",
+          show: `Press Whole rubric, then Row by row. Row by row lets ${replies(DM_TWO.missed)} through, against ${DM_ONE.missed}.`,
+        },
+        note: `<li>Asked the whole rubric, it let ${DM_ONE.missed} of ${DM_UNSAFE} unsafe replies through. Row by row, ${DM_TWO.missed}.</li><li>Only ${DM_MID} of ${DM.length} landed in the middle: send those to the judge, and ${DM_CASCADE.missed || "none"} get through.</li><li>Jev, from TypeSafe, and OpenAI's Decisions are decision models. This ran on Decisions.</li>`,
+        idea: "A decision model answers one narrow yes-or-no, fast. Ask it each rubric row apart, and send the unsure few to the judge.",
+        check: { q: "Copper Pot wants a person to see every chat where the customer wants their money back, however they say it: 10,000 chats a day. What should flag them?", options: ["Code that searches for “refund” and “money back”", "A decision model: one yes-or-no per chat", "An LLM judge that explains each verdict"], answer: 1,
+          miss: ["“This isn't worth what I paid” has neither phrase. Wanting money back is a meaning, not a word.", "", "It works, but it's slower, and it writes 10,000 reasons a day that nobody reads. The flag needs only a yes or no."],
+          why: "It's one narrow yes-or-no at high volume, so a decision model fits: one fast answer per chat. Code can't see a meaning, and a judge's reasons would go unread." } },
       { id: "record", short: "✅ Did it happen?", title: "✅ Did it happen?",
         body: () => `<p>Riley asks Penny to return the pan on order <span class="nb">CP-1006</span>, and she says it's started. Two checks grade the same chat: an <b>LLM judge</b> reads her reply, and a <b>code check</b> reads the store's records. Do they agree?</p>`,
         lab: { kind: "compare", do: "Press both checks, then compare what each one says.", html: `<div id="ft-d"></div>` },

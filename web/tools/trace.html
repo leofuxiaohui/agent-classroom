@@ -3,16 +3,28 @@
      web/tools/trace.css styles it. -->
   <section class="ts-hero">
     <div class="tl-title"><h1>Trace simulator</h1>{SHARE}</div>
-    <p class="ts-lede">Send Penny, a store's AI agent, a message and watch her trace draw itself: each model call, tool and guardrail, with its time and cost. Then break it.</p>
+    <p class="ts-lede">Send Penny, a store's AI agent, a message and watch her trace draw itself: each model call, tool and guardrail, with its time and cost. Then break it, or paste a trace from your own agent.</p>
     <div class="bench">
       <div class="chips" id="try"><span class="clbl">Try a message</span>{TRIES}</div>
       <div class="chips" id="breaks"><span class="clbl">Break it on purpose</span>{BREAKS}</div>
+      <div class="chips" id="own"><span class="clbl">Or bring your own</span><button type="button" class="chip own" id="pasteOpen" aria-expanded="false" aria-controls="paste">Paste a trace</button></div>
+    </div>
+    <div class="card paste" id="paste" hidden>
+      <h2>Paste your own trace</h2>
+      <p class="note">OpenTelemetry JSON from your own agent (what Phoenix, Langfuse, Jaeger and the Collector export), a list of spans, or one of Penny's traces. It's drawn here in your browser: nothing you paste is sent anywhere.</p>
+      <label class="sr" for="pasteText">Your trace, as JSON</label>
+      <textarea id="pasteText" spellcheck="false" autocomplete="off" placeholder='{ "resourceSpans": [ … ] }'></textarea>
+      <div class="paste-row">
+        <button class="btn small" type="button" id="pasteDraw">Draw it</button>
+        <button class="btn small ghost" type="button" id="pasteEx">Try an example</button>
+        <p class="said" id="pasteSay" aria-live="polite"></p>
+      </div>
     </div>
   </section>
 
   <div class="play">
     <aside class="card chat" aria-label="The chat">
-      <div class="ch-head"><img src="/static/art/penny.svg" alt="" width="34" height="34"><div><b>Penny</b><small>Copper Pot's service agent · you're Riley, a made-up customer</small></div></div>
+      <div class="ch-head" id="chHead"><img src="/static/art/penny.svg" alt="" width="34" height="34"><div><b>Penny</b><small>Copper Pot's service agent · you're Riley, a made-up customer</small></div></div>
       <div class="msgs" id="msgs" aria-live="polite"></div>
       <div class="callout" id="callout" hidden></div>
       <form class="ask-row" id="ask">
@@ -40,7 +52,7 @@
       </div>
       <div id="pWf" role="tabpanel" aria-labelledby="vWf">
         <div class="wf" id="wf"></div>
-        <p class="hint" id="wfHint">Time runs left to right. <span class="who m">model</span> can answer differently each time; <span class="who c">code</span> runs the same way every time. Click a bar to open its span.</p>
+        <p class="hint" id="wfHint">Time runs left to right. <span class="who m">model</span> can answer differently each time; <span class="who c">code</span> runs the same way every time. Click a bar to open its span.<span id="gapHint" hidden> <span class="gp-key" aria-hidden="true"></span> Hatched: time no span covers.</span></p>
       </div>
       <div id="pTree" role="tabpanel" aria-labelledby="vTree" hidden>
         <ul class="tree" id="tree"></ul>
@@ -49,7 +61,7 @@
       <div id="pOtel" role="tabpanel" aria-labelledby="vOtel" hidden>
         <div class="json"><pre id="json"></pre></div>
         <div class="copy"><button class="btn small ghost" type="button" id="copyJson">Copy as JSON</button><span class="note" id="copied" aria-live="polite"></span></div>
-        <p class="hint">The same spans as OpenTelemetry, the open standard Phoenix, Langfuse and LangSmith read. A span is written when it ends, with its end time and status, so the turn, the root, is written last. Penny's code sends them with agent/otel.py.</p>
+        <p class="hint" id="otelHint">The same spans as OpenTelemetry, the open standard Phoenix, Langfuse and LangSmith read. A span is written when it ends, with its end time and status, so the turn, the root, is written last. Penny's code sends them with agent/otel.py.</p>
       </div>
       <p class="now" id="now" aria-live="polite"></p>
       <div class="detail" id="detail" hidden></div>

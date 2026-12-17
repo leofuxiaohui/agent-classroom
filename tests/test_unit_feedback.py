@@ -161,3 +161,78 @@ def test_the_page_dates_an_answer_on_this_laptops_clock(monkeypatch):
         assert server._local_day("bad") == "bad"
     finally:
         monkeypatch.delenv("TZ"); time.tzset()
+
+
+# ---- What do you do? on Unit 0's end card ----------------------------------------------------------------------
+
+def role(c, **body):
+    return c.post("/api/learn/role", json=body)
+
+
+def test_the_roles_are_one_list_and_live_beside_the_units():
+    assert feedback.ROLES == ["Developer", "Forward deployed engineer", "Solution engineer", "Product manager",
+                              "Design or research", "Customer support or CX", "Marketing", "Founder or business owner",
+                              "Student", "Something else"]  # the owner's list, 2026-12-17
+    assert feedback.OTHER == feedback.ROLES[-1] and len(feedback.ROLES) % 2 == 0  # an even grid, two to a row
+    units = dict(learn.UNITS)
+    assert feedback.ROLE_UNIT in units and feedback.ROLE_KEY not in units  # its key can't be taken for a unit's
+
+
+def test_a_pick_is_kept_and_the_latest_wins(client):
+    assert role(client, role="Developer").json()["role"] == "Developer"
+    r = role(client, role="Student", text="ignored")
+    assert r.status_code == 200 and r.json()["text"] == ""  # words only go with Something else
+    saved = json.loads(feedback.FILE.read_text(encoding="utf-8"))
+    assert saved["role"]["role"] == "Student" and saved["role"]["at"]
+    assert feedback.roles()["count"]["Student"] == 1 and sum(feedback.roles()["count"].values()) == 1
+    assert feedback.rows() == []  # a role isn't a unit's answer
+
+
+@pytest.mark.parametrize("body", [{"role": "CEO"}, {"role": ""}, {"role": "developer"}])
+def test_a_role_off_the_list_is_refused(client, body):
+    assert role(client, **body).status_code == 400 and not feedback.FILE.exists()
+
+
+def test_something_elses_words_are_masked_then_cut_to_size(client):
+    said = role(client, role="Something else", text="Ops lead, write me at sam.lee@example.com").json()["text"]
+    assert "@" not in said and "[EMAIL]" in said and len(said) <= feedback.ROLE_TEXT
+    said = role(client, role="Something else", text="Call 415-555-0134 ok").json()["text"]
+    assert "555" not in said and "[PHONE]" in said
+    # a long email is masked whole before the cut, so no piece of it is kept
+    said = role(client, role="Something else", text="x" * 30 + " someone.long@example.org").json()["text"]
+    assert "someone" not in said and len(said) <= feedback.ROLE_TEXT
+    assert role(client, role="Something else", text="y" * 201).status_code == 422
+
+
+def test_unit_0s_page_alone_gets_the_roles(client):
+    def sets(unit):
+        page = client.get(f"/learn/{unit}").text
+        return json.loads(re.search(r"window\.UNIT_FEEDBACK = (\{.*?\});</script>", page).group(1))
+    plan = sets(feedback.ROLE_UNIT)
+    assert plan["roles"] == feedback.ROLES and plan["other"] == "Something else" and plan["roleMax"] == feedback.ROLE_TEXT
+    assert sets("prompt")["roles"] == []
+
+
+def test_the_feedback_page_counts_the_roles_escaped(client):
+    assert "What they do" not in client.get("/feedback").text  # nothing said yet: no empty block
+    role(client, role="Something else", text="<b>Ops</b>")
+    page = client.get("/feedback").text
+    assert "What they do" in page and "Something else · 1" in page and "Developer · 0" in page
+    assert "<b>Ops</b>" not in page and "&lt;b&gt;Ops&lt;/b&gt;" in page
+    assert client.get("/api/learn/feedback").json()["roles"]["other"] == ["<b>Ops</b>"]
+
+
+def test_the_card_draws_the_grid_and_its_box():
+    assert "function whoHtml()" in ENGINE and "${whoHtml()}</section>" in ENGINE  # in the open card and the folded one
+    assert 'maxlength="${FB.roleMax || 40}"' in ENGINE and '"/api/learn/role"' in ENGINE
+    assert re.search(r"\.du-who-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)", CSS)
+    assert re.search(r"\.du-who-grid button \{[^}]*min-height: 44px", CSS)
+    assert re.search(r"\.du-who-other input \{[^}]*font-size: 16px", CSS)  # 16 px or more: iOS doesn't zoom in on it
+
+
+def test_the_grid_stays_even_on_a_phone():
+    """A two-line label on a phone made its row taller than the rest, and a tapped tile kept its hover line
+    (UAT row 714)."""
+    assert re.search(r"\.du-who-grid \{[^}]*grid-auto-rows: 1fr", CSS)
+    assert "@media (hover: hover) { .du-who-grid button:hover" in CSS
+    assert not re.search(r"^\.du-who-grid button:hover", CSS, re.M)
