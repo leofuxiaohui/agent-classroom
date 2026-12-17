@@ -58,10 +58,21 @@ def test_send_it_live_says_what_off_and_hangs_mean():
     words when the spans go (the owner couldn't follow A vs B or off vs hang, 2026-12-16)."""
     o = page("observe.html")
     assert '<p class="ob-why" aria-live="polite">${WHY[at](m, M)}</p>' in o
-    for lead in ("<b>Up:</b>", "<b>Off:</b> nothing is listening", "<b>Hangs:</b> Phoenix takes the call and never answers"):
+    for lead in ("<b>Up:</b>", "<b>Off:</b> nothing is listening", "<b>Hangs:</b> the tool takes the call and never answers"):
         assert lead in o, lead
     assert "${esc(bot)} sends the spans, then replies" in o and "${esc(bot)} replies, and the spans go after" in o
     assert "the turn only queues it</span>" not in o and "the turn waits for the send" not in o
+
+
+def test_observability_names_phoenix_only_where_it_is_optional():
+    """Row 372: the unit runs on the site's own receiver, so the Intro, the map, Send it live and every quick check say
+    "tracing tool"; Phoenix stays in Trace export's optional address and fold, the builders' folds and tool lists (owner,
+    2026-12-16: "we are not using Phoenix")."""
+    o = page("observe.html")
+    for gone in ("This unit sends them to Phoenix", "Phoenix takes", "What does Phoenix show", "Phoenix shows two turns",
+                 "Phoenix was down", '"t": "Phoenix or Langfuse"', "Phoenix does the same on its Traces tab"):
+        assert gone not in o, gone
+    assert "to one built into this site: nothing to install" in o
 
 
 def test_traces_orders_by_the_worst_too():

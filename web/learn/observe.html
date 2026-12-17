@@ -386,9 +386,9 @@
   const ANSWER_MS = 2727;  // Maya's descale question, start to answer
   // What each state does, said under the picker: "off" and "hangs" read the same until a line tells them apart (owner, 2026-12-16).
   const WHY = {
-    up: (m) => `<b>Up:</b> Phoenix takes the spans in ${nf(m.inline)} ms, so either way the customer waits only for the answer.`,
+    up: (m) => `<b>Up:</b> the tool takes the spans in ${nf(m.inline)} ms, so either way the customer waits only for the answer.`,
     refused: (m) => `<b>Off:</b> nothing is listening, so each send is refused at once, but the exporter, the code that sends the spans, keeps retrying, with a longer pause each time: ${secs(m.inline)} in all.`,
-    hung: (m, M) => `<b>Hangs:</b> Phoenix takes the call and never answers, so the exporter waits out its ${M.timeout_s} s timeout and tries again: ${secs(m.inline)} in all.`,
+    hung: (m, M) => `<b>Hangs:</b> the tool takes the call and never answers, so the exporter waits out its ${M.timeout_s} s timeout and tries again: ${secs(m.inline)} in all.`,
   };
   function wait(el, M) {
     let at = "up";
@@ -403,7 +403,7 @@
           <div class="ob-bar" data-side="background"><h4><span><span class="ab ab-b">B</span>Background: ${esc(bot)} replies, and the spans go after</span><b>${secs(ANSWER_MS + m.background)}</b></h4>${bar(m.background)}</div>
         </div>
         <p class="ob-legend"><span><i class="ob-sw" style="background:#94a3b8"></i>${esc(bot)} writes her answer, ${secs(ANSWER_MS)}</span><span><i class="ob-sw" style="background:#ef4444"></i>the customer waits on the send</span></p>
-        <p class="ob-msg">Each bar is how long the customer waits for the reply. Measured on a laptop: one ${M.spans}-span turn sent to Phoenix.</p>`;
+        <p class="ob-msg">Each bar is how long the customer waits for the reply. Measured on a laptop: one ${M.spans}-span turn sent to a tracing tool running there (Phoenix).</p>`;
     };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-s]");
@@ -534,12 +534,12 @@
 
   Lesson.start({
     id: "observe", n: 23, name: "Observability", title: "Observability: her traces in a tool made for many",
-    lead: `${esc(bot)}'s traces live in her own files, and /traces opens them one turn at a time. This unit sends them to Phoenix, a free tool that runs on your laptop, over OpenTelemetry: the format Phoenix, Langfuse and LangSmith all read. You'll read a turn as spans, send the pilot week, find its worst turns, send live without slowing a customer, compare two eval runs, and choose which words leave the laptop.`,
+    lead: `${esc(bot)}'s traces live in her own files, and /traces opens them one turn at a time. This unit sends them over OpenTelemetry, the format tracing tools like Phoenix, Langfuse and LangSmith all read, to one built into this site: nothing to install. You'll read a turn as spans, send the pilot week, find its worst turns, send live without slowing a customer, compare two eval runs, and choose which words leave the laptop.`,
     pov: `Skills, a voice, real systems: more to watch. The pilot week's 153 chats left 202 traces in ${esc(bot)}'s own files, and /traces opens them one at a time. You want the slowest turn, the failures and v1 against v3. Build that, or send them to a tool made for it?`,
     needs: "1 lesson needs a terminal",
     guide: { who: "kai", asks: ["What is OpenTelemetry?", "Phoenix, Langfuse or LangSmith: which should I use?", "Does sending traces slow Penny down?"] },
     can: ["Read a turn as spans, the shape every tracing tool reads",
-      "Send her traces to Phoenix or Langfuse, and find a week's worst turns",
+      "Send her traces to a tracing tool, and find a week's worst turns",
       "Send live without slowing a turn, and keep customers' details out"],
     map: {
       "can": "Read a turn as spans, send a week of traces to a tool made for many, and keep customers' details out.",
@@ -549,7 +549,7 @@
         "redact": { "t": "Redaction", "s": "choose what leaves: masked patterns, or no words at all", "at": "redact" },
         "export": { "t": "Trace export", "s": "traces sent once, to a tool that reads the whole week", "at": "send" },
         "live": { "t": "Live sending", "s": "sent off to the side, so a down tool never makes anyone wait", "at": "live" },
-        "tool": { "t": "Phoenix or Langfuse", "s": "tools made to read thousands of traces together", "at": "send" },
+        "tool": { "t": "A tracing tool", "s": "Phoenix, Langfuse or this site's own: reads thousands of traces", "at": "send" },
         "evals": { "t": "Golden dataset", "s": "every failure kept as a case, rerun before a change ships", "unit": [10, "golden"] },
         "find": { "t": "Filter & sort", "s": "one filter or sort that answers a question about the week", "at": "find" },
         "runs": { "t": "Run compare", "s": "the same eval cases run both ways, compared case by case", "at": "runs" }
@@ -583,8 +583,8 @@
           show: "The turn's span carries her message, her answer and the token totals; each step is a span under it, its tokens in llm.token_count.*, a tool's name in tool.name." },
         note: `<li>One turn is a tree: the <b>root</b> is the turn, and each step hangs under it as a <b>child</b>, as the branches above show.</li><li>The attribute names, like <code>llm.token_count.prompt</code> and <code>tool.name</code>, come from <b>OpenInference</b>, a shared list on top of OpenTelemetry, so they read the same in Phoenix, Langfuse and LangSmith.</li>`,
         idea: "A turn is a tree: the turn on top, its steps under it, in names every tool reads.",
-        check: { q: "A teammate sends Penny's spans with names of their own, like penny.tokens_in in place of llm.token_count.prompt. What does Phoenix show?", options: ["The spans, but no token counts", "Nothing: it refuses the spans", "The same: it works the names out"], answer: 0,
-          miss: ["", "OTLP takes any field names, so the spans arrive. Phoenix just can't tell which field holds the tokens.", "It reads the OpenInference names it knows. To Phoenix, penny.tokens_in is just a label."],
+        check: { q: "A teammate sends Penny's spans with names of their own, like penny.tokens_in in place of llm.token_count.prompt. What does a tracing tool show?", options: ["The spans, but no token counts", "Nothing: it refuses the spans", "The same: it works the names out"], answer: 0,
+          miss: ["", "OTLP takes any field names, so the spans arrive. The tool just can't tell which field holds the tokens.", "It reads the OpenInference names it knows. To the tool, penny.tokens_in is just a label."],
           why: "The tree of spans still arrives. The shared names are what let a tool count tokens or spot a tool call, so names of your own leave those columns blank." } },
 
       { id: "send", short: "📤 Trace export", title: "📤 Trace export", mins: 5,  // one press here; Phoenix is an optional fold
@@ -602,7 +602,7 @@
           show: "This site's receiver gets the 202 traces as 937 spans, none dropped. Sent to Phoenix, only the .env line changes: the same 937 spans go to localhost:6006." },
         note: `<li><code>agent/otel.py</code> turns each saved trace into spans and sends them over <b>OTLP</b>, OpenTelemetry's wire format.</li><li>Tools like Phoenix open on the past week, so the send moves her week to end now.</li><li>Langfuse and LangSmith read OTLP too: another tool is two lines of <code>.env</code>, its address and key.</li>`,
         idea: "Send her traces once, and a tool can read the whole week together.",
-        check: { q: "After the send, Phoenix shows two turns at 9:14 and 9:17 today. When did the customers really send them?", options: ["3 minutes apart, on an older day", "Today, at the times shown", "Nothing: the send makes up times"], answer: 0,
+        check: { q: "After the send, the tracing tool shows two turns at 9:14 and 9:17 today. When did the customers really send them?", options: ["3 minutes apart, on an older day", "Today, at the times shown", "Nothing: the send makes up times"], answer: 0,
           miss: ["", "The pilot week is older. The send moves every turn later by the same amount, so the week ends now.", "Each turn keeps its recorded time, moved by the same amount as all the others."],
           why: "The send shifts every turn by one amount so the week ends today. The 3 minutes between them are real; the date isn't." },
         builders: { what: "The .env lines for Langfuse or LangSmith",
@@ -610,7 +610,7 @@
 
       { id: "find", short: "🔎 Find the worst", title: "🔎 Find the worst", mins: 8,  // three answers to find in the week the send brought: a table to sort and filter
         body: () => `<p><span class="ls-from">The week you sent is on this site's receiver now: 937 spans.</span> A tracing tool sorts the turns by any column and filters on any attribute the spans carry, like <code>metadata['version'] == 'v2'</code> to keep only the turns on v2. How fast do you answer three questions about the whole week?</p>`,
-        lab: { kind: "click to explore", do: "Sort and filter the week below, then answer each question under it. Press a turn to open the metadata its root span carries. Phoenix does the same on its Traces tab, if you started it in Trace export's fold.", html: `<div id="ob-find"></div>` },
+        lab: { kind: "click to explore", do: "Sort and filter the week below, then answer each question under it. Press a turn to open the metadata its root span carries.", html: `<div id="ob-find"></div>` },
         mount: (el) => find(el.querySelector("#ob-find")),
         task: {
           goal: "Answer all three.",
@@ -691,8 +691,8 @@
       { q: "You want to split the week by whether the customer was signed in. No span carries that yet. What do you do?", options: ["Put it on the spans, then filter", "Search the words of each message", "Let the tool work it out"], answer: 0,
         miss: ["", "Most messages never say it. A word search finds a few and misses the rest.", "A tool only knows what it's sent, and nothing in the spans says who was signed in."],
         why: "A filter works only on what the spans carry. Add the field where agent/otel.py fills the root's metadata, and one filter splits the week." },
-      { q: "Phoenix was down for an hour on Saturday, and the store ran fine. Where is that hour's record now?", options: ["In Penny's own saved traces", "In Phoenix, sent once it woke up", "Nowhere: it was dropped"], answer: 0,
-        miss: ["", "The sender doesn't hold spans for an hour: what Phoenix won't take is dropped and counted.", "Only the copy for Phoenix was dropped. Each trace is saved on Penny's side before any send."],
+      { q: "The tracing tool was down for an hour on Saturday, and the store ran fine. Where is that hour's record now?", options: ["In Penny's own saved traces", "In the tool, sent once it woke up", "Nowhere: it was dropped"], answer: 0,
+        miss: ["", "The sender doesn't hold spans for an hour: what the tool won't take is dropped and counted.", "Only the copy for the tool was dropped. Each trace is saved on Penny's side before any send."],
         why: "A turn saves its trace first and sends spans after, so /traces still has every turn of that hour." },
       { q: "Your change's run has 28 eval cases: the old 23 plus 5 a teammate added. It passes 80%; the run before, on the 23, passed 87%. What do you compare to judge your change?", options: ["The 23 cases both runs share", "The two pass rates as they are", "The 5 new ones: they're what changed"], answer: 0,
         miss: ["", "The questions changed too: the drop could come from the 5 new ones alone and say nothing about your change.", "They have no run from before your change to compare with. Judge them on their own."],

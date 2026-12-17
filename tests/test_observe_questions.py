@@ -44,7 +44,7 @@ def test_each_quiz_question_is_a_new_case():
 
 def test_the_kept_questions_stay():
     assert "Which span's length is the customer's whole wait?" in ITEMS[0]
-    assert "Phoenix was down for an hour on Saturday" in ITEMS[3]
+    assert "The tracing tool was down for an hour on Saturday" in ITEMS[3]
 
 
 def test_the_right_answers_keep_the_length_rule():
