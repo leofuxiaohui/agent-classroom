@@ -199,17 +199,29 @@ html { scroll-padding-top: 76px; }
 .diffs li s { color: var(--muted); text-decoration-color: var(--err); text-decoration-thickness: 2px; }
 .diffs li b { background: var(--hl); border-radius: 4px; padding: 0 3px; }
 
-/* Where the time and money went */
+/* Where the time and money went: one sentence, then both runs on one scale, so a bar is as long as its wait or its cost */
 .split { margin-top: 22px; padding: 16px; }
-.split .sx { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; margin-top: 6px; }
-.split h3 { font-size: 15.5px; margin: 0 0 4px; }
-.stack { display: flex; height: 26px; border: var(--pw2) solid var(--ink); border-radius: 8px; overflow: hidden; background: #fff; }
-.stack span { display: grid; place-items: center; min-width: 4px; color: #fff; font: 700 11.5px/1 ui-sans-serif, system-ui, sans-serif; white-space: nowrap; overflow: hidden; }
-.stack .m { background: var(--mdl); } .stack .m2 { background: #9b6cf2; } .stack .c { background: var(--cod); } .stack .e { background: var(--err); }
-.split ul { list-style: none; padding: 0; margin: 8px 0 0; font-size: 13.5px; }
-.split li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px dotted var(--line); }
-.split li b { font-family: ui-monospace, Menlo, monospace; font-size: 13px; white-space: nowrap; }
-.split .rowlbl { font-size: 12.5px; font-weight: 750; color: var(--muted); margin: 10px 0 3px; }
+.split .say { font-size: 16px; line-height: 1.5; margin: 4px 0 0; max-width: 780px; }
+.split .say b { font-weight: 800; }
+.split .sec { margin-top: 18px; }
+.split h3 { font-size: 15.5px; margin: 0 0 6px; }
+.split .sc, .split .bx { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 4px 12px; align-items: center; }
+.split .sc { font: 600 11px/1 ui-monospace, Menlo, monospace; color: var(--muted); margin: 0 0 6px; }
+.split .sc .tk { position: relative; height: 15px; border-bottom: 1px solid var(--line); }
+.split .sc .tk span { position: absolute; left: var(--x); bottom: 4px; transform: translateX(-50%); white-space: nowrap; }
+.split .sc .tk span:first-child { transform: none; }
+.split .sc .tk span:last-child { transform: translateX(-100%); }
+.split .bx { margin: 0 0 8px; }
+.split .lb { margin: 0; font-size: 13px; font-weight: 750; color: var(--muted); line-height: 1.3; }
+.split .lb b { display: block; color: var(--ink); font: 700 13px/1.35 ui-monospace, Menlo, monospace; }
+.split .bar { display: flex; height: 26px; min-width: 14px; border: var(--pw2) solid var(--ink); border-radius: 7px; overflow: hidden; background: #fff; }
+.split .bar span { display: grid; place-items: center; min-width: 3px; color: #fff; font: 700 11.5px/1 ui-sans-serif, system-ui, sans-serif; white-space: nowrap; overflow: hidden; }
+.split .bar span + span { box-shadow: inset 1.5px 0 0 #fff; }
+.split .m { background: var(--mdl); } .split .m2 { background: #9b6cf2; } .split .c { background: var(--cod); } .split .e { background: var(--err); }
+.split .key, .split #splitWhy { margin: 6px 0 0 222px; }
+.split .key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); }
+.split .key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+.split #splitNote { margin: 14px 0 0; }
 
 .learn { margin-top: 44px; }
 .learn h2 { font-size: 26px; margin: 0 0 10px; }
@@ -231,7 +243,14 @@ ul.plain { margin: 0; padding-left: 20px; } ul.plain li { margin: 5px 0; }
   .ts { overflow-anchor: none; }
 }
 @media (max-width: 760px) {
-  .two, .split .sx { grid-template-columns: minmax(0, 1fr); }
+  .two { grid-template-columns: minmax(0, 1fr); }
+  /* phone: the name and its number on one line, the bar under them at full width */
+  .split .sc, .split .bx { grid-template-columns: minmax(0, 1fr); }
+  .split .sc > span:first-child { display: none; }
+  .split .lb { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .split .lb b { flex: none; }
+  .split .key, .split #splitWhy { margin-left: 0; }
+  .split .say { font-size: 15px; }
   .wf { --nm: 104px; --ms: 50px; }
   .wf .axis, .wf .row { gap: 6px; }
   .wf .nm { font-size: 13px; }

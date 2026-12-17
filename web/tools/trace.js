@@ -397,24 +397,88 @@
     $("diffs").innerHTML = d.map((x) => `<li>${x}</li>`).join("");
     split(other, a, sa, cur, b, sb);
   }
-  function split(ka, a, sa, kb, b, sb) {
-    const timeBar = (s) => `<div class="stack" role="img" aria-label="model ${fmt(s.model)}${s.failed ? `, waiting on a failed tool ${fmt(s.failed)}` : ""}, code ${fmt(s.code)}">` +
-      `<span class="m" style="flex:${s.model}">model ${fmt(s.model)}</span>${s.failed ? `<span class="e" style="flex:${s.failed}">failed tool ${fmt(s.failed)}</span>` : ""}` +
-      `<span class="c" style="flex:${Math.max(s.code, s.end / 60)}" title="Penny's code ${fmt(s.code)}"></span></div>`;
-    const costBar = (s) => `<div class="stack" role="img" aria-label="${s.llm.map((c) => `call ${callNo(c)} ${money((c.input_tokens + c.output_tokens) * RATE)}`).join(", ")}">` +
-      s.llm.map((c, i) => `<span class="${i % 2 ? "m2" : "m"}" style="flex:${c.input_tokens + c.output_tokens}">call ${callNo(c)} ${money((c.input_tokens + c.output_tokens) * RATE)}</span>`).join("") + "</div>";
-    const li = (what, x, y) => `<li>${what}<b>${x} → ${y}</b></li>`;
-    const ins = (r) => num(r.input_tokens), outs = (r) => num(r.output_tokens);
-    $("splitTime").innerHTML = `<h3>Time Riley waited</h3>` +
-      `<p class="rowlbl">${esc(label(ka))} · ${fmt(sa.end)}</p>${timeBar(sa)}<p class="rowlbl">${esc(label(kb))} · ${fmt(sb.end)}</p>${timeBar(sb)}` +
-      `<ul>${li("The model's calls", fmt(sa.model), fmt(sb.model))}${sa.failed || sb.failed ? li("Waiting on a tool that failed", fmt(sa.failed), fmt(sb.failed)) : ""}` +
-      `${li("Penny's code, everything else", fmt(sa.code), fmt(sb.code))}</ul>`;
-    $("splitCost").innerHTML = `<h3>What it costs, per 1,000 runs like this</h3>` +
-      `<p class="rowlbl">${esc(label(ka))} · ${money(sa.cost)}</p>${costBar(sa)}<p class="rowlbl">${esc(label(kb))} · ${money(sb.cost)}</p>${costBar(sb)}` +
-      `<ul>${li("Tokens in", ins(a), ins(b))}${li("Tokens out", outs(a), outs(b))}<li>Tools and guardrails: no model, no cost per run<b>$0</b></li></ul>`;
-    $("splitNote").textContent = `Priced at gpt-6-luna's measured rate, about $${META.cost_per_1000.toFixed(2)} per 1,000 chats of about ${num(META.tokens_per_chat)} tokens. ` +
-      "The model's calls take nearly all the time and all the cost; the code's steps take a few milliseconds.";
+  // ---- where the time and money went: one scale for both runs, so a bar is as long as its wait (or its cost) --------
+  function nice(top, steps) {
+    for (const st of steps) if (top / st <= 5) return [Math.max(st, Math.ceil(top / st - 1e-9) * st), st];
+    return [top, top / 4];
   }
+  const scale = (top, st, lbl) => `<div class="sc" aria-hidden="true"><span></span><span class="tk">${Array.from({ length: Math.round(top / st) + 1 },
+    (_, i) => `<span style="--x:${pct(i * st, top)}%">${lbl(i * st)}</span>`).join("")}</span></div>`;
+  // A break sample is "the run where a tool fails"; the run it was made from, beside it, is "the run that works".
+  function named(key, works) {
+    const s = SAMPLES[key];
+    if (s && s.break) return `the run where ${esc(s.label.charAt(0).toLowerCase() + s.label.slice(1))}`;
+    if (works) return "the run that works";
+    if (s) return `“${esc(s.label)}”`;
+    const m = runs[key].message;
+    return `your message “${esc(m.length > 40 ? `${m.slice(0, 39)}…` : m)}”`;
+  }
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+  const say = (n) => WORDS[n] || String(n);
+  const calls = (n) => `${say(n)} model call${n === 1 ? "" : "s"}`;
+  // One sentence: which run made Riley wait longer, what the gap was spent on, and what it did to the cost.
+  function gap(ka, a, sa, kb, b, sb) {
+    const na = named(ka, SAMPLES[kb] && SAMPLES[kb].pair === ka), nb = named(kb, SAMPLES[ka] && SAMPLES[ka].pair === kb);
+    const hi = Math.max(sa.cost, sb.cost), sameC = Math.abs(sa.cost - sb.cost) < Math.max(0.01, 0.08 * hi);
+    if (Math.abs(sa.end - sb.end) < Math.max(300, 0.1 * Math.max(sa.end, sb.end))) {
+      const how = sa.calls === sb.calls ? `both made ${calls(sa.calls)}, and those calls are nearly all of the time` : `${na} made ${calls(sa.calls)} and ${nb} ${say(sb.calls)}`;
+      return `${cap(na)} and ${nb} took <b>about as long</b>, ${wait(sa.end)} and ${wait(sb.end)}, and cost ` +
+        (sameC ? `<b>about the same</b>, ${money(hi)} per 1,000 runs` : `${money(sa.cost)} and ${money(sb.cost)} per 1,000 runs`) + `: ${how}.`;
+    }
+    const [S, F, rS, nS, nF] = sa.end > sb.end ? [sa, sb, a, na, nb] : [sb, sa, b, nb, na];
+    const parts = [], dm = S.model - F.model, df = S.failed - F.failed, more = S.calls - F.calls;
+    if (df > 50) {
+      const bad = [...new Set(rS.spans.filter((x) => x.kind === "tool" && isErr(x)).map((x) => x.name))];
+      parts.push(`${wait(df)} waiting on ${bad.length ? esc(bad.join(" and ")) : "a tool"}, which failed`);
+    }
+    if (dm > 50) parts.push(more > 0 ? `${wait(dm)} on ${calls(more).replace(" model", " more model")}`
+      : !parts.length && more === 0 ? `the same ${calls(S.calls)} ran slower` : `${wait(dm)} more in the model's calls`);
+    const line = `${cap(nS)} made Riley wait <b>${wait(S.end - F.end)} longer</b> than ${nF}${parts.length ? `: ${parts.join(df > 50 ? ", and " : " and ")}` : ""}.`;
+    if (sameC) return `${line} Both cost about the same, ${money(hi)} per 1,000 runs.`;
+    const up = S.cost > F.cost, dc = money(Math.abs(S.cost - F.cost));
+    const why = up && more > 0 ? `, for ${more === 1 ? "that call: it reads" : `those ${say(more)} calls: each one reads`} the whole chat again`
+      : `: the model read ${num(Math.abs(S.tokens - F.tokens))} ${up ? "more" : "fewer"} tokens`;
+    return `${line} ${up ? "It cost" : "Yet it cost"} <b>${dc} ${up ? "more" : "less"}</b> per 1,000 runs${why}.`;
+  }
+  function split(ka, a, sa, kb, b, sb) {
+    const [tTop, tSt] = nice(Math.max(sa.end, sb.end), [500, 1000, 2000, 2500, 5000, 10000]);
+    const [cTop, cSt] = nice(Math.max(sa.cost, sb.cost, 0.01), [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2]);
+    const seg = (cls, flex, text, tip) => `<span class="${cls}" style="flex:${flex}" title="${esc(tip)}">${text}</span>`;
+    const timeBar = (s) => `<div class="bar" style="width:${pct(s.end, tTop)}%" role="img" aria-label="${wait(s.end)} in all: the model's calls ${fmt(s.model)}` +
+      `${s.failed ? `, a tool that failed ${fmt(s.failed)}` : ""}, Penny's code ${fmt(s.code)}">` +
+      seg("m", s.model, `model ${fmt(s.model)}`, `the model's calls, ${fmt(s.model)}`) +
+      (s.failed ? seg("e", s.failed, `failed tool ${fmt(s.failed)}`, `a tool that failed, ${fmt(s.failed)}`) : "") +
+      seg("c", Math.max(s.code, s.end / 90), "", `Penny's code, ${fmt(s.code)}`) + "</div>";
+    const tok = (c) => c.input_tokens + c.output_tokens;
+    const costBar = (s) => `<div class="bar" style="width:${pct(s.cost, cTop)}%" role="img" aria-label="${money(s.cost)} per 1,000 runs: ` +
+      `${s.llm.map((c) => `call ${callNo(c)} ${num(tok(c))} tokens`).join(", ")}">` +
+      s.llm.map((c, i) => seg(i % 2 ? "m2" : "m", tok(c), `call ${callNo(c)}`,
+        `call ${callNo(c)}: ${num(c.input_tokens)} tokens in, ${num(c.output_tokens)} out, ${money(tok(c) * RATE)} per 1,000 runs`)).join("") + "</div>";
+    const row = (key, s, v, bar) => `<div class="bx"><p class="lb">${esc(label(key))}<b>${v}</b></p>${bar(s)}</div>`;
+    $("splitSay").innerHTML = gap(ka, a, sa, kb, b, sb);
+    $("splitTime").innerHTML = `<h3>Time Riley waited</h3>${scale(tTop, tSt, (v) => `${v / 1000} s`)}` +
+      row(ka, sa, wait(sa.end), timeBar) + row(kb, sb, wait(sb.end), timeBar) +
+      `<p class="key"><span><i class="m"></i>the model's calls</span>${sa.failed || sb.failed ? `<span><i class="e"></i>a tool that failed</span>` : ""}` +
+      `<span><i class="c"></i>Penny's code, a few ms</span></p>`;
+    const most = sa.calls >= sb.calls ? sa : sb, c1 = most.llm[0], cN = most.llm[most.llm.length - 1];
+    $("splitCost").innerHTML = `<h3>What it costs, per 1,000 runs like this</h3>${scale(cTop, cSt, (v) => `$${v.toFixed(2)}`)}` +
+      row(ka, sa, money(sa.cost), costBar) + row(kb, sb, money(sb.cost), costBar) +
+      `<p class="note" id="splitWhy">A call is as wide as its tokens.${most.calls > 1 ? ` Each one reads the whole chat so far, so call ${callNo(c1)} read ` +
+        `${num(c1.input_tokens)} tokens and call ${callNo(cN)} read ${num(cN.input_tokens)}.` : ""} Tools and guardrails run in Penny's code, at no cost per run.</p>`;
+    $("splitNote").textContent = `Priced at gpt-6-luna's measured rate, about $${META.cost_per_1000.toFixed(2)} per 1,000 chats of about ${num(META.tokens_per_chat)} tokens.`;
+    fitBars();
+  }
+  // A segment too narrow for its words shows none (its tooltip and the bar's label still say it), so no word is cut in half.
+  function fitBars() {
+    for (const el of document.querySelectorAll("#split .bar span")) {
+      if (el.dataset.t === undefined) el.dataset.t = el.textContent;
+      el.textContent = el.dataset.t;
+      if (el.scrollWidth > el.clientWidth + 1) el.textContent = "";
+    }
+  }
+  let fitting = 0;
+  addEventListener("resize", () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(fitBars); });
 
   // ---- a live run -----------------------------------------------------------------------------------------------
   function runsLine() {

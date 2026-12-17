@@ -331,6 +331,17 @@ def test_a_failed_tool_is_an_error_span_as_its_red_bar_says():
     for key, r in DATA["runs"].items():  # every sample's OpenTelemetry says ERROR exactly where its waterfall is red
         assert [o["status"] for o in r["otel"][1:]] == ["ERROR" if s.get("error") or s["kind"] == "error" else "OK" for s in r["spans"]], key
 
+
+def test_where_the_time_and_money_went_puts_both_runs_on_one_scale_and_says_the_gap():
+    # one sentence says what made the gap; each section has one axis for both runs, so a bar is as long as its wait or
+    # its cost; a call is as wide as its tokens; the lists that said the bars again are gone
+    html = (ROOT / "web" / "tools" / "trace.html").read_text(encoding="utf-8")
+    assert 'id="splitSay"' in html and 'id="splitTime"' in html and 'id="splitCost"' in html and 'class="sx"' not in html
+    body = re.search(r"  function split\(.*?\n  \}\n", JS, re.S).group(0)
+    assert "pct(s.end, tTop)" in body and "pct(s.cost, cTop)" in body and "tok(c)" in body and "<ul>" not in body
+    assert 'gap(ka, a, sa, kb, b, sb)' in body and "fitBars();" in body
+    assert ".split .bar" in CSS and ".stack" not in CSS
+
 def test_a_typed_message_is_never_put_in_the_page_as_html():
     # the message, the answer and every span field reach the page through esc() or textContent; the answer's **bold**
     # is the only markup it makes
