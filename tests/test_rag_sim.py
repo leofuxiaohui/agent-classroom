@@ -145,6 +145,13 @@ def test_the_chunk_step_opens_on_the_best_ranked_answer_and_says_why_it_was_left
         assert why in JS, why
 
 
+def test_when_the_answer_is_sent_but_not_first_the_star_line_says_why_in_ink():
+    # UAT row 670: the default question's answer ranks #2; "1 the best match" read as "1 holds the answer" (the owner, 2026-12-16)
+    assert "search ranks by ${how}, not by what answers the question. It's in the top ${C.k}, so the model still reads it." in JS
+    assert "miss = !(best > 0 && best < C.k)" in JS and 'classList.toggle("miss", !!g && miss)' in JS
+    assert "does well in both lists can beat one that tops just one" in JS and "ranks high in either list" not in JS
+
+
 def test_the_rail_stays_pinned_under_the_bar_and_marks_the_step_in_view():
     assert re.search(r"\.rail \{[^}]*position: sticky", CSS) and ".rail.stuck {" in CSS
     assert 'id="railMark"' in HTML and HTML.index('id="railMark"') < HTML.index('id="rail"')
@@ -198,10 +205,12 @@ def test_units_3_and_21_end_on_a_row_to_the_simulator(unit):  # UAT row 665
 
 
 def test_only_the_units_a_free_tool_drills_link_it_from_the_end_screen():
-    # Units 3 and 21 to the RAG simulator, Unit 15 to the cost and ROI calculator (tests/test_roi_calc.py)
+    # Units 3 and 21 to the RAG simulator, Unit 15 to the cost and ROI calculator (tests/test_roi_calc.py), Units 8 and 9
+    # to Trace Detective (tests/test_detective.py), Units 1, 2 and 5 to Context Chef (tests/test_chef.py)
     has = {p.stem: m.group(1) for p in (ROOT / "web" / "learn").glob("*.html")
            if (m := re.search(r'tool: \{ href: "([^"]+)"', p.read_text(encoding="utf-8")))}
-    assert has == {"knowledge": "/tools/rag", "vectors": "/tools/rag", "value": "/tools/roi"}
+    assert has == {"knowledge": "/tools/rag", "vectors": "/tools/rag", "value": "/tools/roi", "trace": "/tools/detective", "errors": "/tools/detective",
+                   "prompt": "/tools/chef", "memory": "/tools/chef", "loop": "/tools/chef"}
 
 
 def test_the_end_screen_row_shows_once_passed_as_the_last_button():

@@ -2,7 +2,7 @@
 
 - Unit 17 · Break it on purpose: the prompt line the lesson, WORKSHOP.md and the progress check name is in agent/prompt.md.
 - Unit 16 · The missing page: the Try it shows today's top search hits live, and the words that name a top hit match search.
-- Unit 19 · An agent for you: chips for all three rules, a known cart to start from, Markdown shown as it's meant to look.
+- Unit 19 · A personal agent (now Unit 24): chips for all three rules, a known cart to start from, Markdown shown as it's meant to look.
 - Unit 20 · The voice note: the default question is one a typed reply answers with a list.
 Run: uv run pytest -q tests/test_tryit_units_16_20.py
 """
@@ -67,7 +67,7 @@ def test_the_top_hit_the_quiz_and_workshop_name_is_searchs_top_hit():
     assert f'The top result is "{top["title"]}"' in WORKSHOP
 
 
-# ---- Unit 24 · An agent for you ----------------------------------------------------------------------
+# ---- Unit 24 · A personal agent ----------------------------------------------------------------------
 
 def test_the_chips_show_all_three_rules():
     asks = re.search(r"const ASKS = \[(.*?)\];", page("beyond")).group(1)

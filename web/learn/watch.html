@@ -139,7 +139,7 @@
   function alerts(el) {
     let k = "errors", line = METRICS[k].line, hits = 0;
     el.innerHTML = `<div class="ls-lab">Which number?</div><div class="ls-pick" role="group" aria-label="Metric">${Object.entries(METRICS).map(([id, m]) => `<button type="button" data-m="${id}" aria-pressed="${id === k}">${m.label}</button>`).join("")}</div>
-      <label class="ls-lab" for="wl-line">Alert when it goes above: <b id="wl-lv"></b></label><input type="range" id="wl-line" style="width:100%"><div id="wl-al" aria-live="polite"></div>`;
+      <label class="ls-lab" for="wl-line">Alert when it goes above: <b id="wl-lv"></b></label><input type="range" id="wl-line" style="width:100%"><div id="wl-al" aria-live="polite"></div><p class="ls-note" id="wl-take"></p>`;
     const sl = el.querySelector("#wl-line");
     const setup = () => { const m = METRICS[k]; sl.min = m.min; sl.max = m.max; sl.step = m.step; sl.value = line; };
     const draw = () => {
@@ -149,6 +149,9 @@
       const verdict = !hit.length ? `<b class="no">No day would alert at this line.</b> The highest day, ${dayName(high.d.day)} at ${high.v.toFixed(1)}${m.unit}, stays under it.`
         : `<b class="${hit.length >= 4 ? "held" : "ok"}">${hit.length} of ${vals.length} days alert: ${hit.map((x) => dayName(x.d.day)).join(", ")}.</b>`;
       hits = hit.length;
+      // Your line goes with you to Monitor, which reads ?alert= (web/monitor.html) and draws it on its own chart.
+      const at = +(m.unit === "%" ? line / 100 : line).toFixed(4);
+      el.querySelector("#wl-take").innerHTML = `→ <a href="/monitor?alert=${k}:${at}#lines">Try your ${(+line).toFixed(m.step < 1 ? 1 : 0)}${m.unit} line on Monitor</a>, on this week or on your own chats.`;
       el.querySelector("#wl-al").innerHTML = bars(vals.map((x) => ({ label: dayName(x.d.day), value: x.v, text: `${x.v.toFixed(1)}${m.unit}`, cls: x.v > line ? "bad" : "good" })), top, { mark: line })
         + `<p>${verdict}</p>`;
     };

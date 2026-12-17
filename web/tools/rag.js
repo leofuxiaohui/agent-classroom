@@ -71,8 +71,9 @@ const STEP = ["Documents", "Chunk", "Embed", "Search", "Prompt", "Answer"];
 const WHY = {
   keyword: "Keyword search (BM25) scores each chunk by the words it shares with your question. Rare words count more than common ones.",
   meaning: "Meaning search compares your question's 384 numbers with each chunk's (cosine similarity, closer to 1 is closer in meaning).",
-  hybrid: "Hybrid runs both searches and merges the two rankings (reciprocal rank fusion): a chunk that ranks high in either list rises.",
+  hybrid: "Hybrid runs both searches and merges the two rankings (reciprocal rank fusion): a chunk that does well in both lists can beat one that tops just one.",
 };
+const HOW = { keyword: "shared words", meaning: "closeness in meaning", hybrid: "shared words and meaning" };  // what search ranks by
 const VERDICT = { grounded: "Answered from the articles", idk: "Said it doesn't know", guess: "Guessed: no articles" };
 const RAIL_V = { grounded: "from the articles", idk: "doesn't know", guess: "guessed" };
 
@@ -577,17 +578,21 @@ function renderSearch() {
   $("hits").innerHTML = items.length ? items.join("") : `<li class="hit"><span class="rk">–</span><div class="sn">${C.q ? "No chunk shares a word with your question, so keyword search finds nothing." : "Type a question to search."}</div></li>`;
   const more = C.ranked.length - show.length;
   $("s4note").textContent = more > 0 ? `${more} more chunks scored lower.` : "";
-  let g = "";
+  let g = "", miss = true;
   if (C.qi >= 0) {
     if (!D.gold[C.qi].length) g = "No chunk holds the answer: the help center doesn't cover this.";
     else {
-      const best = C.ranked.findIndex(r => C.gold.has(r.i));
+      const best = C.ranked.findIndex(r => C.gold.has(r.i)), how = HOW[C.method];
+      // sent but not first: say why the top hit isn't the answer (search ranks likeness, not answers); not a miss, so not red
+      miss = !(best > 0 && best < C.k);
       g = best < 0 ? "★ The chunk with the answer shares no words with the question, so keyword search never finds it."
-        : best < C.k ? "" : `★ The chunk with the answer ranks #${best + 1}: below the top ${C.k}, so it's left out.`;  // in the top k, its ★ tag says it
+        : best === 0 ? ""
+        : best < C.k ? `★ The chunk with the answer ranks #${best + 1}: search ranks by ${how}, not by what answers the question. It's in the top ${C.k}, so the model still reads it.`
+        : `★ The chunk with the answer ranks #${best + 1}: below the top ${C.k}, so it's left out.`;
     }
   }
   $("goldline").textContent = g;
-  $("goldline").classList.toggle("miss", !!g);
+  $("goldline").classList.toggle("miss", !!g && miss);
 }
 
 function renderPrompt() {

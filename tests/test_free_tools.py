@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 import seo
 import server
 from agent.config import ROOT
-from workshop import free_tools, rag_sim, roi_calc
+from workshop import chef, detective, free_tools, rag_sim, roi_calc
 
 client = TestClient(server.app)
 
@@ -24,16 +24,17 @@ def test_it_lists_every_tool_and_nothing_else():
     page = _page()
     assert page.count("<h1>") == 1 and "<h1>Free tools</h1>" in page
     cards = re.findall(r'<li><a href="([^"]+)"><img [^>]+><span><b>([^<]+)</b>', page)
-    assert cards == [(rag_sim.PATH, "RAG simulator"), (roi_calc.PATH, "Cost and ROI calculator")]
+    assert cards == [(rag_sim.PATH, "RAG simulator"), (roi_calc.PATH, "Cost and ROI calculator"), (detective.PATH, "Trace Detective"),
+                     (chef.PATH, "Context Chef")]
     main = page.split("<main", 1)[1].split("</main>", 1)[0]
-    # the owner, 2026-12-16: no lede under the title and no unit chips on the cards, just the title and the two cards
+    # the owner, 2026-12-16: no lede under the title and no unit chips on the cards, just the title and a card per tool
     assert 'class="bl-by"' not in main and 'class="bl-units"' not in main and "/learn/" not in main
-    for path in (rag_sim.PATH, roi_calc.PATH):
+    for path in (rag_sim.PATH, roi_calc.PATH, detective.PATH, chef.PATH):
         assert client.get(path).status_code == 200, path
 
 
 def test_tools_in_every_top_bar_opens_it_and_marks_it_here():
-    for path in ("/tools", rag_sim.PATH, roi_calc.PATH):
+    for path in ("/tools", rag_sim.PATH, roi_calc.PATH, detective.PATH, chef.PATH):
         nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', client.get(path).text, re.S).group(1)
         nav = re.sub(r'<span class="bl-dd-menu">.*?</span>', "", nav)  # its box of the tools, tested below
         assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/tools", "/about"], path
@@ -51,7 +52,7 @@ def test_search_engines_and_ai_assistants_can_find_it():
     assert len(free_tools.DESCRIPTION) <= 160
     ld = [json.loads(m) for m in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
     kinds = {d["@type"]: d for d in ld}
-    assert [i["url"].rsplit("/tools", 1)[1] for i in kinds["CollectionPage"]["mainEntity"]["itemListElement"]] == ["/rag", "/roi"]
+    assert [i["url"].rsplit("/tools", 1)[1] for i in kinds["CollectionPage"]["mainEntity"]["itemListElement"]] == ["/rag", "/roi", "/detective", "/chef"]
     assert [i["name"] for i in kinds["BreadcrumbList"]["itemListElement"]] == ["Home", "Tools"]
     assert "/tools</loc>" in client.get("/sitemap.xml").text
     assert "/tools): " in client.get("/llms.txt").text
@@ -60,7 +61,7 @@ def test_search_engines_and_ai_assistants_can_find_it():
 def test_each_card_has_an_open_button():
     page = _page()
     assert re.findall(r'<a class="bl-btn" href="([^"]+)">([^<]+) <span', page) == [
-        (rag_sim.PATH, "Try the simulator"), (roi_calc.PATH, "Open the calculator")]
+        (rag_sim.PATH, "Try the simulator"), (roi_calc.PATH, "Open the calculator"), (detective.PATH, "Play the game"), (chef.PATH, "Play the game")]
 
 
 def test_the_footer_links_tools_on_every_blog_page():
@@ -73,7 +74,9 @@ def test_each_card_opens_on_its_print():
     page = _page()
     pics = re.findall(r'<li><a href="([^"]+)"><img class="bl-pic" alt="" src="([^"]+)" srcset="([^" ]+) 720w, ([^" ]+) 1440w"', page)
     assert [(h, re.sub(r"\?v=\w+", "", s)) for h, s, _, _ in pics] == [
-        (rag_sim.PATH, "/static/art/tools-rag-hero-720.webp"), (roi_calc.PATH, "/static/art/tools-roi-hero-720.webp")]
+        (rag_sim.PATH, "/static/art/tools-rag-hero-720.webp"), (roi_calc.PATH, "/static/art/tools-roi-hero-720.webp"),
+        (detective.PATH, "/static/art/tools-detective-hero-720.webp"),
+        (chef.PATH, "/static/art/tools-chef-hero-720.webp")]
     for _, small, _, big in pics:
         assert "?v=" in small and "?v=" in big, "a redrawn print gets a new URL"
         for url, w in ((small, 720), (big, 1440)):

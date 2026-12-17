@@ -44,7 +44,7 @@ from agent import loop as agent_loop
 from evals import code_checks, monitor, online
 from evals import report as eval_report
 from evals import review
-from workshop import challenges, coach, dark, feedback, free_tools, learn, meaning, observe_lab, progress, rag_sim, roi_calc, runs, skill_lab, story
+from workshop import challenges, chef, coach, dark, detective, feedback, free_tools, learn, meaning, observe_lab, progress, rag_sim, roi_calc, runs, skill_lab, story
 
 app = FastAPI(title="Agent Classroom")
 app.middleware("http")(hosted.middleware)  # the hosted site: a cookie per visitor and a folder each (agent/hosted.py); off on a laptop
@@ -89,6 +89,8 @@ app.include_router(observe_lab.router)  # Unit 23's API: Penny's spans, Phoenix,
 app.include_router(observe_lab.receiver)  # Unit 23's own OTLP receiver at /otlp, so Trace export needs nothing installed
 app.include_router(rag_sim.router)  # the free RAG simulator at /tools/rag and its capped API (workshop/rag_sim.py)
 app.include_router(roi_calc.router)  # the free cost and ROI calculator at /tools/roi (workshop/roi_calc.py)
+app.include_router(detective.router)  # Trace Detective, the free game at /tools/detective (workshop/detective.py)
+app.include_router(chef.router)  # Context Chef, the free game at /tools/chef (workshop/chef.py)
 app.include_router(free_tools.router)  # the free tools page at /tools, which Tools in every top bar opens (workshop/free_tools.py)
 app.include_router(runs.router)  # the Run buttons and article editor on the Advanced lessons (workshop/runs.py)
 

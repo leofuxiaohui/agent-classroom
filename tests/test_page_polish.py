@@ -25,7 +25,8 @@ def test_every_workshop_page_has_the_same_header_and_names_its_unit(api):
                          ("/review", "Unit 9 · Error analysis"), ("/crm", "Store tool"), ("/desk", "Store tool")]:
         page = api.get(path).text
         assert re.search(r'<section class="hero [^"]*page-head">', page), path
-        assert f'<p class="ls-kicker">{kicker}' in page, path
+        # Monitor's label links the unit that teaches it (UAT row 682)
+        assert re.search(rf'<p class="ls-kicker">(?:<a href="/learn/[a-z]+">)?{kicker}', page), path
         assert "__UNIT" not in page, path  # every __UNIT:x__ is filled in by its unit's number and name
     assert server._unit_names("__UNIT:nope__") == "__UNIT:nope__"  # an unknown unit is left alone, so a test sees it
 

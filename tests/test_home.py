@@ -239,7 +239,7 @@ def test_the_tile_clips_play_as_a_tour():  # D6: a muted clip per tile, end fram
     assert "ld-replay" not in HTML and ">Replay<" not in HTML, "the lesson link takes Replay's place"
     # Each clip names the lesson it comes from, and the window bar links there (it works with no script: Unit 7's).
     want = {"build": ("Agent page", "/agent", "Unit 7 · The whole agent"), "break": ("Traces", "/learn/trace#one", "Unit 8 · Inside a trace"),
-            "prove": ("Evals", "/learn/tests#redgreen", "Unit 10 · Fail, then pass"), "yours": ("Your own store", "/learn/beyond#foryou", "Unit 24 · An agent for you")}
+            "prove": ("Evals", "/learn/tests#redgreen", "Unit 10 · Fail, then pass"), "yours": ("Your own store", "/learn/beyond#foryou", "Unit 24 · A personal agent")}
     pic = re.search(r'<div class="ld-window ld-vpic" id="ld-vpic"[^>]*>(.*?)</video></div>', HTML, re.S).group(1)
     for tag in re.findall(r"<video [^>]*>", pic):
         a = dict(re.findall(r'([\w-]+)="([^"]*)"', tag))
@@ -502,7 +502,7 @@ def test_headings_share_one_edge():  # G7
 def test_the_top_bar_links_the_site_pages():  # D7: four section links, then Blog, Tools, About me and the GitHub mark; the rest in the menu and the footer
     import seo
     site = re.search(r'<span class="ld-site">(.*?)</span></nav>', HTML, re.S).group(1)
-    assert re.findall(r'<a [^>]*href="([^"]+)"', site) == ["/blog", "/tools", "/tools/rag", "/tools/roi", "/about", seo.REPO], \
+    assert re.findall(r'<a [^>]*href="([^"]+)"', site) == ["/blog", "/tools", "/tools/rag", "/tools/roi", "/tools/detective", "/tools/chef", "/about", seo.REPO], \
         "HOME_SOP D7: Blog, Tools (with its box of the tools), About me, then the course's code"
     assert '<a href="/about">About me</a>' in site, "HOME_SOP D7: the link says About me (the owner's words)"
     gh = re.search(r'<a class="ld-gh"[^>]*>(.*?)</a>', site, re.S)
@@ -510,7 +510,7 @@ def test_the_top_bar_links_the_site_pages():  # D7: four section links, then Blo
         "HOME_SOP D7: the GitHub mark alone, with a name a screen reader says (the owner, 2026-12-11)"
     assert '<symbol id="i-github" viewBox="0 0 16 16">' in HTML and ".ld-ghi { width: 20px; height: 20px; fill: currentColor; stroke: none; }" in HTML
     menu = re.search(r'<details class="ld-menu"[^>]*>(.*?)</details>', HTML, re.S).group(1)
-    assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/units", "/blog", "/tools", "/tools/rag", "/tools/roi", "/glossary", "/about"], "the phone menu"
+    assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/units", "/blog", "/tools", "/tools/rag", "/tools/roi", "/tools/detective", "/tools/chef", "/glossary", "/about"], "the phone menu"
     foot = re.search(r'<footer class="ld-foot">(.*?)</footer>', HTML, re.S).group(1)
     assert all(f'href="{h}"' in foot for h in ("/units", "/blog", "/glossary", "/about")), "the footer links the site pages"
     # the phone menu and the footer say it in words, as the blog's foot does; the footer puts the mark before them

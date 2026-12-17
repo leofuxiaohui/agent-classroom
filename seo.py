@@ -2436,7 +2436,7 @@ def blog_post(slug: str, request: Request):
 def public_pages() -> list[str]:
     from workshop import learn  # here, so this module loads without the course
     return ["/", "/units", "/learn/plan", *(f"/learn/{k}" for k, _ in learn.LESSONS), "/agent",
-            *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/shop", "/tools", "/tools/rag", "/tools/roi"]
+            *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/shop", "/tools", "/tools/rag", "/tools/roi", "/tools/detective", "/tools/chef"]
 
 
 @router.get("/sitemap.xml")
@@ -2490,6 +2490,8 @@ def llms_txt(base: str) -> str:
               f"- [Free tools]({base}/tools): the free tools below, each on one page",
               f"- [RAG simulator]({base}/tools/rag): a free tool to see chunking, search and the prompt in RAG, and break each on purpose",
               f"- [Cost and ROI calculator]({base}/tools/roi): a free tool to work out what an AI customer service agent saves, costs to run, and when it pays back",
+              f"- [Trace Detective]({base}/tools/detective): a free game: read an AI agent's traces, find the span that caused each complaint, and say where the fix goes",
+              f"- [Context Chef]({base}/tools/chef): a free game: pack an AI agent's context window with just what each customer asks, and watch what spills",
               f"- [The code on GitHub]({REPO}): the agent, the site and the course, to clone and run",
               f"- [Unit 0: Plan the job]({base}/learn/plan.md)"]
     lines += [f"- [Unit {i}: {name}]({base}/learn/{k}.md)" for i, (k, name) in enumerate(learn.LESSONS, 1)]

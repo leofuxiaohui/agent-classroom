@@ -292,7 +292,7 @@
           openCode(tabs); },
         builders: { what: "The challenge: a coding agent types the fix, and you read what it's for.",
           challenge: { day: 7, text: `<b>Clock watcher</b>: ${esc(bot)} promises “a specialist will reply here” even at 3 a.m. on a Saturday, when nobody is there.` } },
-        note: `<li>With a ticket open, <code>chat()</code> in <code>server.py</code> skips the model but still hides a card number.</li><li><code>create_ticket()</code> is the only door to the desk, so Zendesk, Salesforce or Chatwoot can stand behind it.</li><li>A webhook (their system calling yours) runs the same claim, reply and close steps.</li>`,
+        note: `<li>On a ticket, <code>chat()</code> skips the model but masks card numbers for the <b>human in the loop</b> (${link(6, "Unit 6, lesson 5", "approve")}).</li><li><code>create_ticket()</code> is the only door to the desk, so Zendesk, Salesforce or Chatwoot can stand behind it.</li><li>A webhook (their system calling yours) runs the same claim, reply and close steps.</li>`,
         idea: "A hand-off is a change of owner. One function reaches the desk, so a real help desk can take its place.",
         check: { q: "A person on the desk takes Riley's chat, then logs off for the night without handing it back. Riley writes again an hour later. Who answers?", options: ["No one yet: it waits on the desk", "Penny, since nobody is on the desk", "Penny, after an hour with no reply"], answer: 0,
           miss: ["", "chat() checks for an open ticket, not for a person at a desk. Until someone hands it back or closes it, Penny stays out.", "Nothing in the code counts the hours. The ticket is still open, so each message waits for a person."],

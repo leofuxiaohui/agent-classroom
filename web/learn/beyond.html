@@ -29,7 +29,7 @@
 // until 2026-12-08, when Real systems kept to its one idea, the tool as the seam. Advanced, for builders.
 // One agent or several: sort six jobs. What frameworks call it: find each part of Penny in three agent frameworks (by
 // hand, no model). Penny in a framework: four parts as code, Penny's next to the OpenAI Agents SDK's, from
-// scripts/frameworks/agents_sdk_penny.py (no model on the page; the script runs on yours). An agent for you looks
+// scripts/frameworks/agents_sdk_penny.py (no model on the page; the script runs on yours). A personal agent looks
 // ahead to a personal agent: Penny fills your own demo cart (POST /api/learn/chat with shop), asks before a return
 // and leaves paying to you. A client's first ask (2026-12-09) is a case round: a dentist wants "AI on our emails", and
 // you pick the first move, then the least each job needs. Old links to connect#several, #names, #framework and #foryou
@@ -176,7 +176,7 @@
     { text: "Answer questions about gift wrap too.", answer: 0, why: "One more help article, maybe one tool. The same shoppers and the same rules: Penny can take it." },
     { text: "A wholesale desk for restaurants, with its own prices and contracts.", answer: 1, why: "Different customers, prices and rules. Put them in Penny's prompt, and every answer has to work out which desk it's on." },
     { text: "Reply in Spanish when the shopper writes in Spanish.", answer: 0, why: "The same job and the same tools, one line in the prompt. A second agent would only add a hand-off." },
-    { text: "Write tomorrow's help articles overnight, from today's tickets.", answer: 1, why: "No shopper in the chat, and it needs a tool Penny must never have: one that writes articles. Its own agent, with its own narrow key." },
+    { text: "Write tomorrow's help articles overnight, from today's tickets.", answer: 1, why: "No shopper in the chat, and it needs a tool Penny must never have: one that writes articles. A new agent, with its own narrow key." },
     { text: "Penny feels slow, so split her into a router that picks who answers, and three helpers.", answer: 0, why: "Each hand-off is one more model call: more agents is slower. Find the slow span in the trace first." },
     { text: "Coach the students who are building Penny.", answer: 1, why: "That's Kai: another audience, one tool (search_course), his own prompt and model, and no store data at all." },
   ];
@@ -417,7 +417,7 @@ penny = Agent[Shopper](
         "client": { "t": "Client's first ask", "s": "find the jobs and the number before you build anything", "at": "case" },
         "plan": { "t": "Role", "s": "the jobs the agent does on its own, and what it must never do", "unit": [0, "job"] },
         "call": { "t": "One call", "s": "a single model call: the simplest build, tried first", "at": "workflow" },
-        "foryou": { "t": "Agent acting for you", "s": "asks before a costly move, works in limits, leaves paying to you", "at": "foryou" },
+        "foryou": { "t": "Personal agent", "s": "asks before a costly move, works in limits, leaves paying to you", "at": "foryou" },
         "flow": { "t": "Workflow", "s": "steps you can plan ahead, run in a fixed order by code", "at": "workflow" },
         "names": { "t": "Part names", "s": "a framework's words for the loop, tools and rules you built", "at": "names" },
         "agent": { "t": "Agent loop", "s": "call the model, run the tool it asks for, call again, then reply", "unit": [5, "walk"] },
@@ -468,16 +468,16 @@ penny = Agent[Shopper](
           <div class="ls-two ls-cmp"><div><h4>${esc(bot)}</h4><dl><dt>Serves</dt><dd>shoppers</dd><dt>Tools</dt><dd>12</dd><dt>Rules</dt><dd>the store's</dd><dt>Code</dt><dd><code>agent/loop.py</code></dd></dl></div>
             <div><h4>Kai</h4><dl><dt>Serves</dt><dd>you</dd><dt>Tools</dt><dd>1, <code>search_course</code></dd><dt>Rules</dt><dd>his own prompt</dd><dt>Code</dt><dd>his own small loop in <code>workshop/coach.py</code></dd></dl></div></div>
           <p>Someone hands ${esc(bot)} a new job. When does it fit in her, and when does it need an agent of its own?</p>`,
-        lab: { kind: "click to explore", do: "Put each job in Same agent or Its own agent.", html: `<div id="rs-several"></div>` },
-        mount: (el) => sorter(el.querySelector("#rs-several"), { cards: JOBS, buckets: ["Same agent", "Its own agent"], kind: "several" }),
+        lab: { kind: "click to explore", do: "Put each job in Add to Penny or Build a new agent.", html: `<div id="rs-several"></div>` },
+        mount: (el) => sorter(el.querySelector("#rs-several"), { cards: JOBS, buckets: ["Add to Penny", "Build a new agent"], kind: "several" }),
         task: {
           goal: `Sort all ${JOBS.length} jobs right.`,
           checks: [
             { label: "every job is sorted", ok: (e) => e.kind === "several" && e.done === e.total },
             { label: "all of them are right", ok: (e) => e.kind === "several" && e.right === e.total },
           ],
-          hint: "Ask: does it serve other people, follow other rules, or need tools Penny mustn't have? Then it's its own agent.",
-          show: "Same agent: gift wrap, Spanish and the slow Penny. Its own agent: the wholesale desk, the overnight article writer and the coach." },
+          hint: "Ask: does it serve other people, follow other rules, or need tools Penny mustn't have? Then build a new agent.",
+          show: "Add to Penny: gift wrap, Spanish and the slow Penny. Build a new agent: the wholesale desk, the overnight article writer and the coach." },
         note: `<li>Every agent is one more prompt, tool list and test set to keep up.</li><li>So a split pays only when one job's rules would get in the other's way.</li>`,
         idea: "Split only when the people, rules or tools differ. Each hand-off is one more call, so a split is slower.",
         check: { q: "The store buys a camping shop, with its own customers and its own return policy. What's the better build?", options: ["A second agent, its own prompt and tools", "A new section in Penny's prompt for camping", "One agent holding both shops' tools and rules"], answer: 0,
@@ -524,8 +524,8 @@ penny = Agent[Shopper](
           html: `<p class="ls-agentask"><b>Ask your coding agent</b>“Run scripts/frameworks/agents_sdk_penny.py with the question ‘Return my kettle please’, adding openai-agents for this one run.”</p>
             <p class="ls-note">The SDK isn't one of ${esc(bot)}'s dependencies, so it's added for that one run. Try the other questions at the top of the file, and compare its answers with ${esc(bot)}'s in the store.</p>` } },
 
-      { id: "foryou", short: "🛍️ An agent for you", title: "🛍️ An agent for you",
-        body: () => `<p>${esc(bot)} works for the store. A <b>personal agent</b> works for one person and acts in their name: it shops, books and pays. Now a mistake costs <i>you</i>. Which moves can it make on its own, and which should wait for you?</p>`,
+      { id: "foryou", short: "🛍️ A personal agent", title: "🛍️ A personal agent",
+        body: () => `<p>${esc(bot)} works for the store. A <b>personal agent</b> works for one person and acts in their name: it shops, books and pays. Here ${esc(bot)} plays one: the same tools, now acting for you, so a mistake costs <i>you</i>. Which moves can it make on its own, and which should wait for you?</p>`,
         lab: { kind: "ask the model", live: true, do: "Ask Penny, as you, to put a set of mugs in your cart, then to return your pan, then to pay. Each chat starts from an empty demo cart: nothing is ordered or charged.", html: `<div id="cs-shop"></div>` },
         mount: (el) => shop(el.querySelector("#cs-shop")),
         task: {
@@ -555,8 +555,8 @@ penny = Agent[Shopper](
           ],
           hint: "A red line is a move that costs you. Pick another in that row.",
           show: "Ask first, code for the ticket, an agent for bookings, a person for the crash, and drafts first." },
-        note: `<li>The round scores the order: the ask and a number first, then each job, then a small first step.</li><li>Code for fixed steps, an agent for words that vary, a person for judgment and risk.</li><li>It's how you planned Penny in ${link(0, "Unit 0, lesson 4", "number")}, now for a new client.</li>`,
-        idea: "Ask before you build: find the jobs and the number, then give each job the least it needs.",
+        note: `<li>The round scores the order: the ask and a number first, then each job, then a small first step.</li><li>Code for fixed steps, an agent for words that vary, a person for judgment and risk.</li><li>${link(0, "Unit 0, lesson 1", "job")} planned Penny the same way: the course opens on the plan and ends on it.</li>`,
+        idea: "Plan before you build, as you did for Penny: find the jobs and the number, then give each the least it needs.",
         check: { q: "The owner asks how you'll know the email agent is working. What's the best first number?", options: ["How many emails it answered on its own each week", "Drafts the owner sends without an edit", "Thank-yous in customers' replies"], answer: 1,
           miss: ["Answered isn't solved: a wrong reply counts as answered too.", "", "Few people write back to say thanks, and the ones who do aren't a fair sample."],
           why: "In a drafts-first release, an unedited send means the owner trusted the reply as written: the number that says when to let it send alone." },

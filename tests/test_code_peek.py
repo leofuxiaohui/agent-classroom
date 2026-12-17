@@ -53,8 +53,9 @@ def test_a_whole_file_opens_from_line_one(client):
     assert d["start"] == 1 and d["end"] == d["total"] and "returns" in d["source"]
 
 
-PAIRS = [r"<code>(\w+)\(\)</code>\s*(?:in|,|:)\s*<code>([\w./-]+)</code>",       # X() in file
-         r"<code>([\w./-]+\.py)</code>\s*(?:,|:|\()\s*<code>(\w+)(?:\(\))?</code>"]  # file: X()
+# <code> or <code data-cp="1"> (a name that opens its code): both pin a name to a file
+PAIRS = [r"<code[^>]*>(\w+)\(\)</code>\s*(?:in|,|:)\s*<code[^>]*>([\w./-]+)</code>",       # X() in file
+         r"<code[^>]*>([\w./-]+\.py)</code>\s*(?:,|:|\()\s*<code[^>]*>(\w+)(?:\(\))?</code>"]  # file: X()
 
 
 def test_every_name_a_unit_pins_to_a_file_is_in_that_file():

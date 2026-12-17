@@ -1,0 +1,80 @@
+/* The free games' shared look (/tools/detective, /tools/chef): the page frame, the head and its score chips, cards,
+   buttons, the share card, the rank ladder, what the game taught, and the course, blog and FAQ under the game. It loads
+   after the blog's styles (seo.CSS), so it shares their colors, bar and footer; each game's own file comes after it.
+   A game's page is <main class="gm-page"> plus its own class (td-page, ch-page). */
+html { scroll-padding-top: 76px; }
+.gm-page { max-width: 1120px; margin: 0 auto; padding: 22px 20px 70px; font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased; --gold: #f2c14e; --alarm: #d6303a; --ok: #0f7a3d; }
+.gm-page button { font: inherit; color: inherit; }
+.gm-page h1, .gm-page h2, .gm-page h3 { font-family: var(--round); font-weight: 700; line-height: 1.25; margin: 0; }
+.gm-page a { color: var(--brand); text-underline-offset: 2px; }
+.gm-page code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-feature-settings: "zero"; font-size: .9em;
+  background: #f3eee2; padding: 0 4px; border-radius: 4px; overflow-wrap: anywhere; }
+.gm-page button:focus-visible, .gm-page a:focus-visible, .gm-page summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+/* ---- the head and the score chips ---- */
+.gm-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin: 6px 0 16px; }
+.gm-head h1 { font-size: 44px; line-height: 1.05; margin: 4px 0 0; letter-spacing: -.01em; }
+.gm-sub { margin: 6px 0 0; color: var(--muted); font-size: 17px; max-width: 560px; }
+.gm-hud { display: flex; gap: 10px; flex-wrap: wrap; }
+.gm-chip { background: var(--card); border: 2px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 var(--ink); padding: 4px 12px 5px; min-width: 92px; }
+.gm-chip small { display: block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.gm-chip b { font: 800 22px/1.15 var(--round); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gm-chip.hot { background: var(--sun); }
+.gm-chip.red { background: #ffe1e1; } .gm-chip.red b { color: var(--alarm); }
+
+/* ---- shared pieces ---- */
+.gm-card { background: var(--card); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: 4px 4px 0 var(--ink); padding: 16px 18px; }
+.gm-card h2 { font: 800 19px/1.3 var(--round); margin: 0 0 8px; }
+.gm-page .gm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border: 2.5px solid var(--ink); border-radius: 999px;
+  background: var(--brand); color: #fff; font: 800 17px/1 var(--round); box-shadow: 3px 3px 0 var(--ink); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.gm-page .gm-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.gm-page .gm-btn:disabled { opacity: .45; box-shadow: none; cursor: default; }
+.gm-page .gm-btn.ghost { background: var(--card); color: var(--ink); }
+.gm-page .gm-btn.sm { min-height: 38px; font-size: 14.5px; padding: 0 14px; }
+.gm-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.gm-unit { font-size: 14.5px; color: var(--muted); }
+.gm-pill { display: inline-block; font: 800 12px/1.6 var(--round); border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 9px; white-space: nowrap; background: #f3eee2; justify-self: start; }
+.gm-pill.good { background: var(--mint); } .gm-pill.warn { background: var(--sun); }
+
+/* ---- the end: the share card, the rank ladder and what the game taught ---- */
+.gm-endgrid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; align-items: start; }
+.gm-share { border-radius: 20px; border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); padding: 26px 28px; position: relative; overflow: hidden; }
+.gm-share > * { position: relative; z-index: 1; }
+.gm-flash { font-size: 14px; font-weight: 700; color: var(--ok); }
+.gm-ladder { margin-top: 18px; }
+.gm-ladder ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.gm-ladder li { border: 2px solid var(--ink); border-radius: 10px; padding: 6px 8px; background: #fff; text-align: center; }
+.gm-ladder li b { display: block; font: 800 14px/1.25 var(--round); }
+.gm-ladder li small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gm-ladder li.past { background: #f3eee2; }
+.gm-ladder li.at { background: var(--sun); box-shadow: 3px 3px 0 var(--ink); transform: translateY(-2px); }
+.gm-ladder p { margin: 8px 0 0; font-size: 14.5px; }
+.gm-learn { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.gm-l { display: grid; gap: 4px; }
+.gm-l b { font: 800 16px/1.3 var(--round); display: block; margin-top: 4px; }
+.gm-l p { margin: 2px 0 4px; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+.gm-l a { font-weight: 700; font-size: 14.5px; }
+
+/* ---- under the game: the course, the blog, the FAQ, as on the other tools' pages ---- */
+.gm-page > h2, .faq h2 { font-size: 24px; margin: 52px 0 8px; }
+.gm-page h3 { font-size: 16.5px; margin-bottom: 8px; }
+.gm-page .card { background: var(--card); border: var(--pw) solid var(--ink); border-radius: 14px; box-shadow: var(--sd); padding: 20px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 22px; }
+.two > .card { font-size: 15px; }
+ul.plain { margin: 0; padding-left: 20px; } ul.plain li { margin: 5px 0; }
+.faq { margin-top: 10px; max-width: 820px; }
+.faq details { border-top: 1.5px solid var(--line); padding: 10px 0; }
+.faq summary { font-weight: 700; cursor: pointer; font-size: 16.5px; }
+.gm-page .faq details p { margin: 8px 0 2px; color: var(--muted); }
+.gm-page p.end { margin: 34px 0 0; font-size: 14.5px; color: var(--muted); max-width: 820px; }
+
+@media (max-width: 760px) {
+  .gm-page { padding: 12px 16px 40px; }
+  .gm-head h1 { font-size: 32px; } .gm-sub { font-size: 15.5px; }
+  .gm-hud { gap: 6px; width: 100%; flex-wrap: nowrap; }
+  .gm-chip { flex: 1 1 0; min-width: 0; padding: 3px 7px 4px; } .gm-chip b { font-size: 17px; } .gm-chip small { font-size: 11px; letter-spacing: .03em; }
+  .gm-endgrid, .two { grid-template-columns: 1fr; }
+  .gm-share { padding: 22px 20px; }
+  .gm-ladder li { padding: 5px 4px; } .gm-ladder li b { font-size: 12.5px; }
+}

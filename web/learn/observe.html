@@ -34,6 +34,7 @@
   .ob-qs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
   .ob-qs li { border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; background: #fff; display: grid; gap: 6px; }
   .ob-qs li.right { border-color: #86efac; background: #f0fdf4; } .ob-qs li.wrong { border-color: #fca5a5; background: #fef2f2; }
+  .ob-qs.ob-shut { opacity: .5; } .ob-qs.ob-shut * { cursor: not-allowed; }
   .ob-qs p { margin: 0; font-size: 14px; } .ob-qs small { color: var(--muted); font-size: 13px; } .ob-qs .ls-pick { margin: 0; }
   /* Find the worst: the week as a table to filter and sort (the Read names what a tracing tool does) */
   .ob-week { border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fffdf8; margin: 4px 0 10px; }
@@ -89,6 +90,14 @@
   .ob-grid tr:hover td, .ob-grid tr.open td { background: #f0fdfa; } .ob-grid tr.flip td { font-weight: 600; }
   .ob-grid td:first-child button { font-family: ui-monospace, Menlo, monospace; font-size: 13px; overflow-wrap: anywhere; }
   .ob-grid .tok { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); }
+  /* a case's token change as a bar from the middle, up orange, down teal: 4 cases carried 70% of the rise, and reading it
+     took 23 subtractions (the unit's review, 2026-12-16; UAT.md row 683) */
+  .ob-dt { display: inline-flex; align-items: center; gap: 8px; padding: 5px 6px; }
+  .ob-bar { position: relative; width: 72px; height: 10px; flex: none; background: linear-gradient(#94a3b8, #94a3b8) center / 1px 100% no-repeat; }
+  .ob-bar i { position: absolute; top: 1px; height: 8px; border-radius: 2px; }
+  .ob-bar i.up { left: 50%; background: #ea580c; } .ob-bar i.dn { right: 50%; background: #0d9488; }
+  .ob-dt b { min-width: 4.4em; text-align: right; font-weight: 600; } .ob-dt b.up { color: #c2410c; } .ob-dt b.dn { color: #0f766e; }
+  @media (max-width: 600px) { .ob-grid .tok { white-space: normal; } .ob-dt { flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; } .ob-bar { width: 56px; } .ob-dt b { min-width: 0; white-space: nowrap; } }
   /* a phone: the cases that changed go first, five show and the rest fold under one button (UAT.md row 480) */
   /* p.ob-more is the phone's Show the other button; a span's fold is details.ob-more, and a bare .ob-more hid it on a laptop (found 2026-12-13) */
   .ob-more { margin: 8px 0 0; } p.ob-more { display: none; }
@@ -292,7 +301,7 @@
     return (r) => (String(r.metadata[key] ?? "") === val) === (op === "==");
   }
   const keyOf = (q) => (q.trim().match(/^metadata\[\s*['"](\w+)['"]/) || [])[1] || "";
-  function weekTable(el) {
+  function weekTable(el, ready = () => {}) {
     let W = null, q = CHIPS[0][0], by = "start", down = true, open = 0;  // open: the row whose root-span metadata shows
     const rows = () => { const f = rule(q); if (!f) return null;
       const r = W.turns.filter(f), k = by;
@@ -325,7 +334,7 @@
     const load = async () => {
       let sid = ""; try { sid = localStorage.getItem(SEND_KEY) || ""; } catch {}
       W = sid ? await O(`week?send=${encodeURIComponent(sid)}`) : { turns: [] };
-      W.turns.length ? draw() : empty();
+      W.turns.length ? draw() : empty(); ready(!!W.turns.length);
     };
     el.addEventListener("input", (e) => { if (e.target.id === "ob-q") { q = e.target.value; open = 0; res(); } });
     el.addEventListener("click", async (e) => {
@@ -345,16 +354,21 @@
 
   function find(el) {
     el.innerHTML = `<div class="ob-week"></div><div class="ob-ask"></div>`;
-    weekTable(el.querySelector(".ob-week"));
     const ask = el.querySelector(".ob-ask"), got = {};
-    let Q = [];
+    // the questions wait for the week (they were pressable under an empty box), and finishing says how long it took,
+    // timed from when the table showed: the Read asks how fast (the unit's review, 2026-12-16; UAT.md row 683)
+    let Q = [], open = false, t0 = 0, took = 0;
+    weekTable(el.querySelector(".ob-week"), (inn) => { open = inn; if (inn && !t0) t0 = Date.now(); if (Q.length) draw(); });
+    const secs = (n) => n < 90 ? `${n} s` : `${Math.round(n / 60)} min`;
     const draw = () => {
       const right = Object.values(got).filter((g) => g.right).length;
-      ask.innerHTML = `<ul class="ob-qs">${Q.map((q) => { const g = got[q.id]; return `<li class="${g ? (g.right ? "right" : "wrong") : ""}" data-q="${q.id}"><p>${esc(q.q)}</p>
-          ${q.kind === "number" ? `<form class="ob-num" data-q="${q.id}"><input type="number" min="0" inputmode="numeric" aria-label="Your answer" value="${esc(g?.pick ?? "")}"><button type="submit" class="ls-btn">Check</button></form>`
-          : `<div class="ls-pick">${q.options.map((o) => `<button type="button" data-q="${q.id}" data-o="${esc(o)}" aria-pressed="${g?.pick === o}">${esc(o)}</button>`).join("")}</div>`}
+      if (right === Q.length && Q.length && !took) took = Math.max(1, Math.round((Date.now() - t0) / 1000));
+      const off = open ? "" : " disabled";
+      ask.innerHTML = `${open ? "" : `<p class="ob-msg">The questions open once the week is in.</p>`}<ul class="ob-qs${open ? "" : " ob-shut"}"${open ? "" : ' aria-disabled="true"'}>${Q.map((q) => { const g = got[q.id]; return `<li class="${g ? (g.right ? "right" : "wrong") : ""}" data-q="${q.id}"><p>${esc(q.q)}</p>
+          ${q.kind === "number" ? `<form class="ob-num" data-q="${q.id}"><input type="number" min="0" inputmode="numeric" aria-label="Your answer" value="${esc(g?.pick ?? "")}"${off}><button type="submit" class="ls-btn"${off}>Check</button></form>`
+          : `<div class="ls-pick">${q.options.map((o) => `<button type="button" data-q="${q.id}" data-o="${esc(o)}" aria-pressed="${g?.pick === o}"${off}>${esc(o)}</button>`).join("")}</div>`}
           ${g ? `<small>${g.right ? "✓ Right." : `✗ Not that one. ${esc(g.hint)}`}</small>` : ""}</li>`; }).join("")}</ul>
-        <p class="ob-msg" aria-live="polite"><b>${right} of ${Q.length}</b> found.</p>`;
+        ${open ? `<p class="ob-msg" aria-live="polite"><b>${right} of ${Q.length}</b> found${took ? `, in ${secs(took)}` : ""}.</p>` : ""}`;
       return right;
     };
     const check = async (id, pick) => {
@@ -443,19 +457,23 @@
     const changed = (c) => passed(c.off) !== passed(c.on);
     const dots = (a) => `<span class="ob-dots" aria-label="${passed(a)} of ${a.length} passed">${a.map((x) => `<span class="${x ? "y" : "n"}">${x ? "●" : "○"}</span>`).join("")}</span>`;
     const T = X.totals, more = Math.round(100 * (T.on.tokens - T.off.tokens) / T.off.tokens);
+    const dt = (c) => c.on_tokens - c.off_tokens, top = Math.max(...X.cases.map((c) => Math.abs(dt(c)))) || 1;
+    const rise = T.on.tokens - T.off.tokens, four = X.cases.map(dt).sort((a, b) => b - a).slice(0, 4).reduce((a, b) => a + Math.max(b, 0), 0);
+    const tok = (c) => !c.off_tokens && !c.on_tokens ? `<span class="ob-dt" title="Neither run called the model">no model call</span>`
+      : `<span class="ob-dt" title="${nf(c.off_tokens)} → ${nf(c.on_tokens)} tokens"><span class="ob-bar" aria-hidden="true"><i class="${dt(c) >= 0 ? "up" : "dn"}" style="width:${Math.max(2, Math.round(36 * Math.abs(dt(c)) / top))}px"></i></span><b class="${dt(c) >= 0 ? "up" : "dn"}">${dt(c) >= 0 ? "+" : "−"}${nf(Math.abs(dt(c)))}</b></span>`;
     const runList = (c, side) => `<ul class="ob-runs">${c[side + "_runs"].map((r, i) => `<li class="${c[side][i] ? "y" : "n"}">Run ${i + 1}: ${c[side][i] ? "✓ passed" : `✗ ${esc(r.failures.join("; "))}`}<small>“${esc(r.answer.replace(/\*\*/g, ""))}”</small></li>`).join("")}</ul>`;
     const draw = () => {
       // the cases that changed go first (sort keeps the rest in order); on a phone the 6th on fold away
       const rows = X.cases.filter((c) => !only || changed(c)).sort((a, b) => changed(b) - changed(a)), SHOW = 5;
       const rest = (k) => (!all && k >= SHOW ? " ob-rest" : "");
       el.innerHTML = `<dl class="ls-facts"><div><dt><span class="ab">A</span>Skills off</dt><dd>${T.off.passed} of ${T.off.runs} passed · ${nf(T.off.tokens)} tokens</dd></div>
-          <div><dt><span class="ab ab-b">B</span>Skills on</dt><dd>${T.on.passed} of ${T.on.runs} passed · ${nf(T.on.tokens)} tokens (${more > 0 ? "+" : ""}${more}%)</dd></div>
+          <div><dt><span class="ab ab-b">B</span>Skills on</dt><dd>${T.on.passed} of ${T.on.runs} passed · ${nf(T.on.tokens)} tokens (${more > 0 ? "+" : ""}${more}%)${rise > 0 ? ` · 4 cases are ${Math.round(100 * four / rise)}% of it` : ""}</dd></div>
           <div class="ob-sum"><dt>Changed</dt><dd>${X.cases.filter(changed).length} of ${X.cases.length} cases</dd></div></dl>
         <div class="ls-pick" role="group" aria-label="Which cases to show"><button type="button" data-show="changed" aria-pressed="${only}">Only what changed</button><button type="button" data-show="all" aria-pressed="${!only}">All ${X.cases.length} cases</button></div>
-        <div class="ob-wrap"><table class="ob-grid"><thead><tr><th>Case</th><th><span class="ab">A</span>Off</th><th><span class="ab ab-b">B</span>On</th><th>Tokens off → on</th></tr></thead><tbody>
+        <div class="ob-wrap"><table class="ob-grid"><thead><tr><th>Case</th><th><span class="ab">A</span>Off</th><th><span class="ab ab-b">B</span>On</th><th>Token change</th></tr></thead><tbody>
           ${rows.map((c, k) => `<tr class="${open === c.case ? "open" : ""} ${changed(c) ? "flip" : ""}${rest(k)}"><td><button type="button" data-c="${esc(c.case)}" aria-expanded="${open === c.case}">${esc(c.case)}</button></td>
-            <td>${dots(c.off)}</td><td>${dots(c.on)}</td><td class="tok">${nf(c.off_tokens)} → ${nf(c.on_tokens)}</td></tr>
-            ${open === c.case ? `<tr class="open${rest(k)}"><td colspan="4"><div class="ob-case"><p><b>Customer</b>${c.turns.map((t) => `“${esc(t)}”`).join(" → ")}</p>${c.checks.length ? `<p><b>Checks</b>${c.checks.map(esc).join(" · ")}</p>` : ""}</div><div class="ob-two" style="margin:4px 6px 8px"><div><h4><span class="ab">A</span>Off</h4>${runList(c, "off")}</div><div><h4><span class="ab ab-b">B</span>On</h4>${runList(c, "on")}</div></div></td></tr>` : ""}`).join("")}
+            <td>${dots(c.off)}</td><td>${dots(c.on)}</td><td class="tok">${tok(c)}</td></tr>
+            ${open === c.case ? `<tr class="open${rest(k)}"><td colspan="4"><div class="ob-case"><p><b>Customer</b>${c.turns.map((t) => `“${esc(t)}”`).join(" → ")}</p>${c.checks.length ? `<p><b>Checks</b>${c.checks.map(esc).join(" · ")}</p>` : ""}<p><b>Tokens</b>${nf(c.off_tokens)} → ${nf(c.on_tokens)}</p></div><div class="ob-two" style="margin:4px 6px 8px"><div><h4><span class="ab">A</span>Off</h4>${runList(c, "off")}</div><div><h4><span class="ab ab-b">B</span>On</h4>${runList(c, "on")}</div></div></td></tr>` : ""}`).join("")}
         </tbody></table></div>
         ${!all && rows.length > SHOW ? `<p class="ob-more"><button type="button" class="ls-btn" data-all>Show the other ${rows.length - SHOW} ▾</button></p>` : ""}
         <p class="ob-msg">${rows.length} of ${X.cases.length} cases. Press a case to read its runs.</p>`;
@@ -628,7 +646,7 @@
           html: `<p>Pick a tool and fill in its keys to build the lines. <code>agent/otel.py</code>, the spans and their names stay as they are; restart the site after you edit <code>.env</code>. <code>scripts/send_traces.py</code> makes the same send, and its <code>--source chat</code> sends your own store chats.</p><div id="ob-swap"></div>`, open: (fb) => swap(fb.querySelector("#ob-swap")) } },
 
       { id: "find", short: "🔎 Find the worst", title: "🔎 Find the worst", mins: 8,  // three answers to find in the week the send brought: a table to sort and filter
-        body: () => `<p><span class="ls-from">The week you sent is on this site's receiver now: 937 spans.</span> A tracing tool sorts the turns by any column and filters on any attribute the spans carry, like <code>metadata['version'] == 'v2'</code> to keep only the turns on v2. How fast do you answer three questions about the whole week?</p>`,
+        body: () => `<p><span class="ls-from">Trace export sent the week to this site's receiver: 937 spans.</span> A tracing tool sorts the turns by any column and filters on any attribute the spans carry, like <code>metadata['version'] == 'v2'</code> to keep only the turns on v2. How fast do you answer three questions about the whole week?</p>`,
         lab: { kind: "click to explore", do: "Sort and filter the week below, then answer each question under it. Press a turn to open the metadata its root span carries.", html: `<div id="ob-find"></div>` },
         mount: (el) => find(el.querySelector("#ob-find")),
         task: {
@@ -674,7 +692,7 @@
           ],
           hint: "Press the case's name: return-outside-window.",
           show: "Only return-outside-window changed. The customer had already said yes, but with Skills off, run 1 asked to confirm again, so it never tried the return or named the warranty. The returns skill says a clear go-ahead is the yes. On, all 3 runs named it." },
-        note: `<li>A <b>dataset</b> is the fixed list of eval cases; an <b>experiment</b> is one run of all of them, scored. Phoenix, Langfuse and LangSmith all line experiments up the same way.</li><li>1 case in 23 moved, by 1 run of 3, which could be chance: run it again before you credit the skill. Tokens went up 18%, as in ${link(17, "Unit 17, lesson 4", "model")}.</li>`,
+        note: `<li>A <b>dataset</b> is the fixed list of cases; an <b>experiment</b> is one scored run of them all. Phoenix, Langfuse and LangSmith line them up the same way.</li><li>1 case in 23 moved, by 1 run of 3, which could be chance: rerun it first. Tokens rose 18%, as in ${link(17, "Unit 17, lesson 4", "model")}.</li>`,
         idea: "Run the same eval cases both ways, and compare them case by case.",
         check: { q: "A prompt change keeps the pass rate at 60 of 69 runs (23 eval cases, 3 runs each). Is it safe to ship?", options: ["Yes: the same score means no change", "Yes, as long as it costs no more", "Not yet: check which cases moved"], answer: 2,
           miss: ["The same total can hide one eval case that broke while another got fixed.", "Cost comes after you know what broke: a hazard case can newly fail at the same total.", ""],

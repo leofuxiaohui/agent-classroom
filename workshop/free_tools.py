@@ -2,7 +2,7 @@
 
 Tools in every top bar opens it (seo._bar, web/landing.html), and on a laptop a box under Tools names each tool from
 TOOLS; each tool's page marks Tools as here. A card's link comes from the tool's own module, so it can't drift. The
-lede and the unit chips are gone (the owner, 2026-12-16): the page is the title and the two cards. Each card opens on
+lede and the unit chips are gone (the owner, 2026-12-16): the page is the title and a card for each tool. Each card opens on
 its print, web/art/tools-<key>-hero.webp, in the blog's green-and-gold style, as the /blog cards do (seo.hero_img).
 """
 import html
@@ -11,22 +11,27 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 import seo
-from workshop import rag_sim, roi_calc
+from workshop import chef, detective, rag_sim, roi_calc
 
 router = APIRouter()
 PATH = "/tools"
 TITLE = "Free tools for building AI customer service agents"
-DESCRIPTION = ("Free tools for building an AI customer service agent: a RAG simulator that shows every step, and a "
-               "calculator for what an agent costs and saves.")
+DESCRIPTION = ("Free tools for building an AI customer service agent: a RAG simulator, a cost and ROI calculator, and games on "
+               "reading traces and packing context.")
 # (path, name, what you do there, its open button, its print)
 TOOLS = [(rag_sim.PATH, "RAG simulator", "Ask a store's help center a question and watch every step: chunking, embeddings, "
           "keyword and vector search, the prompt and the model's answer. Then break it on purpose.", "Try the simulator", "rag"),
          (roi_calc.PATH, "Cost and ROI calculator", "Work out what an AI customer service agent saves, what it costs to run "
-          "and keep up, and when it pays back. Type your own numbers and see every line of the sum.", "Open the calculator", "roi")]
+          "and keep up, and when it pays back. Type your own numbers and see every line of the sum.", "Open the calculator", "roi"),
+         (detective.PATH, "Trace Detective", "A game: seven complaints about an AI agent and the traces of the chats behind them. Find "
+          "the span that caused each one, then say where the fix goes: code, the prompt or the articles.", "Play the game", "detective"),
+         (chef.PATH, "Context Chef", "A game: customers ask an AI agent things, and you fill her context window with just what "
+          "each question needs. Miss a fact and she guesses; overfill it and the oldest spills out.", "Play the game", "chef")]
 
 
 def _pic(key: str) -> str:
-    """The card's print: a card catalog lifting one gold card (RAG), a coin plant beside an hourglass (ROI). alt is
+    """The card's print: a card catalog lifting one gold card (RAG), a coin plant beside an hourglass (ROI), a cork
+    strip of pinned cards with one gold card holding a fingerprint (Trace Detective). alt is
     empty: the card's title, in the same link, says where it goes."""
     small, big = (seo.stamp_art(f"/static/art/tools-{key}-hero{w}.webp") for w in ("-720", ""))
     return (f'<img class="bl-pic" alt="" src="{small}" srcset="{small} 720w, {big} 1440w" '

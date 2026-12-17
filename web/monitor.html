@@ -1,4 +1,4 @@
-<section class="hero page-head"><p class="ls-kicker">__UNIT:watch__</p><h1><i data-ico="watch" data-tone="teal"></i>Monitor</h1>
+<section class="hero page-head"><p class="ls-kicker"><a href="/learn/watch">__UNIT:watch__</a></p><h1><i data-ico="watch" data-tone="teal"></i>Monitor</h1>
 <p class="lede">How __ASSISTANT__ is doing, day by day, from its traces alone.</p>
 <p class="page-try">Need a new trace? Ask __ASSISTANT__ on the <a href="/shop">Website</a> or the Agent page's <a href="/agent#bench">test bench</a>.</p>
 <details class="page-how"><summary>How it works</summary><p>Three questions: <b>is it up and quick</b> (health), <b>what does it cost</b> (cost), and <b>is it doing the job</b> (quality). There's no thumbs-up button, so quality comes from the code checks and from what customers do: ask for a person, or say it again. For time, <b>p50</b> is the middle turn and <b>p95</b> the slow end: 95 of every 100 turns were quicker. Nothing here calls the model. __UNIT:watch__ walks through it.</p></details></section>
@@ -9,10 +9,10 @@
 </div>
 <div id="alerts"></div>
 <div id="tiles" class="mn-tiles"></div>
-<section class="panel"><h3>Day by day <small>click a number to open those traces</small></h3><div id="days" class="mn-scroll"></div></section>
+<section class="panel"><h3>Day by day <small>click a number to open those traces</small><span class="mn-learn">Learn it: <a href="/learn/watch#three" title="Lesson 1 of __UNIT:watch__">❓ Three daily questions</a></span></h3><div id="days" class="mn-scroll"></div></section>
 <section class="panel" id="each-panel"><h3>Every turn <small>one dot each · tap one to read it</small></h3><div id="each"></div></section>
-<section class="panel"><h3>By version <small>every trace says which version answered it</small></h3><div id="versions" class="mn-scroll"></div></section>
-<section class="panel"><h3>The alert lines</h3><div id="lines"></div></section>
+<section class="panel"><h3>By version <small>every trace says which version answered it</small><span class="mn-learn">Learn it: <a href="/learn/change#release" title="Lesson 2 of __UNIT:change__">🚦 Staged rollout</a></span></h3><div id="versions" class="mn-scroll"></div></section>
+<section class="panel"><h3>The alert lines<span class="mn-learn">Learn it: <a href="/learn/watch#alerts" title="Lesson 4 of __UNIT:watch__">🔔 Set alerts</a></span></h3><div id="lines"></div></section>
 <script>
 (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -192,14 +192,20 @@
   };
   let mkey = "hand_offs";
   const yours = {};
+  // Unit 12's 🔔 Set alerts links here with the line you set on its slider: ?alert=hand_offs:0.03 opens this chart on
+  // that measure with that line as yours, and says where it came from.
+  const [ak, av] = (new URLSearchParams(location.search).get("alert") || "").split(":");
+  const from = Object.hasOwn(MEASURE, ak) && av && +av >= 0 && +av <= (ak === "slow" ? 60 : 1) ? { k: ak, v: +av } : null;
+  if (from) { mkey = from.k; yours[mkey] = from.v; }
   function lineChart() {
     const box = $("line-chart"); if (!box) return;
     const D = R.by_day, m = MEASURE[mkey], real = R.alert_lines[mkey].line, v = D.map(m.f), sec = mkey === "slow";
     const fmt = (x) => sec ? `${+x.toFixed(1)} s` : `${+(100 * x).toFixed(1)}%`;
     const showV = (x) => sec ? `${x.toFixed(1)} s` : pct(x);
-    const top = Math.max(...v, real, m.step * 4) * 1.15, snap = (x) => Math.min(top, Math.max(0, Math.round(x / m.step) * m.step));
+    const top = Math.max(...v, real, yours[mkey] ?? 0, m.step * 4) * 1.15, snap = (x) => Math.min(top, Math.max(0, Math.round(x / m.step) * m.step));
     let line = yours[mkey] ?? real;
-    box.innerHTML = `<div class="mn-chips" role="group" aria-label="Which measure">${Object.entries(MEASURE).map(([k, x]) =>
+    const note = from && mkey === from.k ? `<p class="mn-yours">Your ${fmt(from.v)} line, from <a href="/learn/watch#alerts">🔔 Set alerts</a>.${source === "chat" ? "" : " Pick <b>Your chats</b> at the top to try it on yours."}</p>` : "";
+    box.innerHTML = `${note}<div class="mn-chips" role="group" aria-label="Which measure">${Object.entries(MEASURE).map(([k, x]) =>
       `<button type="button" data-k="${k}" aria-pressed="${k === mkey}">${esc(x.name)}</button>`).join("")}</div><div class="mn-cv"></div><p class="mn-read" aria-live="polite"></p>`;
     box.querySelectorAll(".mn-chips button").forEach((b) => b.addEventListener("click", () => { mkey = b.dataset.k; lineChart(); box.querySelector(`[data-k="${mkey}"]`).focus(); }));
     const cv = box.querySelector(".mn-cv"), W = inner(box), phone = W < 500, n = D.length;
@@ -298,14 +304,20 @@
     charts();
   }
 
+  let landed = false;
   async function load() {
     R = await (await fetch(`/api/monitor?source=${encodeURIComponent(source)}`)).json();
     pick = null;
     draw();
+    // A link to #lines (the lesson's) lands on the panel once it is drawn: the panels above it fill in only now.
+    if (location.hash === "#lines" && !landed) $("lines").closest(".panel").scrollIntoView();
+    landed = true;
   }
   $("source").addEventListener("change", () => {
     source = $("source").value;
-    history.replaceState(null, "", source === "first_week" ? location.pathname : `?source=${source}`);
+    const q = new URLSearchParams(location.search);  // a line from the lesson (?alert=) stays in the address
+    if (source === "first_week") q.delete("source"); else q.set("source", source);
+    history.replaceState(null, "", `${location.pathname}${q.toString() ? "?" + q : ""}`);
     load();
   });
   load();

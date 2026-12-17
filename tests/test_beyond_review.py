@@ -42,3 +42,25 @@ def test_the_personal_agent_check_is_not_the_try_its_presses():
     assert "mugs" not in foryou.split("why:")[0]
     assert '"Hold a room you can cancel for free"' in foryou and "answer: 0" in foryou
     assert "or at the least waits for your yes" not in foryou  # paying is your tap, said plainly
+
+
+def test_the_sort_buckets_say_what_you_would_do():
+    """COURSE_SOP D34 (2026-12-16): *Same agent* / *Its own agent* left the owner asking what they meant."""
+    sort = lesson("several")
+    assert 'buckets: ["Add to Penny", "Build a new agent"]' in sort
+    assert "Its own agent" not in sort and "Same agent" not in sort
+
+
+def test_the_personal_agent_lesson_names_it_and_says_penny_plays_one():
+    """COURSE_SOP G1 and G30 (2026-12-16): *An agent for you* named no concept, and Penny shopped as you unexplained."""
+    you = lesson("foryou")
+    assert 'title: "🛍️ A personal agent"' in you and "An agent for you" not in B
+    assert "Here ${esc(bot)} plays one: the same tools, now acting for you" in you.split("lab:", 1)[0]
+
+
+def test_the_last_lesson_ties_back_to_the_plan():
+    """COURSE_SOP G32 (2026-12-16): the case round reruns Unit 0's plan, but only its last Note bullet said so, by lesson 4."""
+    case = lesson("case")
+    assert 'idea: "Plan before you build, as you did for Penny:' in case
+    assert '${link(0, "Unit 0, lesson 1", "job")} planned Penny the same way' in case
+    assert "the course opens on the plan and ends on it." in case
