@@ -76,5 +76,5 @@ def test_no_page_says_mission_or_day():
 
 def test_the_certificate_page_loads_and_both_are_in_the_sidebar():
     r = client.get("/certificate")
-    assert r.status_code == 200 and "Certificate of completion" in r.text and "Advanced certificate" in r.text
+    assert r.status_code == 200 and "Certificate of completion" in r.text and "AI Agent Builder" in r.text
     assert 'href="/units"' in r.text and 'href="/certificate"' in r.text

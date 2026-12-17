@@ -93,11 +93,11 @@
   /* a case's token change as a bar from the middle, up orange, down teal: 4 cases carried 70% of the rise, and reading it
      took 23 subtractions (the unit's review, 2026-12-16; UAT.md row 683) */
   .ob-dt { display: inline-flex; align-items: center; gap: 8px; padding: 5px 6px; }
-  .ob-bar { position: relative; width: 72px; height: 10px; flex: none; background: linear-gradient(#94a3b8, #94a3b8) center / 1px 100% no-repeat; }
-  .ob-bar i { position: absolute; top: 1px; height: 8px; border-radius: 2px; }
-  .ob-bar i.up { left: 50%; background: #ea580c; } .ob-bar i.dn { right: 50%; background: #0d9488; }
+  .ob-tbar { position: relative; width: 72px; height: 10px; flex: none; background: linear-gradient(#94a3b8, #94a3b8) center / 1px 100% no-repeat; }
+  .ob-tbar i { position: absolute; top: 1px; height: 8px; border-radius: 2px; }
+  .ob-tbar i.up { left: 50%; background: #ea580c; } .ob-tbar i.dn { right: 50%; background: #0d9488; }
   .ob-dt b { min-width: 4.4em; text-align: right; font-weight: 600; } .ob-dt b.up { color: #c2410c; } .ob-dt b.dn { color: #0f766e; }
-  @media (max-width: 600px) { .ob-grid .tok { white-space: normal; } .ob-dt { flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; } .ob-bar { width: 56px; } .ob-dt b { min-width: 0; white-space: nowrap; } }
+  @media (max-width: 600px) { .ob-grid .tok { white-space: normal; } .ob-dt { flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; } .ob-tbar { width: 56px; } .ob-sum { grid-column: 1 / -1; } .ob-dt b { min-width: 0; white-space: nowrap; } }
   /* a phone: the cases that changed go first, five show and the rest fold under one button (UAT.md row 480) */
   /* p.ob-more is the phone's Show the other button; a span's fold is details.ob-more, and a bare .ob-more hid it on a laptop (found 2026-12-13) */
   .ob-more { margin: 8px 0 0; } p.ob-more { display: none; }
@@ -460,14 +460,14 @@
     const dt = (c) => c.on_tokens - c.off_tokens, top = Math.max(...X.cases.map((c) => Math.abs(dt(c)))) || 1;
     const rise = T.on.tokens - T.off.tokens, four = X.cases.map(dt).sort((a, b) => b - a).slice(0, 4).reduce((a, b) => a + Math.max(b, 0), 0);
     const tok = (c) => !c.off_tokens && !c.on_tokens ? `<span class="ob-dt" title="Neither run called the model">no model call</span>`
-      : `<span class="ob-dt" title="${nf(c.off_tokens)} → ${nf(c.on_tokens)} tokens"><span class="ob-bar" aria-hidden="true"><i class="${dt(c) >= 0 ? "up" : "dn"}" style="width:${Math.max(2, Math.round(36 * Math.abs(dt(c)) / top))}px"></i></span><b class="${dt(c) >= 0 ? "up" : "dn"}">${dt(c) >= 0 ? "+" : "−"}${nf(Math.abs(dt(c)))}</b></span>`;
+      : `<span class="ob-dt" title="${nf(c.off_tokens)} → ${nf(c.on_tokens)} tokens"><span class="ob-tbar" aria-hidden="true"><i class="${dt(c) >= 0 ? "up" : "dn"}" style="width:${Math.max(2, Math.round(36 * Math.abs(dt(c)) / top))}px"></i></span><b class="${dt(c) >= 0 ? "up" : "dn"}">${dt(c) >= 0 ? "+" : "−"}${nf(Math.abs(dt(c)))}</b></span>`;
     const runList = (c, side) => `<ul class="ob-runs">${c[side + "_runs"].map((r, i) => `<li class="${c[side][i] ? "y" : "n"}">Run ${i + 1}: ${c[side][i] ? "✓ passed" : `✗ ${esc(r.failures.join("; "))}`}<small>“${esc(r.answer.replace(/\*\*/g, ""))}”</small></li>`).join("")}</ul>`;
     const draw = () => {
       // the cases that changed go first (sort keeps the rest in order); on a phone the 6th on fold away
       const rows = X.cases.filter((c) => !only || changed(c)).sort((a, b) => changed(b) - changed(a)), SHOW = 5;
       const rest = (k) => (!all && k >= SHOW ? " ob-rest" : "");
       el.innerHTML = `<dl class="ls-facts"><div><dt><span class="ab">A</span>Skills off</dt><dd>${T.off.passed} of ${T.off.runs} passed · ${nf(T.off.tokens)} tokens</dd></div>
-          <div><dt><span class="ab ab-b">B</span>Skills on</dt><dd>${T.on.passed} of ${T.on.runs} passed · ${nf(T.on.tokens)} tokens (${more > 0 ? "+" : ""}${more}%)${rise > 0 ? ` · 4 cases are ${Math.round(100 * four / rise)}% of it` : ""}</dd></div>
+          <div><dt><span class="ab ab-b">B</span>Skills on</dt><dd>${T.on.passed} of ${T.on.runs} passed · ${nf(T.on.tokens)} tokens (${more > 0 ? "+" : ""}${more}%)${rise > 0 ? ` · ${Math.round(100 * four / rise)}% of the extra tokens are in 4 cases` : ""}</dd></div>
           <div class="ob-sum"><dt>Changed</dt><dd>${X.cases.filter(changed).length} of ${X.cases.length} cases</dd></div></dl>
         <div class="ls-pick" role="group" aria-label="Which cases to show"><button type="button" data-show="changed" aria-pressed="${only}">Only what changed</button><button type="button" data-show="all" aria-pressed="${!only}">All ${X.cases.length} cases</button></div>
         <div class="ob-wrap"><table class="ob-grid"><thead><tr><th>Case</th><th><span class="ab">A</span>Off</th><th><span class="ab ab-b">B</span>On</th><th>Token change</th></tr></thead><tbody>
@@ -542,7 +542,7 @@
   const LEVEL_SAYS = { full: "every word, as typed", redacted: "emails and phone numbers masked", none: "no words: step names, times and counts" };
   function redact(el) {
     const saw = { masked: false, same: false };
-    el.innerHTML = `<p class="ob-msg">Put words in Sam's message, then see what the turn's span would send at each level. Nothing is sent.</p>
+    el.innerHTML = `<p class="ob-msg">Put words in Sam's message, then see what the turn's span would send at each level. Nothing goes to a tracing tool.</p>
       <div class="ls-pick">${SAMPLES.map(([label], i) => `<button type="button" data-s="${i}" aria-pressed="false">${esc(label)}</button>`).join("")}</div>
       <form class="ob-form"><label>Sam's message <textarea id="ob-r-text" rows="2" maxlength="1000"></textarea></label>
         <div class="ls-acts"><button type="submit" class="ls-btn main">Show what it sends</button></div></form>
@@ -572,8 +572,7 @@
   Lesson.start({
     id: "observe", n: 23, name: "Observability", title: "Observability: her traces in a tool made for many",
     lead: `${esc(bot)}'s traces live in her own files, and /traces opens them one turn at a time. This unit sends them over OpenTelemetry, the format tracing tools like Phoenix, Langfuse and LangSmith all read, to one built into this site: nothing to install. You'll read a turn as spans, send the pilot week, find its worst turns, send live without slowing a customer, compare two eval runs, and choose which words leave the laptop.`,
-    pov: `Skills, a voice, real systems: more to watch. The pilot week's 153 chats left 202 traces in ${esc(bot)}'s own files, and /traces opens them one at a time. You want the slowest turn, the failures and v1 against v3. Build that, or send them to a tool made for it?`,
-    needs: "1 lesson needs a terminal",
+    pov: `Skills, a voice, real systems: more to watch. The pilot week left 202 traces in ${esc(bot)}'s own files, which only /traces reads. You want the slowest turn, the failures and Skills off against on, where the team can look. Build that, or send them to a tool made for it?`,
     guide: { who: "kai", asks: ["What is OpenTelemetry?", "Phoenix, Langfuse or LangSmith: which should I use?", "Does sending traces slow Penny down?"] },
     can: ["Read a turn as spans, the shape every tracing tool reads",
       "Send her traces to a tracing tool, and find a week's worst turns",

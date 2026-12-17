@@ -8,22 +8,20 @@
 // To show where to look, the page dims a little except a bright spot on what the card talks about, and an
 // orange arrow runs from a short label next to the card to that spot. Clicks go through, so the page works.
 // A workshop page can have a short tour of its own (the CRM and the Help desk): it sets window.PAGE_TOUR before this
-// file loads, with its cards (`steps`, the same shape as the store's), the id of the button that opens it, a `name`
-// and a `key` for localStorage. It opens by itself on your first visit, once the page is showing (not behind the
-// card that says the course gets here later, web/xp.js), and from that button any time. A card may have `enter`, a
+// file loads, with its cards (`steps`, the same shape as the store's), the id of the button that opens it (`open`: the
+// yellow Tutorial button on Kai's card), a `name` and a `key` for localStorage. It opens by itself on your first visit,
+// once the page is showing (not behind the card that says the course gets here later, web/xp.js), and any time from
+// that button or Ask Kai's "Show me around" row (web/kai.js), which calls PAGE_TOUR.start(). A card may have `enter`, a
 // function run each time it shows, to set the page up for it (the CRM's last card turns Penny's view off).
 (() => {
   const PAGE = window.PAGE_TOUR;
-  const open = document.getElementById(PAGE ? PAGE.open : "tour-open");
-  if (!open) return;
+  const open = document.getElementById(PAGE ? PAGE.open || "" : "tour-open");
+  if (!PAGE && !open) return;  // a page tour still runs from Ask Kai's row without a button of its own
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const info = window.STORE || {}, shop = esc(info.name || "the store"), bot = esc(info.assistant || "the assistant");
   const botName = info.assistant || "the assistant";  // plain text, for the arrow's label
   const tap = matchMedia("(pointer: coarse)").matches ? "Tap" : "Click";  // a finger taps, a mouse clicks
-  if (window.face && open.querySelector(".kai-face")) open.querySelector(".kai-face").innerHTML = window.face("Kai", { size: "sm" });
-  // A page's own tour button says how long it is ("Show me around · 4 cards"), but stays an outline: the filled
-  // buttons in Kai's card are the steps you do on the page.
-  if (PAGE && !open.querySelector(".tm-len")) open.insertAdjacentHTML("beforeend", ` <span class="tm-len">· ${PAGE.steps.length} cards</span>`);
+  if (window.face && open?.querySelector(".kai-face")) open.querySelector(".kai-face").innerHTML = window.face("Kai", { size: "sm" });
 
   // What's next: the same as the Continue card in the sidebar (XP.next() in web/xp.js), so the two always agree.
   function next() {
@@ -95,7 +93,7 @@
   const live = document.createElement("p");
   live.className = "tour-live"; live.setAttribute("aria-live", "polite");
   document.body.append(card, fx, tag, live);
-  let at = 0, lit = [], before = null, asked = null, heard = false;
+  let at = 0, lit = [], before = null, back = null, asked = null, heard = false;
   let paused = null;  // on a phone: the card the tour stepped aside from while Penny's chat fills the screen
   const tried = new Set();
 
@@ -292,8 +290,9 @@
     if (focus) card.querySelector('[data-tour="next"], [data-tour="close"]:not(.tour-x)')?.focus();
   }
   function show(on, focus = true, from = 0) {
+    if (on && card.hidden) back = document.activeElement;  // where the focus goes back to when the tour closes
     card.hidden = !on;
-    open.setAttribute("aria-expanded", on);
+    open?.setAttribute("aria-expanded", on);
     // When the tour closes, put the page and the sidebar back where they were before the tour scrolled them.
     const side = $(".side"), nav = $(".side nav");
     if (on) {
@@ -301,14 +300,18 @@
       watch(); at = from; draw(focus);
     } else {
       light(null);
-      open.classList.remove("tour-quiet");
+      open?.classList.remove("tour-quiet");
       live.textContent = "";
       if (before?.moved) { scrollTo(before.x, before.y); if (side) side.scrollTop = before.side; if (nav) nav.scrollLeft = before.nav; }
-      if (focus) open.focus({ preventScroll: true });
+      // back where you started it (the button, or Kai's button for Ask Kai's row); after opening by itself, the button
+      const to = back && back !== document.body && back.isConnected && back.getClientRects().length ? back : open;
+      if (focus) to?.focus({ preventScroll: true });
     }
     localStorage.setItem(PAGE ? PAGE.key : "tour.store", "1");
   }
-  open.addEventListener("click", () => show(card.hidden));
+  open?.addEventListener("click", () => { paused = null; show(card.hidden); });
+  // Ask Kai's row starts it, passing Kai's button: the row hides with the panel, so the focus goes back to the button.
+  if (PAGE) PAGE.start = (from) => { paused = null; show(true); if (from) back = from; };
   card.addEventListener("click", (e) => {
     // A Try it chip opens Penny's chat (web/widget.js). On a small screen the chat fills it, so the tour steps aside.
     // It comes back on the same card when the chat closes (watch(), below).
@@ -321,7 +324,6 @@
     draw();
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !card.hidden) show(false); });
-  open.addEventListener("click", () => { paused = null; });
 
   // Follow Penny's chat while the card is up: the spot moves when the chat opens or closes, and when Penny
   // answers a question you sent, the "Try" card says so and ticks the question if it was one of the chips.

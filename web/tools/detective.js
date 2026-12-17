@@ -225,6 +225,7 @@
   }
 
   function endView() {
+    const menu = window.Share && !Share.sys() ? ' aria-haspopup="menu" aria-expanded="false"' : "";  // a laptop's Share opens a menu
     const { n, sharp, avg, pts } = stats(), R = S.results, by = Object.fromEntries(R.map((r) => [r.id, r]));
     const tally = { code: 0, prompt: 0, articles: 0 };
     C.forEach((c) => { tally[c.fix] += 1; });
@@ -236,7 +237,7 @@
         <div class="quote">${avg} s a case · <b>${num(pts)}</b> points${newBest ? ' · <span class="nb">New best!</span>' : ""}</div>
         <div class="dare">Can you beat ${num(pts)} points?</div>
         <div class="url">agentclassroom.dev/tools/detective</div></div>
-      <div class="gm-row td-acts"><button type="button" class="gm-btn" data-share>Share</button>
+      <div class="gm-row td-acts"><button type="button" class="gm-btn" data-share${menu}>Share</button>
         <button type="button" class="gm-btn ghost" data-again>Play again</button><span class="gm-flash" role="status">${esc(flash)}</span></div>
       ${ladder(pts)}
       <div class="gm-card td-files"><h2>Case files</h2><ul class="td-cases">${C.map((c, k) => {
@@ -261,10 +262,13 @@
     app.innerHTML = S.done ? endView() : playView();
   }
 
-  async function share() {
+  // Share: web/share.js (seo.TOOL_SHARE_JS) opens the blog's menu on a laptop, this line drafted for LinkedIn, X and
+  // Bluesky, and the share sheet on a phone. Without it, the line and the link go on the clipboard.
+  async function share(btn) {
     const { n, sharp, pts } = stats();
     const text = `I closed ${n} of ${C.length} cases in Trace Detective, ${sharp} with a sharp eye: ${num(pts)} points, ${rank(pts)}. Can you beat it?`;
     const url = location.origin + "/tools/detective";
+    if (window.Share) { Share.press(btn, { url, title: "Trace Detective", text }); return; }
     try {
       if (navigator.share) { await navigator.share({ title: "Trace Detective", text, url }); return; }
       await navigator.clipboard.writeText(`${text} ${url}`);
@@ -280,7 +284,7 @@
     else if (b.dataset.pick) pick1(+b.dataset.pick);
     else if (b.dataset.fix) pick2(b.dataset.fix);
     else if ("next" in b.dataset) next();
-    else if ("share" in b.dataset) share();
+    else if ("share" in b.dataset) share(b);
     else if ("again" in b.dataset) again();
     else if ("relax" in b.dataset) { if (!live()) { S.relaxed = !S.relaxed; save(); render(); } }
   });

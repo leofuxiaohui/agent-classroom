@@ -7,7 +7,9 @@
      Earned, the veil and the ring go: you type your name, then print it or save it as a PDF. The name is saved in this
      browser only (localStorage "learn.name"), the same key for locked and earned, and never goes in a URL. ?tier=advanced opens on Advanced. Each has its own
      seal, date and ID (AW-… for Basic, as before; AWA-… for Advanced); the ID comes from your name and the date, so
-     the same name on the same day gives the same ID. The bosses are a bonus line on either, never a requirement.
+     the same name on the same day gives the same ID. It's written for whoever sees it posted, not for a student: the issuer
+     is Agent Classroom (never the demo store), the title is the program (AI Agent Builder), the skills are chips in job
+     words, and Penny is one capstone line. No level, XP or stress tests on it: a game score reads as a fail out there.
      It's a keepsake, not a proof: everything here is saved in this browser only. In the code the Grow units are still
      "optional" (data-optional, learn.OPTIONAL); the pages say Advanced, for builders: not needed for Basic, needed for Advanced. -->
 <style>
@@ -31,7 +33,10 @@
   .ct-paper .ct-t { font-size: 2.1rem; margin: 10px 0 4px; font-weight: 700; line-height: 1.2; }
   .ct-paper .ct-name { font-family: Georgia, "Times New Roman", serif; font-size: 2.6rem; margin: 18px 0 6px; border-bottom: 2px solid var(--c1); display: inline-block; padding: 0 24px 6px; min-width: 50%; }
   .ct-paper p { margin: 8px 0; }
-  .ct-list { columns: 2; text-align: left; max-width: 560px; margin: 18px auto; padding-left: 1.2em; font-size: .92rem; }
+  /* the skills, as chips in job words: what someone scanning a profile looks for */
+  .ct-chips { list-style: none; padding: 0; margin: 20px auto 8px; max-width: 640px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .ct-chips li { border: 1.5px solid var(--c2); border-radius: 99px; padding: 4px 12px; font-size: .86rem; color: var(--foot); background: #fff; }
+  .ct-cap { font-size: .92rem; color: var(--muted); max-width: 40em; margin: 14px auto 0 !important; }
   .ct-foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 28px; font-size: .85rem; color: var(--foot); flex-wrap: wrap; }
   .ct-seal { position: absolute; right: 28px; top: 24px; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; color: var(--seal-ink); background: radial-gradient(circle at 35% 30%, var(--seal-a), var(--seal-b)); box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--seal-b); }
   .ct-seal .ico { width: 34px; height: 34px; }
@@ -45,6 +50,7 @@
   .ct-need { flex: 1 1 100%; margin: -4px 0 0; font-size: 13px; font-weight: 600; color: #b45309; }
   /* The two levels as cards: pick one to see it. Earned ones carry their seal in color; the others a bar. */
   .ct-tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px; align-items: stretch; }  /* the two cards one height, side by side */
+  .ct-kick .nw { white-space: nowrap; }  /* on a phone the kicker breaks between its two halves, never inside one */
   .ct-tier small .nw { white-space: nowrap; }  /* "16 units" never breaks; on a phone it's its own line, with no stray dot */
   .ct-tier { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; text-align: left; font: inherit; color: var(--ink); background: var(--card);
     border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; min-height: 44px; }
@@ -101,11 +107,12 @@
   .ct-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-width: 860px) {
     .ct-tier { padding: 10px; gap: 2px 8px; } .ct-tier .ct-mini { width: 32px; height: 32px; } .ct-tier small { font-size: .74rem; }
+    .ct-kick .nw { display: block; } .ct-kick .ct-kdot { display: none; }
     .ct-tier small .nw { display: block; } .ct-tier small .ct-dot { display: none; }
     .ct-paper { padding: 32px 18px 24px; border-radius: 14px; box-shadow: inset 0 0 0 6px #fffdf6, inset 0 0 0 8px #efd98e; }
     .ct-paper h1, .ct-paper .ct-t { font-size: 1.6rem; }
     .ct-paper .ct-name { font-size: 1.9rem; padding: 0 12px 6px; min-width: 70%; }
-    .ct-list { columns: 2; column-gap: 10px; font-size: .84rem; padding-left: 1.9em; }  /* 24 short names: two columns, not a long scroll */
+    .ct-chips { gap: 6px; } .ct-chips li { font-size: .8rem; padding: 3px 10px; }
     .ct-seal { position: static; width: 52px; height: 52px; margin: 6px 0 12px 6px; }
     .ct-ring { position: static; margin: 0 auto 10px; } .ct-ring > span { width: 72px; height: 72px; }
     .ct-st { flex-basis: calc((100% - 8px) / 3); }
@@ -131,8 +138,6 @@
   .ct-up { margin: -8px 0 18px; font-size: .9rem; color: var(--muted); }  /* one run of text: as a flex box its words split into columns */
   .ct-up .ico { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
   /* The share pack: what you can do, in job words, and where the course is, so each certificate shared finds the next student. */
-  .ct-skills { font-size: .92rem; color: var(--foot); max-width: 46em; margin: 6px auto 4px !important; }
-  .ct-skills b { letter-spacing: .1em; text-transform: uppercase; font-size: .74rem; margin-right: 6px; }
   .ct-course { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 14px; font-size: .86rem; color: var(--foot); }
   .ct-course svg { width: 84px; height: 84px; flex: none; color: var(--seal-ink); }
   .ct-course span { text-align: left; line-height: 1.4; } .ct-course b { color: var(--ink, #0f172a); overflow-wrap: anywhere; }
@@ -186,23 +191,27 @@
   const range = (list) => `Units ${list[0]?.n} to ${list[list.length - 1]?.n}`;
   // The two levels. Basic keeps the date key and ID it always had, so a certificate you already have stays the same.
   // skills: what the units teach, in the words a job post uses, so whoever sees it knows what you can do. card: the
-  // eight the picture has room for. post: what the LinkedIn, X and Bluesky buttons draft (you edit it there).
+  // eight the picture has room for. cap: Penny, as the project that proves it. post: what the LinkedIn, X and Bluesky
+  // buttons draft (you edit it there). The paper and the picture are for someone who never took the course: no store
+  // name, and Penny only as the capstone.
   const BASIC_SKILLS = ["system prompts", "memory", "retrieval (RAG)", "tool calling", "guardrails", "tracing", "error analysis",
     "evals", "LLM judges", "monitoring", "safe releases"];
   const TIERS = {
     basic: { key: "basic", cls: "basic", label: "Basic", seal: "cap", units: core, dateKey: "learn.cert.date", pre: "AW", salt: "",
-      sub: `${range(core)} · ${core.length} units`, title: "Certificate of completion",
-      did: `built, tested and launched Penny, a service agent, and finished all ${core.length} units of the course:`,
+      sub: `${range(core)} · ${core.length} units`, title: "AI Agent Builder",
+      did: `has completed all ${core.length} units of the Basic program: designed, built, tested and launched an AI customer-service agent.`,
       skills: BASIC_SKILLS, card: BASIC_SKILLS.slice(0, 8),
-      line: `built, tested and launched Penny, a service agent: ${core.length} units, from a first prompt to a launch.`,
-      post: `I built Penny, a service agent, and earned the Basic certificate of Agent Classroom: ${core.length} units from a first prompt to a launch.` },
+      cap: "Penny, a customer-service agent for a demo home-goods store, with retrieval, tools, guardrails, evals and monitoring.",
+      line: `Built and launched an AI customer-service agent, from a first prompt to a launch. ${core.length} units.`,
+      post: `I just finished the Basic program of Agent Classroom: over ${core.length} units I built an AI customer-service agent from scratch and took it to launch, with retrieval (RAG), tool calling, guardrails, evals and monitoring.` },
     advanced: { key: "advanced", cls: "adv", label: "Advanced", seal: "trophy", units: all, dateKey: "learn.cert.adv.date", pre: "AWA", salt: "|advanced",
-      sub: `${range(grow)} · ${grow.length} more units`, title: "Advanced certificate",
-      did: `built, tested and launched Penny, then connected her to real systems and gave her a voice: all ${all.length} units:`,
+      sub: `${range(grow)} · ${grow.length} more units`, title: "AI Agent Builder",
+      did: `has completed all ${all.length} units of the Advanced program: designed, built, tested and launched an AI customer-service agent, then connected it to real systems and gave it a voice.`,
       skills: [...BASIC_SKILLS, "deployment", "API integrations", "voice agents", "embeddings", "agent skills", "OpenTelemetry"],
       card: ["tool calling", "retrieval (RAG)", "guardrails", "evals", "API integrations", "voice agents", "deployment", "OpenTelemetry"],
-      line: `built, tested and launched Penny, then connected her to real systems and gave her a voice: all ${all.length} units.`,
-      post: `I built Penny, a service agent, and earned the Advanced certificate of Agent Classroom: all ${all.length} units, from a first prompt to real systems and a voice.` },
+      cap: "Penny, a customer-service agent for a demo home-goods store, with retrieval, tools, guardrails, evals, monitoring and a phone line.",
+      line: `Built and launched an AI customer-service agent, then connected it to real systems and a voice line. ${all.length} units.`,
+      post: `I just finished the Advanced program of Agent Classroom: over ${all.length} units I built an AI customer-service agent from scratch and took it to launch, with retrieval (RAG), tool calling, guardrails, evals, monitoring, API integrations and a voice line.` },
   };
   // COURSE_URL in .env (server.py course_link): the course's public start page and a QR to it. Unset, it's null and
   // nothing points at the course, so a shared certificate never carries a dead link.
@@ -218,8 +227,6 @@
   const qTier = new URLSearchParams(location.search).get("tier");
   let tier = TIERS[qTier] ? qTier : earned(TIERS.advanced) ? "advanced" : "basic";
 
-  const lv = window.XP.level();
-  let bosses = "";
   const canShare = !!navigator.share && matchMedia("(pointer: coarse)").matches;
   const box = document.getElementById("ct"), tabs = document.getElementById("ct-tiers");
 
@@ -274,15 +281,15 @@
           <svg class="ct-lock" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-6a9 9 0 0 1 18 0v6"/><rect x="9" y="21" width="30" height="22" rx="6" fill="currentColor" fill-opacity=".12"/><path d="M24 30v5"/></svg></span>
           <b aria-hidden="true">${done} of ${t.units.length}</b></span>
         <h2 class="ct-sr" id="ct-status">${t.label}: ${done} of ${t.units.length} units done</h2>
-        <div class="ct-veil" aria-hidden="true"><p class="ct-kick">Agent Classroom · Copper Pot</p>
+        <div class="ct-veil" aria-hidden="true"><p class="ct-kick"><span class="nw">Agent Classroom</span><span class="ct-kdot"> · </span><span class="nw">Certificate of completion</span></p>
           <span class="ct-level">${t.label}</span>
           <p class="ct-t">${t.title}</p>
-          <p>This is to say that</p></div>
+          <p>This certifies that</p></div>
         <div class="ct-name${name.trim() ? "" : " empty"}" data-to-name aria-live="polite">${esc(name) || "Your name"}</div>
         <p class="ct-veil" aria-hidden="true">${t.did}</p>
         <ol class="ct-stamps" aria-label="Units">${t.units.map(stamp).join("")}</ol>
         <p class="ct-togo">${why}</p>
-        <div class="ct-veil" aria-hidden="true"><p>Level ${lv.n}, <b>${esc(lv.name)}</b>, with ${ic("bolt")} ${lv.xp} XP so far.</p>
+        <div class="ct-veil" aria-hidden="true"><p class="ct-cap"><b>Capstone project</b> · ${esc(t.cap)}</p>
           <div class="ct-sign"><b>Agent Classroom</b><small>Issued by the course</small></div></div>
         <div class="ct-foot"><span>Dated the day you finish</span><span>Certificate ID comes with it</span></div></article>${next}`;
     const nm = box.querySelector(".ct-name"), saved = box.querySelector(".ct-saved");
@@ -310,15 +317,14 @@
       const name = localStorage.getItem("learn.name") || "";
       box.querySelector(".ct-paper")?.remove();
       box.insertAdjacentHTML("beforeend", `<article class="ct-paper ${t.cls}"><span class="ct-seal" aria-hidden="true">${ic(t.seal)}</span>
-        <p class="ct-kick">Agent Classroom · Copper Pot</p>
+        <p class="ct-kick"><span class="nw">Agent Classroom</span><span class="ct-kdot"> · </span><span class="nw">Certificate of completion</span></p>
         <span class="ct-level">${t.label}</span>
         <h1>${t.title}</h1>
-        <p>This is to say that</p>
+        <p>This certifies that</p>
         <div class="ct-name${name.trim() ? "" : " empty"}" data-to-name title="Type your name in the box above">${esc(name) || "Your name"}</div>
         <p>${t.did}</p>
-        <ol class="ct-list" start="0">${t.units.map((l) => `<li>${esc(l.name)}</li>`).join("")}</ol>
-        <p class="ct-skills"><b>Skills</b>${t.skills.map(esc).join(" · ")}</p>
-        <p>Level ${lv.n}, <b>${esc(lv.name)}</b>, with ${ic("bolt")} ${lv.xp} XP.${bosses}</p>
+        <ul class="ct-chips" aria-label="Skills">${t.skills.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+        <p class="ct-cap"><b>Capstone project</b> · ${esc(t.cap)}</p>
         <div class="ct-foot ct-foot3"><span><small>Date</small>${esc(when)}</span>
           <div class="ct-sign"><b>Agent Classroom</b><small>Issued by the course</small></div>
           <span><small>Certificate ID</small>${esc(id(name))}</span></div>
@@ -331,7 +337,7 @@
     const enc = encodeURIComponent;
     function links(name) {
       const [y, m] = day.split("-").map(Number), text = enc(postText(t));
-      const add = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${enc(`Agent Classroom ${t.label} certificate`)}`
+      const add = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${enc(`AI Agent Builder, ${t.label}`)}`
         + `&organizationName=${enc("Agent Classroom")}&issueYear=${y}&issueMonth=${m}&certId=${enc(id(name))}${course ? `&certUrl=${enc(course.url)}` : ""}`;
       const set = (sel, href) => { const a = box.querySelector(sel); if (a) a.href = href; };
       set("#ct-add", add);
@@ -354,7 +360,7 @@
         <span class="ct-grp" role="group" aria-label="Keep it"><span class="ct-lbl" aria-hidden="true">Save</span>
           <button type="button" class="ct-b" id="ct-png" aria-label="Download image" title="Download image, 1200 x 627">${down}Image</button>
           <button type="button" class="ct-b" id="ct-print" aria-label="Print or save as PDF" title="Print or save as PDF">${down}PDF</button></span></div>
-      <p class="ct-need" role="status" hidden>Type your name first: it goes on the line under <i>This is to say that</i>.</p>
+      <p class="ct-need" role="status" hidden>Type your name first: it goes on the line under <i>This certifies that</i>.</p>
       <details class="ct-post"><summary>What the post says</summary><p><i>${esc(postText(t))}</i> You can edit it before it goes.</p></details></form>${next}`;
     const inp = box.querySelector("#ct-name"), need = box.querySelector(".ct-need");
     const toName = () => {  // the blank line looks like where you write: send a click there to the field
@@ -380,7 +386,7 @@
     box.querySelector("#ct-share")?.addEventListener("click", async () => {
       if (!named()) return;
       const name = inp.value.trim();
-      const data = { title: `Agent Classroom ${t.label.toLowerCase()} certificate`, text: postText(t) };
+      const data = { title: `AI Agent Builder, ${t.label}: Agent Classroom certificate`, text: postText(t) };
       try {
         const f = new File([await card(t, name, when, id(name))], file, { type: "image/png" });
         if (navigator.canShare?.({ files: [f] })) data.files = [f];
@@ -412,22 +418,23 @@
     g.strokeStyle = p.c1; g.lineWidth = 14; g.strokeRect(7, 7, W - 14, H - 14);
     g.strokeStyle = p.c2; g.lineWidth = 2; g.strokeRect(24, 24, W - 48, H - 48);
     const spaced = (px) => { g.letterSpacing = `${px}px`; };  // where letterSpacing isn't drawn, the text just sits closer
-    g.fillStyle = p.kick; g.font = `600 19px ${SANS}`; spaced(3.4); g.fillText("AGENT CLASSROOM · CERTIFICATE", X, 92);
+    g.fillStyle = p.kick; g.font = `600 19px ${SANS}`; spaced(3.4); g.fillText("AGENT CLASSROOM · CERTIFICATE OF COMPLETION", X, 92);
     g.font = `800 15px ${SANS}`; spaced(2.2);
     const lv = t.label.toUpperCase(), lw = g.measureText(lv).width + 34;
     g.fillStyle = p.b; pill(g, X, 112, lw, 30); g.fill(); g.fillStyle = "#fff"; g.fillText(lv, X + 17, 133); spaced(0);
     let size = 76;  // a long name steps down, then squeezes, so it never runs into the seal
     do g.font = `700 ${size}px ${SERIF}`; while (g.measureText(name).width > 820 && (size -= 4) > 40);
     g.fillStyle = "#0f172a"; g.fillText(name, X, 232, 820);
-    g.font = `25px ${SANS}`; g.fillStyle = "#334155";
+    g.font = `700 30px ${SANS}`; g.fillStyle = p.kick; g.fillText(t.title, X, 288);  // what it's in, under your name
+    g.font = `24px ${SANS}`; g.fillStyle = "#334155";
     const words = t.line.split(" "), lines = [""];
     for (const w of words) { const s = lines.at(-1) ? `${lines.at(-1)} ${w}` : w; g.measureText(s).width > 740 ? lines.push(w) : (lines[lines.length - 1] = s); }
-    lines.forEach((l, i) => g.fillText(l, X, 282 + i * 34));
+    lines.forEach((l, i) => g.fillText(l, X, 328 + i * 32));
     g.font = `600 17px ${SANS}`;
-    let cx = X, cy = 282 + lines.length * 34 + 8;
+    let cx = X, cy = 328 + (lines.length - 1) * 32 + 20;
     for (const s of t.card) {
       const w = g.measureText(s).width + 28;
-      if (cx + w > X + 760) { cx = X; cy += 42; }
+      if (cx + w > X + 760) { cx = X; cy += 40; }
       g.fillStyle = "#fff"; g.strokeStyle = p.c2; g.lineWidth = 1.5; pill(g, cx, cy, w, 32); g.fill(); g.stroke();
       g.fillStyle = p.ink; g.fillText(s, cx + 14, cy + 22); cx += w + 8;
     }
@@ -464,18 +471,11 @@
     return new Promise((ok) => cv.toBlob(ok, "image/png"));
   }
 
-  let redraw = null;
   function show() {
     cards();
     const t = TIERS[tier];
-    redraw = earned(t) ? paper(t) : (locked(t), null);
+    if (earned(t)) paper(t); else locked(t);
   }
   show();
-  // Launch day: a line for the bosses you beat, if any. A bonus on either level, never needed.
-  fetch("/api/progress").then((r) => r.ok ? r.json() : Promise.reject(r)).then((p) => {
-    const list = p.bosses || [], beat = list.filter((b) => b.done);
-    // in plain words: whoever reads the certificate doesn't know The Slow Burn, so it says what a boss is, not its name
-    if (beat.length) { bosses = ` Before launch, Penny passed ${beat.length === list.length ? `all ${list.length}` : `${beat.length} of ${list.length}`} stress tests with hard customers.`; redraw?.(); }
-  }).catch(() => {});
 })();
 </script>

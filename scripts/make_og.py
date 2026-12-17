@@ -1,6 +1,7 @@
 """Draw the share pictures: the 1200 x 630 card a link shows on LinkedIn, Slack, X or in a chat app.
 
-One per post (web/og/<slug>.jpg), one for the list (web/og/blog.jpg) and one for the course's own pages (web/og/home.jpg),
+One per post (web/og/<slug>.jpg), one per free tool (web/og/tool-<key>.jpg: a post's layout with a chip over the title,
+"Free game"), one for the list (web/og/blog.jpg) and one for the course's own pages (web/og/home.jpg),
 in the home page's look: cream paper, the dot grid, ink outlines, hard shadows, and Kai beside the name as in the bar.
 A post's card is its own hero print, whole, in a sticker frame, with its title under it (seo.og_card). The home and
 blog cards say what the home page's hero says, its three lines on their pink and mint stickers. The words, and the
@@ -39,8 +40,10 @@ POST = """<!doctype html><html><head><meta charset="utf-8"><style>{css}
 .low {{ position: absolute; inset: 414px 0 0 0; padding: 0 60px 6px 64px; display: flex; align-items: center; gap: 40px; justify-content: space-between; }}
 h1 {{ font-size: var(--size); }}
 .corner {{ font-size: 35px; gap: 16px; }} .corner img {{ width: 64px; height: 64px; }}
+.chip {{ display: inline-block; margin-bottom: 10px; border: 2.5px solid #22252a; border-radius: 100px; padding: 2px 16px 5px;
+  background: #ffdc6c; font-weight: 750; font-size: 24px; box-shadow: 2px 3px 0 #22252a; }}
 </style></head><body><div class="frame"><img src="{pic}" alt=""></div>
-<div class="low"><h1 style="--size:{size}px">{title}</h1><span class="corner"><img src="{kai}" alt="">{site}</span></div></body></html>"""
+<div class="low"><div>{chip}<h1 style="--size:{size}px">{title}</h1></div><span class="corner"><img src="{kai}" alt="">{site}</span></div></body></html>"""
 
 # The home page's card and the blog's: the hero's three lines, nothing beside them.
 HERO = """<!doctype html><html><head><meta charset="utf-8"><style>{css}
@@ -71,13 +74,13 @@ def lines(page) -> int:
 
 def page_for(card: dict, size: int) -> str:
     site = html.escape(seo.SITE_NAME)
+    chip = f'<span class="chip">{html.escape(card["chip"])}</span>' if card.get("chip") else ""
     if card["kind"] == "hero":
         one, two, three = (html.escape(x) for x in card["lines"])
-        chip = f'<span class="chip">{html.escape(card["chip"])}</span>' if card.get("chip") else ""
         return HERO.format(css=CSS, kai=KAI, site=site, chip=chip, one=one, two=two, three=three, lede=html.escape(card["lede"]))
     pic = seo.ROOT / "web" / "art" / card["print"].split("?")[0]
     src = "data:image/webp;base64," + base64.b64encode(pic.read_bytes()).decode()
-    return POST.format(css=CSS, kai=KAI, site=site, pic=src, size=size, title=html.escape(card["title"]))
+    return POST.format(css=CSS, kai=KAI, site=site, pic=src, size=size, chip=chip, title=html.escape(card["title"]))
 
 
 def draw(page, card: dict) -> None:

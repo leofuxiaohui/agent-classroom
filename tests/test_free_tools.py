@@ -22,9 +22,9 @@ def _page() -> str:
 
 def test_it_lists_every_tool_and_nothing_else():
     page = _page()
-    assert page.count("<h1>") == 1 and "<h1>Free tools</h1>" in page
+    assert page.count("<h1>") == 1 and "<h1>Tools &amp; Games</h1>" in page
     cards = re.findall(r'<li><a href="([^"]+)"><img [^>]+><span><b>([^<]+)</b>', page)
-    assert cards == [(rag_sim.PATH, "RAG simulator"), (roi_calc.PATH, "Cost and ROI calculator"), (detective.PATH, "Trace Detective"),
+    assert cards == [(rag_sim.PATH, "RAG simulator"), (roi_calc.PATH, "ROI calculator"), (detective.PATH, "Trace Detective"),
                      (chef.PATH, "Context Chef")]
     main = page.split("<main", 1)[1].split("</main>", 1)[0]
     # the owner, 2026-12-16: no lede under the title and no unit chips on the cards, just the title and a card per tool
@@ -101,3 +101,39 @@ def test_tools_in_every_bar_opens_a_box_of_the_tools():
     assert re.findall(r'<a class="ld-sub" href="([^"]+)">([^<]+)</a>', menu) == want, "the home page's phone menu"
     for css in (seo.CSS, home):  # only where a pointer can hover: a phone's tap still opens /tools
         assert re.search(r"@media \(hover: hover\) \{\s*\.(bl|ld)-dd > a::after", css)
+
+
+TOOL_PATHS = {"rag": rag_sim.PATH, "roi": roi_calc.PATH, "detective": detective.PATH, "chef": chef.PATH}
+
+
+def test_each_tool_has_its_own_share_picture():  # UAT row 692: a link to a tool shows that tool's card, not the home page's
+    assert set(free_tools.CARDS) == {t[-1] for t in free_tools.TOOLS} == set(TOOL_PATHS)
+    names = {c["name"] for c in seo.og_cards()}  # scripts/make_og.py draws these and keeps them (test_blog checks each is current)
+    for key, path in TOOL_PATHS.items():
+        card = seo.tool_card(key)
+        assert card["name"] in names and card["print"].startswith(f"tools-{key}-hero.webp?v=") and card["chip"].startswith("Free ")
+        page = client.get(path).text
+        src = f"http://testserver/static/og/tool-{key}.jpg"
+        assert f'property="og:image" content="{src}"' in page and f'name="twitter:image" content="{src}"' in page, path
+        assert 'name="twitter:card" content="summary_large_image"' in page and "/static/og/home.jpg" not in page, path
+
+
+def test_each_tool_has_the_blogs_share_pill_by_its_title():  # BLOG_SOP F13's pill, and no row of every site (the owner, 2026-12-16)
+    for key, path in TOOL_PATHS.items():
+        page = client.get(path).text
+        row = re.search(r'<div class="tl-title"><h1>[^<]+</h1>(<button[^>]*>)', page)
+        assert row and 'class="bl-sh" data-share' in row[1], path
+        assert f'data-title="{html.escape(free_tools.CARDS[key][0])}"' in row[1], path
+        assert 'class="bl-share"' not in page and "{SHARE}" not in page, path
+        # share.js once, before the tool's own script, so a game's Share and the calculator's find window.Share
+        assert page.count("window.Share = ") == 1, path
+        assert page.index("window.Share = ") < page.index(f'src="/static/tools/{key}.js'), path
+
+
+def test_the_games_and_the_calculator_share_through_the_menu():
+    for game, title in (("chef", "Context Chef"), ("detective", "Trace Detective")):
+        js = (ROOT / "web" / "tools" / f"{game}.js").read_text(encoding="utf-8")
+        assert f'Share.press(btn, {{ url, title: "{title}", text }})' in js and 'share(b);' in js, game
+    # the calculator's card downloads a CSV instead (the owner, 2026-12-16; tests/test_roi_calc.py); Share is by its title
+    roi = (ROOT / "web" / "tools" / "roi.html").read_text(encoding="utf-8")
+    assert ">Download as CSV</button>" in roi and 'id="share"' not in roi

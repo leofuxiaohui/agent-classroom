@@ -1,6 +1,6 @@
 <section class="hero hd-hero page-head"><p class="ls-kicker">Store tool</p><h1><i data-ico="headset" data-tone="teal"></i>Help desk</h1>
 <p class="lede">Answer the chats __ASSISTANT__ hands over: claim one, reply, then hand it back to __ASSISTANT__.
-  <button type="button" class="tm-btn ghost" id="try-show" hidden><i data-ico="play"></i> Show the walkthrough</button></p></section>
+  <button type="button" class="tm-btn ghost tm-show" id="try-show" hidden><span class="tm-tag">Tutorial</span> Show me around</button></p></section>
 <!-- On a phone there's no second window to be the customer in: this switch opens the store's chat over the desk. -->
 <div class="hd-roles" id="roles" role="group" aria-label="Play both sides">
   <button type="button" id="as-customer" aria-pressed="false"><span id="cust-face"></span><span><b id="cust-name">The customer</b><small>in the store's chat</small></span></button>
@@ -8,8 +8,7 @@
 </div>
 <div class="panel tm-tip hd-try" id="try">
   <span id="lead-face"></span>
-  <div><b>Kai, your coach:</b> “Play both sides of one hand-off.”
-    <button type="button" class="tm-btn ghost tm-tour" id="tour-me" aria-haspopup="dialog" aria-controls="tour"><i data-ico="play"></i> Show me around</button>
+  <div><button type="button" class="tm-tut" id="tour-me" aria-haspopup="dialog" aria-controls="tour"><i data-ico="play"></i> Tutorial</button> <b>Kai, your coach:</b> “Play both sides of one hand-off.”
     <ol class="hd-steps" id="steps" aria-label="The four steps"></ol>
     <p class="hd-now" id="step-now" aria-live="polite"></p>
     <details class="tm-how"><summary><i data-ico="search"></i> How it works</summary><ul>
@@ -17,7 +16,7 @@
       <li><i data-ico="loop" data-tone="teal"></i> While a person has it, the customer's messages come here, not to the model (<code>chat()</code> in <code>server.py</code>).</li>
       <li><i data-ico="sparkle" data-tone="teal"></i> <b>Draft with __ASSISTANT__</b> writes a reply you edit (<code>agent/assist.py</code>). It never sends: you're the guardrail (<a class="tm-lesson" href="/learn/guardrails">Guardrails</a>).</li>
     </ul></details></div>
-  <button type="button" class="tm-x" id="try-hide" aria-label="Hide the walkthrough">✕</button>
+  <button type="button" class="tm-x" id="try-hide" aria-label="Fold the tutorial into Show me around">✕</button>
 </div>
 <!-- Store credits over the limit wait here for a person's yes (agent/helpdesk.py, guardrails.check_credit). -->
 <section class="panel hd-approve" id="approvals" hidden></section>
@@ -102,7 +101,7 @@
 
   let selected = location.hash.slice(1) || null, drawn = "", sideDrawn = "", tickets = [], newest = null;
   let view = localStorage.getItem("hd.view") || "open";
-  const profiles = {};  // customer_id -> {at, data}: the side panel, refreshed every 10 s at most
+  const profiles = {};  // customer_id -> {at, data}: the side panel and the credit gauges, refreshed every 10 s at most
 
   // ---- the walkthrough: one practice hand-off ------------------------------------------
   // The store opens in a second window, where you're the customer, with a message typed in. You press Enter there.
@@ -115,8 +114,8 @@
   }
   const showTry = (on) => { $("try").hidden = !on; $("try-show").hidden = on; localStorage.setItem("hd.try", on ? "" : "hidden"); };
   showTry(localStorage.getItem("hd.try") !== "hidden");
-  $("try-hide").addEventListener("click", () => showTry(false));
-  $("try-show").addEventListener("click", () => showTry(true));
+  $("try-hide").addEventListener("click", () => { showTry(false); $("try-show").focus(); });
+  $("try-show").addEventListener("click", () => { showTry(true); $("try-hide").focus(); });
   // "Practice again" starts the steps over without deleting anything: only tickets after this time count.
   const practiceFrom = () => localStorage.getItem("hd.practiceFrom") || "";
   function drawSteps() {
@@ -155,9 +154,10 @@
   };
   if (!VIEWS[view]) view = "open";  // an older view name from before
   const lastAt = (t) => t.messages.length ? t.messages.at(-1).at : t.at;
+  const LATE = 10 * 60000;  // waiting over 10 minutes is late: in the queue and on the ticket's tracker
   function timer(t) {
     if (t.status === "open") {
-      const late = Date.now() - new Date(t.at) > 10 * 60000;  // waiting over 10 minutes
+      const late = Date.now() - new Date(t.at) > LATE;
       return `<span class="dt-time ${late ? "late" : ""}" title="Handed off ${stamp(t.at)}">waiting ${since(t.at)}</span>`;
     }
     return `<span class="dt-time" title="${stamp(lastAt(t))}">${since(lastAt(t))} ago</span>`;
@@ -251,7 +251,6 @@
     const atBottom = !thread0 || thread0.scrollHeight - thread0.scrollTop - thread0.clientHeight < 40;
     drawn = key;
     const first = t.customer_name.split(" ")[0];
-    const mine = t.status === "claimed" && t.agent === myName();
     // Customer on the left; the team (the assistant and the person) on the right, like most help desks.
     const before = t.transcript.map((m) => m.role === "user" ? bubble("left", "customer", first, m.content)
       : bubble("right", "bot", BOT, m.content)).join("");
@@ -264,18 +263,19 @@
         <div class="hd-reply-bar"><button type="button" class="tm-btn ghost" id="draft">${icon("sparkle")} Draft with ${esc(BOT)}</button>
           <span>${esc(first)} sees you as <b>“${esc(seenAs(t.agent || myName()))}”</b></span></div>
         <div class="hd-reply-row"><textarea id="reply" placeholder="Reply to ${esc(first)}… (Enter sends, Shift+Enter for a new line)" aria-label="Reply"></textarea><button>Send</button></div></form>`
-      : t.status === "open" ? `<div class="hd-locked">${icon("hourglass")} ${esc(first)} is waiting. Claim the ticket to reply. <button type="button" id="claim2">${icon("inbox")} Claim</button></div>`
+      : t.status === "open" ? ""
       : `<div class="hd-locked">${icon("agent")} Back with ${esc(BOT)}. ${esc(BOT)} answers ${esc(first)}'s next message. Need to say more? <button type="button" id="reopen2">${icon("undo")} Reopen</button></div>`;
     $("convo").innerHTML = `
-      <div class="hd-head"><div>${face(t.customer_name, { size: "sm" })}<b>${esc(t.customer_name)}</b>${youPill(t)} ${state(t, myName())}${exampleTag(t)}${t.urgent ? ` <span class="urgent">${icon("alert")} URGENT</span>` : ""}
-        <div class="hd-sub">${t.id} · handed off ${stamp(t.at)}${t.status === "claimed" && !mine ? " · another person has it" : ""}</div></div>
+      <div class="hd-head"><div>${face(t.customer_name, { size: "sm" })}<b>${esc(t.customer_name)}</b>${youPill(t)}${exampleTag(t)}${t.urgent ? ` <span class="urgent">${icon("alert")} URGENT</span>` : ""}
+        <div class="hd-sub">${t.id}</div></div>
         <div class="hd-actions">${actions}</div></div>
+      <div class="hd-track" id="track"></div>
       <div class="hd-thread">${before}<div class="hd-sep handoff">${icon("user")} Handed off to Support · ${clock(t.at)}</div>${after}</div>
       ${composer}`;
+    trackDrawn = "";
     const thread = document.querySelector(".hd-thread");
     if (atBottom || !typed) thread.scrollTop = thread.scrollHeight;
     $("claim")?.addEventListener("click", () => claim(t));
-    $("claim2")?.addEventListener("click", () => claim(t));
     $("close")?.addEventListener("click", () => handBack(t));
     $("reopen")?.addEventListener("click", () => reopen(t));
     $("reopen2")?.addEventListener("click", () => reopen(t));
@@ -295,26 +295,67 @@
     }
   }
 
+  // ---- where the ticket is: four steps, in the pills' words (Waiting, With <name>, Back with Penny) ------------
+  // It has its own box, redrawn on every poll so its times move, while the chat redraws only when something changes.
+  // The times come from the system lines agent/helpdesk.py writes: "<name> joined the chat.", "<name> reopened the chat."
+  // and "<name> handed the chat back to Penny." (tests/test_desk_glance.py keeps those words).
+  let trackDrawn = "";
+  const span = (a, b) => { const m = Math.floor((new Date(b) - new Date(a)) / 60000);
+    return m < 1 ? "<1 min" : m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} d`; };
+  function track(t) {
+    const sys = t.messages.filter((m) => m.from === "system");
+    const joined = sys.find((m) => m.text.endsWith(" joined the chat."))?.at;
+    const took = sys.filter((m) => / (joined|reopened) the chat\.$/.test(m.text)).at(-1)?.at;  // the latest claim or reopen
+    const back = sys.filter((m) => m.text.includes(" handed the chat back to ")).at(-1)?.at;
+    const open = t.status === "open", claimed = t.status === "claimed", closed = t.status === "closed";
+    const who = t.agent && t.agent === myName() && !t.example ? "you" : t.agent || "Support";  // an example was never yours, even as "Support"
+    const replies = t.transcript.filter((m) => m.role !== "user").length;
+    const steps = [
+      ["agent", `${esc(BOT)} answered`, `${replies} ${replies === 1 ? "reply" : "replies"}`, "done"],
+      ["hourglass", open ? "Waiting" : "Waited", open ? since(t.at) : joined ? span(t.at, joined) : "",
+        open ? (Date.now() - new Date(t.at) > LATE ? "now late" : "now") : "done", `Handed off ${stamp(t.at)}`],
+      ["headset", open ? "With you" : `With ${esc(who)}`, open ? "claim it" : claimed ? (took ? `${since(took)} so far` : "") : took && back ? span(took, back) : "",
+        claimed ? "now" : closed ? "done" : ""],
+      ["agent", `Back with ${esc(BOT)}`, closed && back ? `${since(back)} ago` : "", closed ? "done" : ""],
+    ];
+    return `<ol class="tm-track hd-tt" aria-label="Where ${esc(t.id)} is">${steps.map(([ico, name, sub, cls, title]) =>
+      `<li class="${cls}"${cls.startsWith("now") ? ' aria-current="step"' : ""}${title ? ` title="${esc(title)}"` : ""}><b>${icon(cls === "done" ? "check" : ico)}</b>`
+      + `<small>${name}${sub ? `<i>${sub}</i>` : ""}${cls === "done" ? '<span class="sr"> (done)</span>' : ""}</small></li>`).join("")}</ol>`;
+  }
+  function drawTrack(t) {
+    const html = track(t);
+    if (html !== trackDrawn && $("track")) $("track").innerHTML = trackDrawn = html;
+  }
+
   // ---- beside the chat: who it is and what the assistant handed over --------------------------
-  // The checklist uses only what's on the ticket: no model call, nothing guessed.
+  // The checks use only what's on the ticket: no model call, nothing guessed. Three tiles to see at a glance;
+  // each one's title keeps the whole sentence.
   function checklist(t, p) {
     const order = t.order_id ? p?.orders.find((o) => o.id === t.order_id) : null;
     const asked = t.transcript.filter((m) => m.role === "user").length;
-    const rows = [
-      !t.order_id ? ["warn", "No order number yet. Ask for it."] : order ? ["ok", `Order ${esc(t.order_id)} found`] : ["warn", `${esc(t.order_id)} isn't on this account`],
-      t.urgent ? ["bad", "Marked urgent: a safety or money worry. Answer this first."] : ["ok", "Not urgent"],
-      ["ok", `${asked} ${asked === 1 ? "message" : "messages"} from ${esc(t.customer_name.split(" ")[0])} before the hand-off: read ${asked === 1 ? "it" : "them"}, don't ask again`],
+    const n = `${asked} ${asked === 1 ? "message" : "messages"}`, big = `${asked} <i class="u">${asked === 1 ? "message" : "messages"}</i>`;
+    const tiles = [
+      !t.order_id ? ["warn", "Order", "none yet", "No order number yet. Ask for it."]
+        : order ? ["ok", "Order", esc(t.order_id), `Order ${esc(t.order_id)} found`]
+        : ["warn", "Order", `${esc(t.order_id)}<i>not ${esc(t.customer_name.split(" ")[0])}'s</i>`, `${esc(t.order_id)} isn't on this account`],
+      t.urgent ? ["bad", "Urgent?", "Yes<i>answer first</i>", "Marked urgent: a safety or money worry. Answer this first."] : ["ok", "Urgent?", "No", "Not urgent"],
+      ["ok", "To read", big, `${n} from ${esc(t.customer_name.split(" ")[0])} before the hand-off: read ${asked === 1 ? "it" : "them"}, don't ask again`],
     ];
-    return `<ul class="hd-check">${rows.map(([k, text]) => `<li class="${k}">${{ ok: icon("ok", { cls: "teal" }), warn: icon("alert"), bad: icon("alert") }[k]} ${text}</li>`).join("")}</ul>`;
+    return `<ul class="hd-chk">${tiles.map(([k, label, value, says]) => `<li class="${k}" title="${says}"><small>${label}</small><b>${value}</b>`
+      + `<span class="hd-st">${k === "ok" ? icon("ok", { cls: "teal" }) : icon("alert")}</span></li>`).join("")}</ul>`;
+  }
+  // A customer's record, fetched at most every 10 s: for the side panel, and for a waiting credit's order total.
+  async function profileOf(id) {
+    const cached = profiles[id];
+    if (!cached || Date.now() - cached.at > 10000) {
+      const r = await fetch(`/api/customers/${encodeURIComponent(id)}/profile`).catch(() => null);
+      profiles[id] = { at: Date.now(), data: r?.ok ? await r.json() : null };
+    }
+    return profiles[id].data;
   }
   async function drawSide(t) {
-    const cached = profiles[t.customer_id];
-    if (!cached || Date.now() - cached.at > 10000) {
-      const r = await fetch(`/api/customers/${encodeURIComponent(t.customer_id)}/profile`).catch(() => null);
-      profiles[t.customer_id] = { at: Date.now(), data: r?.ok ? await r.json() : null };
-    }
+    const p = await profileOf(t.customer_id);
     if (selected !== t.id) return;
-    const p = profiles[t.customer_id].data;
     const orders = (p?.orders || []).sort((a, b) => (b.id === t.order_id) - (a.id === t.order_id))
       .map((o) => orderCard(o, { current: o.id === t.order_id })).join("");
     const html = `
@@ -322,7 +363,8 @@
         <div><b>${esc(p?.name || t.customer_name)}</b><div class="hd-sub">${esc(p?.email || "")} · ${esc(t.customer_id)}</div></div></div>
       <div class="hd-links"><a href="/crm#${esc(t.customer_id)}">${icon("card")} Open in CRM</a>${t.trace_id ? `<a href="/traces#${esc(t.trace_id)}">${icon("trace")} Trace of the hand-off</a>
         <a href="/review?trace=${esc(t.trace_id)}">${icon("tests")} Turn into an eval case</a>` : ""}</div>
-      <h4>${icon("plan")} ${esc(BOT)}'s hand-off</h4><p class="hd-summary">${esc(t.summary)}</p>${checklist(t, p)}
+      <h4>${icon("plan")} ${esc(BOT)}'s hand-off</h4>
+      <div class="hd-said">${face(BOT, { size: "xs" })}<p><span class="ai-tag">AI</span> ${esc(t.summary)}</p></div>${checklist(t, p)}
       <h4>${icon("box")} Orders</h4>${orders || "<p class='hd-none'>No orders.</p>"}
       <p class="hd-note">${icon("undo")} Return verdicts come from the same code check ${esc(BOT)} uses (agent/guardrails.py).</p>`;
     if (html !== sideDrawn) { $("side").innerHTML = sideDrawn = html; }  // redraw only on change, so selecting text works
@@ -337,6 +379,7 @@
       return;
     }
     drawConvo(t);
+    drawTrack(t);
     drawSide(t);
   }
   async function load() {
@@ -359,18 +402,33 @@
   // Approve or Decline is the only way it moves. The chat stays with the assistant meanwhile: this isn't a hand-off.
   let credits = [], limit = 0, creditsDrawn = "";
   const dollars = (n) => "$" + Number(n).toFixed(2);
+  const short = (n) => "$" + (Number.isInteger(Number(n)) ? Number(n) : Number(n).toFixed(2));
+  // A waiting credit on a gauge: the assistant's zone up to the limit, then yours up to the order's total. The scale
+  // breaks at the limit, so both zones keep room for their words whatever the order costs ($18 to $299 in the store).
+  const CUT = 35;  // the assistant's zone, in % of the bar
+  function gauge(c) {
+    const total = Number(profiles[c.customer_id]?.data?.orders.find((o) => o.id === c.order_id)?.total) || 0;
+    const top = Math.max(total, c.amount, limit + 1);
+    const at = c.amount <= limit ? CUT * c.amount / limit : CUT + (100 - CUT) * (c.amount - limit) / (top - limit);
+    const side = at - CUT > 100 - at ? "left" : "right";  // "you decide" sits on the roomier side of the pin
+    return `<div class="hd-gauge" role="img" aria-label="${short(c.amount)}, over ${esc(BOT)}'s ${short(limit)}${total ? `, on a ${short(total)} order` : ""}">
+        <b class="hd-g-pin${at > 88 ? " end" : ""}" style="left:${at.toFixed(1)}%">${short(c.amount)}</b>
+        <div class="hd-g-bar" title="The code says yes up to ${short(limit)}. Anything bigger waits for a person."><span class="auto" style="width:${CUT}%">${esc(BOT)}: yes</span><span class="you" style="text-align:${side}">you decide</span></div>
+        <div class="hd-g-scale"><span style="left:0">$0</span><span style="left:${CUT}%">${short(limit)}</span><span style="right:0">${total ? `${short(total)}, the order` : short(top)}</span></div></div>`;
+  }
   function drawApprovals() {
     const waiting = credits.filter((c) => c.status === "waiting").sort((a, b) => a.at.localeCompare(b.at));
     const decided = credits.filter((c) => c.status !== "waiting" && c.by !== "the code").slice(0, 3);
     const row = (c) => `<li class="hd-cr ${c.status}" data-credit="${esc(c.id)}">${face(c.customer_name, { size: "xs" })}
       <div class="hd-cr-what"><b>${dollars(c.amount)}</b> on ${esc(c.order_id)} for <b>${esc(c.customer_name)}</b>${youPill(c)}
-        ${c.reason ? `<span class="hd-cr-why">“${esc(c.reason)}”</span>` : ""}<span class="dt-time">${c.status === "waiting" ? `waiting ${since(c.at)}` : `${since(c.decided_at)} ago`}</span></div>
+        ${c.reason ? `<span class="hd-cr-why">“${esc(c.reason)}”</span>` : ""}<span class="dt-time">${c.status === "waiting" ? `waiting ${since(c.at)}` : `${since(c.decided_at)} ago`}</span>
+        ${c.status === "waiting" ? gauge(c) : ""}</div>
       ${c.status === "waiting"
         ? `<span class="hd-cr-do"><button type="button" class="tm-btn" data-yes>${icon("ok")} Approve</button><button type="button" class="tm-btn ghost" data-no>Decline</button></span>`
         : `<span class="pill ${c.status === "approved" ? "claimed" : "closed"}">${c.status === "approved" ? "✓ Approved" : "Declined"} by ${esc(c.by)}</span>`}</li>`;
     const html = waiting.length || decided.length ? `
       <h3>${icon("card")} Credits waiting for your yes ${waiting.length ? `<span class="hd-badge">${waiting.length}</span>` : ""}</h3>
-      <p class="hd-sub">${esc(BOT)} gives up to ${dollars(limit)} on her own. Anything bigger waits here: the code won't let it through without a person.</p>
+      ${waiting.length ? "" : `<p class="hd-sub">${esc(BOT)} gives up to ${dollars(limit)} on her own. Anything bigger waits here: the code won't let it through without a person.</p>`}
       <ul class="hd-crs">${waiting.map(row).join("")}${decided.map(row).join("")}</ul>` : "";
     if (html === creditsDrawn) return;
     creditsDrawn = html;
@@ -393,6 +451,7 @@
     const r = await fetch("/api/credits").catch(() => null);
     if (!r?.ok) return;
     ({ credits, limit } = await r.json());
+    await Promise.all([...new Set(credits.filter((c) => c.status === "waiting").map((c) => c.customer_id))].map(profileOf));  // the gauges' order totals
     drawApprovals();
   }
 

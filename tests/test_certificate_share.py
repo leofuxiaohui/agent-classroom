@@ -50,7 +50,7 @@ def test_env_example_names_the_setting():
 
 
 def test_the_paper_says_the_skills_in_job_words():
-    assert '<p class="ct-skills"><b>Skills</b>${t.skills.map(esc).join(" · ")}</p>' in CERT
+    assert '<ul class="ct-chips" aria-label="Skills">${t.skills.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>' in CERT
     for s in ("retrieval (RAG)", "tool calling", "guardrails", "evals", "LLM judges", "monitoring", "voice agents", "OpenTelemetry"):
         assert f'"{s}"' in CERT
     # the picture has room for eight
@@ -73,7 +73,7 @@ def test_the_buttons_go_to_linkedin_x_and_bluesky_and_the_name_never_goes_in_a_l
 
 def test_the_picture_is_linkedins_size_and_drawn_in_the_browser():
     assert "const W = 1200, H = 627" in CERT and 'cv.toBlob(ok, "image/png")' in CERT
-    assert "fetch(" not in CERT[CERT.index("async function card("):CERT.index("let redraw")]  # nothing is uploaded
+    assert "fetch(" not in CERT[CERT.index("async function card("):CERT.index("function show()")]  # nothing is uploaded
 
 
 def test_the_share_buttons_are_small_and_grouped_not_the_lessons_big_buttons():
@@ -87,7 +87,8 @@ def test_the_share_buttons_are_small_and_grouped_not_the_lessons_big_buttons():
 
 
 def test_the_picture_says_certificate_and_the_course_signs_its_foot():
-    pic = CERT[CERT.index("async function card("):CERT.index("let redraw")]
-    assert '"AGENT CLASSROOM · CERTIFICATE"' in pic and "COPPER POT" not in pic
+    pic = CERT[CERT.index("async function card("):CERT.index("function show()")]
+    assert '"AGENT CLASSROOM · CERTIFICATE OF COMPLETION"' in pic and "COPPER POT" not in pic
+    assert "g.fillText(t.title, X, 288)" in pic, "what it is, under the name"
     assert 'fillText("Agent Classroom", X' in pic and '"ISSUED BY THE COURSE"' in pic
     assert '["DATE", when' in pic and '["CERTIFICATE ID", cid' in pic

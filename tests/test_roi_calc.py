@@ -1,4 +1,4 @@
-"""The cost and ROI calculator (/tools/roi, workshop/roi_calc.py): a free page where anyone works out what an AI customer
+"""The ROI calculator (/tools/roi, workshop/roi_calc.py): a free page where anyone works out what an AI customer
 service agent saves, costs to run and keep up, when it pays back, and the resolution rate it needs. The sum runs in the
 browser (web/tools/roi.js); these tests check the page, what search engines read, and that the numbers the page states
 in words agree with the sum and with the measured model table."""
@@ -44,17 +44,19 @@ def _page() -> str:
 
 def test_the_page_is_public_with_its_faq_and_structured_data():
     page = _page()
-    assert "<title>AI customer service agent cost and ROI calculator | " in page
-    assert "<h1>AI customer service agent cost and ROI calculator</h1>" in page
+    assert "<title>AI customer service agent ROI calculator | " in page
+    assert "<h1>AI customer service agent ROI calculator</h1>" in page
     blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
     found = [x for b in blocks for x in (b if isinstance(b, list) else b.get("@graph", [b]))]
     kinds = {x["@type"]: x for x in found}
     app = kinds["WebApplication"]
     assert app["isAccessibleForFree"] is True and app["offers"]["price"] == "0" and app["url"].endswith("/tools/roi")
     assert [q["name"] for q in kinds["FAQPage"]["mainEntity"]] == [q for q, _ in roi_calc.FAQ]
-    assert [i["name"] for i in kinds["BreadcrumbList"]["itemListElement"]][-1] == "Cost and ROI calculator"
+    assert [i["name"] for i in kinds["BreadcrumbList"]["itemListElement"]][-1] == "ROI calculator"
     for q, a in roi_calc.FAQ:
-        assert f"<summary>{html.escape(q)}</summary><p>{html.escape(a)}</p>" in page
+        # each question shows with its answer, as on the RAG simulator: nothing to open
+        assert f'<div class="qa"><h3>{html.escape(q)}</h3><p>{html.escape(a)}</p></div>' in page
+    assert "<details>" not in page.split('class="faq"')[1].split("</section>")[0] and 'class="sticker"' not in page
     assert not re.search(r"\{[A-Z]+\}", page), "a field in roi.html was left unfilled"
 
 
@@ -196,9 +198,31 @@ def test_a_touch_keeps_its_month_tip():  # UAT row 676
     assert 'if (e.pointerType !== "mouse") return;' in JS
 
 
+def test_the_waterfall_numbers_its_bars_as_the_lines_of_the_sum():  # UAT row 689
+    # Time saved, Running it, Upkeep, Left over: lines 3, 4, 5 and 6 of the sum, each a button that finds its line.
+    assert '<svg id="fallChart" role="group"' in BODY and 'id="fallHint">point at a bar to find its line<' in BODY
+    for name, line in (('"Time saved"', 3), ('"Running it"', 4), ('"Upkeep"', 5), ('"Left over" : "Lost"', 6)):
+        assert re.search(re.escape(name) + r"[^}]*line: " + str(line), JS), name
+    assert 'role: "button"' in JS and 'e.key === "Enter"' in JS and "fall(now)" in JS
+    d = _defaults()
+    # the bars step down from what a person's time saved to what's left: the sum's own lines 3 to 6
+    saved = d["chats"] * d["res"] / 100 * (1 - d["reopen"] / 100) * d["ticket"]
+    assert round(saved) == 3008 and round(saved - d["chats"] * d["cpc"] - d["upkeep"]) == round(roi(**d)["net"]) == 2208
+
+
 def test_the_page_assets_are_served_and_versioned_by_content():
     page = _page()
-    for name in ("roi.js", "roi.css"):
+    for name in ("roi.js", "roi_csv.js", "roi.css"):
         url = re.search(rf'/static/tools/{re.escape(name)}\?v=(\w+)', page)
         assert url and url.group(1) == hashlib.sha256((TOOLS / name).read_bytes()).hexdigest()[:10]
         assert client.get(url.group(0)).status_code == 200
+
+
+def test_the_card_downloads_a_csv_to_change_in_a_spreadsheet():  # UAT row 693 (scripts/uat/roi_csv.py checks the sum)
+    page = _page()
+    assert 'id="csv"' in page and ">Download as CSV</button>" in page and 'id="share"' not in page
+    assert page.index("/static/tools/roi_csv.js") < page.index("/static/tools/roi.js")
+    csv = (TOOLS / "roi_csv.js").read_text(encoding="utf-8")
+    assert "window.roiCSV" in csv and 'download = "roi-calculator.csv"' in JS and "roiCSV(n," in JS
+    # the sheet keeps the sum's rules: res and come-backs capped at 100, as draw() does
+    assert 'Math.min(v("res"), 100)' in JS and 'Math.min(v("reopen"), 100)' in JS

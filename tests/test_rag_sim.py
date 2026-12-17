@@ -132,10 +132,19 @@ def test_a_break_names_its_step_and_rings_the_knob_that_fixes_it():
 
 
 def test_search_draws_top_k_as_one_line_not_a_tag_on_every_hit():
-    # UAT rows 670 and 675: one dashed line under hit k; hybrid shows both ranks as bars, the fused score in a tooltip
+    # UAT rows 670 and 675: one dashed line under hit k; hybrid shows both ranks as bars (and the score, row 688)
     assert '<li class="kline">' in JS and "✂ top-k 0 · nothing goes to the model" in JS
     assert not re.search(r'class="tag (in|out|rr)"', JS) and not re.search(r"\.tag\.(in|out|rr)\b", CSS)
-    assert '[["keyword", r.kr], ["meaning", r.vr]]' in JS and "1/(60 + keyword rank) + 1/(60 + meaning rank)" in JS
+    assert '[["keyword", r.kr], ["meaning", r.vr]]' in JS
+
+
+def test_every_hybrid_hit_shows_its_score_and_the_sum_is_written_out_once():
+    # UAT row 688: the fused score was in a tooltip; now each hybrid hit shows it, and one line under the list adds it up
+    assert '<div class="rr sum"><span>score</span><b>${r.s.toFixed(4)}</b></div>' in JS and 'title="Hybrid score' not in JS
+    assert "Score = 1/(${RRF_K} + keyword rank) + 1/(${RRF_K} + meaning rank)" in JS and ", and a rank past ${DEPTH} adds 0" in JS
+    assert '", nearly a tie"' in JS and '", a tie to 4 places"' in JS and '$("fuse").innerHTML = fuse' in JS
+    assert HTML.index('id="hits"') < HTML.index('id="fuse"') < HTML.index('id="goldline"')
+    assert ".rr.sum {" in CSS and ".fuse:empty { display: none; }" in CSS and ".fuse .fs { white-space: nowrap; }" in CSS
 
 
 def test_the_chunk_step_opens_on_the_best_ranked_answer_and_says_why_it_was_left_out():
@@ -205,7 +214,7 @@ def test_units_3_and_21_end_on_a_row_to_the_simulator(unit):  # UAT row 665
 
 
 def test_only_the_units_a_free_tool_drills_link_it_from_the_end_screen():
-    # Units 3 and 21 to the RAG simulator, Unit 15 to the cost and ROI calculator (tests/test_roi_calc.py), Units 8 and 9
+    # Units 3 and 21 to the RAG simulator, Unit 15 to the ROI calculator (tests/test_roi_calc.py), Units 8 and 9
     # to Trace Detective (tests/test_detective.py), Units 1, 2 and 5 to Context Chef (tests/test_chef.py)
     has = {p.stem: m.group(1) for p in (ROOT / "web" / "learn").glob("*.html")
            if (m := re.search(r'tool: \{ href: "([^"]+)"', p.read_text(encoding="utf-8")))}

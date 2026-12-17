@@ -30,9 +30,11 @@ def _tour(page):
 def test_both_pages_set_up_a_four_card_tour_with_its_own_key():
     for page, key, name in (("crm.html", "tour.crm", "CRM tour"), ("desk.html", "tour.desk", "Help desk tour")):
         t = _tour(page)
-        assert f'open: "tour-me", key: "{key}", name: "{name}"' in t
+        assert f'window.PAGE_TOUR = {{ open: "tour-me", key: "{key}", name: "{name}"' in t
         assert len(re.findall(r"\btitle: ", t)) == 4 and t.count("end: true") == 1
-        assert 'id="tour-me" aria-haspopup="dialog" aria-controls="tour"' in read(page) and "Show me around" in read(page)
+        # the yellow Tutorial button opens Kai's line and starts the tour (UAT rows 445 and 459)
+        assert ('<div><button type="button" class="tm-tut" id="tour-me" aria-haspopup="dialog" aria-controls="tour">'
+                '<i data-ico="play"></i> Tutorial</button> <b>Kai, your coach:</b>') in read(page)
 
 
 def test_the_server_loads_the_tour_only_where_a_page_sets_one_up(api):
@@ -116,7 +118,7 @@ def test_the_three_tours_look_alike_and_the_spot_follows_the_page():
     assert "grown.observe(document.body); lit.forEach((el) => grown.observe(el));" in js
 
 
-def test_kais_button_leads_to_the_page_tour_and_the_card_says_how_long(api):
+def test_kais_button_leads_to_the_page_tour_and_kais_card_is_the_tutorial(api):
     # The store's Kai button is its tour. On the CRM and the Help desk it's Ask Kai, and its panel opens with the
     # page's tour on top, so the button says both (UAT row 459).
     for path, has in (("/crm", True), ("/desk", True), ("/traces", False), ("/learn/memory", False)):
@@ -124,11 +126,25 @@ def test_kais_button_leads_to_the_page_tour_and_the_card_says_how_long(api):
         assert ("<small>Tour or a question</small>" in html) == has and ("<small>Your coach</small>" in html) != has
     kai, tour = read("kai.js"), read("tour.js")
     assert '<button type="button" class="kai-tour" id="kai-tour" hidden></button>' in kai
-    assert "tourOffer();" in kai and "show(false, false); go?.click();" in kai
-    assert "${n} cards, about a minute" in kai and 'replace(/ tour$/i, "")' in kai
-    # the card's own button keeps its outline (the pills are the filled ones) and gets its length from the tour
-    assert '<span class="tm-len">· ${PAGE.steps.length} cards</span>' in tour
-    for page in ("crm.html", "desk.html"):
-        assert 'class="tm-btn ghost tm-tour" id="tour-me"' in read(page)
+    assert "tourOffer();" in kai and "show(false, false); window.PAGE_TOUR?.start?.(open);" in kai
+    assert 'go = typeof T?.start === "function"' in kai and "if (PAGE) PAGE.start = (from) =>" in tour
+    assert 'const open = document.getElementById(PAGE ? PAGE.open || "" : "tour-open");' in tour
+    assert "if (!PAGE && !open) return;" in tour
+    assert "A tutorial, about a minute" in kai and 'replace(/ tour$/i, "")' in kai and "cards, about" not in kai
+    assert "tm-len" not in tour and "tm-len" not in read("style.css")
+    # Kai's card opens on a yellow Tutorial button for the quick tour, and its ✕ folds it into a Show me around button
+    # by the title, on both pages (the owner, 2026-12-16: "remove the black box", "the card can be close into show me
+    # around", then "i want the tutorial button (yellow) back")
+    show = ('<button type="button" class="tm-btn ghost tm-show" id="try-show" hidden><span class="tm-tag">Tutorial</span>'
+            ' Show me around</button></p></section>')
+    for page, key in (("crm.html", "crm.try"), ("desk.html", "hd.try")):
+        html = read(page)
+        assert show in html and 'id="try">' in html and html.count('id="tour-me"') == 1
+        assert '<button type="button" class="tm-x" id="try-hide" aria-label="Fold the tutorial into Show me around">✕</button>' in html
+        assert f'localStorage.setItem("{key}", on ? "" : "hidden")' in html and f'localStorage.getItem("{key}") !== "hidden"' in html
+        assert '$("try-hide").addEventListener("click", () => { showTry(false); $("try-show").focus(); });' in html
+    css = read("style.css")
+    assert "tm-tour" not in css and ".tm-tag {" in css and ".tm-show {" in css and ".tm-tut {" in css
+    assert "background: #fcd34d; color: #422006; border: 1px solid #d97706;" in css
     # its display: flex would beat [hidden], and the row would show on every page (it did, in the first UAT run)
     assert ".kai-tour[hidden] { display: none; }" in read("style.css")

@@ -44,8 +44,9 @@ def test_the_page_shows_both_levels_and_opens_on_one():
         "the page says Advanced, not optional"
 
 
-def test_the_bosses_stay_a_bonus():
-    assert "bosses" in CERT and "boss" not in CERT.split("const TIERS", 1)[1].split("};", 1)[0]
+def test_the_bosses_stay_off_the_paper():
+    # they're a game score: the progress page shows them, the certificate never needs them
+    assert "boss" not in CERT.split("<script>", 1)[1]
 
 
 def test_the_end_of_a_unit_and_the_continue_card_know_both_levels():

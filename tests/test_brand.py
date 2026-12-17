@@ -61,7 +61,7 @@ def test_the_landing_page_and_the_certificate_say_agent_classroom():
     assert "ld-kicker" not in landing  # the owner cut the kicker; the footer and the tab title name the course
     assert "<p>Agent Classroom is a free, hands-on course:" in landing  # the footer names it, as the blog's does (HOME_SOP B2, C4)
     cert = read("certificate.html")
-    assert cert.count("Agent Classroom · Copper Pot") == 2 and cert.count('<div class="ct-sign"><b>Agent Classroom</b><small>Issued by the course</small></div>') == 2
+    assert cert.count('<span class="nw">Agent Classroom</span><span class="ct-kdot"> · </span><span class="nw">Certificate of completion</span>') == 2 and "Copper Pot" not in cert and cert.count('<div class="ct-sign"><b>Agent Classroom</b><small>Issued by the course</small></div>') == 2
     assert "Kai, your coach" not in cert  # the course signs it, not the coach
     for name in ("landing.html", "certificate.html", "learn/lesson.js"):
         assert "Agent Workshop" not in read(name), name

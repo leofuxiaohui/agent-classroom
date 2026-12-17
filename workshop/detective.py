@@ -224,12 +224,12 @@ def render(base: str) -> str:
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
         seo._crumbs(base, ("Home", "/"), ("Tools", "/tools"), ("Trace Detective", PATH)))
     # The games' shared look, then this game's, after the blog's: a rule of the same weight in detective.css wins.
-    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.og_card("home"), base),
+    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.tool_card("detective"), base),
                      ld=ld + "".join(f'<link rel="stylesheet" href="{_v(n)}">' for n in ("games.css", "detective.css")))
     course, posts = _links()
     body = (TOOLS / "detective.html").read_text(encoding="utf-8")
     body = body[body.index("-->") + 3:].lstrip() if body.startswith("<!--") else body  # its note names the fields below
-    for k, v in {"{COURSE}": course, "{POSTS}": posts, "{CODE}": f"{seo.REPO}/blob/main/web/tools/detective.js",
+    for k, v in {"{COURSE}": course, "{POSTS}": posts, "{CODE}": f"{seo.REPO}/blob/main/web/tools/detective.js", "{SHARE}": seo.tool_share("detective"),
                  "{FAQ}": "\n".join(f"<details><summary>{html.escape(q)}</summary><p>{html.escape(a)}</p></details>" for q, a in FAQ)}.items():
         body = body.replace(k, v)
     game = json.dumps(data()).replace("</", "<\\/")  # raw text in a script tag: only "</" could end it early
@@ -237,7 +237,7 @@ def render(base: str) -> str:
     return (head + f"""<body>{seo._bar("tools")}<main class="gm-page td-page">
 {body}</main>{seo.FOOT}
 <script id="td-data" type="application/json">{game}</script>
-<script src="{_v("detective.js")}" defer></script></body></html>""")
+{seo.TOOL_SHARE_JS}<script src="{_v("detective.js")}" defer></script></body></html>""")
 
 
 @router.get(PATH, response_class=HTMLResponse)

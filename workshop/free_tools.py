@@ -15,24 +15,31 @@ from workshop import chef, detective, rag_sim, roi_calc
 
 router = APIRouter()
 PATH = "/tools"
-TITLE = "Free tools for building AI customer service agents"
-DESCRIPTION = ("Free tools for building an AI customer service agent: a RAG simulator, a cost and ROI calculator, and games on "
+TITLE = "Free tools and games for building AI customer service agents"
+DESCRIPTION = ("Free tools for building an AI customer service agent: a RAG simulator, an ROI calculator, and games on "
                "reading traces and packing context.")
 # (path, name, what you do there, its open button, its print)
 TOOLS = [(rag_sim.PATH, "RAG simulator", "Ask a store's help center a question and watch every step: chunking, embeddings, "
           "keyword and vector search, the prompt and the model's answer. Then break it on purpose.", "Try the simulator", "rag"),
-         (roi_calc.PATH, "Cost and ROI calculator", "Work out what an AI customer service agent saves, what it costs to run "
+         (roi_calc.PATH, "ROI calculator", "Work out what an AI customer service agent saves, what it costs to run "
           "and keep up, and when it pays back. Type your own numbers and see every line of the sum.", "Open the calculator", "roi"),
          (detective.PATH, "Trace Detective", "A game: seven complaints about an AI agent and the traces of the chats behind them. Find "
           "the span that caused each one, then say where the fix goes: code, the prompt or the articles.", "Play the game", "detective"),
          (chef.PATH, "Context Chef", "A game: customers ask an AI agent things, and you fill her context window with just what "
           "each question needs. Miss a fact and she guesses; overfill it and the oldest spills out.", "Play the game", "chef")]
 
+# Each tool's share picture (seo.tool_card; scripts/make_og.py draws web/og/tool-<key>.jpg): its print, a line that
+# says what you get, and a chip for what it is. A change here makes the picture stale until make_og redraws it.
+CARDS = {"rag": ("RAG simulator: watch every step, then break it", "Free tool"),
+         "roi": ("What would an AI support agent save you?", "Free calculator"),
+         "detective": ("Trace Detective: find where the AI agent went wrong", "Free game"),
+         "chef": ("Context Chef: pack an AI agent's context window", "Free game")}
+
 
 def _pic(key: str) -> str:
-    """The card's print: a card catalog lifting one gold card (RAG), a coin plant beside an hourglass (ROI), a cork
-    strip of pinned cards with one gold card holding a fingerprint (Trace Detective). alt is
-    empty: the card's title, in the same link, says where it goes."""
+    """The card's print: a card catalog lifting one gold card (RAG), a coin plant beside an hourglass (ROI), a lens
+    over a trace's span strips with one strip gold (Trace Detective), a glass jug filled in layers to one gold line
+    (Context Chef). alt is empty: the card's title, in the same link, says where it goes."""
     small, big = (seo.stamp_art(f"/static/art/tools-{key}-hero{w}.webp") for w in ("-720", ""))
     return (f'<img class="bl-pic" alt="" src="{small}" srcset="{small} 720w, {big} 1440w" '
             'sizes="(max-width: 700px) calc(100vw - 32px), 520px" width="720" height="240" decoding="async">')
@@ -55,7 +62,7 @@ def render(base: str) -> str:
     cards = "".join(_card(*t) for t in TOOLS)
     return (head + f"""<body>{seo._bar("tools")}<main class="bl-wrap bl-tools">
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Tools</nav>
-<h1>Free tools</h1>
+<h1>Tools &amp; Games</h1>
 <ul class="bl-list bl-grid">{cards}</ul></main>{seo.FOOT}</body></html>""")
 
 

@@ -268,6 +268,7 @@
   }
 
   function endView() {
+    const menu = window.Share && !Share.sys() ? ' aria-haspopup="menu" aria-expanded="false"' : "";  // a laptop's Share opens a menu
     const r = right(), n = S.dishes.length, stars = r.reduce((a, d) => a + d.stars, 0);
     const missed = n - r.length, forgot = S.dishes.filter((d) => d.missing.includes("chat")).length;
     const spills = S.dishes.filter((d) => d.spilled.length).length;
@@ -279,7 +280,7 @@
         <div class="quote"><span class="st" aria-hidden="true">★</span> ${stars} of ${n * 3} stars · <b>${usd(S.tips)}</b> in tips${newBest ? ' · <span class="nb">New best!</span>' : ""}</div>
         <div class="dare">Can you pack a leaner pot?</div>
         <div class="url">agentclassroom.dev/tools/chef</div></div>
-      <div class="gm-row ch-acts"><button type="button" class="gm-btn" data-share>Share</button>
+      <div class="gm-row ch-acts"><button type="button" class="gm-btn" data-share${menu}>Share</button>
         <button type="button" class="gm-btn ghost" data-again>Play again</button><span class="gm-flash" role="status">${esc(flash)}</span></div>
       ${ladder(S.tips)}
       <div class="gm-card ch-nightc"><h2>Your night</h2><ul class="ch-night">${S.dishes.map((d, j) => {
@@ -316,10 +317,13 @@
     }
   }
 
-  async function share() {
+  // Share: web/share.js (seo.TOOL_SHARE_JS) opens the blog's menu on a laptop, this line drafted for LinkedIn, X and
+  // Bluesky, and the share sheet on a phone. Without it, the line and the link go on the clipboard.
+  async function share(btn) {
     const r = right().length, n = S.dishes.length;
     const text = `I served ${r} of ${n} dishes right in Context Chef: ${usd(S.tips)} in tips, ${rank(S.tips)}. Can you pack a leaner pot?`;
     const url = location.origin + "/tools/chef";
+    if (window.Share) { Share.press(btn, { url, title: "Context Chef", text }); return; }
     try {
       if (navigator.share) { await navigator.share({ title: "Context Chef", text, url }); return; }
       await navigator.clipboard.writeText(`${text} ${url}`);
@@ -334,7 +338,7 @@
     if (b.dataset.item) toggle(b.dataset.item);
     else if ("fire" in b.dataset) fire();
     else if ("next" in b.dataset) next();
-    else if ("share" in b.dataset) share();
+    else if ("share" in b.dataset) share(b);
     else if ("again" in b.dataset) again();
     else if ("relax" in b.dataset && !clockLocked()) { S.relaxed = !S.relaxed; save(); render(); }
   });

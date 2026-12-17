@@ -352,6 +352,9 @@ article td code { overflow-wrap: anywhere; }
   box-shadow: 2px 2px 0 var(--ink); cursor: pointer; white-space: nowrap; }
 .bl-sh:hover { background: #eef7f4; } .bl-sh[aria-expanded=true] { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
 .bl-sh svg, .bl-share svg { width: 15px; height: 15px; flex: none; }
+/* A free tool's title and its Share pill (seo.tool_share): the pill beside the title, under it when there's no room */
+.tl-title { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 4px; }
+.tl-title .bl-sh { margin-left: 0; flex: none; }
 .bl-share { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 30px 0;
   padding: 16px 0; border-block: 2px solid var(--line); }
 .bl-share > p { margin: 0; font-size: 16px; } .bl-share > p b { font-weight: 750; }
@@ -886,15 +889,26 @@ def og_card(p: dict | str | None) -> dict:
     return {"name": p["slug"], "kind": "post", "title": p["title"], "print": s[1].split("/static/art/", 1)[1] if s else ""}
 
 
+def tool_card(key: str) -> dict:
+    """A free tool's share picture, laid out as a post's: its print from /tools in the frame, its own line under it and
+    a chip that says what it is ("Free game"), from workshop/free_tools.py CARDS."""
+    from workshop import free_tools  # it imports this module, so not at the top
+    title, chip = free_tools.CARDS[key]
+    pic = stamp_art(f"/static/art/tools-{key}-hero.webp").split("/static/art/", 1)[1]
+    return {"name": f"tool-{key}", "kind": "post", "title": title, "chip": chip, "print": pic}
+
+
 def og_cards() -> list[dict]:
-    """Every share picture scripts/make_og.py draws: the blog's, the course's, and one per post."""
-    return [og_card(None), og_card("home")] + [og_card(p) for p in posts()]
+    """Every share picture scripts/make_og.py draws: the blog's, the course's, one per free tool and one per post."""
+    from workshop import free_tools
+    return ([og_card(None), og_card("home")] + [tool_card(t[-1]) for t in free_tools.TOOLS]
+            + [og_card(p) for p in posts()])
 
 
 def og_stamp(card: dict) -> str:
     """The site's name (a rename makes every picture stale), what else is on the card, and the title. A post's print
     carries its ?v= hash, so a redrawn print makes its card stale too."""
-    extra = card.get("print") or " / ".join(filter(None, [card.get("chip"), card.get("lede")]))
+    extra = " / ".join(filter(None, [card.get("print"), card.get("chip"), card.get("lede")]))
     return f"{SITE_NAME} | {card['kind']} | {extra} | {card['title']}"
 
 
@@ -2100,6 +2114,26 @@ def _share_btn() -> str:
     return f' · <button type="button" class="bl-sh" data-share aria-haspopup="menu" aria-expanded="false">{_UP}Share</button>'
 
 
+def tool_share(key: str) -> str:
+    """A free tool's Share pill, beside its title as a post's is by its byline (BLOG_SOP F13): TOOL_SHARE_JS gives it
+    the tool's address and its card's line (workshop/free_tools.py CARDS). The page fills {SHARE} with it."""
+    from workshop import free_tools  # it imports this module, so not at the top
+    title = html.escape(free_tools.CARDS[key][0])
+    return (f'<button type="button" class="bl-sh" data-share data-title="{title}" aria-haspopup="menu" '
+            f'aria-expanded="false">{_UP}Share</button>')
+
+
+# web/share.js and the pill's binding, on each free tool's page before its own script: a game's end-screen Share calls
+# Share.press with its own words.
+TOOL_SHARE_JS = "<script>" + SHARE_JS + """
+(() => {
+  if (!window.Share) return;
+  document.querySelectorAll('.tl-title [data-share]').forEach(b =>
+    Share.button(b, { url: location.origin + location.pathname, title: b.dataset.title || document.title }));
+})();
+</script>"""
+
+
 def share_row(url: str, title: str) -> str:
     """After the Try it card (before the FAQ when a post has none): Copy link and the three posts in a row, or on a
     phone one button for its share sheet (BLOG_SOP F13)."""
@@ -2487,9 +2521,9 @@ def llms_txt(base: str) -> str:
     lines += [f"- [Unit {p['unit_n']}: {p['title']}]({base}/blog/{p['slug']}.md): {p['description']}" for p in posts() if p.get("unit")]
     lines += ["", "## The course", "", f"- [Roadmap]({base}/units): every unit in order, and where you are", f"- [Glossary]({base}/glossary): every term the course uses",
               f"- [About]({base}/about): who made the course, {OWNER}",
-              f"- [Free tools]({base}/tools): the free tools below, each on one page",
+              f"- [Tools & Games]({base}/tools): the free tools and games below, each on one page",
               f"- [RAG simulator]({base}/tools/rag): a free tool to see chunking, search and the prompt in RAG, and break each on purpose",
-              f"- [Cost and ROI calculator]({base}/tools/roi): a free tool to work out what an AI customer service agent saves, costs to run, and when it pays back",
+              f"- [ROI calculator]({base}/tools/roi): a free tool to work out what an AI customer service agent saves, costs to run, and when it pays back",
               f"- [Trace Detective]({base}/tools/detective): a free game: read an AI agent's traces, find the span that caused each complaint, and say where the fix goes",
               f"- [Context Chef]({base}/tools/chef): a free game: pack an AI agent's context window with just what each customer asks, and watch what spills",
               f"- [The code on GitHub]({REPO}): the agent, the site and the course, to clone and run",

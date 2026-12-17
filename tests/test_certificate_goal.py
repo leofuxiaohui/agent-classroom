@@ -12,7 +12,7 @@ import server
 ROOT = Path(__file__).resolve().parents[1]
 CERT = (ROOT / "web" / "certificate.html").read_text(encoding="utf-8")
 LOCKED = CERT.split("function locked(t) {", 1)[1].split("function paper(t) {", 1)[0]
-PAPER = CERT.split("function paper(t) {", 1)[1].split("let redraw", 1)[0]
+PAPER = CERT.split("function paper(t) {", 1)[1].split("function show()", 1)[0]
 
 
 def test_the_locked_view_is_the_certificate_veiled_not_a_checklist_under_it():
@@ -38,7 +38,7 @@ def test_status_shows_for_both_levels():
     assert '.ct-st.plus small::after { content: " · Advanced"' in CERT
     assert "earned(TIERS.basic)" in LOCKED and 'data-go="advanced"' in LOCKED, "Basic points on to Advanced"
     page = TestClient(server.app).get("/certificate?tier=advanced")
-    assert page.status_code == 200 and "Advanced certificate" in page.text
+    assert page.status_code == 200 and "AI Agent Builder" in page.text
 
 
 def test_you_can_type_your_name_before_you_finish_and_it_stays_in_this_browser():
@@ -54,10 +54,10 @@ def test_you_can_type_your_name_before_you_finish_and_it_stays_in_this_browser()
 
 
 def test_the_earned_path_is_unchanged():
-    assert "redraw = earned(t) ? paper(t) : (locked(t), null);" in CERT
+    assert "if (earned(t)) paper(t); else locked(t);" in CERT
     assert "Your name, as it should appear" in PAPER and 'id="ct-print"' in PAPER and 'id="ct-share"' in PAPER
     assert '<article class="ct-paper ${t.cls}">' in PAPER and 'class="ct-seal"' in PAPER and "ct-ghost" not in PAPER
-    assert '<ol class="ct-list" start="0">' in PAPER and "<small>Certificate ID</small>${esc(id(name))}" in PAPER
+    assert '<ul class="ct-chips" aria-label="Skills">' in PAPER and "<small>Certificate ID</small>${esc(id(name))}" in PAPER
     assert ".ct-form, .ct-note, .ct-head, .ct-tiers, .ct-up" in CERT.split("@media print", 1)[1]
 
 
@@ -74,10 +74,11 @@ def test_the_blank_name_line_takes_you_to_the_field_and_nothing_prints_without_a
     assert "prefers-reduced-motion: reduce" in PAPER, "the scroll to the field jumps when you've asked for less motion"
 
 
-def test_the_bosses_are_in_plain_words_and_the_course_signs_it():
-    # whoever reads the certificate doesn't know a hard case's name: it says what one is, and how many
-    tail = CERT.split('fetch("/api/progress")', 1)[1] if 'fetch("/api/progress")' in CERT else CERT
-    assert "stress tests with hard customers" in tail and "b.name" not in tail.split("stress tests", 1)[0][-400:]
-    assert "beat.join(" not in CERT
+def test_the_paper_is_for_whoever_sees_it_posted_and_the_course_signs_it():
+    # no game score (level, XP, stress tests) and no demo store: those read as a fail, or as someone else's brand
+    for gone in ("lv.xp", "Level ${lv.n}", "stress tests", "/api/progress", "Copper Pot"):
+        assert gone not in CERT.split("<script>", 1)[1], gone
+    assert CERT.count("<p>This certifies that</p>") == 2 and CERT.count('<span class="nw">Agent Classroom</span><span class="ct-kdot"> · </span><span class="nw">Certificate of completion</span>') == 2
+    assert CERT.count('<b>Capstone project</b> · ${esc(t.cap)}') == 2, "Penny is one capstone line, locked or earned"
     assert "window.face" not in CERT, "no coach's face on the paper: the course signs it"
     assert CERT.count("<b>Agent Classroom</b><small>Issued by the course</small>") == 2

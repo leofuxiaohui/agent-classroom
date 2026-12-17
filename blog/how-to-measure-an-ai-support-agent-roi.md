@@ -117,7 +117,7 @@ Those who do answer lean to strong feelings, delighted or angry. A [study of mor
 
 Add the month's model cost and the cost of the chats the agent hands to a person, then divide by the chats it resolved. Divide by every chat and you get cost per chat, which counts the chats that fixed nothing as if they were worth something. The ROI comparison is cost per resolution against what a person costs to resolve the same chat.
 
-The hand-offs are most of the cost. At the measured $0.14 per 1,000 conversations, the model is $0.00014 a conversation. To see the size of it, take a made-up ticket cost: a person handling a ticket costs $5. Suppose 1 chat in 20 is handed off. Then the hand-offs add $0.25 a conversation, over a thousand times the model. To use your own figures, multiply your handed-off share by your cost per ticket, or put them in the free [cost and ROI calculator](/tools/roi), which shows every line of the sum.
+The hand-offs are most of the cost. At the measured $0.14 per 1,000 conversations, the model is $0.00014 a conversation. To see the size of it, take a made-up ticket cost: a person handling a ticket costs $5. Suppose 1 chat in 20 is handed off. Then the hand-offs add $0.25 a conversation, over a thousand times the model. To use your own figures, multiply your handed-off share by your cost per ticket, or put them in the free [ROI calculator](/tools/roi), which shows every line of the sum.
 
 [fig: cost]
 

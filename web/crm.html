@@ -1,9 +1,9 @@
 <section class="hero page-head"><p class="ls-kicker">Store tool</p><h1><i data-ico="card" data-tone="teal"></i>CRM</h1>
-<p class="lede">Everything the store knows about a customer, in one place. Read-only.</p></section>
-<div class="tm-tip panel">
+<p class="lede">Everything the store knows about a customer, in one place. Read-only.
+  <button type="button" class="tm-btn ghost tm-show" id="try-show" hidden><span class="tm-tag">Tutorial</span> Show me around</button></p></section>
+<div class="tm-tip panel" id="try">
   <span id="lead-face"></span>
-  <div><b>Kai, your coach:</b> “Every customer, in one place. Press <b><i data-ico="agent"></i> See it as __ASSISTANT__</b> to see only the part __ASSISTANT__ gets.”
-    <button type="button" class="tm-btn ghost tm-tour" id="tour-me" aria-haspopup="dialog" aria-controls="tour"><i data-ico="play"></i> Show me around</button>
+  <div><button type="button" class="tm-tut" id="tour-me" aria-haspopup="dialog" aria-controls="tour"><i data-ico="play"></i> Tutorial</button> <b>Kai, your coach:</b> “Every customer, in one place. Press <b><i data-ico="agent"></i> See it as __ASSISTANT__</b> to see only the part __ASSISTANT__ gets.”
     <ol class="hd-steps" id="steps" aria-label="Your turn: two steps"></ol>
     <p class="hd-now" id="step-now" aria-live="polite"></p>
     <details class="tm-how"><summary><i data-ico="search"></i> How it works</summary><ul>
@@ -11,6 +11,7 @@
       <li><i data-ico="undo" data-tone="teal"></i> <b>Return verdicts</b> come from <code>check_return()</code> in <code>agent/guardrails.py</code>: code decides, not the model (<a class="tm-lesson" href="/learn/guardrails">Guardrails</a>).</li>
       <li><i data-ico="ticket" data-tone="teal"></i> <b>Tickets and chats</b> are the team's. __ASSISTANT__ opens tickets but can't read them, and remembers only the chat it's in (<a class="tm-lesson" href="/learn/memory">Memory</a>).</li>
     </ul></details></div>
+  <button type="button" class="tm-x" id="try-hide" aria-label="Fold the tutorial into Show me around">✕</button>
 </div>
 <div class="crm-grid">
   <aside class="panel crm-list">
@@ -26,6 +27,12 @@
   lessons();
   const $ = (id) => document.getElementById(id);
   $("lead-face").outerHTML = face("Kai");
+  // Kai's card is the tutorial: its yellow Tutorial button starts the tour, and its ✕ folds it into a Show me around
+  // button by the title, as on the Help desk.
+  const showTry = (on) => { $("try").hidden = !on; $("try-show").hidden = on; localStorage.setItem("crm.try", on ? "" : "hidden"); };
+  showTry(localStorage.getItem("crm.try") !== "hidden");
+  $("try-hide").addEventListener("click", () => { showTry(false); $("try-show").focus(); });
+  $("try-show").addEventListener("click", () => { showTry(true); $("try-hide").focus(); });
   // Kai's four-card tour of this page (web/tour.js draws it): the list, who sees what, the one press, your turn.
   window.PAGE_TOUR = { open: "tour-me", key: "tour.crm", name: "CRM tour", steps: [
     { at: ".crm-list", point: `${bot} never sees this list`, title: "The customers",

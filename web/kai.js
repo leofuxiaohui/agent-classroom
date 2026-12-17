@@ -156,19 +156,19 @@
   open.addEventListener("click", () => show(!S.open));
   // On a page with a tour of its own (the CRM, the Help desk: window.PAGE_TOUR, drawn by web/tour.js), the panel
   // opens with the tour on top, so Kai's button is the way back to it, as on the store. It closes the panel and
-  // presses the page's own tour button. The page's script sets PAGE_TOUR after this file runs, so it's read here.
+  // starts the tour (PAGE_TOUR.start(), set by web/tour.js), as the yellow Tutorial button on Kai's card does, which
+  // may be folded away. The page's script sets PAGE_TOUR after this file runs, so it's read here.
   const tourRow = $("kai-tour");
   function tourOffer() {
-    const T = window.PAGE_TOUR, go = T && document.getElementById(T.open);
+    const T = window.PAGE_TOUR, go = typeof T?.start === "function";
     tourRow.hidden = !go;
     if (!go) return;
-    const n = T.steps.length, where = String(T.name || "").replace(/ tour$/i, "") || "this page";
+    const where = String(T.name || "").replace(/ tour$/i, "") || "this page";
     tourRow.innerHTML = `<span class="kai-tour-ico" aria-hidden="true">&#9654;</span><span><b>Show me around the ${esc(where)}</b>`
-      + `<small>${n} cards, about a minute</small></span>`;
+      + `<small>A tutorial, about a minute</small></span>`;
   }
   tourRow.addEventListener("click", () => {
-    const go = document.getElementById(window.PAGE_TOUR?.open || "");
-    show(false, false); go?.click();
+    show(false, false); window.PAGE_TOUR?.start?.(open);
   });
   // Anything with data-kai opens the panel too, like Kai's chips on a unit's Intro. data-kai="a question" asks it.
   document.addEventListener("click", (e) => {

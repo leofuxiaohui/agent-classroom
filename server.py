@@ -88,7 +88,7 @@ app.include_router(skill_lab.router)  # Unit 22's API: Penny's skills, which one
 app.include_router(observe_lab.router)  # Unit 23's API: Penny's spans, Phoenix, the pilot week's questions, what leaves the laptop (workshop/observe_lab.py)
 app.include_router(observe_lab.receiver)  # Unit 23's own OTLP receiver at /otlp, so Trace export needs nothing installed
 app.include_router(rag_sim.router)  # the free RAG simulator at /tools/rag and its capped API (workshop/rag_sim.py)
-app.include_router(roi_calc.router)  # the free cost and ROI calculator at /tools/roi (workshop/roi_calc.py)
+app.include_router(roi_calc.router)  # the free ROI calculator at /tools/roi (workshop/roi_calc.py)
 app.include_router(detective.router)  # Trace Detective, the free game at /tools/detective (workshop/detective.py)
 app.include_router(chef.router)  # Context Chef, the free game at /tools/chef (workshop/chef.py)
 app.include_router(free_tools.router)  # the free tools page at /tools, which Tools in every top bar opens (workshop/free_tools.py)

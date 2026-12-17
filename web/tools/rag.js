@@ -560,12 +560,13 @@ function renderSearch() {
   const qt = new Set(tokenize(C.q)), inP = new Map(C.ids.map((i, n) => [i, n + 1]));
   const max = C.ranked.length ? C.ranked[0].s : 1, show = C.ranked.slice(0, Math.max(6, C.k));
   const hy = C.method === "hybrid", rw = n => n && n <= DEPTH ? Math.max(6, (DEPTH + 1 - n) / DEPTH * 100) : 0;
-  // hybrid: each hit's two ranks, which say why it's there (only the top 20 of each count); the fused score is in the tooltip
-  const ranks = r => [["keyword", r.kr], ["meaning", r.vr]].map(([l, n]) => `<div class="rr"><span>${l}</span><b>${n ? "#" + n : "–"}</b><div class="bar"><i style="width:${rw(n).toFixed(0)}%"></i></div></div>`).join("");
+  // hybrid: each hit's two ranks, which say why it's there (only the top 20 of each count), and the score they add up to
+  const ranks = r => [["keyword", r.kr], ["meaning", r.vr]].map(([l, n]) => `<div class="rr"><span>${l}</span><b>${n ? "#" + n : "–"}</b><div class="bar"><i style="width:${rw(n).toFixed(0)}%"></i></div></div>`).join("")
+    + `<div class="rr sum"><span>score</span><b>${r.s.toFixed(4)}</b></div>`;
   const items = show.map((r, n) => {
     const c = C.cut.chunks[r.i], p = inP.get(r.i), sc = C.method === "keyword" ? r.s.toFixed(1) : C.method === "meaning" ? r.s.toFixed(2) : r.s.toFixed(4);
     const tags = C.gold.has(r.i) ? `<div class="tags"><span class="tag gold">★ holds the answer</span></div>` : "";
-    const score = hy ? `<div class="scw" title="Hybrid score ${sc}: 1/(60 + keyword rank) + 1/(60 + meaning rank)">${ranks(r)}</div>`
+    const score = hy ? `<div class="scw">${ranks(r)}</div>`
       : `<div class="scw"><div class="sc">${sc}</div><div class="bar"><i style="width:${Math.max(3, 100 * r.s / max).toFixed(0)}%"></i></div></div>`;
     return `<li class="hit${p ? " in" : ""}${hy ? " hy" : ""}" data-i="${r.i}"${p ? ` data-slot="${p}"` : ""}><span class="rk">${p ? slot(p, p, r.i) : n + 1}</span><div><div class="hl">${esc(C.label(c))}</div><div class="sn">${snippet(C.text(c), qt, C.method !== "meaning")}</div>${tags}</div>${score}</li>`;
   });
@@ -576,6 +577,16 @@ function renderSearch() {
     : `✂ top-k ${C.k} · above the line goes to the model · below stays out`;
   if (items.length) items.splice(Math.min(C.k, items.length), 0, `<li class="kline">${kline}</li>`);
   $("hits").innerHTML = items.length ? items.join("") : `<li class="hit"><span class="rk">–</span><div class="sn">${C.q ? "No chunk shares a word with your question, so keyword search finds nothing." : "Type a question to search."}</div></li>`;
+  // hybrid: the sum written out once, for the top hit and the one with the answer (or #2), so the order can be checked by hand
+  let fuse = "";
+  if (hy && C.ranked.length > 1) {
+    const gi = C.ranked.findIndex(r => C.gold.has(r.i)), j = gi > 0 && gi < show.length ? gi : 1, a = C.ranked[0], b = C.ranked[j];
+    const part = n => n && n <= DEPTH ? `1/${RRF_K + n}` : "0", zero = [a.kr, a.vr, b.kr, b.vr].some(n => !n || n > DEPTH);
+    const sum = (r, n) => `<span class="fs">#${n}: ${part(r.kr)} + ${part(r.vr)} = <b>${r.s.toFixed(4)}</b></span>`;
+    const tie = a.s.toFixed(4) === b.s.toFixed(4) ? ", a tie to 4 places" : (a.s - b.s) / a.s < .02 ? ", nearly a tie" : "";
+    fuse = `Score = 1/(${RRF_K} + keyword rank) + 1/(${RRF_K} + meaning rank)${zero ? `, and a rank past ${DEPTH} adds 0` : ""}. ${sum(a, 1)}. ${sum(b, j + 1)}${tie}.`;
+  }
+  $("fuse").innerHTML = fuse;
   const more = C.ranked.length - show.length;
   $("s4note").textContent = more > 0 ? `${more} more chunks scored lower.` : "";
   let g = "", miss = true;

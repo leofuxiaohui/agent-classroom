@@ -1,4 +1,4 @@
-// The cost and ROI calculator (/tools/roi): the whole sum runs here, in the browser, so nothing typed leaves the page.
+// The ROI calculator (/tools/roi): the whole sum runs here, in the browser, so nothing typed leaves the page.
 // D is Copper Pot's starting numbers: round guesses, except cpc, gpt-6-luna's measured cost per chat (WORKSHOP.md).
 // tests/test_roi_calc.py reads D from this line and checks the FAQ's numbers against the same sum.
 const D = { chats: 2000, ticket: "4.00", mins: 8, rate: 30, res: 40, reopen: 6, cpc: 0.00021, build: 5000, upkeep: 800 };
@@ -75,7 +75,7 @@ function draw() {
   $("paySub").innerHTML = (b > 0 ? `It starts at ${usd(-b)}, the build, and ` : "With nothing to build, it ")
     + (net > 0 ? `climbs ${usd(net)} a month.` : net < 0 ? `falls ${usd(-net)} a month.` : "stays there.")
     + `<span class="sr"> After ${span(pay)} months: ${signed(net * span(pay) - b)}.</span>`;
-  now = { res, be, b, net, pay };
+  now = { res, be, b, net, pay, saved, run, u };
   meter(now); moveLine(now); stick();
   $("pbNet").textContent = net >= 0 ? `Saves ${usd(net)} a month` : `Loses ${usd(-net)} a month`;
   $("pbPay").textContent = pay === null ? "never pays back" : `pays back in ${months(pay)}`;
@@ -108,6 +108,7 @@ function draw() {
   ];
   $("sum").innerHTML = S.map(([h, L]) => `<h3>${h}</h3><ol class="sum">` + L.map(([w, r, cls]) =>
     `<li class="${cls || ""}"><span class="w">${w}</span><span class="r">${r}</span></li>`).join("") + "</ol>").join("");
+  fall(now);
 
   for (const ch of document.querySelectorAll("[data-res]")) ch.setAttribute("aria-pressed", String(+ch.dataset.res === v("res")));
   for (const ch of document.querySelectorAll("[data-cpc]")) ch.setAttribute("aria-pressed", String(+ch.dataset.cpc === cpc));
@@ -225,15 +226,72 @@ $("payLine").addEventListener("pointerleave", (e) => {
   for (const s of [".guide", ".at"]) $("payLine").querySelector(s)?.setAttribute("opacity", 0);
 });
 
+// Where each month's money goes, above the sum: what a person's time saved, less running it and the upkeep, leaves what's
+// left. Each bar carries the number of its line in the sum; pointing at one (or focusing it) lights that line, and a
+// click, a tap or Enter goes to it. It redraws at once on every change: nothing moves.
+const FALL = { H: 210, T: 26, B: 46 };
+if (matchMedia("(hover: none)").matches) $("fallHint").textContent = "tap a bar to find its line";
+// found is the line lit now; kept is the line a click (or Enter) went to, which stays lit until a press elsewhere
+let found = null, kept = 0;
+function find(line) {
+  found?.classList.remove("find");
+  found = (line && document.querySelectorAll("#sum ol.sum li")[line - 1]) || null;
+  found?.classList.add("find");
+  for (const g of document.querySelectorAll("#fallChart g.col")) g.classList.toggle("on", +g.dataset.line === line);
+}
+function fall(n) {
+  const el = $("fallChart"), W = el.clientWidth || 300, { H, T, B } = FALL, left = n.saved - n.run;
+  const bars = [
+    { name: "Time saved", lo: 0, hi: n.saved, v: n.saved, line: 3, cls: "good" },
+    { name: "Running it", lo: left, hi: n.saved, v: -n.run, line: 4, cls: "cost" },
+    { name: "Upkeep", lo: left - n.u, hi: left, v: -n.u, line: 5, cls: "cost" },
+    { name: n.net >= 0 ? "Left over" : "Lost", lo: Math.min(0, n.net), hi: Math.max(0, n.net), v: n.net, line: 6, cls: "total" + (n.net < 0 ? " lost" : "") },
+  ];
+  const lo = Math.min(0, ...bars.map((b) => b.lo)), hi = Math.max(...bars.map((b) => b.hi), 1);
+  const y = (val) => T + ((hi - val) / (hi - lo || 1)) * (H - T - B), cw = W / 4, bw = Math.min(72, cw * 0.58);
+  el.setAttribute("viewBox", `0 0 ${W} ${H}`); el.setAttribute("height", H); el.replaceChildren();
+  el.append(svg("line", { class: "zero", x1: 0, x2: W, y1: y(0), y2: y(0) }));
+  bars.forEach((b, i) => {
+    const cx = cw * i + cw / 2, top = y(b.hi), h = Math.max(2, y(b.lo) - top), neg = b.v < 0, money = (neg ? "−" : "") + usd(Math.abs(b.v));
+    const col = svg("g", { class: "col", tabindex: 0, role: "button", "aria-label": `${b.name}: ${money}. Line ${b.line} of the sum.` });
+    col.dataset.line = b.line;
+    col.append(svg("rect", { class: "sh", x: cx - bw / 2 + 3, y: top + 3, width: bw, height: h, rx: 4 }));
+    col.append(svg("rect", { class: "bar " + b.cls, x: cx - bw / 2, y: top, width: bw, height: h, rx: 4 }));
+    // every value sits above its bar: a lost month's bar hangs from $0, so its value sits on the $0 line, clear of the names
+    col.append(svg("text", { class: "v" + (neg ? " neg" : ""), x: cx, y: top - 7, "text-anchor": "middle" }, money));
+    col.append(svg("text", { x: cx, y: H - 25, "text-anchor": "middle" }, b.name));
+    col.append(svg("circle", { cx, cy: H - 10, r: 9 }));
+    col.append(svg("text", { class: "n", x: cx, y: H - 6, "text-anchor": "middle" }, String(b.line)));
+    if (i < 3) {
+      const lvl = [n.saved, left, n.net][i];
+      el.append(svg("line", { class: "link", x1: cx + bw / 2, x2: cx + cw - bw / 2, y1: y(lvl), y2: y(lvl) }));
+    }
+    const on = (v) => find(v ? b.line : kept);
+    const go = () => {
+      kept = b.line; find(b.line);
+      document.querySelectorAll("#sum ol.sum li")[b.line - 1]?.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
+    };
+    col.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") on(true); });
+    col.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") on(false); });
+    col.addEventListener("focus", () => on(true));
+    col.addEventListener("blur", () => on(false));
+    col.addEventListener("click", go);
+    col.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    el.append(col);
+  });
+  find(kept);  // the sum was just redrawn: light the kept line again in it
+}
+document.addEventListener("pointerdown", (e) => { if (kept && !e.target.closest("#fallChart")) { kept = 0; find(0); } });
+
 // On a laptop the result sticks under the top bar; a card taller than the window sticks by its foot instead, so its last
-// line, the share button, stays in view (the $2 what-if makes it taller).
+// line, the CSV button, stays in view (the $2 what-if makes it taller).
 const card = $("result");
 function stick() {
   card.style.top = "";
   if (getComputedStyle(card).position !== "sticky") return;
   card.style.top = Math.min(parseFloat(getComputedStyle(card).top), innerHeight - card.offsetHeight - 16) + "px";
 }
-addEventListener("resize", () => { if (!now) return; cancelAnimationFrame(frame); meter(now); line((shown = now)); stick(); });
+addEventListener("resize", () => { if (!now) return; cancelAnimationFrame(frame); meter(now); line((shown = now)); fall(now); stick(); });
 
 function tok() {
   const t = v("t_turns"), i = v("t_in"), o = v("t_out"), ca = Math.min(v("t_cache"), 100) / 100, pi = v("t_pin"), po = v("t_pout");
@@ -261,13 +319,16 @@ $("whatIf").addEventListener("click", () => {
   if (before === null) { before = v("cpc"); $("cpc").value = 2; } else { $("cpc").value = before; before = null; }
   draw();
 });
-$("share").addEventListener("click", () => {
-  const p = new URLSearchParams(); for (const k of K) p.set(k, $(k).value);
-  const url = location.href.split(/[?#]/)[0] + "?" + p;
-  history.replaceState(null, "", "?" + p);
-  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(
-    () => { $("copied").textContent = "Link copied. It holds only the numbers you typed."; },
-    () => { $("copied").textContent = "The address bar now holds a link to these numbers."; });
+// Download as CSV: your numbers and the sum as formulas (web/tools/roi_csv.js), to change in a spreadsheet. A link with
+// the numbers in it (?chats=...) still opens on them.
+$("csv").addEventListener("click", () => {
+  const n = { chats: v("chats"), ticket: v("ticket"), res: Math.min(v("res"), 100), reopen: Math.min(v("reopen"), 100),
+    cpc: v("cpc"), build: v("build"), upkeep: v("upkeep") };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([roiCSV(n, location.origin + location.pathname)], { type: "text/csv;charset=utf-8" }));
+  a.download = "roi-calculator.csv"; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  $("copied").textContent = "Open it in Excel, Google Sheets or Numbers: change a number and the sum follows.";
 });
 
 // The phone's bar: hidden while the result, the sum or the footer is on screen; a tap goes to the result.
@@ -277,7 +338,7 @@ const watch = new IntersectionObserver((es) => {
   for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
   bar.classList.toggle("off", seen.size > 0);
 }, { rootMargin: "0px 0px -80px 0px" });
-for (const el of [$("result"), $("sum"), document.querySelector(".bl-foot")]) if (el) watch.observe(el);
+for (const el of [$("result"), $("fall"), $("sum"), document.querySelector(".bl-foot")]) if (el) watch.observe(el);
 bar.addEventListener("click", () => {
   $("result").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
 });

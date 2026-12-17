@@ -159,10 +159,11 @@ def test_the_star_never_covers_a_map_number():
 
 
 def test_unit_23_says_up_top_it_needs_a_terminal():
-    """Send and Find need a terminal, and nothing said so before the lessons (Unit 23). lead: isn't on the page,
-    so it goes in needs:, the pill beside the unit's time."""
+    """A unit that needs a terminal says so in needs:, the pill beside the unit's time; lead: isn't on the page.
+    Unit 23 needs none since 2026-12-16: Trace export sends from the page and Find the worst reads the site's own
+    receiver, so Phoenix and the .env builders are folds, and a pill saying a lesson needs one was false (C11)."""
     src = read("observe.html")
-    assert 'needs: "1 lesson needs a terminal"' in src  # Trace export sends from the page since 2026-12-15; Find the worst still opens Phoenix
+    assert "    needs:" not in src
     lead = src[src.index("    lead:"): src.index("    pov:", src.index("    lead:"))]
     assert "terminal" not in lead, "the lead is only in Kai's index: the page never shows it"
     js = read("lesson.js")

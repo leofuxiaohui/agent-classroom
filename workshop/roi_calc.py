@@ -1,7 +1,7 @@
-"""The cost and ROI calculator: a free page at /tools/roi where anyone works out what an AI customer service agent saves,
+"""The ROI calculator: a free page at /tools/roi where anyone works out what an AI customer service agent saves,
 what it costs to run and keep up, when it pays back its build, and the resolution rate it needs to break even.
 
-The sum runs in the browser (web/tools/roi.js, with roi.html and roi.css), so nothing a visitor types leaves the page.
+The sum runs in the browser (web/tools/roi.js, with roi.html and roi.css; roi_csv.js writes the spreadsheet), so nothing a visitor types leaves the page.
 This module only serves it, with what search engines and AI assistants read: the title, the FAQ (on the page and as a
 FAQPage) and the links to the course and the blog. The starting numbers are Copper Pot's: round guesses, except the
 model's cost per chat, which is gpt-6-luna's as measured in WORKSHOP.md's model table (tests/test_roi_calc.py checks
@@ -22,7 +22,7 @@ TOOLS = ROOT / "web" / "tools"
 PATH = "/tools/roi"
 RUN = "2026-12-08-0143-penny-unit17-model-table"  # the benchmark run the cost table quotes (WORKSHOP.md)
 
-TITLE = "AI customer service agent cost and ROI calculator"
+TITLE = "AI customer service agent ROI calculator"
 DESCRIPTION = ("A free calculator for what an AI customer service agent saves, what it costs to run and keep up, and when "
                "it pays back. Type your own numbers and see every line of the sum.")
 # The course's lessons on this sum, and the posts that explain it (their titles come from the posts themselves).
@@ -72,22 +72,22 @@ def render(base: str) -> str:
          "author": seo.author(base), "publisher": seo.publisher(base)},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
-        seo._crumbs(base, ("Home", "/"), ("Cost and ROI calculator", PATH)))
+        seo._crumbs(base, ("Home", "/"), ("ROI calculator", PATH)))
     # The tool's styles come after the blog's, so a rule of the same weight in roi.css wins.
-    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.og_card("home"), base),
+    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.tool_card("roi"), base),
                      ld=ld + f'<link rel="stylesheet" href="{_v("roi.css")}">')
     course, posts = _links()
     body = (TOOLS / "roi.html").read_text(encoding="utf-8")
     body = body[body.index("-->") + 3:].lstrip() if body.startswith("<!--") else body  # its note names the fields below
     for k, v in {"{COURSE}": course, "{POSTS}": posts, "{CODE}": f"{seo.REPO}/blob/main/web/tools/roi.js",
-                 "{RUN}": f"{seo.REPO}/tree/main/benchmarks/runs/{RUN}",
-                 "{FAQ}": "\n".join(f"<details><summary>{html.escape(q)}</summary><p>{html.escape(a)}</p></details>" for q, a in FAQ)}.items():
+                 "{RUN}": f"{seo.REPO}/tree/main/benchmarks/runs/{RUN}", "{SHARE}": seo.tool_share("roi"),
+                 "{FAQ}": "\n".join(f'<div class="qa"><h3>{html.escape(q)}</h3><p>{html.escape(a)}</p></div>' for q, a in FAQ)}.items():
         body = body.replace(k, v)
     # The bar marks Tools as here, as a post marks Blog (HOME_SOP D7).
     return (head + f"""<body>{seo._bar("tools")}<main class="roi" id="roi">
 {body}</main>{seo.FOOT}
 <button type="button" class="roi-pb" id="pb"><span><span id="pbNet"></span><small id="pbPay"></small></span><span class="go">See how ↓</span></button>
-<script src="{_v("roi.js")}" defer></script></body></html>""")
+{seo.TOOL_SHARE_JS}<script src="{_v("roi_csv.js")}" defer></script><script src="{_v("roi.js")}" defer></script></body></html>""")
 
 
 @router.get(PATH, response_class=HTMLResponse)

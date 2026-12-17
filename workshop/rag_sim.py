@@ -327,15 +327,15 @@ def render(base: str) -> str:
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a, _ in faq]},
         seo._crumbs(base, ("Home", "/"), ("RAG simulator", PATH)))
     # The tool's styles come after the blog's, so a rule of the same weight in rag.css wins.
-    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.og_card("home"), base),
+    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.tool_card("rag"), base),
                      ld=ld + f'<link rel="stylesheet" href="{_v("rag.css")}">')
     body = (TOOLS / "rag.html").read_text(encoding="utf-8").replace("{RUNS_DAY}", runs).replace(
-        "{FAQ}", faq_html(faq))
+        "{SHARE}", seo.tool_share("rag")).replace("{FAQ}", faq_html(faq))
     return (head + f"""<body>{seo._bar("tools")}<main class="rs" id="rs" data-data="{_v("rag_data.json")}" data-answers="{_v("rag_answers.json")}">
 {body}</main>{seo.FOOT}
 <div class="stalebar" id="stalebar"><span id="staleText">Settings changed</span><button class="btn small" type="button" id="runBar">Run</button></div>
 <div class="tip" id="tip"></div>
-<script src="{_v("rag.js")}" defer></script></body></html>""")
+{seo.TOOL_SHARE_JS}<script src="{_v("rag.js")}" defer></script></body></html>""")
 
 
 @router.get(PATH, response_class=HTMLResponse)
