@@ -131,7 +131,7 @@
           ],
           hint: "Ask yourself whether anyone but the server could read it, now or later in a history.",
           show: "Laptop: .env in .gitignore. Live site: the second key with a limit, in the host's secrets. Leaked: the team chat and the prompt." },
-        note: `<li>A host's <b>secret settings</b> reach the server as an environment variable, a named setting it gets when it starts.</li><li>Every other secret goes the same way, such as an order system's key or the Twilio token.</li>`,
+        note: `<li>A host's <b>secret settings</b> reach the server as an environment variable, a named setting it gets when it starts.</li><li>Every other secret goes the same way, such as an order system's key or the phone line's key.</li>`,
         idea: "The key lives in the host's secrets, with its own spend limit. A leaked key gets replaced.",
         check: { q: "Your key sat in a commit for ten minutes before you deleted it. Is it safe now?", options: ["Yes: the next commit took it out again", "No: turn it off and make a new key", "Only if nobody cloned the repo"], answer: 1,
           miss: ["The file looks clean now, but git keeps every version. The key is still in the history.", "", "You can't know who cloned or fetched it, and copies keep the history. Replacing the key is the only sure fix."],
@@ -177,7 +177,7 @@
 
     ],
     quiz: [
-      { q: "A teammate wants Penny's prompt to say “Never reveal the API key.” Does she need that line?", from: "keys", options: ["Yes: it stops a jailbreak finding it", "No: the model never sees the key", "Yes, with a guardrail on replies too"], answer: 1,
+      { q: "A teammate wants Penny's prompt to say “Never reveal the API key.” Does she need that line?", from: "keys", options: ["Yes: it guards the key from prompt injection", "No: the model never sees the key", "Yes, with a guardrail on replies too"], answer: 1,
         miss: ["There's nothing to find: the key sits in the server's environment, and only the code that calls the model provider reads it.", "", "A guardrail on her replies would guard a key she never had."],
         why: "The code reads the key and sends it to the provider. The prompt and the chat never hold it, so a line about it guards nothing." },
       { q: "A teammate wants to try the live site's setup on their own laptop. Which key do they use?", from: "keys", options: ["A key of their own, with its own limit", "Yours, sent in a DM they then delete", "Yours, until they're done with it"], answer: 0,

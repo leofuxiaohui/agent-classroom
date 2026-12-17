@@ -1305,16 +1305,16 @@ html:has(body.learn) { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 
 .du-steps button { display: inline-flex; align-items: center; gap: 6px; font: 600 13px/1.2 system-ui, sans-serif; color: var(--muted); background: #fff; border: 2px solid var(--line); border-bottom-width: 3px; border-radius: 999px; padding: 3px 11px 3px 3px; white-space: nowrap; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
 .du-steps button:hover { border-color: #99f6e4; color: var(--ink); }
 .du-steps .du-n { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 999px; background: #eef1f5; font-size: 12px; font-weight: 800; }
-.du-steps li.done button { color: #0f766e; background: #f0fdfa; border-color: #5eead4; } .du-steps li.done .du-n { background: #14b8a6; color: #fff; }
+.du-steps li.done button { color: #0f766e; background: #f0fdfa; border-color: #5eead4; } .du-steps li.done .du-n { background: #0f766e; color: #fff; }  /* the deep teal of the done words: white on #14b8a6 read 2.49 to 1 */
 .du-steps li.on button { color: #fff; background: var(--brand); border-color: #0b5a54; box-shadow: 0 0 0 3px rgba(20,184,166,.22); }
 .du-steps li.on .du-n { background: rgba(255,255,255,.25); }
 .du-steps li.quiz button { color: #b45309; border-color: #fcd34d; background: #fffbeb; } .du-steps li.quiz .du-n { background: #fef3c7; }
-.du-steps li.quiz.on button { color: #fff; background: #f59e0b; border-color: #d97706; box-shadow: 0 0 0 3px rgba(245,158,11,.25); }
+.du-steps li.quiz.on button { color: #422006; background: #f59e0b; border-color: #d97706; box-shadow: 0 0 0 3px rgba(245,158,11,.25); }
 /* The Final check you're on: its flag in dark amber on a white disc (the pale yellow one hid a white flag). Done, it's a ✓ like the lessons. */
 .du-steps li.quiz.on .du-n { background: #fff; color: #b45309; }
-.du-steps li.quiz.done:not(.on) button { color: #0f766e; background: #f0fdfa; border-color: #5eead4; } .du-steps li.quiz.done:not(.on) .du-n { background: #14b8a6; color: #fff; } .du-steps li.quiz.done:not(.on) small { color: #0f766e; }
-.du-steps small { font-weight: 600; color: #94a3b8; } .du-steps li.done small { color: #0f766e; opacity: .7; }
-.du-steps li.on small { color: #fff; opacity: .85; } .du-steps li.quiz small { color: #b45309; opacity: .8; }
+.du-steps li.quiz.done:not(.on) button { color: #0f766e; background: #f0fdfa; border-color: #5eead4; } .du-steps li.quiz.done:not(.on) .du-n { background: #0f766e; color: #fff; } .du-steps li.quiz.done:not(.on) small { color: #0f766e; }
+.du-steps small { font-weight: 600; color: #94a3b8; } .du-steps li.done small { color: #0f766e; }  /* in full: at 70% a done lesson's minutes read 3.0 to 1 (UAT row 713) */
+.du-steps li.on small { color: #fff; } .du-steps li.quiz small { color: #b45309; }  /* no fading: white at 85% on the teal read 4.15 to 1 */
 .du-where b { color: var(--ink); }
 /* The XP pill: a drawn gold bolt and the total, which counts up and springs when the flying "+10 XP" lands */
 .du-xp { position: relative; display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; color: #92400e; background: linear-gradient(180deg, #fffbeb, #fef3c7); border: 1.5px solid #fcd34d; border-radius: 999px; padding: 4px 11px 4px 7px; white-space: nowrap; box-shadow: 0 1px 0 #fde68a inset, 0 2px 6px rgba(245,158,11,.18); }
@@ -1396,7 +1396,7 @@ html:has(body.learn) { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 
 .du-foot.ok .du-fb { color: #166534; } .du-foot.bad .du-fb { color: #991b1b; }
 /* Under the why: the ★ core path's way on (a link, so Continue stays the one main button), then, quietly, what's left. */
 .du-corenext { display: inline-flex; align-items: center; gap: 4px; margin: 4px 0 0; padding: 4px 0; border: 0; background: none; color: #92400e; font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.du-corenext .du-star { color: #d97706; text-decoration: none; }
+.du-corenext .du-star { color: #b45309; text-decoration: none; }
 .du-fb .du-corenext { display: flex; }
 .du-saved { font-size: 12.5px; color: #475569; font-weight: 400; }
 .du-go { flex: none; background: var(--brand); border-color: #0b5a54; color: #fff; font-size: 15px; padding: 10px 22px; }  /* sentence case, like every other button */
@@ -2342,9 +2342,9 @@ main.is-later .ag-bench { display: none; }  /* locked: no Penny behind the card 
 .du-steps .du-pl { display: grid; text-align: left; line-height: 1.15; }
 .du-steps .du-pl small { font-size: 10.5px; }
 .du-steps li.fix button { color: #9a3412; border-color: #fdba74; background: #fff7ed; } .du-steps li.fix .du-n { background: #ffedd5; }
-.du-steps li.fix.on button { color: #fff; background: #ea580c; border-color: #c2410c; }
+.du-steps li.fix.on button { color: #fff; background: #c2410c; border-color: #9a3412; }  /* one step deeper: white on #ea580c read 3.56 to 1 */
 /* Every mistake fixed: a ✓ in teal, like a done lesson and a done Final check. */
-.du-steps li.fix.done:not(.on) button { color: #0f766e; background: #f0fdfa; border-color: #5eead4; } .du-steps li.fix.done:not(.on) .du-n { background: #14b8a6; color: #fff; } .du-steps li.fix.done:not(.on) small { color: #0f766e; }
+.du-steps li.fix.done:not(.on) button { color: #0f766e; background: #f0fdfa; border-color: #5eead4; } .du-steps li.fix.done:not(.on) .du-n { background: #0f766e; color: #fff; } .du-steps li.fix.done:not(.on) small { color: #0f766e; }
 /* The Intro (lesson.js, screen -1): the unit at a glance, before Lesson 1. */
 .du-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
 .du-facts span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: #f1f5f9; font-size: 13px; font-weight: 600; color: var(--muted); }
@@ -2353,7 +2353,8 @@ main.is-later .ag-bench { display: none; }  /* locked: no Penny behind the card 
 .du-facts .du-core { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: #fffbeb;
   box-shadow: inset 0 0 0 1px #fde68a; font-size: 13px; font-weight: 600; color: #92400e; text-decoration: none; }
 .du-facts .du-core:hover { background: #fef3c7; }
-.du-core b, .du-star { color: #d97706; font-weight: 800; }
+.du-core b, .du-star { color: #b45309; font-weight: 800; }  /* the darker amber: #d97706 read 2.51 to 1 on the pale pill */
+.du-steps li.on .du-star { color: #fde68a; }  /* on the current lesson's teal: a pale gold, 4.09 to 1 (amber read 1.40) */
 /* Goal: a box like Try it and Quick check, as wide as the POV, tagged with a cap in fuchsia: what you'll be able to do.
    Fuchsia, as violet is the builders box and a tick would read as done. */
 .du-intro { margin: 22px 0 0; max-width: 680px; box-sizing: border-box; padding: 12px 16px 14px; border: 1px solid #f5d0fe; border-left: 4px solid #d946ef; border-radius: 12px; background: #fff; }
@@ -2515,8 +2516,8 @@ section.du-fb { max-width: 560px; box-sizing: border-box; margin: 16px auto 0; t
 .du-ar { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 14px; }
 .du-al { color: var(--muted); font-weight: 600; } .du-ar > b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .du-adots { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.du-adots i { width: 24px; height: 24px; border-radius: 50%; background: #22c55e; color: #fff; font: 700 13px/24px system-ui, sans-serif; text-align: center; font-style: normal; }
-.du-adots i.fixed { background: #f59e0b; } .du-adots i.n { background: #ef4444; }
+.du-adots i { width: 24px; height: 24px; border-radius: 50%; background: #15803d; color: #fff; font: 700 13px/24px system-ui, sans-serif; text-align: center; font-style: normal; }
+.du-adots i.fixed { background: #b45309; } .du-adots i.n { background: #dc2626; }  /* the white ✓ reads 4.8 to 1 or more on each (2.28, 2.15, 3.76 before) */
 /* the key under the score, and See each beside them both: it needs no row of its own when there's no key */
 .du-arow { display: contents; } .du-arow small { grid-column: 1; grid-row: 3; align-self: center; color: var(--muted); font-size: 12.5px; }
 .du-see { grid-column: 2; grid-row: 3; align-self: center; font-size: 13px; font-weight: 700; color: var(--brand); background: #f0fdfa; box-shadow: inset 0 0 0 1px #99f6e4; border-radius: 999px; padding: 4px 12px; }

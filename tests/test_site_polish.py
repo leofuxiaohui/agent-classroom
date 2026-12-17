@@ -3,6 +3,8 @@ on the files. The browser half is in UAT.md, row 702."""
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 
@@ -95,3 +97,32 @@ def test_the_label_in_a_trace_bar_reads_in_dark():
     css = read("web/skins.css")
     assert ':where([data-skin="dark"]) .wf-ms.inside { background: var(--ink); color: var(--sheet); }' in css
     assert ':where([data-skin="dark"]) .wf-ms.inside small { color: var(--sheet); }' in css
+
+
+def test_the_lesson_list_marks_read():
+    # Row 713: the done ✓ was white on light teal (2.49 to 1), the current lesson's minutes white at 85% (4.15), the ★
+    # amber at 80% (2.51), the open Final check white on amber (2.15), the open Fix it white on orange (3.56) and the
+    # streak 4.45. No word in the list is faded with opacity.
+    css, skins = read("web/style.css"), read("web/skins.css")
+    for rule in (".du-steps li.done .du-n { background: #0f766e; color: #fff; }",
+                 ".du-steps li.quiz.done:not(.on) .du-n { background: #0f766e; color: #fff; }",
+                 ".du-steps li.fix.done:not(.on) .du-n { background: #0f766e; color: #fff; }",
+                 ".du-steps li.on small { color: #fff; }", ".du-steps li.done small { color: #0f766e; }", ".du-steps li.quiz small { color: #b45309; }",
+                 ".du-steps li.quiz.on button { color: #422006;",
+                 ".du-steps li.fix.on button { color: #fff; background: #c2410c; border-color: #9a3412; }",
+                 ".du-core b, .du-star { color: #b45309;", ".du-steps li.on .du-star { color: #fde68a; }", ".du-corenext .du-star { color: #b45309;",
+                 ".du-adots i.fixed { background: #b45309; } .du-adots i.n { background: #dc2626; }"):
+        assert rule in css, rule
+    assert ":where([data-skin]) .du-run { border-right-color: var(--ink); color: #8a2a00; }" in skins
+    assert ":where([data-skin]) .du-steps button small { color: inherit; }" in skins
+    assert ".un-star { color: #b45309;" in read("web/units.html")
+    faded = re.findall(r"[^{}]*\.du-steps[^{}]*\bsmall\b[^{}]*\{[^}]*opacity:\s*\.\d", css + skins)
+    assert not faded, faded
+
+
+@pytest.mark.private  # reads scripts/uat/, which the public copy leaves out
+def test_the_lesson_number_keeps_its_pink_by_the_owners_call():
+    # The owner kept the number's white on pink in Cream paper (2.50 to 1, 2026-12-17), so the sweep lets it be,
+    # and no later pass "fixes" it.
+    assert "the owner's call, 2026-12-17. Leave it." in read("web/skins.css")
+    assert "if (e.closest('.du-card > h2 .du-num')) continue;" in read("scripts/uat/site_sweep.py")

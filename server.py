@@ -871,11 +871,14 @@ def you_page():
 
 # Glossary words that are everyday words too: a lesson never dots them as words Kai can explain (web/learn/ask.js), since
 # most of their uses on a page are the everyday sense ("a test", "the loop", "one case"), or the course's own core words.
-PLAIN_WORDS = {"agent", "llm", "prompt", "token", "tool", "context", "memory", "loop", "test", "trace", "eval", "version",
+PLAIN_WORDS = {"agent", "llm", "prompt", "tool", "context", "memory", "loop", "test", "eval", "version",
                "diff", "index", "sample", "signal", "monitor", "flag", "case", "outcome", "spec", "stages", "examples",
                "help desk", "read-only", "secret", "your work", "workflow", "boss", "alert", "resolved", "reopen", "skill",
                "timeout", "judge", "expectation", "pilot", "hazard", "schema", "retrieval", "tool call", "core path",
                "challenge", "certificate"}
+# Glossary words that come up on most pages from their unit on: a lesson dots one only where a rarer word leaves room
+# (web/learn/ask.js), so "trace" never takes the slot of "Span" on the lesson about spans.
+OFTEN_WORDS = {"token", "trace"}
 
 
 def _sentences(text: str, most: int) -> str:
@@ -1169,7 +1172,7 @@ def lesson_page(lesson: str, request: Request):
     # names the pro term ("pro") over its meaning.
     terms = json.dumps([{"word": word, "pro": g["word"] if word != g["word"] else None, "meaning": _sentences(g["text"], 200),
                          "n": g["unit"]["n"] if g["unit"] else None, "unit": g["unit"]["name"] if g["unit"] else None,
-                         "now": bool(g["unit"]) and g["unit"]["n"] == here}
+                         "now": bool(g["unit"]) and g["unit"]["n"] == here, "often": g["word"].lower() in OFTEN_WORDS}
                         for g in _glossary() if here is not None and (not g["unit"] or g["unit"]["n"] <= here)
                         for word in [g["word"], *(g["aka"] if here else [])]
                         if word.lower() not in PLAIN_WORDS and word.lower() in low]).replace("</", "<\\/")

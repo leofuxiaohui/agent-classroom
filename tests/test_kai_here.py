@@ -57,11 +57,24 @@ def test_terms_are_words_already_met_and_never_plain_ones(client):
     assert {"agent", "tool", "prompt", "llm", "loop"} <= server.PLAIN_WORDS
 
 
+def test_token_and_trace_are_dotted_but_take_no_rarer_words_slot(client):
+    """The jargon pass (2026-12-17): token and trace were plain words, so no lesson explained them on a tap. Now they're
+    dotted from their unit on (1 and 8), marked often, and ask.js dots them only where a rarer word leaves room: dotting
+    them first took Span off the lesson about spans (COURSE_SOP C13)."""
+    assert {"token", "trace"} <= server.OFTEN_WORDS and not server.OFTEN_WORDS & server.PLAIN_WORDS
+    got = {t["word"]: t for t in terms(client.get("/learn/observe").text)}
+    assert got["Trace"]["often"] and got["Token"]["often"] and not got["Span"]["often"]
+    loop = (ROOT / "web" / "learn" / "loop.html").read_text(encoding="utf-8")
+    assert " trace" in loop and "Trace" not in {t["word"] for t in terms(client.get("/learn/loop").text)}  # Unit 8's word
+    assert "const KINDS = [(t) => !t.often, (t) => t.often];" in ASK and ASK.count("for (const kind of KINDS)") == 2
+
+
 def test_the_read_dots_only_an_earlier_units_words_and_three_at_most():
     """The Read comes before the Try it: a word this unit teaches would give the lesson away there. The Try it is dotted
     too (a sort card says git), three words at most of its own, and again each time it redraws."""
     assert "MOST = 3" in ASK and 'const TRY = \'[data-blk="Try it"]\';' in ASK
-    assert "mark(read, taught, used, MOST)" in ASK and "mark(t, taught, used, MOST - had)" in ASK and "mark(note, () => true, used, left)" in ASK
+    assert "left -= mark(read, (t) => taught(t) && kind(t), used, left)" in ASK and "mark(t, (w) => taught(w) && kind(w), used, MOST - had)" in ASK
+    assert "left -= mark(note, kind, used, left)" in ASK, "the Takeaway may dot this unit's words, in what the Read left"
     assert "for (const t of tries) if (have < MOST)" in ASK, "a redrawn Try it is dotted again"
     assert "A setup and code word" in ASK and "w.length > 1" in ASK, "API, CRM, SDK match only in capitals"
     for skip in (".ls-say", ".ls-chat", "[tabindex]:not([tabindex='-1'])"):

@@ -160,20 +160,25 @@
     return n;
   }
   const taught = (t) => !t.now;
+  // Rarer words first, then the ones on most pages (token, trace: "often", from server.py) with the room that's left.
+  const KINDS = [(t) => !t.often, (t) => t.often];
   function dot(card) {
     const read = card.querySelector(".ls-body"), note = card.querySelector(".du-note"), tries = [...card.querySelectorAll(TRY)];
     if (!read) return;
     const used = new Set([...card.querySelectorAll(".ka-term")].map((e) => e.dataset.term));
     if (!read.dataset.kaDone) {  // once a lesson: the Read, then the Try it as it is, then the Takeaway
       read.dataset.kaDone = "1";
-      const left = MOST - mark(read, taught, used, MOST);
-      let had = 0; for (const t of tries) had += mark(t, taught, used, MOST - had);
-      if (note) mark(note, () => true, used, left);
+      let left = MOST, had = 0;  // the Read and the Takeaway share three; the Try it has its own three
+      for (const kind of KINDS) {
+        left -= mark(read, (t) => taught(t) && kind(t), used, left);
+        for (const t of tries) had += mark(t, (w) => taught(w) && kind(w), used, MOST - had);
+        if (note) left -= mark(note, kind, used, left);
+      }
       return;
     }
     // A Try it redraws its parts as you use it: dot what's new, up to three, never a word dotted elsewhere in the lesson.
     let have = tries.reduce((k, t) => k + t.querySelectorAll(".ka-term").length, 0);
-    for (const t of tries) if (have < MOST) have += mark(t, taught, used, MOST - have);
+    for (const kind of KINDS) for (const t of tries) if (have < MOST) have += mark(t, (w) => taught(w) && kind(w), used, MOST - have);
   }
   const pop = Object.assign(document.createElement("div"), { className: "ka-pop", hidden: true });
   pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "What this word means");

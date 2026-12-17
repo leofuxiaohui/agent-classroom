@@ -19,6 +19,7 @@ Plain meanings for the words in this workshop, in alphabetical order. Each says 
 | **Certificate** (Basic, Advanced) | Your keepsake for the course, at http://localhost:8800/certificate. **Basic** is for Units 0 to 15; **Advanced** is for all 25, adding the nine Grow units (16 to 24): Penny's code, Tests and CI, Deploy, APIs and MCP, Voice, Vector search, Skills, Observability and Beyond one agent. Each has its own seal and ID. |
 | **Challenge** | An optional coding task: a failing test to make pass. Each one has an answer in `solutions/`. |
 | **Chunk** | A small, self-contained piece of a help article. The search returns chunks, not whole articles, so the model gets just the part that answers (Unit 3). |
+| **CI** | Continuous integration: the checks that run by themselves on every change, so a change that breaks a test stops there (Unit 17). |
 | **Code check** | A rule checked in code on a recorded conversation, such as "a return started without a yes". Free and exact, so it runs on every trace (`evals/code_checks.py`, Unit 10). |
 | **Commit** | One saved snapshot of the project in git, with a note on what changed. A file a later commit deletes is still in the earlier ones. |
 | **Contained** | A chat that ended with no person needed. It doesn't say the problem was fixed: a customer who gives up counts as contained too (Unit 15). |
@@ -160,7 +161,7 @@ Plain meanings for the words in this workshop, in alphabetical order. Each says 
 | **Text-to-speech** | Turning a written reply into a voice. Speech-to-text is the other way, for what the caller says (Unit 20). |
 | **Ticket** | A record of one problem for a person to pick up: who, what's wrong and what was tried. Penny's hand-off opens one on the Help desk (Unit 4). |
 | **Timeout** | How long the code waits for another system before giving up. Time out fast, and hand the error back as data (Unit 19). |
-| **Token** | The unit models count text in, roughly ¾ of a word. You pay per token, so tokens are cost (Unit 1). |
+| **Token** | The piece of text a model counts, roughly ¾ of a word. You pay per token, so tokens are cost (Unit 1). |
 | **Tokens per turn** | How many tokens one customer message uses, on average. Times your model's price, it's the cost of a message (Unit 12). |
 | **Tool** | Something the model can ask the code to do: search the help center, look up an order, start a return, hand off (Unit 4). |
 | **Tool call** | A message from the model asking your code to run a tool, with its inputs. Your code runs it and sends back the result (Unit 4). |
