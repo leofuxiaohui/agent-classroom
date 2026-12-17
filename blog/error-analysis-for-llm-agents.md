@@ -107,7 +107,7 @@ Dashboards still earn their place, because they tell you that something moved, s
 
 ## Which chats do you read, random or flagged?
 
-Draw a sample of about ten, mostly at random, and add the flagged and signalled chats.
+Draw a sample of about ten, mostly at random, and add the flagged and signaled chats.
 
 Your chats come from your agent's logs or your chat tool's export: one row per chat in a spreadsheet, with a column for your note. To pick at random, number the chats and draw numbers (a random column in a spreadsheet works), so you don't just open the ones that look interesting.
 

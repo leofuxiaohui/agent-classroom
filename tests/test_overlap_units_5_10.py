@@ -90,7 +90,7 @@ def test_end_texts_give_counts_on_every_branch():
     assert "with no model and no cost.</p>" in guard
     # Reading Maya's chat and drawing the sample both end in what this run counted.
     assert "messages in these three chats ended <code>answered</code> too." in errors and "of the ${o.length} messages in these three chats ended" in errors
-    assert "chats picked at random ${none === 1 ? \"carries\" : \"carry\"} no mark: the flags alone would never show you" in errors
+    assert "chats picked at random ${none === 1 ? \"carries\" : \"carry\"} no mark, so the flags alone would never show you" in errors
 
 
 def test_wrong_picks_ask_again_without_the_answer():

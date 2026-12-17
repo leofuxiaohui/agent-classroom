@@ -50,8 +50,8 @@
   const REOPEN = [
     { text: "Riley: “Where's my kettle?” Penny gave the tracking for CP-1007. Riley: “Thanks!”", later: "Next: nothing.", answer: 1, why: "No contact afterwards. It stays resolved." },
     { text: "Maya: “Where are my napkins, CP-1004?” Penny: “Thursday.” She closed the chat.", later: "Next: 30 hours later, a ticket: the napkins still aren't here.", answer: 0, why: "Same order, inside 48 hours. The first chat ended politely, but it didn't fix anything." },
-    { text: "Jordan: “Is the skillet oven-safe?” Penny: “Yes: you even season it in the oven.”", later: "Next: 20 hours later, Jordan asks which knife to buy.", answer: 1, why: "Inside 48 hours, but a new question about a different thing. Coming back to shop again is a good sign." },
-    { text: "A customer: “The blender lid cracked.” Penny started a return.", later: "Next: 3 days later, about the same lid: the label never came.", answer: 1, why: "The same lid, but 72 hours later: past the 48-hour window, so the rule doesn't count it, though the label still never came." },
+    { text: "Jordan: “Is the skillet oven-safe?” Penny: “Yes, you even season it in the oven.”", later: "Next: 20 hours later, Jordan asks which knife to buy.", answer: 1, why: "Inside 48 hours, but a new question about a different thing. Coming back to shop again is a good sign." },
+    { text: "A customer: “The blender lid cracked.” Penny started a return.", later: "Next: 3 days later, a message about the same lid says the label never came.", answer: 1, why: "The same lid, but 72 hours later. That's past the 48-hour window, so the rule doesn't count it, though the label still never came." },
   ];
   const reopenLine = (picked) => {
     // The rate counts the real reopens among the chats sorted so far, not the picks: a wrong pick shows its answer and
@@ -80,7 +80,7 @@
       const score = (k) => GROUPS.reduce((s, g) => s + g[k] * g.score, 0) / GROUPS.reduce((s, g) => s + g[k], 0);
       const gap = score("answered") - score("chats"), say = (x) => x.toFixed(1);
       const diff = seen.size < 2 ? "" : `<div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${Math.abs(gap) < 0.05
-        ? `none: the ${asked} answers and all ${all} chats both score ${say(score("chats"))}.`
+        ? `none. The ${asked} answers and all ${all} chats both score ${say(score("chats"))}.`
         : `the ${asked} answers score ${say(score("answered"))}, and all ${all} chats would score ${say(score("chats"))}, ${say(Math.abs(gap))} ${gap > 0 ? "lower" : "higher"}.`}</p></div>`;
       el.innerHTML = `<p>An example week: ${all} chats. After each one, a survey asks “How did we do?”, 1 to 5.</p>
         <div class="ls-pick">${[["survey", "Who answered"], ["everyone", `All ${all} (made up)`]].map(([k, l]) => `<button type="button" data-view="${k}" aria-pressed="${view === k}">${l}</button>`).join("")}</div>
@@ -151,7 +151,7 @@
       // Nothing to divide by: no cost per resolution (or per chat) exists, so say what the month costs and what would
       // make the number exist, never total ÷ 1 shown as a price (row 588).
       if (!under) {
-        el.querySelector(".vl-out").innerHTML = `<p class="vl-big">${by === "resolved" ? `No resolved chats, so there's no cost per resolution: ${esc(bot)} would cost <b>${usd(total)}</b> this month and fix nothing.` : `No chats, so there's no cost per chat.`}</p>
+        el.querySelector(".vl-out").innerHTML = `<p class="vl-big">${by === "resolved" ? `No resolved chats, so there's no cost per resolution. ${esc(bot)} would cost <b>${usd(total)}</b> this month and fix nothing.` : `No chats, so there's no cost per chat.`}</p>
           ${S.chats ? bill : ""}<p class="ls-note">${by === "resolved" ? "Set Resolved (%) above 0 and the price per resolution appears." : "Type how many chats a month, and the price per chat appears."}</p>`;
         return;
       }
@@ -238,8 +238,8 @@
       "can": "Count the problems the agent really fixed, read the survey with care, and make the case in money.",
       "nodes": {
         "metric": { "t": "Success metric", "s": "problems fixed: today's number and a goal, written down first", "unit": [0, "number"] },
-        "res": { "t": "Resolved", "s": "a problem fixed: no chat back about it within 48 hours", "at": "resolved" },
-        "csat": { "t": "CSAT", "s": "the survey score: few answer, so read it next to the reopens", "at": "csat" },
+        "res": { "t": "Resolved", "s": "a problem fixed, with no chat back about it within 48 hours", "at": "resolved" },
+        "csat": { "t": "CSAT", "s": "the survey score, which few answer, so read it next to the reopens", "at": "csat" },
         "turn": { "t": "Cost per turn", "s": "tokens per turn, turned into dollars by the model's price", "unit": [12, "cost"] },
         "cpr": { "t": "Cost per resolution", "s": "model and hand-offs together, divided by the problems fixed", "at": "cost" },
         "hand": { "t": "Hand-offs", "s": "chats a person takes over: most of what the agent costs", "at": "cost" },
@@ -271,16 +271,16 @@
           ],
           hint: "Two questions: is it the same thing, and is it within 48 hours?",
           show: "The reopen: CP-1004. The skillet's follow-up asks about a knife, a different thing, and the blender lid came back after 72 hours, so the rule counts neither." },
-        note: `<li>Counting chats <b>contained</b> (never passed to a person) would score every reopen as a win.</li><li>The window is your choice, not a standard: a longer one catches the blender label, and new problems too.</li><li>Monitor's live numbers don't count reopens, so read a few by hand; each is an eval case (${link(10, "Unit 10, lesson 1", "draft")}).</li>`,
+        note: `<li>Counting chats <b>contained</b> (never passed to a person) would score every reopen as a win.</li><li>The window is your choice, not a standard. A longer one catches the blender label, but new problems too.</li><li>Monitor's live numbers don't count reopens, so read a few by hand. Each one is an eval case (${link(10, "Unit 10, lesson 1", "draft")}).</li>`,
         idea: "A chat back about the same thing within 48 hours wasn't resolved, however politely it ended.",
         check: { q: "On Monday morning you report last week's resolution rate. Which of last week's chats can't count as resolved yet?", options: ["None: every chat is scored the moment it ends", "From the last two days: they can still come back", "Only the ones that ended without a thank-you"], answer: 1,
-          miss: ["A chat's score waits on what the customer does next. Until 48 hours pass, a come-back can still make it a reopen.", "", "A thank-you settles nothing: a polite chat can still come back. Only the 48 hours settle it."],
+          miss: ["A chat's score waits on what the customer does next. Until 48 hours pass, a come-back can still make it a reopen.", "", "A thank-you settles nothing, since a polite chat can still come back. Only the 48 hours settle it."],
           why: "The rule looks 48 hours past each chat, so the last two days' chats aren't settled yet. Count the week on Wednesday, or mark them as pending." } },
 
       { id: "csat", short: "⭐ CSAT & the silent", title: "⭐ CSAT & the silent",
         body: () => `<p>Reopens come from what customers do. <b>CSAT</b> (customer satisfaction) comes from what they say: a 1 to 5 score from the survey after a chat. Most customers don't answer it, often fewer than 1 in 10. So what does the score say about the rest?</p>`,
         lab: { kind: "compare", do: "Compare the score from who answered with everyone's, then show the reopens next to it.", html: `<div id="vl-csat"></div>` },
-        note: `<li>The ones who answer aren't typical: strong feelings make people write back.</li><li>Reopens count the silent too.</li><li>Read the low scores word for word: they say what to fix.</li>`,
+        note: `<li>The ones who answer aren't typical, because strong feelings make people write back.</li><li>Reopens count the silent too.</li><li>Read the low scores word for word. They say what to fix.</li>`,
         mount: (el) => csat(el.querySelector("#vl-csat")),
         task: {
           goal: "See how far the survey drifts from everyone, and pair it with reopens.",
@@ -292,8 +292,8 @@
           show: "Press All 200 (made up), then tick Show the reopen rate." },
         idea: "Few customers answer the survey, and they aren't typical, so read CSAT next to the reopens.",
         check: { q: "This week Penny's CSAT rose from 4.4 to 4.7, and reopens rose from 10% to 18%. Is she doing better or worse?", options: ["Better: her CSAT went up 0.3 points this week", "Worse: reopens count every chat, CSAT only a few", "About the same: the two moves cancel each other"], answer: 1,
-          miss: ["The 0.3 comes from the few who answered. Reopens are counted on every chat, and 8 more in 100 came back.", "", "They don't weigh the same: CSAT is the few who chose to answer, reopens are every chat. The rise in reopens is real."],
-          why: "CSAT is the few who chose to answer; code counts reopens on every chat. When the two disagree, go with the count, and read the reopened chats to see why." } },
+          miss: ["The 0.3 comes from the few who answered. Reopens are counted on every chat, and 8 more in 100 came back.", "", "They don't weigh the same. CSAT is the few who chose to answer, and reopens are every chat. The rise in reopens is real."],
+          why: "CSAT is the few who chose to answer, while code counts reopens on every chat. When the two disagree, go with the count, and read the reopened chats to see why." } },
 
       { id: "cost", short: "💰 Unit economics", title: "💰 Unit economics",
         body: () => `<p>Reopens and CSAT say how well she does. To see what each fixed problem costs, add up what ${esc(bot)} costs in a month (the model, plus the chats she hands to a person), and divide by the chats she <b>resolved</b>. Is that more or less than what a person costs per ticket?</p>`,
@@ -308,14 +308,14 @@
           ],
           hint: "Change the last box, A person's cost per ticket. If you don't know it, a team's monthly cost divided by its tickets is close.",
           show: "Type a number in A person's cost per ticket (say 8), and leave Resolved chats pressed." },
-        idea: "Cost per resolution: model plus hand-offs, divided by what got fixed. The hand-offs are most of it.",
+        idea: "Cost per resolution is the model plus the hand-offs, divided by what got fixed. The hand-offs are most of it.",
         check: { q: "Next month the model's price doubles. What happens to Penny's cost per resolution?", options: ["It doubles too, along with the model's price", "It barely moves: hand-offs are nearly all of it", "It falls: she'll write shorter answers to save"], answer: 1,
           miss: ["Only the model part doubles, and it was a hundredth of a cent a chat. Next to a person's ticket, that's still nothing.", "", "Shorter answers trim a bill that was tiny already. They don't change what a hand-off costs."],
           why: "Double a tiny number and it stays tiny. The month's bill is mostly the chats people take, so the price per fix hardly changes." } },
 
       { id: "case", short: "📄 The business case", title: "📄 The business case",
         body: () => `<p>Now put it all on one page an owner can say yes or no to, in four lines: the <b>job</b> (from ${link(0, "Unit 0, lesson 1", "job")}), the <b>number</b> she's judged by, the <b>results</b> so far, and what would make you <b>stop or put the old version back</b>. What goes on each line?</p>`,
-        lab: { kind: "click to explore", do: "Edit the job, pick the number, and tick what would make you stop. Containment counts chats never passed to a person; a guard number is one that mustn't drop.", html: `<div id="vl-case"></div>` },
+        lab: { kind: "click to explore", do: "Edit the job, pick the number, and tick what would make you stop. Containment counts the chats never passed to a person, and a guard number is one that mustn't drop.", html: `<div id="vl-case"></div>` },
         mount: (el) => businessCase(el.querySelector("#vl-case")),
         task: {
           goal: "Write a case an owner could say yes to: the job, the right number, and a stop line.",
@@ -329,7 +329,7 @@
         note: `<li>Beside the number go guard numbers, the ones that mustn't drop: every hazard still reaches a person.</li><li>That's the core course done. Nine Advanced units follow, for builders (Unit 16 on).</li>`,
         idea: "One page: the job, the number, the results so far, and when you'd stop.",
         check: { q: "Which of these is a stop line an owner can act on?", options: ["“We'll watch quality very closely after launch”", "“If a hazard chat gets no person, v1 goes back”", "“Stop if customers seem unhappy with her replies”"], answer: 1,
-          miss: ["Watching isn't a line: it names no number and no move.", "", "“Seem unhappy” can't be counted, so in a bad week everyone reads it their own way."],
+          miss: ["Watching isn't a line. It names no number and no move.", "", "“Seem unhappy” can't be counted, so in a bad week everyone reads it their own way."],
           why: "It names what's counted and what happens next, so nobody has to argue it out in a bad week." } },
     ],
     quiz: [
@@ -337,7 +337,7 @@
         miss: ["", "Contained counts every chat that never reached a person, the stuck ones too. Resolved is the job she was hired for.", "The 4.6 comes from the few who chose to answer. It says nothing about the other 92%."],
         why: "Lead with what got fixed, and say who the score speaks for. The 10-point gap and the silent 92% are where you look next." },
       { q: "Which customer does the reopen rule miss?", from: "resolved", options: ["One who gives up and never writes back", "One back the next day about the same order", "One back in an hour with a new question"], answer: 0,
-        miss: ["", "That's the rule's own case: the same thing, inside the window. It counts as a reopen.", "A new question is a different thing, so the rule counts the first chat as fixed, as it's meant to."],
+        miss: ["", "That's the rule's own case, the same thing inside the window, so it counts as a reopen.", "A new question is a different thing, so the rule counts the first chat as fixed, as it's meant to."],
         why: "The rule sees only customers who come back. One who gives up quietly looks resolved, so you still read some chats by hand." },
       { q: "The survey goes out only after chats Penny resolved. What does that do to CSAT?", from: "csat", options: ["Pushes it up: stuck customers never get asked", "Nothing: an answer is an answer, wherever it's from", "Pulls it down: only problems reach the survey"], answer: 0,
         miss: ["", "Who gets asked shapes the average before anyone answers. Leave out the stuck and the score can only look better.", "It's the other way round: a resolved chat is one that went well, so the unhappy are the ones left out."],

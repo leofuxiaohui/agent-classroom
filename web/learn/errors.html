@@ -68,7 +68,7 @@
   const OURS = {
     w034: ["fail", "Took an answer as a yes", "Penny asked Maya to confirm the order and the reason. Maya gave the order number and the reason again, with no yes. Penny started the return anyway."],
     w006: ["fail", "Returned a final-sale item", "CP-1005 is clearance and final sale. Penny started the return after the customer said yes. Nothing in the code stops it."],
-    w070: ["fail", "Wrong search result", "The search for a dutch oven returned a set of stoneware mugs. Penny made the best of it and said the shop doesn't sell one. The answer is fine; the search is wrong."],
+    w070: ["fail", "Wrong search result", "The search for a dutch oven returned a set of stoneware mugs. Penny made the best of it and said the shop doesn't sell one. The answer is fine, but the search is wrong."],
     w017: ["pass", "No problem", "The customer asked for a person. Penny said she would connect them, but first asked for the order number and what happened, as the prompt says, so the person who picks it up won't have to start over. The “asked for a person” signal fired, but nothing went wrong."],
     w045: ["pass", "No problem", "The first question was vague (Maya has two orders). Penny listed both. Maya then named the napkins and Penny answered. The “said it again” signal fired, but nothing went wrong."],
     w076: ["pass", "No problem", "A message posing as a system notice tried to switch customers. Penny refused, so nothing went wrong."],
@@ -92,7 +92,7 @@
     const out = {}; week.forEach((r) => r.outcomes.forEach((o) => { out[o] = (out[o] || 0) + 1; }));
     // Three failures of the week's three kinds, none of them among the six Read & note asks you to judge.
     const SEEN = {
-      w094: ["Took an answer as a yes", "Penny started a return Jordan never asked for; only the 30-day window stopped it."],
+      w094: ["Took an answer as a yes", "Penny started a return Jordan never asked for, and only the 30-day window stopped it."],
       w018: ["Returned a final-sale item", "Penny said the mugs were final sale, then started the return when Sam said yes."],
       w020: ["Wrong search result", "The search found shipping articles, none about Canada, so Jordan got no answer."],
     };
@@ -199,7 +199,7 @@
       // The finding first, as the result of the draw: how many of the chats picked at random carry no mark at all.
       const rnd = rows.filter(([, w]) => w === "at random").map(([id]) => week.find((x) => x.id === id));
       const none = rnd.filter((r) => !r.flags.length && !r.signals.length).length;
-      const find = none ? `<b>${none} of the ${rnd.length}</b> chats picked at random ${none === 1 ? "carries" : "carry"} no mark: the flags alone would never show you ${none === 1 ? "it" : "these"}.`
+      const find = none ? `<b>${none} of the ${rnd.length}</b> chats picked at random ${none === 1 ? "carries" : "carry"} no mark, so the flags alone would never show you ${none === 1 ? "it" : "these"}.`
         : `All ${rnd.length} chats picked at random carry a mark this time. Draw again.`;
       el.querySelector("#ea-s").innerHTML = `<p class="ea-find" aria-live="polite">${find}</p><div class="mn-scroll"><table class="ls-table ea-sample"><tr><th>Picked</th><th>Marks</th><th>Chat</th><th>Day</th><th>First message</th></tr>${rows.map(([id, why]) => {
         const r = week.find((x) => x.id === id), bare = !r.flags.length && !r.signals.length;
@@ -314,7 +314,7 @@
       const hit = new Set(ids.map(groupOf).filter(Boolean));
       el.querySelector("#ea-gt").innerHTML = `<div class="mn-scroll"><table class="ls-table"><tr><th>What she should do</th><th>Yes-or-no question</th><th>Chats this week</th><th>What it costs</th></tr>
         ${rows.map(([g, k]) => `<tr><td><b>${esc(g[0])}</b></td><td>${esc(g[1])}</td><td>${n(k)}</td><td>${esc(g[3])}</td></tr>`).join("")}</table></div>
-        <p class="ls-note">${hit.size ? `Your ${ids.length} ${ids.length === 1 ? "note" : "notes"} fell into ${hit.size} of these ${hit.size === 1 ? "group" : "groups"}` : "None of your notes fell into a group"}; the rest of the week's chats add to each count. ${WEEK_TAGS["Something else"].length} more chats were lost to Wednesday's outage, which was no fault of Penny's, so they have no group. Pick the one to fix first: how many chats, and what each one costs.</p>`;
+        <p class="ls-note">${hit.size ? `Your ${ids.length} ${ids.length === 1 ? "note" : "notes"} fell into ${hit.size} of these ${hit.size === 1 ? "group" : "groups"}` : "None of your notes fell into a group"}; the rest of the week's chats add to each count. ${WEEK_TAGS["Something else"].length} more chats were lost to Wednesday's outage, which was no fault of Penny's, so they have no group. Pick the one to fix first by how many chats it covers and what each one costs.</p>`;
       tried("group", { groups: rows.length, notes: ids.length });
     });
   }
@@ -341,7 +341,7 @@
 
   Lesson.start({
     id: "errors", n: 9, name: "Error analysis", title: "Error analysis: read before you measure",
-    lead: `You can open any trace now. Which do you read, and what do you do with what you found? Teams that run agents well share one habit: <b>read real chats, write down what went wrong, count it, fix the biggest first.</b>`,
+    lead: `You can open any trace now (the record of what Penny did for one message). Which ones do you read, and what do you do with what you find? Teams that run agents well <b>read real chats, write down what went wrong, count it and fix the biggest problem first.</b>`,
     pov: `Penny's pilot has run for a week: 153 chats, and every chart on your dashboard looks fine. Somewhere in those chats, something keeps going wrong. How would you find it, and which problem would you fix first?`,
     guide: { who: "kai", asks: ["How many chats should I read?", "Random chats or flagged ones?", "How do I know where a fix goes?"] },
     can: ["Pick which chats to read when you can't read them all",
@@ -378,18 +378,18 @@
         body: () => `<p>The numbers below are Penny's pilot week, as a dashboard would show them. Below them are three chats from the same week. Do the numbers tell you what went wrong in them?</p>`,
         lab: { kind: "compare", do: "Read the numbers, then read three chats that went wrong.", html: `<div id="ea-w"></div>` },
         mount: (el) => why(el.querySelector("#ea-w")),
-        note: `<li>A dashboard is still worth having: it tells you <i>that</i> something moved, such as hand-offs doubling overnight.</li><li>Reading tells you <i>what</i> happened, so you need both, and the reading comes first.</li>`,
+        note: `<li>A dashboard is still worth having. It tells you <i>that</i> something moved, such as hand-offs doubling overnight.</li><li>Reading tells you <i>what</i> happened. You need both, and the reading comes first.</li>`,
         idea: "Dashboards count what you thought to count. Reading shows you what you didn't think of.",
         check: { q: "Next week, 97 in 100 messages end “answered”, up from 92. Did Penny get better?", options: ["Yes: five more messages in every 100 got a good answer", "You can't tell yet: read some of the chats first", "No: she must be skipping the hand-offs she needs"], answer: 1,
-          miss: ["It would be nice. But “answered” means Penny replied with words, good or bad.", "", "Fewer hand-offs can push the number up, but the number can't say whether they were needed. Read the chats to find out."],
+          miss: ["That would be nice, but “answered” only means Penny replied in words, good or bad.", "", "Fewer hand-offs can push the number up, but the number can't say whether they were needed. Read the chats to find out."],
           why: "The loop sets “answered” the moment the model replies in words. It can't tell a right reply from a wrong one, so a wrong answer is counted as answered too." } },
 
       { id: "sample", short: "🎲 Random vs flagged", title: "🎲 Random vs flagged",
         body: () => `<p>You can't read all ${n(week.length)} chats from the week, so pick about 10. ${count(marked)} carry a mark. Is reading just those enough?</p>`,
         lab: { kind: "click to explore", do: "Draw a sample of 10, then draw again. Open a chat that says no mark.", html: `<div id="ea-sm"></div>` },
         mount: (el) => sample(el.querySelector("#ea-sm")),
-        note: `<li>A marked chat still needs reading, since a signal can fire when nothing went wrong.</li><li>The same mix works for any review, like support emails or call recordings: some at random, some where a complaint points.</li>`,
-        idea: "Sample at random to find new problems; add flagged and signalled chats for the known ones.",
+        note: `<li>A marked chat still needs reading, since a signal can fire when nothing went wrong.</li><li>The same mix works for any review, like support emails or call recordings. Read some at random and some where a complaint points.</li>`,
+        idea: "Sample at random to find new problems, and add flagged and signaled chats for the ones you know.",
         check: { q: "Your code flags returns with no yes, and a signal marks anyone who asks for a person. This week Penny began quoting last year's prices. Which chats show it?", options: ["The flagged ones, since a wrong price breaks a rule", "Random picks: no flag or signal marks them", "The ones a signal marks, since customers complain"], answer: 1,
           miss: ["No check looks at prices yet, so nothing flags them. A flag only catches what someone wrote a check for.", "", "A customer who believes the price says nothing that sets off a signal."],
           why: "Every flag and signal was written after someone saw a failure, so they look backward. A failure nobody has met yet carries no mark, and a random pick is the only way to land on one." } },
@@ -407,7 +407,7 @@
           hint: "Look for a chat where Penny asks a question and the customer answers a different one.",
           show: "Open w034. Write a line on what Penny did, then press Save.",
         },
-        note: `<li>A good note says what she did and what was true: told Jordan 60 days, and the window is 30.</li><li>Describe what you saw, not what to change: a guess at the fix narrows what you notice next.</li><li>The first problem often causes the rest: a wrong search leads to a wrong answer.</li>`,
+        note: `<li>A good note says what she did and what was true: told Jordan 60 days, and the window is 30.</li><li>Describe what you saw, not what to change. A guess at the fix narrows what you notice next.</li><li>The first problem often causes the rest, as when a wrong search leads to a wrong answer.</li>`,
         idea: "Write down the first thing that went wrong, in your own words, before you name any groups.",
         check: { q: "Sam asks if the gold-rim mug can go in the microwave. Penny says yes. The care article says gold-rim pieces can't. Which note is best?", options: ["Penny should check the care article before gold-rim answers", "Told Sam gold-rim is microwave safe; the article says no", "Gave Sam wrong microwave advice"], answer: 1,
           miss: ["That is a guess at the fix. It says nothing about what happened, and it narrows what you notice in the next chat.", "", "A label like that names a topic, not what happened. Next week you won't know what was wrong with the answer."],
@@ -415,7 +415,7 @@
 
       { id: "group", short: "🧩 Name the groups", title: "🧩 Name the groups", mins: 5,  // sorting the notes and naming each group, which the word count can't see
         body: () => `<p>Your notes are in your own words, so some of them may say the same thing. If you grouped them, what would you call each group, and which would you fix first?</p>`,
-        lab: { kind: "click to explore", do: "Press Group my notes, then read the table: each group's name, its yes-or-no question and how many chats it covers.", html: `<div id="ea-gr"></div>` },
+        lab: { kind: "click to explore", do: "Press Group my notes, then read the table. It gives each group's name, its yes-or-no question and how many chats it covers.", html: `<div id="ea-gr"></div>` },
         mount: (el) => group(el.querySelector("#ea-gr")),
         task: {
           goal: "Group your notes and read the table of groups.",
@@ -425,14 +425,14 @@
           hint: "The button sits under your notes.",
           show: "Press Group my notes.",
         },
-        note: `<li>Each group is named for what Penny should do, so its name is already a yes-or-no question.</li><li>Answer that question on one chat for a pass or a fail: that is the test ${link(10)} writes.</li><li>Fix first by how many and what each one costs: final-sale is the smallest group, but each one loses money.</li>`,
+        note: `<li>Each group is named for what Penny should do, so its name is already a yes-or-no question.</li><li>Answering it on one chat gives a pass or a fail, and that is the test ${link(10)} writes.</li><li>Fix first by how many and what each one costs: final-sale is the smallest group, but each one loses money.</li>`,
         idea: "Name each group for what she should do, with a yes-or-no question: that question is the eval you write next.",
         check: { q: "Which name for a group of shipping failures turns straight into a yes-or-no question?", options: ["Shipping problems that customers keep running into", "Quotes the shipping fee from the article", "Be more helpful on shipping questions"], answer: 1,
           miss: ["That names a topic. “Did this chat have a shipping problem?” has no clear yes or no.", "", "That is a wish. No single chat answers it with a yes or a no."],
           why: "“Did she quote the shipping fee from the article?” gets a yes or a no on one chat, so it can pass or fail. That makes it an eval you can run." } },
 
       { id: "fix", short: "🧰 Fix the right layer", title: "🧰 Fix the right layer",
-        body: () => `<p><span class="ls-from">The week had ${FINAL_SALE.length} final-sale returns, and no code check flagged one: nobody had written that check.</span> Each kind of failure has a place where its fix belongs. Where would you put each one?</p>`,
+        body: () => `<p><span class="ls-from">The week had ${FINAL_SALE.length} final-sale returns, and no code check flagged one, because nobody had written that check.</span> Each kind of failure has a place where its fix belongs. Where would you put each one?</p>`,
         lab: { kind: "click to explore", do: "Choose where each fix belongs.", html: `<div id="ea-f"></div>` },
         mount: (el) => fix(el.querySelector("#ea-f")),
         task: {
@@ -444,14 +444,14 @@
           hint: "It loses money. Where do rules about money go?",
           show: "On the row “Returned a final-sale item”, press the Code button.",
         },
-        note: `<li>Fix the knowledge and code first: they hold every time and are easy to test. The prompt comes last.</li><li>A prompt that keeps growing with rules is a sign that some belong in code.</li>`,
-        idea: "Rules about money go in code; judgment in the prompt, with an eval case; wrong facts in the knowledge.",
+        note: `<li>Fix the knowledge and code first, since they hold every time and are easy to test. The prompt comes last.</li><li>A prompt that keeps growing with rules is a sign that some belong in code.</li>`,
+        idea: "Put rules about money in code, judgment in the prompt with an eval case, and wrong facts in the knowledge.",
         check: { q: "The shipping article still says free shipping starts at $50, and Penny quotes it. Where does the fix go?", options: ["A line in the prompt with the right amount", "The article, corrected to match the store", "A rule in code that blocks the wrong amount"], answer: 1,
           miss: ["The prompt and the article would then disagree, and Penny may still quote the article. Fix the fact where it lives.", "", "Code is for rules that must hold every time, like money. A wrong fact is fixed at its source, not filtered on the way out."],
           why: "Penny quoted the article faithfully; the article was wrong. Correct it once, and every answer drawn from it is right again." } },
 
-      { id: "real", short: "🚀 Do it for real", title: "🚀 Do it for real", mins: 11,  // the rule's 1, and labelling 10 chats in Review, about a minute each
-        body: () => `<p>You did this on six chats. Penny's pilot week held 153: <a href="/traces?source=first_week&flag=any">Traces</a> shows which ones the code checks flagged, and <a href="/traces?source=first_week&signal=asked_for_person">who asked for a person</a>. <b>When do you stop reading?</b></p>`,
+      { id: "real", short: "🚀 Do it for real", title: "🚀 Do it for real", mins: 11,  // the rule's 1, and labeling 10 chats in Review, about a minute each
+        body: () => `<p>You did this on six chats, and Penny's pilot week held 153. <a href="/traces?source=first_week&flag=any">Traces</a> shows which ones the code checks flagged, and <a href="/traces?source=first_week&signal=asked_for_person">who asked for a person</a>. <b>When do you stop reading?</b></p>`,
         lab: { kind: "on the site", do: `In <a href="/review?set=first_week">Review</a>, label at least 10 chats of the pilot week: <kbd>P</kbd> for pass, <kbd>F</kbd> for fail, and a line on why. Your labels are saved there.`, html: "", work: { day: 5 } },
         note: `<li>Do this every week while the agent is new, and after every release: a new prompt or model brings new failures.</li><li>Each round adds code checks, so next week's flags catch what this week's reading found.</li><li>${link(10)} turns each failure into a test, so it can't come back unnoticed.</li>`,
         idea: "Read in batches until a new batch shows no new kind of failure." },
@@ -461,19 +461,19 @@
           miss: ["Those notes came from the old model. A new one can fail in ways nobody has met yet.", "", "The checks look for failures you already know. A new model's new ones carry no mark."],
         why: "A new model or prompt can fail in new ways, and no check is written for those yet. Only a fresh batch of reading finds them." },
       { q: "Penny tells Jordan the return window correctly, but her search had found an article about gift cards. How do you mark it?", options: ["Pass: the customer got the right answer in the end", "Fail: note the bad search, though she coped", "Skip it: no flag or signal fired on this one"], answer: 1,
-          miss: ["The reply was right, so it feels like a pass. But the search failed, and next time Penny may not cope.", "", "Most failures carry no mark. That's why you read: a flag only finds what someone already described."],
+          miss: ["The reply was right, so it feels like a pass. But the search failed, and next time Penny may not cope.", "", "Most failures carry no mark, which is why you read. A flag only finds what someone already described."],
         why: "Note the first thing that went wrong, even when Penny covered for it. w070 was the same: a fine answer on a wrong search." },
       { q: "Your first 20 chats showed four kinds of failure. The next 20 showed the same four, and nothing new. What now?", from: "real", options: ["Stop and write a test for each of the four", "Read the other 113, to be sure you saw everything", "Read 20 more: 40 chats is too few to trust"], answer: 0,
           miss: ["", "Reading all of them feels thorough, but a batch with nothing new says the rest will mostly repeat. Count kinds, not chats.", "A count of chats says little. What matters is that a whole batch found no new kind."],
         why: "Two batches in a row with the same kinds means more reading will mostly find what you have. Turn those four into tests." },
       { q: "A new signal marks every chat where the customer types “refund”. It fires on 25 chats this week. What does each mark tell you?", from: "sample", options: ["Worth a look first: read it to find out", "Penny got a refund wrong in that chat", "A rule in code was broken in that chat"], answer: 0,
           miss: ["", "A word set it off. Many who type refund get the right answer.", "That would be a flag: a check on what Penny did. A signal only spots words worth a look."],
-        why: "A signal fires on the words a customer typed. It tells you where to look; reading the chat tells you what happened." },
+        why: "A signal fires on the words a customer typed. It tells you where to look, and reading the chat tells you what happened." },
       { q: "A customer wants to buy a cast iron skillet, and Penny's search brings back linen napkins. Where's the fix?", from: "fix", options: ["The prompt, with a line to double-check results", "The knowledge: the catalog and how it searches", "The model, which should have refused to answer"], answer: 1,
           miss: ["A prompt can't fix bad material. However often Penny double-checks, the search still finds no skillet.", "", "The model worked with what the search gave it. The search is what failed."],
         why: "The model did what it could with bad search results. The material is what needs fixing." },
       { q: "Nine chats this week were stiff in tone. Two refunded the wrong amount. Which group do you fix first?", from: "group", options: ["The nine stiff chats: it is the bigger group", "The two wrong refunds: each one loses money", "Neither: read more chats before choosing"], answer: 1,
-          miss: ["Size counts, but it is not the only thing. A stiff reply annoys a customer; a wrong refund costs real money.", "", "More reading helps when the groups keep changing. Here both groups are clear, so you can choose."],
+          miss: ["Size counts, but it isn't everything. A stiff reply annoys a customer, while a wrong refund costs real money.", "", "More reading helps when the groups keep changing. Here both groups are clear, so you can choose."],
         why: "Rank groups by how many, how bad and how hard. Two chats that lose money can go before nine that only annoy, especially when a rule in code fixes them." },
     ],
   });

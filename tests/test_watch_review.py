@@ -93,7 +93,7 @@ def test_signals_line_is_true_for_every_row():
 def test_signals_say_who_marks_them():
     # A learner asked who gives the signal, code or an LLM: the page now says code, and names the one the model chose.
     assert "Code sets every mark here, with no model call" in W
-    assert "<i>Handed to a person</i> was Penny's own choice; the code only reads it from the trace." in W
+    assert "<i>Handed to a person</i> was Penny's own choice, and the code only reads it from the trace." in W
 
 
 def test_no_env_or_code_file_in_prose():

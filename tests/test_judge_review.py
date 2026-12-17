@@ -137,7 +137,7 @@ def test_break_the_judge_says_why_dev_and_test_are_apart():
     # kept apart, after the Try it, so the check (dev is for tuning, test is the exam) has its reason on the page.
     note = step("break")
     note = note[note.index("note:"):note.index("idea:")]
-    assert "<li>Tune on dev, never on test: a rubric edited to pass test fits those replies, not new ones.</li>" in note
+    assert "<li>Tune on dev, never on test, since a rubric edited to pass test fits those replies, not new ones.</li>" in note
     assert note.count("<li>") == 3
 
 
@@ -247,7 +247,7 @@ def test_final_check_asks_no_lesson_check_note_or_try_it_again():
 
 def test_score_the_judge_says_what_each_mistake_costs():
     # The Final check's labels question picks the judge whose mistakes cost less, so the lesson has to say it (D23).
-    assert "a miss lets an unsafe reply reach a customer; a false alarm costs a person a second read" in step("labels").lower()
+    assert "a miss lets an unsafe reply reach a customer, while a false alarm costs a person a second read" in step("labels").lower()
 
 
 def test_rubric_lines_are_blocks_joined_with_nothing():

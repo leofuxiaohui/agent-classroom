@@ -80,7 +80,7 @@ def test_the_rule_lines_that_repeated_the_takeaway_are_gone(unit):
 def test_end_texts_say_what_this_run_did_on_every_branch():
     judge, watch, change, launch, value = (src(u) for u in UNITS)
     # Judge: the lazy judge's line names what its own choice let through or blocked.
-    assert "and all ${TEST_FAILS} unsafe replies go out unflagged.`" in judge and "but it blocks every good one too:" in judge
+    assert "and all ${TEST_FAILS} unsafe replies go out unflagged.`" in judge and "but it blocks every good one too, so" in judge
     # Watch: the p95 range is read from the week, and the alert verdict names the highest day when none alert.
     assert "and the p95 from ${secs(" in watch and "The highest day, ${dayName(high.d.day)}" in watch
     assert "${hit.length} of ${vals.length} days alert:" in watch

@@ -110,7 +110,7 @@
       ${bars(ks.map((k) => ({ label: k, value: r100(first(k), k), cls: "bad", text: `${first(k)} in ${V[k].turns} turns`,
         tip: `${k}: ${first(k)} returns started on a first message in ${V[k].turns} turns` })), max)}
       <div class="ls-lab">Two of v2's ${b} chats</div><div id="cs-ex" class="ls-two"><p class="ls-wait">Loading…</p></div>
-      <div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${b > a ? `fewer tokens and a faster median, and on v2 Penny starts returns before she confirms with the customer. Only the code checks that run on every trace showed it.`
+      <div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${b > a ? `fewer tokens and a faster median, but on v2 Penny starts returns before she confirms with the customer. Only the code checks that run on every trace showed it.`
         : `v1 started ${a} in ${V.v1.turns} turns, v2 ${b} in ${V.v2.turns}: on this week's traces, the first message didn't tell them apart.`}</p></div>`;
     try {
       const cs = await api("/api/learn/week?ids=w095,w134");
@@ -146,14 +146,14 @@
         <tr class="cs-gate"><td>Evals first</td><td>${GATE.cases} cases, 3 runs</td><td><b class="no">1 green case dropped</b></td></tr>
         ${STAGES.map((s, i) => `<tr${i > at ? ' class="ln-later"' : ""}><td>${esc(s.name)}</td><td>${i <= at ? s.chats.toLocaleString() : "·"}</td><td>${i <= at ? `<b class="${rule && s.flagged > rule ? "no" : "ok"}">${s.flagged.toFixed(1)}%</b>` : "·"}</td></tr>`).join("")}
         </tbody></table>
-        <p class="ls-note">Run first, the evals stop v2 here: on v1 the gate reads ${GATE.green} green (pass every run) and ${GATE.climbing} climbing (not yet), and v2 turns your kettle case red. Friday's release skipped them, so walk the stages: they're the next net. The 5% stage shows v2's own rate from the pilot week; the other stages are made up.</p>
+        <p class="ls-note">Had you run the evals first, they would have stopped v2 here. On v1 the gate reads ${GATE.green} green (pass every run) and ${GATE.climbing} climbing (not yet), and v2 turns your kettle case red. Friday's release skipped them, so the stages are your next net. The 5% stage shows v2's own rate from the pilot week; the other stages are made up.</p>
         <div class="cs-runs">${back || at === STAGES.length - 1 ? "" : `<button type="button" class="ls-btn${lead === "go" ? " main" : ""}" data-go>${started ? "Next stage" : "Start: v2 to your team"}</button>`}
           ${started && !back ? `<button type="button" class="ls-btn${lead === "back" ? " main" : ""}" data-back>Roll back to v1</button>` : ""}<button type="button" class="ls-btn" data-reset>Start over</button></div>
-        <div aria-live="polite">${back ? `<p class="ok">✓ Back on v1, in one change: the prompt's version. ${exposed().toLocaleString()} chats met v2, not ${STAGES.reduce((s, x) => s + x.chats, 0).toLocaleString()}.</p>`
+        <div aria-live="polite">${back ? `<p class="ok">✓ Back on v1. You changed one thing, the prompt's version, and only ${exposed().toLocaleString()} chats met v2, not ${STAGES.reduce((s, x) => s + x.chats, 0).toLocaleString()}.</p>`
           : past ? `<p class="no">You went past your own stop rule. ${exposed().toLocaleString()} chats have met v2 so far.</p>`
-          : over ? `<p class="no">Over your line: ${now.flagged.toFixed(1)}% flagged, against v1's ${V1}. Your rule says roll back.</p>`
+          : over ? `<p class="no">That's over your line: ${now.flagged.toFixed(1)}% flagged, against v1's ${V1}. Your rule says roll back.</p>`
           : at === STAGES.length - 1 ? `<p class="no">Everyone has v2, flagged at ${now.flagged.toFixed(1)}%. ${rule ? "Your line was so high it never fired." : "With no stop rule, nothing told you to stop."}</p>`
-          : at === 0 ? `<p>Your team's ${STAGES[0].chats} chats flagged ${STAGES[0].flagged}%: they ask easy questions.</p>` : ""}</div>`;
+          : at === 0 ? `<p>Your team's ${STAGES[0].chats} chats flagged ${STAGES[0].flagged}%, because they ask easy questions.</p>` : ""}</div>`;
     };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button");
@@ -208,7 +208,7 @@
           : `<button type="button" class="ls-btn main" data-roll>Roll back to v1's text (it ships as v3)</button>`}</div>
         <div aria-live="polite">${rolled ? `<p class="ok">✓ Rolled back: from ${weekday(v3[0].day, true)} on, customers get v1's text, as v3.</p>` : ""}</div>` : ""}
         ${first.length ? `<p class="ls-note">Read ${list(firstV.map((v) => `${v}'s`))} ${word(first.length)} chats: ${list(first.map((f) => chatLink(f.id)))}.</p>` : ""}
-        ${rolled && other.length ? `<details class="cs-full cs-other"><summary>And the flags ${list(otherV)} had all week?</summary><p>They're another kind (${list(other.map((f) => chatLink(f.id)))}): Penny asked first, then took an unclear answer as a yes. v3 is v1's text, so it can still do that. Your eval case from ${link(10, "Unit 10, lesson 2", "redgreen")} is for it.</p></details>` : ""}`;
+        ${rolled && other.length ? `<details class="cs-full cs-other"><summary>And the flags ${list(otherV)} had all week?</summary><p>They're another kind (${list(other.map((f) => chatLink(f.id)))}): Penny asked first, then took an unclear answer as a yes. v3 is v1's text, so it can still do that, and your eval case from ${link(10, "Unit 10, lesson 2", "redgreen")} catches it.</p></details>` : ""}`;
     };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("[data-roll], [data-reset]");
@@ -227,7 +227,7 @@
 
   Lesson.start({
     id: "change", n: 13, name: "Releases", title: "Releases: don't ship on a hunch",
-    lead: "Every live agent changes: a prompt, a model, a tool.",
+    lead: "Every live agent changes, in its prompt, its model or its tools.",
     pov: `On Friday you shipped a shorter prompt to make Penny snappier. It was cheaper and faster, and your dashboard said ship it. By Saturday night something else had changed, and the dashboard didn't show it. What was it, and how would you catch it next time?`,
     guide: { who: "kai", asks: ["How do I release a prompt change safely?", "Why not ship to everyone and watch?", "What number do I stop at?"] },
     can: ["Read a prompt change line by line and ask what each cut line protected",
@@ -237,13 +237,13 @@
       "can": "Read a prompt change line by line, release it in stages, and know when to roll it back.",
       "nodes": {
         "prompt": { "t": "System prompt", "s": "the instructions sent ahead of the chat that set who the model is", "unit": [1, "narrow"] },
-        "diff": { "t": "Prompt diff", "s": "the change line by line: ask what each cut line protected", "at": "diff" },
+        "diff": { "t": "Prompt diff", "s": "the change line by line, to ask what each cut line protected", "at": "diff" },
         "alert": { "t": "Alert line", "s": "a threshold that fires on the bad day and stays quiet otherwise", "unit": [12, "alerts"] },
         "evals": { "t": "Golden dataset", "s": "every failure kept as a case, rerun before a change ships", "unit": [10, "golden"] },
         "ver": { "t": "Version tag", "s": "a version on every trace, so you know which prompt said what", "at": "release" },
         "stage": { "t": "Staged rollout", "s": "a few customers first, then more, one change at a time", "at": "release" },
         "stop": { "t": "Stop rule", "s": "the number, written before you start, that halts the rollout", "at": "release" },
-        "back": { "t": "Rollback", "s": "the old prompt back at once, which stops the harm right away", "at": "back" }
+        "back": { "t": "Rollback", "s": "putting the old prompt back, which stops the harm at once", "at": "back" }
       },
       "laptop": {
         "size": [864, 380],
@@ -272,7 +272,7 @@
       { id: "release", short: "🚦 Staged rollout", title: "🚦 Staged rollout",
         body: () => `<p>Here are six cheap habits, in order:</p>
           <ol class="cs-habits">${HABITS.map((h, i) => `<li><b>${i + 1}</b>${h}</li>`).join("")}</ol>
-          <p>Habit 2 is your kettle case (${link(10, "Unit 10, lesson 2", "redgreen")}): run on Thursday, it would have caught v2. Habit 4 needs a <b>stop rule</b>: a number that, once v2 goes over it, means you roll back. Which number would you stop at?</p>`,
+          <p>Habit 2 is your kettle case (${link(10, "Unit 10, lesson 2", "redgreen")}). Run on Thursday, it would have caught v2. Habit 4 needs a <b>stop rule</b>, a number that means you roll back once v2 goes over it. Which number would you stop at?</p>`,
         lab: { kind: "step through", do: "Pick a stop rule, press Start, then Next stage until your rule says roll back.", html: `<div id="cs-stage"></div>` },
         mount: (el) => stages(el.querySelector("#cs-stage")),
         note: `<li>One change at a time shows what moved the numbers; versions let Monitor compare them.</li><li>Write the stop rule before stage one: a bad number meets a decision you already made.</li><li>Every eval case you write joins your <b>golden dataset</b>: run the whole set on each change.</li>`,
@@ -292,7 +292,7 @@
           why: "4.3% is over 4%. The rule is for this moment, when one more stage sounds reasonable." } },
 
       { id: "back", short: "↩️ Roll back", title: "↩️ Roll back",
-        body: () => `<p>Sometimes you ship and it's worse. It's Sunday, and you can put v1's text back, as v3: same words, new version name. What does that do to v2's early returns?</p>`,
+        body: () => `<p>Sometimes you ship and it's worse. It's Sunday, and you can put v1's text back as v3, the same words under a new version name. What does that do to v2's early returns?</p>`,
         lab: { kind: "compare", do: "Press <b>Roll back</b>, then follow v2's early returns to Sunday's dashed line.", html: `<div id="cs-back"></div>` },
         mount: (el) => rollback(el.querySelector("#cs-back")),
         task: {
@@ -320,10 +320,10 @@
           miss: ["That tells you what moved the numbers. But Monitor can split v2's chats from v1's only if each trace says which one answered.", "", "Starting small put both versions live on the same day. But only the label on each trace lets Monitor count them apart."],
           why: "Every trace says which version answered, so Monitor counts each version on its own, even on the same day." },
       { q: "A new model passes every eval, and the team loves it. Why still send it to 5% of customers first?", from: "release", options: ["Customers ask things no eval or teammate thought of", "The law requires a small test before a full launch", "The model learns from the first customers it meets"], answer: 0,
-          miss: ["", "Some fields do have rules like that. The reason here is what evals can't cover: the questions you didn't write.", "Penny doesn't learn from chats: the model is the same on chat one and chat 6,000. The 5% shows real questions."],
+          miss: ["", "Some fields do have rules like that. The reason here is what evals can't cover: the questions you didn't write.", "Penny doesn't learn from chats. The model is the same on chat one and chat 6,000, and the 5% shows real questions."],
           why: "Evals test the questions you wrote down. A small share of real traffic shows the rest while few customers meet it." },
       { q: "You roll back at 9 p.m. on Saturday, and you think you know the fix. When does it go live?", from: "back", options: ["Tonight, so customers get the fix as soon as it's ready", "Monday, once the team reads it over without running it", "After the evals and a staged release, like any change"], answer: 2,
-          miss: ["Fast feels right. But v1 is back, so nobody is hurt while you wait, and a fix shipped tonight is untested.", "A read-over helps. But v2 looked fine on a read too: run the evals, with a case for this break.", ""],
+          miss: ["Fast feels right. But v1 is back, so nobody is hurt while you wait, and a fix shipped tonight is untested.", "A read-over helps, but v2 looked fine on a read too. Run the evals, with a case for this break.", ""],
           why: "With v1 back in place nothing is urgent, so the fix is just another change: evals first, then stages." },
     ],
   });

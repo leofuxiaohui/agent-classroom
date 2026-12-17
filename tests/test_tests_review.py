@@ -121,7 +121,7 @@ def test_unit_11_need_has_an_idea_of_its_own():
     # every trace; a judge runs on a sample". Kinds keeps that; Beyond code checks now says why some rules need a reader.
     j = (ROOT / "web" / "learn" / "judge.html").read_text(encoding="utf-8")
     need = j[j.index('{ id: "need",'): j.index('{ id: "rubric",')]
-    assert 'idea: "Some rules leave no mark code can find: only a reader can grade them."' in need
+    assert 'idea: "Some rules leave no mark code can find, so only a reader can grade them."' in need
     assert "for free" not in need and "on every trace" not in need, "Unit 10's Kinds of check says it"
     assert 'idea: "Fix what she was never told. Test what she gets right only sometimes' in j[j.index('{ id: "kinds",'): j.index('{ id: "need",')]
 

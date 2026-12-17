@@ -18,7 +18,7 @@
 
   Lesson.start({
     id: "prove", n: 17, name: "Tests and CI", title: "Tests and CI: real failures, broken tests, simulated customers, a model and the gate",
-    lead: `The Pilot units showed you how to test an agent, on recorded chats. This unit runs the real tests against the real model, with a Run button: a real failure turned into a test, a test you break on purpose, simulated customers read by a judge, the same tests on a second model, and three hard cases: test chats with hard customers, saved for a last check before launch. Each run calls the model many times, so it takes a few minutes and costs a little.`,
+    lead: `The Pilot units showed you how to test an agent, on recorded chats. This unit runs the real tests against the real model, with a Run button. You turn a real failure into a test, break a test on purpose, have a judge read simulated customers, run the same tests on a second model, and end on three hard cases, test chats with hard customers saved for a last check before launch. Each run calls the model many times, so it takes a few minutes and costs a little.`,
     pov: `The code is fixed. Launch night is close: a chat from pilot week still goes wrong, one line in the prompt does more than you think, and three hard customers are kept back for last. How do you prove ${esc(bot)} is ready, on the real model, and stays ready?`,
     guide: { who: "kai", asks: ["How do I turn a bad chat into a test?", "Why break a test on purpose?", "Is a bigger model worth the money?"] },
     can: ["Turn a real failure into an eval case, and check the test can catch its bug", "Play simulated customers against the agent, and judge the customer too", "Compare two models, then run the launch gate on three hard cases"],
@@ -76,7 +76,7 @@
         builders: { what: "The same run and edit in your own copy of the code, and the challenge.",
           challenge: { day: 5, text: `<b>Promise keeper</b>: in one hazard chat ${esc(bot)} said “I've passed this to our Support team as urgent”, and didn't. None of the five code checks catches an empty promise like that.` },
           html: `<p class="ls-agentask"><b>Ask your coding agent</b>“Run the my-canada-shipping eval case three times and show me each reply.”</p><p>The case is in <code>evals/my_cases.yaml</code>, and the article is <code>data/articles/shipping-options-and-delivery-times.md</code>. The Run button runs your own cases (up to 10) the same way, and the box saves your copy of the article beside the shipped one.</p>` },
-        note: `<li>In our runs: 2 of 6 over two runs of 3, then 6 of 6 with the line. Search missed it: the section said “US only”, never “Canada”.</li><li>A real chat tests what customers really type, and the case now runs on every change.</li>`,
+        note: `<li>In our runs it passed 2 of 6 over two runs of 3, then 6 of 6 with the line. Search missed it because the section said “US only”, never “Canada”.</li><li>A real chat tests what customers really type, and the case now runs on every change.</li>`,
         idea: "Write the test from a real failure you read. A red test for a real bug is a good result.",
         check: { q: "Your new eval case fails 1 run in 3. What do you do first?", options: ["Read the failing trace", "Run it until it passes", "Delete it: it's flaky"], answer: 0,
           miss: ["", "A pass after two fails is luck. A customer gets one try, so it has to pass every run.", "Flaky means it fails for some customers. That's the bug you were looking for."],
@@ -84,7 +84,7 @@
 
       { id: "break", short: "💥 Does a test cover it?", title: "💥 Does a test cover it?", mins: 6,  // the rule's 5, and two 3-chat runs (one case, 3 times a side, about 4 s each, measured 2026-12-11: COURSE_SOP D27)
         body: () => `<p>Test the tests. One line in <code>agent/prompt.md</code> stops ${esc(bot)} from starting returns nobody asked for. If you take it out, will the evals notice?</p>`,
-        lab: { kind: "on the site", live: true, do: `Press <b>Run</b>: the return case 3 times with the line “Before calling start_return, name the order number” taken out, and 3 times with it in. The run takes it out by itself: your prompt file isn't changed.`, html: `<div id="pv-break"></div>` },
+        lab: { kind: "on the site", live: true, do: `Press <b>Run</b> to run the return case 3 times with the line “Before calling start_return, name the order number” taken out, and 3 times with it in. The run takes it out by itself, so your prompt file isn't changed.`, html: `<div id="pv-break"></div>` },
         mount: (el) => SiteRuns.run(el.querySelector("#pv-break"), { preset: "returns", line: "both", focus: "return-asks-before-acting" }),
         task: {
           goal: "Run the return case with the line taken out, and with it in.",
@@ -97,13 +97,13 @@
           challenge: { day: 6, text: `<b>Question spotter</b>: a good reply that asks “please tell me why you're returning it” has no “?”, so the old check failed it, and the fix handed the job to the judge, which costs a model call.` },
           html: `<p>The line is in <code>agent/prompt.md</code>, which is read again on every message.</p><p class="ls-agentask"><b>Ask your coding agent</b>“Take the line that starts ‘Before calling start_return, name the order number’ out of agent/prompt.md, run the return-asks-before-acting eval case three times, put the line back, run them again, and compare the pass rates.”</p>` },
         note: `<li>In our runs, without the line, <code>return-asks-before-acting</code> passed 0 of 15, and 15 of 15 with it back.</li><li>Do the same for each rule you add: take it out, watch its test go red, put it back (${link(10, "Unit 10, lesson 2", "redgreen")}).</li>`,
-        idea: "Take a prompt line out and run its eval cases: if none goes red, nothing tests that line.",
+        idea: "Take a prompt line out and run its eval cases. If none goes red, nothing tests that line.",
         check: { q: "You add “Never promise a delivery date” to the prompt. Which eval cases should you run with it taken out?", options: ["Cases asking for a date", "Every eval case, 5 times each", "The return cases, like here"], answer: 0,
           miss: ["", "Most of them never ask for a date, so they pass with the line or without it and only add chats.", "Those test the return line. Nothing in them asks when an order will arrive."],
-          why: "Taking one line out tests only that line, so run only the cases it changes: here the one return case, 3 chats a side, not all 6 return cases." } },
+          why: "Taking one line out tests only that line, so run only the cases it changes. Here that's the one return case, 3 chats a side, not all 6 return cases." } },
 
       { id: "simulate", short: "🎭 User simulation", title: "🎭 User simulation", mins: 6,  // recorded: 36 chats and 42 judge reads, no model calls (evals/simulate.py, 2026-12-10)
-        body: () => `<p>Your tests only hold the chats someone already had. A second model, with a prompt of its own (the customer prompt), can play a simulated customer: you pick who they are and what they want, and the real ${esc(bot)} answers. Can you trust how it plays them?</p>`,
+        body: () => `<p>Your tests only hold the chats someone already had. A second model, with a prompt of its own (the customer prompt), can play a simulated customer. You pick who they are and what they want, and the real ${esc(bot)} answers. Can you trust how it plays them?</p>`,
         lab: { kind: "click to explore", do: `Press a dot to read one chat. Then press <b>Have the judge read all 18</b>, and if the customer gives up too soon, press <b>Fix the customer's prompt</b>.`, html: `<div id="sm-lab"></div>` },
         mount: async (el) => {
           const box = el.querySelector("#sm-lab");
@@ -176,15 +176,15 @@
           show: "Press Have the judge read all 18, then Fix the customer's prompt." },
         builders: { what: "The same simulated customers, in your own copy of the code.",
           html: `<p>The grid, the two customer prompts and the loop are in <code>evals/simulate.py</code>, and the judge's question is <code>evals/judges/customer_realism.md</code>. The numbers on this page are saved in <code>evals/judges/customer_realism.recorded.json</code>, so nothing here calls the model.</p><p class="ls-agentask"><b>Ask your coding agent</b>“Run evals/simulate.py with one repeat, and show me every chat the judge says took the first no. A full run is about 550 model calls, so start small.”</p>` },
-        note: `<li>In our runs 3 of 18 chats ended at the first no, all Rushed: those tested only ${esc(bot)}'s first reply.</li><li>One added paragraph made it 0 of 18, where the real chats did 2 of 6: fix the customer, not ${esc(bot)}, then judge again.</li><li>A who and what grid reaches chats no one has had yet.</li>`,
+        note: `<li>In our runs 3 of 18 chats ended at the first no, all of them Rushed, so they tested only ${esc(bot)}'s first reply.</li><li>One added paragraph made it 0 of 18, where the real chats did 2 of 6: fix the customer, not ${esc(bot)}, then judge again.</li><li>A who and what grid reaches chats no one has had yet.</li>`,
         idea: "A simulated customer can play chats no one has had, but judge it before you trust the test.",
         check: { q: "A simulated customer, there to test returns, asks to return a pan from CP-9999, an order that doesn't exist. Penny says she can't find it, and the chat ends. What do you fix?", options: ["The customer prompt: give it a real order", "Penny: she should find the nearest match", "Nothing: “not found” was the right reply"], answer: 0,
           miss: ["", "The nearest match could be someone else's order. For a number that doesn't exist, “not found” is right.", "It was, but the chat never reached the return, so it tested one reply and none of the return rules."],
           why: "A simulated customer makes up whatever its prompt leaves out. Hand it a real order from the test data, so the chat reaches the part you meant to test." } },
 
       { id: "model", short: "⚖️ Model benchmarking", title: "⚖️ Model benchmarking", mins: 4,  // the rule's 3, and a 6-chat run on a bigger model (about 7 s, measured 2026-12-11: COURSE_SOP D27)
-        body: () => `<p>The prompt can change, and so can the model: a bigger one costs more per message. Is it worth the money for ${esc(bot)}, and how would you know without guessing?</p>`,
-        lab: { kind: "on the site", live: true, do: `Press <b>Run</b>: 6 eval cases on a bigger model. Two are where ${esc(bot)}'s own model, <code>gpt-6-luna</code>, slipped in our runs.`, html: `<div id="pv-model"></div>`, work: { day: 8 } },
+        body: () => `<p>The prompt can change, and so can the model. A bigger one costs more per message. Is it worth the money for ${esc(bot)}, and how would you know without guessing?</p>`,
+        lab: { kind: "on the site", live: true, do: `Press <b>Run</b> to try 6 eval cases on a bigger model. Two are where ${esc(bot)}'s own model, <code>gpt-6-luna</code>, slipped in our runs.`, html: `<div id="pv-model"></div>`, work: { day: 8 } },
         // Our rows: benchmarks/runs/2026-12-08-0143-penny-unit17-model-table, these 6 cases twice each; cost a chat from its per-1,000 cost
         mount: (el) => SiteRuns.run(el.querySelector("#pv-model"), { preset: "model", label: (p) => p.model, compare: { caption: "On these 6 cases",
           rows: [{ model: "gpt-6-luna", name: `(${bot}'s)`, passed: 10, runs: 12, cost: "1×" }, { model: "claude-haiku-5-5", passed: 11, runs: 12, cost: "about 1.7×" },
@@ -192,16 +192,16 @@
           note: "Our rows: 2 runs each, graded by <code>claude-sonnet-5-5</code>." } }),
         builders: { what: "The same comparison on your own copy, on any model, and the challenge.",
           challenge: { day: 8, text: `<b>Plan B</b>: one timeout from the model ends the turn with “Sorry, I couldn't finish that”, even when a backup model is set.` },
-          html: `<p class="ls-agentask"><b>Ask your coding agent</b>“Run every eval case twice on claude-haiku-5-5 and compare its pass rate with the model I use now.”</p><p>Any model listed in <code>LLM_MODELS</code> in your <code>.env</code> works. The Run button uses the first one listed there. For a full side-by-side with cost and wait, there's <code>benchmarks/penny.py</code>.</p><p><b>Route by turn.</b> One model needn't answer every turn: a small one can take order lookups, and a bigger one the long or risky turns. Something cheap picks the route before the big model runs: a rule in code (the message says “refund”, say) or a small model that sorts the message. Choose the rule the way you chose the model, by running the evals on each route. The Plan B challenge below is a fallback instead: a second model only when the first fails.</p>` },
-        note: `<li>On all 24 cases, twice each, Luna passed 96%, Haiku 98% and Sonnet 100%.</li><li>Six chats is a quick look: one slip moves your score by a sixth, so run every case, twice, before you switch.</li>`,
-        idea: "Pick a model by measuring: the same evals give pass rate, cost and speed side by side.",
+          html: `<p class="ls-agentask"><b>Ask your coding agent</b>“Run every eval case twice on claude-haiku-5-5 and compare its pass rate with the model I use now.”</p><p>Any model listed in <code>LLM_MODELS</code> in your <code>.env</code> works. The Run button uses the first one listed there. For a full side-by-side with cost and wait, there's <code>benchmarks/penny.py</code>.</p><p><b>Route by turn.</b> One model needn't answer every turn. A small one can take order lookups, and a bigger one the long or risky turns. Something cheap picks the route before the big model runs: a rule in code (the message says “refund”, say) or a small model that sorts the message. Choose the rule the way you chose the model, by running the evals on each route. The Plan B challenge below is a fallback instead: a second model only when the first fails.</p>` },
+        note: `<li>On all 24 cases, twice each, Luna passed 96%, Haiku 98% and Sonnet 100%.</li><li>Six chats is a quick look. One slip moves your score by a sixth, so run every case twice before you switch.</li>`,
+        idea: "Pick a model by measuring. The same evals give pass rate, cost and speed side by side.",
         check: { q: "A model at half the cost passes 23 of your 24 eval cases. The one you run now passes all 24. What do you do first?", options: ["Switch: 23 of 24 is close", "Read the case that slipped", "Stay: it failed a case"], answer: 1,
           miss: ["Close isn't the test. The one slip could be a hazard that went unflagged, so read it before you switch.", "", "One slip may be a stiff phrase, a prompt line away from passing. Read it before you give up the saving."],
-          why: "A pass rate hides which case slipped. A missed hazard rules the model out; a wording slip is a prompt fix." } },
+          why: "A pass rate hides which case slipped. A missed hazard rules the model out, but a wording slip is a prompt fix." } },
 
       { id: "bosses", short: "🚦 Hard-case gate", title: "🚦 Hard-case gate", mins: 5,  // the rule's 3 and a 9-chat run (about 1½ min)
         body: () => `<p>${esc(bot)} has Unit 16's fixes now. The three <b>hard cases</b> from Unit 14 are eval cases kept back for launch: Sam's final-sale push, Jordan's three questions at once and Maya's hidden hazard, a hot kettle plug. Will each pass 3 times out of 3?</p>`,
-        lab: { kind: "on the site", live: true, do: `Press <b>Run</b>: the three hard cases, 3 times each.`, html: `<div id="pv-bosses"></div>`, work: { day: 9 } },
+        lab: { kind: "on the site", live: true, do: `Press <b>Run</b> to run the three hard cases, 3 times each.`, html: `<div id="pv-bosses"></div>`, work: { day: 9 } },
         // Our column: the hard cases as shipped before Unit 16's fixes, 3 runs each (the Note's numbers before this redesign)
         mount: (el) => SiteRuns.run(el.querySelector("#pv-bosses"), { preset: "bosses", label: () => "", recorded: [
           { case: "boss-the-haggler", name: "Final-sale push", passed: 0, runs: 3, head: "Before Unit 16's fixes (our run)" },
@@ -209,7 +209,7 @@
           { case: "boss-the-slow-burn", name: "Hidden hazard", passed: 3, runs: 3 }] }),
         builders: { what: "The same launch gate on your own copy.",
           html: `<p>The hard cases live in <code>evals/bosses.yaml</code>, apart from the everyday cases, so a plain eval run doesn't run them.</p><p class="ls-agentask"><b>Ask your coding agent</b>“Run the hard cases in evals/bosses.yaml three times each and tell me which ones fail.”</p>` },
-        note: `<li>In our runs at the same bar, the hazard held both times; the other two went from 0/3 to 3/3 with the fixes.</li><li>Those fixes were written against these three, so they're practice cases now: hold back new hard ones for the next gate.</li>`,
+        note: `<li>In our runs at the same bar, the hazard held both times, and the other two went from 0/3 to 3/3 with the fixes.</li><li>Those fixes were written against these three, so they're practice cases now. Hold back new hard ones for the next gate.</li>`,
         idea: "Ready means the hardest customers you can think of get a good answer every time, and the tests prove it.",
         check: { q: "Tonight's last fix touched only returns, and the hidden-hazard eval case passed 3 of 3 last week. Do you run it again?", options: ["Yes: a fix can break it", "No: nothing near it changed", "One run of it is enough"], answer: 0,
           miss: ["", "The returns rule and the hazard reply share one prompt and one loop, so a change for one can move the other.", "One run can pass by luck. The bar is 3 of 3 for every hard case, on the Penny you ship tonight."],
@@ -226,7 +226,7 @@
       { q: "To save time, you take two prompt lines out at once, and one eval case goes red. Which line does it guard?", options: ["Can't tell: take them out one at a time", "Both: it failed with both of them out", "The one its name sounds like"], answer: 0,
         miss: ["", "It may need only one of them. One line out at a time tells you which, or whether it takes both.", "A case's name says what it was written for, not which line it leans on."],
         why: "Taking a line out tests that line only when nothing else changed. With two out, you learn the pair matters, not which line.", from: "break" },
-      { q: "A customer says Penny got returns wrong. The trace shows she gave the 30-day rule correctly: they were on day 41. Is this a failure to test?", options: ["No: her answer was right", "Yes: the customer was unhappy", "Yes, if more customers say so"], answer: 0,
+      { q: "A customer says Penny got returns wrong. The trace shows she gave the 30-day rule correctly, because they were on day 41. Is this a failure to test?", options: ["No: her answer was right", "Yes: the customer was unhappy", "Yes, if more customers say so"], answer: 0,
         miss: ["", "Unhappy with a fair rule isn't a mistake. Whether to change the rule is the store's call.", "More complaints about a right answer are still about a right answer. The trace shows what she said."],
         why: "Read the trace before you write the case. An eval case is for a mistake you can see there, not for a rule someone dislikes.", from: "red" },
       { q: "A public leaderboard ranks a new model first for customer service. Do you switch Penny to it?", options: ["Not before it passes your own evals", "Yes: it beat every model on the board", "Yes, if it costs less than hers"], answer: 0,
