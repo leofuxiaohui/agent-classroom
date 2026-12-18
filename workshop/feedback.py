@@ -27,10 +27,13 @@ GOOD = ["Clear", "The Try it", "The quick checks", "Ask Kai", "Right pace"]
 BAD = ["Confusing", "Too long", "Too basic", "Too hard", "Try it didn't work", "A typo or bug"]
 PROMPTS = {"good": "What worked? Pick any.", "bad": "What got in the way? Pick any."}
 MAX_TEXT = 500
-# What do you do?, on Unit 0's end card only: one pick, technical roles first, then product, business and students.
+# What do you do?, on Unit 0's end card only: one pick from twelve tiles, three to a row, each with a line icon
+# (lesson.js WHO_ICON). Builders first, then presales, product and design, then business, then students; Something
+# else last. Presales covers solution and sales engineers; Founder or owner keeps the solo business owners countable.
 ROLE_UNIT = "plan"
-ROLES = ["Developer", "Forward deployed engineer", "Solution engineer", "Product manager", "Design or research",
-         "Customer support or CX", "Marketing", "Founder or business owner", "Student", "Something else"]
+ROLES = ["Developer", "FDE", "Architect", "Presales", "Product manager", "UX designer",
+         "Researcher", "Customer support", "Marketing", "Founder or owner", "Student", "Something else"]
+SPELLED = {"FDE": "Forward deployed engineer"}  # a short tile's full name, on hover and for a screen reader
 OTHER = ROLES[-1]  # the one pick that takes a few words of its own
 ROLE_TEXT = 40
 ROLE_KEY = "role"  # its key in data/feedback.json, beside the units' (no unit is called that)

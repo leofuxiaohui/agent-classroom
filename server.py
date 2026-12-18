@@ -1210,7 +1210,8 @@ def lesson_page(lesson: str, request: Request):
     chs = json.dumps({d: challenges.for_page(d) for d, (unit, _) in learn.CHALLENGE.items() if unit == lesson}).replace("</", "<\\/")
     # Unit 0's card asks What do you do? as well: the roles, only there.
     fb = json.dumps({"faces": feedback.FACES, "emoji": feedback.EMOJI, "good": feedback.GOOD, "bad": feedback.BAD, "prompts": feedback.PROMPTS,
-                     "roles": feedback.ROLES if lesson == feedback.ROLE_UNIT else [], "other": feedback.OTHER, "roleMax": feedback.ROLE_TEXT})
+                     "roles": feedback.ROLES if lesson == feedback.ROLE_UNIT else [], "other": feedback.OTHER, "roleMax": feedback.ROLE_TEXT,
+                     "roleSay": feedback.SPELLED if lesson == feedback.ROLE_UNIT else {}})
     script = (f'<script>window.UNIT_WORDS = {keys};</script>'
               f'<script>window.UNIT_TERMS = {terms};</script>'
               f'<script>window.UNIT_SWITCHES = {switches};</script>'

@@ -170,10 +170,11 @@ def role(c, **body):
 
 
 def test_the_roles_are_one_list_and_live_beside_the_units():
-    assert feedback.ROLES == ["Developer", "Forward deployed engineer", "Solution engineer", "Product manager",
-                              "Design or research", "Customer support or CX", "Marketing", "Founder or business owner",
-                              "Student", "Something else"]  # the owner's list, 2026-12-17
-    assert feedback.OTHER == feedback.ROLES[-1] and len(feedback.ROLES) % 2 == 0  # an even grid, two to a row
+    assert feedback.ROLES == ["Developer", "FDE", "Architect", "Presales", "Product manager", "UX designer",
+                              "Researcher", "Customer support", "Marketing", "Founder or owner", "Student",
+                              "Something else"]  # the owner's list and order, by kind, 2026-12-17
+    assert feedback.OTHER == feedback.ROLES[-1] and len(feedback.ROLES) % 3 == 0  # an even grid, three to a row
+    assert set(feedback.SPELLED) <= set(feedback.ROLES) and feedback.SPELLED["FDE"] == "Forward deployed engineer"
     units = dict(learn.UNITS)
     assert feedback.ROLE_UNIT in units and feedback.ROLE_KEY not in units  # its key can't be taken for a unit's
 
@@ -210,7 +211,9 @@ def test_unit_0s_page_alone_gets_the_roles(client):
         return json.loads(re.search(r"window\.UNIT_FEEDBACK = (\{.*?\});</script>", page).group(1))
     plan = sets(feedback.ROLE_UNIT)
     assert plan["roles"] == feedback.ROLES and plan["other"] == "Something else" and plan["roleMax"] == feedback.ROLE_TEXT
-    assert sets("prompt")["roles"] == []
+    assert plan["roleSay"] == {"FDE": "Forward deployed engineer"}
+    other = sets("prompt")
+    assert other["roles"] == [] and other["roleSay"] == {}
 
 
 def test_the_feedback_page_counts_the_roles_escaped(client):
@@ -225,9 +228,26 @@ def test_the_feedback_page_counts_the_roles_escaped(client):
 def test_the_card_draws_the_grid_and_its_box():
     assert "function whoHtml()" in ENGINE and "${whoHtml()}</section>" in ENGINE  # in the open card and the folded one
     assert 'maxlength="${FB.roleMax || 40}"' in ENGINE and '"/api/learn/role"' in ENGINE
-    assert re.search(r"\.du-who-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)", CSS)
+    assert re.search(r"\.du-who-grid \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)", CSS)
+    assert 'title="${esc(SAY[r])}" aria-label="${esc(SAY[r])}"' in ENGINE  # FDE says its full name on hover and aloud
+    assert "ROLES.includes(w.role) ? w : {}" in ENGINE  # a pick from the older list reads as none
     assert re.search(r"\.du-who-grid button \{[^}]*min-height: 44px", CSS)
     assert re.search(r"\.du-who-other input \{[^}]*font-size: 16px", CSS)  # 16 px or more: iOS doesn't zoom in on it
+
+
+def test_every_role_has_its_own_line_icon_and_a_pick_shows_a_check():
+    """Line icons in the home page's hand, not emoji (the owner, 2026-12-17): one per tile, each its own, hidden from a
+    screen reader, in the muted text color; a picked tile draws the check in its icon's place, so nothing grows."""
+    block = ENGINE[ENGINE.index("const WHO_ICON = {"):ENGINE.index("}, WHO_CHECK")]
+    icons = dict(re.findall(r'^\s*"([^"]+)": \'(<[^\']+>)\',$', block, re.M))
+    assert list(icons) == feedback.ROLES  # the same names, in the same order: a renamed tile needs its icon
+    assert len(set(icons.values())) == len(icons)  # no two tiles share a picture
+    assert "WHO_CHECK = '<path d=\"m5 12 4 4L19 6\"/>'" in ENGINE  # the home page's i-check
+    assert '<svg class="du-who-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' in ENGINE
+    assert "${whoIco(w.role === r ? WHO_CHECK : WHO_ICON[r])}<span>${esc(r)}</span>" in ENGINE  # the icon first
+    assert re.search(r"\.du-who-ico \{[^}]*stroke: currentColor;[^}]*color: var\(--muted\)", CSS)
+    assert '.du-who-grid button[aria-pressed="true"] .du-who-ico { color: inherit; }' in CSS
+    assert '.du-who-grid button[aria-pressed="true"]::before' not in CSS  # the check is the icon now, not a second mark
 
 
 def test_the_grid_stays_even_on_a_phone():
@@ -236,3 +256,11 @@ def test_the_grid_stays_even_on_a_phone():
     assert re.search(r"\.du-who-grid \{[^}]*grid-auto-rows: 1fr", CSS)
     assert "@media (hover: hover) { .du-who-grid button:hover" in CSS
     assert not re.search(r"^\.du-who-grid button:hover", CSS, re.M)
+
+
+def test_no_name_runs_into_its_tiles_edge_on_a_phone():
+    """With an icon in front, Researcher ran 10 px into its tile's padding on a phone (390) and every tile did on a
+    narrower one (UAT row 714): the grid's own width picks a smaller label, then the icon over the name."""
+    assert re.search(r"\.du-who-grid \{[^}]*container-type: inline-size", CSS)
+    assert "@container (max-width: 352px) { .du-who-grid button { gap: 4px; padding: 6px 4px; font-size: 12.5px; }" in CSS
+    assert "@container (max-width: 317px) { .du-who-grid button { flex-direction: column;" in CSS

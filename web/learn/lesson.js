@@ -1526,15 +1526,33 @@
     let fbOpen = false;  // Change, pressed: the card again, with what you said
     const fbHint = (f) => f.face !== 3 && f.chips?.length ? "Which lesson, and what happened?" : "Anything else? (optional)";
     // What do you do? Unit 0's card only (FB.roles is empty elsewhere): an even grid, one pick, a tap saves it
-    // (POST /api/learn/role). Something else opens a box for a few words, with its own Save. Kept in learn.role.
-    const ROLES = FB.roles || [], OTHER = FB.other || "Something else";
-    const whoRead = () => { try { return JSON.parse(localStorage.getItem("learn.role")) || {}; } catch { return {}; } };
+    // (POST /api/learn/role). Something else opens a box for a few words, with its own Save. Kept in learn.role;
+    // a pick no longer on the list (an older label) reads as none. A short tile (FDE) says its full name on hover
+    // and to a screen reader (FB.roleSay). Each tile has a line icon in the home page's hand (a 24 grid, a 1.8 stroke;
+    // Developer, FDE, Architect and Founder or owner are its own icons), muted; the pick shows a check in its place.
+    const ROLES = FB.roles || [], OTHER = FB.other || "Something else", SAY = FB.roleSay || {};
+    const WHO_ICON = {
+      "Developer": '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
+      "FDE": '<path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+      "Architect": '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><path d="M13 7h5a3 3 0 0 1 3 3M11 17H6a3 3 0 0 1-3-3"/>',
+      "Presales": '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M7 12.5l3-3 2 2 4-4"/>',
+      "Product manager": '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+      "UX designer": '<rect x="3" y="3" width="13" height="13" rx="2"/><path d="M11.5 11.5l9 3.4-3.8 1.3-1.3 3.8z"/>',
+      "Researcher": '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L21 21"/>',
+      "Customer support": '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a3 3 0 0 1-3 3h-3"/>',
+      "Marketing": '<path d="M4 10v4h3l8 5V5l-8 5z"/><path d="M18.5 9a4 4 0 0 1 0 6M7.5 14.5l1.5 5h2.5l-1-4"/>',
+      "Founder or owner": '<path d="M12 2.5c3.2 2.2 5 5.8 5 9.5l-1.8 4.5H8.8L7 12c0-3.7 1.8-7.3 5-9.5z"/><circle cx="12" cy="9.5" r="1.8"/><path d="M8.6 14.5L5.5 17v3l3.6-2.2M15.4 14.5l3.1 2.5v3l-3.6-2.2M12 19v2.5"/>',
+      "Student": '<path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5V16c3 2.4 8 2.4 11 0v-4.5M21.5 9.5v5"/>',
+      "Something else": '<path d="M4 5h16v11H9.5L4 20.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>',
+    }, WHO_CHECK = '<path d="m5 12 4 4L19 6"/>';
+    const whoIco = (inner) => inner ? `<svg class="du-who-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${inner}</svg>` : "";
+    const whoRead = () => { try { const w = JSON.parse(localStorage.getItem("learn.role")) || {}; return ROLES.includes(w.role) ? w : {}; } catch { return {}; } };
     let whoNote = "";
     function whoHtml() {
       if (!ROLES.length) return "";
       const w = whoRead();
       return `<div class="du-who"><h3 id="du-who-h">What do you do?</h3><p class="du-who-sub">Optional, one tap. It helps shape the course.</p>
-        <div class="du-who-grid" role="group" aria-labelledby="du-who-h">${ROLES.map((r) => `<button type="button" data-who-role="${esc(r)}" aria-pressed="${w.role === r}">${esc(r)}</button>`).join("")}</div>
+        <div class="du-who-grid" role="group" aria-labelledby="du-who-h">${ROLES.map((r) => `<button type="button" data-who-role="${esc(r)}" aria-pressed="${w.role === r}"${SAY[r] ? ` title="${esc(SAY[r])}" aria-label="${esc(SAY[r])}"` : ""}>${whoIco(w.role === r ? WHO_CHECK : WHO_ICON[r])}<span>${esc(r)}</span></button>`).join("")}</div>
         ${w.role === OTHER ? `<div class="du-who-other"><input id="du-who-text" type="text" maxlength="${FB.roleMax || 40}" autocomplete="off" value="${esc(w.text || "")}"
           aria-label="Your role, in a few words (optional)" placeholder="Your role, in a few words"><button type="button" class="du-go" data-who-save>Save</button></div>` : ""}
         <small class="du-who-note" id="du-who-note" role="status">${whoNote || (w.role ? "Saved. Tap another to change it." : "")}</small></div>`;

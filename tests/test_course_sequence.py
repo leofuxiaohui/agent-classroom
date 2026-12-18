@@ -86,7 +86,7 @@ def test_unit_5_ends_on_when_it_breaks():
     assert step_ids(src("memory")) == ["forget", "long", "across"] and 'moved: { tools: "/learn/loop#calls" }' in src("memory")
     assert "Besides the limit" in lesson(loop, "wrong")
     assert 'ends: "wrong"' in loop, "the old #ends anchor still lands on When it breaks"
-    assert "Your code already decides how a turn ends." in src("guardrails")
+    assert "your code already caps how many calls a turn can make" in src("guardrails")
 
 
 def test_unit_11_opens_on_what_unit_10_left_to_a_model():

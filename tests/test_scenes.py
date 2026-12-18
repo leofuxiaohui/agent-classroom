@@ -37,6 +37,16 @@ def test_the_numbers_in_them_are_the_course_s_own():
     assert "4.8" not in scene("change") and "2.7" not in scene("change")
 
 
+def test_every_name_a_pov_fills_in_is_defined_on_its_page():
+    # scene() reads every ${...} as "Penny", so it can't see a name the page never defines: Unit 6's new POV named the
+    # store with ${esc(store)} on a page that had only bot, and the Intro threw "store is not defined" (2026-12-17).
+    for unit, _ in learn.UNITS:
+        src = (ROOT / "web" / "learn" / f"{unit}.html").read_text(encoding="utf-8")
+        m = re.search(r"\n    pov: `([^`]*)`,\n", src.split("    steps: [", 1)[0])
+        for name in re.findall(r"\$\{esc\((\w+)\)\}", m.group(1)):
+            assert re.search(rf"\bconst [^;]*\b{name} = ", src), f"{unit}: its POV fills in {name}, which the page never defines"
+
+
 def test_each_scene_is_told_to_you():
     # POV: you're the one at the store. Customers stay "they", so "you" is never Riley.
     for unit, _ in learn.UNITS:

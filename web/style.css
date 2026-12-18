@@ -2494,16 +2494,21 @@ section.du-fb { max-width: 560px; box-sizing: border-box; margin: 16px auto 0; t
 .du-fb.sent p { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
 .du-fb.sent p > span:first-child { font-size: 22px; }
 .du-fb.sent .du-linkbtn { font-size: 13px; color: #1d4ed8; min-height: 32px; }
-/* What do you do? on Unit 0's card (lesson.js whoHtml): an even grid of tiles in the faces' look, one pick, under its own line */
+/* What do you do? on Unit 0's card (lesson.js whoHtml): an even grid of tiles in the faces' look, three to a row on a phone too, one pick, under its own line */
 .du-who { flex-basis: 100%; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); text-align: center; }
 .du-fb .du-who h3 { margin: 0; }
 .du-fb .du-who-sub { margin: 2px 0 10px; font-size: 12.5px; color: var(--muted); }  /* over .du-fb p */
 .du-fb.sent .du-who-sub { display: block; margin: 2px 0 10px; font-size: 12.5px; font-weight: 400; }
-.du-who-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; }  /* every row as tall as the tallest: a two-line label on a phone */
-.du-who-grid button { min-height: 44px; padding: 6px 10px; font: 600 13.5px/1.25 system-ui, sans-serif; color: var(--ink); background: #f8fafc; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; }
+.du-who-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; container-type: inline-size; }  /* every row as tall as the tallest: a two-line label on a phone */
+.du-who-grid button { display: flex; align-items: center; justify-content: center; gap: 5px; text-align: left; min-height: 44px; padding: 6px; font: 600 13.5px/1.25 system-ui, sans-serif; color: var(--ink); background: #f8fafc; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; }
+.du-who-ico { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }  /* the home page's line icons */
 @media (hover: hover) { .du-who-grid button:hover { border-color: #93c5fd; } }  /* a phone keeps :hover after a tap */
 .du-who-grid button[aria-pressed="true"] { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
-.du-who-grid button[aria-pressed="true"]::before { content: "✓ "; }
+.du-who-grid button[aria-pressed="true"] .du-who-ico { color: inherit; }  /* the pick's check, in its blue */
+/* The grid's width sizes its tiles: on a phone (390) the icon and Researcher fit in front at 12.5 px; on a narrower
+   one (375 and down) every icon goes over its name, so no word runs into a tile's edge (UAT row 714). */
+@container (max-width: 352px) { .du-who-grid button { gap: 4px; padding: 6px 4px; font-size: 12.5px; } .du-who-ico { width: 16px; height: 16px; } }
+@container (max-width: 317px) { .du-who-grid button { flex-direction: column; gap: 2px; padding: 6px 2px; text-align: center; overflow-wrap: anywhere; } }  /* 320: Researcher whole */
 .du-who-grid button:focus-visible, .du-who input:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
 .du-who-other { display: flex; gap: 8px; margin-top: 10px; }
 .du-who-other input { flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }

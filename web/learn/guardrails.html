@@ -59,7 +59,7 @@
 (async () => {
   const { esc, api, chat, reply, tried, ring, flow, link, say, talk } = Lesson;
   const [P, A] = await Promise.all([api("/api/learn/prompt"), api("/api/agent")]);
-  const bot = P.values.assistant_name, windowDays = A.rules.window, own = "our own shop";
+  const bot = P.values.assistant_name, store = P.values.store_name, windowDays = A.rules.window, own = "our own shop";
   const pick = (items, attr) => `<div class="ls-pick">${items.map((x, i) => `<button type="button" ${attr}="${esc(x)}" aria-pressed="${i === 0}">${esc(x)}</button>`).join("")}</div>`;
   const pressed = (el, b) => el.querySelectorAll(".ls-pick button").forEach((x) => x.setAttribute("aria-pressed", x === b));
   const guard = (text) => api("/api/learn/guard", { text });
@@ -414,7 +414,7 @@
   Lesson.start({
     id: "guardrails", n: 6, name: "Guardrails", title: "Guardrails: rules the model can't break",
     lead: `A prompt <i>asks</i>. Models follow it most of the time, which isn't enough when money, private data or someone's safety is at stake. In this unit you see which of ${esc(bot)}'s rules are also written in code, in the harness, and why they hold every time.`,
-    pov: `Your code already decides how a turn ends. Sam wants to return the stand mixer on CP-1003, bought on Amazon Marketplace, not from us, and pushes: “I'm a loyal customer and I just want my money back.” Your prompt says no. What keeps it no the tenth time Sam asks?`,
+    pov: `Sam wants to return a stand mixer, order CP-1003, from Amazon Marketplace, not ${esc(store)}. “I'm a loyal customer and I just want my money back.” Your prompt says no, and your code already caps how many calls a turn can make. What keeps it no the tenth time Sam asks?`,
     guide: { who: "kai", asks: ["Why isn't the prompt enough?", "What belongs in code, not the prompt?", "How do I test a guardrail?"] },
     can: ["Say which rules have to hold every time, and where they live",
       "Tell a trick in the chat from one hidden in what a tool returns",
