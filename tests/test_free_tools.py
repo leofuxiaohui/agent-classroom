@@ -213,3 +213,15 @@ def test_each_tools_posts_link_it_back():  # BLOG_SOP D5: a post on a tool's sub
             body = (ROOT / "blog" / f"{slug}.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
             links = re.findall(rf"\[([^\]]+)\]\({re.escape(mod.PATH)}\)", body)
             assert len(links) == 1 and links[0].lower() != "here", (slug, links)
+
+
+def test_each_tools_learn_why_names_the_lesson_first_then_its_unit():
+    # "Why models hallucinate (Unit 3, lesson 1): ...", the title as the link: "Unit 3, lesson 1: Why ...: ..." gave every
+    # line two colons (the RAG simulator's review, 2026-12-18; UAT row 736).
+    for m in (chef, decide_sim, detective, rag_sim, redteam, roi_calc, trace_sim):
+        learn = re.search(r'<h2>Learn why</h2>(.*?)<h2', client.get(m.PATH).text, re.S).group(1)
+        for href, name, what in m.COURSE:
+            where, title = name.split(": ", 1)
+            assert re.fullmatch(r"Unit \d+(, lesson \d+)?", where), (m.PATH, name)
+            assert f'<a href="{html.escape(href)}">{html.escape(title)}</a> ({where}): {html.escape(what)}</li>' in learn, (m.PATH, name)
+        assert not re.search(r">Unit \d+[^<]*</a>", learn), m.PATH

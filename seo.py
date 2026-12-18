@@ -2214,6 +2214,16 @@ def tool_share(key: str) -> str:
             f'aria-expanded="false">{_UP}Share</button>')
 
 
+def tool_course(course) -> str:
+    """A free tool's Learn why list of lessons, {COURSE}: each (href, "Unit 3, lesson 1: Why models hallucinate", what)
+    reads "Why models hallucinate (Unit 3, lesson 1): what", the lesson's title as the link. Its unit first gave each
+    line two colons (the RAG simulator's review, 2026-12-18)."""
+    def li(href, name, what):
+        where, title = name.split(": ", 1)
+        return f'<li><a href="{href}">{html.escape(title)}</a> ({html.escape(where)}): {html.escape(what)}</li>'
+    return "".join(li(*c) for c in course)
+
+
 # web/share.js and the pill's binding, on each free tool's page before its own script: a game's end-screen Share calls
 # Share.press with its own words. A tool that keeps its state in the address (the ROI calculator's numbers) sets
 # window.shareUrl, asked at the press, so the link opens on that state.

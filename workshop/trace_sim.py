@@ -47,7 +47,7 @@ SAMPLES = {
 # span the trace marks Look here: its name, and error to mark only the failed ones.
     "fail": {"label": "A tool fails", "message": "Where's my kettle?", "pair": "kettle", "break": True,
              "look": {"span": "list_my_orders", "error": True},
-             "title": "Broken: the order lookup timed out",
+             "title": "Failed: the order lookup timed out",
              "why": "The order system took 3 s and sent back an error. Penny asked again and still got it right, but Riley "
                     "waited {ms}, not {pair_ms}, over {calls} model calls, not {pair_calls}. The answer doesn't show it; the "
                     "span marked Look here does.",
@@ -249,11 +249,10 @@ COURSE = [(f"{U8}#one", "Unit 8, lesson 1: Inside a trace", "every step of one t
           (f"{U23}#runs", "Unit 23, lesson 5: Compare two runs", "two traces side by side show what changed")]
 POSTS = ["how-to-trace-an-ai-agent", "how-to-monitor-an-ai-agent-in-production", "ai-support-agent-cost-per-resolution"]
 FAQ = [
-    ("What is a trace?", "The record of one turn of an AI agent: each step it took, in order, with when it started, how "
-     "long it ran and what went in and out. Each step is a span: a model call, a tool your code ran, a guardrail that "
-     "checked something."),
-    ("What's the difference between a span and a trace?", "A span is one step. A trace is all the spans of one turn, "
-     "under one root, so you can see the whole turn on one timeline and open any step."),
+    ("What is a trace, and what is a span?", "A trace is the record of one turn of an AI agent. A span is one step in "
+     "it: a model call, a tool your code ran, a guardrail that checked something, each with when it started, how long "
+     "it ran and what went in and out. The spans hang under one root, so the whole turn fits on one timeline and you "
+     "can open any step."),
     ("Why do the model calls take most of the time?", "A model call waits for the model to read the prompt and write "
      "its reply, about a second each here. Code steps, like an order lookup or a guardrail, take a few milliseconds, "
      "unless the system behind them is slow. Try \"A slow tool\" above."),
@@ -312,7 +311,7 @@ def faq_html(faq) -> str:
 
 
 def _links() -> tuple[str, str]:
-    course = "".join(f'<li><a href="{href}">{html.escape(name)}</a>: {html.escape(what)}</li>' for href, name, what in COURSE)
+    course = seo.tool_course(COURSE)
     by = {p["slug"]: p for p in seo.posts()}
     posts = "".join(f'<li><a href="/blog/{s}">{html.escape(by[s]["title"])}</a></li>' for s in POSTS)
     return course, posts

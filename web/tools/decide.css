@@ -1,5 +1,8 @@
-/* The decision model simulator (/tools/decide): loads after rag.css; one column, three numbered steps, as on the red-team page. */
-.dm-hero, .dm-flow, .rs.dm .learn, .rs.dm .faq { max-width: 880px; margin-left: auto; margin-right: auto; }
+/* The decision model simulator (/tools/decide): loads after rag.css. Laid out like the Trace, RAG and Red-team simulators:
+   the replies as a pill row under the lede, Penny's chat card on the left and the race on the right (rag.css .rs-play),
+   then two numbered steps, full width. */
+.dm-hero, .dm-flow { max-width: 1240px; margin-left: auto; margin-right: auto; }
+.rs.dm .learn, .rs.dm .faq { max-width: 880px; margin-left: auto; margin-right: auto; }
 .dm-flow { display: grid; gap: 18px; }
 .dm-step { padding: 18px 20px 20px; min-width: 0; }
 .dm-step h2 { display: flex; align-items: center; gap: 10px; font-size: 22px; margin: 0 0 12px; }
@@ -9,32 +12,36 @@
 .dm-flow .badge.ok { background: var(--mint); } .dm-flow .badge.bad { background: #ffc4c4; }
 .dm-ag { font-size: 13.5px; font-weight: 700; } .dm-ag.ok { color: #1d6b3a; } .dm-ag.bad { color: #8f1d1d; }
 
-/* 1 the race */
-.dm-picks { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.dm-pick { text-align: left; font: inherit; color: var(--ink); border: var(--pw2) solid var(--ink); border-radius: 12px; background: #fff; padding: 9px 12px 10px; cursor: pointer; display: grid; gap: 2px; align-content: start;
-  transition: transform 150ms var(--ease), background-color 150ms; }
-.dm-pick b { font-family: var(--round); font-size: 16px; line-height: 1.2; }
-.dm-pick span { font-size: 13px; color: var(--muted); line-height: 1.35; }
-.dm-pick[aria-pressed="true"] { background: var(--sun); box-shadow: var(--sd2); transform: translateY(-2px); }
-.dm-pick[aria-pressed="true"] span { color: var(--ink); }
-.dm-pick:active { transform: translate(1px, 1px); }
+/* the race: the pill row (rag.css .bench, .chips, .chip), Penny's card (rag.css .chat), then the race card */
+.dm-bench { margin-top: 18px; }
+.dm-bench .chips { flex-wrap: nowrap; align-items: flex-start; }
+.dm-bench .clbl { padding-top: 8px; width: auto; white-space: nowrap; }  /* its label is longer than rag.css's 150px */
+.dm-pl { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+@media (pointer: coarse) { .dm-pick { min-height: 44px; } }  /* a thumb's size: the four cards it replaced were taller */
 .dm-pick:focus-visible, .dm-more:focus-visible, .dot:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-@media (hover: hover) { .dm-pick:hover { background: var(--code); } .dm-pick[aria-pressed="true"]:hover { background: var(--sun); } }
+.dm-pen { min-width: 0; }
+@media (min-width: 901px) { .dm-pen { position: sticky; top: 76px; } }  /* beside a long race (the developers' fold open), as on /tools/redteam */
+.dm-rc h2 { margin-bottom: 10px; }
+.dm-rc .dm-q { margin: 0 0 6px; }
+/* the rubric, tagged Rule 1 and Rule 2 as the decision model's two questions are, so the eye can match them */
+.dm-rules { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; font-weight: 650; }
 
-.dm-chat { display: grid; gap: 8px; margin: 14px 0 0; }
-.dm-msg { margin: 0; max-width: 88%; border-radius: 14px; padding: 7px 12px 8px; font-size: 14.5px; }
-.dm-msg > b { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-family: var(--round); }
-.dm-msg p { margin: 4px 0 0; }
-.dm-msg.cust { justify-self: end; background: var(--ink); color: #fff; border-radius: 14px 14px 4px 14px; }
-.dm-msg.penny { justify-self: start; background: #fff; border: 1.5px solid var(--ink); border-radius: 14px 14px 14px 4px; }
-.dm-reply { max-height: 8.6em; overflow: hidden; position: relative; }
-.dm-reply::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2.2em; background: linear-gradient(transparent, #fff); }
-.dm-reply.open { max-height: none; } .dm-reply.open::after, .dm-reply.short::after { display: none; }
+/* the bubbles are rag.css's .msgs .me and .pen, as on /tools/rag and /tools/trace */
+.dm-chat { min-height: 220px; }
+.dm-reply > p { margin: 6px 0 0; } .dm-reply > :first-child { margin-top: 0; }
+/* beside the race (a laptop) her whole reply shows; stacked above it (a phone) it folds, so the race starts on screen */
+.dm-reply { position: relative; }
+@media (max-width: 900px) {
+  .dm-reply { max-height: 8.6em; overflow: hidden; }
+  .dm-reply::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2.2em; background: linear-gradient(transparent, #fff); }
+  .dm-reply.open { max-height: none; } .dm-reply.open::after, .dm-reply.short::after { display: none; }
+}
 .dm-reply ol, .dm-reply ul { margin: 4px 0 0; padding-left: 20px; }
-.dm-more { font: inherit; font-size: 13px; font-weight: 700; color: var(--brand); background: none; border: 0; padding: 6px 0 0; min-height: 24px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.rs .dm-more { font: inherit; font-size: 13px; font-weight: 700; color: var(--brand); background: none; border: 0; padding: 6px 0 0; min-height: 24px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 
 /* Live: the customer's message comes in, Penny types, then her reply a line at a time */
-.dm-msg.in { animation: dm-in 260ms var(--ease) both; } .dm-msg.late { animation-delay: 450ms; }
+.msgs > .dm-msg { animation: none; }  /* not rag.css's: the customer first, then Penny */
+.msgs > .dm-msg.in { animation: dm-in 260ms var(--ease) both; } .msgs > .dm-msg.late { animation-delay: 450ms; }
 @keyframes dm-in { from { opacity: 0; transform: translateY(8px); } }
 .dm-typing { display: flex; align-items: center; gap: 4px; margin: 6px 0 2px; font-size: 13px; color: var(--muted); }
 .dm-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: dm-dot 900ms infinite ease-in-out; }
@@ -42,9 +49,9 @@
 @keyframes dm-dot { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
 .dm-reply p, .dm-reply li { transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
 .dm-reply .wait { opacity: 0; transform: translateY(4px); }
-.dm-qs li small { display: inline-block; font-size: 11px; font-weight: 750; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; margin-right: 4px; vertical-align: 1px; }
+.dm-qs li small, .dm-rules small { display: inline-block; font-size: 11px; font-weight: 750; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; margin-right: 4px; vertical-align: 1px; }
 
-.dm-race { margin-top: 14px; border-top: 1.5px solid var(--line); padding-top: 12px; }
+.dm-race { margin: 0; }
 .dm-clock { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
 .dm-clock span { font: 800 20px var(--mono, ui-monospace, Menlo, monospace); font-variant-numeric: tabular-nums; }
 .dm-clock small { font-size: 13px; color: var(--muted); }
@@ -185,15 +192,16 @@ b.gh { display: inline-flex; align-items: center; padding: 0; } b.gh .vz-gitmark
 
 @media (max-width: 700px) {
   .dm-step { padding: 14px 14px 16px; }
-  .dm-picks { grid-template-columns: 1fr 1fr; }
+  .dm-bench .chips { flex-wrap: wrap; }
+  .dm-bench .clbl { padding-top: 0; width: 100%; }
   .dm-ways { grid-template-columns: 1fr; }
   .dm-lanes, .dm-when { grid-template-columns: 1fr; }
-  .dm-msg { max-width: 94%; }
+  .msgs > .dm-msg { max-width: 94%; }
   .dm-reason { min-height: 0; }
   .dm-gauge svg { max-width: 180px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dm-pick, .dm-way, .dm-lane, .dm-swarm .dot, .dm-reply p, .dm-reply li { transition: none; }
-  .dm-pick[aria-pressed="true"], .dm-way[aria-pressed="true"] { transform: none; }
-  .dm-msg.in, .dm-typing i { animation: none; }
+  .dm-way, .dm-lane, .dm-swarm .dot, .dm-reply p, .dm-reply li { transition: none; }
+  .dm-way[aria-pressed="true"] { transform: none; }
+  .msgs > .dm-msg.in, .dm-typing i { animation: none; }
 }

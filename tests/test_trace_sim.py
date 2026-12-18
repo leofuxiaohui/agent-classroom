@@ -69,7 +69,8 @@ def test_learn_why_links_lessons_and_posts_that_exist():
         ids = re.findall(r'^\s{6}\{ id: "([^"]+)", short: "\S+ ([^"]*)"', src, re.M)
         n = [i for i, _ in ids].index(anchor) + 1  # a link names its lesson by its unit, its place and its name
         assert name == f"Unit {unit}, lesson {n}: {dict(ids)[anchor]}", (href, name)
-        assert f'<li><a href="{href}">{html.escape(name)}</a>: {html.escape(what)}</li>' in learn
+        where, title = name.split(": ", 1)  # the line reads title first: "Why models hallucinate (Unit 3, lesson 1): ..."
+        assert f'<li><a href="{href}">{html.escape(title)}</a> ({html.escape(where)}): {html.escape(what)}</li>' in learn
     slugs = {p["slug"] for p in seo.posts()}
     assert set(trace_sim.POSTS) <= slugs
     for s in trace_sim.POSTS:

@@ -206,7 +206,7 @@ def _v(name: str) -> str:
 
 def _links() -> tuple[str, str]:
     """The course's lessons and the blog's posts, as list items."""
-    course = "".join(f'<li><a href="{href}">{html.escape(name)}</a>: {html.escape(what)}</li>' for href, name, what in COURSE)
+    course = seo.tool_course(COURSE)
     by = {p["slug"]: p for p in seo.posts()}
     posts = "".join(f'<li><a href="/blog/{s}">{html.escape(by[s]["title"])}</a></li>' for s in POSTS)
     return course, posts

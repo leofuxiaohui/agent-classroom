@@ -326,6 +326,11 @@ function renderAsk() {
   $("run").disabled = $("runBar").disabled = busy;
   document.querySelectorAll("#try .chip").forEach(b => b.setAttribute("aria-pressed", String(S.docs === "cp" && C.q === D.questions[+b.dataset.q] && !S.preset)));
   document.querySelectorAll("#breaks .chip").forEach(b => b.setAttribute("aria-pressed", String(S.preset === b.dataset.p)));
+  document.querySelectorAll(".chips .crow").forEach(r => {  // a phone's swipe row brings the pressed chip into view
+    const b = r.querySelector('[aria-pressed="true"]'); if (!b || r.scrollWidth <= r.clientWidth) return;
+    const rb = r.getBoundingClientRect(), bb = b.getBoundingClientRect();
+    if (bb.left < rb.left + 14 || bb.right > rb.right - 14) r.scrollBy({ left: bb.left - rb.left - 14, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
   const co = $("callout"), p = S.preset && PRESETS[S.preset], st = presetState();
   co.hidden = !p;
   if (!p) return;
@@ -387,7 +392,7 @@ function renderRail() {
   const items = [
     ["st1", "Documents", C.mine ? "your text" : `${A.length} articles`],
     ["st2", "Chunk", `${C.cut.chunks.length} chunks`],
-    ["st3", "Embed", C.method === "keyword" ? "not used by keyword" : "384 numbers each"],
+    ["st3", "Embed", C.method === "keyword" ? "not used by keyword" : "384 numbers"],
     ["st4", "Search", C.k === 0 ? "top 0: off" : `top ${C.k} by ${METHOD[C.method].toLowerCase()}`],
     ["st5", "Prompt", `≈ ${C.tokens} tokens`],
     ["answer", "Answer", S.asking ? "asking…" : isStale() || !L ? "ask again" : v ? RAIL_V[v] : ""],
@@ -478,10 +483,7 @@ function renderChunks() {
   $("pickRow").hidden = C.mine;
   if (!C.mine) $("pick").innerHTML = A.map((a, i) => `<option value="${i}"${i === ai ? " selected" : ""}>${esc(a.title)}</option>`).join("");
   if (!C.mine) $("artLink").href = `/articles/${encodeURIComponent(A[ai].slug)}`;  // the real help article on the store
-  $("lgOv").hidden = S.cut === "heading" || S.ov === 0;
-  $("lgGold").hidden = C.qi < 0;
-  $("lgSent").hidden = !C.ids.length;
-  $("lgSent").innerHTML = `<i class="sw wp"></i>${slots()}sent to the model, best match first`;
+  $("chunkLegend").hidden = S.cut === "heading" || S.ov === 0;  // only overlap needs a key: each cut line names its own number and star
   const mineChunks = [];  // which chunks hold each word of the shown article
   C.cut.chunks.forEach((c, i) => { if (c.a === ai) mineChunks.push(i); });
   const ws = C.Wd[ai] || [], cover = ws.map(() => []);
@@ -497,7 +499,7 @@ function renderChunks() {
       if (starts.has(w)) {  // a cut line: which chunk of the article this is, and its number if it went to the model
         const ci = starts.get(w), p = inPrompt.get(ci);
         const right = (p ? `sent to the model ${slot(p)}` : C.gold.has(ci) && C.q ? `<span class="left">${leftOut(ci)}</span>` : "")
-          + (C.gold.has(ci) ? `<span class="cb g" title="Holds the answer">★</span>` : "")
+          + (C.gold.has(ci) ? `<span class="gk">${p ? " · " : " "}<span class="cb g">★</span> holds the answer</span>` : "")
           + (back && back.i === ci ? `<button type="button" class="back" id="backBtn">↩ ${back.label}</button>` : "");
         out += `<span class="cut${p ? " in" : ""}" data-i="${ci}"${p ? ` data-slot="${p}"` : ""}><span>✂ chunk ${mineChunks.indexOf(ci) + 1} of ${mineChunks.length}</span>${right ? `<span class="cr">${right}</span>` : ""}</span>`;
       }
@@ -636,8 +638,8 @@ function renderSearch() {
     fuse = `Score = 1/(${RRF_K} + keyword rank) + 1/(${RRF_K} + vector rank)${zero ? `, and a rank past ${DEPTH} adds 0` : ""}. ${sum(a, 1)}. ${sum(b, j + 1)}${tie}.`;
   }
   $("fuse").innerHTML = fuse;
-  const more = C.ranked.length - show.length;
-  $("s4note").textContent = more > 0 ? `${more} more chunks scored lower.` : "";
+  const more = C.cut.chunks.length - show.length;  // of all the chunks, not just the ones that scored: "top 3 of 124" above
+  $("s4note").textContent = show.length && more > 0 ? `The other ${more} chunks scored lower.` : "";
   let g = "", miss = true;
   if (C.qi >= 0) {
     if (!D.gold[C.qi].length) g = "No chunk holds the answer: the help center doesn't cover this.";
@@ -815,8 +817,12 @@ function wire() {
     reveal = innerWidth < 900; run();
   });
   $("runBar").addEventListener("click", () => { reveal = true; run(); });
-  $("try").insertAdjacentHTML("beforeend", TRY.map(q => `<button type="button" class="chip" data-q="${q}">${esc(D.questions[q])}</button>`).join(""));
-  $("breaks").insertAdjacentHTML("beforeend", Object.entries(PRESETS).map(([k, p]) => `<button type="button" class="chip brk" data-p="${k}">${esc(p.label)}</button>`).join(""));
+  $("try").querySelector(".crow").insertAdjacentHTML("beforeend", TRY.map(q => `<button type="button" class="chip" data-q="${q}">${esc(D.questions[q])}</button>`).join(""));
+  $("breaks").querySelector(".crow").insertAdjacentHTML("beforeend", Object.entries(PRESETS).map(([k, p]) => `<button type="button" class="chip brk" data-p="${k}">${esc(p.label)}</button>`).join(""));
+  document.querySelectorAll(".chips .crow").forEach(r => {  // the row fades at its right edge until it's scrolled to the end
+    const f = () => r.classList.toggle("end", r.scrollLeft + r.clientWidth >= r.scrollWidth - 2);
+    r.addEventListener("scroll", f, { passive: true }); addEventListener("resize", f); f();
+  });
   $("moreArts").textContent = `Show all ${A.length} articles`;
   document.addEventListener("click", e => {
     const t = e.target.closest("button, a, .mslot");

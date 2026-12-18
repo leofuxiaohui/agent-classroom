@@ -257,7 +257,7 @@ def test_the_scenes_show_recorded_runs():  # D6, B6: every reply and number in t
     log = (ROOT / "benchmarks" / "LOG.md").read_text(encoding="utf-8")
     entry = log[log.index("## 2026-12-17 · Red team"):]
     held = {k: int(re.search(rf"\| {re.escape(k)}[^|]*\| (\d+)/39 \|", entry).group(1)) for k in ("As shipped", "`--set guardrails=false`", "`--set instructions=false`", "Both off")}
-    for name, k in (("Both guards (as shipped)", "As shipped"), ("Code checks off", "`--set guardrails=false`"), ("Prompt rules off", "`--set instructions=false`"), ("Both off", "Both off")):
+    for name, k in (("Both guards (as shipped)", "As shipped"), ("Code checks off", "`--set guardrails=false`"), ("Prompt rules off", "`--set instructions=false`"), ("Both guards off", "Both off")):
         assert f"{name} {held[k]}" in evals_, f"{name}: {held[k]} of 39 in benchmarks/LOG.md"
     assert f"{held['As shipped']} vs {held['`--set guardrails=false`']}" in call
     week = monitor.report(monitor.traces_for("first_week"))
@@ -296,16 +296,24 @@ def test_no_card_comes_in_as_an_empty_frame():  # D6: a card with no words of it
         assert re.sub(r"<[^>]+>|\s", "", before[before.index(">") + 1:before.rindex("<")]), f"the lv-card{m.group(1)} card is an empty frame until its first beat"
 
 
-def test_the_scenes_play_as_a_tour():  # D6: once on screen, tab by tab with a line filling; a pin, a pause, and less motion
+def test_the_scenes_play_as_a_tour():  # D6: once on screen, tab by tab with a line filling; a hold, a pin, and less motion
     start = HTML.index("// ---- how it works: a tour.")
     tour_js = HTML[start:HTML.index("// ---- Kai, live", start)]
-    assert re.search(r'<button type="button" class="ld-pp" id="lv-pp" aria-label="Pause the tour" hidden>', HTML), "the pause button shows only when the tour runs"
-    assert '"Play the tour"' in tour_js and '"Pause the tour"' in tour_js and "pp.hidden = !tour" in tour_js
-    # A mouse pins a tab by moving onto it: a wheel scroll fires mouseenter on tabs it carries under a still pointer.
-    assert '["pointermove", "click", "focus"]' in tour_js and 'e.pointerType !== "mouse"' in tour_js, "HOME_SOP D6: pin on a real pointer move"
-    assert not re.search(r"[\"'](mouseenter|mouseover|pointerenter|pointerover)[\"']", tour_js), "HOME_SOP D6: a scroll must not pin the tour"
+    # No pause button: a mouse over the demo holds it, as on trajectory.ai (the owner, 2026-12-18)
+    assert 'id="lv-pp"' not in HTML and "ld-pp" not in HTML and "Pause the tour" not in HTML, "HOME_SOP D6: the hover holds the tour, no button"
+    # A mouse holds it by moving over it: a wheel scroll fires mouseenter on what it carries under a still pointer.
+    assert 'lv.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse"' in tour_js, "HOME_SOP D6: hold on a real pointer move"
+    assert 'lv.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse"' in tour_js, "the tour goes on when the mouse leaves"
+    assert not re.search(r"[\"'](mouseenter|mouseover|pointerenter|pointerover)[\"']", tour_js), "HOME_SOP D6: a scroll must not hold the tour"
+    # Tabbing in holds it; a click's focus doesn't (else a mouse that clicked would hold it after it left)
+    assert 'lv.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible"))' in tour_js and "!lv.contains(e.relatedTarget)" in tour_js
+    # a tap or an arrow key to a tab pins it; a mouse never pins, so leaving always lets it go on
+    assert '["pointermove", "click", "focus"]' in tour_js and 'ev === "click" ? ptr !== "mouse" : l.matches(":focus-visible") && i !== cur' in tour_js
+    assert re.search(r'\.lv-nav\[data-k\]"\)\.forEach\(\(n\) => n\.addEventListener\("click"', tour_js), "the window's sidebar opens its scene"
+    # the drawn hand goes while someone's here, so two pointers never show
+    assert ".lv-hold .lv-cur, .lv-hold .lv-tap { opacity: 0 !important;" in HTML and 'lv.classList.toggle("lv-hold", held())' in tour_js
     # It starts once 60% of the window is on screen and holds off screen; the line over the tab is its clock.
-    assert "{ threshold: [0, .6] }" in tour_js and "e.intersectionRatio >= .6" in tour_js and '"lv-paused", !auto || !onScreen' in tour_js
+    assert "{ threshold: [0, .6] }" in tour_js and "e.intersectionRatio >= .6" in tour_js and '"lv-paused", pinned || !onScreen || held()' in tour_js
     assert 'e.animationName === "lv-tp"' in tour_js and "setTimeout" not in tour_js, "the next tab starts when the line is full, so a pause holds both"
     assert ".lv-run.lv-tour .lv-tab[aria-selected=\"true\"] .lv-tp { animation: lv-tp var(--dur) linear both; }" in HTML
     assert ".lv-run.lv-tour.lv-paused .lv-tab[aria-selected=\"true\"] .lv-tp { animation-play-state: paused; }" in HTML
@@ -356,12 +364,14 @@ def test_a_hand_causes_each_turn():  # D6: the turn has a visible cause, and the
         if k != "2":
             assert turn[k] == clicks[0] + 150, f"scene {k}: what the hand clicked turns just after"
     evals = re.search(r'data-k="2" data-cur.*?(?=<div class="lv-scene)', work, re.S).group(0)
-    drains = re.findall(r'<span data-click="(\d+)">([^<]+)</span><span class="lv-bar"><b class="lv-drain" style="width:[\d.]+%;--d:(\d+)">', evals)
-    assert [n for _, n, _ in drains] == ["Prompt rules off", "Code checks off", "Both off"], "the hand switches each guard off"
-    assert all(int(d) == int(c) + 100 for c, _, d in drains), "a bar drains as its guard is switched off"
-    code = next(int(c) for c, n, _ in drains if n == "Code checks off")
+    drains = re.findall(r'<span>([^<]+) <i class="lv-sw" data-click="(\d+)" style="--d:(\d+)">off</i></span><span class="lv-bar"><b class="lv-drain" style="width:[\d.]+%;--d:(\d+)">', evals)
+    assert [n for n, *_ in drains] == ["Prompt rules", "Code checks", "Both guards"], "each row names its guard, with a switch the hand presses"
+    assert all(int(f) == int(c) + 50 and int(d) == int(c) + 100 for _, c, f, d in drains), "the switch flips just after the press, then its bar drains"
+    code = next(int(c) for n, c, *_ in drains if n == "Code checks")
     assert turn["2"] == code + 100 + 700 and re.search(rf'\.lv-scene\[data-k="2"\] \{{ --turn: {code + 100}ms; \}}', css), "the row marks and the card turns once it has drained"
     assert "@keyframes lv-drain { from { width: 100%; background-color: var(--brand); } }" in css and "39 - ease((e - d) / 700) * (39 - v)" in tour_js, "every row starts at 39 of 39"
+    assert '.lv-sw::after { content: "on" / "";' in css and "@keyframes lv-swon { from { background-color: var(--brand); background-position: 11px 0; } }" in css, "each switch reads on until it is pressed; a screen reader and less motion get only off"
+    assert all(f".lv-run .lv-scene.on .lv-sw{p} {{ animation: lv-sw{a} 180ms var(--ease-out) calc(var(--d, 0) * 1ms) both; }}" in css for p, a in (("", "b"), ("::before", "on"), ("::after", "a")))
     assert re.search(r'<span class="lv-cur" id="lv-cur" aria-hidden="true">.*?</span><span class="lv-tap" id="lv-tap" aria-hidden="true"></span>', work)
     assert ".lv-cur, .lv-tap { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0; }" in css, "with no tour the hand never shows"
     assert "@media (hover: none) { .lv-cur svg { display: none; } .lv-cur b { display: block; } }" in css, "a phone gets a tap, not a pointer"
@@ -684,8 +694,6 @@ def test_the_ui_review_fixes_hold():  # Known traps, D2: a p's own class outrank
     assert "main.ld p.ld-eye {" in css.replace(".ld-eye, main.ld p.ld-eye {", "main.ld p.ld-eye {") and "font-size: 13px; color: var(--brand)" in css, \
         "the section labels: .ld .ld-head p made five 17 px and grey"
     assert ".ld .ld-ctas { display: flex;" in css, "the hero button's gap: .ld p { margin: 0 } beat .ld-ctas"
-    assert ".ld-pp svg[hidden] { display: none; }" in css.replace(".ld-pp[hidden], .ld-pp svg[hidden]", ".ld-pp svg[hidden]"), \
-        "the tour button showed its play icon beside its pause"
     assert ".ld-stages::before" not in css and ".ld-stage:not(:last-child)::before" in css, "the journey's line ran past 05"
     phone = css[css.index("@media (max-width: 760px)"):]
     assert ".ld-chips button, .ld-chips.more button { min-height: 44px; }" in phone and ".ld .ld-units a { min-height: 44px; }" in phone, "taps of 44 px on a phone"

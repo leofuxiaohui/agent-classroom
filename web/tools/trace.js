@@ -254,8 +254,9 @@
     const now = $("now"), st = stats(r);
     if (end) {
       now.className = st.errors ? "now e" : "now c";
-      now.textContent = `Done in ${fmt(st.end)}: ${st.calls} model call${st.calls === 1 ? "" : "s"} and ${st.tools} tool${st.tools === 1 ? "" : "s"}` +
-        `${st.errors ? `, ${st.errors} of them failed` : ""}.`;
+      // the header already counts the time, the calls and the tools, so the end line says what failed and what it costs
+      now.textContent = `Done${st.errors ? `, and ${st.errors} step${st.errors === 1 ? "" : "s"} failed` : ""}.` +
+        (!r.pasted && st.tokens ? ` 1,000 runs like this cost ${money(st.cost)}.` : "");
     } else if (!at || (t === 0 && !playing)) {
       now.className = "now";
       now.textContent = r.pasted ? `Your trace${r.message ? `: “${r.message}”` : ""}. Press ▶ to watch it play as it happened.` : `Riley asks: “${r.message}” Press ▶ to watch Penny's turn.`;
@@ -384,7 +385,7 @@
     } else if (s.kind === "llm") {
       const tk = s.input_tokens + s.output_tokens, cost = tk * RATE;
       meta = `${fmt(s.ms)}${s.model ? ` · ${esc(s.model)}` : ""}${!o ? ` · ${money(cost)} per 1,000 runs` : tk ? ` · ${money(cost)} per 1,000 runs at gpt-6-luna's price` : ""}`;
-      const asks = (s.tool_requests || []).map((c) => `${c.name}\n${pretty(c.arguments)}`).join("\n\n");
+      const asks = (s.tool_requests || []).map((c) => `${c.name}\n${/^\s*(\{\s*\})?\s*$/.test(c.arguments || "") ? "(no arguments)" : pretty(c.arguments)}`).join("\n\n");
       const wrote = (text) => (text ? `<div class="reply">${md(text)}</div>` : `<pre>(${o ? "not in this trace" : "nothing"})</pre>`);
       body = o
         ? `<div><h4>Sent to the model</h4><pre>${tk ? `${num(s.input_tokens)} tokens` : "No token count in this trace"}</pre>` +
@@ -395,7 +396,7 @@
           `<h4>Sent back</h4><pre>${num(s.output_tokens)} tokens · finish: ${esc(s.finish_reason)}</pre></div>` +
           `<div><h4>${asks ? "Asks for a tool" : "What it wrote"}</h4>${asks ? `<pre>${esc(asks)}</pre>` : wrote(s.text)}</div>`;
       why = o ? "A model call's span holds what it was sent and what it sent back, counted in tokens. The tokens are what you pay for, and the calls are often most of the wait."
-        : "The model can answer differently each time. Its span holds what it was sent, counted in tokens, and what it sent back. The tokens are what you pay for.";
+        : "Its span holds what the model was sent and what it sent back, counted in tokens. The tokens are what you pay for.";
     } else if (s.kind === "tool") {
       const mine = mineRun && /^list_my_|_my_/.test(s.name) && (s.arguments === "{}" || s.arguments === "");
       meta = `tool · ${fmt(s.ms)}${s.step ? ` · asked for by model call ${s.step}` : ""}`;

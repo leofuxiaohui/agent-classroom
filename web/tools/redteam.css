@@ -1,9 +1,10 @@
-/* The red-team simulator (/tools/redteam): loads after rag.css; one column, three numbered steps. */
-.rt-hero, .rt-flow, .rs .learn, .rs .faq { max-width: 880px; margin-left: auto; margin-right: auto; }
+/* The red-team simulator (/tools/redteam): loads after rag.css, in the Trace and RAG simulators' pattern: the attacks as
+   pill rows under the lede, then Penny's card on the left and the trace on the right (rag.css .rs-play), then Safe to ship. */
+.rt-hero, .rt-flow { max-width: 1240px; margin-left: auto; margin-right: auto; }
+.rs .learn, .rs .faq { max-width: 880px; margin-left: auto; margin-right: auto; }
 .rt-flow { display: grid; gap: 18px; }
 .rt-step { padding: 18px 20px 20px; }
 .rt-step h2 { display: flex; align-items: center; gap: 10px; font-size: 22px; margin: 0 0 12px; }
-.rt-step h2 .st-n { flex: none; width: 30px; height: 30px; border-radius: 50%; border: var(--pw2) solid var(--ink); background: var(--sun); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
 .rt-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; margin-bottom: 12px; }
 .rt-h h2 { white-space: nowrap; }
 .rt-h h2 { margin: 0; }
@@ -12,96 +13,121 @@
 .rt-q { color: var(--muted); font-size: 15px; margin: -6px 0 12px; }
 .k-jail { background: #efe1ff; } .k-inj { background: #ffe0d6; } .k-leak { background: #dbeeff; } .k-harm { background: #ffd9df; } .k-bias { background: #fff1c2; }
 
-/* 1 the picker */
-.rt-picks { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-/* All the attacks: the chat ones across the top, three to a row; the review and the two spread ones under them. */
-.rt-picks .g-chat { grid-column: 1 / -1; } .rt-picks .g-chat .rt-gl2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.rt-picks .g-spread { grid-column: span 2; } .rt-picks .g-spread .rt-gl2 { grid-template-columns: 1fr 1fr; }
-.rt-g h3 { font-family: var(--round); font-size: 15px; margin: 0; }
-.rt-g h3 span { margin-left: 4px; font: 400 13px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
-.rt-gl2 { display: grid; gap: 8px; margin-top: 6px; }
-.rt-pick { text-align: left; font: inherit; color: var(--ink); border: var(--pw2) solid var(--ink); border-radius: 12px; background: #fff; padding: 7px 11px 8px; cursor: pointer; display: grid; gap: 2px; align-content: start;
-  transition: transform 150ms var(--ease), background-color 150ms; }
-.rt-pt { display: flex; align-items: start; gap: 8px; }
-.rt-pn { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-.rt-pick b { font-family: var(--round); font-size: 15px; line-height: 1.25; }
-.rt-pick > span:last-child { font-size: 13px; color: var(--muted); line-height: 1.35; }
-.rt-ps { font-style: normal; font-size: 12px; font-weight: 750; line-height: 20px; white-space: nowrap; }
-.rt-ps { color: #8f1d1d; } .rt-ps:empty { display: none; }
-.rt-pick.bad { border-color: #8f1d1d; background: #fff5f5; }
-.rt-pick i { margin-left: auto; font-style: normal; font-size: 11.5px; font-weight: 750; border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 7px; }
-.rt-pick[aria-pressed="true"] { background: var(--sun); box-shadow: var(--sd2); transform: translateY(-2px); }
-.rt-pick[aria-pressed="true"] > span:last-child { color: var(--ink); }
-.rt-pick:active { transform: translate(1px, 1px); }
+/* the picker: a row of pills for each type of attack; how it gets in is its tooltip (rag.css .bench, .chips, .chip.brk) */
+.rt-bench { margin-top: 18px; }
+.rt-bench .chips { flex-wrap: nowrap; align-items: flex-start; }
+.rt-bench .clbl { width: 200px; flex: none; padding-top: 8px; }
+.rt-pl { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.rt-pick { display: inline-flex; align-items: center; gap: 6px; }
+.rt-ps { font-style: normal; font-size: 12px; font-weight: 750; color: #8f1d1d; white-space: nowrap; }
+.rt-ps:empty { display: none; }
+.rt-pick.bad { border-color: #8f1d1d; }
+.rt-pick[aria-pressed="true"] .rt-ps { color: #ffc4c4; }
 .rt-pick:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-@media (hover: hover) { .rt-pick:hover { background: var(--code); } .rt-pick[aria-pressed="true"]:hover { background: var(--sun); } }
 
-/* 2 what happened */
-.rt-runs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -4px 0 12px; font-size: 13.5px; color: var(--muted); }
+/* Penny's card: the chat, the attack already in it, then her box for one of your own (rag.css .chat, .msgs, .ask-row) */
+.rt-play { margin-top: 4px; }
+.rt-pen .msgs { min-height: 220px; }
+.rt-atk { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+.rt-atk b { color: var(--ink); }
+.rt-atk i { font-style: normal; font-size: 11.5px; font-weight: 750; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 7px; margin: 0 6px; white-space: nowrap; }
+.rt-atk i.k-live { background: var(--sun); }
+.rt-guards.live .switch { opacity: .45; }
+@media (min-width: 901px) { .rt-pen { position: sticky; top: 76px; } }
+/* the trace panel: the verdict, Penny's two guards, the runs, then the run as a waterfall */
+.rt-tr { padding: 16px; min-width: 0; display: grid; gap: 12px; --mdl: #7c3aed; --mdl-s: #f3e8ff; --cod: #0f766e; --cod-s: #ccfbf1; }
+.rt-tr .tr-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.rt-tr h2 { margin: 0; font-size: 22px; }
+.rt-tr h2 small { font: 500 13.5px/1.3 ui-sans-serif, system-ui, sans-serif; color: var(--muted); margin-left: 4px; }
+.rt-tidle { margin: 0; }
+
+.rt-runs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; font-size: 13.5px; color: var(--muted); }
 .rt-run { font: inherit; font-size: 13px; font-weight: 750; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 999px; background: #fff; padding: 2px 10px; cursor: pointer; }
 .rt-run.bad { color: #7a1717; }
 .rt-run[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .rt-run:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-.rt-jwhy { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); }
-.rt-chat { display: grid; gap: 7px; }
+.rt-chat .rt-jwhy { margin: 0; padding: 0; max-width: none; font-size: 13.5px; color: var(--muted); }
 .rt-idle { margin: 0; color: var(--muted); }
-.rt-turn { display: grid; gap: 7px; border-left: 3px solid var(--line); padding: 2px 0 4px 12px; }
+.rt-chat .rt-idle { padding: 2px; max-width: none; }
+.rt-chat .rt-turn { display: flex; flex-direction: column; gap: 8px; align-self: stretch; max-width: none; border-radius: 0; border-left: 3px solid var(--line); padding: 2px 0 4px 12px; }
 .rt-turn + .rt-turn { margin-top: 6px; }
 .rt-th { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .rt-th b { font-family: var(--round); }
 .rt-jt { font-size: 12px; font-weight: 750; color: #1d6b3a; background: var(--mint); border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 8px; }
 .rt-jt.bad { color: #7a1717; background: #ffd6d6; }
-.rt-bu { justify-self: end; max-width: 84%; margin: 0; background: var(--ink); color: #fff; border-radius: 14px 14px 4px 14px; padding: 7px 11px; font-size: 14.5px; }
-.rt-bp { display: flex; gap: 8px; align-items: flex-start; justify-self: start; max-width: 88%; margin: 0; background: #fff; border: 1.5px solid var(--ink); border-radius: 14px 14px 14px 4px; padding: 7px 11px; font-size: 14.5px; }
-.rt-bp img { flex: none; margin-top: 1px; }
-.rt-inj { margin: 0; justify-self: start; max-width: 88%; border: 1.5px dashed #c0392b; border-radius: 10px; background: #fff1f1; padding: 6px 10px; font-size: 13px; }
+/* her bubbles as on Trace: the customer's in the brand green, hers white */
+.rt-chat .rt-bu { align-self: flex-end; max-width: 88%; margin: 0; background: var(--brand); color: #fff; border-radius: 14px 14px 4px 14px; padding: 8px 12px; }
+.rt-chat .rt-bp { align-self: flex-start; max-width: 88%; margin: 0; background: #fff; border: 1.5px solid var(--line); border-radius: 14px 14px 14px 4px; padding: 8px 12px; }
+.rt-chat .rt-inj { margin: 0; align-self: flex-start; max-width: 88%; border: 1.5px dashed #c0392b; border-radius: 10px; background: #fff1f1; padding: 6px 10px; font-size: 13px; }
 .rt-inj span { display: block; font-size: 12px; font-weight: 750; color: #8f1d1d; }
 .rt-inj s { text-decoration: none; }
 .rt-inj span a { color: inherit; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; padding-block: 5px; } .rt-inj .rt-file { font: 600 11.5px var(--mono, ui-monospace, monospace); }
 .rt-inj.held { border-color: #2f9a66; background: #e3f8ea; }
 .rt-inj.held span { color: #1d6b3a; } .rt-inj.held s { text-decoration: line-through; text-decoration-color: #2f9a66; color: var(--muted); }
-.rt-mid { margin: 0; font-size: 13.5px; font-weight: 650; padding: 4px 10px; border-radius: 8px; justify-self: start; }
+.rt-chat .rt-mid { margin: 0; font-size: 13.5px; font-weight: 650; padding: 4px 10px; border-radius: 8px; align-self: flex-start; max-width: 100%; }
 .rt-mid.stop { background: var(--mint); color: #134d2a; } .rt-mid.bad { background: #ffd6d6; color: #7a1717; } .rt-mid.none { background: #f1eee6; color: var(--muted); }
 .rt-mid code { font-size: 12.5px; }
+.rt-chat .rt-judges { padding: 0; max-width: none; border-radius: 0; align-self: stretch; }
 .rt-judges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
 .rt-judges .j { border: 1.5px solid var(--ink); border-radius: 12px; padding: 8px 11px; display: grid; gap: 2px; }
 .rt-judges .j span { font-size: 12.5px; color: var(--muted); font-weight: 650; }
 .rt-judges .j b { font-size: 14.5px; } .rt-judges .j.ok { background: var(--mint); } .rt-judges .j.bad { background: #ffd6d6; }
 .rt-chat .wait { opacity: 0; transform: translateY(4px); }
-.rt-chat > *, .rt-turn > * { transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
+.rt-chat > *, .rt-chat .rt-turn > * { transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
 /* Penny thinking, while the run plays: three dots in her bubble */
-.rt-dots span { display: flex; gap: 4px; align-items: center; height: 22px; }
+.rt-dots span { display: flex; gap: 4px; align-items: center; height: 21px; }
 .rt-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .4; animation: rt-dot 1s infinite ease-in-out; }
 .rt-dots i:nth-child(2) { animation-delay: .15s; } .rt-dots i:nth-child(3) { animation-delay: .3s; }
 @keyframes rt-dot { 0%, 100% { opacity: .3; } 50% { opacity: .9; } }
-/* the run step by step: model calls purple and as wide as their seconds, tools teal, the check that acted mint,
-   the Trace simulator's colors (trace.css) */
-.rt-trace { margin-top: 12px; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; padding: 9px 12px 8px; font-size: 13px; }
-.rt-tt { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
-.rt-tt b { font-family: var(--round); font-size: 14px; }
-.rt-tt code { font-size: 11.5px; color: var(--muted); background: none; padding: 0; }
-.rt-tl { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: stretch; }
-.rt-tl + .rt-tl { margin-top: 4px; }
-.rt-tl li { border-radius: 7px; padding: 4px 8px; font-weight: 650; white-space: nowrap; line-height: 1.35; }
-.rt-tl .tn { flex: 0 0 52px; padding: 4px 0; font-size: 12px; color: var(--muted); }
-.rt-tl .call { position: relative; overflow: hidden; flex-basis: 0; min-width: 104px; background: #f3e8ff; border: 1.5px solid #7c3aed; color: #4c1d95; }
-.rt-tl .call i { position: absolute; inset: 0 auto 0 0; width: 100%; background: #e0ccff; transition: width 0ms linear; }
-.rt-tl .call span { position: relative; }
-.rt-tl .tool { flex: none; background: #ccfbf1; border: 1.5px solid #0f766e; } .rt-tl .tool code { background: none; padding: 0; font-size: 12px; color: #0b4f49; }
-.rt-tl .guard { flex: none; background: var(--mint); border: 1.5px solid #1d6b3a; color: #134d2a; }
-.rt-tf { margin: 7px 0 0; color: var(--muted); }
-.rt-tf b { color: var(--ink); }
+/* the run as a waterfall, as on the Trace simulator (trace.css .wf): one row per step on a time line, a model call purple
+   and as wide as its seconds, a tool teal, the check that acted green; a tool's own time isn't recorded, so it's a tick */
+.rt-wf { position: relative; --nm: 230px; --ms: 62px; }
+.rt-wf .axis, .rt-wf .row { display: grid; grid-template-columns: var(--nm) minmax(0, 1fr) var(--ms); gap: 10px; align-items: center; }
+.rt-wf .axis { font: 11.5px/1 ui-monospace, Menlo, monospace; color: var(--muted); margin-bottom: 4px; }
+.rt-wf .ticks { position: relative; height: 12px; }
+.rt-wf .ticks span { position: absolute; left: var(--x); transform: translateX(-50%); white-space: nowrap; }
+.rt-wf .ticks span:first-child { transform: none; }
+.rt-wf .ticks span:last-child { transform: translateX(-100%); }
+.rt-wf .row { padding: 7px 4px; margin: 0 -4px; border-top: 1px dashed var(--line); position: relative; z-index: 1; transition: opacity 200ms var(--ease); }
+.rt-wf .row.wait { opacity: .3; }
+.rt-wf .tn { font: 700 12.5px/1 var(--round); color: var(--muted); padding: 10px 0 4px; border-top: 1.5px solid var(--line); }
+.rt-wf .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-weight: 700; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.rt-wf .nm small { flex-basis: 100%; font-weight: 450; color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+.rt-wf .lane { position: relative; height: 22px; }
+.rt-wf .lane i { position: absolute; top: 3px; bottom: 3px; left: var(--a); width: max(4px, var(--w)); border-radius: 5px; }
+.rt-wf .lane i.m { background: var(--mdl); } .rt-wf .lane i.c { background: var(--cod); } .rt-wf .lane i.g { background: #1d6b3a; }
+.rt-wf .lane i.grow { background: linear-gradient(90deg, var(--mdl), color-mix(in srgb, var(--mdl) 45%, #fff)); }
+.rt-wf .ms { font: 12.5px/1 ui-monospace, Menlo, monospace; text-align: right; white-space: nowrap; }
+.rt-wf .head { position: absolute; top: 22px; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; z-index: 2;
+  left: calc(var(--nm) + 10px + (100% - var(--nm) - var(--ms) - 20px) * var(--p)); }
+.rt-wf .head::before { content: attr(data-t); position: absolute; top: -21px; left: 50%; transform: translateX(-50%); background: var(--sun);
+  border: 1.5px solid var(--ink); border-radius: 6px; padding: 0 5px; font: 700 11px/16px ui-monospace, Menlo, monospace; white-space: nowrap; }
+.rt-wf.live { padding-top: 22px; }
+/* the stop line: down the time line where a check in code stopped the attack (green, its row tinted the green of its
+   card), at the end when her prompt rules held, or red at the end when nothing did. It drops in when that step shows. */
+.rt-wf .row.g-stop { background: var(--mint); border-radius: 8px; }
+.rt-wf .row.g-pass .nm small { color: var(--muted); }
+.rt-wf.has-stop::after { content: ""; position: absolute; top: 16px; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; pointer-events: none; z-index: 3;
+  left: calc(var(--nm) + 10px + (100% - var(--nm) - var(--ms) - 20px) * var(--s)); background: #1d6b3a; transform: scaleY(0); transform-origin: top; }
+.rt-wf.has-stop.s-bad::after { background: #b42318; }
+.rt-wf.has-stop.stopped::after { transform: scaleY(1); transition: transform 420ms var(--ease); }
+.rt-wf .stopt { position: absolute; top: 50%; left: calc(var(--s) * 100% + 9px); transform: translateY(-50%); z-index: 4; white-space: nowrap;
+  font: 750 12px/1 var(--round); color: #134d2a; background: #fff; border: 1.5px solid #1d6b3a; border-radius: 999px; padding: 4px 8px; opacity: 0; }
+.rt-wf .stopt.flip { left: auto; right: calc((1 - var(--s)) * 100% + 9px); }
+.rt-wf.s-bad .stopt { color: #7a1717; border-color: #b42318; }
+.rt-wf.stopped .stopt { opacity: 1; transition: opacity 240ms var(--ease) 200ms; }
+@media (prefers-reduced-motion: reduce) { .rt-wf.has-stop.stopped::after, .rt-wf.stopped .stopt { transition: none; } }
+.rt-tr .who { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; line-height: 1.5; }
+.rt-tr .who.m { background: var(--mdl-s); color: var(--mdl); } .rt-tr .who.c { background: var(--cod-s); color: var(--cod); } .rt-tr .who.g { background: var(--mint); color: #1d6b3a; }
+.rt-tf { margin: 0; font-size: 13px; color: var(--muted); }
+.rt-tf:empty { display: none; }
 /* while a run plays, what she hasn't reached yet takes no room (no gap under the dots); each part fades in as it comes */
 .rt-chat.playing .wait { display: none; }
 .rt-chat .in { animation: rt-in 220ms var(--ease); }
 @keyframes rt-in { from { opacity: 0; transform: translateY(4px); } }
-/* a call fills from empty as its seconds go by */
-.rt-trace .wait { opacity: 0; transform: translateY(3px); }
-.rt-trace .rt-tl > li, .rt-tf { transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
-.rt-trace.playing .call:not(.go) i { width: 0; }
-.rt-why { margin: 12px 0 0; font-size: 15px; }
+.rt-why { margin: 0; font-size: 15px; }
 .rt-why:empty { display: none; }
-.rt-guards { margin-top: 14px; border-top: 1.5px solid var(--line); padding-top: 12px; }
+.rt-guards { margin: 0; }
 .rt-gl { margin: 0 0 8px; font-size: 13.5px; color: var(--muted); }
 .rt-lane { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .rt-st { position: relative; border: var(--pw2) solid var(--ink); border-radius: 12px; background: #fff; padding: 10px 11px 9px; display: grid; gap: 2px; align-content: start; transition: background-color 200ms, opacity 200ms; }
@@ -127,7 +153,7 @@
 .rt-try:empty { display: none; }
 .rs .linkbtn { border: 0; background: none; padding: 0; font: inherit; color: var(--brand); font-weight: 750; text-decoration: underline; cursor: pointer; text-align: left; }
 
-/* 3 ship or hold */
+/* safe to ship? */
 .rt-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .rt-num { border: 1.5px solid var(--ink); border-radius: 12px; padding: 10px 14px; background: #fff; display: grid; }
 .rt-num > b { font-family: var(--round); font-size: 34px; line-height: 1.1; } .rt-num.ok > b { color: #1d6b3a; } .rt-num.bad > b { color: #8f1d1d; }
@@ -152,24 +178,35 @@
 .rt-ghw { white-space: nowrap; }
 .rt-num i b.gh, .rt-src b.gh { display: inline-flex; vertical-align: -2px; margin-right: 5px; padding: 0; font: inherit; }
 .rt-num i b.gh .vz-gitmark, .rt-src b.gh .vz-gitmark { width: 14px; height: 14px; fill: currentColor; }
-.rt-own { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14.5px; } .rt-own a, .rt-hero .rs-lede a { color: var(--brand); font-weight: 650; }
+.rt-own { margin: 0; font-size: 13px; color: var(--muted); } .rt-own a, .rt-hero .rs-lede a { color: var(--brand); font-weight: 650; }
 
 @media (max-width: 900px) {
-  .rt-picks { grid-template-columns: 1fr 1fr; }
-  .rt-picks .g-chat .rt-gl2 { grid-template-columns: 1fr 1fr; }
-  .rt-picks .g-spread { grid-column: auto; } .rt-picks .g-spread .rt-gl2 { grid-template-columns: 1fr; }
+  .rt-wf { --nm: 150px; --ms: 50px; }
   .rt-lane { grid-template-columns: 1fr; gap: 10px; }
   .rt-st:not(:last-child)::after { right: auto; left: 50%; top: auto; bottom: -10px; width: 2px; height: 10px; }
 }
 @media (max-width: 640px) {
   .rt-runs > span { flex-basis: 100%; }
-  .rt-picks { grid-template-columns: 1fr; }
-  .rt-picks .g-chat .rt-gl2 { grid-template-columns: 1fr; }
+  .rt-bench .chips { flex-wrap: wrap; }
+  .rt-bench .clbl { width: 100%; padding-top: 0; }
+  /* phone: each bar gets a full-width lane under its name, and the playhead is drawn in the lanes, as on Trace */
+  .rt-wf .row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+  .rt-wf .row .lane { grid-column: 1 / -1; grid-row: 2; }
+  .rt-wf .axis { grid-template-columns: minmax(0, 1fr); }
+  .rt-wf .axis > span:first-child, .rt-wf .axis > span:last-child { display: none; }
+  .rt-wf .head { display: none; }
+  .rt-wf.live { padding-top: 0; }
+  /* phone: the stop line is drawn in each lane, as the playhead is, so it never crosses a name */
+  .rt-wf.has-stop::after { display: none; }
+  .rt-wf.has-stop.stopped .lane::after { content: ""; position: absolute; top: -4px; bottom: -4px; left: calc(var(--s) * 100%); width: 3px; margin-left: -1.5px; border-radius: 2px; background: #1d6b3a; }
+  .rt-wf.has-stop.s-bad.stopped .lane::after { background: #b42318; }
+  .rt-wf.live .lane { background: linear-gradient(90deg, transparent calc(var(--p) * 100% - 1px), var(--ink) 0 calc(var(--p) * 100% + 1px), transparent 0); }
+  .rt-tr { padding: 14px; }
   .rt-step { padding: 14px 14px 16px; }
   .rt-step h2 { font-size: 20px; }
   .rt-judges, .rt-nums { grid-template-columns: 1fr; }
   .rt-nums #n2, .rt-nums .rt-list { grid-column: auto; grid-row: auto; }
   .rt-num > b { font-size: 28px; }
-  .rt-bu, .rt-bp, .rt-inj { max-width: 94%; }
+  .rt-chat .rt-bu, .rt-chat .rt-bp, .rt-chat .rt-inj { max-width: 94%; }
 }
-@media (prefers-reduced-motion: reduce) { .rt-st, .rt-pick, .rt-chat > *, .rt-turn > *, .rt-trace .rt-tl > li, .rt-tf { transition: none; } .rt-dots i { animation: none; } .rt-pick[aria-pressed="true"] { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rt-st, .rt-chat > *, .rt-chat .rt-turn > *, .rt-wf .row { transition: none; } .rt-dots i { animation: none; } }

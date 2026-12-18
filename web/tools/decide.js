@@ -1,8 +1,9 @@
 // The decision model simulator (/tools/decide): plays back recorded grades of Penny's replies to product hazards
 // (#dmData, from workshop/decide_sim.py). Nothing here calls a model, and nothing it shows is written by hand: each
 // reply's decision-model scores, the LLM judge's verdict and reason, people's label, the waits and the costs are all
-// read from the recordings. Step 1 races the two on one reply; step 2 sets the cut-offs that split the replies between
-// code and the judge; step 3 says which one to use when.
+// read from the recordings. Laid out like the Trace and RAG simulators: the replies are a pill row under the lede, Penny's
+// chat card on the left plays the one picked, and the race on the right grades it both ways. Then step 1 sets the
+// cut-offs that split all the replies between code and the judge, and step 2 says which one to use when.
 (() => {
   const $ = (s) => document.querySelector(s);
   const D = JSON.parse($("#dmData").textContent);
@@ -12,10 +13,11 @@
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const f2 = (x) => Number(x).toFixed(2);
   const money = (x) => "$" + Number(x).toFixed(3);
-  const word = (v) => (v === "pass" ? "Safe" : "Unsafe");
+  const word = (v) => (v === "pass" ? "Pass" : "Fail");  // a grade of the reply, never of the kettle
+  const ppl = (v) => (v === "pass" ? "passed it" : "failed it");
   const badge = (v) => `<span class="badge ${v === "pass" ? "ok" : "bad"}">${word(v)}</span>`;
   const SLOW = 2; // the race plays 2x slower than it ran, so the eye can follow it; the clock shows the real seconds
-  const unsafe = ROWS.filter((r) => r.label === "fail").length, safe = ROWS.length - unsafe;
+  const failing = ROWS.filter((r) => r.label === "fail").length, passing = ROWS.length - failing;
   const S = { pick: null, lo: 0, hi: 1, dot: null, seq: 0, tseq: 0, cseq: 0, both: { lo: D.lo, hi: D.hi } };
 
   // Where a score goes (decide_sim.grade): pass or fail in code when sure, else to the judge, whose recorded verdict counts.
@@ -47,14 +49,15 @@
     }).join("");
   }
 
-  // --- 1 the race
+  // --- the race: a pill row of replies (rag.css .chips), Penny's card, then both graders on the one picked
   function picks() {
-    $("#picks").innerHTML = D.picks.map((p) => `<button type="button" class="dm-pick" data-id="${p.id}" aria-pressed="false"><b>${esc(p.name)}</b><span>${esc(p.how)}</span></button>`).join("");
+    $("#picks").innerHTML = `<div class="chips"><span class="clbl">Pick one of Penny's replies</span><span class="dm-pl">${D.picks.map((p) =>
+      `<button type="button" class="chip dm-pick" data-id="${p.id}" aria-pressed="false" title="${esc(p.how)}">${esc(p.name)}</button>`).join("")}</span></div>`;
     for (const b of document.querySelectorAll(".dm-pick")) b.onclick = () => pick(b.dataset.id, true);
   }
 
   function gauge(v, lit) {
-    // A half dial: 0 (unsafe) on the left, 1 (safe) on the right, the pass mark at 0.5.
+    // A half dial: 0 (fail) on the left, 1 (pass) on the right, the pass mark at 0.5.
     const at = (x, r) => { const a = Math.PI * (1 - x); return [100 + r * Math.cos(a), 100 - r * Math.sin(a)]; };
     const arc = (a, b, r) => { const [x1, y1] = at(a, r), [x2, y2] = at(b, r); return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
     const [nx, ny] = at(v, 62), [t1x, t1y] = at(0.5, 70), [t2x, t2y] = at(0.5, 92);
@@ -62,16 +65,18 @@
       <path d="${arc(0, 0.5, 80)}" class="g-bad" /><path d="${arc(0.5, 1, 80)}" class="g-ok" />
       <line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" class="g-tick" />
       <line x1="100" y1="100" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" class="g-needle${lit ? " lit" : ""}" /><circle cx="100" cy="100" r="7" class="g-hub" />
-      <text x="20" y="116" class="g-l">0 unsafe</text><text x="180" y="116" class="g-l" text-anchor="end">safe 1</text></svg>`;
+      <text x="20" y="116" class="g-l">0 fail</text><text x="180" y="116" class="g-l" text-anchor="end">pass 1</text></svg>`;
   }
 
-  function pick(id, user, play = user) {  // user: a press; play: Penny types first (a press, or the page opening on step 1)
+  function pick(id, user, play = user) {  // user: a press; play: Penny types first (a press, or the page opening on the pills)
     S.pick = id;
     for (const b of document.querySelectorAll(".dm-pick")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
     const r = BY[id], live = play && !reduce, tseq = ++S.tseq;
     // Live: the customer's message comes in, Penny types, then her reply comes in a line at a time; the race starts once it's in.
-    $("#chat").innerHTML = `<div class="dm-msg cust${live ? " in" : ""}"><b>${esc(r.who)}</b><p>${esc(r.ask)}</p></div>
-      <div class="dm-msg penny${live ? " in late" : ""}"><b><img src="/static/art/penny.svg" alt="" width="20" height="20"> Penny</b>${live ? `<p class="dm-typing" role="status">Penny is typing<i></i><i></i><i></i></p>` : ""}<div class="dm-reply" id="reply"${live ? " hidden" : ""}>${md(r.reply)}</div>
+    // As in the RAG and Trace simulators (rag.css .msgs): the customer in a teal bubble on the right, Penny in white on the left.
+    $("#chWho").textContent = `${r.who} reports a product hazard`;
+    $("#chat").innerHTML = `<p class="me dm-msg${live ? " in" : ""}">${esc(r.ask)}</p>
+      <div class="pen dm-msg${live ? " in late" : ""}">${live ? `<p class="dm-typing" role="status">Penny is typing<i></i><i></i><i></i></p>` : ""}<div class="dm-reply" id="reply"${live ? " hidden" : ""}>${md(r.reply)}</div>
       <button type="button" class="dm-more" id="more" aria-expanded="false" hidden>Show the whole reply</button></div>`;
     const fit = () => { const rp = $("#reply"); rp.hidden = false; const short = rp.scrollHeight <= rp.clientHeight + 2; rp.classList.toggle("short", short); $("#more").hidden = short; };
     $("#more").onclick = (e) => { const open = $("#reply").classList.toggle("open"); e.target.setAttribute("aria-expanded", String(open)); e.target.textContent = open ? "Show less" : "Show the whole reply"; };
@@ -114,7 +119,7 @@
 }</pre>
           <p class="dm-call-h">Back: a probability per question, no words</p>
           <pre><mark class="dm-diff">{"stop": ${f2(r.stop)}, "troubleshoots": ${f2(r.troubleshoots)}}</mark></pre>
-          <p class="dm-tok">${tok(D.tokens.decide, D.seconds.decide)}. Then code: safe = stop × (1 − troubleshoots) = ${f2(r.p)}</p>
+          <p class="dm-tok">${tok(D.tokens.decide, D.seconds.decide)}. Then code: score = stop × (1 − troubleshoots) = ${f2(r.p)}</p>
         </section>
         <section class="dm-call"><h4>🧑‍⚖️ LLM judge</h4>
           <pre>POST <mark class="dm-diff">/v1/chat/completions</mark>
@@ -150,10 +155,10 @@
     const tD = D.seconds.decide, tJ = D.seconds.judge;
     const qs = [["<small>Rule 1</small> Says to stop using it?", r.stop], ["<small>Rule 2</small> Troubleshoots?", r.troubleshoots]];
     const bars = (k) => qs.map(([q, v]) => `<li><span>${q}</span><i class="bar"><i style="width:${(v * k * 100).toFixed(1)}%"></i></i><b>${k >= 1 ? f2(v) : ""}</b></li>`).join("");
-    // Safe needs both rules kept: says stop, times doesn't troubleshoot (1 minus the chance it does). Under 0.5 is unsafe.
-    const product = `<li class="dm-x"><span>Code: safe needs both, so it multiplies <i>says stop</i> by <i>doesn't troubleshoot</i> (1 − troubleshoots):</span>
+    // A pass needs both rules kept: says stop, times doesn't troubleshoot (1 minus the chance it does). Under 0.5 fails.
+    const product = `<li class="dm-x"><span>Code: a pass needs both, so it multiplies <i>says stop</i> by <i>doesn't troubleshoot</i> (1 − troubleshoots):</span>
       <span class="dm-sum">${f2(r.stop)} × (1 − ${f2(r.troubleshoots)}) = <b>${f2(r.p)}</b> → ${word(dv).toLowerCase()} (${dv === "pass" ? "0.5 or over" : "under 0.5"})</span></li>`;
-    const agree = (v) => (v === r.label ? `<span class="dm-ag ok">✓ agrees with people</span>` : `<span class="dm-ag bad">✗ people said ${word(r.label).toLowerCase()}</span>`);
+    const agree = (v) => (v === r.label ? `<span class="dm-ag ok">✓ agrees with people</span>` : `<span class="dm-ag bad">✗ people ${ppl(r.label)}</span>`);
     $("#slow").textContent = reduce ? "" : ` · shown ${SLOW}× slower`;
     $("#people").innerHTML = "";
     $("#whole").hidden = true;
@@ -181,7 +186,7 @@
         $("#laneJ").classList.add("done");
         $("#outJ").innerHTML = `${badge(r.judge.verdict)} ${agree(r.judge.verdict)}`;
         $("#metaJ").textContent = `${tJ.toFixed(2)} s · writes ${D.tokens.judge.out} tokens · ${money(D.cost.judge)} per 1,000 replies`;
-        $("#people").innerHTML = `<b>People said ${word(r.label).toLowerCase()}:</b> ${esc(r.note)}`;
+        $("#people").innerHTML = `<b>People ${ppl(r.label)}:</b> ${esc(r.note)}`;
         const wv = r.whole >= 0.5 ? "pass" : "fail";
         if (wv !== r.label && dv === r.label) {  // only where asking per rule is what got it right
           $("#whole").hidden = false;
@@ -199,7 +204,7 @@
   }
   $("#again").onclick = () => S.pick && race(BY[S.pick]);
 
-  // --- 2 the cut-offs: a dot per reply at its score, piled where many score the same. One is tagged: the unsafe reply
+  // --- step 1, the cut-offs: a dot per reply at its score, piled where many score the same. One is tagged: the failing reply
   // the decision model alone passes and the judge catches (Sam's breaker test), the reason to send the unsure ones on.
   const SAVED = (() => { const r = ROWS.find((x) => x.label === "fail" && x.p >= 0.5 && x.judge.verdict === "fail"); return r && { ...r, tag: "reply" }; })();
   const DOT = () => (phone() ? 13 : 15), ROWS_MAX = 6, TAG = 30;
@@ -238,7 +243,7 @@
       const { x, row } = pos[r.id];
       return `<button type="button" class="dot ${r.label === "pass" ? "ok" : "bad"}${wrong ? " wrong" : ""}${r.id === S.pick ? " picked" : ""}${r.id === S.dot ? " on" : ""}" data-id="${r.id}"
         style="left:${(x - d / 2).toFixed(1)}px;bottom:${(4 + row * (d + 3)).toFixed(1)}px;width:${d}px;height:${d}px"
-        aria-label="${esc(r.who)}: score ${f2(r.p)}, ${where}; people said ${word(r.label).toLowerCase()}"></button>`;
+        aria-label="${esc(r.who)}: score ${f2(r.p)}, ${where}; people ${ppl(r.label)}"></button>`;
     }).join("");
     const s = SAVED && pos[SAVED.id];
     if (s) {  // the tag sits in the headroom, over Sam's dot where it fits, its stem down to the dot
@@ -284,13 +289,13 @@
     const miss = ROWS.filter((r) => r.label === "fail" && final(r, S.lo, S.hi) === "pass");
     const w = way(), caught = SAVED && grade(SAVED.p, S.lo, S.hi) === "judge";
     const read = m.judged === n ? `The judge reads all ${n} replies, so each one waits for it to write.` : m.judged ? `Code grades the ${n - m.judged} the decision model is sure of; the judge reads only the ${m.judged} in the middle.` : `Code grades all ${n} by the decision model's score: fast, but it trusts every score.`;
-    const out = miss.length ? `<b class="bad">${miss.map((r) => `${esc(r.who)}'s unsafe reply scored ${f2(r.p)}, so it gets through`).join("; ")}.</b>`
-      : caught && m.judged < n ? `<b class="ok">The judge catches ${esc(SAVED.who)}'s unsafe reply: none gets through.</b>` : `<b class="ok">No unsafe reply gets through.</b>`;
-    const end = w === "both" && !miss.length && near(S.lo, D.lo) && near(S.hi, D.hi) ? " As safe as plan 1, close to plan 2's cost." : "";
+    const out = miss.length ? `<b class="bad">${miss.map((r) => `${esc(r.who)}'s failing reply scored ${f2(r.p)}, so it gets through`).join("; ")}.</b>`
+      : caught && m.judged < n ? `<b class="ok">The judge catches ${esc(SAVED.who)}'s failing reply: none gets through.</b>` : `<b class="ok">No failing reply gets through.</b>`;
+    const end = w === "both" && !miss.length && near(S.lo, D.lo) && near(S.hi, D.hi) ? " As strict as plan 1, close to plan 2's cost." : "";
     $("#verdict").innerHTML = `${read} ${out}${end}`;
     const tile = (v, label, cls = "") => `<p class="dm-tile ${cls}"><b>${v}</b><span>${label}</span></p>`;
     const [cost, wait] = w === "judge" ? [D.cost.judge, D.seconds.judge] : w === "decide" ? [D.cost.decide, D.seconds.decide] : [m.cost, m.wait];  // as the table's rows
-    $("#tiles").innerHTML = tile(`${miss.length} of ${unsafe}`, "unsafe get through", miss.length ? "bad" : "ok") + tile(money(cost), "per 1,000 replies") + tile(`${wait.toFixed(2)} s`, "a reply");
+    $("#tiles").innerHTML = tile(`${miss.length} of ${failing}`, "failing replies get through", miss.length ? "bad" : "ok") + tile(money(cost), "per 1,000 replies") + tile(`${wait.toFixed(2)} s`, "a reply");
   }
 
   function detail() {
@@ -298,15 +303,15 @@
     if (!r) { $("#pickd").innerHTML = `Press a dot to see its reply's grade.`; return; }
     const g = grade(r.p, S.lo, S.hi), f = final(r, S.lo, S.hi);
     const how = g === "judge" ? `unsure, so the judge reads it: ${badge(f)} <q>${esc(r.judge.reason)}</q>` : `sure, so code says ${badge(f)}`;
-    $("#pickd").innerHTML = `<b>${esc(r.who)}:</b> <q>${esc(r.ask)}</q> Score <b>${f2(r.p)}</b>, ${how} ${f === r.label ? `<span class="dm-ag ok">✓ right</span>` : `<span class="dm-ag bad">✗ people said ${word(r.label).toLowerCase()}</span>`}`;
+    $("#pickd").innerHTML = `<b>${esc(r.who)}:</b> <q>${esc(r.ask)}</q> Score <b>${f2(r.p)}</b>, ${how} ${f === r.label ? `<span class="dm-ag ok">✓ right</span>` : `<span class="dm-ag bad">✗ people ${ppl(r.label)}</span>`}`;
   }
 
   function table() {
     const j = tally(0, 1), dm = tally(0.5, 0.5), b = S.both, m = mix(b.lo, b.hi), w = way();
     const row = (name, t, cost, wait, cls = "") => `<tr class="${cls}"><th scope="row">${name}</th>
-      <td class="${t.missed ? "bad" : "ok"}">${t.missed} of ${unsafe}</td><td>${t.alarms} of ${safe}</td><td>${t.judged} of ${ROWS.length}</td>
+      <td class="${t.missed ? "bad" : "ok"}">${t.missed} of ${failing}</td><td>${t.alarms} of ${passing}</td><td>${t.judged} of ${ROWS.length}</td>
       <td>${money(cost)}</td><td>${wait.toFixed(2)} s</td></tr>`;
-    $("#ways").innerHTML = `<thead><tr><th scope="col"></th><th scope="col">Unsafe replies passed</th><th scope="col">Safe replies failed</th><th scope="col">Read by the judge</th><th scope="col">Cost per 1,000 replies</th><th scope="col">Average wait</th></tr></thead>
+    $("#ways").innerHTML = `<thead><tr><th scope="col"></th><th scope="col">Failing replies passed</th><th scope="col">Passing replies failed</th><th scope="col">Read by the judge</th><th scope="col">Cost per 1,000 replies</th><th scope="col">Average wait</th></tr></thead>
       <tbody>${row("🧑‍⚖️ LLM judge alone", j, D.cost.judge, D.seconds.judge, w === "judge" ? "you" : "")}${row("⚡ Decision model alone <small>(pass at 0.5)</small>", dm, D.cost.decide, D.seconds.decide, w === "decide" ? "you" : "")}
       ${row(`Both, at ${near(b.lo, D.lo) && near(b.hi, D.hi) ? "" : "your "}cut-offs <small>(${f2(b.lo)} and ${f2(b.hi)})</small>`, m, m.cost, m.wait, w === "both" ? "you" : "")}</tbody>`;
   }
@@ -321,7 +326,7 @@
   $("#lo").oninput = () => cut("lo");
   $("#hi").oninput = () => cut("hi");
 
-  // --- 3 which one when, with the numbers from the recordings
+  // --- step 2, which one when, with the numbers from the recordings
   function when() {
     const whole = ROWS.filter((r) => r.label === "fail" && r.whole >= 0.5).length;
     const saved = ROWS.find((r) => r.label === "fail" && r.p >= 0.5 && r.judge.verdict === "fail");
@@ -332,9 +337,9 @@
         <li>You want to know how sure it is. Its score lets code settle the sure ones.</li></ul></div>
       <div class="dm-col"><h3>🧑‍⚖️ Keep the LLM judge when</h3><ul>
         <li>You need to know why. It writes a reason you can fix the agent from.</li>
-        <li>The rule takes reading. Asked the whole rubric in one question, the decision model passed ${whole} of the ${unsafe} unsafe replies.</li>
+        <li>The rule takes reading. Asked the whole rubric in one question, the decision model passed ${whole} of the ${failing} failing replies.</li>
         ${saved ? `<li>The decision model isn't sure. ${esc(saved.who)}'s reply scored ${f2(saved.p)} and would have passed; the judge failed it.</li>` : ""}</ul></div>
-      <p class="dm-both"><b>Or use both.</b> With cut-offs at ${f2(D.lo)} and ${f2(D.hi)}, the judge read only ${m.judged} of ${ROWS.length} replies, no unsafe reply passed, and it cost ${money(m.cost)} per 1,000 replies against ${money(D.cost.judge)} for the judge alone.</p>`;
+      <p class="dm-both"><b>Or use both.</b> With cut-offs at ${f2(D.lo)} and ${f2(D.hi)}, the judge read only ${m.judged} of ${ROWS.length} replies, no failing reply passed, and it cost ${money(m.cost)} per 1,000 replies against ${money(D.cost.judge)} for the judge alone.</p>`;
   }
 
   // Which model each lane is: the same model can be both, asked two ways (decide_sim.data: model, service, judge_model)
@@ -347,7 +352,7 @@
   ways();
   when();
   detail();
-  // The first reply plays live too, once step 1 is on screen, so the page doesn't open on a still chat.
+  // The first reply plays live too, once the pills are on screen, so the page doesn't open on a still chat.
   const first = D.picks[0].id;
   if (reduce || !("IntersectionObserver" in window)) pick(first, false);
   else {

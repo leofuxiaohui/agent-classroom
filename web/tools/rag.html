@@ -2,10 +2,10 @@
      {RUNS_DAY}, {SHARE}, {COURSE}, {POSTS}, {FAQ}, and under each step the code line (CODE plus its number, in braces). web/tools/rag.js runs it; web/tools/rag.css styles it. -->
   <section class="rs-hero">
     <div class="tl-title"><h1>RAG simulator</h1>{SHARE}</div>
-    <p class="rs-lede">Ask a store's help center a question and watch each step, from the cut to the answer. Then change a knob and break it.</p>
+    <p class="rs-lede">Ask a store's help center a question and watch each step, from cutting up the articles to the model's answer. Then turn a knob and break it.</p>
     <div class="bench">
-      <div class="chips" id="try"><span class="clbl">Try a question</span></div>
-      <div class="chips" id="breaks"><span class="clbl">Break it on purpose</span></div>
+      <div class="chips" id="try"><span class="clbl">Try a question</span><div class="crow"></div></div>
+      <div class="chips" id="breaks"><span class="clbl">Break it on purpose</span><div class="crow"></div></div>
     </div>
   </section>
 
@@ -54,13 +54,13 @@
         </div>
         <div class="pick" id="pickRow"><label for="pick">Article shown</label><select id="pick"></select><a class="artlink" id="artLink" href="/articles/" target="_blank" rel="noopener">Read it on the store ↗</a></div>
         <div class="chunks" id="chunks" tabindex="0" aria-label="The shown article, cut into chunks"></div>
-        <div class="legend" id="chunkLegend"><span><i class="sw cutk"></i>✂ a cut</span><span id="lgSent"></span><span id="lgGold"><span class="cb g">★</span>holds the answer</span><span id="lgOv"><i class="sw wo"></i>overlap: in two chunks</span></div>
+        <div class="legend" id="chunkLegend"><span id="lgOv"><i class="sw wo"></i>overlap: in two chunks</span></div>
         {CODE2}
       </section>
 
       <section class="stage card" id="st3">
         <div class="st-head"><span class="st-n">3</span><h2>Embed</h2></div>
-        <p class="st-why">An embedding model turns each chunk, and your question, into a vector: 384 numbers for its meaning. Squashed to 2D here, close dots mean similar things.</p>
+        <p class="st-why">An embedding model turns each chunk, and your question, into a vector: 384 numbers that stand for its meaning. Here they're squashed to 2D, so close dots mean similar things.</p>
         <div class="map" id="map"><svg id="mapSvg" role="img" aria-label="Map of every chunk by meaning, with your question as a diamond"></svg><div class="off" id="mapOff" hidden></div></div>
         <div class="legend" id="mapLegend"></div>
         <p class="note" id="mapNote"></p>

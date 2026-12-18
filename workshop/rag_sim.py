@@ -281,7 +281,7 @@ POSTS = ["rag-for-a-support-agent", "air-canada-chatbot-ruling", "how-ai-agent-t
 FAQ = [
     ("What is RAG?", "Retrieval-augmented generation: before the model answers, code searches your documents and pastes "
      "the best pieces into the prompt, so the model answers from your facts instead of from memory."),
-    ("Why does a RAG bot say \"I don't know\" when the answer is in the docs?", "Usually search missed: the chunk with the "
+    ("Why does a RAG bot say \"I don't know\" when the answer is in the docs?", "Usually because search missed it: the chunk with the "
      "answer ranked below top-k, or shared no words with the question. Try \"Wrong chunk wins\" above, then look at step 4."),
     ("Keyword, vector or hybrid search?", "Keyword search (BM25) is exact and cheap but needs shared words. Vector search "
      "(embeddings) matches paraphrases but can drift. Hybrid merges both rankings. Penny, the agent you build in the "
@@ -289,7 +289,7 @@ FAQ = [
     ("How big should chunks be?", "Big enough to hold one whole answer, small enough that search can tell them apart. "
      "Help articles cut well at their headings, since each section answers one question. Try \"Chunks too small\" above."),
     ("Which model answers, and what does it cost?", "The sample settings play back answers recorded from a real model, so "
-     "they're instant and free. Any other setting asks the model live on our server, so you need no API key: each "
+     "they're instant and free. Any other setting asks the model live on our server, so you don't need an API key. Each "
      "visitor gets {RUNS_DAY} live answers a day."),
     ("Is the text I paste private?", "It's cut and searched in your browser. To embed it, its chunks go to our server, and "
      "the chunks in the prompt go to the model when you press Send. Nothing is saved, but don't paste anything private."),
@@ -342,7 +342,7 @@ def faq_html(faq) -> str:
 
 def _links() -> tuple[str, str]:
     """The course's lessons and the blog's posts, as list items."""
-    course = "".join(f'<li><a href="{href}">{html.escape(name)}</a>: {html.escape(what)}</li>' for href, name, what in COURSE)
+    course = seo.tool_course(COURSE)
     by = {p["slug"]: p for p in seo.posts()}
     posts = "".join(f'<li><a href="/blog/{s}">{html.escape(by[s]["title"])}</a></li>' for s in POSTS)
     return course, posts

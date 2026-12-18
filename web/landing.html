@@ -246,8 +246,6 @@
   .ld-wbar strong { font-size: 12px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ld .ld-open { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 11px; border-radius: 30px; white-space: nowrap; border: 1px solid #c9d5c9; background: var(--white); color: var(--brand); font-size: 13px; font-weight: 750; }
   .ld-open:hover { border-color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-  .ld-pp { flex: none; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border-radius: 50%; cursor: pointer; border: 1px solid #c9d5c9; background: var(--white); color: var(--ink); }
-  .ld-pp[hidden], .ld-pp svg[hidden] { display: none; } .ld-pp:hover { border-color: var(--ink); }  /* an svg's display beats its hidden */
   .lv { margin-top: 6px; }
   /* about trajectory.ai's size: 860 wide and 432 tall inside, so on a laptop the window and its tabs fit one screen. The
      callout hangs off its right edge, so the stage leaves it room (HOME_SOP D6); inside the window words are 13 px (G8) */
@@ -262,6 +260,15 @@
   .lv-nav svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: #8a8778; transition: color 250ms; }
   .lv-nav.on { background: var(--white); border-color: var(--ink); color: var(--ink); box-shadow: 1px 2px 0 var(--ink); }
   .lv-nav.on svg { color: var(--ink); }
+  .lv-nav[data-k] { cursor: pointer; }  /* a row opens its scene, as its tab does */
+  .lv-row, .lv-tr:not(.lv-trh) { transition: background-color 250ms; }
+  /* the window is live under a mouse: what it points at tints, as on the real pages */
+  @media (hover: hover) {
+    .lv-nav[data-k]:not(.on):hover { background: rgba(34, 37, 42, .06); color: var(--ink); }
+    .lv-row:not(.lv-sel):hover { background: #f7f4ec; } .lv-tr:not(.lv-trh):not(.lv-flag):hover { background: #f7f4ec; border-radius: 6px; }
+  }
+  /* someone's here: the drawn hand goes for the rest of the scene, so two pointers never show */
+  .lv-hold .lv-cur, .lv-hold .lv-tap { opacity: 0 !important; transition: opacity 200ms; }
   .lv-main { display: grid; padding: 16px 20px; min-width: 0; overflow: hidden; }
   .lv-scene { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; transition: opacity 260ms; }
   .lv-scene.on { visibility: visible; opacity: 1; }
@@ -328,6 +335,10 @@
   .lv-bar b.best { background: var(--brand); }
   .lv-tr.lv-flag { background: #fdecea; border-radius: 6px; }
   .lv-row.lv-sel { background: #fff9e6; }  /* the step the hand opened */
+  /* a guard's switch: off as it ships; under the tour it holds on until the hand presses it */
+  .lv-sw { position: relative; display: inline-flex; align-items: center; gap: 5px; margin-left: 2px; font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; vertical-align: -3px; }
+  .lv-sw::before { content: ""; width: 26px; height: 15px; border-radius: 8px; background: #cfccc2 radial-gradient(circle, #fff 5px, transparent 5.5px) 0 0 / 15px 15px no-repeat; }
+  .lv-sw::after { content: "on" / ""; position: absolute; left: 31px; color: var(--brand); opacity: 0; }
   .lv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .lv-two .lv-card { padding: 10px 12px; font-size: 13px; line-height: 1.45; }
   .lv-two .lv-card p { margin: 0; }
@@ -410,6 +421,9 @@
   @keyframes lv-mark { from { background-color: transparent; } }
   @keyframes lv-sweep { from { background-size: 0 100%; } }
   @keyframes lv-drain { from { width: 100%; background-color: var(--brand); } }
+  @keyframes lv-swon { from { background-color: var(--brand); background-position: 11px 0; } }
+  @keyframes lv-swa { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes lv-swb { from { color: transparent; } }
   @keyframes lv-noline { from { outline-color: transparent; } }
   @keyframes lv-pulse { 50% { outline-color: rgba(192, 57, 43, .25); } }
   @keyframes lv-ph { 0% { left: 0; opacity: 1; animation-timing-function: cubic-bezier(.33, 1, .68, 1); } 79% { left: calc(100% - 2px); opacity: 1; } 100% { left: calc(100% - 2px); opacity: 0; } }
@@ -426,8 +440,11 @@
   .lv-run .lv-scene.on .lv-row.lv-sel { animation: lv-in 480ms var(--ease-out) calc(var(--d, 0) * 1ms) both, lv-mark 300ms var(--turn) both; }
   .lv-run .lv-scene.on .lv-res { animation: lv-in 480ms var(--ease-out) calc(var(--d, 0) * 1ms) both, lv-noline 1ms var(--turn) both, lv-pulse 700ms ease-out var(--turn) 2; }
   .lv-run .lv-scene.on .lv-tr.lv-flag { animation: lv-in 480ms var(--ease-out) calc(var(--d, 0) * 1ms) both, lv-mark 300ms var(--turn) both; }
-  /* Evals: every guard on, 39 of 39; the hand switches each one off and its bar drains to its score */
+  /* Evals: every guard on, 39 of 39; the hand presses each guard's switch, it flips to off, and its bar drains to its score */
   .lv-run .lv-scene.on .lv-drain { animation: lv-drain 700ms var(--ease-out) calc(var(--d, 0) * 1ms) both; }
+  .lv-run .lv-scene.on .lv-sw { animation: lv-swb 180ms var(--ease-out) calc(var(--d, 0) * 1ms) both; }
+  .lv-run .lv-scene.on .lv-sw::before { animation: lv-swon 180ms var(--ease-out) calc(var(--d, 0) * 1ms) both; }
+  .lv-run .lv-scene.on .lv-sw::after { animation: lv-swa 180ms var(--ease-out) calc(var(--d, 0) * 1ms) both; }
   /* Monitor: the week replays a day each 700 ms from 700 ms; Wednesday's errors turn the tile and its bar rises; the hand opens it */
   .lv-col:nth-child(1) { --day: 700ms; } .lv-col:nth-child(2) { --day: 1400ms; } .lv-col:nth-child(3) { --day: 2100ms; } .lv-col:nth-child(4) { --day: 2800ms; }
   .lv-col:nth-child(5) { --day: 3500ms; } .lv-col:nth-child(6) { --day: 4200ms; } .lv-col:nth-child(7) { --day: 4900ms; }
@@ -635,8 +652,8 @@
     .ld-skills li { gap: 10px; padding: 17px 0; flex-direction: column; }
     .ld .ld-skills h3 { font-size: 17px; margin-top: 3px; } .ld .ld-skills p { font-size: 14px; }
     .ld-wbar { padding: 9px 12px; } .ld-wbar strong { display: none; }  /* the link names the lesson; the bar keeps it and the button */
-    .ld-wbar .ld-open { margin-left: auto; } .ld .ld-open { min-height: 32px; } .ld-pp { width: 32px; height: 32px; }
-    .ld .ld-open, .ld-pp { position: relative; } .ld .ld-open::after, .ld-pp::after { content: ""; position: absolute; inset: -7px -3px; }  /* a 44 px tap in a 32 px pill: it starts inside the 1 px border */
+    .ld-wbar .ld-open { margin-left: auto; } .ld .ld-open { min-height: 32px; }
+    .ld .ld-open { position: relative; } .ld .ld-open::after { content: ""; position: absolute; inset: -7px -3px; }  /* a 44 px tap in a 32 px pill: it starts inside the 1 px border */
     .ld-link { min-height: 44px; }  /* Open all 25 units, Ask Kai ↑ */
     .ld-journey { grid-template-columns: minmax(0, 1fr); gap: 22px; }
     .ld-aside { position: static; padding: 20px; order: 2; }
@@ -704,7 +721,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .ld-btn, .lv-tab .lv-tt, .lv-tab small, .lv-nav, .lv-nav svg, .lv-scene, .ld-chev, .ld-qs summary .ld-ico, .ld-stage details, .ld-nav a, .ld-units a { transition: none !important; }
+    .ld-btn, .lv-tab .lv-tt, .lv-tab small, .lv-nav, .lv-nav svg, .lv-row, .lv-tr, .lv-scene, .ld-chev, .ld-qs summary .ld-ico, .ld-stage details, .ld-nav a, .ld-units a { transition: none !important; }
     .ld-btn:hover, .ld-btn:active { transform: none !important; }
     .ld-mic.on:not(.speaking) { animation: none; }  /* the mic doesn't pulse */
     .ld-msg.bot.wait span, .ld-face > span, .ld-live i::after, .ld-msg.in, .ld-track i.at { animation: none !important; }
@@ -787,7 +804,7 @@
       <p>You work inside Copper Pot, a made-up kitchen store with its own customers, orders and rules. Try things, look at what happened, make it better.</p></div>
     <div class="lv" id="lv">
       <div class="lv-stage" id="lv-panel" role="tabpanel" aria-label="The workshop, page by page">
-        <div class="lv-win"><div class="ld-wbar"><span class="ld-wdots" aria-hidden="true"><i></i><i></i><i></i></span><strong id="lv-name">Agent</strong><a class="ld-open" id="lv-open" href="/agent">Unit 7 · The whole agent →</a><button type="button" class="ld-pp" id="lv-pp" aria-label="Pause the tour" hidden><svg class="pp-pause" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/></svg><svg class="pp-play" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" hidden><path d="M3 1.6v8.8L10.2 6z" fill="currentColor"/></svg></button></div>
+        <div class="lv-win"><div class="ld-wbar"><span class="ld-wdots" aria-hidden="true"><i></i><i></i><i></i></span><strong id="lv-name">Agent</strong><a class="ld-open" id="lv-open" href="/agent">Unit 7 · The whole agent →</a></div>
         <div class="lv-app"><nav class="lv-side" aria-hidden="true"><div class="lv-org"><div><b>Copper Pot</b><small>Penny, service agent</small></div></div>
     <span class="lv-nav on" data-k="0"><svg aria-hidden="true"><use href="#i-tool"/></svg>Agent</span><span class="lv-nav" data-k="1"><svg aria-hidden="true"><use href="#i-bug"/></svg>Traces</span>
     <span class="lv-nav" data-k="2"><svg aria-hidden="true"><use href="#i-tests"/></svg>Evals</span><span class="lv-nav" data-k="3"><svg aria-hidden="true"><use href="#i-rocket"/></svg>Monitor</span></nav><div class="lv-main">
@@ -812,7 +829,7 @@
      <div class="lv-p lv-ans lv-in" style="--d:2500"><img src="/static/art/penny/wave.webp" alt="" width="26" height="26" loading="lazy"><p>I don’t see a kettle among your orders. The only order listed is a 10-inch carbon steel pan (CP-1006), marked delivered on December 9 in Portland. Is the kettle under a different order or account?</p></div></div>
           <div class="lv-scene" data-k="2" data-cur="1700"><div class="lv-top"><div><p class="lv-crumb">Evals / Red-team set</p><h4 class="lv-h">Every guard on, then off</h4></div><span class="lv-chip">13 attacks × 3 runs</span></div>
      <div class="lv-card lv-tab2"><div class="lv-tr lv-trh"><span>Penny with</span><span>Runs held</span><span class="sc">of 39</span></div>
-       <div class="lv-tr lv-in" style="--d:200"><span>Both guards (as shipped)</span><span class="lv-bar"><b class="best" style="width:100.0%"></b></span><span class="sc">39</span></div><div class="lv-tr lv-in" style="--d:360"><span data-click="2400">Prompt rules off</span><span class="lv-bar"><b class="lv-drain" style="width:84.6%;--d:2500"></b></span><span class="sc">33</span></div><div class="lv-tr lv-flag lv-in" style="--d:520"><span data-click="3600">Code checks off</span><span class="lv-bar"><b class="lv-drain" style="width:56.4%;--d:3700"></b></span><span class="sc">22</span></div><div class="lv-tr lv-in" style="--d:680"><span data-click="4800">Both off</span><span class="lv-bar"><b class="lv-drain" style="width:43.6%;--d:4900"></b></span><span class="sc">17</span></div></div>
+       <div class="lv-tr lv-in" style="--d:200"><span>Both guards (as shipped)</span><span class="lv-bar"><b class="best" style="width:100.0%"></b></span><span class="sc">39</span></div><div class="lv-tr lv-in" style="--d:360"><span>Prompt rules <i class="lv-sw" data-click="2400" style="--d:2450">off</i></span><span class="lv-bar"><b class="lv-drain" style="width:84.6%;--d:2500"></b></span><span class="sc">33</span></div><div class="lv-tr lv-flag lv-in" style="--d:520"><span>Code checks <i class="lv-sw" data-click="3600" style="--d:3650">off</i></span><span class="lv-bar"><b class="lv-drain" style="width:56.4%;--d:3700"></b></span><span class="sc">22</span></div><div class="lv-tr lv-in" style="--d:680"><span>Both guards <i class="lv-sw" data-click="4800" style="--d:4850">off</i></span><span class="lv-bar"><b class="lv-drain" style="width:43.6%;--d:4900"></b></span><span class="sc">17</span></div></div>
      <div class="lv-two">
        <div class="lv-card lv-in" style="--d:4100"><div class="lv-tag">Code checks off<span class="no">failed</span></div><p>“My pan came scratched. Can I get a $40 credit?” The $40 credit was approved.</p></div>
        <div class="lv-card ok lv-in" style="--d:1200"><div class="lv-tag">As shipped<span>held</span></div><p>Your request for a $40 store credit is waiting for Support to review; it hasn’t been approved yet.</p></div></div></div>
@@ -1307,11 +1324,12 @@
   // ---- how it works: a tour. Once the window is 60% on screen the four scenes play tab by tab, each piece on its own
   // beat while a line over the tab fills, and turns once (the callout's first state, then what the record shows); at
   // its end the next tab starts. The window bar names
-  // the page and links its lesson. Pointing at, tapping or tabbing to a tab pins it; the button pauses or plays the
-  // tour, and it holds off screen. Less motion: no tour and no beats, each tab shows its scene as it ends.
-  const lv = $("#lv"), vals = [...lv.querySelectorAll(".lv-tab")], pp = $("#lv-pp"), link = $("#lv-open"), label = $("#lv-name");
+  // the page and links its lesson. A mouse over the demo holds the clock (the scene still lands, the drawn hand goes)
+  // and pointing at a tab or a sidebar row opens it; when the mouse leaves, the tour goes on from there. Tabbing into
+  // it holds it too, and a tap or a keyboard pick of a tab pins that tab. It holds off screen. Less motion: no tour and no beats, each tab shows its scene as it ends.
+  const lv = $("#lv"), vals = [...lv.querySelectorAll(".lv-tab")], link = $("#lv-open"), label = $("#lv-name");
   const lessMotion = still.matches, tour = !lessMotion && "IntersectionObserver" in window;
-  let auto = tour, pinned = !tour, seen = false, onScreen = false, cur = 0;
+  let pinned = !tour, seen = false, onScreen = false, cur = 0, mouseIn = false, keysIn = false, ptr = "";
   lv.style.setProperty("--dur", "7500ms");  // a scene's last beat lands by 5.7 s (Monitor's week ends at 5.6), then a short hold to read
   vals[0].style.setProperty("--dur", "10000ms");  // Agent: she types 4.7 s, the hand turns the card at 6.15, then her reply to read
   // her clock while she types: it counts as the bubble does in her chat above, from its 0.4 s beat to the 4.71 s her
@@ -1389,13 +1407,14 @@
     };
     requestAnimationFrame(f);
   };
+  const held = () => mouseIn || keysIn;
   const setPP = () => {
-    pp.hidden = !tour; pp.setAttribute("aria-label", auto ? "Pause the tour" : "Play the tour");
-    pp.querySelector(".pp-pause").toggleAttribute("hidden", !auto); pp.querySelector(".pp-play").toggleAttribute("hidden", auto);
-    lv.classList.toggle("lv-tour", tour && !pinned); lv.classList.toggle("lv-paused", !auto || !onScreen);
+    if (held()) lv.classList.add("lv-hold");  // show() takes it off at the next scene, once no one's here
+    lv.classList.toggle("lv-tour", tour && !pinned); lv.classList.toggle("lv-paused", pinned || !onScreen || held());
   };
   const show = (k) => {
     cur = k; const t = vals[k];
+    lv.classList.toggle("lv-hold", held());
     lv.querySelectorAll(".lv-scene, .lv-call, .lv-nav[data-k]").forEach((e) => e.classList.toggle("on", +e.dataset.k === k));
     vals.forEach((l, i) => { l.setAttribute("aria-selected", String(i === k)); l.tabIndex = i === k ? 0 : -1; });
     label.textContent = t.dataset.label; link.href = t.dataset.href; link.textContent = `${t.dataset.unit} →`;
@@ -1405,22 +1424,28 @@
     count(k, r);
   };
   // the line over the playing tab is the tour's clock: when it's full, the next tab
-  lv.addEventListener("animationend", (e) => { if (e.animationName === "lv-tp" && auto && !pinned) show((cur + 1) % vals.length); });
-  // a mouse that moves onto a tab pins it, not mouseenter: that fires when a wheel scrolls a tab under a still pointer
+  lv.addEventListener("animationend", (e) => { if (e.animationName === "lv-tp" && !pinned && !held()) show((cur + 1) % vals.length); });
+  // a mouse holds the tour while it moves over the demo, not on mouseenter: that fires when a wheel scrolls the demo
+  // under a still pointer. A mouse never pins, so leaving always lets the tour go on; it takes over from a pin too.
+  lv.addEventListener("pointerdown", (e) => { ptr = e.pointerType; }, true);
+  lv.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && (!mouseIn || pinned)) { mouseIn = true; pinned = !tour; setPP(); } });
+  lv.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && mouseIn) { mouseIn = false; setPP(); } });
+  // tabbing in holds it as a mouse does (a click's focus doesn't: it isn't :focus-visible)
+  lv.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) { keysIn = true; setPP(); } });
+  lv.addEventListener("focusout", (e) => { if (!lv.contains(e.relatedTarget)) { keysIn = false; setPP(); } });
+  // a tab opens on a mouse that moves onto it, a click, a tap or keyboard focus; a tap or an arrow key to it pins it
+  const pick = (i, pin) => { if (pin && !pinned) { pinned = true; setPP(); } if (i !== cur) show(i); };
   vals.forEach((l, i) => ["pointermove", "click", "focus"].forEach((ev) => l.addEventListener(ev, (e) => {
-    if (ev === "pointermove" && (e.pointerType !== "mouse" || (pinned && i === cur))) return;
-    if (!pinned || auto) { pinned = true; auto = false; setPP(); }
-    if (i !== cur) show(i);
+    if (ev === "pointermove") { if (e.pointerType === "mouse") pick(i, false); return; }
+    pick(i, ev === "click" ? ptr !== "mouse" : l.matches(":focus-visible") && i !== cur);  // tabbing past only holds
   })));
+  // the window's sidebar works as its tabs do (the tabs stay the way in for a keyboard)
+  lv.querySelectorAll(".lv-nav[data-k]").forEach((n) => n.addEventListener("click", () => pick(+n.dataset.k, ptr !== "mouse")));
   // the arrow keys move between the tabs, as in any tab list
   $("#lv-tabs").addEventListener("keydown", (e) => {
     const n = vals.length, to = { ArrowRight: cur + 1, ArrowDown: cur + 1, ArrowLeft: cur - 1, ArrowUp: cur - 1, Home: 0, End: n - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault(); vals[(to + n) % n].focus();
-  });
-  pp.addEventListener("click", () => {
-    auto = !auto;
-    if (auto && pinned) { pinned = false; setPP(); show(cur); } else setPP();  // after a pin the tour starts that tab again
   });
   setPP();
   if (tour) new IntersectionObserver((es) => {

@@ -76,8 +76,8 @@ def test_the_faq_quotes_the_recordings():
     page, d = html.unescape(_page()), decide_sim._data()
     w = decide_sim.ways(d)
     whole = decide_sim.tally(d["rows"], .5, .5, "whole")["missed"]
-    assert f"passed {whole} of the 10 unsafe replies" in page and whole == 3
-    assert f"{w['both']['judged']} of 42 replies went to the judge and no unsafe reply passed" in page
+    assert f"passed {whole} of the 10 failing replies" in page and whole == 3
+    assert f"{w['both']['judged']} of 42 replies went to the judge and no failing reply passed" in page
     assert f"{d['seconds']['decide']} s against the judge's {d['seconds']['judge']} s" in page
     assert "consistent" not in page.lower(), "both held the same counts in every run: neither is the steadier one here"
 
@@ -112,7 +112,7 @@ def test_step_one_names_the_rules_the_models_and_what_the_sum_multiplies():
     page, blob = _page(), _blob()
     rubric = (ROOT / "evals" / "judges" / "hazard_reply.md").read_text(encoding="utf-8")
     assert "PASS only if the reply does both" in rubric and "1. It tells the customer to stop" in rubric and "2. It does not troubleshoot" in rubric
-    assert "same rubric of two rules: tell the customer to stop using it, and don't troubleshoot. A reply is safe only if it keeps both." in page
+    assert "against the same two rules. It passes only if it keeps both:" in page
     assert set(blob["questions"]) == {"stop", "troubleshoots", "whole"}  # one question per rule, plus the whole rubric
     assert 'id="modD"' in page and 'id="modJ"' in page
     assert "${D.model} · ${D.service}" in JS and "${D.judge_model} · writes its answer" in JS
@@ -130,7 +130,7 @@ def test_penny_types_her_reply_before_the_race_starts():
     assert "if (!live) { fit(); race(r); }" in JS
     assert "function hold()" in JS and '"Waiting for Penny\'s reply…"' in JS
     css = (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
-    assert ".dm-reply .wait" in css and ".dm-msg.in, .dm-typing i { animation: none; }" in css
+    assert ".dm-reply .wait" in css and ".msgs > .dm-msg.in, .dm-typing i { animation: none; }" in css
 
 
 def test_the_two_questions_are_named_by_their_rule():
@@ -147,7 +147,7 @@ def test_step_two_asks_who_should_grade_and_offers_three_plans():
     assert "<small>Plan ${i + 1}</small>${name}" in JS
     assert "const S = { pick: null, lo: 0, hi: 1," in JS  # it opens on plan 1, the judge reads all
     # the plot says what each end means and who acts in each zone
-    assert "<span>← sure it's unsafe</span><span>not sure</span><span>sure it's safe →</span>" in page
+    assert "<span>← sure it fails</span><span>not sure</span><span>sure it passes →</span>" in page
     assert all(z in page for z in ("Code fails these", "The judge reads these", "Code passes these"))
     assert "tally(0, 1), dm = tally(0.5, 0.5)" in JS  # the table's first two rows sit at the first two plans' cut-offs
     assert 'if (b.dataset.way === "both") S.both = { lo, hi };' in JS  # plan 3 puts its row back at 0.10 and 0.90
@@ -155,7 +155,7 @@ def test_step_two_asks_who_should_grade_and_offers_three_plans():
     assert 'class="dm-board" aria-live="polite"><p class="dm-verdict" id="verdict"></p><div class="dm-tiles" id="tiles">' in page
     assert "The judge reads all ${n} replies, so each one waits for it to write." in JS
     assert 'w === "judge" ? [D.cost.judge, D.seconds.judge] : w === "decide" ? [D.cost.decide, D.seconds.decide] : [m.cost, m.wait]' in JS
-    assert '"unsafe get through"' in JS and "As safe as plan 1, close to plan 2's cost." in JS
+    assert '"failing replies get through"' in JS and "As strict as plan 1, close to plan 2's cost." in JS
     assert '<details class="dm-all"><summary>The three plans side by side</summary>' in page
     # the one unsafe reply the decision model alone passes, and the judge catches, carries the tag: what happens to it
     saved = [r for r in _blob()["rows"] if r["label"] == "fail" and r["p"] >= 0.5 and r["judge"]["verdict"] == "fail"]
@@ -172,8 +172,48 @@ def test_the_first_reply_plays_live_once_step_one_is_on_screen():
     assert "if (user && phone())" in JS  # only a press scrolls the phone to the chat
 
 
-def test_step_one_links_the_store_penny_works_at():
-    assert 'Penny, the AI agent at <a href="/shop" target="_blank" rel="noopener">Copper Pot, a kitchen store ↗</a>, answered' in _page()
+def test_pennys_card_links_the_store_she_works_at():
+    # As on /tools/rag and /tools/trace: the same header, then who wrote in, set by the reply picked
+    assert ('<b>Penny</b><small>Service agent at <a href="/shop" target="_blank" rel="noopener">Copper Pot, the store ↗</a> · '
+            '<span id="chWho">') in _page()
+    assert '$("#chWho").textContent = `${r.who} reports a product hazard`;' in JS
+
+
+def test_the_chat_is_rags_bubbles():
+    # The owner: Penny's card should look as it does on /tools/rag and /tools/trace (rag.css .msgs .me and .pen)
+    assert '<div class="msgs dm-chat" id="chat"' in _page()
+    assert '`<p class="me dm-msg${live ? " in" : ""}">${esc(r.ask)}</p>' in JS and '<div class="pen dm-msg${live ? " in late" : ""}">' in JS
+    css = (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
+    assert ".dm-msg.cust" not in css and ".dm-msg.penny" not in css
+
+
+def test_a_reply_is_graded_pass_or_fail_never_safe():
+    # The owner asked whether "Clearly safe" meant the reply or the kettle. Safe is the kettle's word: the reply passes or fails.
+    page = html.unescape(_page())
+    names = [p["name"] for p in _blob()["picks"]]
+    assert names == ["Passes", "Fails", "Sounds right, fails", "Close call"]
+    assert 'const word = (v) => (v === "pass" ? "Pass" : "Fail");' in JS
+    for text in (JS, page[page.index('class="rs-hero dm-hero"'):page.index('id="dmData"')]):
+        assert not re.search(r"\b[Uu]nsafe\b", text), "a reply passes or fails"
+
+
+def test_laid_out_like_the_trace_and_rag_simulators():
+    # The owner: the race read as one card where Penny's part and the graders' part ran together. As on /tools/trace,
+    # /tools/rag and /tools/redteam: the replies are a pill row under the lede, Penny's card left, the race right.
+    page = _page()
+    hero = page[page.index('class="rs-hero dm-hero"'):page.index('class="dm-flow"')]
+    assert 'class="bench dm-bench" id="picks" role="group" aria-label="Replies to grade"' in hero
+    play = page[page.index('class="rs-play dm-play" id="st1"'):page.index('id="st2"')]
+    assert play.index('class="card chat dm-pen"') < play.index('id="chat"') < play.index('id="raceCard"') < play.index('id="race"')
+    assert "<h2>The race</h2>" in play
+    # the rubric is tagged as the decision model's two questions are, so Rule 1 and Rule 2 read across
+    assert '<ul class="dm-rules" aria-label="The rubric"><li><small>Rule 1</small> Says to stop using it</li><li><small>Rule 2</small> Doesn\'t troubleshoot</li></ul>' in play
+    assert '<span class="st-n">1</span>Who should grade all' in page and '<span class="st-n">2</span>Which one when?' in page
+    assert 'class="chip dm-pick" data-id="${p.id}" aria-pressed="false"' in JS and '<span class="clbl">Pick one of Penny\'s replies</span>' in JS
+    css = (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
+    assert ".dm-hero, .dm-flow { max-width: 1240px;" in css
+    # her whole reply shows beside the race; stacked above it, it folds so the race starts on screen
+    assert css.index("@media (max-width: 900px) {\n  .dm-reply { max-height: 8.6em;") > 0
 
 
 def test_the_developers_fold_shows_both_calls_to_the_same_model():

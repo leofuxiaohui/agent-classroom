@@ -67,7 +67,8 @@ def test_the_faq_is_open_and_learn_why_links_lessons_and_posts_that_exist():
         ids = re.findall(r'^\s{6}\{ id: "([^"]+)", short: "\S+ ([^"]*)"', src, re.M)
         n = [i for i, _ in ids].index(anchor) + 1  # a link names its lesson by its unit, its place and its name
         assert name == f"Unit {unit}, lesson {n}: {dict(ids)[anchor]}", (href, name)
-        assert f'<li><a href="{href}">{html.escape(name)}</a>: {html.escape(what)}</li>' in learn
+        where, title = name.split(": ", 1)  # the line reads title first: "Why models hallucinate (Unit 3, lesson 1): ..."
+        assert f'<li><a href="{href}">{html.escape(title)}</a> ({html.escape(where)}): {html.escape(what)}</li>' in learn
     assert {k for k in (h.removeprefix("/learn/").split("#")[0] for h, _, _ in rag_sim.COURSE)} == {"knowledge", "vectors"}
     slugs = {p["slug"] for p in seo.posts()}
     assert set(rag_sim.POSTS) <= slugs
@@ -162,7 +163,12 @@ def test_the_chunk_view_cuts_with_a_dashed_line_like_the_lesson():
     # Unit 3's lesson 2 marks each cut with a dashed line and "chunk k of n" (web/learn/knowledge.html .kn-cut)
     assert "✂ chunk ${mineChunks.indexOf(ci) + 1} of ${mineChunks.length}" in JS
     assert "cov[0] % 2" not in JS and ".w0" not in CSS and "one chunk, then the next" not in HTML
-    assert re.search(r"\.chunks \.cut \{[^}]*border-top: 2px dashed", CSS) and "✂ a cut" in HTML
+    assert re.search(r"\.chunks \.cut \{[^}]*border-top: 2px dashed", CSS)
+    # each cut line keys itself ("✂ chunk 2 of 4  sent to the model 1 · ★ holds the answer"), so the legend under the
+    # chunks keys only overlap, and hides with it: a legend of the cut, the numbers and the star said each twice (row 735)
+    legend = re.search(r'<div class="legend" id="chunkLegend">(.*?)</div>', HTML).group(1)
+    assert 'id="lgOv"' in legend and "✂" not in legend and "★" not in legend and "lgSent" not in JS and "lgGold" not in JS
+    assert '$("chunkLegend").hidden = S.cut === "heading" || S.ov === 0' in JS and " holds the answer</span>" in JS
 
 
 def test_a_break_names_its_step_and_rings_the_knob_that_fixes_it():
@@ -260,6 +266,18 @@ def test_the_rail_stays_pinned_under_the_bar_and_marks_the_step_in_view():
     assert re.search(r"\.rail \{[^}]*position: sticky", CSS) and ".rail.stuck {" in CSS
     assert 'id="railMark"' in HTML and HTML.index('id="railMark"') < HTML.index('id="rail"')
     assert 'aria-current="step"' in JS and "scrollPaddingTop" in JS and 'data-short="Docs"' in JS
+
+
+def test_the_rail_fits_one_line_search_counts_every_chunk_and_a_phone_swipes_the_chips():
+    # the RAG simulator's review, 2026-12-18 (UAT row 735): "384 numbers each" wrapped and made all six cards
+    # taller; "22 more chunks scored lower" under "top 3 of 124" counted only the chunks that scored
+    assert '"384 numbers"' in JS and "384 numbers each" not in JS
+    assert "const more = C.cut.chunks.length - show.length" in JS and "`The other ${more} chunks scored lower.`" in JS
+    # on a phone five lines of chips pushed the answer below the first screen: each row is one line that swipes
+    assert HTML.count('<div class="crow"></div>') == 2 and '$("try").querySelector(".crow")' in JS
+    phone = CSS[CSS.index("@media (max-width: 640px)"):]
+    assert ".bench { grid-template-columns: minmax(0, 1fr); }" in phone and re.search(r"\.chips \.crow \{[^}]*overflow-x: auto", phone)
+    assert CSS.index(".chips .crow { display: contents; }") < CSS.index("@media (max-width: 640px)")
 
 
 def test_the_page_says_each_thing_once():

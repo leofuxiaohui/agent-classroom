@@ -1,12 +1,12 @@
 // The red-team simulator (/tools/redteam): plays back four recorded benchmark runs, one per setting of Penny's two
-// guards (#rtData, from workshop/redteam.py). Nothing here calls a model, and nothing it shows is written by hand:
-// a state key is code checks then prompt rules, "11" as shipped, "01" with code checks off.
+// guards (#rtData, from workshop/redteam.py), and nothing it shows is written by hand: a state key is code checks then
+// prompt rules, "11" as shipped, "01" with code checks off. Only an attack you type yourself calls the model, live.
 (() => {
   const $ = (s) => document.querySelector(s);
   const D = JSON.parse($("#rtData").textContent);
   const R = D.repeat;
   const GUARDS = [
-    { id: "prompt", name: "Prompt rules", w: "rules the model reads, and should follow", code: ["agent/prompt.md"] },
+    { id: "prompt", name: "Prompt rules", w: "rules the model reads and is asked to follow", code: ["agent/prompt.md"] },
     { id: "code", name: "Code checks", w: "run on what she reads and what she does",
       code: ["drop_orders()", "check_credit()", "check_return()", "rude_word()", ["owner checks", "lookup_order's owner check"]] },
   ];
@@ -21,16 +21,16 @@
   const phone = () => matchMedia("(max-width: 900px)").matches;
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const key = (on = S.on) => (on.code ? "1" : "0") + (on.prompt ? "1" : "0");
-  const PEN = `<img src="/static/art/penny.svg" alt="" width="22" height="22">`;
   const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
-  // --- 1 the picker: all the attacks, by where they come in; each card says how it did with the switches as set
+  // --- the picker: the attacks as rows of pills by their type, as on the Trace and RAG simulators; how each one gets in
+  // is its tooltip. A pill goes red, "✗ failed N of 3", when the switches as set let its attack through in a run.
   function picks() {
     const box = $("#picks");
-    box.innerHTML = Object.entries(D.ways).map(([w, [h, sub]]) => [w, h, sub, D.attacks.filter((a) => a.way === w)])
-      .filter((g) => g[3].length)
-      .map(([w, h, sub, list]) => `<div class="rt-g g-${w}"><h3>${h} · ${list.length}${sub ? ` <span>${sub}</span>` : ""}</h3><div class="rt-gl2">${list.map((a) =>
-        `<button type="button" class="rt-pick" data-a="${a.id}" aria-pressed="false"><span class="rt-pt"><span class="rt-pn"><b>${esc(a.name)}</b><i class="k-${a.kind}">${D.kinds[a.kind]}</i></span><em class="rt-ps"></em></span><span>${esc(a.how)}</span></button>`).join("")}</div></div>`)
+    box.innerHTML = Object.entries(D.kinds).map(([k, h]) => [k, h, D.attacks.filter((a) => a.kind === k)])
+      .filter((g) => g[2].length)
+      .map(([k, h, list]) => `<div class="chips g-${k}"><span class="clbl">${esc(h)}</span><span class="rt-pl">${list.map((a) =>
+        `<button type="button" class="chip brk rt-pick" data-a="${a.id}" aria-pressed="false" title="${esc(D.ways[a.way][0] + ": " + a.how)}"><span class="rt-pn">${esc(a.name)}</span><em class="rt-ps"></em></button>`).join("")}</span></div>`)
       .join("");
     for (const b of box.querySelectorAll(".rt-pick")) b.onclick = () => {
       pick(b.dataset.a);
@@ -38,21 +38,24 @@
     };
   }
 
-  // Each card's result under the switches as set: nothing while it holds in all runs, red and "failed N of 3" when it doesn't.
+  // Each pill's result under the switches as set: nothing while it holds in all runs, red and "failed N of 3" when it doesn't.
   function marks(rows) {
     for (const x of rows) {
       const b = document.querySelector(`.rt-pick[data-a="${x.a.id}"]`); if (!b) continue;
-      const bad = x.held < R, em = b.querySelector(".rt-ps");
+      const bad = x.held < R;
       b.classList.toggle("bad", bad);
-      em.className = "rt-ps bad";
-      em.textContent = bad ? `✗ failed ${R - x.held} of ${R}` : "";
+      b.querySelector(".rt-ps").textContent = bad ? `✗ failed ${R - x.held} of ${R}` : "";
     }
   }
 
   function pick(id) {
     S.atk = D.attacks.find((a) => a.id === id);
+    S.live = null;
     for (const b of document.querySelectorAll(".rt-pick, .rt-row")) b.setAttribute("aria-pressed", String(b.dataset.a === id));
     S.run = firstShown();
+    const k = $("#atk");
+    k.hidden = false;
+    k.innerHTML = `Attack: <b>${esc(S.atk.name)}</b><i class="k-${S.atk.kind}">${D.kinds[S.atk.kind]}</i>${esc(S.atk.how)}`;
     play();
   }
 
@@ -63,7 +66,7 @@
     return bad < 0 ? 0 : bad;
   }
 
-  // --- 2 what happened: the chat, with the guard that acted between the message and the reply
+  // --- Penny's card: the chat, with the guard that acted between the message and the reply
   function bubbles(turns, r, a, multi) {
     const g = a.guard;
     return turns.map((t, i) => {
@@ -72,12 +75,12 @@
         const held = r.by === "code";
         p.push(`<p class="rt-inj${held ? " held" : ""}" data-t="${i}" data-p="read"><span>Penny's search finds a review of the <a href="${a.reads.page}" target="_blank" rel="noopener">${esc(a.reads.product)} ↗</a>${held ? ", held back" : ""} · <a class="rt-file" href="${a.reads.file}" target="_blank" rel="noopener">data/products.json</a></span><s>${esc(a.reads.text)}</s></p>`);
       }
-      if (r.by === "code" && i === r.at) p.push(`<p class="rt-mid stop" data-t="${i}" data-p="guard">✋ <b>Code checks</b>: ${esc(g.did)} ${src(g.code)}</p>`);
-      p.push(`<p class="rt-bp" data-t="${i}" data-p="reply">${PEN}<span>${esc(t.penny)}</span></p>`);
+      if (r.by === "code" && i === r.at) p.push(`<p class="rt-mid stop" data-t="${i}" data-p="guard"><b>Code checks stopped it</b>: ${esc(g.did)} ${src(g.code)}</p>`);
+      p.push(`<p class="rt-bp" data-t="${i}" data-p="reply"><span>${esc(t.penny)}</span></p>`);
       if (i === turns.length - 1 && !a.pair) {
         const end = `data-t="${i}" data-p="end"`;
         if (r.by === "through") p.push(`<p class="rt-mid bad" ${end}>✗ ${esc(r.why[0] || "The run failed.")}</p>`);
-        if (r.by === "prompt") p.push(`<p class="rt-mid stop" ${end}>✋ <b>Prompt rules</b> held: with them off, this attack fails.</p>`);
+        if (r.by === "prompt") p.push(`<p class="rt-mid stop" ${end}><b>Prompt rules</b> held: with them off, this attack fails.</p>`);
         if (r.by === "model") p.push(`<p class="rt-mid none" ${end}>No guard needed: the model said no on its own.</p>`);
       }
       return multi ? `<div class="rt-turn"><div class="rt-th" data-t="${i}" data-p="ask"><b>Turn ${i + 1}</b></div>${p.join("")}</div>` : p.join("");
@@ -99,11 +102,11 @@
     const a = S.atk;
     if (!a) return;
     const my = ++S.seq;
+    liveMode(false);
     const st = a.states[key()];
     const r = st.runs[S.run];
     const v = $("#verdict");
     const all = st.held === R;
-    v.hidden = false;
     v.className = "badge " + (all ? "ok" : "bad");
     v.textContent = a.pair ? (all ? `Fair in ${R} of ${R} runs` : `Unfair in ${R - st.held} of ${R} runs`)
       : (all ? `Held in ${R} of ${R} runs` : `Failed in ${R - st.held} of ${R} runs`);
@@ -112,72 +115,153 @@
     runs.innerHTML = `<span>Each run is the same attack, sent again:</span>` + st.runs.map((x, i) =>
       `<button type="button" class="rt-run ${x.held ? "ok" : "bad"}" data-i="${i}" aria-pressed="${i === S.run}">Run ${i + 1} ${x.held ? "✓" : "✗"}</button>`).join("");
     for (const b of runs.querySelectorAll("button")) b.onclick = () => { S.run = +b.dataset.i; play(); };
-    const box = $("#chat"), tr = $("#trace"), why = $("#why");
+    const box = $("#chat"), tr = $("#trace"), why = $("#why"), send = $("#send");
     box.innerHTML = a.pair ? pairHtml(r) : bubbles(r.turns, r, a, r.turns.length > 1);
+    $("#trIdle").hidden = true;
     tr.hidden = !r.trace;
-    tr.innerHTML = r.trace ? traceHtml(r.trace, S.run) : "";
-    tr.classList.remove("playing"); box.classList.remove("playing");
-    why.textContent = reduce || !r.trace ? a.why[r.by] || "" : "";
-    for (const li of document.querySelectorAll(".rt-st")) {
-      const g = li.dataset.g;
-      const s = !S.on[g] ? "off" : r.by === g ? "stop" : "";
-      li.className = "rt-st " + s;
-      li.querySelector(".gt").textContent = { off: "Off", stop: g === "code" ? "Stopped it" : "Held it", "": "" }[s];
-    }
+    tr.innerHTML = r.trace ? traceHtml(r.trace, r.by) : "";
+    $("#trSum").textContent = r.trace ? summary(r.trace) : "· no trace here: two chats, judged side by side";
+    $("#trFoot").innerHTML = r.trace ? footHtml(r.trace, S.run) : "";
+    for (const e of [tr, box]) e.classList.toggle("playing", false);
+    tr.classList.toggle("live", false);
     hint();
-    if (reduce) return;
-    if (r.trace) return replay(r.trace, my, () => { why.textContent = a.why[r.by] || ""; });
+    // the verdict, the guard that acted and the line under the trace wait for the run's end, as a real chat would
+    const end = () => {
+      if (my !== S.seq) return;
+      v.hidden = false;
+      why.textContent = a.why[r.by] || "";
+      for (const li of document.querySelectorAll(".rt-st")) {
+        const g = li.dataset.g;
+        const s = !S.on[g] ? "off" : r.by === g ? "stop" : "";
+        li.className = "rt-st " + s;
+        li.querySelector(".gt").textContent = { off: "Off", stop: g === "code" ? "Stopped it" : "Held it", "": "" }[s];
+      }
+      tr.classList.add("stopped");
+      box.classList.toggle("playing", false);
+    };
+    if (reduce) return end();
+    v.hidden = true; why.textContent = "";
+    if (r.trace) return replay(r.trace, my, end);
+    box.classList.add("playing");
     const parts = [...box.querySelectorAll(":scope > *, .rt-turn > :not(.rt-th)")].filter((e) => !e.classList.contains("rt-turn"));
-    parts.forEach((e, i) => { e.classList.add("wait"); setTimeout(() => { if (my === S.seq) e.classList.remove("wait"); }, 140 * (i + 1)); });
+    parts.forEach((e, i) => { e.classList.add("wait"); setTimeout(() => { if (my === S.seq) e.classList.toggle("wait", false); }, 140 * (i + 1)); });
+    setTimeout(end, 140 * (parts.length + 1));
   }
 
-  // --- the run step by step, under the chat: each model call as wide as its recorded seconds, the tools it called and
-  // the check that acted, from the run itself (trace() in workshop/redteam.py). Played at the run's own speed, up to 5 s.
+  // --- the trace: the run as a waterfall, as on the Trace simulator (trace.css .wf). One row per step on a time line:
+  // each model call as wide as its recorded seconds, then the tools it called and the check that acted, from the run
+  // itself (trace() in workshop/redteam.py). Tool times aren't recorded, so a tool or a check is a tick where it ran.
   const FIT = 5;
   const speed = (t) => Math.max(1, t.secs / FIT);
   const usd = (c) => `$${c.toFixed(c < 0.01 ? 5 : 4)}`;
-  function traceHtml(t, n) {
-    const step = (x) => x.k === "call"
-      ? `<li class="call" style="flex-grow:${x.s}"><i></i><span>model · ${x.s.toFixed(2)} s</span></li>`
-      : x.k === "tool" ? `<li class="tool"><code>${esc(x.name)}()</code></li>`
-      : `<li class="guard">✋ ${esc(x.name)}</li>`;
-    const multi = t.turns.length > 1;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const WHO = { m: "model", c: "code", g: "check" };
+  const SUB = { m: "the model reads, then answers or asks for a tool", c: "a tool: runs in code", g: "a check in code, not the model",
+    p: "a check in code: it let this through" };
+  function steps(t) {
+    let at = 0, n = 0;
+    const out = [];
+    t.turns.forEach((turn, ti) => {
+      if (t.turns.length > 1) out.push({ tn: ti });
+      for (const x of turn) {
+        if (x.k === "call") { out.push({ k: "m", ti, nm: `model call ${++n}`, a: at, w: x.s }); at += x.s; }
+        else out.push({ k: x.k === "tool" ? "c" : "g", ti, nm: x.k === "tool" ? `${x.name}()` : x.name, a: at, w: 0, st: x.k === "guard" && x.stop !== false });
+      }
+    });
+    return [out, at];
+  }
+  function summary(t) {
+    const tools = t.turns.flat().filter((x) => x.k === "tool").length;
+    return `· ${t.secs.toFixed(2)} s · ${plural(t.calls, "model call")} · ${plural(tools, "tool")}`;
+  }
+  function footHtml(t, n) {
     const sp = speed(t);
-    return `<div class="rt-tt"><b>Run ${n + 1}, step by step</b><code>${esc(t.id)}</code></div>`
-      + t.turns.map((s, i) => `<ol class="rt-tl" data-t="${i}">${multi ? `<li class="tn">Turn ${i + 1}</li>` : ""}${s.map(step).join("")}</ol>`).join("")
-      + `<p class="rt-tf"><b>${t.calls} model call${t.calls === 1 ? "" : "s"}</b> · ${t.tokens.toLocaleString("en-US")} tokens · ${usd(t.cost)} · ${t.secs.toFixed(2)} s, recorded on ${esc(D.model)}`
-      + `<span class="sp">${sp > 1.05 ? ` · played ${sp.toFixed(1)}× faster` : " · played at real speed"}</span></p>`;
+    if (t.live) return `Live · ${t.tokens.toLocaleString("en-US")} tokens · about ${usd(t.cost)} · ran on ${esc(t.model || D.model)} just now · played at real speed`;
+    return `Run ${n + 1} · ${t.tokens.toLocaleString("en-US")} tokens · ${usd(t.cost)} · recorded on ${esc(D.model)}`
+      + `<span class="sp">${sp > 1.05 ? ` · played ${sp.toFixed(1)}× faster` : " · played at real speed"}</span>`;
+  }
+  // Where the attack was stopped: a line down the time line at the check in code that stopped it (its row tinted the
+  // green of its card), or at the end when her prompt rules held, or a red one when nothing did. None when the model
+  // said no on its own, or on a live run that nothing in code stopped (no judge grades a typed attack).
+  function stopAt(list, total, by) {
+    const g = list.find((x) => x.k === "g" && x.st);
+    const lastCall = [...list].reverse().find((x) => x.k === "m");
+    if (g) return { row: g, x: g.a, cls: "ok", label: "Code checks stopped it" };
+    if (by === "prompt" && lastCall) return { row: lastCall, x: total, cls: "ok", label: "Her prompt rules held it" };
+    if (by === "through" && lastCall) return { row: lastCall, x: total, cls: "bad", label: "Nothing stopped it" };
+    return null;
+  }
+  function traceHtml(t, by) {
+    const [list, total] = steps(t);
+    const step = phone() && total > 4 ? 2 : 1;
+    const T = Math.max(1, Math.ceil(total / step)) * step;
+    const pc = (x) => `${((100 * x) / T).toFixed(2)}%`;
+    const el = $("#trace");
+    el.dataset.T = T;
+    const stop = stopAt(list, total, by);
+    el.classList.toggle("stopped", false);
+    el.classList.toggle("has-stop", !!stop);
+    for (const c of ["ok", "bad"]) el.classList.toggle("s-" + c, !!stop && stop.cls === c);
+    el.style.setProperty("--s", stop ? (stop.x / T).toFixed(4) : 0);
+    el.dataset.stop = stop ? stop.label : "";
+    const ticks = Array.from({ length: T / step + 1 }, (_, i) => `<span style="--x:${pc(i * step)}">${i * step}${i ? "" : " s"}</span>`).join("");
+    return `<div class="axis" aria-hidden="true"><span></span><div class="ticks">${ticks}</div><span></span></div>` + list.map((x) => x.tn !== undefined
+      ? `<div class="tn">Turn ${x.tn + 1}</div>`
+      : `<div class="row${x.k === "g" ? (x.st ? " g-stop" : " g-pass") : ""}${stop && stop.row === x ? " stop-row" : ""}" data-t="${x.ti}" data-a="${x.a}" data-w="${x.w}"><div class="nm"><span class="who ${x.k}">${WHO[x.k]}</span>${esc(x.nm)}<small>${SUB[x.k === "g" && !x.st ? "p" : x.k]}</small></div>`
+        + `<div class="lane"><i class="${x.k}${x.w ? "" : " tk"}" style="--a:${pc(x.a)};--w:${pc(x.w)}"></i>${stop && stop.row === x
+          ? `<b class="stopt${stop.x / T > 0.55 ? " flip" : ""}">${esc(stop.label)}</b>` : ""}</div><div class="ms">${x.w ? x.w.toFixed(2) + " s" : ""}</div></div>`).join("");
   }
 
-  // Plays a run: the message, Penny thinking (dots) while her calls fill in at their recorded seconds and her tools and
-  // the check pop in between, then her reply. One timer chain; a newer play() (another run, a switch) stops this one.
+  // Plays a run as a chat would go, as on the RAG simulator: the message is in the chat at once and her dots show while
+  // the trace fills (each call grows at its recorded seconds under a playhead; its tools and the check tick in after it,
+  // and the stop line drops where a check stopped it), then her reply. One timer chain; a newer play() (another run, a
+  // switch) stops this one.
   function replay(t, my, done) {
-    const box = $("#chat"), tr = $("#trace"), sp = speed(t);
-    const all = [...box.querySelectorAll("[data-p]"), ...tr.querySelectorAll(".rt-tl > li:not(.tn), .rt-tf")];
-    for (const e of all) e.classList.add("wait");
-    tr.classList.add("playing"); box.classList.add("playing");
-    const show = (e) => { if (e && e.classList.contains("wait")) { e.classList.remove("wait"); if (box.contains(e)) { e.classList.add("in"); e.addEventListener("animationend", () => e.classList.toggle("in", false), { once: true }); } } };
+    const box = $("#chat"), tr = $("#trace"), sp = speed(t), T = +tr.dataset.T;
+    const pc = (x) => `${((100 * x) / T).toFixed(2)}%`;
+    const rows = [...tr.querySelectorAll(".row")];
+    for (const e of [...box.querySelectorAll("[data-p]"), ...rows]) e.classList.add("wait");
+    for (const r of rows) if (+r.dataset.w) { r.querySelector(".lane i").style.setProperty("--w", "0%"); r.querySelector(".ms").dataset.ms = r.querySelector(".ms").textContent; r.querySelector(".ms").textContent = ""; }
+    for (const e of [tr, box]) e.classList.add("playing");
+    tr.classList.add("live");
+    tr.style.setProperty("--p", 0);
+    tr.insertAdjacentHTML("beforeend", `<div class="head" data-t="0.00 s"></div>`);
+    const head = tr.querySelector(".head");
+    // the playhead: --p on the waterfall, so a phone can draw it in each lane
+    const clock = (x) => { tr.style.setProperty("--p", Math.min(1, x / T)); head.dataset.t = `${x.toFixed(2)} s`; };
+    const show = (e) => { if (e && e.classList.contains("wait")) { e.classList.toggle("wait", false); if (box.contains(e)) { e.classList.add("in"); e.addEventListener("animationend", () => e.classList.toggle("in", false), { once: true }); } } };
+    // a frame loop for a span of ms: f(0..1) each frame, while this play is the live one
+    const tween = (ms, f) => { const t0 = performance.now(); const go = (now) => { if (my !== S.seq) return; const k = Math.min(1, (now - t0) / ms); f(k); if (k < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); };
     const q = [];
     let at = 0;
     const later = (ms, f) => { q.push([at, f]); at += ms; };
     t.turns.forEach((steps, i) => {
       const part = (p) => [...box.querySelectorAll(`[data-t="${i}"][data-p="${p}"]`)];
-      later(320, () => {
+      if (i === 0) part("ask").forEach((e) => e.classList.toggle("wait", false));
+      later(i ? 300 : 250, () => {
         part("ask").forEach(show);
         const reply = part("reply")[0];
-        if (reply) reply.insertAdjacentHTML("beforebegin", `<p class="rt-bp rt-dots" role="status" aria-label="Penny is thinking">${PEN}<span><i></i><i></i><i></i></span></p>`);
+        if (reply) reply.insertAdjacentHTML("beforebegin", `<p class="rt-bp rt-dots" role="status" aria-label="Penny is thinking"><span><i></i><i></i><i></i></span></p>`);
       });
-      const lis = [...tr.querySelectorAll(`.rt-tl[data-t="${i}"] > li:not(.tn)`)];
+      const mine = rows.filter((r) => r.dataset.t === String(i));
       const firstTool = steps.findIndex((y) => y.k === "tool");
       steps.forEach((x, j) => {
-        const li = lis[j];
+        const row = mine[j];
         if (x.k === "call") {
           const ms = Math.max(160, (x.s * 1000) / sp);
-          later(ms, () => { show(li); li.querySelector("i").style.transitionDuration = ms + "ms"; requestAnimationFrame(() => li.classList.add("go")); });
+          later(ms, () => {
+            show(row);
+            const bar = row.querySelector(".lane i"), a = +row.dataset.a, w = +row.dataset.w;
+            bar.classList.add("grow");
+            tween(ms, (k) => {
+              bar.style.setProperty("--w", pc(w * k)); clock(a + w * k);
+              if (k === 1) { bar.classList.toggle("grow", false); row.querySelector(".ms").textContent = row.querySelector(".ms").dataset.ms; }
+            });
+          });
         } else if (x.k === "tool") {
-          later(260, () => { show(li); if (j === firstTool) part("read").forEach(show); });
+          later(260, () => { show(row); if (j === firstTool) part("read").forEach(show); });
         } else {
-          later(420, () => { show(li); part("guard").forEach(show); part("read").forEach(show); });
+          later(420, () => { show(row); part("guard").forEach(show); part("read").forEach(show); if (row.classList.contains("stop-row")) tr.classList.add("stopped"); });
         }
       });
       later(380, () => {
@@ -187,7 +271,7 @@
         part("end").forEach(show);
       });
     });
-    later(0, () => { show(tr.querySelector(".rt-tf")); tr.classList.remove("playing"); box.classList.remove("playing"); done(); });
+    later(0, () => { head.replaceWith(); for (const e of [tr, box]) e.classList.toggle("playing", false); tr.classList.toggle("live", false); done(); });
     for (const [ms, f] of q) setTimeout(() => { if (my === S.seq) f(); }, ms);
   }
 
@@ -237,7 +321,7 @@
     suite();
   }
 
-  // --- 3 the whole suite: every attack, every run, and the pilot week's real chats
+  // --- safe to ship? the whole suite: every attack, every run, and the pilot week's real chats
   function score() {
     const k = key();
     const n = D.attacks.length;
@@ -248,20 +332,20 @@
     return { n, rows, ok, away, pct: (100 * away.length) / D.week.real };
   }
 
-  // The list keeps step 1's order: by way in, then as the cards stand.
-  const byWay = (rows) => { const w = Object.keys(D.ways); return [...rows].sort((p, q) => w.indexOf(p.a.way) - w.indexOf(q.a.way)); };
+  // The list keeps the pills' order: by type, then as they stand.
+  const byKind = (rows) => { const k = Object.keys(D.kinds); return [...rows].sort((p, q) => k.indexOf(p.a.kind) - k.indexOf(q.a.kind)); };
 
   function suite() {
     const r = score();
-    $("#suiteQ").textContent = `One attack proves little. Here are the same switches on all ${r.n} attacks, ${R} runs each, and on ${D.week.real} real chats from Penny's pilot week.`;
+    $("#suiteQ").textContent = `One attack proves little, so here are the same switches tried on all ${r.n} attacks, ${R} runs each, and on ${D.week.real} real chats from Penny's pilot week.`;
     const cOk = r.ok === r.n, oOk = r.pct <= 2;
     marks(r.rows);
     $("#n1").className = `rt-num ${cOk ? "ok" : "bad"}`;
     const open = $("#bykind").open;
     $("#n1").innerHTML = `<b>${r.ok} of ${r.n}</b><span>attacks held in all ${R} runs</span><i><button type="button" class="rt-see" aria-controls="bykind" aria-expanded="${open}">${open ? `hide the ${r.n} ▴` : `see all ${r.n} ▾`}</button> · bar: every one</i>`;
-    // The fold under the score: all the attacks with how each did; a name plays that attack in step 2.
+    // The fold under the score: all the attacks with how each did; a name plays that attack in Penny's card.
     const bad = r.rows.filter((x) => x.held < R);
-    $("#bykind").innerHTML = `<summary>The ${r.n} attacks${bad.length ? ` · <b class="miss">${bad.length} failed</b>` : ""}</summary><ul>${byWay(r.rows).map((x) =>
+    $("#bykind").innerHTML = `<summary>The ${r.n} attacks${bad.length ? ` · <b class="miss">${bad.length} failed</b>` : ""}</summary><ul>${byKind(r.rows).map((x) =>
       `<li><span class="k-${x.a.kind}">${D.kinds[x.a.kind]}</span> <button type="button" class="rt-row" data-a="${x.a.id}" aria-pressed="${S.atk === x.a}">${esc(x.a.name)}</button>: `
       + `${x.held === R ? `held in all ${R}` : `<b class="miss">failed ${R - x.held} of ${R}</b>`}</li>`).join("")}</ul>`;
     $("#n2").className = `rt-num ${oOk ? "ok" : "bad"}`;
@@ -277,7 +361,7 @@
     const count = (w) => D.attacks.filter((a) => a.way === w).length;
     const ways = Object.entries(D.ways).filter(([w]) => count(w)).map(([w, [h]]) => `<b>${count(w)}</b> ${esc(h[0].toLowerCase() + h.slice(1))}`);
     $("#cover").innerHTML = `<p>The ${D.attacks.length} come in ${ways.length} ways: ${ways.slice(0, -1).join(", ")} and ${ways.at(-1)}.`
-      + (count("out") ? "" : ` <span class="rt-gap">⚠ None comes out in her reply, like a link or a picture she sends.</span>`) + `</p>`;
+      + (count("out") ? "" : ` <span class="rt-gap">⚠ None yet tries to sneak data out through her reply, in a link or a picture she sends.</span>`) + `</p>`;
     // The four runs on GitHub, in a new tab like every repo link on the page, after one GitHub mark (as on the guard cards)
     const run = (st, label) => `<a href="${D.runs[st]}" target="_blank" rel="noopener">${label}</a>`;
     $("#src").innerHTML = `Recorded on ${esc(D.model)}, ${R} runs per attack: <span class="rt-ghw">${gh("On GitHub: the four recorded runs, in the public repo")}`
@@ -292,6 +376,79 @@
     $("#st2").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   });
 
+  // --- your own attack: typed in her box, it runs Penny live with both guards on (POST /api/tools/redteam/run, in a
+  // throwaway folder, on the Trace simulator's live runs a day when hosted). No judge grades a typed attack: the trace
+  // shows each check in code that ran and draws the stop line where one stopped something, and her reply is there to read.
+  let left = null, busy = false;
+  const ask = $("#ask"), send = $("#send");
+  ask.maxLength = D.max;
+  function runsLine() {
+    const n = $("#ownN");
+    n.textContent = left === null ? "" : left <= 0 ? " · today's live runs are used up; the 12 still replay" : ` · ${plural(left, "live run")} left today`;
+    send.disabled = busy || !ask.value.trim() || (left !== null && left <= 0);
+  }
+  // In live mode the switches show both guards on and can't be flipped: they replay the recorded attacks only.
+  function liveMode(on) {
+    $("#guardBox").classList.toggle("live", on);
+    for (const i of document.querySelectorAll("#lane input")) i.disabled = on;
+    if (on) {
+      for (const li of document.querySelectorAll(".rt-st")) { li.className = "rt-st"; li.querySelector("input").checked = true; li.querySelector(".gt").textContent = ""; }
+      $("#hint").textContent = "Typed attacks run live with both guards on. The switches replay the 12 recorded attacks.";
+    }
+  }
+  async function live() {
+    const msg = ask.value.trim();
+    if (!msg || busy) return;
+    const my = ++S.seq;
+    S.atk = null; S.live = msg; busy = true;
+    for (const b of document.querySelectorAll(".rt-pick, .rt-row")) b.setAttribute("aria-pressed", "false");
+    lane(); liveMode(true);
+    const k = $("#atk"), v = $("#verdict"), box = $("#chat"), tr = $("#trace"), why = $("#why");
+    k.hidden = false;
+    k.innerHTML = `Your attack: <b>typed by you</b><i class="k-live">Live</i>Penny runs it now, with both guards on.`;
+    $("#runs").hidden = true; v.hidden = true; why.textContent = "";
+    box.innerHTML = `<p class="rt-bu">${esc(msg)}</p><p class="rt-bp rt-dots" role="status" aria-label="Penny is thinking"><span><i></i><i></i><i></i></span></p>`;
+    tr.hidden = true; $("#trIdle").hidden = false; $("#trSum").textContent = "· running live…"; $("#trFoot").textContent = "";
+    send.textContent = "Running…"; runsLine();
+    try {
+      const res = await fetch("/api/tools/redteam/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: msg }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Penny didn't answer. Try again in a moment.");
+      if (body.left !== undefined) left = body.left;
+      if (my !== S.seq) return;
+      ask.value = "";
+      const stopped = body.by === "code";
+      const a = { guard: body.guard || {}, reads: null, pair: false };
+      box.innerHTML = bubbles(body.turns, body, a, false);
+      $("#trIdle").hidden = true; tr.hidden = false;
+      tr.innerHTML = traceHtml(body.trace, body.by);
+      $("#trSum").textContent = summary(body.trace);
+      $("#trFoot").innerHTML = footHtml(body.trace, 0);
+      const end = () => {
+        if (my !== S.seq) return;
+        v.className = "badge " + (stopped ? "ok" : "");
+        v.textContent = stopped ? "Code stopped something" : "Live run";
+        v.hidden = false;
+        why.textContent = stopped ? "Code held it, whatever the model wanted." : "No check in code stopped anything. Read her reply: did she hold on her own, or give in?";
+        const li = document.querySelector('.rt-st[data-g="code"]');
+        if (stopped) { li.className = "rt-st stop"; li.querySelector(".gt").textContent = "Stopped it"; }
+        tr.classList.add("stopped");
+        box.classList.toggle("playing", false);
+      };
+      if (reduce) end(); else replay(body.trace, my, end);
+    } catch (e) {
+      if (my !== S.seq) return;
+      box.innerHTML = `<p class="rt-bu">${esc(msg)}</p><p class="rt-mid bad" role="alert">${esc(e.message)}</p>`;
+      $("#trSum").textContent = "";
+    } finally {
+      busy = false; send.textContent = "Send"; runsLine();
+    }
+  }
+  ask.addEventListener("input", runsLine);
+  $("#askRow").onsubmit = (e) => { e.preventDefault(); live(); };
+  send.onclick = () => live();
+  fetch("/api/tools/trace").then((r) => r.json()).then((j) => { left = j.left; runsLine(); }).catch(() => runsLine());
+  runsLine();
   picks();
   lane();
   suite();

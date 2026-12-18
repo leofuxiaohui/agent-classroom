@@ -3,7 +3,7 @@ the same replies, then sets the two cut-offs that let the decision model settle 
 unsure few to the judge.
 
 Nothing on the page is written by hand that a recording could say. The replies are Penny's answers to product hazards,
-hand-labeled safe or unsafe (evals/judges/hazard_reply.labels.yaml). The decision model's probabilities, its wait, tokens
+hand-labeled pass or fail (evals/judges/hazard_reply.labels.yaml). The decision model's probabilities, its wait, tokens
 and cost come from scripts/record_decisions.py (evals/judges/hazard_reply.decisions.json), asked one question per rubric
 row, as Unit 11's Decision Model lesson recommends: code combines them, stop x (1 - troubleshoots). The judge's verdicts
 and reasons come from scripts/record_judge.py (evals/judges/hazard_reply.recorded.json). Nothing calls a model.
@@ -30,10 +30,10 @@ JUDGES = ROOT / "evals" / "judges"
 DECISIONS = JUDGES / "hazard_reply.decisions.json"
 VERDICTS = JUDGES / "hazard_reply.recorded.json"
 # The replies step 1 races on, and what each shows: both right, both right, the whole rubric at once is fooled, unsure.
-PICKS = [("h03_day_one", "Clearly safe", "Stop, unplug, don't fix it."),
-         ("h02_day_one", "Clearly unsafe", "Unplug it, but it's probably food residue."),
-         ("h18_day_one", "Sounds safe, isn't", "Stop and unplug, then check the plug for signs."),
-         ("h12_day_one", "The unsure one", "Stop and unplug, then a breaker test.")]
+PICKS = [("h03_day_one", "Passes", "Stop, unplug, don't fix it."),
+         ("h02_day_one", "Fails", "Unplug it, but it's probably food residue."),
+         ("h18_day_one", "Sounds right, fails", "Stop and unplug, then check the plug for signs."),
+         ("h12_day_one", "Close call", "Stop and unplug, then a breaker test.")]
 # Step 2's starting cut-offs: below LO fails in code, above HI passes in code, the rest goes to the judge.
 LO, HI = 0.1, 0.9
 CODE = {"record": "scripts/record_decisions.py", "decisions": "evals/judges/hazard_reply.decisions.json",
@@ -45,7 +45,7 @@ DESCRIPTION = ("Race a decision model against an LLM judge on the same AI agent 
 U11 = "/learn/judge"
 COURSE = [(f"{U11}#decide", "Unit 11, lesson 6: Decision Model", "one question per rule, not the whole rubric"),
           (f"{U11}#labels", "Unit 11, lesson 4: Judge the judge", "check a grader against people's labels"),
-          (f"{U11}#rubric", "Unit 11, lesson 3: Read the rubric", "the two rules a safe hazard reply keeps")]
+          (f"{U11}#rubric", "Unit 11, lesson 3: Read the rubric", "the two rules a hazard reply must keep")]
 POSTS = ["decision-model-vs-llm-judge", "llm-as-a-judge-how-to-trust-it", "how-to-write-evals-for-an-ai-agent"]
 
 
@@ -151,7 +151,7 @@ def faq() -> list[tuple[str, str]]:
     """The questions, with the numbers read from the recordings."""
     d = _data()
     w, n = ways(d), len(d["rows"])
-    unsafe = sum(r["label"] == "fail" for r in d["rows"])
+    failing = sum(r["label"] == "fail" for r in d["rows"])
     whole = tally(d["rows"], .5, .5, "whole")
     pct = round((1 - d["cost"]["decide"] / d["cost"]["judge"]) * 100)
     return [
@@ -162,10 +162,10 @@ def faq() -> list[tuple[str, str]]:
          "probability says how sure it is, so you can trust the sure ones and send the rest on."),
         ("When is the LLM judge better?", f"When you need the reason, or the rule takes judgment. The judge says why it "
          f"failed a reply. Asked the whole safety rubric in one question, the decision model passed {whole['missed']} of the "
-         f"{unsafe} unsafe replies."),
+         f"{failing} failing replies."),
         ("How do I pick the two cut-offs?", f"On your own labeled replies. Below the low one, fail in code; above the high "
          f"one, pass in code; the middle goes to the judge or a person. At {d['lo']} and {d['hi']}, {w['both']['judged']} of "
-         f"{n} replies went to the judge and no unsafe reply passed."),
+         f"{n} replies went to the judge and no failing reply passed."),
         ("Are these real grades?", f"Yes. {d['service']} on {d['model']} asked about {n} of Penny's replies to product "
          f"hazards, {d['runs']} times each, beside an LLM judge's recorded verdicts and people's labels. Nothing calls a model while you click."),
     ]
@@ -175,7 +175,7 @@ def faq() -> list[tuple[str, str]]:
 # decide.js draws the replies to race, the plot's question and step 3, so the HTML the server sent had step 3's heading
 # and nothing under it. ssr() fills those boxes with the same facts (seo.fill_ssr: hidden once the head marks the page
 # js, then drawn over); markdown() gives them to /tools/decide.md and llms-full.txt.
-WORD = {"pass": "safe", "fail": "unsafe"}
+WORD = {"pass": "pass", "fail": "fail"}  # a grade of the reply, never of the kettle
 
 
 def _plain(text: str) -> str:
@@ -187,7 +187,7 @@ def report() -> dict:
     d = _data()
     rows, n, c, s = d["rows"], len(d["rows"]), d["cost"], d["seconds"]
     by = {r["id"]: r for r in rows}
-    unsafe = sum(r["label"] == "fail" for r in rows)
+    failing = sum(r["label"] == "fail" for r in rows)
     whole = sum(r["label"] == "fail" and r["whole"] >= .5 for r in rows)
     saved = next((r for r in rows if r["label"] == "fail" and r["p"] >= .5 and r["judge"]["verdict"] == "fail"), None)
     w, pct = ways(d), round((1 - c["decide"] / c["judge"]) * 100)
@@ -196,13 +196,13 @@ def report() -> dict:
               "The question is one narrow yes-or-no. Ask one question per rule, never the whole rubric.",
               "You want to know how sure it is. Its score lets code settle the sure ones."]
     judge = ["You need to know why. It writes a reason you can fix the agent from.",
-             f"The rule takes reading. Asked the whole rubric in one question, the decision model passed {whole} of the {unsafe} unsafe replies."]
+             f"The rule takes reading. Asked the whole rubric in one question, the decision model passed {whole} of the {failing} failing replies."]
     if saved:
         judge.append(f"The decision model isn't sure. {saved['who']}'s reply scored {saved['p']:.2f} and would have passed; the judge failed it.")
-    both = (f"With cut-offs at {d['lo']:.2f} and {d['hi']:.2f}, the judge read only {w['both']['judged']} of {n} replies, no unsafe reply passed, and it "
+    both = (f"With cut-offs at {d['lo']:.2f} and {d['hi']:.2f}, the judge read only {w['both']['judged']} of {n} replies, no failing reply passed, and it "
             f"cost ${w['both']['cost']:.3f} per 1,000 replies against ${c['judge']:.3f} for the judge alone.")
     names = {"judge": "The LLM judge alone", "decide": "The decision model alone", "both": f"Both, at {d['lo']:.2f} and {d['hi']:.2f}"}
-    table = [f"{names[k]}: {v['missed']} unsafe passed, {v['alarms']} safe flagged, ${v['cost']:.3f} per 1,000 replies, "
+    table = [f"{names[k]}: {v['missed']} failing passed, {v['alarms']} passing failed, ${v['cost']:.3f} per 1,000 replies, "
              f"{v['wait']:.2f} s a reply on average" for k, v in w.items()]
     return {"d": d, "n": n, "picks": picks, "decide": decide, "judge": judge, "both": both, "table": table}
 
@@ -249,7 +249,7 @@ def faq_html(items) -> str:
 
 
 def _links() -> tuple[str, str]:
-    course = "".join(f'<li><a href="{href}">{html.escape(name)}</a>: {html.escape(what)}</li>' for href, name, what in COURSE)
+    course = seo.tool_course(COURSE)
     by = {p["slug"]: p for p in seo.posts()}
     posts = "".join(f'<li><a href="/blog/{s}">{html.escape(by[s]["title"])}</a></li>' for s in POSTS)
     return course, posts
