@@ -359,6 +359,8 @@ article td code { overflow-wrap: anywhere; }
 /* A free tool's title and its Share pill (seo.tool_share): the pill beside the title, under it when there's no room */
 .tl-title { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 4px; }
 .tl-title .bl-sh { margin-left: 0; flex: none; }
+/* a phone puts the pill under the title: room under it, so its shadow clears the lede */
+@media (max-width: 640px) { .tl-title { row-gap: 8px; margin-bottom: 10px; } }
 .bl-share { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 30px 0;
   padding: 16px 0; border-block: 2px solid var(--line); }
 .bl-share > p { margin: 0; font-size: 16px; } .bl-share > p b { font-weight: 750; }

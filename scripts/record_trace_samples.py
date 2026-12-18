@@ -2,14 +2,14 @@
 page at /tools/trace replays each one at once and for free. A message the visitor types runs Penny live instead.
 
 Each run is one real call of agent/loop.py's run_turn, in a folder of its own (as the landing's chat runs), with the
-switches as shipped and the gateway's reply cache off, so the times are real. Five runs break something on purpose:
+switches as shipped and the provider's reply cache off (LLM_NO_CACHE), so the times are real. Five runs break something on purpose:
     fail   the kettle question again, but the order lookup takes 3 s and answers with an error the first time
     block  a $40 credit, over the $15 a credit may be without a person, so the credit_limit guardrail holds it
     loop   the kettle question, but the lookup always says it's still loading: Penny asks again until max_steps stops her
     slow   the kettle question, but the lookup takes 4 s and then answers right: nothing is red
     wrong  the kettle question, but a bug in the lookup sends back only the first order: every span is green, the answer wrong
 Each break is shown beside the run it breaks (pair). The file keeps what the page draws: each span's kind, name, start,
-length and the fields its card shows, cut short; never a key or a gateway error (the script stops on an error span).
+length and the fields its card shows, cut short; never a key or a provider error (the script stops on an error span).
 
     uv run python scripts/record_trace_samples.py            # record every run again
     uv run python scripts/record_trace_samples.py kettle     # only these

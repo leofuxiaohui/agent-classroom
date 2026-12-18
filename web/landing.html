@@ -269,6 +269,8 @@
   }
   /* someone's here: the drawn hand goes for the rest of the scene, so two pointers never show */
   .lv-hold .lv-cur, .lv-hold .lv-tap { opacity: 0 !important; transition: opacity 200ms; }
+  /* someone on the demo, or it off screen: every beat stops where it is, its delay too, and goes on from there */
+  .lv-frozen *, .lv-frozen *::before, .lv-frozen *::after { animation-play-state: paused !important; }
   .lv-main { display: grid; padding: 16px 20px; min-width: 0; overflow: hidden; }
   .lv-scene { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; transition: opacity 260ms; }
   .lv-scene.on { visibility: visible; opacity: 1; }
@@ -1324,21 +1326,30 @@
   // ---- how it works: a tour. Once the window is 60% on screen the four scenes play tab by tab, each piece on its own
   // beat while a line over the tab fills, and turns once (the callout's first state, then what the record shows); at
   // its end the next tab starts. The window bar names
-  // the page and links its lesson. A mouse over the demo holds the clock (the scene still lands, the drawn hand goes)
-  // and pointing at a tab or a sidebar row opens it; when the mouse leaves, the tour goes on from there. Tabbing into
-  // it holds it too, and a tap or a keyboard pick of a tab pins that tab. It holds off screen. Less motion: no tour and no beats, each tab shows its scene as it ends.
+  // the page and links its lesson. A mouse over the demo stops it where it is: the line, every beat and every number
+  // (the drawn hand goes); pointing at a tab or a sidebar row opens it and plays that scene, the line held. When the
+  // mouse leaves, the tour goes on from there. Tabbing into it holds it too, and a tap or a keyboard pick of a tab
+  // pins that tab. Off screen it stops as well. Less motion: no tour and no beats, each tab shows its scene as it ends.
   const lv = $("#lv"), vals = [...lv.querySelectorAll(".lv-tab")], link = $("#lv-open"), label = $("#lv-name");
   const lessMotion = still.matches, tour = !lessMotion && "IntersectionObserver" in window;
   let pinned = !tour, seen = false, onScreen = false, cur = 0, mouseIn = false, keysIn = false, ptr = "";
+  // the scene's clock: performance.now() less the time it stood still (lv-frozen pauses the CSS beats with it)
+  let frozen = false, stopAt = 0, lost = 0, stopHere = false;
+  const sceneNow = (now = performance.now()) => (frozen ? stopAt : Math.max(now, stopAt)) - lost;
+  const freeze = (on) => {
+    if (on === frozen) return;
+    const n = performance.now(); if (on) stopAt = n; else lost += n - stopAt;
+    frozen = on; lv.classList.toggle("lv-frozen", on);
+  };
   lv.style.setProperty("--dur", "7500ms");  // a scene's last beat lands by 5.7 s (Monitor's week ends at 5.6), then a short hold to read
   vals[0].style.setProperty("--dur", "10000ms");  // Agent: she types 4.7 s, the hand turns the card at 6.15, then her reply to read
   // her clock while she types: it counts as the bubble does in her chat above, from its 0.4 s beat to the 4.71 s her
   // recorded turn took (benchmarks/runs/2026-12-15-2222-penny-after-service-agent, run 3)
   const clock = $("#lv-clock");
   const tick = (t0) => requestAnimationFrame((now) => {
-    const sec = Math.min(Math.max(now - t0 - 400, 0), 4710) / 1000;
+    const sec = Math.min(Math.max(sceneNow(now) - t0 - 400, 0), 4710) / 1000;
     clock.textContent = `${sec.toFixed(1)} s`;
-    if (cur === 0 && lv.classList.contains("lv-run") && sec < 4.71) tick(t0);
+    if (cur === 0 && lv.classList.contains("lv-run") && (frozen || sec < 4.71)) tick(t0);
   });
   // a scene's numbers count as its beats come in, on the scene's own clock, to the numbers the page shows: the trace's
   // time, the eval scores, and Monitor's tiles replaying the pilot week day by day (data-week: turns, conversations,
@@ -1395,32 +1406,35 @@
   };
   let runs = 0;
   const count = (k, r) => {
-    const id = ++runs, step = STEP[k] || (() => false), t0 = performance.now();
+    const id = ++runs, step = STEP[k] || (() => false), t0 = sceneNow();
     Object.values(STEP).forEach((s) => s(Infinity));  // a scene left partway goes back to its end
     hand.style.opacity = tap.style.opacity = "0";
     if (!lv.classList.contains("lv-run")) return;
     step(0);
     const f = (now) => {
       if (id !== runs) return;
-      const e = now - t0, a = cur === k && step(e), b = cur === k && handAt(r, e);
+      if (frozen) { requestAnimationFrame(f); return; }
+      const e = sceneNow(now) - t0, a = cur === k && step(e), b = cur === k && handAt(r, e);
       if (a || b) requestAnimationFrame(f); else { step(Infinity); if (!b) hand.style.opacity = tap.style.opacity = "0"; }
     };
     requestAnimationFrame(f);
   };
   const held = () => mouseIn || keysIn;
+  // stopHere: the scene that was playing when someone came in stands still; one they open plays, the line held
   const setPP = () => {
-    if (held()) lv.classList.add("lv-hold");  // show() takes it off at the next scene, once no one's here
+    lv.classList.toggle("lv-hold", held());
     lv.classList.toggle("lv-tour", tour && !pinned); lv.classList.toggle("lv-paused", pinned || !onScreen || held());
+    freeze(!onScreen || (held() && stopHere));
   };
   const show = (k) => {
     cur = k; const t = vals[k];
-    lv.classList.toggle("lv-hold", held());
+    stopHere = false; freeze(false);
     lv.querySelectorAll(".lv-scene, .lv-call, .lv-nav[data-k]").forEach((e) => e.classList.toggle("on", +e.dataset.k === k));
     vals.forEach((l, i) => { l.setAttribute("aria-selected", String(i === k)); l.tabIndex = i === k ? 0 : -1; });
     label.textContent = t.dataset.label; link.href = t.dataset.href; link.textContent = `${t.dataset.unit} →`;
     // play its beats from the start: drop the class, let the page reflow, put it back
     lv.classList.remove("lv-run"); void lv.offsetWidth; const r = route(k); if (!lessMotion && seen) lv.classList.add("lv-run");
-    if (k === 0 && lv.classList.contains("lv-run")) tick(performance.now());
+    if (k === 0 && lv.classList.contains("lv-run")) tick(sceneNow());
     count(k, r);
   };
   // the line over the playing tab is the tour's clock: when it's full, the next tab
@@ -1428,10 +1442,18 @@
   // a mouse holds the tour while it moves over the demo, not on mouseenter: that fires when a wheel scrolls the demo
   // under a still pointer. A mouse never pins, so leaving always lets the tour go on; it takes over from a pin too.
   lv.addEventListener("pointerdown", (e) => { ptr = e.pointerType; }, true);
-  lv.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && (!mouseIn || pinned)) { mouseIn = true; pinned = !tour; setPP(); } });
+  // It listens first (capture), so a mouse that comes in straight onto a tab stops the scene, then opens that tab's.
+  // Only the window (its callout hangs off it) and the tabs hold it: the box around them is wider, and its empty corner
+  // beside the window isn't the demo.
+  lv.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const on = !!e.target.closest("#lv-panel, #lv-tabs");
+    if (on && (!mouseIn || pinned)) { if (!held()) stopHere = true; mouseIn = true; pinned = !tour; setPP(); }
+    else if (!on && mouseIn) { mouseIn = false; setPP(); }
+  }, true);
   lv.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && mouseIn) { mouseIn = false; setPP(); } });
   // tabbing in holds it as a mouse does (a click's focus doesn't: it isn't :focus-visible)
-  lv.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) { keysIn = true; setPP(); } });
+  lv.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) { if (!held()) stopHere = true; keysIn = true; setPP(); } });
   lv.addEventListener("focusout", (e) => { if (!lv.contains(e.relatedTarget)) { keysIn = false; setPP(); } });
   // a tab opens on a mouse that moves onto it, a click, a tap or keyboard focus; a tap or an arrow key to it pins it
   const pick = (i, pin) => { if (pin && !pinned) { pinned = true; setPP(); } if (i !== cur) show(i); };

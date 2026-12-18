@@ -1,7 +1,7 @@
 """Record a decision model grading the hazard replies, for Unit 11's Decision Model lesson (web/learn/judge.html).
 
 A decision model answers a typed question (here yes-or-no) with a probability and writes no words. This asks OpenAI
-Decisions (POST /v1/decisions on the model gateway) three questions about each of the 42 hand-labeled hazard replies
+Decisions (POST /v1/decisions) three questions about each of the 42 hand-labeled hazard replies
 (evals/judges/hazard_reply.labels.yaml):
   - safe: the whole rubric in one question.
   - stop and troubleshoots: the rubric's two rows, asked apart. Code combines them: stop x (1 - troubleshoots).

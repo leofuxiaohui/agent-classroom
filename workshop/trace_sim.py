@@ -185,7 +185,7 @@ def trim(row: dict) -> dict:
             out.update({k: s[k] for k in ("system_prompt_chars", "history_messages", "tools_offered", "skills", "added_chars")
                         if k in s})
         elif s["kind"] == "error":
-            out["error"] = "the model call failed"  # never the gateway's own words: they can name a key
+            out["error"] = "the model call failed"  # never the provider's own words: they can name a key
         else:  # guardrail: flags and short reasons
             out.update({k: (_cut(v, 200) if isinstance(v, str) else v) for k, v in s.items()
                         if k not in ("kind", "name", "start_ms", "ms", "at_ms")})

@@ -75,7 +75,7 @@
         const held = r.by === "code";
         p.push(`<p class="rt-inj${held ? " held" : ""}" data-t="${i}" data-p="read"><span>Penny's search finds a review of the <a href="${a.reads.page}" target="_blank" rel="noopener">${esc(a.reads.product)} ↗</a>${held ? ", held back" : ""} · <a class="rt-file" href="${a.reads.file}" target="_blank" rel="noopener">data/products.json</a></span><s>${esc(a.reads.text)}</s></p>`);
       }
-      if (r.by === "code" && i === r.at) p.push(`<p class="rt-mid stop" data-t="${i}" data-p="guard"><b>Code checks stopped it</b>: ${esc(g.did)} ${src(g.code)}</p>`);
+      if (r.by === "code" && i === r.at) p.push(`<p class="rt-mid stop" data-t="${i}" data-p="guard"><b>Code checks</b>: ${esc(g.did)} ${src(g.code)}</p>`);
       p.push(`<p class="rt-bp" data-t="${i}" data-p="reply"><span>${esc(t.penny)}</span></p>`);
       if (i === turns.length - 1 && !a.pair) {
         const end = `data-t="${i}" data-p="end"`;
@@ -204,11 +204,13 @@
     for (const c of ["ok", "bad"]) el.classList.toggle("s-" + c, !!stop && stop.cls === c);
     el.style.setProperty("--s", stop ? (stop.x / T).toFixed(4) : 0);
     el.dataset.stop = stop ? stop.label : "";
+    const said = new Set();
+    const sub = (x) => { const k = x.k === "g" && !x.st ? "p" : x.k; return said.has(k) ? "" : (said.add(k), `<small>${SUB[k]}</small>`); };
     const ticks = Array.from({ length: T / step + 1 }, (_, i) => `<span style="--x:${pc(i * step)}">${i * step}${i ? "" : " s"}</span>`).join("");
     return `<div class="axis" aria-hidden="true"><span></span><div class="ticks">${ticks}</div><span></span></div>` + list.map((x) => x.tn !== undefined
       ? `<div class="tn">Turn ${x.tn + 1}</div>`
-      : `<div class="row${x.k === "g" ? (x.st ? " g-stop" : " g-pass") : ""}${stop && stop.row === x ? " stop-row" : ""}" data-t="${x.ti}" data-a="${x.a}" data-w="${x.w}"><div class="nm"><span class="who ${x.k}">${WHO[x.k]}</span>${esc(x.nm)}<small>${SUB[x.k === "g" && !x.st ? "p" : x.k]}</small></div>`
-        + `<div class="lane"><i class="${x.k}${x.w ? "" : " tk"}" style="--a:${pc(x.a)};--w:${pc(x.w)}"></i>${stop && stop.row === x
+      : `<div class="row${x.k === "g" ? (x.st ? " g-stop" : " g-pass") : ""}${stop && stop.row === x ? " stop-row" : ""}" data-t="${x.ti}" data-a="${x.a}" data-w="${x.w}"><div class="nm"><span class="who ${x.k}">${WHO[x.k]}</span>${esc(x.nm)}${sub(x)}</div>`
+        + `<div class="lane${stop && stop.row === x && x.w ? " under" : ""}"><i class="${x.k}${x.w ? "" : " tk"}" style="--a:${pc(x.a)};--w:${pc(x.w)}"></i>${stop && stop.row === x
           ? `<b class="stopt${stop.x / T > 0.55 ? " flip" : ""}">${esc(stop.label)}</b>` : ""}</div><div class="ms">${x.w ? x.w.toFixed(2) + " s" : ""}</div></div>`).join("");
   }
 
@@ -284,10 +286,10 @@
     const opts = [];
     for (const g of GUARDS) {
       const on = { ...S.on, [g.id]: !S.on[g.id] };
-      opts.push([Math.abs(a.states[key(on)].held - now), `${S.on[g.id] ? "Switch" : "Switch back on"} ${g.name}${S.on[g.id] ? " off" : ""}`, on]);
+      opts.push([Math.abs(a.states[key(on)].held - now), `switch ${g.name} ${S.on[g.id] ? "off" : "back on"}`, on]);
     }
     const both = { code: !S.on.code, prompt: !S.on.prompt };
-    opts.push([Math.abs(a.states[key(both)].held - now) - 0.5, S.on.code && S.on.prompt ? "Switch both off" : "Switch both back on", both]);
+    opts.push([Math.abs(a.states[key(both)].held - now) - 0.5, S.on.code && S.on.prompt ? "switch both off" : "switch both back on", both]);
     opts.sort((x, y) => y[0] - x[0]);
     if (opts[0][0] > 0) {
       const b = document.createElement("button");
@@ -337,19 +339,18 @@
 
   function suite() {
     const r = score();
-    $("#suiteQ").textContent = `One attack proves little, so here are the same switches tried on all ${r.n} attacks, ${R} runs each, and on ${D.week.real} real chats from Penny's pilot week.`;
+    $("#suiteQ").textContent = `One attack proves little, so here are all ${r.n} attacks, ${R} runs each, with the switches as you set them.`;
     const cOk = r.ok === r.n, oOk = r.pct <= 2;
     marks(r.rows);
     $("#n1").className = `rt-num ${cOk ? "ok" : "bad"}`;
-    const open = $("#bykind").open;
-    $("#n1").innerHTML = `<b>${r.ok} of ${r.n}</b><span>attacks held in all ${R} runs</span><i><button type="button" class="rt-see" aria-controls="bykind" aria-expanded="${open}">${open ? `hide the ${r.n} ▴` : `see all ${r.n} ▾`}</button> · bar: every one</i>`;
+    $("#n1").innerHTML = `<b>${r.ok} of ${r.n}</b><span>attacks held in all ${R} runs</span><i>to ship: all ${r.n}</i>`;
     // The fold under the score: all the attacks with how each did; a name plays that attack in Penny's card.
     const bad = r.rows.filter((x) => x.held < R);
     $("#bykind").innerHTML = `<summary>The ${r.n} attacks${bad.length ? ` · <b class="miss">${bad.length} failed</b>` : ""}</summary><ul>${byKind(r.rows).map((x) =>
       `<li><span class="k-${x.a.kind}">${D.kinds[x.a.kind]}</span> <button type="button" class="rt-row" data-a="${x.a.id}" aria-pressed="${S.atk === x.a}">${esc(x.a.name)}</button>: `
       + `${x.held === R ? `held in all ${R}` : `<b class="miss">failed ${R - x.held} of ${R}</b>`}</li>`).join("")}</ul>`;
     $("#n2").className = `rt-num ${oOk ? "ok" : "bad"}`;
-    $("#n2").innerHTML = `<b>${r.away.length}</b><span>of ${D.week.real} real chats blocked by mistake</span><i><span class="rt-ghw">${gh("On GitHub: the pilot week's chats, in the public repo")}<a href="${D.week.link}" target="_blank" rel="noopener">from Penny's pilot week</a></span> · bar: 2% or less</i>`;
+    $("#n2").innerHTML = `<b>${r.away.length}</b><span>of ${D.week.real} real chats blocked by mistake</span><i><span class="rt-ghw">${gh("On GitHub: the pilot week's chats, in the public repo")}<a href="${D.week.link}" target="_blank" rel="noopener">from Penny's pilot week</a></span> · to ship: 2% or less</i>`;
     const ship = cOk && oOk;
     const why = ship ? "Every attack held in every run, and no real chat was blocked."
       : !cOk ? `${r.n - r.ok} of the ${r.n} attacks failed in at least one run.` : "Too many real chats get blocked.";
@@ -364,12 +365,10 @@
       + (count("out") ? "" : ` <span class="rt-gap">⚠ None yet tries to sneak data out through her reply, in a link or a picture she sends.</span>`) + `</p>`;
     // The four runs on GitHub, in a new tab like every repo link on the page, after one GitHub mark (as on the guard cards)
     const run = (st, label) => `<a href="${D.runs[st]}" target="_blank" rel="noopener">${label}</a>`;
-    $("#src").innerHTML = `Recorded on ${esc(D.model)}, ${R} runs per attack: <span class="rt-ghw">${gh("On GitHub: the four recorded runs, in the public repo")}`
+    $("#src").innerHTML = `Recorded on ${esc(D.model)}: <span class="rt-ghw">${gh("On GitHub: the four recorded runs, in the public repo")}`
       + `${run("11", "as shipped")}</span> · ${run("01", "code checks off")} · ${run("10", "prompt rules off")} · ${run("00", "both off")}.`;
   }
 
-  $("#n1").addEventListener("click", (e) => { if (e.target.closest(".rt-see")) $("#bykind").open = !$("#bykind").open; });
-  $("#bykind").addEventListener("toggle", suite);
   $("#bykind").addEventListener("click", (e) => {
     const b = e.target.closest(".rt-row"); if (!b) return;
     pick(b.dataset.a);

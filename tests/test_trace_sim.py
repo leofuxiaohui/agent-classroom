@@ -160,10 +160,10 @@ def test_a_break_callout_uses_only_the_numbers_the_page_fills():
         assert f"\\{{{name}\\}}" in JS, f"trace.js fills {{{name}}}"
 
 
-def test_the_samples_carry_no_key_and_no_gateway_words():
+def test_the_samples_carry_no_key_and_no_provider_words():
     text = json.dumps(DATA)
     assert not re.search(r"sk-[A-Za-z0-9]{8}|api[_-]?key|Bearer |Authorization|rate.?limit|/Users/|\\\\Users\\\\", text, re.I)
-    assert "@salesforce" not in text and "LLM_API" not in text
+    assert not re.search(r"[\w.+-]+@[\w-]+\.[a-z]{2,}", text, re.I) and "LLM_API" not in text  # no email at all
 
 
 # ---- trim -----------------------------------------------------------------------------------------------------
@@ -174,13 +174,13 @@ def _row(spans, **kw):
             "conversation_id": "conv_x", "customer_id": "cust_you", "source": "sim", "spans": spans, **kw}
 
 
-def test_trim_cuts_long_fields_and_never_carries_the_gateway_words():
+def test_trim_cuts_long_fields_and_never_carries_the_providers_words():
     run = trace_sim.trim(_row([
         {"kind": "llm", "name": "call 1", "start_ms": 0, "ms": 900, "step": 1, "model": "m", "input_tokens": 100,
          "output_tokens": 20, "finish_reason": "stop", "text": "x" * 2000, "tool_requests": [], "messages": ["the whole prompt"]},
         {"kind": "tool", "name": "list_my_orders", "start_ms": 900, "ms": 2, "step": 1, "arguments": {},
          "result": {"orders": [{"id": f"CP-{i}", "note": "y" * 500} for i in range(9)]}},
-        {"kind": "error", "name": "llm", "start_ms": 902, "ms": 1, "error": "429 from the gateway for key sk-abcdef123456"},
+        {"kind": "error", "name": "llm", "start_ms": 902, "ms": 1, "error": "429 from the provider for key sk-abcdef123456"},
     ]))
     llm, tool, err = run["spans"]
     assert len(llm["text"]) == trace_sim.TEXT and llm["text"].endswith("…") and "messages" not in llm

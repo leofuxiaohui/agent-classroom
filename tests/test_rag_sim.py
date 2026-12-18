@@ -280,6 +280,34 @@ def test_the_rail_fits_one_line_search_counts_every_chunk_and_a_phone_swipes_the
     assert CSS.index(".chips .crow { display: contents; }") < CSS.index("@media (max-width: 640px)")
 
 
+def test_the_page_opens_on_no_question_and_a_press_plays_the_first_run():
+    # 2026-12-18 (UAT row 739): the page played the first question while it loaded, so a reader landed on an answer
+    # and a pressed chip and never saw a run start. Now it opens on none, as the red-team simulator does
+    load = JS[JS.index("async function load()"):]
+    assert "S.q = D.questions[0]" not in load and "await run(false)" not in load and "render();" in load
+    assert "Pick a question above and watch each step, from the articles to Penny's answer." in JS
+    # steps 4 and 5 wait behind one line each, and the rail shows a dash where a number needs a question
+    for idle in ("s4idle", "s5idle"):
+        assert f'<p class="idle" id="{idle}" hidden></p>' in HTML and f'$("{idle}").hidden = !!C.q' in JS
+    assert '$("hits").hidden = !C.q' in JS and '$("prompt").hidden = !C.q' in JS
+    assert 'C.q ? `≈ ${C.tokens} tokens` : "–"' in JS and '!L && !C.q ? "–"' in JS
+    # with no question the method shown is the one set: Hybrid, not keyword's fallback, and nothing is ranked
+    assert "emb.sim || !q && !mine ? S.method" in JS and "(lists[method] || [])" in JS
+    # the map keys only what it draws: no "your question" key before there is one
+    assert '(E.qxy ? qKey : "")' in JS
+    assert ".msgs > .idle {" in CSS and ".stage .idle {" in CSS
+
+
+
+def test_a_typed_question_penny_cant_answer_says_what_went_in():
+    # 2026-12-18 (UAT row 740): "what you sell" got "Said it doesn't know" and nothing more, so it read as a bug.
+    # A sample question says why; a typed one now names the articles its chunks came from, and claims no more than that
+    grade = JS[JS.index("function renderAnswer()"):JS.index("async function getAnswer(")]
+    assert 'else if (v === "idk") {' in grade and "c.arts[c.cut.chunks[i].a].title" in grade
+    assert 'c.mine ? "your text"' in grade
+    assert "Penny found no answer in them, so she said she doesn't know instead of guessing." in grade
+    assert "No article has this answer" not in grade[grade.index('else if (v === "idk") {'):]
+
 def test_the_page_says_each_thing_once():
     # the cards under the tool repeated the steps above them, and the answer said "recorded" beside its badge
     assert "cards3" not in HTML + CSS and "What the simulator shows" not in HTML

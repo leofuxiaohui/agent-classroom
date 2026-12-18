@@ -302,7 +302,9 @@ def test_the_scenes_play_as_a_tour():  # D6: once on screen, tab by tab with a l
     # No pause button: a mouse over the demo holds it, as on trajectory.ai (the owner, 2026-12-18)
     assert 'id="lv-pp"' not in HTML and "ld-pp" not in HTML and "Pause the tour" not in HTML, "HOME_SOP D6: the hover holds the tour, no button"
     # A mouse holds it by moving over it: a wheel scroll fires mouseenter on what it carries under a still pointer.
-    assert 'lv.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse"' in tour_js, "HOME_SOP D6: hold on a real pointer move"
+    assert 'lv.addEventListener("pointermove", (e) => {\n    if (e.pointerType !== "mouse") return;' in tour_js, "HOME_SOP D6: hold on a real pointer move"
+    # only the window and the tabs hold it, not the empty corner of the wider box beside the window (the owner, 2026-12-18)
+    assert 'const on = !!e.target.closest("#lv-panel, #lv-tabs");' in tour_js and "else if (!on && mouseIn) { mouseIn = false; setPP(); }" in tour_js
     assert 'lv.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse"' in tour_js, "the tour goes on when the mouse leaves"
     assert not re.search(r"[\"'](mouseenter|mouseover|pointerenter|pointerover)[\"']", tour_js), "HOME_SOP D6: a scroll must not hold the tour"
     # Tabbing in holds it; a click's focus doesn't (else a mouse that clicked would hold it after it left)
@@ -312,6 +314,15 @@ def test_the_scenes_play_as_a_tour():  # D6: once on screen, tab by tab with a l
     assert re.search(r'\.lv-nav\[data-k\]"\)\.forEach\(\(n\) => n\.addEventListener\("click"', tour_js), "the window's sidebar opens its scene"
     # the drawn hand goes while someone's here, so two pointers never show
     assert ".lv-hold .lv-cur, .lv-hold .lv-tap { opacity: 0 !important;" in HTML and 'lv.classList.toggle("lv-hold", held())' in tour_js
+    # A hold stops the whole scene, not just the line (the owner, 2026-12-18: "it don't work"): every CSS beat pauses,
+    # delays too, and the counters run on a scene clock that stands still with it, so nothing moves under the mouse
+    assert ".lv-frozen *, .lv-frozen *::before, .lv-frozen *::after { animation-play-state: paused !important; }" in HTML
+    assert "freeze(!onScreen || (held() && stopHere))" in tour_js and 'lv.classList.toggle("lv-frozen", on)' in tour_js
+    counters = tour_js[tour_js.index("const tick ="):tour_js.index("const held =")]
+    assert "performance.now()" not in counters.replace("const n = performance.now()", ""), "the clock, the numbers and the hand read sceneNow()"
+    assert counters.count("sceneNow(") >= 3 and "if (frozen) { requestAnimationFrame(f); return; }" in counters
+    # the mouse is seen first (capture), so coming in straight onto a tab stops the old scene and plays the new one
+    assert 'pinned = !tour; setPP(); }' in tour_js and '  }, true);' in tour_js and "stopHere = false; freeze(false);" in tour_js
     # It starts once 60% of the window is on screen and holds off screen; the line over the tab is its clock.
     assert "{ threshold: [0, .6] }" in tour_js and "e.intersectionRatio >= .6" in tour_js and '"lv-paused", pinned || !onScreen || held()' in tour_js
     assert 'e.animationName === "lv-tp"' in tour_js and "setTimeout" not in tour_js, "the next tab starts when the line is full, so a pause holds both"

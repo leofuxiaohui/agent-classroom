@@ -165,7 +165,7 @@ function compute() {
   const docs = docCache.get(key);
   const qi = mine ? -1 : D.questions.indexOf(q);
   const emb = embedding(mine, cut, cutId, q, qi, text, heading);
-  const method = emb.sim ? S.method : "keyword";
+  const method = emb.sim || !q && !mine ? S.method : "keyword";  // no question yet: the setting, with nothing ranked
   const kw = bm25(docs, q);
   const vec = emb.sim ? emb.sim.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0] || b[1] - a[1]) : [];
   const kwRank = new Map(kw.map(([, i], r) => [i, r + 1])), vecRank = new Map(vec.map(([, i], r) => [i, r + 1]));
@@ -178,7 +178,7 @@ function compute() {
     lists.meaning = vec;
     lists.hybrid = [...f].map(([i, s]) => [s, i]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
   }
-  const ranked = lists[method].map(([s, i]) => ({ i, s }));
+  const ranked = (lists[method] || []).map(([s, i]) => ({ i, s }));
   ranked.forEach(r => { r.kr = kwRank.get(r.i); r.vr = vecRank.get(r.i); });
   const k = S.k, rule = S.rule, ids = ranked.slice(0, k).map(r => r.i);
   const gold = new Set();
@@ -394,8 +394,8 @@ function renderRail() {
     ["st2", "Chunk", `${C.cut.chunks.length} chunks`],
     ["st3", "Embed", C.method === "keyword" ? "not used by keyword" : "384 numbers"],
     ["st4", "Search", C.k === 0 ? "top 0: off" : `top ${C.k} by ${METHOD[C.method].toLowerCase()}`],
-    ["st5", "Prompt", `≈ ${C.tokens} tokens`],
-    ["answer", "Answer", S.asking ? "asking…" : isStale() || !L ? "ask again" : v ? RAIL_V[v] : ""],
+    ["st5", "Prompt", C.q ? `≈ ${C.tokens} tokens` : "–"],  // a dash until there is a question: the page opens on none
+    ["answer", "Answer", S.asking ? "asking…" : !L && !C.q ? "–" : isStale() || !L ? "ask again" : v ? RAIL_V[v] : ""],
   ];
   const broke = presetState() === "broken" ? PRESETS[S.preset].step - 1 : -1;
   $("rail").innerHTML = items.map(([id, t, m], n) => {
@@ -460,7 +460,7 @@ function renderDocs() {
   const nWords = C.Wd.reduce((s, w) => s + w.length, 0);
   $("s1stat").textContent = C.mine ? `your text · ${nWords.toLocaleString()} words` : `${A.length} articles · ${nWords.toLocaleString()} words`;
   const note = $("artsNote"), touch = matchMedia("(hover: none)").matches, one = C.ids.length === 1;
-  note.hidden = mineOpen && !C.mine;  // the paste box is open, but its text isn't in use yet
+  note.hidden = mineOpen && !C.mine || !C.q && !C.mine;  // the paste box is open but not in use, or no question yet: nothing was sent
   note.innerHTML = !C.q ? "Type a question: search sends the chunks that match it best to the model."
     : C.k === 0 ? "Top-k is 0, so search sends no chunk to the model."
     : !C.ids.length ? "No chunk matches your question, so search sends nothing to the model."
@@ -534,7 +534,7 @@ function renderMap() {
   $("mapLegend").innerHTML = (C.mine ? `<span><i class="dot" style="background:${TOPIC_HEX[0]}"></i>a chunk of your text</span>`
     : D.topics.map((t, i) => `<button type="button" class="tg" data-t="${i}" aria-pressed="${!offTopics.has(i)}" title="${offTopics.has(i) ? "Show" : "Hide"} these dots"><i class="dot" style="background:${TOPIC_HEX[i]}"></i>${esc(t)}</button>`).join(""))
     + (C.ids.length ? `<span>${slots()}sent to the model, best match first</span>` : "")
-    + (C.gold.size ? `<span><span class="cb g">★</span>holds the answer</span>` : "") + qKey;
+    + (C.gold.size ? `<span><span class="cb g">★</span>holds the answer</span>` : "") + (E.qxy ? qKey : "");
   if (!xy) {
     svg.innerHTML = ""; svg.setAttribute("viewBox", "0 0 1000 300");
     off.hidden = false;
@@ -573,7 +573,7 @@ function renderMap() {
   });
   svg.innerHTML = s + stars;
   let note;
-  if (!E.qxy) note = !C.q ? "Type a question to see where it lands." : E.state === "pending" ? "Embedding your question…"
+  if (!E.qxy) note = !C.q ? (C.mine ? "Type a question to see where it lands." : "Each dot is a chunk. Pick a question to see where it lands and which chunks go to the model.") : E.state === "pending" ? "Embedding your question…"
     : E.state === "err" ? E.msg : "The embedding model isn't running on this server, so your question has no place on the map. Keyword search still works.";
   else note = C.method === "keyword" ? "Keyword search doesn't use this map: it counts shared words. See how far the chunks it sent sit from your question."
     : C.k === 0 ? "Top-k is 0: nothing is picked."
@@ -599,14 +599,14 @@ function methodNote() {
 function renderSearch() {
   document.querySelectorAll("#methSeg button").forEach(b => {
     b.setAttribute("aria-pressed", String(b.dataset.v === C.method));
-    b.disabled = b.dataset.v !== "keyword" && C.emb.state === "off";
+    b.disabled = b.dataset.v !== "keyword" && C.emb.state === "off" && !!C.q;
     b.title = b.disabled ? "Needs the embedding model, which isn't running on this server" : "";
   });
   const mn = methodNote();
   $("methNote").hidden = !mn; $("methNote").textContent = mn;
   $("kOut").textContent = S.k; $("kDown").disabled = S.k <= 0; $("kUp").disabled = S.k >= K_MAX;
   $("s4why").textContent = WHY[C.method];
-  $("s4stat").textContent = C.k === 0 ? "nothing picked" : `top ${Math.min(C.k, C.ranked.length)} of ${C.cut.chunks.length} go in`;
+  $("s4stat").textContent = C.k === 0 ? "nothing picked" : `top ${C.q ? Math.min(C.k, C.ranked.length) : C.k} of ${C.cut.chunks.length} go in`;
   const qt = new Set(tokenize(C.q)), inP = new Map(C.ids.map((i, n) => [i, n + 1]));
   const max = C.ranked.length ? C.ranked[0].s : 1, show = C.ranked.slice(0, Math.max(6, C.k));
   const hy = C.method === "hybrid";
@@ -627,6 +627,9 @@ function renderSearch() {
     : all ? `✂ top-k ${C.k} · ${n === 1 ? "the one match goes" : `all ${n} matches go`} to the model`
     : `✂ top-k ${C.k} · above the line goes to the model · below stays out`;
   if (items.length) items.splice(Math.min(C.k, items.length), 0, `<li class="kline">${kline}</li>`);
+  // no question yet (the page opens on none): one line says what a press will show, in place of the hits and the prompt
+  $("s4idle").hidden = !!C.q; $("hits").hidden = !C.q;
+  $("s4idle").textContent = `${C.mine ? "Type" : "Pick"} a question to see what search finds${C.mine ? "" : ", and where the chunk with the answer ranks"}.`;
   $("hits").innerHTML = items.length ? items.join("") : `<li class="hit"><span class="rk">–</span><div class="sn">${C.q ? "No chunk shares a word with your question, so keyword search finds nothing." : "Type a question to search."}</div></li>`;
   // hybrid: the sum written out once, for the top hit and the one with the answer (or #2), so the order can be checked by hand
   let fuse = "";
@@ -672,7 +675,9 @@ function missLine(c) {
 function renderPrompt() {
   const r = $("rule");
   r.checked = S.rule; r.disabled = S.k === 0;
-  $("s5stat").textContent = `≈ ${C.tokens} tokens`;
+  $("s5stat").textContent = C.q ? `≈ ${C.tokens} tokens` : "";
+  $("s5idle").hidden = !!C.q; $("prompt").hidden = !C.q;
+  $("s5idle").textContent = `${C.mine ? "Type" : "Pick"} a question to see the prompt the model is sent, chunks and all.`;
   let h = `<span class="role">SYSTEM</span><span class="p-sys">${esc(C.system)}</span>\n\n<span class="role">USER</span>`;
   if (C.k === 0) h += `<span class="p-q">${esc(C.user)}</span>`;
   else {
@@ -711,7 +716,8 @@ function renderAnswer() {
   const q = waiting ? C.q : L ? L.C.q : "", me = q ? `<p class="me">${esc(q)}</p>` : "";
   const put = (msgs, grade = "") => { $("ansBody").innerHTML = `<div class="msgs">${msgs}</div>${grade}`; };
   if (waiting) return put(me + TYPING);
-  if (!L) return put(`<p class="pen ans-text">${C.mine ? "Ask me something your text answers." : "Ask me about Copper Pot: returns, shipping, care."}</p>`);
+  if (!L) return put(C.mine ? `<p class="pen ans-text">Ask me something your text answers.</p>`
+    : `<p class="idle">Pick a question above and watch each step, from the articles to Penny's answer.</p>`);  // the page opens here, as the red-team simulator does
   box.classList.toggle("nolive", !L.ans);
   if (!L.ans) {
     return put(me + `<div class="pen nolive"><p class="ans-text">${esc(L.err.message)}</p>` +
@@ -730,6 +736,11 @@ function renderAnswer() {
     const sent = `Sent ${c.ids.length} of ${c.cut.chunks.length} chunks. `;  // the run in one line, beside the answer
     if (n >= 0) { check = sent + `The answer is in chunk ${stale ? `<span class="slot">${n + 1}</span>` : slot(n + 1)}.`; cls = "good"; }
     else { check = sent + missLine(c); cls = "bad"; }
+  }
+  else if (v === "idk") {  // your own question: say what went in, so "doesn't know" reads as a call, not a bug (UAT row 740)
+    const t = [...new Set(c.ids.map(i => c.arts[c.cut.chunks[i].a].title))].map(x => `<i>${esc(x)}</i>`);
+    const from = c.mine ? "your text" : t.length > 1 ? `${t.slice(0, -1).join(", ")} and ${t.at(-1)}` : t[0];
+    check = `Sent ${c.ids.length} of ${c.cut.chunks.length} chunks, from ${from}. Penny found no answer in them, so she said she doesn't know instead of guessing.`;
   }
   const secs = (a.ms / 1000).toFixed(1);
   const meta = `${kind} · ${esc(a.model || "the model")} · took ${secs} s`;  // recorded or live, said once, in the small print
@@ -907,14 +918,13 @@ async function load() {
     D = d; ANS = a.answers; MODEL = a.model;
     A = D.articles; CUT = Object.fromEntries(D.cuts.map(c => [c.id, c])); W = A.map(x => words(x.body));
     if (st) Object.assign(status, st, { known: true });
-    S.q = D.questions[0];
   } catch (e) {
     $("ansBody").innerHTML = `<div class="msgs"><p class="pen ans-text">The simulator didn't load. Reload the page to try again.</p></div>`;
     return;
   }
   wire();
   window.__rs = { S, compute, set, render, run, status, EMB, LIVE, D, ANS, get C() { return C; }, get busy() { return busy; } };
-  await run(false);
+  render();  // no question yet: a press plays the first run, so the reader sees it start (UAT row 739)
   pinRail();
   main.dataset.ready = "1";
 }
