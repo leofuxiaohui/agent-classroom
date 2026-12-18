@@ -2484,7 +2484,7 @@ def blog_post(slug: str, request: Request):
 def public_pages() -> list[str]:
     from workshop import learn  # here, so this module loads without the course
     return ["/", "/units", "/learn/plan", *(f"/learn/{k}" for k, _ in learn.LESSONS), "/agent",
-            *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/shop", "/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/redteam", "/tools/detective", "/tools/chef"]
+            *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/shop", "/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/detective", "/tools/chef"]
 
 
 @router.get("/sitemap.xml")
@@ -2539,7 +2539,6 @@ def llms_txt(base: str) -> str:
               f"- [RAG simulator]({base}/tools/rag): a free tool to see chunking, search and the prompt in RAG, and break each on purpose",
               f"- [ROI calculator]({base}/tools/roi): a free tool to work out what an AI customer service agent saves, costs to run, and when it pays back",
               f"- [Trace simulator]({base}/tools/trace): a free tool to send an AI agent a message and watch her trace draw itself, span by span, then make a tool fail or a guardrail block",
-              f"- [Red-team simulator]({base}/tools/redteam): a free tool to attack an AI service agent with the tricks in her evals, see her real replies and what held her, then decide if she's safe to ship",
               f"- [Trace Detective]({base}/tools/detective): a free game: read an AI agent's traces, find the span that caused each complaint, and say where the fix goes",
               f"- [Context Chef]({base}/tools/chef): a free game: pack an AI agent's context window with just what each customer asks, and watch what spills",
               f"- [The code on GitHub]({REPO}): the agent, the site and the course, to clone and run",

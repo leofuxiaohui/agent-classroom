@@ -274,12 +274,11 @@ def test_units_3_and_21_end_on_a_row_to_the_simulator(unit):  # UAT row 665
 
 def test_only_the_units_a_free_tool_drills_link_it_from_the_end_screen():
     # Units 3 and 21 to the RAG simulator, Unit 15 to the ROI calculator (tests/test_roi_calc.py), Units 8 and 9
-    # to Trace Detective (tests/test_detective.py), Units 1, 2 and 5 to Context Chef (tests/test_chef.py), Unit 6 to the
-    # red-team simulator (tests/test_redteam.py)
+    # to Trace Detective (tests/test_detective.py), Units 1, 2 and 5 to Context Chef (tests/test_chef.py)
     has = {p.stem: m.group(1) for p in (ROOT / "web" / "learn").glob("*.html")
            if (m := re.search(r'tool: \{ href: "([^"]+)"', p.read_text(encoding="utf-8")))}
     assert has == {"knowledge": "/tools/rag", "vectors": "/tools/rag", "value": "/tools/roi", "trace": "/tools/detective", "errors": "/tools/detective",
-                   "prompt": "/tools/chef", "memory": "/tools/chef", "loop": "/tools/chef", "guardrails": "/tools/redteam"}
+                   "prompt": "/tools/chef", "memory": "/tools/chef", "loop": "/tools/chef"}
 
 
 def test_the_end_screen_row_shows_once_passed_as_the_last_button():

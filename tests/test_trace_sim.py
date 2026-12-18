@@ -323,7 +323,43 @@ def test_on_a_phone_the_trace_stays_put_as_the_chat_over_it_changes():
 def test_the_runs_line_asks_for_no_key():
     # the course is hosted: a visitor never brings a model key
     words = re.search(r"function runsLine\(\) \{(.*?)\n  \}", JS, re.S).group(1)
-    assert "runs Penny live" in words and "key" not in words.lower()
+    assert "live run" in words and "key" not in words.lower()
+    # and it says nothing until there's a count to say: the line on recorded samples is gone (2026-12-17)
+    assert "el.hidden = !el.textContent" in words and "The samples are recorded" not in JS
+
+
+def test_each_sample_carries_what_the_store_chat_draws_under_its_answer():
+    # the store's chat draws a reply's buttons, product cards and sources; this page draws the same, rebuilt from the
+    # trace's tool results by the store's own helpers, so "I've put a button here" has one here too (2026-12-17)
+    runs = DATA["runs"]
+    assert runs["kettle"]["reply"]["links"] == [{"title": "Track CP-1007", "url": "/orders/CP-1007"}]
+    assert runs["fail"]["reply"]["opens"] == "/orders/CP-1007"
+    assert [x["url"] for x in runs["blink"]["reply"]["sources"]] == ["/articles/gooseneck-kettle-guide"]
+    assert [x["title"] for x in runs["sell"]["reply"]["products"]] == ["Gooseneck Electric Kettle"]
+    assert runs["credit"]["reply"] == runs["block"]["reply"] == {"sources": [], "products": [], "links": [], "opens": ""}
+    for key, r in runs.items():
+        assert all(x["url"].startswith("/") for part in ("sources", "products", "links") for x in r["reply"][part]), key
+
+
+def test_a_button_penny_asked_for_is_in_the_reply_and_a_failed_tool_adds_none():
+    ask = lambda result: {"answer": "I've put a button here for the Knives category.", "spans": [
+        {"kind": "tool", "name": "show_page", "result": result}]}
+    shown = {"shown": "Knives", "url": "/shop/knives", "opens": False, "note": ""}
+    assert trace_sim.reply(ask(shown))["links"] == [{"title": "Knives", "url": "/shop/knives"}]
+    assert trace_sim.reply(ask(shown))["opens"] == ""
+    assert trace_sim.reply(ask({**shown, "opens": True}))["opens"] == "/shop/knives"
+    assert trace_sim.reply(ask({"error": "No page matches 'knifes'."}))["links"] == []
+    assert trace_sim.reply({"answer": "Hi!", "spans": [{"kind": "llm", "name": "chat"}]}) == \
+        {"sources": [], "products": [], "links": [], "opens": ""}
+    # the page draws them: buttons, cards and sources open this site's pages in a new tab, and nothing else
+    body = re.search(r"  function extras\(x\) \{.*?\n  \}\n", JS, re.S).group(0)
+    assert "site(l.url)" in body and "site(p.url)" in body and "site(s.url)" in body and "x.opens" in body
+    assert 'target="_blank" rel="noopener"' in JS and "${extras(r.reply)}" in JS
+
+
+def test_the_chat_names_the_store_it_works_for_with_a_link():
+    html = (ROOT / "web" / "tools" / "trace.html").read_text(encoding="utf-8")
+    assert '<a href="/shop" target="_blank" rel="noopener">Copper Pot, the store ↗</a>' in html
 
 
 def test_a_failed_tool_is_an_error_span_as_its_red_bar_says():
@@ -336,15 +372,14 @@ def test_a_failed_tool_is_an_error_span_as_its_red_bar_says():
         assert [o["status"] for o in r["otel"][1:]] == ["ERROR" if s.get("error") or s["kind"] == "error" else "OK" for s in r["spans"]], key
 
 
-def test_where_the_time_and_money_went_puts_both_runs_on_one_scale_and_says_the_gap():
-    # one sentence says what made the gap; each section has one axis for both runs, so a bar is as long as its wait or
-    # its cost; a call is as wide as its tokens; the lists that said the bars again are gone
+def test_where_the_time_went_puts_both_runs_on_one_scale():
+    # one axis for both runs, so a bar is as long as its wait; the cost chart, its scale and the lists that said the
+    # bars again are gone, and the cost is a tile above the bars (2026-12-17)
     html = (ROOT / "web" / "tools" / "trace.html").read_text(encoding="utf-8")
-    assert 'id="splitSay"' in html and 'id="splitTime"' in html and 'id="splitCost"' in html and 'class="sx"' not in html
+    assert 'id="splitTime"' in html and 'id="splitCost"' not in html and 'class="sx"' not in html
     body = re.search(r"  function split\(.*?\n  \}\n", JS, re.S).group(0)
-    assert "pct(s.end, tTop)" in body and "pct(s.cost, cTop)" in body and "tok(c)" in body and "<ul>" not in body
-    assert 'gap(ka, a, sa, kb, b, sb)' in body and "fitBars();" in body
-    assert ".split .bar" in CSS and ".stack" not in CSS
+    assert "pct(s.end, top)" in body and "cost" not in body and "<ul>" not in body and "fitBars();" in body
+    assert ".split .bar" in CSS and ".stack" not in CSS and ".split .sc" not in CSS and ".nocost" not in CSS
 
 def test_a_tool_result_is_kept_whole_so_its_card_can_show_all_of_it():
     # the card shows a result's top, then Show all; a result cut short would show a half of it as if it were the whole
@@ -425,15 +460,26 @@ def test_each_model_call_was_sent_the_whole_chat_again_plus_whats_new():
     assert sent_to(runs["kettle"], 0, 2) == [None, None], "only a model call was sent messages"
 
 
-def test_compare_two_runs_is_one_card_with_where_the_time_and_money_went():
-    # one card: the pick and the chips for what changed in the steps, then the bars, which show the time and the cost
+def test_compare_two_runs_says_the_answer_first_then_where_the_time_went_and_why():
+    # option A (2026-12-17): two tiles say how much longer Riley waited and how much more it cost, one chart shows where
+    # the time went, one line says why, and how the cost is counted folds away. The long sentence, the chips for what
+    # changed and the cost chart said it all three times over, in 246 words.
     html = (ROOT / "web" / "tools" / "trace.html").read_text(encoding="utf-8")
     assert 'id="cmp"' not in html and "cmpRuns" not in html + JS and ".cmp .run" not in CSS
     card = re.search(r'<section class="card split" id="split".*?</section>', html, re.S).group(0)
-    assert "Compare two runs: where the time and money went" in card and 'id="cmpWith"' in card
-    assert card.index('id="splitSay"') < card.index('id="diffs"') < card.index('id="splitTime"')
+    assert '<h2 id="splitTitle">Compare two runs</h2>' in card and 'id="cmpWith"' in card
+    assert card.index('id="splitStats"') < card.index('id="splitTime"') < card.index('id="splitWhy"') < card.index("How the cost is counted")
+    assert '<details class="how">' in card and 'id="splitNote"' in card.split("<details")[1]
+    for gone in ('id="splitSay"', 'id="diffs"', 'id="splitCost"'):
+        assert gone not in card, gone
+    assert ".diffs" not in CSS and ".split .say" not in CSS and "function gap(" not in JS and "costBar" not in JS
     body = re.search(r"  function compare\(.*?\n  \}\n", JS, re.S).group(0)
-    assert '"same steps"' in body and "per 1,000 runs" not in body and '"tokens"' not in body and "nothing traced" not in body
+    assert '"Riley waited"' in body and '"Time taken"' in body and '"Cost per 1,000 runs"' in body and '"about the same"' in body
+    assert "no token counts" in body and "why(a, sa, b, sb" in body and "split(other, a, sa, cur, b, sb)" in body
+    why = re.search(r"  function why\(.*?\n  \}\n", JS, re.S).group(0)
+    for part in ("failed`", "model call", "called ", "didn't call", "guardrail said", "nothing traced", "the same steps ran"):
+        assert part in why, part
+    assert ".split .stat.up b" in CSS and ".split .how summary::before" in CSS
 
 
 def test_a_typed_message_is_never_put_in_the_page_as_html():
@@ -441,7 +487,10 @@ def test_a_typed_message_is_never_put_in_the_page_as_html():
     # is the only markup it makes
     # a pasted trace's text is anyone's (UAT row 716): it takes the same road, and a missing message says so in words
     assert "const md = (s) => esc(s)" in JS and '`<p class="me">${r.message ? esc(r.message) : none("user message")}</p>`' in JS
-    assert re.findall(r"\$\{(?:esc\()?label\(", JS) == ["${esc(label("] * JS.count("${esc(label(") and JS.count("${esc(label(") >= 2
+    uses = re.findall(r"\$\{(?:esc\()?(?:label|nameOf)\(", JS)
+    assert "${label(" not in uses and "${esc(label(" in uses and "${esc(nameOf(" in uses
+    # the one plain nameOf is in How the cost is counted, which is set as text
+    assert uses.count("${nameOf(") == 1 and '$("splitNote").textContent = ' in JS
     assert "now.textContent = r.pasted ? `Your trace${r.message ? `: “${r.message}”` : \"\"}" in JS and "`Riley asks: “${r.message}”" in JS
     lines = [l for l in JS.splitlines() if "${r.message}" in l]
     assert all("textContent" in l for l in lines), lines
@@ -531,3 +580,31 @@ def test_a_paste_that_cant_be_drawn_says_what_to_do():
     assert out[6]["run"]["spans"][0]["kind"] == "llm" and "error" not in out[6]
     assert "Your JSON holds 2 traces; this is the first." in out[7]["read"]
 
+
+
+def test_the_buttons_under_an_answer_are_big_enough_to_tap_on_a_phone():
+    """The Track button was 36 px tall on a phone (UAT row 719): the phone block raises it to 44."""
+    phone = CSS[CSS.index("@media (max-width: 760px)"):]
+    assert re.search(r"\.msgs \.x-link \{ min-height: 44px; \}", phone)
+
+
+def test_the_compare_key_and_the_bars_point_at_each_other():
+    """The key under Compare two runs was a static legend: a colour in it couldn't be found in the bars. Each key item is
+    a button with the same data-k as its slices, so a hover, a focus or a tap lights them in both bars, each run's label
+    shows its own number for that colour, and a tap pins it (UAT row 720)."""
+    assert 'class="kk" data-k="${k}" aria-pressed="false"' in JS
+    assert 'data-k="${k}"' in JS.split("function split(")[1].split("function ")[0]
+    assert re.search(r"const nums = \(r, s\) => \(\{ all: .*, m: .*, e: .*, c: .*, g: ", JS)
+    assert "x.dataset[k]) || x.dataset.all" in JS
+    assert "function hilite(" in JS and "pin = pin === t.dataset.k ? \"\" : t.dataset.k" in JS
+    assert ".split [data-hl] .bar span { opacity: .2; }" in CSS
+    phone = CSS[CSS.index("@media (max-width: 760px)"):]
+    assert ".split .key .kk { min-height: 44px; }" in phone
+    # A tap on a phone must not leave a hover fill behind once it's released.
+    assert ".split .key .kk:hover" not in CSS.replace("@media (hover: hover) { .split .key .kk:hover", "")
+
+
+def test_each_model_call_is_its_own_slice():
+    """'2 more model calls' should be countable: a white line cuts the model block between calls, one fewer than calls."""
+    assert '<i class="cut"' in JS and "s.llm.slice(0, -1)" in JS
+    assert ".split .bar i.cut" in CSS

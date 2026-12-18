@@ -236,21 +236,29 @@ def _names(product: str) -> set[str]:
     return {full, re.sub(r"\s*\(.*\)$", "", full), re.sub(r"^[\d.]+-(inch|quart)\s+", "", full), bare}
 
 
-def _finish(ctx: Context, answer: str, outcome: str) -> dict:
-    data = ctx.trace.finish(answer, outcome)
+def extras(answer: str, links: list[dict], products: list[dict], sources: list[dict]) -> dict:
+    """What the chat draws under an answer: its sources, product cards and buttons, and the one page it opens.
+    The trace simulator (workshop/trace_sim.py) calls this too, so its replies show what the store's chat shows."""
     # A Track button the order tools added by themselves stays only if the answer is about that order, so a pan
     # return doesn't end with the kettle's tracking. A button show_page was asked for always stays.
-    links = [l for l in ctx.links if not l.get("about") or _named(answer, l["about"])]
+    links = [l for l in links if not l.get("about") or _named(answer, l["about"])]
     # The product pages behind the answer: the ones search_products found that the answer names.
     # The model often writes a curly apostrophe ("chef’s knife") where the catalog has a straight one.
     said = answer.lower().replace("*", "").replace("\u2019", "'")
-    products = [p for p in ctx.products if any(n in said for n in _names(p["title"]))][:4]
+    products = [p for p in products if any(n in said for n in _names(p["title"]))][:4]
     return {
-        "answer": answer,
-        "sources": [{"title": s["title"], "section": s["section"], "url": s["url"]} for s in ctx.sources],
+        "sources": [{"title": s["title"], "section": s["section"], "url": s["url"]} for s in sources],
         "products": [dict(p) for p in products],  # title and url, plus what the chat's product card shows
         "links": [{"title": l["title"], "url": l["url"]} for l in links],
         "opens": _opens(links),
+    }
+
+
+def _finish(ctx: Context, answer: str, outcome: str) -> dict:
+    data = ctx.trace.finish(answer, outcome)
+    return {
+        "answer": answer,
+        **extras(answer, ctx.links, ctx.products, ctx.sources),
         "handed_off": ctx.handed_off,
         "outcome": outcome,
         "trace_id": ctx.trace.id,

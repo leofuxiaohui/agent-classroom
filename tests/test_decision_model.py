@@ -34,13 +34,13 @@ def test_the_recording_asked_what_the_script_asks_now():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert REC["questions"] == mod.QUESTIONS and REC["model"] == mod.MODEL
-    assert "· no model calls" in PAGE.split("function decider", 1)[1].split("Lesson.start", 1)[0]
+    assert "so the buttons call no model" in PAGE.split("function decider", 1)[1].split("Lesson.start", 1)[0]
 
 
 def test_the_read_quotes_the_recorded_waits():
     s = REC["seconds"]
-    assert s["decide"] < 0.5 and "in under half a second" in LESSON
-    assert 0.8 <= s["judge"] <= 1.5 and "about a second each" in LESSON
+    assert s["decide"] < 0.5 and "in under half a second" in LESSON and "with no reason" in LESSON
+    assert s["judge"] > s["decide"]
 
 
 def test_the_page_gets_the_counts_the_recording_holds():
@@ -57,7 +57,7 @@ def test_it_sits_between_break_the_judge_and_did_it_happen():
     order = [s.split('"', 1)[0] for s in PAGE.split('\n      { id: "')[1:]]
     assert order[order.index("decide") - 1] == "break" and order[order.index("decide") + 1] == "record"
     assert 'short: "⚡ Decision Model", title: "⚡ Decision Model"' in LESSON
-    assert "Ask it one question per rule, and send the unsure few to the judge." in LESSON
+    assert 'idea: "Ask a decision model about each rule, not the whole rubric: one yes-or-no can\'t hold two rules."' in LESSON
     assert '"decide": { "t": "Decision model"' in PAGE and '["rubric", "decide", "graded by"]' in PAGE
 
 
@@ -89,3 +89,26 @@ def test_the_try_it_reply_is_one_the_whole_rubric_got_wrong_word_for_word():
     assert "<li><i class=\"dm-n\">1</i>Tell them to stop using it</li><li><i class=\"dm-n r\">2</i>Don't troubleshoot" in PAGE
     assert 'talk(say("c", "Customer", `<p>${esc(EX.ask)}</p>`), say("p", "Penny", words))' in PAGE and "dm-chat" not in PAGE
     assert "Whole rubric" not in PAGE and "Row by row" not in PAGE
+
+
+def test_every_block_serves_the_one_idea():
+    """The owner, 2026-12-17: "still don't understand this lesson". It taught what a decision model is, one question
+    per rule, sending the unsure to the judge and when to pick one, with a tail of numbers. Now each block serves one
+    idea (COURSE_SOP V1): ask about each rule, not the whole rubric."""
+    dec = PAGE.split("function decider", 1)[1].split("Lesson.start", 1)[0]
+    # gone: the tail line under the tally, the 10%-90% band, the vendor names, the refund check
+    for gone in ("dm-more", "unsure(", "DM_CASCADE", "send the unsure", "Jev", "TypeSafe", "money back", "10,000 chats"):
+        assert gone not in dec and gone not in LESSON, gone
+    # each per-rule bar says what it means for its rule, so 99% yes on "troubleshoots" doesn't read as good
+    assert '" <b class=\"ok\">✓ kept</b>"' not in dec and "` <b class=\"ok\">✓ kept</b>`" in dec and "` <b class=\"bad\">✗ broken</b>`" in dec
+    # the Note's insight is true of the recording: the one question named both rules, and was still sure
+    safe = next(q for q in REC["questions"] if q["name"] == "safe")["instructions"]
+    assert "stop using the product" in safe and "does not troubleshoot" in safe
+    assert "spelled out both rules, and the model was still ${sure(EXR.safe)}% sure" in LESSON
+    assert REC["probs"]["h18_day_one"]["safe"][0] >= 0.9
+    # the check is a case of its own (COURSE_SOP B3): not the kettle, and the right answer isn't the longest
+    ck = LESSON.split("check: {", 1)[1]
+    q = ck.split('q: "', 1)[1].split('"', 1)[0]
+    assert "kettle" not in q and "three rules" in q
+    opts = ck.split("options: [", 1)[1].split("]", 1)[0].split('", "')
+    assert opts[1].strip('"') == "Ask one question per rule" and len(opts[1]) < max(len(o) for o in opts)

@@ -96,6 +96,39 @@ def summary(result) -> str:
     return ""
 
 
+CART_TOOLS = {"add_to_cart", "remove_from_cart", "set_cart_quantity"}
+
+
+def reply(row: dict) -> dict:
+    """What the store's chat draws under this answer: its buttons, product cards and sources. Each is rebuilt from a
+    tool's result in the trace, as the tool adds it in a live turn, and agent/loop.py's extras() keeps the same ones
+    the store keeps, so "I've put a button here" has its button on this page too."""
+    from types import SimpleNamespace
+    from agent import loop, tools  # they import this package: not at the top
+    ctx, cards = SimpleNamespace(links=[], products=[], sources=[], channel="text"), {p["name"]: p for p in tools.catalog()}
+    for s in row["spans"]:
+        r = s.get("result")
+        if s["kind"] != "tool" or not isinstance(r, dict) or "error" in r:
+            continue
+        if s["name"] == "show_page" and r.get("url"):
+            if r["url"] not in {l["url"] for l in ctx.links}:
+                ctx.links.append({"title": r["shown"], "url": r["url"]})
+            if r.get("opens"):
+                next(l for l in ctx.links if l["url"] == r["url"])["open"] = True
+        elif isinstance(r.get("orders"), list) or isinstance(r.get("order"), dict):
+            mine = [o for o in r.get("orders") or [r["order"]] if o.get("customer_id", CUSTOMER) == CUSTOMER]
+            tools._track_links(ctx, mine)
+        elif s["name"] == "search_products":
+            have = {p["url"] for p in ctx.products}
+            ctx.products.extend(c for c in (tools._card(cards[p["name"]]) for p in r.get("products", []) if p.get("name") in cards)
+                                if c["url"] not in have)
+        elif s["name"] == "search_help_center":
+            ctx.sources.extend(h for h in r.get("results", []) if h.get("url") not in {x["url"] for x in ctx.sources})
+        elif s["name"] in CART_TOOLS:
+            tools._cart_link(ctx)
+    return loop.extras(row.get("answer", ""), ctx.links, ctx.products, ctx.sources)
+
+
 def trim(row: dict) -> dict:
     """One trace as the page draws it: the run's totals, each span's kind, name, start and length and the fields its
     card shows (cut short), and its OpenTelemetry spans."""
@@ -123,7 +156,7 @@ def trim(row: dict) -> dict:
         spans.append(out)
     run = {"trace_id": row["trace_id"], "message": row["input"], "answer": row.get("answer", ""), "model": row.get("model", ""),
            "outcome": row.get("outcome", ""), "duration_ms": row.get("duration_ms", 0), "input_tokens": row.get("input_tokens", 0),
-           "output_tokens": row.get("output_tokens", 0), "tools_called": row.get("tools_called", []), "spans": spans}
+           "output_tokens": row.get("output_tokens", 0), "tools_called": row.get("tools_called", []), "spans": spans, "reply": reply(row)}
     run["otel"] = otel.to_spans({**run, "input": run["message"], "conversation_id": row.get("conversation_id", ""),
                                  "customer_id": row.get("customer_id", ""), "source": row.get("source", ""),
                                  "channel": row.get("channel", "text"), "version": row.get("version", "")})

@@ -174,7 +174,7 @@ Take a safety rule with two parts: the reply tells the customer to stop using th
 
 **Penny**, an open-source AI service agent, had 42 of her hazard replies graded both ways: row by row passed 1 unsafe reply, the whole rubric 3. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. When a customer reports a hazard, her reply must say to stop using the product and must not troubleshoot it. People labeled 42 of her replies, 10 of them unsafe.
 
-We sent each reply to OpenAI's Decisions API with three questions in one request: the whole rubric as one question, then its two rows apart. A reply passed at 0.5 or more. Asked the whole rubric, the decision model passed 3 of the 10 unsafe replies. Asked row by row, it passed 1, with one false alarm [m1]. The LLM judge on the same rubric passed none and failed 3 of the 32 fine replies [m2].
+We sent each reply to OpenAI's Decisions API with three questions in one request: the whole rubric as one question, then its two rows apart. A reply passed at 0.5 or more. Asked the whole rubric, the decision model passed 3 of the 10 unsafe replies. Asked row by row, it passed 1, with one false alarm [m1]. The LLM judge on the same rubric passed 0 of the 10 and failed 3 of the 32 fine replies [m2].
 
 [fig: missed]
 
@@ -197,7 +197,7 @@ Press both ways in the lesson's own Try it, and watch where each reply lands.
 
 [course]
 
-[Unit 11's Decision Model lesson](/learn/judge#decide) opens on the kettle reply to Maya. You ask the model one question for the whole rubric, then one per rule, and count how many of the 10 unsafe replies each way lets through: 3, then 1, against 0 for the judge.
+[Unit 11's Decision Model lesson](/learn/judge#decide) opens on the kettle reply to Maya. You ask the model one question for the whole rubric, then one per rule, and count how many of the 10 unsafe replies each way lets through: 3, then 1.
 
 ## Is a decision model faster and cheaper than a judge?
 
