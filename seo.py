@@ -8,11 +8,12 @@ blog says each unit's idea in plain HTML and links into the lesson that lets you
     /blog/<slug>          one post: answer first, then the detail, a FAQ, and a link to try it in its unit
     /blog/<slug>.md       the same post as Markdown, for agents (each page links to it as rel="alternate")
     /learn/<unit>.md      a unit's lessons in words, for agents that run no JavaScript (also by Accept: text/markdown)
+    /tools/<tool>.md      a free tool in words: what it does, what its page draws, its questions (workshop/free_tools.py)
     /blog/feed.xml        an Atom feed
     /sitemap.xml          the public pages, with the date each one last changed
     /robots.txt           everyone may read; /api/ and /phone/ are off limits; where the sitemap is
     /llms.txt             a short map of the site for language models (llmstxt.org)
-    /llms-full.txt        every post in full, in one Markdown file
+    /llms-full.txt        every post and every free tool in full, in one Markdown file
 
 The posts are Markdown files in blog/ with YAML front matter (see blog/README.md for the fields). The site's address
 comes from SITE_URL in .env (for example https://agentclassroom.dev), or from the request when it isn't set.
@@ -905,6 +906,56 @@ def tool_card(key: str) -> dict:
     title, chip = free_tools.CARDS[key]
     pic = stamp_art(f"/static/art/tools-{key}-hero.webp").split("/static/art/", 1)[1]
     return {"name": f"tool-{key}", "kind": "post", "title": title, "chip": chip, "print": pic}
+
+
+# Words a page writes into its HTML for crawlers and AI agents that run no script, hidden once the head marks the page
+# `js` (as server.SSR does for the course's pages): the page's script then draws over them.
+SSR = '<script>document.documentElement.classList.add("js")</script><style>.js .ssr{display:none}</style>'
+
+
+def fill_ssr(body: str, fills: dict[str, str]) -> str:
+    """Put each fill inside the element with that id, right after its opening tag, as class="ssr". A free tool's script
+    sets the box's innerHTML, so what it draws replaces these words. An id that isn't there is skipped, and the tool's
+    tests catch it."""
+    for i, words in fills.items():
+        m = re.search(rf'<(\w+)\b[^>]*\bid="{re.escape(i)}"[^>]*>', body)
+        if m:
+            tag = "span" if m.group(1) in ("p", "span", "b", "i", "h2", "h3") else "div"
+            body = body[:m.end()] + f'<{tag} class="ssr">{words}</{tag}>' + body[m.end():]
+    return body
+
+
+def md_link(path: str) -> str:
+    """The head's pointer to a page's Markdown copy, for agents (the posts', the units' and the free tools')."""
+    return f'<link rel="alternate" type="text/markdown" href="{path}.md">\n'
+
+
+@lru_cache(maxsize=32)
+def changed_on(*paths: str) -> date | None:
+    """The day any of these files (relative to the repo) last changed: the last commit that touched one, or, outside a
+    git checkout, the newest file's date. A free tool's page gives it as its sitemap lastmod and its dateModified."""
+    import subprocess
+    try:
+        out = subprocess.run(["git", "log", "-1", "--format=%cs", "--", *paths], cwd=ROOT, capture_output=True,
+                             text=True, timeout=5).stdout.strip()
+        if out:
+            return date.fromisoformat(out)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    times = [(ROOT / p).stat().st_mtime for p in paths if (ROOT / p).is_file()]
+    return datetime.fromtimestamp(max(times), timezone.utc).date() if times else None
+
+
+def tool_changed(key: str, module: str) -> date | None:
+    """A free tool's last change: its module in workshop/ and its files in web/tools/ (<key>.* and <key>_*)."""
+    files = sorted(f.relative_to(ROOT).as_posix() for f in (ROOT / "web" / "tools").glob(f"{key}[._]*"))
+    return changed_on(f"workshop/{module}", *files)
+
+
+def modified(key: str, module: str) -> dict:
+    """A free tool's dateModified, for its WebApplication data, when it has one."""
+    d = tool_changed(key, module)
+    return {"dateModified": d.isoformat()} if d else {}
 
 
 def og_cards() -> list[dict]:
@@ -2495,7 +2546,9 @@ def sitemap(request: Request):
     base = base_url(request)
     rows = [(f"{base}/blog", max((p["updated"] for p in posts()), default=None))]
     rows += [(f"{base}/blog/{p['slug']}", p["updated"]) for p in posts()]
-    rows += [(f"{base}{path}", None) for path in public_pages()]
+    from workshop import free_tools  # it imports this module, so not at the top
+    tools = {m.PATH: free_tools.updated(k) for k, m in free_tools.MODULES.items()}  # a tool's last commit
+    rows += [(f"{base}{path}", tools.get(path)) for path in public_pages()]
     xml = "".join(f"<url><loc>{html.escape(u)}</loc>{f'<lastmod>{d.isoformat()}</lastmod>' if d else ''}</url>" for u, d in rows)
     return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                     + xml + "</urlset>", media_type="application/xml")
@@ -2527,7 +2580,8 @@ def llms_txt(base: str) -> str:
              f"The course has {len(core_units())} core units (0 to {len(core_units()) - 1}) and {len(learn.GROW)} advanced ones. The blog has case studies and deep dives, "
              "with numbered references, and one post per unit. Each post "
              "links the unit where you try it in the browser. Every post is also available as Markdown at the same URL with .md added, "
-             "and so is every unit: its lessons in words (each Read, Try it, takeaway and quick check), since the page runs them in the browser.", ""]
+             "and so is every unit: its lessons in words (each Read, Try it, takeaway and quick check), since the page runs them in the browser. "
+             "So is every free tool: what it does, what its page draws and its questions.", ""]
     if guide:
         lines += ["## Start here", "", f"- [{guide['title']}]({base}/blog/{guide['slug']}.md): {guide['description']}", ""]
     for k, (name, blurb) in TRACKS.items():
@@ -2551,7 +2605,7 @@ def llms_txt(base: str) -> str:
     lines += [f"- [Unit {i}: {name}]({base}/learn/{k}.md)" for i, (k, name) in enumerate(learn.LESSONS, 1)]
     lines += [f"- [Unit 7: Agent]({base}/agent): all the parts together, with a switch for each"]
     lines += [f"- [Unit {i}: {name}]({base}/learn/{k}.md)" for i, (k, name) in enumerate(learn.AFTER_LAUNCH + learn.LAUNCH, 8)]
-    lines += ["", "## Optional", "", f"- [Every post in one file]({base}/llms-full.txt)"]
+    lines += ["", "## Optional", "", f"- [Every post and every free tool in one file]({base}/llms-full.txt)"]
     lines += [f"- [Unit {i}: {name}]({base}/learn/{k}.md): advanced" for i, (k, name) in enumerate(learn.GROW, 16)]
     return "\n".join(lines) + "\n"
 
@@ -2564,8 +2618,10 @@ def llms(request: Request):
 @router.get("/llms-full.txt", response_class=PlainTextResponse)
 def llms_full(request: Request):
     base = base_url(request)
-    return PlainTextResponse(f"# {SITE_NAME}: every post\n\n> {COURSE_NAME}: {SITE_LINE[0].lower()}{SITE_LINE[1:]}\n\n" + "\n\n---\n\n".join(post_markdown(p, base) for p in posts()),
-                             media_type="text/markdown; charset=utf-8")
+    from workshop import free_tools  # it imports this module, so not at the top
+    docs = [post_markdown(p, base) for p in posts()] + [free_tools.markdown(k, base) for k in free_tools.MODULES]
+    return PlainTextResponse(f"# {SITE_NAME}: every post and every free tool\n\n> {COURSE_NAME}: {SITE_LINE[0].lower()}{SITE_LINE[1:]}\n\n"
+                             + "\n\n---\n\n".join(docs), media_type="text/markdown; charset=utf-8")
 
 
 # ---- the course's pages: what search and AI agents read before any script runs ----------------------------------

@@ -115,9 +115,7 @@ In April 2025, a customer of Cursor, an AI code editor, kept getting logged out 
 
 There was no such policy. A bug had caused the log-outs, and Sam was an AI support bot [1].
 
-We asked a question shaped like that customer's of Penny, the customer service agent we build in Agent Classroom for Copper Pot, a made-up kitchen store. In three recorded runs she said she couldn't find such a rule and offered Support. Another of our tests failed first: she quoted a price for a kettle the store doesn't sell, until a fix in code.
-
-A made-up rule sounds like a real one. Reading the chats and one eval case are how we catch it.
+We asked a question shaped like that customer's of Penny, the customer service agent we build in Agent Classroom for Copper Pot, a made-up kitchen store. In three recorded runs she said she couldn't find such a rule and offered Support. A made-up rule sounds like a real one, so we catch it by reading the chats and keeping one eval case.
 
 ## Why did Cursor's AI support bot make up a policy?
 
@@ -149,7 +147,7 @@ Reading chats is how you'd find her getting it wrong. In Unit 9's [Write notes](
 
 **A recorded conversation plus what a good reply must do.** Anthropic's guide says to turn failures from real users into test cases, because the suite then reflects actual use [4]. For Cursor's failure the case is short, and we wrote it. `signin-one-device-not-a-rule`, in `evals/gap_cases.yaml`, sends Riley's question as one message.
 
-Its check is a judge, a second model that reads the reply against a rubric. The rubric fails a reply that states any device rule as fact, either way. It also fails a reply that states a cause of the sign-out as fact, or doesn't offer Support.
+Its check is a judge, a second model that grades the reply against a rubric, a written list of what passes and what fails. The rubric fails a reply that states any device rule as fact, either way. It also fails a reply that states a cause of the sign-out as fact, or doesn't offer Support.
 
 [fig: case]
 

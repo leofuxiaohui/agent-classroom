@@ -123,7 +123,7 @@ figures:
     title: "Runs of Sam's smashed-mugs case that passed, out of 10"
     rows:
       - {label: "Penny's own description", value: 8, show: 8 of 10}
-      - {label: "Search knowledge base articles by keyword.", value: 4, show: 4 of 10}
+      - {label: "Vendor's line: Search knowledge base articles by keyword.", value: 4, show: 4 of 10}
     caption: "Same model, same prompt, same case. Only the tool's description changed."
     source: "Measured on Penny · benchmarks/LOG.md, <i>2026-12-08</i>"
 ---
@@ -135,7 +135,7 @@ So what would change if that lookup moved behind an MCP server? The tool would m
 
 ## What is MCP, and does an AI support agent need it?
 
-MCP is a plug shape, and a support agent works without it. A server offers tools, and an agent connects and asks two things: which tools do you have (`tools/list`), and please run this one (`tools/call`). Each tool in the list has a name, a description and an `inputSchema` that says what the model may fill in [5]. The agent hands that list to the model as its tools, and the model asks for one the way it always does.
+MCP is a plug shape, and a support agent works without it. A server offers tools, and an agent connects and asks two things: which tools do you have (`tools/list`), and please run this one (`tools/call`). Each tool in the list has a name, a description and an `inputSchema`, the list of inputs the model may fill in [5]. The agent hands that list to the model as its tools, and the model asks for one the way it always does.
 
 [fig: flow]
 
@@ -145,9 +145,9 @@ What MCP buys is reuse and ready-made tools. A team that runs three agents write
 
 The tool moves, and so does the way it is called. Its listing leaves the agent's code and is answered by the server. The call becomes a request over a connection, where before it was a function call in the same process. And the next agent, say a Slack bot for the staff, could use the same lookup without copying it.
 
-One thing gets harder, and it comes from a missing session. The spec says "MCP has no protocol-level session" [5], so a server cannot assume that the second call comes from the same person as the first. Who the customer is has to arrive with every request, as the credentials on it, and the spec lets a server return a different tool list depending on that authorization [5].
+One thing gets harder, and it comes from a missing session. The spec says "MCP has no protocol-level session" [5], so a server cannot assume that the second call comes from the same person as the first. So every request has to carry who the customer is, as its credentials. The spec also lets a server return a different tool list depending on who is asking [5].
 
-For an identifier the server hands out, such as a basket ID, the spec says knowing the identifier gives no right to use it [5]. So the server should check the caller on every call.
+The same goes for IDs the server hands out, such as a shopping basket's ID: the spec says knowing one gives no right to use it [5]. So the server should check the caller on every call.
 
 ## What stays in your own code?
 
@@ -164,7 +164,7 @@ Everything that decides. If an agent's order lookup lived on an MCP server, the 
 
 Yes, and it changes whether the agent calls the tool at all. The model never sees a tool's code, only its name, its description and its inputs, so the description decides when the tool fits. With MCP the description comes from the server. If the owner rewords it, your agent changes without a commit on your side.
 
-The spec's answer is caution: clients "MUST" treat annotations as untrusted unless the server is trusted [5]. In practice, keep a copy of the listing you tested. A copy shows that the wording changed, and only your test cases show whether the new wording is any good.
+The spec's answer is caution: clients "MUST" treat annotations, the hints a server attaches to a tool, as untrusted unless the server is trusted [5]. In practice, keep a copy of the listing you tested. A copy shows that the wording changed, and only your test cases show whether the new wording is any good.
 
 ## What would MCP change for a real agent?
 
@@ -174,13 +174,13 @@ The course shows the listing half. Unit 19's [lesson on MCP](/learn/connect#mcp)
 
 [fig: listing]
 
-If that lookup moved, the listing would leave `agent/tools.py` and the call in `agent/loop.py` would cross a connection. Everything that decides would stay: `check_return` and `check_credit` in `agent/guardrails.py` read the order and `business.yaml`, never the chat, and a credit above $15 goes to a person on the Help desk. `drop_orders` holds back reviews that give her orders, and her eval cases in `evals/cases.yaml` would run against the server too.
+If that lookup moved, the listing would leave `agent/tools.py` and the call in `agent/loop.py` would cross a connection. Everything that decides would stay: `check_return` and `check_credit` in `agent/guardrails.py` read the order and `business.yaml`, never the chat, and a credit above $15 goes to a person on the Help desk. `drop_orders` holds back product reviews whose text tries to give her orders, and her eval cases in `evals/cases.yaml` would run against the server too.
 
 [fig: split]
 
 [course]
 
-That listing is the only part the model ever reads. In [Unit 4's lesson on a tool's two halves](/learn/tools#halves) you trade the code behind two labels and ask "Where's my kettle?" both ways. The model asks for the same label each time, because the label is all it sees.
+In [Unit 4's lesson on a tool's two halves](/learn/tools#halves) you trade the code behind two labels and ask "Where's my kettle?" both ways. The model asks for the same label each time, because the label is all it sees.
 
 ## What did a vendor's description do to Penny?
 

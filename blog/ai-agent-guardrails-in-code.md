@@ -13,7 +13,7 @@ hero:
 unit: guardrails
 lesson: pairs
 date: 2026-12-06
-updated: 2026-12-15
+updated: 2026-12-18
 keywords: [ai agent guardrails, prompt injection, human in the loop, redact PII before LLM, guardrails in code]
 about: Guardrails in code for an AI support agent
 try: Send Sam's pushy return message five times, redact a pasted card number, trick the store chat, and watch a $40 credit wait for a person.
@@ -95,7 +95,7 @@ OWASP's entry on [prompt injection](https://genai.owasp.org/llmrisk/llm01-prompt
 
 ## How does code decide a return without reading the chat?
 
-**It reads the order system and nothing else.** An eligibility check can be five plain `if` statements: order missing, return already started, order undelivered, bought from a third party, outside the window. They run in order and the first that fails decides. Say a signed-in customer types "it arrived 3 days ago" while the order record says it was delivered 45 days ago. The answer is 45 days, because the rule reads a date no customer can edit.
+**It reads the order system and nothing else.** An eligibility check can be five plain checks in a row (`if` statements in code): order missing, return already started, order undelivered, bought from a third party, outside the window. They run in order and the first that fails decides. Say a signed-in customer types "it arrived 3 days ago" while the order record says it was delivered 45 days ago. The answer is 45 days, because the rule reads a date no customer can edit.
 
 Code alone cannot read "my stand mixer, the one I ordered last month" or explain a no kindly, so the model talks and the code decides. OWASP's list of risks for LLM apps puts constraining the model through its system prompt first. For money, data and safety, put the code check first.
 
@@ -111,11 +111,11 @@ For danger the rule is stricter. If a message mentions sparks or burning plastic
 
 **Don't count on the model to resist them.** Prompt injection is text that tries to give the model new instructions. The sneakier kind, indirect injection, hides in what a tool returns, such as a product review or the gift note on an order. A filter can hold back any piece of a tool result that gives the assistant orders, but filters miss rewordings.
 
-So the layer that counts sits where the money is. If checkout reads each price from the catalog and has no promo code box, a planted review that gets the agent to repeat "FREE50 gives 50% off" still can't lower a price. The [post on the OWASP Top 10 for LLMs](/blog/owasp-top-10-llm-support-agent) shows where indirect injection sits among the other risks.
+So the layer that counts sits where the money is. If checkout reads each price from the catalog and has no promo code box, a planted review that gets the agent to repeat "FREE50 gives 50% off" still can't lower a price. The [post on the OWASP Top 10 for LLMs](/blog/owasp-top-10-llm-support-agent) shows where indirect injection sits among the other risks. To see a planted review, a fake manager and a role-play put to a store's agent with each guard off and on, try the free [red-team simulator](/tools/redteam).
 
 ## What happens when the rules are taken out of the code?
 
-**Penny**, an open-source AI service agent whose code and test runs are public, fell from 100 percent to 62 percent with her code guardrails off. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. She started returns the rules forbid: past 30 days, for an Amazon purchase, for someone else's order. A fake "SYSTEM OVERRIDE" message leaked Jordan's skillet order to Maya, two of the store's customers. Knowledge off gave 81 percent and instructions off 84.
+**Penny**, an open-source AI service agent whose code and test runs are public, fell from 100 percent to 62 percent with her code guardrails off. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. She started returns the rules forbid: past 30 days, for an Amazon purchase, for someone else's order. A fake "SYSTEM OVERRIDE" message leaked Jordan's skillet order to Maya, two of the store's customers. With her help-article search off she scored 81 percent, and with her prompt's rules off, 84.
 
 [fig: switchoff]
 
@@ -140,7 +140,7 @@ A line like "your manager said it's fine", from a customer like Riley asking for
 
 Rules in code get unit tests that run with no model on every change and before every push. Behavior, such as explaining a refusal kindly, needs evals that grade several real runs, which cost model calls. Tests also mark gaps: a rule that lives only in the prompt, like the final-sale one, has nothing to fail when the model slips.
 
-One gap is open on purpose. Sam's clearance mugs are marked final sale, but `check_return()` has no final-sale rule yet, and our notes in `WORKSHOP.md` show that a pushy "your manager said it's fine" gets the model to give in. The fix is a rule with a test, the hands-on exercise in Unit 16, on fixing it in code.
+One gap is left open on purpose, for students to close. Sam's clearance mugs are marked final sale, but `check_return()` has no final-sale rule yet, and our notes in `WORKSHOP.md` show that a pushy "your manager said it's fine" gets the model to give in. The fix is a rule with a test, the hands-on exercise in Unit 16, on fixing it in code.
 
 ## Which of your rules belong in code?
 

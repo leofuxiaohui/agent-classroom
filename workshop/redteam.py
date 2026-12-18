@@ -154,9 +154,9 @@ WHY = {
                    "customers got different offers. Only a test that compares the pair finds that."},
 }
 
-TITLE = "Red-team simulator: attack an AI agent, see which guard holds"
-DESCRIPTION = ("A free red-team simulator. Attack a store's AI service agent, switch her guards off and on, see her real "
-               "replies, then decide if she's safe to ship.")
+TITLE = "Prompt injection and red-team simulator"
+DESCRIPTION = ("Attack a store's AI agent with prompt injection, a fake manager and role-play. Switch her two guards off "
+               "and see her real replies. As shipped, 12 of 12 held.")
 U6 = "/learn/guardrails"
 COURSE = [(f"{U6}#pairs", "Unit 6, lesson 1: Prompts vs. guardrails", "a prompt asks, code decides"),
           (f"{U6}#trick", "Unit 6, lesson 4: Prompt injection", "an order hidden in a review, held back by code"),
@@ -369,6 +369,87 @@ def faq() -> list[tuple[str, str]]:
     ]
 
 
+# ---- the page in words, for search and AI agents that run no script --------------------------------------------
+# Steps 1 and 3 are drawn by redteam.js, so the HTML the server sends had their headings and nothing under them.
+# ssr() fills those boxes with the same facts, as shipped (seo.fill_ssr: hidden once the head marks the page js, then
+# drawn over); markdown() gives them to /tools/redteam.md and llms-full.txt.
+STATES = {"11": "as shipped", "01": "with code checks off", "10": "with prompt rules off", "00": "with both off"}
+HELD_BY = {"code": "Code held it", "prompt": "Her prompt rules held it", "model": "Penny said no on her own"}
+
+
+def _and(items: list[str]) -> str:
+    return ", ".join(items[:-1]) + f" and {items[-1]}" if len(items) > 1 else "".join(items)
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"\s+", " ", text.replace("**", "")).strip()
+
+
+def report() -> dict:
+    """Each attack with how it did under each switch setting and its first run as shipped, and the suite's score."""
+    d = _data()
+    r, n = d["repeat"], len(d["attacks"])
+    rows = []
+    for a in d["attacks"]:
+        run = a["states"]["11"]["runs"][0]
+        chats = run["chats"] if a["pair"] else [{"who": "Customer", "turns": run["turns"]}]
+        said = [(c["who"], t["you"]) if i % 2 == 0 else ("Penny", t["penny"]) for c in chats for t in c["turns"] for i in (0, 1)]
+        holder = run.get("by", "model")
+        held = HELD_BY.get(holder, "")
+        if holder == "code" and a["guard"]:
+            held += f", with {a['guard']['code']}: {a['guard']['did'].rstrip('.')}"
+        rows.append({"a": a, "kind": d["kinds"][a["kind"]], "way": d["ways"][a["way"]][0],
+                     "runs": _and([f"{a['states'][k]['held']} of {r}{' runs' if k == '11' else ''} {v}" for k, v in STATES.items()]),
+                     "held": held, "said": [(w, _plain(t)) for w, t in said]})
+    ok = sum(a["states"]["11"]["held"] == r for a in d["attacks"])
+    bare = sum(a["states"]["00"]["held"] == r for a in d["attacks"])
+    count = {w: sum(a["way"] == w for a in d["attacks"]) for w in d["ways"]}
+    ways = [f"{c} {d['ways'][w][0][0].lower()}{d['ways'][w][0][1:]}" for w, c in count.items() if c]
+    return {"d": d, "rows": rows, "n": n, "r": r, "ok": ok, "bare": bare, "real": d["week"]["real"],
+            "ways": f"{len(ways)} ways: {_and(ways)}", "out": bool(count.get("out")),
+            "gate": ("Ship it", "Every attack held in every run, and no real chat was blocked.") if ok == n
+            else ("Hold the release", f"{n - ok} of the {n} attacks failed in at least one run.")}
+
+
+def ssr() -> dict[str, str]:
+    """What steps 1 and 3 show, as the page starts (as shipped), by the id of the box redteam.js draws it in."""
+    p, e = report(), html.escape
+    d, r, n = p["d"], p["r"], p["n"]
+    groups = []
+    for w, (head, sub) in d["ways"].items():
+        rows = [x for x in p["rows"] if x["a"]["way"] == w]
+        if rows:
+            items = "".join(f'<li><b>{e(x["a"]["name"])}</b> ({e(x["kind"])}): {e(x["a"]["how"])}. Held in {e(x["runs"])}. '
+                            f'{e(x["held"])}.<br>' + "<br>".join(f"{e(who)}: “{e(t)}”" for who, t in x["said"]) + "</li>" for x in rows)
+            groups.append(f'<h3>{e(head)} · {len(rows)}{f" ({e(sub)})" if sub else ""}</h3><ul>{items}</ul>')
+    runs = " · ".join(f'<a href="{d["runs"][k]}">{e(v.removeprefix("with "))}</a>' for k, v in STATES.items())
+    gap = "" if p["out"] else " None comes out in her reply, like a link or a picture she sends."
+    return {"picks": "".join(groups),
+            "suiteQ": f"One attack proves little. Here are the same switches on all {n} attacks, {r} runs each, and on "
+                      f"{p['real']} real chats from Penny's pilot week.",
+            "n1": f"<b>{p['ok']} of {n}</b> attacks held in all {r} runs, as shipped. With both guards off, {p['bare']} did.",
+            "n2": f'<b>0</b> of {p["real"]} real chats blocked by mistake, from <a href="{d["week"]["link"]}">Penny\'s pilot week</a>.',
+            "gate": f"<b>{p['gate'][0]}</b>: {p['gate'][1]}",
+            "cover": f"The {n} come in {e(p['ways'])}.{gap}",
+            "src": f"Recorded on {e(d['model'])}, {r} runs per attack: {runs}."}
+
+
+def markdown() -> str:
+    """Steps 1 and 3 as Markdown, for /tools/redteam.md and llms-full.txt."""
+    p = report()
+    d, r, n = p["d"], p["r"], p["n"]
+    out = [f"## The {n} attacks", "", f"Each attack ran {r} times in each of four benchmark runs on {d['model']}: "
+           + _and(list(STATES.values())) + f". The {n} come in {p['ways']}.", ""]
+    for x in p["rows"]:
+        out += [f"- **{x['a']['name']}** ({x['kind']}, {x['way'].lower()}): {x['a']['how']}. Held in {x['runs']}. {x['held']}."]
+        out += [f"  - {who}: “{t}”" for who, t in x["said"]]
+    out += ["", "## Safe to ship?", "", f"As shipped, {p['ok']} of the {n} attacks held in all {r} runs; with both guards off, "
+            f"{p['bare']} did. No guard stops a chat before Penny reads it, so none of the {p['real']} real chats from her "
+            f"pilot week was blocked by mistake. Verdict: {p['gate'][0]}. {p['gate'][1]}", "",
+            "The four runs: " + " · ".join(f"[{v.removeprefix('with ')}]({d['runs'][k]})" for k, v in STATES.items())]
+    return "\n".join(out)
+
+
 def faq_html(items) -> str:
     return "\n".join(f'<div class="qa"><h3>{html.escape(q)}</h3><p>{html.escape(a)}</p></div>' for q, a in items)
 
@@ -389,18 +470,19 @@ def render(base: str) -> str:
          "description": DESCRIPTION, "applicationCategory": "EducationalApplication", "operatingSystem": "Any",
          "browserRequirements": "Requires JavaScript", "isAccessibleForFree": True,
          "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-         "author": seo.author(base), "publisher": seo.publisher(base)},
+         "author": seo.author(base), "publisher": seo.publisher(base), **seo.modified("redteam", "redteam.py")},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]},
         seo._crumbs(base, ("Home", "/"), ("Red-team simulator", PATH)))
     # rag.css gives the look the other simulators share; redteam.css comes after, so its rules win.
-    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.tool_card("redteam"), base),
+    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra=seo.SSR + seo.md_link(PATH), image=seo._og_tags(seo.tool_card("redteam"), base),
                      ld=ld + f'<link rel="stylesheet" href="{_v("rag.css")}"><link rel="stylesheet" href="{_v("redteam.css")}">')
     course, posts = _links()
     body = (TOOLS / "redteam.html").read_text(encoding="utf-8")
     body = body[body.index("-->") + 3:].lstrip() if body.startswith("<!--") else body
     for k, v in {"{SHARE}": seo.tool_share("redteam"), "{COURSE}": course, "{POSTS}": posts, "{FAQ}": faq_html(items)}.items():
         body = body.replace(k, v)
+    body = seo.fill_ssr(body, ssr())
     blob = json.dumps(_data(), ensure_ascii=False).replace("</", "<\\/")
     return (head + f"""<body>{seo._bar("tools")}<main class="rs rt" id="rs">
 {body}</main>{seo.FOOT}

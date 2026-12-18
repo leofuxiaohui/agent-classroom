@@ -85,15 +85,15 @@ figures:
 ---
 A month after launch, the dashboard says your AI service agent handled every chat it touched. The owner asks a harder question: how many problems did it fix, and is it worth what it costs?
 
-One agent's measured model cost was about $0.14 per 1,000 conversations. Against a person's time that is tiny, so the hand-offs, not the model, decide the bill.
+The service agent we measured for this post cost about $0.14 in model fees per 1,000 test conversations. Against a person's time that is tiny, so the hand-offs decide the bill.
 
-Count the problems fixed, then, and leave the chats finished aside. Some numbers below are made-up examples, and each says so where it appears. The measured ones name their source.
+So count the problems the agent fixed. Some numbers below are made-up examples, and each says so where it appears. The measured ones name their source.
 
 ## How do I tell a resolved chat from one that only ended?
 
 Count a chat as resolved only if the customer doesn't come back about the same thing within a window, say 48 hours. A dashboard sees a chat end with "thanks" and can't see what happens later. If the same customer writes back about the same problem inside the window, the first chat was a reopen.
 
-No standard sets the window; 48 hours is a common pick. A longer window catches more of the problems that were never fixed and also more new ones. If you pick the window after you've seen the results, you can make the number say what you want, so choose it first.
+No standard sets the window; 48 hours is a common pick. A longer window catches more problems that were never fixed, but it also counts more customers who come back with a fresh problem. If you pick the window after you've seen the results, you can make the number say what you want, so choose it first.
 
 Take a customer who asks where their napkins are, gets "Thursday" and closes the chat. They file a ticket 30 hours later because the napkins still haven't come. The first chat was a reopen. Leave it out and the resolution rate credits the agent with a fix that never happened.
 
@@ -111,13 +111,13 @@ Fin is Intercom's AI support agent, and its page on [AI customer service ROI](ht
 
 It tells you how the customers who answered feel. CSAT is a 1 to 5 score from the survey after a chat, and often fewer than 1 in 10 customers answer it. Take a made-up example: 8% answer, averaging 4.6. The 4.6 is true of that 8% and silent about the other 92%, and the stuck customers mostly don't answer.
 
-Those who do answer lean to strong feelings, delighted or angry. A [study of more than 170,000 Samsung chat sessions](https://arxiv.org/abs/1803.03346) found that only 16.2% of customers answered the survey. The answers were mostly positive, and the silent sessions would likely have scored lower. So read CSAT next to the reopens, which count the silent customers too. Read the low scores word for word, because they say what to fix. The 4.6 is a real signal from a small group, and it doesn't prove the rest are happy.
+Those who do answer lean to strong feelings, delighted or angry. A [study of more than 170,000 Samsung chat sessions](https://arxiv.org/abs/1803.03346) found that only 16.2% of customers answered the survey. Most of those answers were positive. The customers who stayed silent would likely have scored lower. So read CSAT next to the reopens, which count the silent customers too. Read the low scores word for word, because they say what to fix. The 4.6 is a real signal from a small group, and it doesn't prove the rest are happy.
 
 ## How do I calculate cost per resolution?
 
 Add the month's model cost and the cost of the chats the agent hands to a person, then divide by the chats it resolved. Divide by every chat and you get cost per chat, which counts the chats that fixed nothing as if they were worth something. The ROI comparison is cost per resolution against what a person costs to resolve the same chat.
 
-The hand-offs are most of the cost. At the measured $0.14 per 1,000 conversations, the model is $0.00014 a conversation. To see the size of it, take a made-up ticket cost: a person handling a ticket costs $5. Suppose 1 chat in 20 is handed off. Then the hand-offs add $0.25 a conversation, over a thousand times the model. To use your own figures, multiply your handed-off share by your cost per ticket, or put them in the free [ROI calculator](/tools/roi), which shows every line of the sum.
+The hand-offs are most of the cost. At the measured $0.14 per 1,000 conversations, the model is $0.00014 a conversation. To see the size of it, take a made-up ticket cost: a person handling a ticket costs $5. Suppose 1 chat in 20 is handed off. Then the hand-offs add $5 ÷ 20 = $0.25 a conversation, over a thousand times the model. To use your own figures, multiply your handed-off share by your cost per ticket, or put them in the free [ROI calculator](/tools/roi), which shows every line of the sum.
 
 [fig: cost]
 
@@ -131,7 +131,9 @@ A good hand-off, with the order number already asked for, saves more than a chea
 
 [play: reopen]
 
-One caution about what the code does today. No script in the course's repo computes resolution rate, reopens, CSAT or cost per resolution: the unit's calculators do that sum on the page. Monitor counts the `rephrased` signal and hand-offs, not reopens (see [how to monitor an AI agent in production](/blog/how-to-monitor-an-ai-agent-in-production)). So read a few repeat chats by hand, and make each one an eval case. In Penny's recorded pilot week (153 conversations, 202 turns), 14 customers asked for a person and 5 rephrased. 10 of the 202 turns ended in a hand-off, close to the made-up 1 in 20.
+The course's code does not compute these numbers yet. No script in its repo computes resolution rate, reopens, CSAT or cost per resolution: the unit's calculators do that sum on the page. Monitor counts hand-offs and the `rephrased` signal, a customer asking the same thing again, but not reopens (see [how to monitor an AI agent in production](/blog/how-to-monitor-an-ai-agent-in-production)). So read a few repeat chats by hand, and make each one an eval case.
+
+In Penny's recorded pilot week (153 conversations, 202 turns), 14 customers asked for a person and 5 rephrased. 10 of the 202 turns ended in a hand-off, close to the made-up 1 in 20.
 
 > [!more] How we tested
 > The $0.14 comes from the 2026-12-01 entry in `benchmarks/LOG.md`: Penny on `gpt-6-luna`, 23 cases run three times each with the Skills switch off, as billed with the reply cache on. The run folder is `benchmarks/runs/2026-12-01-0931-penny-skills-off`. To rerun the 23 cases: `uv run python evals/run_evals.py --repeat 3`. Eval chats are short, so a live bill may differ. The $5 ticket and the 1 in 20 are invented, and no real store's bill was measured.
@@ -140,9 +142,9 @@ Put your own team's cost per ticket into [the cost lesson's sum](/learn/value#co
 
 ## What goes in the business case, and what goes first?
 
-Four lines on one page, plus guard numbers. The lines are the job Penny, our service agent, is there to do, the number she's judged by, the results so far, and what would make you stop. Write the stop line first. Written before launch, it already says what to do in a bad week, before anyone has a number to defend. It's the same stop rule as in [how to ship a prompt change safely](/blog/how-to-ship-a-prompt-change-safely).
+Four lines on one page, plus guard numbers, the figures that mustn't drop while another rises. The lines are the job Penny, our service agent, is there to do, the number she's judged by, the results so far, and what would make you stop. Write the stop line first. Written before launch, it already says what to do in a bad week, before anyone has a number to defend. It's the same stop rule as in [how to ship a prompt change safely](/blog/how-to-ship-a-prompt-change-safely).
 
-Add guard numbers, the ones that mustn't drop while another rises. Containment, the share of chats that never reach a person, rises if she never hands off. So one guard number says every hazard chat, a chat about something dangerous such as a customer reporting a kettle that sparks, still reaches a person. Another says reopens aren't climbing. Cheaper per fix settles the case only if those hold.
+Containment, the share of chats that never reach a person, rises if she never hands off. So one guard number says every hazard chat, a chat about something dangerous such as a customer reporting a kettle that sparks, still reaches a person. Another says reopens aren't climbing. Cheaper per fix settles the case only if those hold.
 
 | Line | What goes on it | Penny's example |
 |---|---|---|

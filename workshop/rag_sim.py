@@ -266,9 +266,9 @@ def answer(body: AnswerIn):
 
 
 # ---- the page ---------------------------------------------------------------------------------------------
-TITLE = "RAG simulator: see how retrieval-augmented generation works"
-DESCRIPTION = ("A free RAG simulator. Ask a store's help center a question and watch every step: chunking, embeddings, "
-               "keyword and vector search, the prompt and the model's answer. Then break it on purpose.")
+TITLE = "RAG simulator, step by step"
+DESCRIPTION = ("A free RAG simulator and visualizer. Ask a help center a question and watch chunking, embeddings, keyword "
+               "and vector search and the prompt. Then break each one.")
 U3, U21 = "/learn/knowledge", "/learn/vectors"
 # Learn why, under the tool as on the other tools' pages: the lessons that teach each step, and the posts.
 COURSE = [(f"{U3}#unread", "Unit 3, lesson 1: Why models hallucinate", "asked what only your articles know, a model guesses"),
@@ -366,12 +366,12 @@ def render(base: str) -> str:
          "description": DESCRIPTION, "applicationCategory": "EducationalApplication", "operatingSystem": "Any",
          "browserRequirements": "Requires JavaScript", "isAccessibleForFree": True,
          "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-         "author": seo.author(base), "publisher": seo.publisher(base)},
+         "author": seo.author(base), "publisher": seo.publisher(base), **seo.modified("rag", "rag_sim.py")},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
         seo._crumbs(base, ("Home", "/"), ("RAG simulator", PATH)))
     # The tool's styles come after the blog's, so a rule of the same weight in rag.css wins.
-    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.tool_card("rag"), base),
+    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra=seo.md_link(PATH), image=seo._og_tags(seo.tool_card("rag"), base),
                      ld=ld + f'<link rel="stylesheet" href="{_v("rag.css")}">')
     course, posts = _links()
     body = (TOOLS / "rag.html").read_text(encoding="utf-8").replace("{RUNS_DAY}", runs).replace(

@@ -97,9 +97,9 @@ Copper Pot is a small, made-up home and kitchen store, and its help inbox is ful
 
 The store wants an assistant on its website, Penny, who answers most of this alone and knows when to call a person. How do you build her, and in what order?
 
-We built her one part at a time in plain Python, and switched each part off to see what it was worth. In an early run of our tests, the finished agent passed 100%. With the help articles off she passed 81%, and with her instructions cut to one line, 84%. With the guardrails off she passed 62%, and a fake "SYSTEM OVERRIDE" message got her to show Jordan's order to Maya.
+We built her one part at a time in plain Python, and switched each part off to see what it was worth. In an early run of our tests, the finished agent passed 100%. With the help articles off she passed 81%, and with her instructions cut to one line, 84%. With the guardrails off she passed 62%, and a fake "SYSTEM OVERRIDE" message got her to show Maya an order that belonged to Jordan, another customer.
 
-A perfect score on the bench was not the end. Every stage after the build, from the first trace to counting what got fixed, caught a failure the stage before had missed. The order below is the free [Agent Classroom course](/units)'s, and each section links a longer post and the unit where you build that part.
+The perfect score was only a start. Every stage after the build, from the first trace to counting what got fixed, caught a failure the stage before had missed. The order below is the free [Agent Classroom course](/units)'s, and each section links a longer post and the unit where you build that part.
 
 [fig: path]
 
@@ -113,7 +113,7 @@ Before any code, write her job down. [Unit 0, Plan the job](/learn/plan#job), so
 
 ## What parts does a support agent need?
 
-Six, and each one is its own unit in the course:
+Six, and each one is its own unit in the course. The first five make her work, and the sixth, guardrails, keeps her within the rules:
 
 | Part | What it does | Read more |
 |---|---|---|

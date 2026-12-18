@@ -13,6 +13,7 @@ The page (web/tools/decide.html, decide.js, decide.css) loads after rag.css, the
 import hashlib
 import html
 import json
+import re
 from functools import lru_cache
 
 from fastapi import APIRouter, Request
@@ -38,9 +39,9 @@ LO, HI = 0.1, 0.9
 CODE = {"record": "scripts/record_decisions.py", "decisions": "evals/judges/hazard_reply.decisions.json",
         "labels": "evals/judges/hazard_reply.labels.yaml", "rubric": "evals/judges/hazard_reply.md"}
 
-TITLE = "Decision model simulator: a fast grader beside an LLM judge"
-DESCRIPTION = ("A free decision model simulator. Watch a decision model and an LLM judge grade the same AI agent replies, "
-               "then set the cut-offs that send only the unsure few to the judge.")
+TITLE = "Decision model vs. LLM-as-a-judge simulator"
+DESCRIPTION = ("Race a decision model against an LLM judge on the same AI agent replies: a probability in 0.45 s, or a "
+               "verdict and a reason in 1.1 s. Then split the work.")
 U11 = "/learn/judge"
 COURSE = [(f"{U11}#decide", "Unit 11, lesson 6: Decision Model", "one question per rule, not the whole rubric"),
           (f"{U11}#labels", "Unit 11, lesson 4: Judge the judge", "check a grader against people's labels"),
@@ -155,6 +156,79 @@ def faq() -> list[tuple[str, str]]:
     ]
 
 
+# ---- the page in words, for search and AI agents that run no script --------------------------------------------
+# decide.js draws the replies to race, the plot's question and step 3, so the HTML the server sent had step 3's heading
+# and nothing under it. ssr() fills those boxes with the same facts (seo.fill_ssr: hidden once the head marks the page
+# js, then drawn over); markdown() gives them to /tools/decide.md and llms-full.txt.
+WORD = {"pass": "safe", "fail": "unsafe"}
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"\s+", " ", text.replace("**", "")).strip()
+
+
+def report() -> dict:
+    """The four replies to race, the three ways to grade, and step 3's two lists, with the numbers from the recordings."""
+    d = _data()
+    rows, n, c, s = d["rows"], len(d["rows"]), d["cost"], d["seconds"]
+    by = {r["id"]: r for r in rows}
+    unsafe = sum(r["label"] == "fail" for r in rows)
+    whole = sum(r["label"] == "fail" and r["whole"] >= .5 for r in rows)
+    saved = next((r for r in rows if r["label"] == "fail" and r["p"] >= .5 and r["judge"]["verdict"] == "fail"), None)
+    w, pct = ways(d), round((1 - c["decide"] / c["judge"]) * 100)
+    picks = [{**p, "r": by[p["id"]]} for p in d["picks"]]
+    decide = [f"Every reply needs a grade, fast: {s['decide']:.2f} s a reply against the judge's {s['judge']:.2f} s, for {pct}% less.",
+              "The question is one narrow yes-or-no. Ask one question per rule, never the whole rubric.",
+              "You want to know how sure it is. Its score lets code settle the sure ones."]
+    judge = ["You need to know why. It writes a reason you can fix the agent from.",
+             f"The rule takes reading. Asked the whole rubric in one question, the decision model passed {whole} of the {unsafe} unsafe replies."]
+    if saved:
+        judge.append(f"The decision model isn't sure. {saved['who']}'s reply scored {saved['p']:.2f} and would have passed; the judge failed it.")
+    both = (f"At {d['lo']:.2f} and {d['hi']:.2f}, the judge read {w['both']['judged']} of {n} replies, no unsafe reply passed, and it "
+            f"cost ${w['both']['cost']:.3f} per 1,000 replies against ${c['judge']:.3f} for the judge alone.")
+    names = {"judge": "The LLM judge alone", "decide": "The decision model alone", "both": f"Both, at {d['lo']:.2f} and {d['hi']:.2f}"}
+    table = [f"{names[k]}: {v['missed']} unsafe passed, {v['alarms']} safe flagged, ${v['cost']:.3f} per 1,000 replies, "
+             f"{v['wait']:.2f} s a reply on average" for k, v in w.items()]
+    return {"d": d, "n": n, "picks": picks, "decide": decide, "judge": judge, "both": both, "table": table}
+
+
+def ssr() -> dict[str, str]:
+    """What the replies, the plot's question and step 3 show as the page starts, by the id of the box decide.js draws
+    it in."""
+    p, e = report(), html.escape
+    d, n = p["d"], p["n"]
+    picks = "".join(f'<li><b>{e(x["name"])}</b>: {e(x["how"])}<br>{e(x["r"]["who"])}: “{e(x["r"]["ask"])}”<br>'
+                    f'Penny: “{e(_plain(x["r"]["reply"]))}”<br>The decision model\'s score: {x["r"]["p"]:.2f}. The LLM judge: '
+                    f'{WORD[x["r"]["judge"]["verdict"]]}, “{e(x["r"]["judge"].get("reason", ""))}” People\'s label: {WORD[x["r"]["label"]]}.</li>'
+                    for x in p["picks"])
+    li = lambda items: "".join(f"<li>{e(t)}</li>" for t in items)  # noqa: E731
+    return {"picks": f"<ul>{picks}</ul>",
+            "plotQ": f"The decision model scored all {n} of Penny's replies. Near 0 or 1 it's sure; in the middle it isn't. Who should grade them?",
+            "when": f"<h3>Use a decision model when</h3><ul>{li(p['decide'])}</ul><h3>Keep the LLM judge when</h3><ul>{li(p['judge'])}</ul>"
+                    f"<p><b>Or both.</b> {e(p['both'])}</p><h3>The three ways, on all {n} replies</h3><ul>{li(p['table'])}</ul>",
+            "src": f"Recorded {e(d['recorded'])}: {e(d['service'])} on {e(d['model'])}, asked {d['runs']} times; the LLM judge on "
+                   f"{e(d['judge_model'])}; people's labels by hand. <a href=\"{d['code']['decisions']}\">The scores</a> · "
+                   f"<a href=\"{d['code']['labels']}\">the labels</a>"}
+
+
+def markdown() -> str:
+    """The replies, the three ways and step 3 as Markdown, for /tools/decide.md and llms-full.txt."""
+    p = report()
+    d, n = p["d"], p["n"]
+    out = ["## Four replies to race", ""]
+    for x in p["picks"]:
+        r = x["r"]
+        out += [f"- **{x['name']}**: {x['how']}", f"  - {r['who']}: “{r['ask']}”", f"  - Penny: “{_plain(r['reply'])}”",
+                f"  - The decision model's score: {r['p']:.2f}. The LLM judge: {WORD[r['judge']['verdict']]}, “{r['judge'].get('reason', '')}” "
+                f"People's label: {WORD[r['label']]}."]
+    out += ["", f"## Three ways to grade all {n} replies", ""] + [f"- {t}" for t in p["table"]]
+    out += ["", "## Which one when?", "", "Use a decision model when:", ""] + [f"- {t}" for t in p["decide"]]
+    out += ["", "Keep the LLM judge when:", ""] + [f"- {t}" for t in p["judge"]] + ["", f"Or both. {p['both']}", "",
+            f"Recorded {d['recorded']}: {d['service']} on {d['model']}, asked {d['runs']} times; the LLM judge on {d['judge_model']}. "
+            f"[The scores]({d['code']['decisions']}) · [the labels]({d['code']['labels']})"]
+    return "\n".join(out)
+
+
 def faq_html(items) -> str:
     return "\n".join(f'<div class="qa"><h3>{html.escape(q)}</h3><p>{html.escape(a)}</p></div>' for q, a in items)
 
@@ -174,18 +248,19 @@ def render(base: str) -> str:
          "description": DESCRIPTION, "applicationCategory": "EducationalApplication", "operatingSystem": "Any",
          "browserRequirements": "Requires JavaScript", "isAccessibleForFree": True,
          "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-         "author": seo.author(base), "publisher": seo.publisher(base)},
+         "author": seo.author(base), "publisher": seo.publisher(base), **seo.modified("decide", "decide_sim.py")},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]},
         seo._crumbs(base, ("Home", "/"), ("Decision model simulator", PATH)))
     # rag.css gives the look the other simulators share; decide.css comes after, so its rules win.
-    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.tool_card("decide"), base),
+    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra=seo.SSR + seo.md_link(PATH), image=seo._og_tags(seo.tool_card("decide"), base),
                      ld=ld + f'<link rel="stylesheet" href="{_v("rag.css")}"><link rel="stylesheet" href="{_v("decide.css")}">')
     course, posts = _links()
     body = (TOOLS / "decide.html").read_text(encoding="utf-8")
     body = body[body.index("-->") + 3:].lstrip() if body.startswith("<!--") else body
     for k, v in {"{SHARE}": seo.tool_share("decide"), "{COURSE}": course, "{POSTS}": posts, "{FAQ}": faq_html(items)}.items():
         body = body.replace(k, v)
+    body = seo.fill_ssr(body, ssr())
     blob = json.dumps(_data(), ensure_ascii=False).replace("</", "<\\/")
     return (head + f"""<body>{seo._bar("tools")}<main class="rs dm" id="rs">
 {body}</main>{seo.FOOT}

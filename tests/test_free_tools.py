@@ -149,3 +149,67 @@ def test_every_tool_ends_on_learn_why_then_open_answers():  # UAT rows 670, 675,
         faq = re.search(r'<section class="faq">(.*?)</section>', page, re.S).group(1)
         n = len(mod.FAQ) if hasattr(mod, "FAQ") else len(mod.faq())  # the red-team page reads its answers' numbers from the runs
         assert "<details" not in faq and faq.count('<div class="qa"><h3>') == n, path
+
+
+def test_each_title_says_what_people_search_for():  # the owner's titles, 2026-12-18
+    assert [m.TITLE for m in (rag_sim, roi_calc, trace_sim, redteam, decide_sim)] == [
+        "RAG simulator, step by step", "AI customer service ROI calculator", "LLM trace viewer",
+        "Prompt injection and red-team simulator", "Decision model vs. LLM-as-a-judge simulator"]
+    for key, mod in free_tools.MODULES.items():
+        page = client.get(mod.PATH).text
+        assert f"<title>{html.escape(mod.TITLE)}" in page and len(mod.DESCRIPTION) <= 160, key
+
+
+def test_each_tool_has_a_markdown_copy_for_ai_assistants():
+    full, llms = client.get("/llms-full.txt").text, client.get("/llms.txt").text
+    assert "every free tool" in llms and "every free tool" in full.split("\n", 1)[0]
+    for key, mod in free_tools.MODULES.items():
+        r = client.get(f"/tools/{key}.md")
+        assert r.status_code == 200 and r.headers["content-type"].startswith("text/markdown"), key
+        assert r.headers["x-robots-tag"] == "noindex" and f'{mod.PATH}>; rel="canonical"' in r.headers["link"], key
+        assert r.text.startswith(f"# {mod.TITLE}\n\n> {mod.DESCRIPTION}\n"), key
+        faq = mod.FAQ if hasattr(mod, "FAQ") else mod.faq()
+        assert "## Questions" in r.text and all(f"### {q}" in r.text for q, _ in faq), key
+        assert f"\n# {mod.TITLE}\n" in full, key
+        page = client.get(mod.PATH).text
+        assert f'<link rel="alternate" type="text/markdown" href="{mod.PATH}.md">' in page, key
+    assert client.get("/tools/nope.md").status_code == 404
+
+
+def test_each_tool_says_when_it_last_changed():
+    sitemap = client.get("/sitemap.xml").text
+    for key, mod in free_tools.MODULES.items():
+        day = free_tools.updated(key)
+        assert day is not None, key
+        assert f"{mod.PATH}</loc><lastmod>{day.isoformat()}</lastmod>" in sitemap, key
+        page = client.get(mod.PATH).text
+        ld = [json.loads(m) for m in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
+        app = next(d for d in ld if d["@type"] == "WebApplication")
+        assert app["dateModified"] == day.isoformat(), key
+
+
+def test_red_team_and_decide_show_their_words_without_a_script():
+    """A crawler that runs no script still reads the attacks, the score and the verdict (UAT row 730)."""
+    for mod in (redteam, decide_sim):
+        page = client.get(mod.PATH).text
+        assert seo.SSR in page, mod.PATH
+        for box in mod.ssr():
+            assert re.search(rf'id="{box}"[^>]*>\s*<(span|div) class="ssr">', page), (mod.PATH, box)
+    rt = html.unescape(client.get(redteam.PATH).text)
+    assert all(x["a"]["name"] in rt for x in redteam.report()["rows"])
+    assert rt.count("Held in ") == len(redteam.report()["rows"]) and "Ship it" in rt
+    dm = html.unescape(client.get(decide_sim.PATH).text)
+    assert "Use a decision model when" in dm and "Keep the LLM judge when" in dm and "Or both." in dm
+
+
+def test_each_tools_posts_link_it_back():  # BLOG_SOP D5: a post on a tool's subject links the tool in its body
+    pairs = {rag_sim: ["rag-for-a-support-agent"], roi_calc: ["how-to-measure-an-ai-support-agent-roi", "ai-support-agent-cost-per-resolution"],
+             trace_sim: ["how-to-trace-an-ai-agent", "how-to-monitor-an-ai-agent-in-production"],
+             redteam: ["owasp-top-10-llm-support-agent", "ai-agent-guardrails-in-code"],
+             decide_sim: ["decision-model-vs-llm-judge", "llm-as-a-judge-how-to-trust-it"]}
+    for mod, slugs in pairs.items():
+        for slug in slugs:
+            assert slug in mod.POSTS, (mod.PATH, slug)
+            body = (ROOT / "blog" / f"{slug}.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
+            links = re.findall(rf"\[([^\]]+)\]\({re.escape(mod.PATH)}\)", body)
+            assert len(links) == 1 and links[0].lower() != "here", (slug, links)

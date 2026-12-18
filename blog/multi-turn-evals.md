@@ -148,9 +148,9 @@ Langfuse uses its saved conversations as a regression suite, to check that a pro
 
 ## Which setup catches a prompt change that breaks an early reply?
 
-**Only the replay: on a prompt that breaks the first reply, the replayed chat failed 0 of 3 runs and the saved one passed 3 of 3.** We tested it on **Penny**, an open-source AI service agent whose code and test runs are public. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. Maya, a Copper Pot customer, wants to send back a kettle she doesn't use. Her current prompt tells her to start a return only after a clear yes.
+**Only the replay: on a prompt that breaks the first reply, the replayed chat failed 0 of 3 runs and the saved one passed 3 of 3.** We tested it on **Penny**, an open-source AI service agent whose code and test runs are public. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. Maya, a Copper Pot customer, wants to send back a kettle she doesn't use. Penny's current prompt tells her to start a return only after a clear yes from the customer.
 
-Maya's chat has three messages: she asks whether she can, gives the order number, then says "Yes please." We wrote it as two eval cases that both expect the return to start. The saved case holds Penny's first two replies from a run on her current prompt and runs only the last one. The replayed case sends Maya's three messages, so Penny writes all three replies. Each ran three times on v2, a shorter rewrite of her prompt that drops that rule [m1].
+Maya's chat has three messages: she asks whether she can, gives the order number, then says "Yes please." We wrote it as two eval cases that both expect the return to start. The saved case holds Penny's first two replies from a run on her current prompt and runs only the last one. The replayed case sends Maya's three messages, so Penny writes all three replies. Each ran three times on v2, a shorter rewrite of Penny's prompt that drops the clear-yes rule [m1].
 
 On v2 the replay failed every run on turn 1. Penny started the return when Maya had only asked whether she could:
 
@@ -165,7 +165,7 @@ The saved case never runs turn 1, so it passed all three runs. On Penny's curren
 
 [course]
 
-Unit 10's Multi-turn evals lesson runs this pair. You press Run both on v2: one case replays Maya's three messages, the other sends Penny's first two replies as they came. [Unit 10's Multi-turn evals lesson](/learn/tests#saved) is where you see which one fails.
+In [Unit 10's Multi-turn evals lesson](/learn/tests#saved) you press Run both on v2: one case replays Maya's three messages, the other sends Penny's first two replies as they came, and you see which one fails.
 
 ## Why did the last reply look fine?
 

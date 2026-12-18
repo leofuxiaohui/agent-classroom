@@ -100,13 +100,11 @@ A customer asks a store's AI service agent where their kettle is, and the agent 
 
 So who looked up the order, and what stops the model from looking up someone else's?
 
-Your code did both. The model wrote a request naming a tool, and the code around it ran the lookup for the signed-in customer only. On one service agent we tested, swapping the code behind two tool labels went unnoticed, and one prompt wording failed a return case in 10 of 10 runs until one line changed.
-
-A tool is a label the model asks for, and your code decides what happens next.
+Your code did both. The model wrote a request naming a tool, and the code around it ran the lookup for the signed-in customer only. On one service agent we tested, swapping the code behind two tool labels went unnoticed. One prompt wording made a return case fail in all 10 runs until a one-line change fixed it.
 
 ## Who actually runs a tool, the model or my code?
 
-**Your code does.** The model writes a request that names a tool and fills in its inputs. The harness (the plain code around the model) runs the function and hands the result back as text. Anthropic's [tool use documentation](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) and OpenAI's [function calling guide](https://developers.openai.com/api/docs/guides/function-calling) describe the same round trip, and both say the application executes the call.
+**Your code does.** The model writes a request that names a tool and fills in its inputs. The harness, the plain code you write around each model call, runs the function and hands the result back as text. Anthropic's [tool use documentation](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) and OpenAI's [function calling guide](https://developers.openai.com/api/docs/guides/function-calling) describe the same round trip, and both say the application executes the call.
 
 The harness side is short. It parses the request, checks that the name is one of the tools on offer, calls the function and records the call. An unknown name or bad arguments come back as an error the model can read, so a mistake becomes a retry and never a crash. The model never touches the order system itself.
 
@@ -114,15 +112,15 @@ The harness side is short. It parses the request, checks that the name is one of
 
 **It lets a bot read orders and take actions.** Put an FAQ bot and an agent on the same model and the same prompt, the standing instructions the model reads, and ask both "Where's my kettle?". If the FAQ bot has only a help search and the agent also has tools that list the customer's orders and look one up, only the agent can answer with a tracking link. The tool list is the whole difference.
 
-Two common guesses are wrong. A bigger model does not help, because the FAQ bot has no tool that reads orders. Putting the tracking number in the prompt does not help either: the prompt holds the customer's name and the store's rules, and the tracking comes from an order tool when the customer asks.
+A bigger model would not help, because the FAQ bot still has no tool that reads orders. Putting the tracking number in the prompt would not help either: the prompt holds the customer's name and the store's rules, and the tracking comes from an order tool when the customer asks.
 
 ## What does the model see of a tool?
 
-**A label and nothing else:** a name, a description and the inputs the tool takes. The code behind the name stays on your server. If the model keeps choosing the wrong tool, fix the name and description: they are all it has. Trade the code behind two labels and the model asks for the same name as before, and nothing warns anyone that the code moved.
+**A label and nothing else:** a name, a description and the inputs the tool takes. The code behind the name stays on your server. If the model keeps choosing the wrong tool, fix the name and description: they are all it has. Swap the code behind two names and the model asks for the same name as before, with nothing to warn anyone that the code moved.
 
-Anthropic's [guide to writing tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents) says to write descriptions the way you would brief a new teammate. A model that cannot see the code also cannot explain the code's rules to a customer: ask how the return tool decides and it can only repeat the label.
+Anthropic's [guide to writing tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents) says to write descriptions the way you would brief a new teammate. Ask the model how the return tool decides and it can only repeat the label.
 
-The inputs are also the most a fooled model can ask for, so no tool should take whose data to read. An order lookup takes an order number, and the harness passes in whoever is signed in. If the order belongs to someone else, the code answers "not found", the same reply as for one that does not exist, so a guesser learns nothing about which numbers are real.
+The inputs are also the most a fooled model, one a message has talked into a bad request, can ask for. So no tool should take whose data to read. An order lookup takes an order number, and the harness passes in whoever is signed in. If the order belongs to someone else, the code answers "not found", the same reply as for one that does not exist, so a guesser learns nothing about which numbers are real.
 
 Take `send_receipt(email)`, with a prompt line telling the model to use the customer's address. The line only asks, and a fooled model can still type any address. The safer version is `send_receipt(order_id)`, where the code looks up the address on file. OWASP's guidance on [excessive agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/) says the same: enforce authorization in the system the tool touches, not in the model.
 
@@ -140,7 +138,7 @@ Her harness is `_run_tool()` in `agent/loop.py`, and it also records each call i
 
 [fig: runtool]
 
-The course's other tool lessons run on her too. In [the first](/learn/tools#doer), an FAQ bot with only `search_help_center` and Penny get "Where's my kettle?" on the same model and prompt, and only she can read Riley's orders and give a tracking button. In [the second](/learn/tools#halves) the code behind two labels is traded: the model asks for `list_my_orders` as before and the help search runs. That is one swap in a demo. It shows where the model's knowledge stops, and says nothing about how often a swap goes unnoticed.
+The course's other tool lessons run on her too. In [the first](/learn/tools#doer), an FAQ bot with only `search_help_center` and Penny get "Where's my kettle?" on the same model and prompt, and only she can read Riley's orders and give a tracking button. In [the second](/learn/tools#halves) the code behind two labels is traded: the model asks for `list_my_orders` as before and the help search runs. It is one swap in a demo, so it shows where the model's knowledge stops but not how often a swap goes unnoticed.
 
 [The last](/learn/tools#least), which you can play below, asks you to pick the safer receipt tool.
 
@@ -160,7 +158,7 @@ The other two, `handoff_to_human` and `remove_from_cart`, have no check of their
 
 Fewer tools also cost less. Adding `request_credit` raised tokens per run on the old cases from 3,727 to 3,934, about 6%, because its label rides along on every call.
 
-Wording matters as much as the tool. Before our 2026-11-25 fix, asking to return a pan made Penny ask Riley for an order number, and the case `return-looks-up-my-order` passed 0 of 10 runs. The earlier prompt line said to "confirm the exact order number", and she read that as "get it from the customer". A line telling her to find the order herself with `list_my_orders` took it to 10 of 10. The tool worked as built. The prompt line was what failed.
+Wording matters as much as the tool. Before our 2026-11-25 fix, asking to return a pan made Penny ask Riley for an order number, and the case `return-looks-up-my-order` passed 0 of 10 runs. The earlier prompt line said to "confirm the exact order number", and she read that as "get it from the customer". A line telling her to find the order herself with `list_my_orders` took it to 10 of 10, with no change to the tool.
 
 > [!more] How we tested
 > Both are in `benchmarks/LOG.md` (2026-11-25). Cases ran on gpt-6-luna, three runs each and ten for the return case, each run a new chat. The return case passes if she calls `list_my_orders`, names the pan and starts no return. The token figures come from the 20 older cases. To rerun the return case: `uv run python benchmarks/penny.py --models gpt-6-luna --only return-looks-up-my-order --repeat 10 --label after`.

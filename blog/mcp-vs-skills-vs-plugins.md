@@ -137,7 +137,7 @@ Open the settings of almost any AI app this year and you meet four words for wha
 
 Say a customer writes to a store's support agent: "I want to return my order." To answer, the agent needs to look up the order and to know the steps for a return. Each of the four words is a different way to give it one of those, and only two of them run code.
 
-We measured a working agent with skills and without. The one word it doesn't use shows what a plugin is for.
+We measured a working agent with skills and without. It has no plugin, and the reason shows what plugins are for.
 
 ## What's the difference between MCP, skills and plugins?
 
@@ -153,7 +153,7 @@ A plugin is a package. Claude Code's docs call one "a directory of skills, agent
 
 ## Do skills save tokens?
 
-Only when the steps are long or many: a skill shrinks the prompt, and each load adds a model call. Anthropic's explainer, Skills explained, says a skill costs about 100 tokens until it loads: its name and description [5]. The Agent Skills spec gives the same figure [6]. Tokens are the small pieces of text a model reads, and what providers bill by.
+Only when the steps are long or many. A skill shrinks the prompt, but loading one costs a whole extra model call. Anthropic's explainer, Skills explained, says a skill costs about 100 tokens until it loads: its name and description [5]. The Agent Skills spec gives the same figure [6]. Tokens are the small pieces of text a model reads, and what providers bill by.
 
 The explainer counts the prompt, though, and a conversation also pays for each load. To load a skill, the model asks for it, and the agent sends the whole prompt again with the skill's lines in it: one more model call. When the skills are short, the lines saved from the prompt can cost less than that call.
 
@@ -190,13 +190,13 @@ Her skills live in `agent/skills/`, the folder of her know-how files. Skills are
 
 [fig: skill]
 
-Those lines join the system prompt, and the docstring of `use_skill` says why: "what a tool returns is information, not instructions."
+The lines go into the system prompt, where her standing instructions live, because, as the docstring of `use_skill` puts it, "what a tool returns is information, not instructions."
 
 MCP would only change where her tools live. The course serves Penny's read-only tools the way an MCP server lists them, from `mcp_tools()` in `workshop/learn.py`, the code behind the course's pages. [Our MCP post](/blog/mcp-for-ai-support-agents) shows what moving her order lookup would change. She is one agent with all her parts in one repo, so she has nothing to package as a plugin.
 
 ## What did skills cost a real agent?
 
-With her four skills, six or seven lines each, loaded on demand, Penny used 23% more tokens a case [m1]. Her prompt did shrink: before the first message it fell from 1,323 tokens to 1,042 [m1]. But she loaded a skill in 39 of the 69 runs, 23 cases three times each, and each load sent the whole prompt again [m1]. Her model calls per case rose from 2.17 to 2.86, and her tokens per case from 5,188 to 6,377 [m1].
+With her four skills, six or seven lines each, loaded on demand, Penny used 23% more tokens a case [m1]. Her prompt did shrink: before the first message it fell from 1,323 tokens to 1,042 [m1]. But she loaded a skill in 39 of the 69 runs (23 cases, three runs each), and each load sent the whole prompt again [m1]. Her model calls per case rose from 2.17 to 2.86, and her tokens per case from 5,188 to 6,377 [m1].
 
 [fig: tokens]
 

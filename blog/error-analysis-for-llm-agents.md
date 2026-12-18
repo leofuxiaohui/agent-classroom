@@ -95,13 +95,11 @@ An AI agent has been talking to customers for a week. Most messages were answere
 
 Somewhere in those chats something keeps going wrong, and nobody has found it yet. Error analysis is how you find it, and it starts with reading.
 
-Code checks catch only what someone thought to look for. In one recorded test week of a store agent's chats there were five returns of final-sale items, which the store can't take back, and no code check flagged one.
-
-So read first, count the notes by type, and put each fix where it holds every time.
+Code checks catch only what someone thought to look for. In one recorded test week of a store agent's chats there were five returns of final-sale items, which the store can't take back, and no code check flagged one. So read first, count the notes by type, and put each fix where it holds every time.
 
 ## Why read chats when the dashboard looks fine?
 
-A dashboard counts what you thought to count, and reading shows you what you didn't think of. Many agents log an outcome such as "answered" the moment the model replies in words, so it can't tell a right reply from a wrong one. If "answered" rises from 92 in 100 messages to 97, you can't say yet whether the agent got better. Fewer hand-offs can push it up too.
+A dashboard counts what you thought to count, and reading shows you what you didn't think of. Many agents log an outcome such as "answered" the moment the model replies in words, so it can't tell a right reply from a wrong one. If "answered" rises from 92 in 100 messages to 97, you can't say yet whether the agent got better. Fewer hand-offs push it up too, since a message the agent answers itself counts as answered even when the answer is wrong.
 
 Dashboards still earn their place, because they tell you that something moved, such as hand-offs doubling overnight. Reading tells you what happened, so you need both. Read first, because you can't pick good numbers to watch until you have seen the real failures. Hamel Husain's [field guide to improving AI products](https://hamel.dev/blog/posts/field-guide/) makes the same case. In his view, generic metrics are "worse than useless".
 
@@ -111,7 +109,7 @@ Draw a sample of about ten, mostly at random, and add the flagged and signaled c
 
 Your chats come from your agent's logs or your chat tool's export: one row per chat in a spreadsheet, with a column for your note. To pick at random, number the chats and draw numbers (a random column in a spreadsheet works), so you don't just open the ones that look interesting.
 
-A flag means a code check caught something, such as a return with no yes from the customer. A signal is a hint worth a look, such as a customer asking for a person.
+A flag means a code check caught something, such as a return with no yes from the customer. A signal is softer, a hint worth a look that may or may not be a failure, such as a customer asking for a person.
 
 Random picks matter because flags look backward. Every flag was written after someone saw a failure, so a failure nobody has met yet carries no mark. A random pick is the only way to land on one. A flagged chat is not always a failed one either, so it still needs reading.
 
@@ -119,7 +117,7 @@ Random picks matter because flags look backward. Every flag was written after so
 
 For each chat, write one line on the first thing that went wrong, or "no problem", then count the notes by type. The first problem often causes the rest: a wrong search leads to a wrong answer, so note the search.
 
-Write down what you saw. A guess at the fix narrows what you notice next. A chat can also be a failure when the final answer is right. Say the agent tells a customer the return window correctly after its search found an article about gift cards. Mark it as a fail. The search failed and the agent coped, and next time it may not.
+Write down what you saw. A guess at the fix narrows what you notice next. A chat can also be a failure when the final answer is right. Say the agent tells a customer the return window correctly after its search found an article about gift cards. Mark it as a fail: the search failed, the agent covered for it, and next time it may not.
 
 Then count. Say you have 12 notes and 7 are about final-sale returns. That group goes first, because it is the biggest and it costs money. When size and cost point different ways, a small group that loses money on every chat can go before a big one that only annoys.
 
@@ -147,7 +145,7 @@ A round number such as one hundred chats says nothing about what you found. Anth
 
 ## What did reading a real agent's chats find?
 
-**Penny**, an open-source AI service agent whose code and test runs are public, is the agent behind the test week and the 30 chats above. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. In the course's recorded pilot week she chatted with a small group of invited customers: 153 conversations, 202 customer messages, and the dashboard looked fine.
+**Penny**, an open-source AI service agent whose code and test runs are public, is the agent behind the test week above. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. In the course's recorded pilot week she chatted with a small group of invited customers: 153 conversations, 202 customer messages, and the dashboard looked fine.
 
 In Penny's loop, the outcome "answered" is set the moment the model replies in words, the blind spot above. Reading the week turned up the 5 final-sale returns, and no code check flagged them because nobody had written that check yet. The fix went in code: `check_return()` in `agent/guardrails.py`, with a test. [The Why read chats lesson](/learn/errors#why) sets the week's dashboard next to three chats that went wrong.
 

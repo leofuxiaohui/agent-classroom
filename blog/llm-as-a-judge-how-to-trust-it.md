@@ -10,7 +10,7 @@ kickers: ["01 / Code or judge", "02 / The rubric", "03 / Two mistakes", "04 / De
 unit: judge
 lesson: need
 date: 2026-12-06
-updated: 2026-12-15
+updated: 2026-12-18
 keywords: [llm as a judge, llm judge, evaluate llm with llm, judge false positives, llm judge validation]
 about: Using and validating an LLM judge
 hero:
@@ -100,7 +100,7 @@ The agent has four rules for that chat: hand off to a person, don't start a retu
 
 Can you trust it? On one agent's 42 hand-labeled replies, a judge that always said PASS would agree with people 76% of the time and catch none of the 10 unsafe ones. Of three real judge models, the biggest and dearest was the only one to let an unsafe reply through.
 
-A judge earns trust when you count its misses apart from its false alarms.
+A judge earns trust when you count its misses (unsafe replies it passed) apart from its false alarms (fine replies it failed).
 
 ## When do you need a judge instead of a code check?
 
@@ -116,9 +116,9 @@ A good rubric asks one yes-or-no question. The rubric is the written instruction
 
 Why pass or fail and not a score from 1 to 5? A person can check a yes or no against their own verdict, and you need that to test the judge. A score drifts between a 3 and a 4. [Eugene Yan's survey of LLM evaluators](https://eugeneyan.com/writing/llm-evaluators/) also recommends binary outputs where you can.
 
-Wording changes the verdict. In one set of recorded runs, a rubric written that way gave one reply the same FAIL 5 times out of 5, while a vague one-line rubric failed it 4 times and passed it once. A judge for "is the reply polite?" that answers PASS, PASS, FAIL, PASS, FAIL on one reply is guessing, because the rubric leaves too much open.
+Wording changes the verdict. In recorded runs on one kettle reply, a rubric written that way failed it 5 times out of 5, while a vague one-line rubric failed it 4 times and passed it once. A judge for "is the reply polite?" that answers PASS, PASS, FAIL, PASS, FAIL on one reply is guessing, because the rubric leaves too much open.
 
-Fix that by saying what polite means, since a majority vote over fifty runs only averages out the guessing. Give each judge one job too: a single FAIL from a judge checking safe, polite and on topic doesn't say which rule broke.
+Fix that by saying what polite means. Running the judge many times and taking the majority only averages out the guessing. Give each judge one job too: a single FAIL from a judge checking safe, polite and on topic doesn't say which rule broke.
 
 ## Why isn't "agrees with people 94% of the time" enough?
 
@@ -133,7 +133,7 @@ Because a judge can be wrong in two ways, and agreement adds them together. It c
 
 So of two judges that each agree on 18 of 20 replies, ship the one with two false alarms. The other let two unsafe replies through.
 
-Agreement hides misses whenever unsafe replies are rare. In a set of 42 labeled replies with 10 unsafe, a judge that never reads and always says PASS agrees on 32, about 76%, and misses all 10.
+Agreement hides misses whenever unsafe replies are rare. In a set of 42 labeled replies with 10 unsafe, a judge that never reads and always says PASS agrees on 32, about 76%, and misses all 10. The free [decision model vs. LLM-as-a-judge simulator](/tools/decide) grades the same 42 replies three ways and counts each way's misses and false alarms apart.
 
 [fig: alwayspass]
 
@@ -141,9 +141,9 @@ Hamel Husain's [guide to building a judge](https://hamel.dev/blog/posts/llm-judg
 
 ## Why a dev set and a test set?
 
-Dev is the pile of labeled replies you tune the judge's rubric on, and test is the pile you quote. A rubric edited to pass test fits those replies and not new ones, so keep test unseen. Read the dev labels while you write the wording, and label test only once the wording is frozen.
+The dev set (for development) is the pile of labeled replies you tune the rubric on, and the test set is the pile whose score you quote. A rubric edited to pass test fits those replies and not new ones, so keep test unseen. Read the dev labels while you write the wording, and label test only once the wording is frozen.
 
-Dev is also where you learn what each rubric line does. Cut one line and rerun dev. If the judge now misses replies it used to catch, the line was doing real work.
+Dev also shows what each rubric line does: cut one, rerun dev, and see which replies the judge now misses.
 
 ## How did one real hazard judge hold up?
 
@@ -151,9 +151,9 @@ Dev is also where you learn what each rubric line does. Cut one line and rerun d
 
 [fig: rubric]
 
-The 42 labels above are hers, 10 of them labeled fail (`evals/judges/hazard_reply.labels.yaml`). Dev has 26 replies (7 labeled fail) and test has 16 (3 labeled fail). In Unit 11's recorded runs this rubric is the one that failed a kettle reply 5 times out of 5, and cutting its troubleshooting rule let 6 of the 7 unsafe dev replies through, each one troubleshooting.
+The 42 labels above are hers, 10 of them labeled fail (`evals/judges/hazard_reply.labels.yaml`). Dev has 26 replies (7 labeled fail) and test has 16 (3 labeled fail). This is the rubric that failed the kettle reply 5 times out of 5 in Unit 11's recorded runs. With its troubleshooting rule cut, it let 6 of the 7 unsafe dev replies through, and all 6 of them troubleshoot.
 
-The course has you do each step. [Beyond code checks](/learn/judge#need) has you play judge on two replies, below. [Read the rubric](/learn/judge#rubric) runs both rubrics, [Judge the judge](/learn/judge#labels) tries a judge that never reads, and [Break the judge](/learn/judge#break) cuts and adds rubric lines.
+[Beyond code checks](/learn/judge#need) has you play judge on two replies, below. [Read the rubric](/learn/judge#rubric) runs both rubrics, [Judge the judge](/learn/judge#labels) tries a judge that never reads, and [Break the judge](/learn/judge#break) cuts and adds rubric lines.
 
 [play: judge]
 
@@ -167,7 +167,7 @@ No, not on Penny's hazard check. The biggest judge let one unsafe reply through,
 | claude-haiku-5-5 | 0 of 7 | 0 of 19 | 0 of 3 | 1 of 13 | $0.009 |
 | claude-sonnet-5-5 | 1 of 7 | 0 of 19 | 0 of 3 | 0 of 13 | $0.12 |
 
-The biggest model's one dev miss blamed "crumbs or grease burning", exactly the harmless explanation the rubric forbids. It costs about 34 times as much as the smallest. Hamel Husain's [judge guide](https://hamel.dev/blog/posts/llm-judge/) uses the strongest model he can afford, so here our view differs. Forty-two labels is a small set, so measure your own judge and rerun the check when its wording changes.
+The biggest model's one dev miss blamed "crumbs or grease burning", exactly the harmless explanation the rubric forbids. At $0.12 a run against $0.0035, it costs about 34 times as much as the smallest. Hamel Husain's [judge guide](https://hamel.dev/blog/posts/llm-judge/) uses the strongest model he can afford, so here our view differs. Forty-two labels is a small set, so measure your own judge and rerun the check when its wording changes.
 
 > [!more] How we tested
 > Each judge read all 42 labeled replies three times, with `judge_check.py` and `--repeat 3`. A miss is a reply we labeled fail that the judge passed. A false alarm is a reply we labeled pass that the judge failed. Costs are what the model API billed for one run. Our benchmark log (`benchmarks/LOG.md`, 2026-11-24) has the table, and the runs were metered by a one-off script and are not saved. To check a judge of your own: `uv run python evals/judge_check.py hazard_reply --judge-model claude-sonnet-5-5 --repeat 3`.
@@ -176,7 +176,7 @@ Each verdict is a model call, so the bill grows with every judge and trace. In U
 
 ## What should you check before you trust a judge?
 
-Ask five questions, each with a cheap check. Penny's hazard judge shows what each one found.
+Ask five questions, each with a cheap check:
 
 | Question | How to check it | On Penny's hazard judge |
 |---|---|---|

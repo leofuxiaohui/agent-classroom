@@ -60,8 +60,8 @@ def _page() -> str:
 
 def test_the_page_is_public_with_its_faq_and_structured_data():
     page = _page()
-    assert "<title>AI Agent ROI calculator | " in page
-    assert "<h1>AI Agent ROI calculator</h1>" in page
+    assert "<title>AI customer service ROI calculator | " in page
+    assert "<h1>AI customer service ROI calculator</h1>" in page
     blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
     found = [x for b in blocks for x in (b if isinstance(b, list) else b.get("@graph", [b]))]
     kinds = {x["@type"]: x for x in found}
@@ -293,7 +293,7 @@ def test_a_box_past_its_limit_is_set_back_with_a_note():  # UAT row 700
 def test_the_address_and_share_keep_your_numbers():  # UAT row 700
     # The FAQ says a copied link holds the numbers you typed: the address follows them, and Share and the CSV use it.
     assert "history.replaceState(history.state, \"\", url)" in JS and "keep();" in JS
-    assert 'window.shareUrl = () => location.href.split("#")[0];' in JS and "roiCSV(n, shareUrl())" in JS
+    assert 'window.shareUrl = () => location.href.split("#")[0]' in JS and "roiCSV(n, shareUrl())" in JS
     assert "window.shareUrl ? window.shareUrl() : location.origin + location.pathname" in seo.TOOL_SHARE_JS
     assert "only the numbers you typed" in dict(roi_calc.FAQ)["Is what I type saved?"]
 
@@ -304,3 +304,29 @@ def test_the_result_says_the_hours_it_frees():  # UAT row 699
     real = d["chats"] * d["res"] / 100 * (1 - d["reopen"] / 100)
     assert round(real * d["mins"] / 60) == 100 and f"{real * d['mins'] / 60 / 160:.1f}" == "0.6"
     assert '<p class="hours" id="hours"></p>' in BODY and "of a person's time a month" in JS and "of a full-time person." in JS
+
+
+def test_other_sites_can_show_the_calculator_in_a_frame():  # UAT row 731
+    """/tools/roi/embed is the form, the result and the sum alone, kept out of search, its links opening a new tab;
+    the page's card gives the code to paste, with a plain link under the frame that names the tool."""
+    r = client.get(roi_calc.EMBED)
+    assert r.status_code == 200 and r.headers["x-robots-tag"] == "noindex"
+    e = r.text
+    assert '<meta name="robots" content="noindex, follow">' in e and "index, follow, max-snippet" not in e
+    assert f'<link rel="canonical" href="http://testserver{roi_calc.PATH}">' in e and '<base target="_blank">' in e
+    for need in ('id="result"', 'id="sum"', 'id="fall"', 'id="csv"', 'id="pb"', 'id="how"'):
+        assert need in e, need
+    for gone in ('class="bl-bar', 'class="faq"', "Learn why", 'id="embedCode"', 'class="bl-foot', "roi-hero"):
+        assert gone not in e, gone
+    assert "roiHeight" in e and "parent.postMessage" in e
+    assert roi_calc.EMBED not in client.get("/sitemap.xml").text  # one page for search: /tools/roi
+    code = roi_calc.embed_code("https://example.com")
+    assert '<iframe src="https://example.com/tools/roi/embed"' in code and f'title="{roi_calc.TITLE}"' in code
+    assert f'<a href="https://example.com/tools/roi">{roi_calc.TITLE}</a>' in code
+    assert 'e.origin==="https://example.com"' in code
+    assert roi_calc.embed_code("https://example.com/sub").count('e.origin==="https://example.com"') == 1
+    page = client.get(roi_calc.PATH).text
+    box = re.search(r'<textarea id="embedCode"[^>]*>(.*?)</textarea>', page, re.S).group(1)
+    assert html.unescape(box) == roi_calc.embed_code("http://testserver")
+    assert page.index('id="embed"') < page.index("<h2>Learn why</h2>")
+    assert "shareUrl = () =>" in JS and '.replace("/tools/roi/embed", "/tools/roi")' in JS  # the CSV's link is the page

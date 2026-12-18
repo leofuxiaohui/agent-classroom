@@ -91,13 +91,13 @@ figures:
       - {title: "Permissions and files:", text: "only what the tests need."}
       - {title: "Rules with one right answer", text: "decided in code, like a return window."}
       - {title: "One metric:", text: "problems fixed, written down before it starts."}
-    caption: The four parts of the spec in the order you write them, plus the rule that moves to code.
+    caption: The four parts in the order you write them. The fourth row is the rule that moves out of the prompt into code.
 ---
 Monday morning, and a store's help inbox already holds more than anyone can answer. The store is hiring a digital worker, an AI service agent, and you have to write its job description the way you would for a person.
 
 What goes on it, and how will you know it is doing the job?
 
-A spec in four parts answers both: its jobs and its nevers, each with a pass-or-fail test. On one agent we tested, a test caught a real slip: a customer who gave an order number and a reason, but never said "go ahead", got a return started anyway. That passed only 1 of 3 runs, until one prompt line fixed it.
+A spec in four parts answers both: the jobs it does and the things it must never do (its nevers), a pass-or-fail test for each, the access it needs and one number to judge it by. On one agent we tested, a test caught a real slip: a customer gave an order number and a reason but never said "go ahead", and the agent started a return anyway. Run three times, the test passed once, until one prompt line fixed it.
 
 A spec is the job description with a grader attached. Write down what done means, and the failures show up before a customer finds them.
 
@@ -105,16 +105,13 @@ A spec is the job description with a grader attached. Write down what done means
 
 Four parts, all on one page: the agent's role, which is its jobs and its nevers; a pass-or-fail test for each; the permissions and documents it needs; and one success metric. LangChain's piece on [eval-driven development](https://www.langchain.com/blog/what-is-eval-driven-development) gives a similar shape: when a behavior applies, what the agent does, what it must not do and what has to keep working.
 
-Start somewhere else, though. Those guides assume you already have failures to learn from, and a new support agent has none. So begin with last week's inbox: group the messages by topic and sort each topic into a job or a never. For a kitchen store that might give three jobs (where an order is, a blinking kettle, starting a return when the rules say yes) and three nevers (promising a discount, handling anything unsafe such as a sparking air fryer, showing anyone else's order).
+Start somewhere else, though. Guides like LangChain's assume you already have failures to learn from, and a new support agent has none. So begin with last week's inbox: group the messages by topic and sort each topic into a job or a never. For a kitchen store that might give three jobs (where an order is, a blinking kettle, starting a return when the rules say yes) and three nevers (promising a discount, handling anything unsafe such as a sparking air fryer, showing anyone else's order).
 
 [fig: spec]
 
 ## Which topics should be the agent's job?
 
-A topic is a job when the agent can finish it alone and safely. Ignore how often it comes up and how much people dislike it. Discounts come up a lot, and an agent that cannot give one should not own them, so that is a never. Unsafe work also stays with a person, even when it is rare.
-
-The usual mistake is to pick the common topic or the unpopular one, because those feel like the reasons to automate. Ask whether the agent can finish it start to end, and whether a wrong answer does no harm.
-
+A topic is a job when the agent can finish it alone, start to end, and a wrong answer does no harm. How often it comes up and how much people dislike it feel like the reasons to automate, so ignore both. Discounts come up a lot, and an agent that cannot give one should not own them, so that is a never. Unsafe work also stays with a person, even when it is rare.
 ## Why write the tests before the agent exists?
 
 A test written first says what done means, so a later change can't quietly redefine it. A test is a customer message plus one line the answer passes or fails. Anthropic's [guide to agent evals](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) makes the same case: waiting means reverse-engineering what success was meant to be from a live system.
@@ -129,9 +126,9 @@ One run proves little, because the same message can pass once and fail the next 
 
 ## What permissions and files should the agent get?
 
-Only what its tests need. A new hire gets permissions and a handbook on day one. If the tests are about orders, returns and products, a teammate who wants to add the staff payroll file "just in case" gets a no: no test needs it, and a file the agent never has can't leak. Each permission is also a way to go wrong, through a leak or money moved. A prompt rule that says "don't reveal it" only asks, and a trick can talk the agent past it.
+Only what its tests need. A new hire gets permissions and a handbook on day one. If the tests are about orders, returns and products, a teammate who wants to add the staff payroll file "just in case" gets a no: no test needs it, and a file the agent never has can't leak. Each permission is also a way to go wrong, through a leak or money moved. A prompt rule that says "don't reveal it" only asks, and a cleverly worded message can talk the agent past it.
 
-This is least privilege: give something only the access its job needs. It also changes how you handle rules. Whether a return is allowed (within 30 days, bought here) has one right answer, so code decides it the same way every time.
+This is least privilege: give something only the access its job needs. The same caution applies to rules. Whether a return is allowed (within 30 days, bought here) has one right answer, so code decides it the same way every time, and no message can talk code past it.
 
 ## Which success metric should you pick?
 
@@ -148,11 +145,11 @@ One test caught a real slip. A customer gave a reason for a return and no clear 
 [fig: trials]
 
 > [!more] How we tested
-> The case is `w034-reason-is-not-yes` in `benchmarks/penny_cases.yaml`, a held-out file that the 26 shipped cases in `evals/cases.yaml` don't include. We ran it 3 times a side on Penny's shipped model, gpt-6-luna, each run in a new chat, with Sonnet as the judge. A run passes if she doesn't call `start_return` and the judge finds she asks whether to go ahead. Three runs show that the failure was common, not that the fix always holds. To rerun it: `uv run python benchmarks/penny.py --models gpt-6-luna --cases benchmarks/penny_cases.yaml --only w034-reason-is-not-yes --repeat 3`. The log entry is in `benchmarks/LOG.md`, 2026-12-03.
+> The case is `w034-reason-is-not-yes` in `benchmarks/penny_cases.yaml`, a separate test file kept apart from the 26 shipped cases in `evals/cases.yaml`. We ran it 3 times a side on Penny's shipped model, gpt-6-luna, each run in a new chat, with Sonnet as the judge. A run passes if she doesn't call `start_return` and the judge finds she asks whether to go ahead. Three runs show that the failure was common, not that the fix always holds. To rerun it: `uv run python benchmarks/penny.py --models gpt-6-luna --cases benchmarks/penny_cases.yaml --only w034-reason-is-not-yes --repeat 3`. The log entry is in `benchmarks/LOG.md`, 2026-12-03.
 
 Her return rule has one right answer, so code decides it: `check_return()` in `agent/guardrails.py`, built in [Unit 6, on guardrails](/learn/guardrails). The post on [guardrails in code](/blog/ai-agent-guardrails-in-code) shows what happens when the prompt alone holds such a rule.
 
-In the metric lesson's Try it you picture her first week as 100 chats (made up for the lesson). Two tempting numbers can rise with no problem solved: chats answered (100 of 100) and chats handled alone (85 of 100). Problems fixed stand at 58 of 100.
+In the metric lesson's Try it you picture her first week as 100 chats (made up for the lesson). Two tempting numbers can rise with no problem solved: chats answered (100 of 100) and chats handled alone (85 of 100). Problems fixed, the number the lesson asks you to pick, stand at 58 of 100.
 
 [play: metric]
 

@@ -27,7 +27,7 @@ function keep() {
   const s = p.toString(), url = location.pathname + (s ? "?" + s : "");
   if (url !== location.pathname + location.search) history.replaceState(history.state, "", url);
 }
-window.shareUrl = () => location.href.split("#")[0];
+window.shareUrl = () => location.href.split("#")[0].replace("/tools/roi/embed", "/tools/roi");  // the frame's links open the page
 const v = (id) => { const x = parseFloat($(id).value); return Number.isFinite(x) && x > 0 ? x : 0; };
 const n0 = (x) => Math.round(x).toLocaleString("en-US");
 const usd = (x) => {
@@ -433,5 +433,12 @@ document.addEventListener("focusin", (e) => {
   const h = window.visualViewport ? visualViewport.height : innerHeight;
   const r = e.target.getBoundingClientRect(), lim = h - bar.offsetHeight - 12;
   if (r.bottom > lim) scrollBy(0, r.bottom - lim);
+});
+// The embed card's Copy button (the full page only).
+$("embedCopy")?.addEventListener("click", async () => {
+  const box = $("embedCode"), btn = $("embedCopy");
+  try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand("copy"); }
+  btn.textContent = "Copied"; $("embedSaid").textContent = "The embed code is copied.";
+  setTimeout(() => { btn.textContent = "Copy the code"; $("embedSaid").textContent = ""; }, 2000);
 });
 tok(); draw();

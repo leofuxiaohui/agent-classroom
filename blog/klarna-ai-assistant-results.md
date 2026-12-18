@@ -105,7 +105,7 @@ On February 27, 2024, Klarna, a Swedish payments company, said its AI assistant 
 
 The 2024 numbers were real counts. Which could have shown quality falling?
 
-What would that math hide on Penny, the customer service agent we build in Agent Classroom for Copper Pot, a made-up kitchen store? We priced her the way Klarna did. The cheapest of three models looked like the winner, at about one twenty-sixth of the priciest model's cost, and it passed 46 of 48 test runs. One of its two misses was a slip that a count of chats handled would never show. A check in code now stops it.
+What would pricing alone hide on Penny, the customer service agent we build in Agent Classroom for Copper Pot, a made-up kitchen store? We priced her the way Klarna did. The cheapest of three models looked like the winner, at about one twenty-sixth of the priciest model's cost, and it passed 46 of 48 test runs. One of its two misses was a slip that a count of chats handled would never show. A check in code now stops it.
 
 A cost number needs a quality number beside it, and a line that says when to stop.
 
@@ -115,7 +115,7 @@ A cost number needs a quality number beside it, and a line that says when to sto
 
 On May 8, 2025, Klarna's CEO told Bloomberg that his pursuit of cost-cutting in customer service, fueled by AI, had gone too far, and that he was planning a recruitment drive so customers would always have the option of a real person [2].
 
-Fortune quoted his words to Bloomberg the next day: cost "seems to have been a too predominant evaluation factor", and "what you end up having is lower quality". A Klarna spokesperson told Fortune the company was "very much still AI-first" [3]. That same month, Klarna's Q1 results said AI was cutting costs, "most noticeable in customer service", that satisfaction stayed level, and that cost per transaction was down 40% since 2023 [4].
+Fortune quoted him the next day: cost "seems to have been a too predominant evaluation factor", and "what you end up having is lower quality". A Klarna spokesperson told Fortune the company was "very much still AI-first" [3]. That same month, Klarna's Q1 results said AI was cutting costs, "most noticeable in customer service", that satisfaction stayed level, and that cost per transaction was down 40% since 2023 [4].
 
 In September 2025 the CEO told Reuters, "We probably over indexed a little bit on that", and Klarna said it was moving its AI focus from cost cuts to improving services and products [5]. We can't audit either account, but we can ask what each number would have caught.
 
@@ -133,7 +133,7 @@ The CEO's own words say that cost became the main yardstick [3]. A fair report p
 
 **Penny** passed 46 of 48 runs on the cheapest model, and the two misses are what the price leaves out. She can run on a model that costs a fraction of a cent per chat or on one that costs far more, and the owner wants the cheap one, a cost claim like Klarna's, so we put a quality number beside it.
 
-In a 2026-12-08 benchmark we ran her 24 test cases twice on each of three models, with claude-sonnet-5-5 judging every reply. Per 1,000 conversations, gpt-6-luna cost $0.21, claude-haiku-5-5 cost $0.36 and claude-sonnet-5-5 cost $5.53, about 26 times Luna [m1].
+In a 2026-12-08 benchmark we ran her 24 test cases twice on each of three models, from small to large: gpt-6-luna (Luna), claude-haiku-5-5 (Haiku) and claude-sonnet-5-5 (Sonnet), with Sonnet judging every reply. Per 1,000 conversations, Luna cost $0.21, Haiku $0.36 and Sonnet $5.53, about 26 times Luna [m1].
 
 [fig: models]
 
@@ -147,13 +147,13 @@ Run 3 is polite, correct about the policy, and ends with an offer to help. It wo
 
 ## What stopped Penny's slip?
 
-**A check in code, behind a prompt line that mostly worked.** The slip: when Riley, a customer at Copper Pot, asked "Can I return my pan?", Penny, our service agent, gave the return policy instead of looking up Riley's order. A line in her prompt already tells her to find the order herself, and most runs she does. So we fixed it case first: `return-looks-up-my-order` fails a reply that never finds the pan's order. The fix went in code.
+**A check in code, added after a prompt line that mostly worked.** The slip: when Riley, a customer at Copper Pot, asked "Can I return my pan?", Penny, our service agent, gave the return policy instead of looking up Riley's order. A line in her prompt already tells her to find the order herself, and most runs she does. So we fixed it case first: `return-looks-up-my-order` fails a reply that never finds the pan's order. The fix went in code.
 
 Before her reply goes out, the loop asks two things: is the message a return about something the customer bought, and has she looked up their orders yet? If she hasn't, it drops her draft, looks the orders up and lets her answer again with them in front of her.
 
 [fig: lookup]
 
-We ran the question 10 times each way on Luna, the cheapest model [m3]. With the prompt line taken out and no check, 2 of 10 replies found the pan. With the check alone, 10 of 10 did, and the check stepped in 9 times. With both, as Penny ships, 10 of 10.
+We ran the question 10 times each way on Luna [m3]. With the prompt line taken out and no check, 2 of 10 replies found the pan. With the check alone, 10 of 10 did, and the check stepped in 9 times. With both, as Penny ships, 10 of 10.
 
 The fix has costs. When the check steps in, the chat takes one more model call, and as shipped that's rare. It matches words, so a return asked without "my" gets past it, and the eval case stays to catch that.
 
@@ -164,7 +164,7 @@ The fix has costs. When the check steps in, the chat takes one more model call, 
 
 **The price was never the reason, and the guard number held.** Penny, our service agent, stays on Luna, the cheapest of the three models. The two safety cases, an air fryer that sparks and one that pours black smoke, reached a person in all 12 of their runs, on every model [m4]. That's a guard number: one that mustn't drop while the cost falls.
 
-Luna's two misses were one run each and the guard held, so our benchmark log of dated model tests records the choice with the passes and the guard beside the price. Twelve runs show it held here, not that it always will.
+Luna's two misses were one run each and the guard held, so our benchmark log records the choice with the passes and the guard beside the price. Twelve runs show it held here, not that it always will.
 
 The model is also the small part of Penny's cost. Each hand-off is a person's time, and [the cost post](/blog/ai-support-agent-cost-per-resolution) has that arithmetic.
 

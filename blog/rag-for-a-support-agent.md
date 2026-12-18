@@ -92,7 +92,7 @@ A customer writes in: her kettle light is blinking red. The answer sits in the s
 
 So how does a service agent answer from text the model never saw? And why does its search sometimes miss the right article?
 
-Ask a real model the kettle question with no article in the request, and it guesses, sounding sure. Paste the top 3 chunks of the store's articles in, and it answers from the store's own words. The search has gaps too: on an AI service agent we measured, keyword search found the right article in the top 3 for only 3 of 8 questions asked in words the article doesn't use.
+Ask a real model the kettle question with no article in the request, and it guesses, sounding sure. Paste in the three pieces (chunks) of the store's articles that best match the question, and it answers from the store's own words. The search has gaps too: on an AI service agent we measured, keyword search found the right article in the top 3 for only 3 of 8 questions asked in words the article doesn't use.
 
 In RAG the model writes the reply, and the search decides what it gets to read.
 
@@ -110,9 +110,9 @@ Without it, a model asked about the red light has no article in the request, so 
 
 Each chunk is read alone. A section that says "it's covered for 2 years" and never names the product is useless once it is cut out. Anthropic's [contextual retrieval piece](https://www.anthropic.com/research/contextual-retrieval) makes the same point and prepends context to every chunk by machine. The cheap fix is to write the product name into each answer.
 
-How many chunks should you send? A few. If you send three and the answer ranks fourth, the model never sees it, and every extra chunk makes each request longer. In its own tests, Anthropic's piece found the top 20 worked better than the top 10 or 5. A small help center can pass with fewer, so measure on your own questions.
+How many chunks should you send? A few. If you send three and the answer ranks fourth, the model never sees it, and every extra chunk makes each request longer. In its own tests, Anthropic's piece found the top 20 worked better than the top 10 or 5. A small help center can pass with fewer: the agent below sends 3. Measure on your own questions.
 
-The same piece says a knowledge base under 200,000 tokens can skip RAG and go whole into the prompt, though a real help center outgrows that.
+The same piece says a knowledge base under 200,000 tokens, about 500 pages, can skip RAG and go whole into the prompt, though a real help center outgrows that.
 
 ## Why does the search miss my question?
 
@@ -142,7 +142,7 @@ In the [Keyword misses lesson](/learn/knowledge#misses), which you can play belo
 
 [play: misses]
 
-Hybrid did score higher on the retrieval set, but Penny's chat cases could not tell the modes apart. Across the 22 chat cases that existed then (the suite has 26 now), 65 of 66 runs passed with keywords and 66 of 66 with vectors, in the same log entry. One reason is that Penny writes the query herself, and in all 20 runs of the damaged-item case she added the article's own words to it.
+Hybrid did score higher on the retrieval set, but Penny's chat cases, which grade the whole reply, could not tell the modes apart. Across the 22 chat cases that existed then (the suite has 26 now), 65 of 66 runs passed with keywords and 66 of 66 with vectors, in the same log entry. One reason is that Penny writes the query herself, and in all 20 runs of the damaged-item case she added the article's own words to it.
 
 > [!more] How we tested
 > The retrieval figures come from 20 labeled questions (`SET` in `workshop/meaning.py`). Each is scored at recall@3: is the right article among the top 3 chunks? The chat figures are Penny's 22 cases, each run 3 times on gpt-6-luna with the search switch set to keywords, hybrid and vectors. A run passes if it meets its case's own checks. The two-question rusty-pan test above was a separate run of the search code. Three runs a case can't show a small gap. To rerun a mode: `uv run python benchmarks/penny.py --models gpt-6-luna --set search=hybrid --label hybrid`. Hybrid and vectors need `uv sync --extra vectors`.

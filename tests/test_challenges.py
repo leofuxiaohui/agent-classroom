@@ -23,7 +23,8 @@ from workshop import challenges, progress
 
 # Your own runtime files (traces, results, labels, tickets, progress) stay behind; the shipped recordings come along.
 RUNTIME = {"traces", "evals/results", "evals/my_cases.yaml", "data/returns.jsonl", "data/tickets.jsonl",
-           "data/helpdesk.json", "data/labels.json", "data/progress.json", "data/challenge-results.json"}
+           "data/helpdesk.json", "data/labels.json", "data/progress.json", "data/challenge-results.json",
+           "data/mine"}  # the article editor's copies: one would hide a patched article from the search
 
 
 def SKIP(folder: str, names: list[str]) -> set[str]:

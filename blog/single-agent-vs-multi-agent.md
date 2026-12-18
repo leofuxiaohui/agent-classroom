@@ -117,17 +117,15 @@ figures:
       - {title: One answer, text: "Both parts, in the same context, within 6 calls."}
     caption: "`run_turn` stops at `max_steps`, so even this loop cannot run forever."
 ---
-On June 12, 2025, Cognition, a company that builds coding agents, published a post titled "Don't Build Multi-Agents" [1]. The next day Anthropic described the multi-agent research system it had built and shipped [2]. Each team was right about its own work.
+On June 12, 2025, Cognition, a company that builds coding agents, published a post titled "Don't Build Multi-Agents" [1]. The next day Anthropic described the multi-agent research system it had built and shipped [2]. Both posts held up for the work each team was doing.
 
-Which one is right for a support chat? A customer writes to a store's service agent: "Where's my kettle, and can I send the pan back too?" That is two jobs in one message, an order lookup and a return. A builder's first thought is an order agent, a returns agent and a manager to route between them. On an AI service agent we measured, one loop with tools answered both parts in all three runs.
-
-What we can show is why a chat about one customer wants one context.
+Which one is right for a support chat? A customer writes to a store's service agent: "Where's my kettle, and can I send the pan back too?" That is two jobs in one message, an order lookup and a return. A builder's first thought is an order agent, a returns agent and a manager to route between them. On an AI service agent we measured, one loop with tools answered both parts in all three runs, because both jobs sat in one shared context.
 
 ## Should a support agent be one agent or many?
 
 Start with one, and add agents only when an eval, a test of the agent's answers, shows one can't cope. Anthropic's guide Building effective agents says to look for "the simplest solution possible, and only increasing complexity when needed" [3]. It describes an agent as "just LLMs using tools based on environmental feedback in a loop" [3]: a model plus the code around it, running again and again.
 
-OpenAI's guide, A practical guide to building agents, says the same. Its general advice is to maximize one agent's capabilities first, because more agents add complexity and overhead, and a single agent with tools is often enough [4]. A second agent is a second prompt to write, test and keep consistent with the first.
+OpenAI's A practical guide to building agents advises getting the most out of one agent first, because more agents add complexity and overhead [4]. A second agent is a second prompt to write, test and keep in step with the first.
 
 ## What did the teams that built multi-agent systems find?
 
@@ -176,7 +174,7 @@ By OpenAI's two signals she stays whole: her 12 tools each do a different job, a
 
 ## What does one loop cost, and what keeps it in check?
 
-Two jobs cost more than one, even inside one agent, and a cap in code and a person keep it in check. Penny's three runs on Riley's two-job message, a kettle lookup and a pan return, took 2, 2 and 3 model calls, about 7,009 tokens a case [m1]. In two runs the model also searched the catalog for both products, which the answer didn't need. We haven't fixed that: our benchmark log (`benchmarks/LOG.md`) marks it as a lead for the tools unit.
+Two jobs cost more than one, even inside one agent, and a cap in code and a person keep it in check. Penny's three runs on Riley's two-job message, a kettle lookup and a pan return, took 2, 2 and 3 model calls, about 7,009 tokens a case [m1]. In two runs she also searched the catalog for both products, a call the answer didn't need; `benchmarks/LOG.md` keeps it as an open lead.
 
 A split design adds calls of its own: a router reads the message first, and each helper gets its own prompt and its own copy of what it needs. Anthropic measured its multi-agent research system using about 15 times the tokens of a chat, which shows how far that can climb [2]. We haven't built a split Penny, so we can't say how one would score.
 

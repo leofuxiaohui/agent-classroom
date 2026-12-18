@@ -95,9 +95,9 @@ figures:
       - {title: "Add the failure as a case", text: "and then ship the fix as a new change, with evals and stages again."}
     caption: The last step is how the 2026-12-03 kettle case went from 1 of 3 runs to 3 of 3.
 ---
-On Friday a store owner asked for a snappier AI service agent. A shorter prompt was cheaper and faster, and the dashboard said ship it. By Saturday night the agent had started returns nobody had agreed to, and no dashboard number had moved.
+On Friday a store owner asked for a snappier AI service agent. A shorter prompt was cheaper and faster, and the dashboard said ship it. By Saturday night the agent had started returns nobody had agreed to, and nothing on the dashboard showed it.
 
-What changed, and how do you catch it first next time? In one agent's recorded week, the shorter prompt used about 10% fewer tokens and answered faster. A code check flagged all 3 returns it started, each before the customer said yes.
+What changed, and how do you catch it first next time? That weekend comes from one agent's recorded test week. The shorter prompt used about 10% fewer tokens and answered faster, and a code check, a few lines of code that read each saved chat for one broken rule, flagged all 3 returns it started, each before the customer said yes.
 
 A prompt change is a release. Cost and speed improve whenever a prompt gets shorter, so a check, a stop rule and a way back have to come first.
 
@@ -121,7 +121,7 @@ With a live model, the old prompt can slip too, so each case runs a few times. R
 
 A canary is a release to a small share of real customers, which you watch before you grow it. Google's SRE workbook defines [canarying](https://sre.google/workbook/canarying-releases/) as a partial, time-limited deployment that you evaluate to decide whether to go on. Evals can't cover the questions nobody thought to write, so a model that passes every case still gets a small first stage.
 
-The stop rule is a number that means you roll back once the new version goes over it. Write it before the first stage, while you're calm. Say yours is 4% of turns with a failed check, and the 5% stage shows 4.3%. A teammate may say it's close and to give it one more stage. The next stage is five times as many customers, and arguing about the line now is what the rule was for. Roll back.
+The stop rule is a number that means you roll back once the new version goes over it. Write it before the first stage, while you're calm. Say yours is 4% of turns with a failed check, and the first stage, 5% of customers, shows 4.3%. A teammate may say it's close and to give it one more stage. The next stage is five times as many customers, and arguing about the line now is what the rule was for. Roll back.
 
 ## How do I compare two versions after launch?
 
@@ -147,13 +147,13 @@ Her version label comes from `agent/version.py`: `version()` returns the hash, e
 
 The code check for returns without a yes (`return_without_yes` in `evals/code_checks.py`) flagged three of v2's turns, every return v2 started. All three started a return on the customer's first message, before Penny had asked whether to go ahead, so the customer could not say no. v3 had none. v1 had three flags of its own, out of 11 returns, but on later turns: Penny asked first, then took an unclear answer as a yes. A return started before she asks is the failure v2 added, which is why 3 of 63 matters next to v1's three in 113.
 
-Hand-offs sent more customers to a person on v2, from 1 of 113 turns to 4 of 63. That costs staff time. For how to read those flags, see [how to monitor an AI agent in production](/blog/how-to-monitor-an-ai-agent-in-production).
+Hand-offs, chats passed to a person, also rose on v2, from 1 of 113 turns to 4 of 63, and each one costs staff time. For how to read those flags, see [how to monitor an AI agent in production](/blog/how-to-monitor-an-ai-agent-in-production).
 
-In [Unit 10's second lesson](/learn/tests#redgreen), on tests that fail first, you run the kettle case on both prompts; it comes from a chat with Maya, a customer whose plug got hot. Our benchmark log (`benchmarks/LOG.md`) shows v1 failing that kind of case in some runs. In the unit on releases, the stages are your team, 5%, 25% and everyone. The 5% stage uses numbers from the recorded week, and the other stages are made up around them. [Unit 13's last lesson](/learn/change#back) is the rollback. You can run the stages below.
+In [Unit 10's second lesson](/learn/tests#redgreen) you run the kettle case on both prompts. It comes from a chat with Maya, a customer whose plug got hot, and our benchmark log (`benchmarks/LOG.md`) shows v1 failing that kind of case in some runs. Unit 13 releases in stages: your team, 5%, 25% and everyone. The 5% stage uses the recorded week's numbers, the others are made up around them, and [Unit 13's last lesson](/learn/change#back) is the rollback. You can run the stages below.
 
 [play: stages]
 
-Our benchmark log has the same loop twice on Penny's shipped prompt.
+Our benchmark log has the same loop twice on Penny's shipped prompt: a line added for one failing case, then every case rerun to see what else moved.
 
 | Change to the prompt | Its own case | The full suite | Decision |
 |---|---|---|---|
@@ -167,7 +167,7 @@ The first case came from a return chat with Maya: Penny took an order number and
 
 ## What should you check before every prompt change?
 
-Seven steps, in order, for any change to Penny's prompt. The last one is how Maya's kettle case, the return chat above, went from 1 of 3 runs to 3 of 3.
+Seven steps, in order, for any change to Penny's prompt.
 
 [fig: release]
 

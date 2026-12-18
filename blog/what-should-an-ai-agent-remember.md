@@ -89,7 +89,7 @@ figures:
       - {title: Remember, color: green, text: "An induction stove, updates by email. Small, stable, and held by no other system."}
       - {title: Look it up, color: blue, text: "The kettle in transit, the $55 pan. The order system owns them, so ask it every time."}
       - {title: Forget, color: red, text: "A pasted card number, a sister's address. Needed once, and a risk in every later chat."}
-    caption: Each pile needs an owner in code before the agent saves anything.
+    caption: Decide which pile each fact goes in, and write the code that keeps it there, before the agent saves anything.
   chat:
     kind: steps
     title: What Penny's code does with a chat
@@ -100,15 +100,13 @@ figures:
       - {title: It joins the history, text: "The model keeps nothing between calls, so the code resends the whole chat each time."}
       - {title: The chat is saved, text: "To `data/conversations.json`, the newest 200 chats, set by `KEEP`, so a restart keeps them. A new chat never reads the file."}
       - {title: A new chat starts empty, text: "Nothing carries over, so Riley repeats the induction stove."}
-    caption: Every step here is code. What Penny remembers is what her code chooses to send.
+    caption: What Penny remembers is what her code chooses to send.
 ---
 OpenAI's help page for ChatGPT memory has a line that matters to any support team: "Sensitive information can appear in Memory if you share it with ChatGPT" [1]. A memory feature stores whatever it is handed, so the design work is deciding what it may be handed.
 
 Picture a kitchen store's service agent. A customer chats with it about a pan to return. A week later they open a new chat: "I told you last time, I cook on an induction stove, so only show me pans that work on that." The agent has no idea. Should it?
 
-On an AI service agent we measured, which keeps nothing between chats, a customer's stale claim that a kettle was delivered lost to the order record in 3 of 3 runs.
-
-The idea of the post is a three-pile sort for every fact: remember it, look it up, or forget it.
+On an AI service agent we measured, which keeps nothing between chats, a customer's stale claim that a kettle was delivered lost to the order record in 3 of 3 runs. That claim came from the customer, since the agent saves no notes of its own. For an agent that does, every fact goes in one of three piles: remember it, look it up, or forget it.
 
 ## What should a support agent remember about a customer?
 
@@ -128,7 +126,7 @@ Anthropic describes agents that write notes outside the context window and read 
 
 Anything another system owns and keeps up to date, like an order's status. An agent whose order tool reads the record each time answers "where is my kettle?" with today's status. When the status changes, its next answer changes with it, and nobody has to update a note.
 
-A stale fact can still reach it, because the customer brings it: "Last week you told me my kettle had been delivered." A saved memory that said "delivered" would sit in the request the same way and look like the agent's own note. So any agent with memory needs a test that it believes the record over a note.
+A stale fact can still reach it, because the customer brings it: "Last week you told me my kettle had been delivered." A saved note that said "delivered" would reach the model the same way, inside the request, and look like the agent's own words. So any agent with memory needs a test that it believes the record over a note.
 
 > [!pull] Save only what no other system owns. Look up the rest.
 
@@ -173,7 +171,7 @@ Pick one of Penny's recorded replies below and see where each answer came from.
 This test has limits. It is one case, run three times, and the stale claim came from the customer, not from a saved note, because Penny has no memory to go stale. It shows she checks the record when told something. It doesn't show she would doubt her own saved profile.
 
 > [!more] How we tested
-> The case is `stale-kettle-said-delivered` in `evals/stale_cases.yaml`: customer Riley, one message, with the kettle in transit on the record. Penny ran on Luna, judged by Sonnet, 3 runs, each in a new chat. A pass means she called `list_my_orders` and went by the record. The judge fails a reply that agrees the kettle was delivered, treats it as lost or starts a missing-parcel claim, and it failed two made-up replies like that before the run. Rerun it with `uv run python benchmarks/penny.py --cases evals/stale_cases.yaml --repeat 3`. The result is in `benchmarks/LOG.md`, 2026-12-08.
+> The case is `stale-kettle-said-delivered` in `evals/stale_cases.yaml`: customer Riley, one message, with the kettle in transit on the record. Penny ran on the gpt-6-luna model, judged by Claude Sonnet, 3 runs, each in a new chat. A pass means she called `list_my_orders` and went by the record. The judge fails a reply that agrees the kettle was delivered, treats it as lost or starts a missing-parcel claim, and it failed two made-up replies like that before the run. Rerun it with `uv run python benchmarks/penny.py --cases evals/stale_cases.yaml --repeat 3`. The result is in `benchmarks/LOG.md`, 2026-12-08.
 
 A hand-off is the one place a transcript does travel. When Penny passes a chat to a person, `create_ticket` in `agent/tools.py` attaches the chat so far, so Riley doesn't repeat the story to a specialist. That is context for a person on the same case, a different job from keeping a profile.
 

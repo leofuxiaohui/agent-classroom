@@ -105,13 +105,11 @@ figures:
     title: "Penny's backoff: what the server asked for, else doubling, capped"
     caption: "Safe here because a model call changes nothing. There's no jitter: add it when many clients could fail and retry at the same moment."
 ---
-The interviewer reads you one line: "We're a bike shop. We get 200 emails a week, and we want AI on them." Then they wait. A forward-deployed engineer (FDE) hears asks like that on a client's first day, so the case round opens with one. Aced's interview guide calls it the hardest round [1]. A10X's guide puts it at about 30% of the hiring decision, with a pass rate of about 40%, the lowest of the five rounds it lists [2]. Those are the guides' own figures, and we found no outside check of them.
+The interviewer reads you one line: "We're a bike shop. We get 200 emails a week, and we want AI on them." Then they wait. A forward-deployed engineer (FDE) hears asks like that on a client's first day, so the case round opens with one. Aced, an interview-prep site, calls it the hardest round in its guide [1]. A10X, another prep site, puts it at about 30% of the hiring decision, with a pass rate of about 40%, the lowest of the five rounds it lists [2]. Those are the guides' own figures, and we found no outside check of them.
 
 The guides list the questions, and few say how to rehearse the answers. You can read a strong answer and still freeze when the interviewer waits. If you haven't built an agent yet, [the guide to building one](/blog/how-to-build-an-ai-support-agent) starts there.
 
-So we took each round's AI questions and built the answer on Penny, the service agent you build in this course for Copper Pot, a made-up kitchen store. It gave us one number worth quoting. When her search returned whole articles, she read 816 words a question, 6 times as many as with chunks [m1].
-
-The idea is to practice by building one agent, then bring what you measured and what you changed.
+So we took each round's AI questions and built the answer on Penny, the service agent you build in this course for Copper Pot, a made-up kitchen store. Practice on one agent like her, and you walk in with what you measured and what you changed. Ours gave us one number worth quoting: when her search returned whole articles, she read 816 words a question, 6 times as many as when it returned chunks, short pieces of each article [m1].
 
 ## What does a forward-deployed engineer interview ask?
 
@@ -119,7 +117,7 @@ It tests whether you can turn a vague ask into a small system that works, and pr
 
 - Aced's interview guide: coding, system design, a case round, a client simulation and a behavioral round, sometimes a take-home [1].
 - A10X's guide: a take-home and a deep-dive on production AI come before the case study [2].
-- OpenAI's loop, as IGotAnOffer describes it: coding, system design, an AI deep-dive and a behavioral round [3].
+- OpenAI's loop, as IGotAnOffer, a third prep site, describes it: coding, system design, an AI deep-dive and a behavioral round [3].
 
 The AI questions land in the same three rounds everywhere: case, design and coding. The client simulation and the behavioral round test how you work with people, and this post leaves those to the three guides.
 
@@ -148,18 +146,18 @@ In that lesson you tap each metric to see how Penny could game it. Then you pick
 
 ## What do the AI system design questions test?
 
-They ask how you'd run an agent for real: a test set as the gate, safe actions, private data and a model chosen on cost. Aced's AI engineer guide covers cost and speed (token budgets, caching, smaller models) and safety (out-of-scope asks, a person as the fallback, tools behind approval, a judge checked against human labels) [5]. The AI Engineering Field Guide adds model tiering and warns about prompt injection [6]. Anthropic's FDE posting lists MCP servers, sub-agents and agent skills among the work [7].
+They ask how you'd run an agent for real: a test set as the gate, safe actions, private data and a model chosen on cost. Aced's AI engineer guide covers cost and speed (token budgets, caching, smaller models) and safety (out-of-scope asks, a person as the fallback, tools behind approval, a judge checked against human labels) [5]. The AI Engineering Field Guide adds model tiering and warns about prompt injection [6]. Anthropic's FDE posting lists MCP servers (a standard way to hand an agent tools), sub-agents and agent skills among the work [7].
 
 | Question | A strong answer | Where to practice |
 |---|---|---|
-| How do you know a prompt change is safe? | A fixed eval set, run several times, as the gate. Count the cases that pass every run, as [pass^k](/blog/pass-k-eval-reliability) does | [Unit 10: Flaky evals](/learn/tests#run) |
+| How do you know a prompt change is safe? | A fixed eval set, run several times, as the gate. Count the cases that pass every run, the measure called [pass^k](/blog/pass-k-eval-reliability) | [Unit 10: Flaky evals](/learn/tests#run) |
 | Which model would you pick? | The cheapest that passes your evals, with the hard turns routed to a bigger one | [Unit 17: Model benchmarking](/learn/prove#model) |
 | Can you trust an LLM judge? | Only once it agrees with people on cases you labeled yourself | [Unit 11: Judge the judge](/learn/judge#labels) |
 | How does the agent act safely? | The model picks, code checks: the least access, a person's yes before a risky write, a trail | [Unit 6: Human in the loop](/learn/guardrails#approve) |
 | Where does customer data go? | Mask what you can before a trace leaves, and read the model provider's terms on retention | [Unit 23: Trace redaction](/learn/observe#redact) |
 | How would you design the search? | Chunks, a hybrid search and a recall test, measured before you switch | [Unit 21: Search architecture](/learn/vectors#design) |
 
-The search row has a number behind it. In Unit 21 the whole-article search made Penny read 816 words a question, against about a sixth of that with chunks.
+The search row has the 816-word number behind it, from Unit 21's Measure lesson.
 
 > [!pull] Quote the number with the test that found it, and they see you measure.
 
@@ -171,7 +169,7 @@ Aced's flaky-API question asks for exponential backoff with jitter [1]. On a rea
 
 [fig: retry]
 
-A write needs more than backoff. Say the return system saved Riley's return, a customer who wants to send a pan back, and its reply was lost on the way. The code sees a timeout, and a blind retry makes a second return. Send the same idempotency key on every try, and the system knows the second call is the first one again.
+A write needs more than backoff. Say the return system saved Riley's return, a customer who wants to send a pan back, and its reply was lost on the way. The code sees a timeout, and a blind retry makes a second return. An idempotency key fixes it: one ID your code makes for the action and sends on every try, so the system knows the second call is the first one again.
 
 Penny's own `start_return` writes a new reference on every call, and only `check_return`, run first, stops a second return on one order. A refund sent to a payment system has no such check on your side, so it needs the key.
 

@@ -99,7 +99,7 @@ figures:
         - "No ask for a person afterward"
         - "No chat back about the same thing within 48 hours"
         - "A window you pick before you see the results"
-    caption: A bill needs a clear rule. A count of fixed problems needs to know the customer stayed fixed.
+    caption: The left column decides what you pay. Only the right one asks whether the problem came back.
   pilot:
     kind: bars
     title: "Penny's recorded pilot week: how many chats look resolved"
@@ -113,15 +113,13 @@ figures:
 ---
 Intercom's Fin bills $0.99 each time it resolves a conversation, and Zendesk bills $1.50 to $2.00 for an automated resolution, as [what a resolution costs](/blog/ai-support-agent-cost-per-resolution) shows. Both bills depend on one word, and each vendor defines it in its own help center.
 
-We took that word to Penny, the service agent we build in our course for Copper Pot, a made-up kitchen store. Jordan chats with her about a cast iron skillet that has no return window left, hears about the warranty, writes "ok" and closes the window. Is that a resolution?
+We took that word to Penny, the service agent we build in our course for Copper Pot, a made-up kitchen store. A customer, Jordan, asks her about a cast iron skillet that is past its return window, hears about the warranty, writes "ok" and closes the window. Is that a resolution?
 
-We counted her recorded pilot week, 153 chats from a small group of invited customers. In 121 of them every turn was answered and no one asked for a person or said it again. That is 79%, and nothing we have can say how many of the 121 stayed fixed.
-
-A bill needs a rule customers accept. A count of fixed problems also needs to know whether the customer stayed fixed.
+We counted her recorded pilot week, 153 chats from a small group of invited customers. In 121 of them every message got an answer, and no one asked for a person or had to ask again. That is 79%, and nothing we have can say how many of the 121 stayed fixed.
 
 ## What counts as a resolution in AI customer support?
 
-Whatever the vendor's help center says, because there is no shared standard. We found none, and the two largest definitions we read differ. Intercom counts two kinds. A confirmed resolution is when the customer "confirms the answer was satisfactory". An assumed one is when they leave without asking for more help [1]. Zendesk, since May 18, 2026, sorts conversations into three tiers (assisted escalation, contained and verified) and bills only the top one, the verified resolution, where an automated check of the transcript finds the AI resolved it [3].
+Whatever the vendor's help center says. We found no shared standard, and the two largest definitions we read differ. Intercom counts two kinds. A confirmed resolution is when the customer "confirms the answer was satisfactory". An assumed one is when they leave without asking for more help [1]. Zendesk, since May 18, 2026, sorts conversations into three tiers. It bills only the top one, the verified resolution, where an automated check of the transcript finds the AI resolved it [3].
 
 [fig: assumed]
 
@@ -135,13 +133,13 @@ Zendesk's messaging and email conversations end 72 hours after the first message
 
 ## Does a billed resolution mean the problem stayed fixed?
 
-Not necessarily, and the vendors' own rules show it. A billed resolution is a chat the vendor charges for as resolved. Intercom reverses the charge if the customer comes back to a resolved conversation: that resolution "will be deducted and not charged" [1]. The rule exists because an assumed resolution can be wrong, and the transcript looks the same either way.
+Not always. A billed resolution is a chat the vendor charges for as resolved. Intercom reverses the charge if the customer comes back to a resolved conversation: that resolution "will be deducted and not charged" [1]. The rule exists because an assumed resolution can be wrong, and the transcript looks the same either way.
 
-Zendesk's tier check, its automated sort of a transcript into tiers, reads the conversation, so it can catch an answer that plainly didn't fix the problem. It can't see what happens after the 72-hour window. We found no sentence on reopens in the Zendesk pages we read, so a rule may exist that we didn't see.
+Zendesk's tier check reads the whole transcript, so it can catch an answer that plainly didn't fix the problem. It can't see what happens after the 72-hour window. We found no sentence on reopens in the Zendesk pages we read, so a rule may exist that we didn't see.
 
 > [!pull] A customer who went quiet might be helped, or might have given up.
 
-Each reply below from Penny, the service agent we build in our course, ends with the outcome her trace records. None of them says whether the problem stayed fixed.
+Each reply below from Penny, the service agent we build in our course, ends with the outcome her trace, the saved log of the chat, records. The chat stops there, so none of them can say whether the problem stayed fixed.
 
 [play: ended]
 
@@ -155,7 +153,7 @@ Counting by conversation, 138 of the 153 had every turn answered, and 121 of tho
 
 [fig: pilot]
 
-That 79% counts customers who raised no complaint. It is close to an assumed resolution and short of a resolution rate. Nothing in the repo counts reopens, so the week can't say how many of the 121 came back. Monitor shows what happened inside a chat. It doesn't show the 48 hours after it.
+Nothing in the repo counts reopens, so the week can't say how many of the 121 came back. Monitor shows what happened inside a chat and stops when the chat ends.
 
 > [!more] How we tested
 > Monitor reads the recorded pilot week and calls no model. Open `/monitor` on the course site, which shows that week by default. Each number comes from fields a trace already has: the outcome of each turn, plus two free marks for a customer asking for a person and for a rephrase. The count of 138 and 121 conversations is ours: a conversation counts when every one of its turns ended `answered` and none carries a mark. It is one recorded week, not a live run.
@@ -170,7 +168,7 @@ Because our course on building a service agent had to pick a window for counting
 
 The lesson calls the window a choice with no standard behind it. A longer one catches more problems that were never fixed, and some new problems too. Zendesk's 72 hours and Intercom's window with no set hours are different choices for different jobs.
 
-Pick yours before you see the results. Otherwise you can slide the window until the number looks good.
+Pick yours before you see the results, or you can slide the window until the number looks good.
 
 ## What should your own definition say?
 

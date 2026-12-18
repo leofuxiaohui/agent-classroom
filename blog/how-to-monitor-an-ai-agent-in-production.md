@@ -10,7 +10,7 @@ kickers: ["01 / The daily read", "02 / The slow tail", "03 / Cost per turn", "04
 unit: watch
 lesson: three
 date: 2026-12-06
-updated: 2026-12-15
+updated: 2026-12-18
 keywords: [monitor ai agent in production, llm monitoring metrics, p95 latency, alert fatigue, tokens per turn]
 about: Monitoring an AI support agent after launch
 hero:
@@ -82,7 +82,7 @@ figures:
 ---
 It's the Friday after an AI service agent's first week with real customers. The owner asks whether it's doing fine, and the only answer anyone has is "nobody complained". Nobody can read 150 conversations, and customers don't fill in surveys.
 
-So what do you look at? The agent's traces answer it, with no extra model call. In one agent's recorded test week the average wait was 3.6 seconds, while 1 turn in 20 took 5.5 or more. After a prompt change, every return it started skipped the customer's yes. No cost or speed number showed that; only a code check did.
+So what do you look at? The agent's traces answer it, with no extra model call. In one agent's recorded test week the average wait was 3.6 seconds, while 1 turn in 20 took 5.5 or more. After a prompt change, every return it started skipped the customer's yes. No cost or speed number showed that. Only a code check caught it: a rule written in code and run on each chat's saved record.
 
 Read health, cost and quality every day, and draw each alert line just above a normal day.
 
@@ -90,15 +90,15 @@ Read health, cost and quality every day, and draw each alert line just above a n
 
 Ask three questions: health, cost and quality. For health, did the model answer, and how long did the customer wait? For cost, what did each turn spend? A turn is one customer message and the agent's reply. Quality is whether the agent did the job, and it's the hard one. You read it from the customer's behavior in the chat, like asking for a person. None of the three needs a model call: see [how to trace an AI agent](/blog/how-to-trace-an-ai-agent) for what a trace contains.
 
-Write one record per turn with its outcome, duration and token counts, and group by day. From a day's records you get outcome rates, p50 and p95 wait (the wait that half of turns, and 95 in 100 turns, finished within), tokens in and out, and counts of flags and customer signals.
+Write one record per turn with its outcome, duration and token counts, and group by day. From a day's records you get outcome rates, the median wait (p50: half of turns were faster) and the p95 wait (95 turns in 100 were faster), tokens in and out, and counts of flags and customer signals.
 
 The questions are close to the "golden signals" in [Google's SRE book](https://sre.google/sre-book/monitoring-distributed-systems/): latency, errors, traffic and saturation. The third question is what an agent adds. A wrong answer is a successful call, so no error counter sees it.
 
 ## Why watch p95 instead of the average?
 
-Because a few very slow turns pull the average up past what most customers waited. In that recorded week of 202 turns, the average was 3.6 seconds and the median (p50) 2.4, so the average was slower than about three turns in four. Two turns, of 64 seconds and 2 minutes, did that.
+Because a few very slow turns pull the average up past what most customers waited. In that recorded week of 202 turns, the average was 3.6 seconds and the median (p50) 2.4, so about three turns in four were faster than the average. Two very slow turns, of 64 seconds and 2 minutes, pulled it up.
 
-p95 is the wait that 95 turns in 100 finish within, so 1 turn in 20 is slower. The customers who complain about waiting are in that slow tail. The SRE book makes the same point with a service whose average looks fine while 1% of requests take about five seconds.
+Past the p95 line sits the slowest 1 turn in 20. The customers who complain about waiting are in that slow tail. The SRE book makes the same point with a service whose average looks fine while 1% of requests take about five seconds.
 
 Watch the daily p95 beside the daily median. If p95 climbs while the median holds, a few turns got slow while most customers waited about the same.
 
@@ -137,19 +137,19 @@ Her recorded pilot week had 153 conversations and 202 turns, with p95 at 5.5 sec
 > [!more] How we read the week
 > The week is saved data in the repo (`evals/first_week/traces.jsonl`): 153 conversations and 202 turns on Penny's three pilot-week prompts, v1 to v3. It is not a live store. `evals/monitor.py` computes every number from those traces, and no model is called. To see the wait numbers yourself: `uv run python -c "from evals import monitor; t = monitor.report(monitor.traces_for('first_week'))['total']; print(t['p50_ms'], t['mean_ms'], t['p95_ms'])"`. One week of 202 turns shows what the numbers look like, and tells you nothing about a normal week at another store.
 
-Her full prompt (v1) averaged 4,231 tokens a turn and the shorter v2 averaged 3,801, about 10% fewer. Yet the code check `return_without_yes` flagged all three returns v2 started; v1 had three flags too, but out of 11 returns. Set `LLM_PRICE_IN` and `LLM_PRICE_OUT` in `.env` and her Monitor page turns tokens into dollars. Her six signals are in `evals/online.py`: in the week 14 customers asked for a person and 5 rephrased.
+Her full prompt (v1) averaged 4,231 tokens a turn and the shorter v2 averaged 3,801, about 10% fewer. Yet the code check `return_without_yes`, which flags a return started before the customer said yes, flagged all three returns v2 started. On v1 it flagged three of 11. Her Monitor page turns tokens into dollars once you give it your model's prices. Her six signals are in `evals/online.py`: in the week 14 customers asked for a person and 5 rephrased.
 
 Hand-offs rose from 1 of 113 turns on v1 to 4 of 63 on v2, far under her 25% hand-off line, so no behavior alert went off ([how to ship a prompt change safely](/blog/how-to-ship-a-prompt-change-safely) has the story). Her six alert lines sit in `evals/monitor.py`.
 
 [fig: lines]
 
-The error line caught the bad day: Wednesday 18 November, when the model couldn't be reached on 7 of 37 turns (18.9%). The failed-check line fired on five of the seven days, three of the four old-prompt days among them. The hand-off line (25%) and the slow line (10 seconds) never fired. [Unit 12, on watching an agent,](/learn/watch#alerts) has you drag the lines on this same week. Try it below.
+The error line caught the bad day: Wednesday 18 November, when the model couldn't be reached on 7 of 37 turns (18.9%). The failed-check line fired on five of the seven days, including three of the four days on the old prompt. That line is any flag at all, since each flag is a broken rule worth reading. The hand-off line (25%) and the slow line (10 seconds) never fired. [Unit 12, on watching an agent,](/learn/watch#alerts) has you drag the lines on this same week. Try it below.
 
 [play: alerts]
 
 ## What should you set up on your own agent?
 
-Start with one number for each question, all read from your agent's traces, the saved record of each chat. Then set the line and open every chat it flags.
+Start with one number for each question, all read from your agent's traces, the saved record of each chat. Then set the line and open every chat it flags. The free [LLM trace viewer](/tools/trace) draws one flagged chat's trace span by span, so you can see the step that went wrong.
 
 | Question | Number to read | First alert line | What it showed on Penny's week |
 |---|---|---|---|

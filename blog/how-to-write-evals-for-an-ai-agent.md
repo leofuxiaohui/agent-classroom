@@ -105,11 +105,11 @@ figures:
       - {title: "The whole set reruns", text: "before every change, not only the new case."}
     caption: A chat where the agent did right, or where the provider was down, fails the last check and stays out.
 ---
-A customer wants to send back a kettle. The store's AI service agent takes the order number and the reason as a yes and starts a return the customer never agreed to.
+A customer wants to send back a kettle. The store's AI service agent reads the order number and the reason as a yes and starts a return the customer never agreed to.
 
-Someone fixes the prompt with one sentence. Next week a shorter prompt is due to ship. How would you know it won't bring the failure back?
+A developer fixes it with one sentence in the agent's prompt, its standing instructions. Next week a shorter rewrite of that prompt is due to ship. How would you know it won't bring the failure back?
 
-Save the failure as an eval case and run it. In one agent's test, a case like this passed 1 of 3 runs before the fix and 3 of 3 after. Along the way a check failed a correct reply, and a case with nothing changed passed 10 of 10 runs, then 8 of 10.
+Save the failure as an eval case and run it. In one agent's test, a case like this passed 1 of 3 runs before the fix and 3 of 3 after. Along the way we saw a check fail a correct reply, and a case pass 10 of 10 runs, then 8 of 10, with nothing changed.
 
 A case counts only once it has failed on the broken version and then passed every run after the fix.
 
@@ -141,7 +141,7 @@ Anthropic's [guide to agent evals](https://www.anthropic.com/engineering/demysti
 
 One run proves little, because the same messages can get a different reply each time. Run each case several times, and a mixed result means flaky. A case that passes 2 of 3 is not fixed: one customer in three would get the failure.
 
-Count two numbers. pass^3 counts cases that passed every one of 3 runs, and pass@3 counts cases that passed at least once. Quote pass^3, because a customer gets one try, and pass@3 only says the agent can do it. Anthropic's guide makes the same split: a 75% pass rate per run gives about 42% for pass^3.
+Count two numbers. pass^3 counts cases that passed every one of 3 runs, and pass@3 counts cases that passed at least once. Quote pass^3, because a customer gets one try, and pass@3 only says the agent can do it. Anthropic's guide makes the same split: a 75% pass rate per run gives about 42% for pass^3 (0.75 × 0.75 × 0.75).
 
 Hamel Husain's [advice on evals](https://hamel.dev/blog/posts/evals/) treats the right pass rate as a product decision and says it needn't be 100%. The views fit: his bar is for a whole suite, where some cases are hard on purpose. A case that guards a fixed failure gets a stricter bar, every run.
 
@@ -165,7 +165,7 @@ In `evals/cases.yaml` each case lists its `turns` and an `expect` block with che
 
 The 2026-12-03 entry in `benchmarks/LOG.md` shows the red and the green. After one line was added to `agent/prompt.md`, the case `w034-reason-is-not-yes` went from 1 of 3 to 3 of 3. It cost something: tokens per case rose from 5,479 to 5,779, because she now asks one more question before a return. [Fail, then pass](/learn/tests#redgreen) runs Maya's case on today's prompt and on a shorter one due Friday, so you see which fails.
 
-Across Penny's 23 cases on 2026-12-03, before the file grew to 26, pass^3 was 21 of 23 and pass@3 was 23 of 23, with 67 of 69 runs passing. Her smashed-mugs case is the unchanged one that passed 10 of 10 and then 8 of 10, on 2026-11-30.
+On 2026-12-03 Penny had 23 cases (the file holds 26 now). pass^3 was 21 of 23 and pass@3 was 23 of 23, with 67 of 69 runs passing. Her smashed-mugs case is the unchanged one that passed 10 of 10 and then 8 of 10, on 2026-11-30.
 
 [fig: threeways]
 

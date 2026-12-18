@@ -35,7 +35,7 @@ def test_the_page_is_public_with_its_faq_and_structured_data():
     r = client.get("/tools/rag")
     assert r.status_code == 200
     page = r.text
-    assert "<title>RAG simulator: see how retrieval-augmented generation works" in page
+    assert "<title>RAG simulator, step by step" in page
     assert 'id="rs"' in page and "/static/tools/rag.js?v=" in page and "/static/tools/rag.css?v=" in page
     for q, *_ in rag_sim.FAQ:
         assert html.escape(q) in page, q

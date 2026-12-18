@@ -7,8 +7,8 @@ its print, web/art/tools-<key>-hero.webp, in the blog's green-and-gold style, as
 """
 import html
 
-from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import HTMLResponse, PlainTextResponse
 
 import seo
 from workshop import chef, decide_sim, detective, rag_sim, redteam, roi_calc, trace_sim
@@ -81,3 +81,41 @@ def render(base: str) -> str:
 @router.get(PATH, response_class=HTMLResponse)
 def page(request: Request):
     return HTMLResponse(render(seo.base_url(request)))
+
+
+# ---- each tool in words, for agents that run no script: /tools/<key>.md, and all of them in /llms-full.txt -----------
+MODULES = {"rag": rag_sim, "roi": roi_calc, "trace": trace_sim, "redteam": redteam, "decide": decide_sim,
+           "detective": detective, "chef": chef}
+
+
+def updated(key: str):
+    """When a tool last changed (seo.tool_changed): its sitemap lastmod and its page's dateModified."""
+    return seo.tool_changed(key, f"{MODULES[key].__name__.rsplit('.', 1)[-1]}.py")
+
+
+def markdown(key: str, base: str) -> str:
+    """A tool as Markdown: what it is and does, what the page shows when it's drawn by a script (the red-team and
+    decision model simulators), its questions, and where the course and the blog teach it."""
+    m = MODULES[key]
+    path, name, what, *_ = next(t for t in TOOLS if t[-1] == key)
+    faq = m.faq() if callable(getattr(m, "faq", None)) else m.FAQ
+    by = {p["slug"]: p for p in seo.posts()}
+    d = updated(key)
+    out = [f"# {m.TITLE}", "", f"> {m.DESCRIPTION}", "",
+           f"{name}, a free tool from {seo.SITE_NAME}: {what} It runs in the browser at {base}{path}"
+           + (f" (last changed {d.isoformat()})." if d else "."), ""]
+    if hasattr(m, "markdown"):
+        out += [m.markdown(), ""]
+    out += ["## Questions", ""] + [f"### {q}\n\n{a}\n" for q, a in faq]
+    out += ["## In the free course", ""] + [f"- [{t}]({base}{href}): {w}" for href, t, w in m.COURSE]
+    out += ["", "## On the blog", ""] + [f"- [{by[s]['title']}]({base}/blog/{s}.md)" for s in m.POSTS if s in by]
+    return "\n".join(out) + "\n"
+
+
+@router.get("/tools/{key}.md")
+def tool_md(key: str, request: Request):
+    if key not in MODULES:
+        raise HTTPException(404, "No such tool")
+    base = seo.base_url(request)
+    return PlainTextResponse(markdown(key, base), media_type="text/markdown; charset=utf-8", headers={
+        "X-Robots-Tag": "noindex", "Link": f'<{base}{MODULES[key].PATH}>; rel="canonical"'})

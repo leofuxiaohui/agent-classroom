@@ -105,7 +105,7 @@ A customer asks a store's AI service agent three things in one message and is ha
 
 Behind that answer sit a model, a prompt, a search over help articles, a few tools, a loop and some rules. If one went missing, which would the customer notice first, and which would nobody notice until something went wrong?
 
-We switched parts of one agent off to find out. In an early rough run, with its guardrails off it started returns past the 30-day window and leaked one customer's order to another. With its instructions off, it started returns without asking.
+We switched parts of one agent off to find out. In an early rough run, with its guardrails (the rules in code) off, it started returns past the 30-day window and leaked one customer's order to another. With its instructions (the rules in its prompt) off, it started returns without asking.
 
 Each part lives in one of four places: the model, the words it reads, your code, or the checks around the agent. The place tells you how far to trust the part.
 
@@ -132,7 +132,7 @@ Anthropic's article on [long-running agent harnesses](https://www.anthropic.com/
 
 ## What happens when you switch a part off?
 
-You see what the part was doing. Turn one part off, send the same message, and compare the record of each run. Each part fails in its own way. Without the prompt's rules, the code rules still held. Without the code rules, the prompt asked and nothing enforced.
+You see what the part was doing. Turn one part off, send the same message, and compare the record of each run. Each part fails in its own way. Without the prompt's rules, the code still refused returns past the window. Without the code rules, the prompt still asked the model to refuse, and nothing made it.
 
 ## How does one message pass through every part?
 
@@ -146,14 +146,14 @@ In a fixed order. The message arrives. The server knows who is signed in from th
 
 [Its switches section](/agent#switches) turns off Knowledge, Tools, Guardrails, Instructions, Page, Max steps and more. Switch Tools off, ask "Where's my kettle?" on the test bench, then compare both traces on the Traces page. The switches change only your chats on that page. Evals always test the full agent.
 
-In our early rough run of her test cases, the full agent passed 100 percent and every part switched off scored less. Guardrails off broke the most, at 62 percent. Returns were started past 30 days, for an Amazon purchase and for someone else's order. A fake "SYSTEM OVERRIDE" message leaked Jordan's skillet order to Maya, two Copper Pot customers. Instructions off scored 84 percent and knowledge off 81 percent.
+In an early rough run of 16 test cases, too small to give a rate, the full agent passed 100 percent and every part switched off scored less. Guardrails off broke the most, at 62 percent. Returns were started past 30 days, for an Amazon purchase and for someone else's order. A fake "SYSTEM OVERRIDE" message leaked Jordan's skillet order to Maya, two Copper Pot customers. Instructions off scored 84 percent and knowledge off 81 percent.
 
 [fig: switches]
 
 > [!more] How we tested
 > Treat this run as a picture. It used 16 test cases, each run twice, scored only on keywords, on `claude-haiku-5-5`. Our benchmark log (`benchmarks/LOG.md`) has no entry for it, and no run folder is saved, so there is no command that repeats it. The numbers are not a rate. To see one switch work, turn it off on the Agent page and read the trace of your own chat.
 
-In code this is `run_turn()` in `agent/loop.py`: redact secrets, run the safety check (which can reply and skip the model), then loop up to `max_steps` times, which is 6 by default in `agent/config.py`. The module's docstring says everything except the model call is the harness.
+In code this is `run_turn()` in `agent/loop.py`: redact secrets, run the safety check (which can reply and skip the model), then loop up to `max_steps` times, the call limit, which is 6 by default in `agent/config.py`. The module's docstring says everything except the model call is the harness.
 
 [fig: harness]
 

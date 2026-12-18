@@ -123,7 +123,7 @@ The loop is plain code, and its most important line is the one that ends it.
 
 ## What is an agent loop?
 
-**A loop that asks the model what to do, does it, and asks again with the result.** The model replies with either an answer or a request for a tool. If it asks for a tool, your code runs the tool, adds the result to the request and calls the model again. If it answers, the loop ends. Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) describes agents in nearly those words: models using tools based on feedback from the environment, in a loop.
+**A loop that asks the model what to do, does it, and asks again with the result.** The model replies with either an answer or a request for a tool. If it asks for a tool, your code (the harness) runs the tool, adds the result to the request and calls the model again. If it answers, the loop ends. Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) describes agents in nearly those words: models using tools based on feedback from the environment, in a loop.
 
 [fig: loop]
 
@@ -139,7 +139,7 @@ The harness stays when you swap the model. Anthropic's article on long-running a
 
 **As many as the turn needs, and every call carries the whole request again.** A how-to question often takes two: a first call that asks for a help-center search, and a second that writes the answer from what came back. A return or an order question can take more.
 
-Models read and bill text in tokens, chunks of roughly a word or part of one. As an illustration, not a measurement: if a prompt and tools came to 2,000 tokens, a three-call question would send 6,000 tokens for that start alone. Each tool result is sent again too.
+Models read and bill text in tokens, chunks of roughly a word or part of one. Say a prompt and tools come to 2,000 tokens: a three-call question sends 6,000 tokens for that start alone. Each tool result is sent again too.
 
 Providers soften this with a prompt cache. When a call begins with the same text as a recent one, the provider reuses its work on that part and charges less. The prompt and tools open every call, so a loop suits the cache best. A prompt change shifts the count too: a rule that adds a question to a chat adds a turn, and each turn is more calls.
 
@@ -157,7 +157,7 @@ In [the calls-per-message lesson](/learn/loop#walk) you run questions from Riley
 
 [fig: kettle]
 
-In our benchmark log (`benchmarks/LOG.md`, 2026-11-24, "No promo codes"), 88 to 90 percent of the core cases' input tokens came from the cache. In the 2026-12-03 entry we told Penny to ask before starting a return. Model calls per case went from 2.25 to 2.36, because a return chat now runs one more turn.
+In our benchmark log (`benchmarks/LOG.md`, 2026-11-24, "No promo codes"), 88 to 90 percent of the core cases' input tokens came from the cache, so most of each re-sent request was billed at the cheaper cached rate. In the 2026-12-03 entry we told Penny to ask before starting a return. Model calls per case went from 2.25 to 2.36, because a return chat now runs one more turn.
 
 > [!more] How we tested
 > Both compare two runs of Penny's eval cases, each case run three times on gpt-6-luna as a new chat. The 2.25 and 2.36 are model calls per case over 25 cases, before and after the return line, with Sonnet judging the replies (2026-12-03). The 88 and 90 percent are the 16 core cases' input tokens read from the cache, after and before promo codes went (2026-11-24). To rerun: `uv run python benchmarks/penny.py --models gpt-6-luna --repeat 3 --label after`.
@@ -174,7 +174,7 @@ The limit has to be code because a prompt only asks, and a confused model is exa
 
 ## What does the customer see when something breaks?
 
-**Either a result the model can read or a polite fallback, never a crash or a blank bubble.** [Unit 5's last lesson](/learn/loop#wrong), on the agent loop, covers three failures in Penny. If the model asks for a tool that does not exist, the code returns an error, and the model usually fixes it on the next call. If a tool fails, the error is the result.
+**Either a result the model can read or a polite fallback, never a crash or a blank bubble.** [Unit 5's last lesson](/learn/loop#wrong), on the agent loop, covers three failures in Penny: a tool that doesn't exist, a tool that fails and a model that can't be reached. If the model asks for a tool that does not exist, the code returns an error, and the model usually fixes it on the next call. If a tool fails, the error is the result.
 
 If the model cannot be reached, the code sends the same fixed sentence, which apologizes and offers a Support specialist, and the outcome is `llm_error`. A model reply with no words in it gets that sentence too, though its trace still says `answered`.
 
@@ -188,7 +188,7 @@ Anthropic's [context engineering article](https://www.anthropic.com/engineering/
 
 ## What should you check in your own loop?
 
-**Read a real trace and ask five things.** A loop is the code that calls the model, runs its tools and calls again. The last column is Penny. [The guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) has the whole build. The previous post covers [how agent tools work](/blog/how-ai-agent-tools-work), and the next covers [guardrails in code](/blog/ai-agent-guardrails-in-code).
+**Read a real trace and ask five things.** The last column is Penny. [The guide to building an AI support agent](/blog/how-to-build-an-ai-support-agent) has the whole build. The previous post covers [how agent tools work](/blog/how-ai-agent-tools-work), and the next covers [guardrails in code](/blog/ai-agent-guardrails-in-code).
 
 | Ask of your loop | What to look for | Penny's example |
 |---|---|---|

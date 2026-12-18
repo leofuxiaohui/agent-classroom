@@ -10,7 +10,7 @@ track: cases
 kind: Analysis
 units: [plan, value]
 date: 2026-12-07
-updated: 2026-12-11
+updated: 2026-12-18
 keywords: [build vs buy ai support agent, ai support agent cost per resolution, intercom fin pricing, zendesk automated resolution price, ai agent total cost of ownership]
 about: What buying and building an AI customer support agent costs per resolved conversation
 hero:
@@ -138,7 +138,7 @@ A dearer model changes it a lot. The same eval cases cost $17.41 per 1,000 conve
 
 [fig: model]
 
-On the cheapest model, $0.99 is about 7,000 times the model bill, and on Sonnet about 57 times (our arithmetic). A conversation here is one of our eval cases, a short chat that makes about 1.9 model calls a turn. Real chats can run longer, so treat our figure as a floor and measure your own. Each of Penny's real replies below shows what its run cost on Luna, her model.
+One $0.99 resolution is about 7,000 times the model bill for one chat on the cheapest model, and about 57 times on Sonnet (our arithmetic). A conversation here is one of our eval cases, a short test chat that makes about 1.9 model calls per customer message. Real chats can run longer, so treat our figure as a floor and measure your own. Each of Penny's real replies below shows what its run cost on Luna, her model.
 
 [play: cost]
 
@@ -149,7 +149,7 @@ On the cheapest model, $0.99 is about 7,000 times the model bill, and on Sonnet 
 
 ## Why isn't the model the cost that matters?
 
-Because the model fee rounds to zero, the costs that remain are people. A build needs someone to write the spec, the articles and the evals, to read a few chats a week, and to fix what the reading finds. A vendor still needs setup and article upkeep from you. What you hand over is the tooling and the hosting. Both routes pay a person for every chat the agent hands off, and Intercom's Fin, a vendor's AI support agent, charges nothing when the customer asks for a human [2].
+Because the model fee rounds to zero, the costs that remain are people. A build needs someone to write the spec, the articles and the evals, to read a few chats a week, and to fix what the reading finds. A vendor still needs setup and article upkeep from you. What you hand over is the tooling and the hosting. Both routes pay a person for every chat the agent hands off to a human, and Fin charges nothing when the customer asks for one [2].
 
 [fig: lanes]
 
@@ -157,7 +157,7 @@ The course's cost lesson works out a different figure, the cost per resolution o
 
 [course]
 
-In Unit 15 you type a person's cost per ticket for your own team and divide the month's cost by resolved chats, then by every chat. Dividing by every chat counts the chats that fixed nothing as if they were worth something. Penny has no billing code: the unit teaches the sum with a calculator on the page.
+In Unit 15 you type a person's cost per ticket for your own team and divide the month's cost by resolved chats, then by every chat. Dividing by every chat makes the agent look cheaper, because it counts the chats that fixed nothing. Penny has no billing code: the unit teaches the sum with a calculator on the page.
 
 ## Where is the break-even point?
 
@@ -165,13 +165,13 @@ Where your monthly cost of owning the agent equals the vendor's price times the 
 
 Upkeep is an estimate that only you can fill in: the hours a month, times what an hour costs you, plus hosting, plus the build time spread over the months you expect to run it. We have no figure for it and don't offer one.
 
-Here is the sum with made-up numbers. Say upkeep is $800 a month. At $0.99 that equals about 808 resolutions a month. At Zendesk's $1.50 committed price it meets about 533. The vendor bills for every resolution, so its bill grows with volume while your upkeep stays flat. Put your own hours and your own volume in.
+Here is the sum with made-up numbers. Say upkeep is $800 a month. At $0.99 that equals about 808 resolutions a month. At Zendesk's $1.50 committed price it meets about 533. The vendor bills for every resolution, so its bill grows with volume while your upkeep stays flat. Put your own hours and your own volume in. For the build side with your own chats, a person's cost per chat, upkeep and build cost, the free [AI customer service ROI calculator](/tools/roi) shows every line of the sum and when it pays back.
 
 [fig: breakeven]
 
 ## What do the two prices leave out?
 
-Whether the resolutions are real. The two prices are a vendor's price per resolution and your own cost per resolution, and each counts a resolution by its own rule. Say a vendor counts a customer who leaves quietly as resolved [2], and your own rule, like the course's [48-hour reopen rule](/learn/value#resolved), counts a chat that comes back within 48 hours as not resolved.
+Whether the resolutions are real. A vendor's price per resolution and your own cost per resolution each count a resolution by their own rule. Say a vendor counts a customer who leaves quietly as resolved [2], and your own rule, like the course's [48-hour reopen rule](/learn/value#resolved), counts a chat that comes back within 48 hours as not resolved.
 
 Then your count is lower, and your cost per resolution looks higher than the invoice suggests. The course's [spec unit](/learn/plan#number) asks you to write your definition before anyone counts the one number Penny is judged by.
 

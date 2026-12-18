@@ -116,19 +116,19 @@ No. Each message you send starts a call, one request to the model and its reply,
 
 Because each request resends the prompt and every earlier message. You pay by the token, about three quarters of a word. The reply does not grow. The input does, and it is counted again on every call.
 
-A system prompt of a thousand words goes out on every call, before the first customer message. A second call in a turn costs more than a first, because the prompt and the history go with each call.
+A system prompt, the standing instructions the agent sends first, goes out on every call before the first customer message. At a thousand words, that is about 1,300 tokens paid again each time.
 
 ## What does a tool call do to the chat?
 
 It adds to the chat, the list of messages the code keeps, and the addition travels with every later call in the turn. A turn is one customer message and the reply, and it can hold more than one call. When the model asks for a tool, like finding an order, the code runs it and calls the model again.
 
-Call 2 reads everything from scratch too, so the first tool result is sent again. If a turn makes three lookups one after another, the first result goes out three times. A failed lookup is a result like any other: when the order system finds no order, call 2 gets her request and "not found". If the code dropped it, the model could never tell the customer the number was wrong.
+The second call reads everything from scratch too, so it costs more than the first: the tool result rides along with the prompt and the history. If a turn makes three lookups one after another, the first result goes out three times. A failed lookup is a result like any other: when the order system finds no order, the second call gets the model's request and "not found". If the code dropped it, the model could never tell the customer the number was wrong.
 
 ## What happens when the chat gets too long?
 
 Agents send only the newest messages, and the model can't use anything the code dropped. Every model has a limit on how much it can read at once, and a long chat costs more each turn anyway. The LangChain guide names two fixes: cut old messages, or summarize them. OpenAI's [cookbook on session memory](https://developers.openai.com/cookbook/examples/agents_sdk/session_memory) weighs them. Cutting adds no model calls but lets earlier IDs and decisions vanish, and summarizing keeps more but needs another call and can drop a detail.
 
-A made-up chat shows the loss. A customer names the stand mixer in message 1 and asks "how heavy is it?" in message 12. Keeping the newest 4 messages leaves "it" with no product. Four short messages are far under any model's limit, so the cut came from the trimming setting in the code. The model could have read them all.
+A made-up chat shows the loss. A customer names the stand mixer in message 1 and asks "how heavy is it?" in message 12. Keeping the newest 4 messages leaves "it" with no product. All 12 short messages fit far under any model's limit, so the model could have read them all: the cut came from the trimming setting in the code.
 
 [fig: trim]
 
@@ -138,14 +138,14 @@ Papers like [Lost in the Middle](https://arxiv.org/abs/2307.03172) show models u
 
 **Penny**, an open-source AI service agent whose code and test runs are public, remembers this way. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. Her memory is `run_turn()` in `agent/loop.py`: it takes the history, appends the new message, and calls `llm.chat` with the system prompt plus the history. The chats themselves are stored by `agent/conversations.py`.
 
-In her recorded pilot week, Maya's second message named no order, and Penny still answered with no new lookup. In [the course's first memory lesson](/learn/memory#forget) you tell the model your name in call 1, then ask for it in call 2 two ways: as a new request, and with call 1 sent along. Only the second knows.
+In her recorded pilot week, a week of test chats with made-up customers, Maya's second message named no order. Penny still answered it with no new lookup, because the first lookup's result came along with the history. In [the course's first memory lesson](/learn/memory#forget) you tell the model your name in call 1, then ask for it in call 2 two ways: as a new request, and with call 1 sent along. Only the second knows.
 
 [fig: maya]
 
-Her system prompt alone is 1,323 tokens, about 1,000 words. The trace records how many earlier messages each call sent, in its context build span as `history_messages`, and the Traces page shows it. The [Two calls, one turn lesson](/learn/loop#calls) has you follow one turn through both calls and watch what each sends.
+Her system prompt alone is 1,323 tokens, about 1,000 words. Her trace, the saved record of each chat, counts the earlier messages each call sent (`history_messages`), and the Traces page shows it. The [Two calls, one turn lesson](/learn/loop#calls) has you follow one turn through both calls and watch what each sends.
 
 > [!more] How we tested
-> The 1,323 tokens is the prompt before the first message with the Skills switch off, which is the default. It comes from the 23-case benchmark run of 2026-12-01 on Penny's shipped model, gpt-6-luna, saved in `benchmarks/runs/2026-12-01-0931-penny-skills-off`. It is a size, not a pass rate, so it needs only the one count. A different prompt, or the Skills switch on, gives another size (1,042 tokens). The trace of any chat shows the sizes of your own calls.
+> The 1,323 tokens is the prompt before the first message with the Skills switch off, which is the default. It comes from the 23-case benchmark run of 2026-12-01 on Penny's shipped model, gpt-6-luna, saved in `benchmarks/runs/2026-12-01-0931-penny-skills-off`. It is a size, not a pass rate, so it needs only the one count. With the Skills switch on, her four skills load only when needed, and the prompt measures 1,042 tokens. The trace of any chat shows the sizes of your own calls.
 
 [fig: resend]
 
@@ -161,7 +161,7 @@ Memory across chats is a choice you make fact by fact, and in the [Long-term mem
 
 ## What should you check in your own agent's memory?
 
-Read one real trace (the saved record of a chat) from your agent, then ask five questions of what it sent:
+Read one real trace from your agent, then ask five questions of what it sent:
 
 | Ask | If the answer is no | Penny's version |
 |---|---|---|

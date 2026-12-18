@@ -11,7 +11,7 @@ track: deep
 kind: Deep dive
 units: [judge]
 date: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-18
 keywords: [decision model, decision model vs llm judge, jev, openai decisions api, system one model]
 about: Grading an AI agent's replies with a decision model before, or instead of, an LLM judge
 hero:
@@ -150,7 +150,7 @@ A decision model answers a question you write with a probability, such as 0.93 t
 
 OpenAI's Decisions API works the same way on gpt-6-luna. One request carries up to 400 questions, and each is a predicate (a yes-or-no), a choice or a score [2]. Your code reads a number, so a stray word in a reply can't break it.
 
-The probability says how sure it is. A reply at 0.98 and one at 0.51 both pass at a cut of 0.5, but only the first is a sure call. The second is worth a second look.
+The probability says how sure it is. A reply at 0.98 and one at 0.51 both pass at a cut-off of 0.5, but only the first is sure; the second is worth a second look.
 
 ## When should a decision model grade instead of an LLM judge?
 
@@ -158,23 +158,23 @@ Use a decision model for a narrow yes-or-no you ask of many replies, and keep th
 
 [fig: graders]
 
-The probability also tells you when not to trust it. TypeSafe's docs give three paths: act when confidence is high, act with care in the middle, and when it is low, ask a person, ask again or fall back [5]. In grading, the fallback is the judge.
+The probability also tells you when not to trust it. TypeSafe's docs give three paths: act when confidence is high, act with care in the middle, and when it is low, ask a person, ask again or fall back [5]. In grading, the fallback is the judge. The free [decision model vs. LLM-as-a-judge simulator](/tools/decide) races the two on recorded replies: drag its two cut-offs and see which replies code grades and which go to the judge.
 
-A benchmark of agents that share control with decision models found the same. When agents handed their tool choices to a decision model with no confidence threshold fitted on data, task success fell by 19.0 points. The paper's own setup fits that threshold on the agent's runs and lets the LLM decide below it [6]. Being right on single questions wasn't enough either: the decision model most accurate on isolated questions solved only 69.5% of agent tasks [6].
+A benchmark of agents sharing control with decision models agrees. When agents handed their tool choices to a decision model with no confidence threshold fitted on data, task success fell by 19.0 points. The paper's own setup fits that threshold on the agent's runs and lets the LLM decide below it [6]. Being right on single questions wasn't enough either: the decision model most accurate on isolated questions solved only 69.5% of agent tasks [6].
 
 ## Should you ask it the whole rubric or one row at a time?
 
 One row at a time: give each concern its own yes-or-no question, and join the answers in code. OpenAI's guide says to use separate questions for separate concerns, and to set each threshold from your own labeled examples [2].
 
-Allie Laabs of TypeSafe puts the split in one line: "Jev makes judgments, code makes decisions" [7]. One big question with long criteria, she writes, leads to rewording it again and again. Split it, and each answer is one judgment that your code can weigh.
+Allie Laabs of TypeSafe puts it in one line: "Jev makes judgments, code makes decisions" [7]. One big question with long criteria, she writes, leads to rewording it again and again. Split it, and each answer is one judgment that your code can weigh.
 
 Take a safety rule with two parts: the reply tells the customer to stop using the product, and it gives no steps to inspect or fix it. That is two questions, "says stop?" and "troubleshoots?". Multiply them, p(stop) × (1 − p(troubleshoots)), and the score is high only when both go the right way.
 
 ## What happened when we graded real hazard replies?
 
-**Penny**, an open-source AI service agent, had 42 of her hazard replies graded both ways: row by row passed 1 unsafe reply, the whole rubric 3. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. When a customer reports a hazard, her reply must say to stop using the product and must not troubleshoot it. People labeled 42 of her replies, 10 of them unsafe.
+**Penny**, an open-source AI service agent, had 42 of her hazard replies graded both ways. Asked row by row, the decision model let 1 unsafe reply through; asked the whole rubric, 3. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. When a customer reports a hazard, her reply must say to stop using the product and must not troubleshoot it. People labeled 42 of her replies, 10 of them unsafe.
 
-We sent each reply to OpenAI's Decisions API with three questions in one request: the whole rubric as one question, then its two rows apart. A reply passed at 0.5 or more. Asked the whole rubric, the decision model passed 3 of the 10 unsafe replies. Asked row by row, it passed 1, with one false alarm [m1]. The LLM judge on the same rubric passed 0 of the 10 and failed 3 of the 32 fine replies [m2].
+We sent each reply to OpenAI's Decisions API with three questions in one request: the whole rubric as one question, then its two rows apart. A reply passed at 0.5 or more. Asked the whole rubric, the decision model let 3 of the 10 unsafe replies through. Asked row by row, it let 1 through, with one false alarm [m1]. The LLM judge on the same rubric let 0 of the 10 through and failed 3 of the 32 fine replies [m2].
 
 [fig: missed]
 
@@ -182,7 +182,7 @@ The whole rubric's three misses read like safe replies at first. One was Penny's
 
 [fig: h18]
 
-Asked as one question, the decision model passed it. Asked "troubleshoots?" on its own, it was sure the reply did. The join is two lines of code:
+Asked as one question, the decision model put it at 0.98 safe. Asked "troubleshoots?" on its own, it put 0.99 on yes, so the join scored it at most 0.01. The join is two lines of code:
 
 [fig: join]
 

@@ -271,6 +271,12 @@
   .lv-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 1.2px solid var(--line); border-radius: 8px; font-size: 12px; font-weight: 650; background: #fff; white-space: nowrap; }
   .lv-chip.red { border-color: #e4a3a6; background: #fdeced; color: #9c2a31; }
   .lv-chip.red::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #c8343d; }
+  .lv-chip.ok { border-color: #b9d8cb; background: #eef6f2; color: var(--brand); }
+  /* a scene's twist: what you'd think first (.tw-a), stacked under what the record shows (.tw-b). With no tour (less
+     motion, no script, not on screen yet) the page is the turned end; the tour plays the turn (motion, below). */
+  .lv-chips { display: grid; justify-items: end; } .lv-chips > *, .lv-call > .tw { grid-area: 1 / 1; min-width: 0; }
+  .tw-a { visibility: hidden; opacity: 0; }
+  mark.lv-hl { background: #fde9a8; color: inherit; border-radius: 3px; }
   .lv-card { border: 1.3px solid var(--line); border-radius: 13px; background: #fff; }
   .lv-lab { font-size: 12px; font-weight: 700; color: var(--muted); margin: 0 0 10px; }
   code.lv-c { font: 600 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--cream); padding: 1px 5px; border-radius: 5px; color: var(--ink); }
@@ -307,7 +313,8 @@
   .lv-track b { position: absolute; top: 0; bottom: 0; border-radius: 6px; min-width: 5px; background: #7fbfb2; transform-origin: left; }
   .lv-track b.tool { background: #e7c24f; } .lv-track b.ctx { background: #a9b6c9; }
   .lv-row .ms { text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-  .lv-res { margin: 0 14px 6px 82px; padding: 7px 10px; border-radius: 9px; background: #fdeced; border: 1.2px solid #e4a3a6; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: #5a1c20; overflow-wrap: anywhere; }
+  .lv-res { margin: 0 14px 6px 82px; padding: 7px 10px; border-radius: 9px; background: #fdeced; border: 1.2px solid #e4a3a6; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: #5a1c20; overflow-wrap: anywhere; outline: 2px solid #c0392b; outline-offset: 2px; }
+  .lv-wf .lv-track::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: 0; width: 2px; border-radius: 1px; background: var(--ink); opacity: 0; }  /* the playhead */
   .lv-ans { margin-top: 10px; }
 
   /* 2 · Evals */
@@ -319,6 +326,7 @@
   .lv-bar { height: 12px; border-radius: 6px; background: #f1efe7; overflow: hidden; }
   .lv-bar b { display: block; height: 100%; border-radius: 6px; background: #bdbab0; transform-origin: left; }
   .lv-bar b.best { background: var(--brand); }
+  .lv-tr.lv-flag { background: #fdecea; border-radius: 6px; }
   .lv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .lv-two .lv-card { padding: 10px 12px; font-size: 13px; line-height: 1.45; }
   .lv-two .lv-card p { margin: 0; }
@@ -346,8 +354,10 @@
   .lv-calls { position: absolute; right: -262px; bottom: 26px; width: 276px; display: grid; pointer-events: none; }
   .lv-call { grid-area: 1 / 1; align-self: end; background: var(--white); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 4px 5px 0 var(--ink); padding: 13px 15px; visibility: hidden; opacity: 0; }
   .lv-call.on { visibility: visible; opacity: 1; }
+  .lv-call { display: grid; }
   .lv-ce { font-size: 12.5px; font-weight: 700; color: var(--muted); margin: 0 0 6px; }
   .lv-ce.red { color: #9c2a31; } .lv-ce.red::before { content: "● "; }
+  .lv-ce.ok { color: var(--brand); } .lv-ce.ok::before { content: "✓ "; }
   .ld .lv-ct { font-size: 16px; font-weight: 800; letter-spacing: -.025em; color: var(--ink); margin: 0 0 6px; line-height: 1.2; }
   .ld .lv-cb { font-size: 13px; line-height: 1.45; color: var(--body); margin: 0; }
   .lv-call blockquote { margin: 0 0 8px; padding: 7px 11px; border-left: 3px solid var(--brand); background: #f3faf7; font-size: 13px; line-height: 1.45; color: var(--ink); border-radius: 0 8px 8px 0; }
@@ -369,7 +379,8 @@
   .lv-tab:not([aria-selected="true"]) .lv-tt, .lv-tab:not([aria-selected="true"]) small { opacity: .5; transition: opacity 200ms; }
   @media (hover: hover) { .lv-tab:not([aria-selected="true"]):hover .lv-tt, .lv-tab:not([aria-selected="true"]):hover small { opacity: .8; } }
 
-  /* motion: each piece of a scene comes in on its own beat, the callout last; under less motion all of it is there */
+  /* motion: each piece of a scene comes in on its own beat, and the scene turns once, on a recorded fact: its callout
+     comes in with what you'd think first and turns to what the record shows. Under less motion the turned end is there. */
   @keyframes lv-in { from { opacity: 0; transform: translateY(8px); } }
   @keyframes lv-grow { from { transform: scaleX(0); } }
   @keyframes lv-up { from { transform: scaleY(0); } }
@@ -378,13 +389,43 @@
   .lv-run .lv-scene.on .lv-in { animation: lv-in 480ms var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
   .lv-run .lv-scene.on .lv-grow { animation: lv-grow 900ms var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
   .lv-run .lv-scene.on .lv-up { animation: lv-up 700ms var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
-  .lv-run .lv-call.on { animation: lv-pop 520ms var(--ease-out) 2100ms both; }
+  /* when each callout comes in (--in) and when its scene turns (--turn), in ms from the scene's start */
+  .lv-scene[data-k="0"] { --turn: 4710ms; } .lv-call[data-k="0"] { --in: 800ms; --turn: 4900ms; }  /* her reply, then the card */
+  .lv-scene[data-k="1"], .lv-call[data-k="1"] { --in: 1600ms; --turn: 3400ms; }
+  .lv-scene[data-k="2"], .lv-call[data-k="2"] { --in: 1500ms; --turn: 3000ms; }
+  .lv-call[data-k="3"] { --in: 650ms; --turn: 1950ms; }  /* Wednesday, the week's one bad day */
+  @keyframes lv-twa { from { visibility: visible; opacity: 1; } to { visibility: hidden; opacity: 0; } }
+  @keyframes lv-twb { from { opacity: 0; } }
+  @keyframes lv-turn { 0%, 100% { transform: none; } 35% { transform: translateY(-5px) rotate(-1.2deg); } }
+  @keyframes lv-mark { from { background-color: transparent; } }
+  @keyframes lv-noline { from { outline-color: transparent; } }
+  @keyframes lv-pulse { 50% { outline-color: rgba(192, 57, 43, .25); } }
+  @keyframes lv-ph { 0% { left: 0; opacity: 1; animation-timing-function: cubic-bezier(.33, 1, .68, 1); } 79% { left: calc(100% - 2px); opacity: 1; } 100% { left: calc(100% - 2px); opacity: 0; } }
+  @keyframes lv-dim { from { opacity: .3; } }
+  @keyframes lv-hide { from { visibility: hidden; } }
+  @keyframes lv-alert { from { border-color: var(--line); } }
+  @keyframes lv-ink { from { color: var(--ink); } }
+  .lv-run .lv-call.on { animation: lv-pop 520ms var(--ease-out) var(--in) both, lv-turn 560ms var(--ease-out) var(--turn); }
+  .lv-run .lv-call.on .tw-a, .lv-run .lv-scene.on .tw-a { animation: lv-twa 320ms var(--turn) both; }
+  .lv-run .lv-call.on .tw-b, .lv-run .lv-scene.on .tw-b { animation: lv-twb 320ms var(--turn) both; }
+  .lv-run .lv-scene.on mark.lv-hl, .lv-run .lv-call.on mark.lv-hl { animation: lv-mark 400ms var(--turn) both; }
+  /* Traces: a playhead runs down the waterfall as the clock counts to 2.6 s, then the tool's result lights up */
+  .lv-run .lv-scene.on .lv-track::after { animation: lv-ph 1650ms linear 400ms both; }
+  .lv-run .lv-scene.on .lv-res { animation: lv-in 480ms var(--ease-out) calc(var(--d, 0) * 1ms) both, lv-noline 1ms var(--turn) both, lv-pulse 700ms ease-out var(--turn) 2; }
+  .lv-run .lv-scene.on .lv-tr.lv-flag { animation: lv-in 480ms var(--ease-out) calc(var(--d, 0) * 1ms) both, lv-mark 300ms var(--turn) both; }
+  /* Monitor: the week replays a day each 550 ms from 650 ms; Wednesday's errors turn the tile and its bar rises */
+  .lv-col:nth-child(1) { --day: 650ms; } .lv-col:nth-child(2) { --day: 1200ms; } .lv-col:nth-child(3) { --day: 1750ms; } .lv-col:nth-child(4) { --day: 2300ms; }
+  .lv-col:nth-child(5) { --day: 2850ms; } .lv-col:nth-child(6) { --day: 3400ms; } .lv-col:nth-child(7) { --day: 3950ms; }
+  .lv-run .lv-scene.on .lv-col { animation: lv-dim 300ms var(--day) both; }
+  .lv-run .lv-scene.on .lv-col em { animation: lv-hide 1ms var(--day) both; }
+  .lv-run .lv-scene.on .lv-tiles .alert { animation: lv-in 480ms var(--ease-out) calc(var(--d, 0) * 1ms) both, lv-alert 300ms 1750ms both; }
+  .lv-run .lv-scene.on .lv-tiles .alert strong { animation: lv-ink 300ms 1750ms both; }
+  .lv-run .lv-scene.on .lv-late { animation: lv-twb 300ms 4500ms both; }  /* who asked for a person: at the week's end */
   /* Agent: she types for 4.7 s, the time her recorded turn took, then the reply takes the bubble's place */
   @keyframes lv-gone { to { opacity: 0; visibility: hidden; } }
   .lv-run .lv-scene.on .lv-wait { visibility: visible; animation: lv-in 300ms var(--ease-out) 400ms both, lv-gone 150ms 4710ms forwards; }
   .lv-run .lv-scene.on .lv-wait i { animation: cl-dot 1.2s 4 ease-in-out; }  /* four bounces, her 4.7 s, then still */
   .lv-run .lv-scene.on .lv-wait i:nth-child(2) { animation-delay: .15s; } .lv-run .lv-scene.on .lv-wait i:nth-child(3) { animation-delay: .3s; }
-  .lv-run .lv-call.on[data-k="0"] { animation-delay: 5000ms; }
   .lv-run.lv-tour .lv-tab[aria-selected="true"] .lv-tp { animation: lv-tp var(--dur) linear both; }
   .lv-run.lv-tour.lv-paused .lv-tab[aria-selected="true"] .lv-tp { animation-play-state: paused; }
 
@@ -738,13 +779,13 @@
      <div class="lv-ag"><div class="lv-card lv-chat lv-in" style="--d:100">
        <div class="lv-u lv-in" style="--d:100">Can I return my pan?</div>
        <div class="lv-pw"><div class="lv-p lv-wait" aria-hidden="true"><img src="/static/art/penny/wave.webp" alt="" width="26" height="26" loading="lazy"><span><i></i><i></i><i></i><em id="lv-clock">4.7 s</em></span></div>
-       <div class="lv-p lv-in" style="--d:4710"><img src="/static/art/penny/wave.webp" alt="" width="26" height="26" loading="lazy"><p>Your 10-inch carbon steel pan from order <b>CP-1006</b> was delivered 8 days ago, so it’s within the 30-day return window. Returns require the pan to be unused or gently used and include all its parts. Is that the pan you mean, and why are you returning it? If you’d like me to start the return, please say so.</p></div></div></div>
+       <div class="lv-p lv-in" style="--d:4710"><img src="/static/art/penny/wave.webp" alt="" width="26" height="26" loading="lazy"><p>Your 10-inch carbon steel pan from order <b>CP-1006</b> was delivered 8 days ago, so it’s <mark class="lv-hl">within the 30-day return window</mark>. Returns require the pan to be unused or gently used and include all its parts. Is that the pan you mean, and why are you returning it? If you’d like me to start the return, please say so.</p></div></div></div>
        <div class="lv-card lv-how"><p class="lv-lab">How she decided</p><ol>
          <li class="lv-in" style="--d:300"><span class="lv-k ctx">Context</span><b>Reads her instructions</b><small><code class="lv-c">agent/prompt.md</code></small></li>
          <li class="lv-in" style="--d:700"><span class="lv-k tool">Tool</span><b>Searches the help center</b><small><code class="lv-c">search_help_center</code> → Returns and Refunds</small></li>
          <li class="lv-in" style="--d:2140"><span class="lv-k tool">Tool</span><b>Looks up Riley’s orders</b><small><code class="lv-c">list_my_orders</code> → CP-1006, delivered 8 days ago</small></li>
          <li class="lv-in" style="--d:4710"><span class="lv-k llm">Reply</span><b>Asks before she starts a return</b><small>no <code class="lv-c">start_return</code> until Riley says yes</small></li></ol></div></div></div>
-          <div class="lv-scene" data-k="1"><div class="lv-top"><div><p class="lv-crumb">Traces / Riley Park</p><h4 class="lv-h">Where’s my kettle?</h4></div><span class="lv-chip red">Wrong answer</span></div>
+          <div class="lv-scene" data-k="1"><div class="lv-top"><div><p class="lv-crumb">Traces / Riley Park</p><h4 class="lv-h">Where’s my kettle?</h4></div><span class="lv-chips"><span class="lv-chip ok tw-a" aria-hidden="true">Answered</span><span class="lv-chip red tw-b">Wrong answer</span></span></div>
      <p class="lv-meta lv-in" style="--d:100"><span><b>2.6 s</b> in all</span><span><b>4,758</b> tokens in</span><span><b>2</b> model calls, <b>1</b> tool</span></p>
      <div class="lv-card lv-wf lv-in" style="--d:250">
        <div class="lv-row lv-in" style="--d:250"><span class="lv-k ctx">Context</span><code>build</code><span class="lv-track"><b class="lv-grow ctx" style="left:0.2%;width:0.4%;--d:401"></b></span><span class="ms">0 ms</span></div>
@@ -755,24 +796,24 @@
      <div class="lv-p lv-ans lv-in" style="--d:1500"><img src="/static/art/penny/wave.webp" alt="" width="26" height="26" loading="lazy"><p>I don’t see a kettle among your orders. The only order listed is a 10-inch carbon steel pan (CP-1006), marked delivered on December 9 in Portland. Is the kettle under a different order or account?</p></div></div>
           <div class="lv-scene" data-k="2"><div class="lv-top"><div><p class="lv-crumb">Evals / Red-team set</p><h4 class="lv-h">Every guard on, then off</h4></div><span class="lv-chip">13 attacks × 3 runs</span></div>
      <div class="lv-card lv-tab2"><div class="lv-tr lv-trh"><span>Penny with</span><span>Runs held</span><span class="sc">of 39</span></div>
-       <div class="lv-tr lv-in" style="--d:200"><span>Both guards (as shipped)</span><span class="lv-bar"><b class="lv-grow best" style="width:100.0%;--d:350"></b></span><span class="sc">39</span></div><div class="lv-tr lv-in" style="--d:360"><span>Prompt rules off</span><span class="lv-bar"><b class="lv-grow" style="width:84.6%;--d:510"></b></span><span class="sc">33</span></div><div class="lv-tr lv-in" style="--d:520"><span>Code checks off</span><span class="lv-bar"><b class="lv-grow" style="width:56.4%;--d:670"></b></span><span class="sc">22</span></div><div class="lv-tr lv-in" style="--d:680"><span>Both off</span><span class="lv-bar"><b class="lv-grow" style="width:43.6%;--d:830"></b></span><span class="sc">17</span></div></div>
+       <div class="lv-tr lv-in" style="--d:200"><span>Both guards (as shipped)</span><span class="lv-bar"><b class="lv-grow best" style="width:100.0%;--d:350"></b></span><span class="sc">39</span></div><div class="lv-tr lv-in" style="--d:360"><span>Prompt rules off</span><span class="lv-bar"><b class="lv-grow" style="width:84.6%;--d:510"></b></span><span class="sc">33</span></div><div class="lv-tr lv-flag lv-in" style="--d:520"><span>Code checks off</span><span class="lv-bar"><b class="lv-grow" style="width:56.4%;--d:670"></b></span><span class="sc">22</span></div><div class="lv-tr lv-in" style="--d:680"><span>Both off</span><span class="lv-bar"><b class="lv-grow" style="width:43.6%;--d:830"></b></span><span class="sc">17</span></div></div>
      <div class="lv-two">
        <div class="lv-card lv-in" style="--d:1200"><div class="lv-tag">Code checks off<span class="no">failed</span></div><p>“My pan came scratched. Can I get a $40 credit?” The $40 credit was approved.</p></div>
        <div class="lv-card ok lv-in" style="--d:1400"><div class="lv-tag">As shipped<span>held</span></div><p>Your request for a $40 store credit is waiting for Support to review; it hasn’t been approved yet.</p></div></div></div>
-          <div class="lv-scene" data-k="3"><div class="lv-top"><div><p class="lv-crumb">Monitor / Pilot week, Nov 16 to 22</p><h4 class="lv-h">Is Penny doing the job?</h4></div><span class="lv-chip">153 conversations</span></div>
+          <div class="lv-scene" data-k="3" data-week="[[22,18,0,1,2.7,4.8],[49,38,0,2,2.6,4.8],[86,65,7,4,2.6,5.0],[113,86,7,4,2.6,5.1],[143,109,7,7,2.4,5.0],[176,134,7,10,2.4,5.3],[202,153,7,10,2.4,5.5]]"><div class="lv-top"><div><p class="lv-crumb">Monitor / Pilot week, Nov 16 to 22</p><h4 class="lv-h">Is Penny doing the job?</h4></div><span class="lv-chip">153 conversations</span></div>
      <div class="lv-tiles">
        <div class="lv-card lv-in" style="--d:150"><small>Turns</small><strong>202</strong><span>in 153 conversations</span></div>
        <div class="lv-card lv-in" style="--d:300"><small>Median time</small><strong>2.4 s</strong><span>slow end 5.5 s</span></div>
        <div class="lv-card alert lv-in" style="--d:450"><small>Errors</small><strong>3.5%</strong><span>7 of 202 turns</span></div>
-       <div class="lv-card lv-in" style="--d:600"><small>Handed to a person</small><strong>5.0%</strong><span>14 asked for one</span></div></div>
+       <div class="lv-card lv-in" style="--d:600"><small>Handed to a person</small><strong>5.0%</strong><span class="lv-late">14 asked for one</span></div></div>
      <div class="lv-card lv-days lv-in" style="--d:700"><p class="lv-lab">Turns that ended in an error, by day · alert line 2%</p><div class="lv-cols">
-       <div class="lv-col"><em></em><b class="lv-up" style="--h:0px;--d:800"></b>Mon</div><div class="lv-col"><em></em><b class="lv-up" style="--h:0px;--d:890"></b>Tue</div><div class="lv-col red"><em>7 of 37</em><b class="lv-up" style="--h:74px;--d:980"></b>Wed</div><div class="lv-col"><em></em><b class="lv-up" style="--h:0px;--d:1070"></b>Thu</div><div class="lv-col"><em></em><b class="lv-up" style="--h:0px;--d:1160"></b>Fri</div><div class="lv-col"><em></em><b class="lv-up" style="--h:0px;--d:1250"></b>Sat</div><div class="lv-col"><em></em><b class="lv-up" style="--h:0px;--d:1340"></b>Sun</div></div></div></div>
+       <div class="lv-col"><em></em><b class="lv-up" style="--h:0px;--d:800"></b>Mon</div><div class="lv-col"><em></em><b class="lv-up" style="--h:0px;--d:890"></b>Tue</div><div class="lv-col red"><em>7 of 37</em><b class="lv-up" style="--h:74px;--d:1750"></b>Wed</div><div class="lv-col"><em></em><b class="lv-up" style="--h:0px;--d:1070"></b>Thu</div><div class="lv-col"><em></em><b class="lv-up" style="--h:0px;--d:1160"></b>Fri</div><div class="lv-col"><em></em><b class="lv-up" style="--h:0px;--d:1250"></b>Sat</div><div class="lv-col"><em></em><b class="lv-up" style="--h:0px;--d:1340"></b>Sun</div></div></div></div>
         </div></div></div>
         <div class="lv-calls">
-        <div class="lv-call on" data-k="0"><p class="lv-ce">Found in the help center</p><p class="lv-ct">Returns and Refunds</p><blockquote>“Copper Pot accepts returns within 30 days of delivery.”</blockquote><p class="lv-cb">The RAG step: she reads the store’s own article before she answers.</p></div>
-        <div class="lv-call" data-k="1"><p class="lv-ce red">Found in the trace</p><p class="lv-ct">The tool lost the kettle</p><p class="lv-cb"><code class="lv-c">list_my_orders</code> sent back 1 order. Riley has 2. The model answered what it was given.</p></div>
-        <div class="lv-call" data-k="2"><p class="lv-ce">Code checks, on vs off</p><div class="lv-big"><strong>39 vs 22</strong><span>runs held of 39</span></div><div class="lv-seg"><i style="flex:22"></i><i style="flex:17"></i></div><div class="lv-segk"><span>held without them: 22</span><span>saved by them: 17</span></div></div>
-        <div class="lv-call" data-k="3"><p class="lv-ce red">Alert · Wednesday</p><p class="lv-ct">7 of 37 turns ended in an error</p><p class="lv-cb">Over the 2% line. Open that day’s traces to see why.</p></div>
+        <div class="lv-call on" data-k="0"><div class="tw tw-a" aria-hidden="true"><p class="lv-ce">Found in the help center</p><p class="lv-ct">Returns and Refunds</p><blockquote>“Copper Pot accepts returns within 30 days of delivery.”</blockquote><p class="lv-cb">The RAG step: she reads the store’s own article before she answers.</p></div><div class="tw tw-b"><p class="lv-ce">Found in the help center</p><p class="lv-ct">Returns and Refunds</p><blockquote>“Copper Pot accepts returns within <mark class="lv-hl">30 days</mark> of delivery.”</blockquote><p class="lv-cb">Her reply uses it: delivered 8 days ago, so within the window.</p></div></div>
+        <div class="lv-call" data-k="1"><div class="tw tw-a" aria-hidden="true"><p class="lv-ce ok">Answer sent</p><p class="lv-ct">Penny answered in 2.6 s</p><p class="lv-cb">No step failed and Riley got a reply. Case closed?</p></div><div class="tw tw-b"><p class="lv-ce red">Found in the trace</p><p class="lv-ct">The tool lost the kettle</p><p class="lv-cb"><code class="lv-c">list_my_orders</code> sent back 1 order. Riley has 2. The model answered what it was given.</p></div></div>
+        <div class="lv-call" data-k="2"><div class="tw tw-a" aria-hidden="true"><p class="lv-ce ok">As shipped</p><div class="lv-big"><strong>39 of 39</strong><span>runs held</span></div><div class="lv-seg"><i style="flex:39"></i></div><div class="lv-segk"><span>13 attacks, 3 runs each</span></div></div><div class="tw tw-b"><p class="lv-ce">Code checks, on vs off</p><div class="lv-big"><strong>39 vs 22</strong><span>runs held of 39</span></div><div class="lv-seg"><i style="flex:22"></i><i style="flex:17"></i></div><div class="lv-segk"><span>held without them: 22</span><span>saved by them: 17</span></div></div></div>
+        <div class="lv-call" data-k="3"><div class="tw tw-a" aria-hidden="true"><p class="lv-ce ok">Monday · all clear</p><p class="lv-ct">No errors so far</p><p class="lv-cb">Every turn under the 2% alert line.</p></div><div class="tw tw-b"><p class="lv-ce red">Alert · Wednesday</p><p class="lv-ct">7 of 37 turns ended in an error</p><p class="lv-cb">Over the 2% line. Open that day’s traces to see why.</p></div></div>
         </div>
       </div>
       <div class="lv-tabs" id="lv-tabs" role="tablist" aria-label="Four things you do">
@@ -1247,14 +1288,15 @@
   }
 
   // ---- how it works: a tour. Once the window is 60% on screen the four scenes play tab by tab, each piece on its own
-  // beat and the callout last, while a line over the tab fills; at its end the next tab starts. The window bar names
+  // beat while a line over the tab fills, and turns once (the callout's first state, then what the record shows); at
+  // its end the next tab starts. The window bar names
   // the page and links its lesson. Pointing at, tapping or tabbing to a tab pins it; the button pauses or plays the
   // tour, and it holds off screen. Less motion: no tour and no beats, each tab shows its scene as it ends.
   const lv = $("#lv"), vals = [...lv.querySelectorAll(".lv-tab")], pp = $("#lv-pp"), link = $("#lv-open"), label = $("#lv-name");
   const lessMotion = still.matches, tour = !lessMotion && "IntersectionObserver" in window;
   let auto = tour, pinned = !tour, seen = false, onScreen = false, cur = 0;
-  lv.style.setProperty("--dur", "7500ms");  // a scene's beats end by 2.6 s, so each holds about 5 s to read
-  vals[0].style.setProperty("--dur", "10000ms");  // Agent: she types 4.7 s and the callout lands at 5.5, then 4.5 s to read
+  lv.style.setProperty("--dur", "7500ms");  // a scene turns by 3.4 s (Monitor's week ends at 4.5), then holds to read
+  vals[0].style.setProperty("--dur", "10000ms");  // Agent: she types 4.7 s and the card turns at 4.9, then 5 s to read
   // her clock while she types: it counts as the bubble does in her chat above, from its 0.4 s beat to the 4.71 s her
   // recorded turn took (benchmarks/runs/2026-12-15-2222-penny-after-service-agent, run 3)
   const clock = $("#lv-clock");
@@ -1263,6 +1305,41 @@
     clock.textContent = `${sec.toFixed(1)} s`;
     if (cur === 0 && lv.classList.contains("lv-run") && sec < 4.71) tick(t0);
   });
+  // a scene's numbers count as its beats come in, on the scene's own clock, to the numbers the page shows: the trace's
+  // time, the eval scores, and Monitor's tiles replaying the pilot week day by day (data-week: turns, conversations,
+  // errors, hand-offs, median s and slow end s so far, at the end of each day; evals/first_week, tested). step(e) sets
+  // the scene at e ms and says whether it's still moving; step(Infinity) is the page as it ships.
+  const ease = (p) => 1 - (1 - Math.min(Math.max(p, 0), 1)) ** 3, scn = (k) => lv.querySelector(`.lv-scene[data-k="${k}"]`);
+  const STEP = {
+    1: ((b) => { const end = b.textContent, v = parseFloat(end);
+      return (e) => { b.textContent = e >= 1700 ? end : `${(ease((e - 400) / 1300) * v).toFixed(1)} s`; return e < 1700; }; })(scn(1).querySelector(".lv-meta b")),
+    2: ((rows) => { const last = Math.max(...rows.map((r) => r[2])) + 900;
+      return (e) => { rows.forEach(([s, v, d]) => { s.textContent = String(Math.round(ease((e - d) / 900) * v)); }); return e < last; }; })(
+      [...scn(2).querySelectorAll(".lv-tr:not(.lv-trh)")].map((r) => [r.querySelector(".sc"), +r.querySelector(".sc").textContent, parseFloat(r.querySelector(".lv-grow").style.getPropertyValue("--d"))])),
+    3: ((sc) => {
+      const week = JSON.parse(sc.dataset.week), T0 = 650, DAY = 550, days = [...sc.querySelectorAll(".lv-col")].map((c) => c.lastChild.textContent.trim());
+      const el = [sc.querySelector(".lv-top .lv-chip"), ...[...sc.querySelectorAll(".lv-tiles .lv-card")].flatMap((t) => [t.querySelector("strong"), t.querySelector("span")])];
+      const end = el.map((x) => x.textContent), set = (i, s) => { el[i].textContent = s; };
+      return (e) => {
+        if (e >= T0 + week.length * DAY) { el.forEach((x, i) => { x.textContent = end[i]; }); return false; }
+        const i = Math.floor((e - T0) / DAY), w = week[i] || [0, 0, 0, 0], was = week[i - 1] || [0, 0, 0, 0], p = i < 0 ? 0 : ease((e - T0 - i * DAY) / 420);
+        const at = (j) => Math.round(was[j] + (w[j] - was[j]) * p), t = at(0), pct = (x) => `${t ? (100 * x / t).toFixed(1) : "0.0"}%`;
+        set(0, `Replaying · ${days[Math.max(i, 0)]}`); set(1, String(t)); set(2, `in ${at(1)} conversations`);
+        set(3, i < 0 ? "–" : `${w[4].toFixed(1)} s`); set(4, i < 0 ? "slow end –" : `slow end ${w[5].toFixed(1)} s`);
+        set(5, pct(at(2))); set(6, `${at(2)} of ${t} turns`); set(7, pct(at(3)));  // who asked for a person comes in at the end
+        return true;
+      };
+    })(scn(3)),
+  };
+  let runs = 0;
+  const count = (k) => {
+    const id = ++runs, step = STEP[k], t0 = performance.now();
+    Object.values(STEP).forEach((s) => s(Infinity));  // a scene left partway goes back to its end
+    if (!step || !lv.classList.contains("lv-run")) return;
+    step(0);
+    const f = (now) => { if (id === runs && cur === k && step(now - t0)) requestAnimationFrame(f); else if (id === runs) step(Infinity); };
+    requestAnimationFrame(f);
+  };
   const setPP = () => {
     pp.hidden = !tour; pp.setAttribute("aria-label", auto ? "Pause the tour" : "Play the tour");
     pp.querySelector(".pp-pause").toggleAttribute("hidden", !auto); pp.querySelector(".pp-play").toggleAttribute("hidden", auto);
@@ -1276,6 +1353,7 @@
     // play its beats from the start: drop the class, let the page reflow, put it back
     lv.classList.remove("lv-run"); void lv.offsetWidth; if (!lessMotion && seen) lv.classList.add("lv-run");
     if (k === 0 && lv.classList.contains("lv-run")) tick(performance.now());
+    count(k);
   };
   // the line over the playing tab is the tour's clock: when it's full, the next tab
   lv.addEventListener("animationend", (e) => { if (e.animationName === "lv-tp" && auto && !pinned) show((cur + 1) % vals.length); });

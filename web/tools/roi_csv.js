@@ -5,7 +5,7 @@ window.roiCSV = (n, url) => {
   const rows = [], at = {};
   const add = (key, a, b = "", c = "") => { rows.push([a, b, c]); if (key) at[key] = "B" + rows.length; };
   const f = (s) => "=" + s.replace(/\{(\w+)\}/g, (_, k) => at[k]);
-  add(0, "AI Agent ROI calculator");
+  add(0, "AI customer service ROI calculator");
   add(0, "Change a number in column B and the sum under it follows. Made with the free calculator at " + url);
   add(0, "");
   add(0, "Your numbers", "Value", "What it is");

@@ -74,7 +74,7 @@ plays:
   cache:
     kind: replies
     title: "Penny's recorded replies"
-    do: Send the shipping question, then press Next run. The first run found the cache empty, and the next two cost far less.
+    do: Send the shipping question, then press Next run. Its first run found the cache empty, and the next two cost far less. The other two questions came later in the run, when the cache was already warm.
     ok: passed the eval
     tricks:
       - {run: 2026-12-03-2248-penny-after-yes-rule, case: free-shipping-threshold}
@@ -120,7 +120,7 @@ figures:
 ---
 OpenAI's guide says cached input can cost up to 95% less [1]. An AI agent is close to the ideal case. To answer one customer message it often calls the model two or three times, and every call re-sends the same long instructions and the same list of tools.
 
-The rule behind the saving is short: the start of each request has to stay the same. A customer's name, today's date, one edit or a setting between your code and the model can break it without an error, and only the usage numbers show it.
+The rule behind the saving is short: the start of each request has to stay the same. A customer's name, today's date, one edit or a setting between your code and the model can break it without an error. Only the usage numbers show it: the token counts the API returns with every reply, cached ones included.
 
 ## How does prompt caching work?
 
@@ -144,7 +144,7 @@ The order is what makes it work: text that never changes first, then text that c
 
 Anything that changes the start of the request: an edit to the prompt or tools, per-customer text near the top, a gap longer than an entry lasts.
 
-An edit. Anthropic's table says a change to tool definitions invalidates the tools, the system prompt and the messages [2]. Gemini's page says the same of adding, removing or reordering tools [3]. Every edit to a prompt starts the cache cold.
+An edit. Anthropic's table says a change to tool definitions invalidates the tools, the system prompt and the messages [2]. Gemini's page says the same of adding, removing or reordering tools [3].
 
 Per-customer text near the top. A prompt that names the customer or states today's date in its first lines matches, for the next customer, only up to that line, and the date turns the whole prompt over at midnight. A note about the page the customer is on does the same to everything after it.
 

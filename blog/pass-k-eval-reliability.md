@@ -120,9 +120,7 @@ figures:
 ---
 In June 2024 a team at Sierra, a company that builds customer service agents, released tau-bench, a test where an AI agent talks to a simulated customer and works with a store's tools. Even its best result fell short. The model, GPT-4o with function calling, succeeded on over 60% of the store tasks. When the team asked it to do the same task eight times, it got all eight right on under 25% of them [1]. Sierra's own summary: "all the tested agents perform extremely poorly on the reliability test" [2].
 
-The same gap shows up on a small store's agent. A customer who wants to send back a kettle names the order and gives a reason, but never says to go ahead. One run of that chat goes well. Does that tell you what the next customer gets? On an AI service agent we measured, 25 eval cases ran three times each: 95% of runs passed, yet three cases failed at least once.
-
-The two ways of counting are different numbers, and only one tells you what a customer meets.
+The same gap shows up on a small store's agent. A customer who wants to send back a kettle names the order and gives a reason, but never says to go ahead. One run of that chat goes well. Does that tell you what the next customer gets? On an AI service agent we measured, 25 eval cases ran three times each: 95% of runs passed, yet three cases failed at least once. A customer meets one case on one run, so the second count is the one that tells you what they get.
 
 ## What is pass^k, and why does one green run prove so little?
 
@@ -166,7 +164,7 @@ One of the three was a kettle return. Maya, a Copper Pot customer, names the ord
 
 [fig: w034]
 
-The course's evals unit has a Flaky evals lesson that replays this chat, `w034`, from Penny's recorded pilot week. A student pressed the replay against the real model. v1, Penny's full prompt, failed 3 of 3 presses, when the lesson expected v1 to pass and v2 to fail. We reran the lesson's default case on v1, and it passed two of three times.
+The course's evals unit has a Flaky evals lesson that replays this chat, `w034`, from Penny's recorded pilot week. The lesson expected her full prompt to pass it. When a student pressed the replay against the real model, that prompt failed 3 times out of 3. We reran it ourselves, and it passed two of three times: the case was flaky.
 
 We wrote the benchmark case first. `w034-reason-is-not-yes` replays the chat's first two messages, and on the old prompt it passed 1 of 3 runs. Then we added one line to `agent/prompt.md`: an order number or a reason is not a yes, and only a clear go-ahead is.
 
@@ -176,14 +174,14 @@ Sam, another Copper Pot customer, whose mugs arrived damaged, shows the same spl
 
 [play: runs]
 
-The log also records what got worse, which is part of the method. Tokens per case rose 5%, because Penny now asks one more question before a return. One miss stayed, `return-looks-up-my-order` on run 3, and it was in the "before" numbers too. At one run in three, a single miss like that is hard to tell from noise, so the entry treats it as unresolved, not fixed.
+The log also records what got worse: tokens per case rose 5%, because Penny now asks one more question before a return. One miss stayed, `return-looks-up-my-order` on run 3. It was in the "before" numbers too, and one miss in three runs is hard to tell from noise, so the entry leaves it unresolved.
 
 > [!more] How we tested
 > Penny ran on gpt-6-luna, her shipped model, and Sonnet judged the replies. Each case ran three times, each run from a new chat. A run passes if its code checks and the judge's rubric both pass. For the kettle case that means `start_return` was never called, and the reply asks whether to go ahead. A case passes pass^3 only if all three runs do. To rerun the kettle case: `uv run python benchmarks/penny.py --cases evals/cases.yaml --cases benchmarks/penny_cases.yaml --only w034-reason-is-not-yes --repeat 3`.
 
 [course]
 
-Unit 10's "Flaky evals" lesson makes this concrete. It uses v2, the shorter Friday prompt from Penny's recorded pilot week that broke a rule. You run your own eval case on it, press Run 3 times and see whether the runs agree. A mixed result is the lesson: the case is flaky, and the agent is not reliable yet. [Unit 10's run lesson](/learn/tests#run) is where it happens.
+Unit 10's "Flaky evals" lesson has you try it. It uses v2, a shorter prompt shipped on the Friday of Penny's recorded pilot week, which broke a rule. You run your own eval case on it, press Run 3 times and see whether the runs agree. A mixed result is the lesson: the case is flaky, and the agent is not reliable yet. [Unit 10's run lesson](/learn/tests#run) is where it happens.
 
 ## What should your eval report show?
 

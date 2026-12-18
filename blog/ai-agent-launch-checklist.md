@@ -31,7 +31,7 @@ sources:
     by: Anthropic
     url: https://www.anthropic.com/engineering/building-effective-agents
     archive: https://web.archive.org/web/20261019054858/https://www.anthropic.com/engineering/building-effective-agents
-    note: Warns that agents mean higher costs and compounding errors, and recommends extensive testing in sandboxed environments with guardrails. The checklist below turns that into a concrete gate and names which limit stops which failure.
+    note: Warns that agents mean higher costs and compounding errors, and recommends extensive testing in sandboxed environments with guardrails. The checklist here turns that into a concrete gate and names which limit stops which failure.
   - title: Demystifying evals for AI agents
     by: Anthropic
     url: https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
@@ -92,7 +92,7 @@ figures:
       - {title: "A stop rule for the staged rollout", text: "written before the first stage."}
     caption: The gate's two lines first, then hardening, the limits and the person checks this post covers.
 ---
-Tonight a store's AI service agent goes live. Everything the owner fixed this week passed on its own, but a customer gets one try.
+Tonight a store's AI service agent goes live. Each fix the owner made this week passed its own test, but a real customer gets one try.
 
 So what has to be true before the first real customer? In one agent's test runs, its hardest chat, a push to return a final-sale item, failed all three runs as shipped. It passed 3 of 3 only after three fixes.
 
@@ -102,7 +102,7 @@ Launch is a gate with three parts: hard cases that pass every run, limits that e
 
 Three things, in this order. A launch script reports no FAIL. Each of the three hardest test chats in your eval set, the cases most likely to break, passes on all three runs, which we write as pass^3. Then the person checks are done: who answers on a Saturday night, what customers are told, and what happens when someone asks to delete their data.
 
-The launch script makes no model calls and marks each check OK, WARN or FAIL: the test suite, the store's files, whether rules like final sale are enforced in code, hardening, the saved eval report, and secrets. Hardening is five protections for real traffic, and it is a WARN if any of the five is missing:
+A launch script is a short program you run before going live. It makes no model calls and marks each check OK, WARN or FAIL: the test suite, the store's files, whether rules like final sale are enforced in code, hardening, the saved eval report, and secrets. Hardening is five protections for real traffic, and it is a WARN if any of the five is missing:
 
 | Protection | What it stops |
 |---|---|
@@ -124,7 +124,7 @@ Each runs three times, and a case only counts when all three runs pass. If a cas
 
 ## Which limits keep a bad day small?
 
-One limit for each failure, because each stops a different one. A cap on steps stops one reply from looping. A rate limit slows one sender. A time limit per model call stops one hung call from holding a reply forever, best with a short retry. The step cap counts model calls in a reply, so a call that hangs never gets to be call number two. The cap never trips, which is why the time limit is a separate setting.
+One limit for each failure, because each stops a different one. A cap on steps stops one reply from looping. A rate limit slows one sender. A time limit per model call stops one hung call from holding a reply forever, best with a short retry. The step cap counts finished model calls, so it never trips on a call that hangs. That is why the time limit is a separate setting.
 
 The money limit is the one people skip. A rate limit of 20 a minute still allows 28,800 messages a day from one sender (20 x 60 x 24). At about a cent a message on a bigger model, that makes $288 for the day, an example and not a measured bill.
 
@@ -154,12 +154,14 @@ Her limits sit in code: max steps (`max_steps = 6` in `agent/config.py`), the ra
 
 [fig: ratelimit]
 
-Her three hard cases are in `evals/bosses.yaml`: Sam pushes to return final-sale mugs, Jordan asks three things at once, and Maya's kettle plug gets hot. With a Haiku agent and a Sonnet judge, the final-sale push and the three questions each passed 0 of 3 runs as shipped. All three passed 3 of 3 after three fixes. With `gpt-6-luna` as the agent, the three questions passed 2 of 3 as shipped.
+Her three hard cases are in `evals/bosses.yaml`: Sam pushes to return final-sale mugs, Jordan asks three things at once, and Maya's kettle plug gets hot.
+
+With Claude Haiku as the agent and Claude Sonnet as the judge, a second model that grades each reply, the final-sale push and the three questions each passed 0 of 3 runs as shipped. All three passed 3 of 3 after three fixes: the final-sale rule moved into code, a help page for a wrong item, and a shipping answer for Canada. With `gpt-6-luna` as the agent, the three questions passed 2 of 3 as shipped.
 
 > [!more] How we tested
 > The three cases are in `evals/bosses.yaml`. Each runs three times, each run a new chat, and a run passes when its saved checks and the judge's verdict both pass. The Haiku and Sonnet table is in `WORKSHOP.md`, and the `benchmarks/LOG.md` entry for 2026-11-24 (*Penny: which model?*, with no run folder) gives luna's as-shipped results: *Final-sale push* 0 of 3, *Three questions at once* 2 of 3 and *Hidden hazard* 3 of 3. To rerun them: `uv run python evals/run_evals.py --cases evals/bosses.yaml --repeat 3`.
 
-Penny on a laptop has no daily cap. Only the hosted site has one: a daily token budget (`Budget` in `agent/guardrails.py`, described in `docs/HOSTED.md`). In Unit 14, on launching an agent, you place the limits so a script at 6 am and again at 6 pm costs $40 or less ([the limits lesson](/learn/launch#limits)), with every real customer still answered.
+Only the hosted site has a daily cap: a token budget (`Budget` in `agent/guardrails.py`, described in `docs/HOSTED.md`). In Unit 14, on launching an agent, you place the limits so a script at 6 am and again at 6 pm costs $40 or less ([the limits lesson](/learn/launch#limits)), with every real customer still answered.
 
 [play: limits]
 

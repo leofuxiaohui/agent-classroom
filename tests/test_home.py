@@ -197,7 +197,7 @@ def scene(k):
     work = section("how-it-works")
     s = work[:work.index('<div class="lv-calls">')].split('<div class="lv-scene')[k + 1]
     c = re.split(r'<div class="lv-call(?: on)?" ', work[:work.index('<div class="lv-tabs"')])[k + 1]
-    flat = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)).strip()
+    flat = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"</?mark[^>]*>", "", h))).strip()  # a highlight is in the words
     return flat(s).replace("’", "'"), flat(c)
 
 
@@ -318,6 +318,52 @@ def test_the_scenes_play_as_a_tour():  # D6: once on screen, tab by tab with a l
     assert ".lv-scene" in rm.split("transition: none")[0], "less motion: a tab's scene swaps at once"
     phone = re.search(r"@media \(max-width: 760px\) \{(.*?)\n  \}", HTML, re.S).group(1)
     assert ".ld-wbar strong { display: none; }" in phone, "HOME_SOP D6: on a phone the lesson link alone names the page"
+
+
+def test_each_scene_turns_once_and_ships_turned():  # D6: the callout's first state, then what the record shows; less motion sees the end
+    work = section("how-it-works")
+    calls = re.findall(r'<div class="lv-call(?: on)?" data-k="(\d)"><div class="tw tw-a" aria-hidden="true">(.*?)</div><div class="tw tw-b">(.*?)</div></div>\n', work)
+    assert [k for k, _, _ in calls] == ["0", "1", "2", "3"], "every callout has a first state (hidden from a screen reader) and its turn"
+    flat = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)).strip()
+    assert all(flat(a) != flat(b) for _, a, b in calls), "a turn changes the card"
+    for _, a, _ in calls[1:]:
+        assert 'class="lv-ce ok"' in a, "the first state looks fine: the twist is what the record shows next"
+    assert "Penny answered in 2.6 s" in flat(calls[1][1]) and "39 of 39" in flat(calls[2][1]) and "Monday · all clear" in flat(calls[3][1])
+    assert '<span class="lv-chip ok tw-a" aria-hidden="true">Answered</span><span class="lv-chip red tw-b">Wrong answer</span>' in work, "the trace's chip turns with its card"
+    assert work.count('class="lv-hl"') == 2 and "lv-flag" in work, "the turn marks what it found: her reply's window, the article's 30 days, the failing eval row"
+    css = HTML[HTML.index("<style>"):HTML.index("</style>")]
+    assert ".tw-a { visibility: hidden; opacity: 0; }" in css, "with no tour the page shows the turned end"
+    assert "lv-twa 320ms var(--turn) both" in css and "lv-twb 320ms var(--turn) both" in css, "the turn plays only in the tour (every beat is under .lv-run)"
+    times = {k: (int(i), int(n)) for k, i, n in re.findall(r'\.lv-call\[data-k="(\d)"\] \{ --in: (\d+)ms; --turn: (\d+)ms; \}', css)}
+    assert sorted(times) == ["0", "1", "2", "3"] and all(i + 520 < n for i, n in times.values()), "each card is in before it turns"
+    assert times["0"][1] > 4710, "Agent's card turns after her reply lands"
+
+
+def test_the_monitor_replays_the_recorded_week():  # D6, B6: each day's running totals are evals/first_week's, and the last is the tiles
+    import json
+    from evals import monitor
+    traces = monitor.traces_for("first_week")
+    days = [d["day"] for d in monitor.report(traces)["by_day"]]
+    want = []
+    for day in days:
+        t = monitor.report([x for x in traces if x["started_at"][:10] <= day])["total"]
+        o = t["outcomes"]
+        want.append([t["turns"], t["conversations"], o["llm_error"], o["handed_off"] + o["safety_handoff"], f"{t['p50_ms'] / 1000:.1f}", f"{t['p95_ms'] / 1000:.1f}"])
+    work = section("how-it-works")
+    week = json.loads(re.search(r'<div class="lv-scene" data-k="3" data-week="([^"]+)">', work).group(1))
+    assert [[*w[:4], f"{w[4]:.1f}", f"{w[5]:.1f}"] for w in week] == want, "data-week is the pilot week counted day by day"
+    end = week[-1]
+    mon, _ = scene(3)
+    assert f"Turns {end[0]} in {end[1]} conversations" in mon and f"Median time {end[4]:.1f} s slow end {end[5]:.1f} s" in mon, "the replay ends on the tiles"
+    assert f"Errors {end[2] / end[0]:.1%} {end[2]} of {end[0]} turns" in mon and f"Handed to a person {end[3] / end[0]:.1%}" in mon
+    bad = next(i for i, w in enumerate(week) if w[2])
+    css = HTML[HTML.index("<style>"):HTML.index("</style>")]
+    day = {int(i): int(ms) for i, ms in re.findall(r"\.lv-col:nth-child\((\d)\) \{ --day: (\d+)ms; \}", css)}
+    assert sorted(day) == list(range(1, 8)) and all(day[i + 1] == 650 + i * 550 for i in range(7)), "a day each 550 ms, as the script counts"
+    assert "const week = JSON.parse(sc.dataset.week), T0 = 650, DAY = 550" in HTML
+    assert f"lv-alert 300ms {day[bad + 1]}ms both" in css and f"--h:74px;--d:{day[bad + 1]}" in work, "the Errors tile and the bad day's bar turn on that day"
+    assert re.search(r'\.lv-call\[data-k="3"\] \{ --in: \d+ms; --turn: (\d+)ms;', css).group(1) == str(day[bad + 1] + 200), "the alert card turns just after"
+    assert f"lv-twb 300ms {650 + 7 * 550}ms both" in css, "who asked for a person comes in when the week is done"
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node to parse the page's scripts")

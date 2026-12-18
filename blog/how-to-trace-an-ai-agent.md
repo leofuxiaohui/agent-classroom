@@ -13,7 +13,7 @@ hero:
 unit: trace
 lesson: why
 date: 2026-12-06
-updated: 2026-12-15
+updated: 2026-12-18
 keywords: [trace an ai agent, llm tracing, trace and span, debug ai agent, agent observability]
 about: Tracing the steps of an AI agent
 try: Open Maya's kettle chat in Penny's pilot week and click the span that started the return before she said yes.
@@ -99,9 +99,9 @@ On a Tuesday evening a customer who wants to send back a kettle writes to a stor
 
 Was the model wrong, a tool, or a missing rule? A trace answers that without guessing.
 
-In the trace of that chat, the guardrail span said the return was allowed, which can look like proof that starting it was fine. It wasn't. The first span that went wrong was the model call before it, and that is where the fix went.
+In the trace of that chat, the step that checks the return rules said the return was allowed. That can look like proof that starting it was fine, but the first step that went wrong was the model call before it, and that is where the fix went.
 
-Read a trace down to the first span that went wrong. The kind of span says where the fix belongs.
+Read a trace down to the first step (span) that went wrong. The kind of span says where the fix belongs.
 
 ## What is a trace, and what is a span?
 
@@ -117,7 +117,7 @@ Read the trace in order and stop at the first span that went wrong. A model call
 
 Take the kettle return above. Its trace has a model call that asked for the return tool, then a guardrail span that checks eligibility, then the return tool itself. The guardrail ran after the model had already asked, and all it checks is the rules, such as the return window. It never saw whether the customer meant yes, because the model had read an order number as a yes. So the cause is the model call, and the fix is a prompt line and an eval case.
 
-The same reading works for a wrong price. If the trace shows the product search returned the right price, the tool did its job, and the mistake is in the model call that wrote the reply. Say the agent can't confirm a kettle is dishwasher safe, and the trace shows it searched the help center when the product catalog held the answer. The cause is the tool it picked. The model did not "know too little".
+The same reading works for a wrong price. If the trace shows the product search returned the right price, the tool did its job, and the mistake is in the model call that wrote the reply. Say the agent can't confirm a kettle is dishwasher safe, and the trace shows it searched the help center when the product catalog held the answer. The cause is the tool it picked: the answer was in the catalog all along.
 
 ## What do unusual traces look like?
 
@@ -126,7 +126,7 @@ Each odd event leaves its own shape, which you can read without any code. Here i
 - An outage ends with an error span, because the provider did not answer.
 - A safety stop ends with a safety guardrail span and no model call, because a phrase on the safety list matched before the model ran.
 - A pasted card number shows a redaction guardrail span, and the model only sees the masked text.
-- Hitting the call limit ends on a limit span and a fallback reply.
+- Hitting the limit on model calls per message ends on a limit span and a fallback reply.
 
 A missing span is also a finding. A customer writes "my pan is smoking" and the trace shows two model calls and no safety span. Nothing crashed, because a crash would leave an error span. The phrase list did not match, so the model answered, and the evals check how it answers. Counting these shapes each day is a cheap early warning, which the post on [monitoring an agent in production](/blog/how-to-monitor-an-ai-agent-in-production) builds on.
 
@@ -140,7 +140,7 @@ A missing span is also a finding. A customer writes "my pan is smoking" and the 
 
 [play: why]
 
-In Penny's code, `Trace.span()` in `agent/trace.py` adds a span with its kind, name, start time and length in milliseconds, plus whatever data belongs to it. `Trace.finish()` adds the answer, the outcome and the token counts, and saves the trace as one line of JSON in `traces/YYYYMMDD.jsonl`. A model span holds the tokens used and the tool calls it asked for. A tool span holds the arguments and the result.
+In Penny's code, `Trace.span()` in `agent/trace.py` adds a span with its kind, name, start time and length in milliseconds, plus whatever data belongs to it. `Trace.finish()` adds the answer, the outcome and the token counts, and saves the trace as one line of JSON in `traces/YYYYMMDD.jsonl`.
 
 [fig: span]
 
@@ -152,7 +152,7 @@ Nearly all the time is model calls, so a faster reply means fewer or smaller cal
 
 So a tool that drops from 40 ms to 5 ms saves nothing anyone can feel, while dropping one model call saves a second or more. Each call also sends the whole chat again, so a longer chat costs more tokens (pieces of words) with each call. [Unit 8's Why it's slow lesson](/learn/trace#time) lets you find this in Maya's own chat.
 
-Writing the trace is small next to a model call. Turning tracing off would not make replies noticeably faster, and it would remove the only way to see where the time went.
+Writing the trace takes a tiny fraction of a model call's time. Turning tracing off would not make replies noticeably faster, and it would remove the only way to see where the time went.
 
 > [!more] How we counted
 > This is our own tally, not a benchmark run. It reads the 202 saved traces of Penny's pilot week (`evals/first_week/traces.jsonl`), the same data the Traces page shows. Add up the `ms` of the spans of one kind to repeat it: 165 tool spans, 97 ms in all, longest 4 ms, and a median of about 1.4 seconds for the model spans. Those times were recorded in the pilot week, so a different model will give different times.
@@ -161,11 +161,13 @@ Writing the trace is small next to a model call. Turning tracing off would not m
 
 A tracing product is a viewer on top of the same data, the plain trace file. Once you point Penny at one in `.env`, `agent/otel.py` converts each trace into OpenTelemetry spans, so Langfuse, Phoenix or LangSmith can show the same tree. The course starts with the plain file and its own Traces page, which shows each trace as a tree of spans. Write the record yourself once, in a short file of plain Python, and you know exactly what each span means.
 
+To read a trace you already have, paste its OpenTelemetry, Langfuse, Phoenix or Jaeger JSON into the free [LLM trace viewer](/tools/trace): it draws the spans as a timeline in your browser, and nothing you paste is sent.
+
 [fig: viewer]
 
-The tool is a better viewer, and the habit of reading traces is what finds bugs. Hamel Husain makes a similar point in [Your AI Product Needs Evals](https://hamel.dev/blog/posts/evals/): removing friction from looking at data is what makes teams do it.
+A product makes traces easier to look at, and looking at them is what finds bugs. Hamel Husain makes a similar point in [Your AI Product Needs Evals](https://hamel.dev/blog/posts/evals/): removing friction from looking at data is what makes teams do it.
 
-A tracing tool does not grade replies, and it makes no model calls for you. It records what your own code did. Judging a reply is a separate job, covered in [LLM as a judge: how to trust it](/blog/llm-as-a-judge-how-to-trust-it).
+A tracing tool only records what your own code did; it does not grade the replies. Judging a reply is a separate job, covered in [LLM as a judge: how to trust it](/blog/llm-as-a-judge-how-to-trust-it).
 
 ## What should a trace hold on your own agent?
 

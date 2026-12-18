@@ -236,9 +236,9 @@ def run(body: RunIn):
 
 
 # ---- the page ---------------------------------------------------------------------------------------------
-TITLE = "Trace simulator: watch an AI agent's trace draw itself"
-DESCRIPTION = ("A free trace simulator. Send an AI agent a message and watch her trace draw itself: each model call, "
-               "tool and guardrail, with its time and cost. Then break it.")
+TITLE = "LLM trace viewer"
+DESCRIPTION = ("A free LLM trace viewer. Paste an OpenTelemetry, Langfuse, Phoenix or Jaeger trace, or watch one draw "
+               "itself span by span. Nothing you paste is sent.")
 U8, U12, U23 = "/learn/trace", "/learn/watch", "/learn/observe"
 # Learn why, under the tool as on the other tools' pages: the lessons that teach what the page shows, and the posts.
 COURSE = [(f"{U8}#one", "Unit 8, lesson 1: Inside a trace", "every step of one turn, in order, with its time"),
@@ -343,11 +343,11 @@ def render(base: str) -> str:
          "description": DESCRIPTION, "applicationCategory": "EducationalApplication", "operatingSystem": "Any",
          "browserRequirements": "Requires JavaScript", "isAccessibleForFree": True,
          "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-         "author": seo.author(base), "publisher": seo.publisher(base)},
+         "author": seo.author(base), "publisher": seo.publisher(base), **seo.modified("trace", "trace_sim.py")},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
         seo._crumbs(base, ("Home", "/"), ("Trace simulator", PATH)))
-    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.tool_card("trace"), base),
+    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra=seo.md_link(PATH), image=seo._og_tags(seo.tool_card("trace"), base),
                      ld=ld + f'<link rel="stylesheet" href="{_v("trace.css")}">')
     course, posts = _links()
     tries, breaks = _chips()

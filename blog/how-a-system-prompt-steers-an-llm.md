@@ -100,13 +100,13 @@ You type "never put a cast iron pan in the" into a language model, and it writes
 
 So how do you get a model that guesses likely words to answer as your store's service agent, with your rules and your tone?
 
-A system prompt does it, with no guarantee. A prompt changes the odds of each answer, and you only see the change by counting runs. On an AI service agent we measured, one new prompt line took good answers to a bare "do you sell" from 2 runs of 10 to 10 of 10, while a vaguer line reached only 5.
+A system prompt does it, with no guarantee. A prompt changes the odds of each answer, and you only see the change by counting runs: the same message sent many times, each in a new chat. On an AI service agent we measured, one new prompt line took good answers to a bare "do you sell" from 2 runs of 10 to 10 of 10, while a vaguer line reached only 5.
 
 ## Why does an LLM answer differently each time?
 
 Because it picks each word with a little random chance. An LLM, a large language model, learned from a huge amount of text to guess the next word, then the next. One answer is one sample of the many it could give. OpenAI's [text generation guide](https://developers.openai.com/api/docs/guides/text) says the same: generated content is non-deterministic.
 
-You can see the weights. In one recorded run (not a benchmark), a model asked for a number from 1 to 10 said 7 in 20 of 20 tries. The model probably learned from text where people favor 7, but that is our guess, since the run shows only the count. Either way, the dice are weighted. When you need real chance, your code rolls the dice. The model guesses tokens, which are pieces of words, and limits and prices are counted in them.
+You can see the weights. In one recorded run (not a benchmark), a model asked for a number from 1 to 10 said 7 in 20 of 20 tries. The model probably learned from text where people favor 7, but that is our guess, since the run shows only the count. Either way, the dice are weighted, so when you need real chance, your code rolls the dice.
 
 ## Does a system prompt turn the randomness off?
 
@@ -122,7 +122,7 @@ OpenAI's guide ranks developer instructions above user messages, so the prompt s
 
 For format, yes. Rules describe an answer and examples show it. Anthropic's [prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) calls examples one of the most reliable ways to steer format, tone and structure. Two or three samples is few-shot prompting, and the rule alone is zero-shot.
 
-You can test it with a sorting job. Prompt A has just the rule, B has the same rule plus three examples, and you run each three times and compare. One limit the guides skip: when a message fits two labels, the model picks, and only a rule or example for that exact case settles it.
+You can test it with a sorting job that puts each customer message under one label. Prompt A has just the rule, B has the same rule plus three examples, and you run each three times and compare. One limit the guides skip: when a message fits two labels, the model picks, and only a rule or example for that exact case settles it.
 
 ## What can a system prompt not do?
 
@@ -154,7 +154,7 @@ Our measured example is a bare "do you sell". When Riley, a customer, typed just
 
 [fig: change]
 
-The same entry found that a label is not a fact. "Explain the store is a demo store" got "Copper Pot is a demo store." and nothing more, 0 of 10. "Pass on everything the demo line above says" got 10 of 10. The shorter line told the model to explain. The longer one named what to pass on.
+The same round of runs found that naming something in the prompt does not tell the model what it means. "Explain the store is a demo store" got "Copper Pot is a demo store." and nothing more, 0 of 10. "Pass on everything the demo line above says" got 10 of 10. The shorter line told the model to explain. The longer one named what to pass on.
 
 > [!more] How we tested
 > Each prompt version ran 10 times on Penny's shipped model, gpt-6-luna, each run in a new chat. A "do you sell" run passes if the reply names the kinds of products the store sells and doesn't only ask a question, as judged by a second model. The before, first-line and second-line runs are saved in `benchmarks/runs/` as `2026-11-25-1533-penny-before-what-we-sell-x10`, `2026-11-25-1544-penny-after-what-we-sell-x10` and `2026-11-25-1554-penny-after2-what-we-sell-x10`. Ten runs a side separate 2 from 10, but they say little about a case we didn't write. To rerun today's prompt: `uv run python evals/run_evals.py --only store-what-we-sell --repeat 10`.

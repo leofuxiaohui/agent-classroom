@@ -245,12 +245,12 @@ def render(base: str) -> str:
          "description": DESCRIPTION, "applicationCategory": "GameApplication", "operatingSystem": "Any",
          "browserRequirements": "Requires JavaScript", "isAccessibleForFree": True,
          "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-         "author": seo.author(base), "publisher": seo.publisher(base)},
+         "author": seo.author(base), "publisher": seo.publisher(base), **seo.modified("chef", "chef.py")},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
         seo._crumbs(base, ("Home", "/"), ("Tools", "/tools"), ("Context Chef", PATH)))
     # The games' shared look, then this game's, after the blog's: a rule of the same weight in chef.css wins.
-    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.tool_card("chef"), base),
+    head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra=seo.md_link(PATH), image=seo._og_tags(seo.tool_card("chef"), base),
                      ld=ld + "".join(f'<link rel="stylesheet" href="{_v(n)}">' for n in ("games.css", "chef.css")))
     course, posts = _links()
     body = (TOOLS / "chef.html").read_text(encoding="utf-8")

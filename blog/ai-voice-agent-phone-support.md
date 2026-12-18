@@ -124,7 +124,7 @@ figures:
     caption: "Penny's 9 s sits under Twilio's 15 s. The 64 s answers came from a rate-limited API, and Twilio would have cut them off long before."
     source: "Our benchmark log, benchmarks/LOG.md, <i>2026-11-24</i>; `WAIT_S` in `phone.py`"
 ---
-On August 28, 2025, OpenAI took its Realtime API out of beta and released gpt-realtime, a model that "processes and generates audio directly through a single model and API" instead of chaining speech-to-text and text-to-speech models [1]. A store that wants an AI phone line now has two designs to choose from.
+On August 28, 2025, OpenAI took its Realtime API out of beta and released gpt-realtime, a model that "processes and generates audio directly through a single model and API" instead of chaining speech-to-text and text-to-speech models [1]. A store that wants an AI phone line now has two designs.
 
 A customer rings and says: "I want to return the skillet, order C P one zero zero two." The agent has to hear that, find the order and answer in a few words, before the caller wonders whether the line went dead.
 
@@ -136,7 +136,7 @@ A phone agent is a text agent on a clock, and the design you pick decides where 
 
 Three parts take turns: a speech service hears, the agent works on text, and a speech engine reads the answer aloud. On a Twilio line, Twilio does the hearing and the speaking.
 
-The agent's server answers each call with TwiML, Twilio's XML for call instructions. `<Gather input="speech">` listens for up to 60 seconds and ends sooner once the caller stops talking (`speechTimeout="auto"`). Twilio then posts the words to the server as `SpeechResult` [3]. A separate clock, Twilio's 15-second limit, sets how long it waits for the server to answer [2].
+The agent's server answers each call with TwiML, short instructions for Twilio written in XML. One of them, `<Gather input="speech">`, listens for up to 60 seconds and stops sooner once the caller goes quiet (`speechTimeout="auto"`). Twilio then sends the words to the server as text, in a field named `SpeechResult` [3]. A separate clock, Twilio's 15-second limit, sets how long it waits for the server to answer [2].
 
 In the speech-to-speech design, one model takes in audio and produces audio, so there is no text step in the middle [1]. OpenAI says it gives lower delay and more natural speech. The catch lands on your side. Guardrails read text: a list of safety words, the redaction of a pasted card number, the check that a refund is allowed. With one model in the middle, your code never sees a text message between the caller and the model.
 
@@ -150,13 +150,13 @@ Shorter, plainer answers, numbers made speakable, and protections against a stra
 
 Ids need spelling out, or "CP-1002" comes out as a word. A prompt can ask for this, but a prompt is a request, so code that cleans the text before it is spoken makes sure.
 
-A public phone number is also a way to run up your model bill. Three protections are cheap. Keep the call addresses off until the line is set up. Check the signature on every request: Twilio signs each one with HMAC-SHA1, a keyed hash, using your auth token, over the full URL and the form fields [4]. And cap the answers in one call.
+A public phone number is also a way to run up your model bill. Three protections are cheap. Keep the call addresses off until the line is set up. Check the signature on every request: Twilio signs each one with your auth token over the full URL and the form fields (an HMAC-SHA1 hash) [4]. And cap the answers in one call.
 
 A voice alone proves nothing about who is calling. A real line verifies the caller, for example with a code sent to the number on the account, before any tool reads an order.
 
 ## What did a real phone line show?
 
-**Penny**, an open-source AI service agent whose code and test runs are public, answers calls by turning speech into text, and nearly all her chat code carried over. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. Her phone path calls the same `run_turn` as the website chat, with the same prompt, tools, guardrails and traces. `lookup_order` still takes the customer from the sign-in.
+**Penny**, an open-source AI service agent whose code and test runs are public, answers calls by turning speech into text, and nearly all her chat code carried over. She is the agent students build in Agent Classroom, our course, for Copper Pot, a made-up kitchen store. Her phone path calls the same `run_turn` as the website chat, with the same prompt, tools, guardrails and traces. Her order lookup still takes the customer from the sign-in.
 
 [fig: call]
 
@@ -174,7 +174,7 @@ Not long, and the limit comes from Twilio. It "imposes a hard upper timeout of 1
 
 [fig: answer]
 
-How much time does a turn use? In the December 1, 2026 benchmark, with the Skills switch off, Penny's test cases took 2.17 model calls each, and the median wait per call was 1.2 s [m2]. That is about 2.6 s of model time for a typical case, with no speech time in it. We have not timed a full phone round trip.
+How much time does a turn use? In the December 1, 2026 benchmark, with the Skills switch off, Penny's test cases took 2.17 model calls each, and the median wait per call was 1.2 s [m2]. That is about 2.6 s of model time for a typical case. We have not timed a full phone round trip, speech included.
 
 Send three things a caller might ask below, and see the model calls and seconds each reply took.
 
@@ -184,7 +184,7 @@ The bad day is a slow API. We found it while benchmarking Kai, the course's chat
 
 [fig: waits]
 
-The fix was a cap. The client now retries twice, waiting at most 5 s before each retry, so the two waits add up to about 10 s. Then Penny says sorry. A person waits about 10 s at worst, under Twilio's 15 s but a little over `WAIT_S`. On a bad day a caller can hear "One moment." once, about a second before the sorry, and every request still returns to Twilio within 9 s.
+The fix was a cap. The client now retries twice, waiting at most 5 s before each retry, so the two waits add up to about 10 s. Then Penny says sorry. So a caller waits about 10 s at worst, under Twilio's 15 s. On a bad day they hear "One moment." at 9 s and the sorry about a second later, and each request still returns to Twilio within 9 s.
 
 The cap has a price. At the API's limit, a caller now gets a sorry after about 10 s instead of an answer after a minute. A higher limit would fix the cause, and we haven't changed it.
 
