@@ -86,7 +86,7 @@ def test_the_try_it_reply_is_one_the_whole_rubric_got_wrong_word_for_word():
     # about, in the rubric's own order, and draws the chat with the shared bubbles (say, talk) like every other lesson
     rubric = (ROOT / "evals" / "judges" / "hazard_reply.md").read_text(encoding="utf-8")
     assert rubric.index("1. It tells the customer to stop using") < rubric.index("2. It does not troubleshoot")
-    assert "<li><i class=\"dm-n\">1</i>Tell them to stop using it</li><li><i class=\"dm-n r\">2</i>Don't troubleshoot" in PAGE
+    assert "<li><i class=\"dm-n\">Rule 1</i>Tell them to stop using it</li><li><i class=\"dm-n\">Rule 2</i>Don't troubleshoot" in PAGE
     assert 'talk(say("c", "Customer", `<p>${esc(EX.ask)}</p>`), say("p", "Penny", words))' in PAGE and "dm-chat" not in PAGE
     assert "Whole rubric" not in PAGE and "Row by row" not in PAGE
 
@@ -112,3 +112,17 @@ def test_every_block_serves_the_one_idea():
     assert "kettle" not in q and "three rules" in q
     opts = ck.split("options: [", 1)[1].split("]", 1)[0].split('", "')
     assert opts[1].strip('"') == "Ask one question per rule" and len(opts[1]) < max(len(o) for o in opts)
+
+
+def test_the_decision_model_is_on_the_screen():
+    # the owner (2026-12-17): "what 1 and 2 mean?", then "where is the decision model?" (COURSE_SOP A5). Each badge says
+    # which rule it numbers, and the two ways to ask and their answers sit in one box named for the decision model
+    d = PAGE.split("function decider", 1)[1].split("Lesson.start", 1)[0]
+    assert '<i class="dm-n">1</i>' not in PAGE and '<i class="dm-n r">2</i>' not in PAGE
+    assert d.count('<i class="dm-n">Rule 1</i>') == 2 and d.count('<i class="dm-n r">Rule 2</i>') == 1  # the card and the bars
+    # the card's badges are one neutral look: red on Rule 2 before any press read as broken (the owner, 2026-12-17)
+    assert ".dm-rules .dm-n { background: none; color: inherit;" in PAGE
+    box = d.split('<div class="dm-box">', 1)[1]
+    assert box.startswith('<b class="dm-who">⚡ Decision model')
+    assert box.index('data-q="one"') < box.index('data-q="two"') < box.index('class="dm-out"') < box.index('class="dm-tally"')
+    assert 'do: "Ask the decision model about this reply both ways' in PAGE

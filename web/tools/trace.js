@@ -592,7 +592,7 @@
     sel.innerHTML = keys.map((k) => `<option value="${k}"${k === other ? " selected" : ""}>${esc(label(k))}</option>`).join("");
     if (!keys.includes(other)) other = keys[0] || "";
     if (!other) return;
-    // a is the run picked, b the run on the page: each tile says how b compares with a
+    // b is the run on the page, a the run picked: each tile says how b compares with a, b's number first
     const a = runs[other], b = runs[cur], sa = stats(a), sb = stats(b), anyOwn = a.pasted || b.pasted;
     const sameT = Math.abs(sa.end - sb.end) < Math.max(300, 0.1 * Math.max(sa.end, sb.end));
     const noTok = !sa.tokens || !sb.tokens, sameC = Math.abs(sa.cost - sb.cost) < Math.max(0.01, 0.08 * Math.max(sa.cost, sb.cost));
@@ -600,10 +600,10 @@
     const tile = (lbl, big, cls, sub) => `<div class="stat${cls ? ` ${cls}` : ""}"><small>${lbl}</small><b>${big}</b><span>${sub}</span></div>`;
     $("splitStats").innerHTML =
       tile(anyOwn ? "Time taken" : "Riley waited", sameT ? "about the same" : `${wait(Math.abs(dt))} ${dt > 0 ? "longer" : "less"}`,
-        sameT ? "" : dt > 0 ? "up" : "down", `${wait(sa.end)} → ${wait(sb.end)}`) +
+        sameT ? "" : dt > 0 ? "up" : "down", `${wait(sb.end)} vs ${wait(sa.end)}`) +
       (noTok ? tile("Cost per 1,000 runs", "—", "", "no token counts to price")
         : tile("Cost per 1,000 runs", sameC ? "about the same" : `${money(Math.abs(dc))} ${dc > 0 ? "more" : "less"}`,
-          sameC ? "" : dc > 0 ? "up" : "down", `${money(sa.cost)} → ${money(sb.cost)}`));
+          sameC ? "" : dc > 0 ? "up" : "down", `${money(sb.cost)} vs ${money(sa.cost)}</span><span>${num(sb.tokens)} vs ${num(sa.tokens)} tokens`));
     $("splitWhy").innerHTML = why(a, sa, b, sb, sameT && (noTok || sameC));
     const [mk, ms] = sa.calls >= sb.calls ? [other, sa] : [cur, sb], c1 = ms.llm[0], cN = ms.llm[ms.llm.length - 1];
     const many = ms.calls > 1 && c1.input_tokens && cN.input_tokens;
@@ -612,7 +612,7 @@
       `${anyOwn ? "Tools and other spans run in code" : "Tools and guardrails run in Penny's code"}, at no cost per run. ` +
       `Priced at gpt-6-luna's measured rate, about $${META.cost_per_1000.toFixed(2)} per 1,000 chats of about ${num(META.tokens_per_chat)} tokens.` +
       `${anyOwn ? " A pasted trace is priced at the same rate, whatever model it ran on, so the two compare." : ""}`;
-    split(other, a, sa, cur, b, sb);
+    split(cur, b, sb, other, a, sa);
   }
   // One line from the steps: a tool that failed, the model calls, the tools called, a guardrail's verdict, a wait no
   // span covers. The bars show the time, so it doesn't say that again.
@@ -641,30 +641,32 @@
   }
   // Where the time went: one scale for both runs, so a bar is as long as its wait, and each model call its own slice, so
   // "2 more model calls" can be counted. Each label carries the run's number for every colour, for the key to show.
+  let tipRuns = [];
   function split(ka, a, sa, kb, b, sb) {
+    tipRuns = [[a, sa], [b, sb]];
     const top = Math.max(sa.end, sb.end, 1), anyOwn = a.pasted || b.pasted, code = anyOwn ? "tools and other spans" : "Penny's code";
-    const seg = (k, flex, text, tip, inner = "") => `<span class="${k}" data-k="${k}" style="flex:${flex}" title="${esc(tip)}"><em>${text}</em>${inner}</span>`;
+    const seg = (k, flex, text, inner = "") => `<span class="${k}" data-k="${k}" style="flex:${flex}"><em>${text}</em>${inner}</span>`;
     const cuts = (r, s) => {
       if (r.pasted || s.llm.length < 2 || !s.model) return "";
       let at = 0;
       return s.llm.slice(0, -1).map((x) => `<i class="cut" style="left:${((at += x.ms) / s.model * 100).toFixed(2)}%"></i>`).join("");
     };
     const calls = (r, s) => (r.pasted ? fmt(s.model) : `${plural(s.calls, "call")}, ${fmt(s.model)}`);
-    const timeBar = (r, s) => `<div class="bar" style="width:${pct(s.end, top)}%" role="img" aria-label="${wait(s.end)} in all: the model's calls ${calls(r, s)}` +
+    const timeBar = (r, s, i) => `<div class="bar" data-r="${i}" style="width:${pct(s.end, top)}%" role="img" aria-label="${wait(s.end)} in all: the model's calls ${calls(r, s)}` +
       `${s.failed ? `, a ${anyOwn ? "span" : "tool"} that failed ${fmt(s.failed)}` : ""}, ${code} ${fmt(s.code)}${s.gap ? `, nothing traced ${fmt(s.gap)}` : ""}">` +
-      seg("m", s.model, `model ${fmt(s.model)}`, `the model's calls: ${calls(r, s)}`, cuts(r, s)) +
-      (s.failed ? seg("e", s.failed, `${anyOwn ? "failed" : "failed tool"} ${fmt(s.failed)}`, `a ${anyOwn ? "span" : "tool"} that failed, ${fmt(s.failed)}`) : "") +
-      seg("c", Math.max(s.code, s.end / 90), anyOwn && s.code > 0.15 * s.end ? `${code.split(" ")[0]} ${fmt(s.code)}` : "", `${code}, ${fmt(s.code)}`) +
-      (s.gap ? seg("g", s.gap, `nothing traced ${fmt(s.gap)}`, `nothing traced, ${fmt(s.gap)}`) : "") + "</div>";
+      seg("m", s.model, `model ${fmt(s.model)}`, cuts(r, s)) +
+      (s.failed ? seg("e", s.failed, `${anyOwn ? "failed" : "failed tool"} ${fmt(s.failed)}`) : "") +
+      seg("c", Math.max(s.code, s.end / 90), anyOwn && s.code > 0.15 * s.end ? `${code.split(" ")[0]} ${fmt(s.code)}` : "") +
+      (s.gap ? seg("g", s.gap, `nothing traced ${fmt(s.gap)}`) : "") + "</div>";
     const nums = (r, s) => ({ all: wait(s.end), m: calls(r, s), e: s.failed ? fmt(s.failed) : "none failed", c: fmt(s.code), g: s.gap ? fmt(s.gap) : "none" });
-    const row = (key, r, s) => `<div class="bx"><p class="lb">${esc(nameOf(key))}<b ${Object.entries(nums(r, s)).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ")}>` +
-      `${wait(s.end)}</b></p>${timeBar(r, s)}</div>`;
+    const row = (key, r, s, i) => `<div class="bx"><p class="lb"><span>${i ? "" : '<i class="me">this run</i> '}${esc(nameOf(key))}</span>` +
+      `<b ${Object.entries(nums(r, s)).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ")}>${wait(s.end)}</b></p>${timeBar(r, s, i)}</div>`;
     const key = (k, text) => `<button type="button" class="kk" data-k="${k}" aria-pressed="false"><i class="${k}"></i>${text}</button>`;
     pin = "";
-    $("splitTime").innerHTML = row(ka, a, sa) + row(kb, b, sb) +
+    $("splitTime").innerHTML = row(ka, a, sa, 0) + row(kb, b, sb, 1) +
       `<p class="key" aria-label="Key: press a colour to find it in both bars">${key("m", "the model's calls")}` +
       `${sa.failed || sb.failed ? key("e", `a ${anyOwn ? "span" : "tool"} that failed`) : ""}${key("c", code)}` +
-      `${sa.gap || sb.gap ? key("g", "nothing traced: a wait no span covers") : ""}</p>`;
+      `${sa.gap || sb.gap ? key("g", "nothing traced: a wait no span covers") : ""}</p><div class="tip" id="splitTip" aria-hidden="true" hidden></div>`;
     delete $("splitTime").dataset.hl;
     fitBars();
   }
@@ -685,8 +687,62 @@
   $("splitTime").addEventListener("click", (e) => {
     const t = keyOf(e);
     if (!t) return;
+    // A slice lights only while its tip shows (a tap on a phone, mouseover on a laptop); a key button pins.
+    if (t.closest(".bar")) { hilite(t.dataset.k); return; }
     pin = pin === t.dataset.k ? "" : t.dataset.k;
     hilite(pin);
+  });
+  // Point at a slice (or tap it) and a tip says what's in it: which model call, how long, its tokens and what it asked
+  // for; which tool failed and why; which tools ran in code. The piece it's about is outlined in the bar.
+  function tipFor(span, x) {
+    const [r, s] = tipRuns[+span.parentElement.dataset.r] || [], k = span.dataset.k;
+    if (!r) return null;
+    const line = (t) => `<span>${t}</span>`, pasted = r.pasted;
+    if (k === "m" && !pasted && s.llm.length) {
+      const f = Math.max(0, Math.min(1, x)) * s.model;
+      let at = 0, i = 0;
+      while (i < s.llm.length - 1 && at + s.llm[i].ms < f) at += s.llm[i++].ms;
+      const c = s.llm[i], asks = (c.tool_requests || []).map((q) => q.name).join(" and ");
+      return { from: at / s.model, w: c.ms / s.model, html: `<b>Model call ${callNo(c)} of ${s.calls}</b>` + line(fmt(c.ms)) +
+        line(`${num(c.input_tokens)} tokens in, ${num(c.output_tokens)} out`) + line(asks ? `asks for ${esc(asks)}` : "writes the answer") };
+    }
+    const some = (list, each) => list.slice(0, 4).map(each).join("") + (list.length > 4 ? line(`and ${list.length - 4} more`) : "");
+    if (k === "m") return { html: `<b>The model's calls: ${s.calls}</b>` + line(`${fmt(s.model)} in all`) +
+      some(s.llm, (c) => line(`call ${callNo(c)}: ${fmt(c.ms)}${c.input_tokens ? `, ${num(c.input_tokens)} tokens in` : ""}`)) };
+    if (k === "e") {
+      const bad = r.spans.filter(isErr);
+      return { html: (bad.length === 1 ? `<b>${esc(name(bad[0]))} failed</b>` : `<b>${bad.length} spans failed</b>`) +
+        some(bad, (b) => line(`${bad.length > 1 ? `${esc(name(b))}: ` : ""}${fmt(b.ms)}${b.summary ? `, ${esc(b.summary)}` : ""}`)) };
+    }
+    if (k === "c") {
+      const ran = r.spans.filter((x) => !isErr(x) && (x.kind === "tool" || x.kind === "guardrail" || x.kind === "step"));
+      return { html: `<b>${pasted ? "Tools and other spans" : "Penny's code"}: ${fmt(s.code)}</b>` +
+        (ran.length ? some(ran, (x) => line(`${esc(name(x))}: ${fmt(x.ms)}`)) : line("builds the prompt and passes results along")) +
+        (pasted ? "" : line("no tokens, no cost per run")) };
+    }
+    if (k === "g") return { html: `<b>Nothing traced: ${fmt(s.gap)}</b>` + line("a wait no span covers") };
+    return null;
+  }
+  function showTip(e) {
+    const box = $("splitTime"), tip = $("splitTip"), span = e.target.closest && e.target.closest("#splitTime .bar > span");
+    for (const x of box.querySelectorAll(".bar .pick, .bar .picked")) x.classList.contains("pick") ? x.remove() : x.classList.remove("picked");
+    if (!span || !tip) { if (tip) tip.hidden = true; return; }
+    const sr = span.getBoundingClientRect(), t = tipFor(span, (e.clientX - sr.left) / sr.width);
+    if (!t) { tip.hidden = true; return; }
+    if (t.w != null) span.insertAdjacentHTML("beforeend", `<i class="pick" style="left:${(t.from * 100).toFixed(2)}%;width:${(t.w * 100).toFixed(2)}%"></i>`);
+    else span.classList.add("picked");
+    tip.innerHTML = t.html; tip.hidden = false;
+    const br = box.getBoundingClientRect(), bar = span.parentElement.getBoundingClientRect();
+    tip.style.left = `${Math.max(0, Math.min(br.width - tip.offsetWidth, e.clientX - br.left - tip.offsetWidth / 2))}px`;
+    tip.style.top = `${bar.bottom - br.top + 6}px`;
+  }
+  $("splitTime").addEventListener("pointermove", showTip);
+  $("splitTime").addEventListener("pointerdown", showTip);
+  $("splitTime").addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") showTip({ target: document.body }); });
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target.closest && e.target.closest("#splitTime .bar")) return;
+    showTip({ target: document.body });
+    if (!(e.target.closest && e.target.closest("#splitTime [data-k]"))) hilite(pin);
   });
   // A slice too narrow for its words shows none (its tooltip and the bar's label still say it), so no word is cut in half.
   function fitBars() {

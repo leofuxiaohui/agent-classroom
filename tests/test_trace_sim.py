@@ -475,7 +475,7 @@ def test_compare_two_runs_says_the_answer_first_then_where_the_time_went_and_why
     assert ".diffs" not in CSS and ".split .say" not in CSS and "function gap(" not in JS and "costBar" not in JS
     body = re.search(r"  function compare\(.*?\n  \}\n", JS, re.S).group(0)
     assert '"Riley waited"' in body and '"Time taken"' in body and '"Cost per 1,000 runs"' in body and '"about the same"' in body
-    assert "no token counts" in body and "why(a, sa, b, sb" in body and "split(other, a, sa, cur, b, sb)" in body
+    assert "no token counts" in body and "why(a, sa, b, sb" in body and "split(cur, b, sb, other, a, sa)" in body
     why = re.search(r"  function why\(.*?\n  \}\n", JS, re.S).group(0)
     for part in ("failed`", "model call", "called ", "didn't call", "guardrail said", "nothing traced", "the same steps ran"):
         assert part in why, part
@@ -608,3 +608,30 @@ def test_each_model_call_is_its_own_slice():
     """'2 more model calls' should be countable: a white line cuts the model block between calls, one fewer than calls."""
     assert '<i class="cut"' in JS and "s.llm.slice(0, -1)" in JS
     assert ".split .bar i.cut" in CSS
+
+
+def test_compare_puts_the_run_on_the_page_first_and_counts_tokens():
+    """The run picked came first with an arrow to the run on the page, which read backwards. The run on the page leads,
+    tagged this run, each tile says its number first with "vs", and the cost tile counts both runs' tokens (row 721)."""
+    body = re.search(r"  function compare\(.*?\n  \}\n", JS, re.S).group(0)
+    assert "${wait(sb.end)} vs ${wait(sa.end)}" in body and "${money(sb.cost)} vs ${money(sa.cost)}" in body
+    assert "${num(sb.tokens)} vs ${num(sa.tokens)} tokens" in body and "→" not in body
+    assert '<i class="me">this run</i> \'}${esc(nameOf(key))}' in JS and ".split .lb .me" in CSS
+    # On a phone the tag makes a long name wrap: the name ends in … instead, so name and wait keep one line.
+    assert ".split .lb > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }" in CSS
+
+
+def test_a_slice_of_the_bars_says_what_it_is():
+    """Pointing at a slice tells which model call it is (of how many, how long, its tokens, the tool it asks for), the
+    tool that failed and why, or Penny's code and its tools, in a box under the bars, and outlines it (row 721)."""
+    assert 'id="splitTip" aria-hidden="true" hidden' in JS and "function tipFor(" in JS and "function showTip(" in JS
+    tip = JS.split("function tipFor(")[1].split("function showTip(")[0]
+    for part in ("Model call ${callNo(c)} of ${s.calls}", "tokens in, ${num(c.output_tokens)} out", "asks for ", "writes the answer",
+                 "failed</b>", "Penny's code", "no tokens, no cost per run", "Nothing traced"):
+        assert part in tip, part
+    assert '"pointermove", showTip' in JS and '"pointerdown", showTip' in JS and 'e.pointerType === "mouse"' in JS
+    assert ".split .tip {" in CSS and "pointer-events: none" in CSS.split(".split .tip {")[1].split("}")[0]
+    assert ".split .bar .pick" in CSS and ".split .bar span.picked" in CSS
+    # A tap on a slice on a phone shows its tip and lights it; a tap away lets both go, so nothing stays dimmed.
+    assert 'if (t.closest(".bar")) { hilite(t.dataset.k); return; }' in JS
+    assert 'if (!(e.target.closest && e.target.closest("#splitTime [data-k]"))) hilite(pin);' in JS
