@@ -19,23 +19,24 @@ TITLE = "Free tools and games for building AI customer service agents"
 DESCRIPTION = ("Free tools for building an AI customer service agent: RAG, trace and red-team simulators, an ROI "
                "calculator, and games on reading traces and packing context.")
 # (path, name, what you do there, its open button, its print)
-TOOLS = [(rag_sim.PATH, "RAG simulator", "Ask a store's help center a question and watch every step: chunking, embeddings, "
-          "keyword and vector search, the prompt and the model's answer. Then break it on purpose.", "Try the simulator", "rag"),
-         (roi_calc.PATH, "ROI calculator", "Work out what an AI customer service agent saves, what it costs to run "
-          "and keep up, and when it pays back. Type your own numbers and see every line of the sum.", "Open the calculator", "roi"),
-         (trace_sim.PATH, "Trace simulator", "Send an AI agent a message and watch her trace draw itself: each model call, tool "
-          "and guardrail, with its time and cost. Then make a tool fail or a guardrail block, and compare the runs.",
+TOOLS = [(rag_sim.PATH, "RAG simulator", "Ask a store's help center a question and watch each step, from chunking and "
+          "search to the prompt and the model's answer. Then break it on purpose.", "Try the simulator", "rag"),
+         (roi_calc.PATH, "ROI calculator", "See what an AI customer service agent would save you, what it costs to run "
+          "and when it pays back. Use your own numbers: every line of the sum is on the page.", "Open the calculator", "roi"),
+         (trace_sim.PATH, "Trace simulator", "Send an AI agent a message and watch each model call, tool and guardrail "
+          "land on a timeline with its time and cost. Then make a tool fail or a guardrail block, and compare the two runs.",
           "Try the simulator", "trace"),
-         (redteam.PATH, "Red-team simulator", "Attack an AI service agent with the tricks in her own evals: a fake manager, a "
-          "role-play, a poisoned review. Switch her guards off and on, see her real replies, and decide if she's safe to ship.",
+         (redteam.PATH, "Red-team simulator", "Try to trick an AI service agent with a fake manager, a role-play or a "
+          "poisoned review. Turn her guards off and on, read her real replies, and decide whether she's safe to ship.",
           "Try the simulator", "redteam"),
-         (decide_sim.PATH, "Decision model simulator", "Race a decision model against an LLM judge on the same AI agent replies: "
-          "a probability in 0.45 s, or a verdict and a reason in 1.1 s. Then set the cut-offs that send only the unsure few to the judge.",
-          "Try the simulator", "decide"),
-         (detective.PATH, "Trace Detective", "A game: seven complaints about an AI agent and the traces of the chats behind them. Find "
-          "the span that caused each one, then say where the fix goes: code, the prompt or the articles.", "Play the game", "detective"),
-         (chef.PATH, "Context Chef", "A game: customers ask an AI agent things, and you fill her context window with just what "
-          "each question needs. Miss a fact and she guesses; overfill it and the oldest spills out.", "Play the game", "chef")]
+         (decide_sim.PATH, "Decision model simulator", "Grade the same agent replies two ways. A decision model gives a "
+          "probability in 0.45 s; an LLM judge writes a verdict and a reason in 1.1 s. Then set cut-offs so only the unsure "
+          "few go to the judge.", "Try the simulator", "decide"),
+         (detective.PATH, "Trace Detective", "A game with seven complaints about an AI agent. Read the trace behind each "
+          "one, find the span that caused it, and say whether the fix goes in code, the prompt or the help articles.",
+          "Play the game", "detective"),
+         (chef.PATH, "Context Chef", "A game: pack an AI agent's context window with just what each customer's question "
+          "needs. Leave out a fact and she guesses. Put in too much and the oldest part spills out.", "Play the game", "chef")]
 
 # Each tool's share picture (seo.tool_card; scripts/make_og.py draws web/og/tool-<key>.jpg): its print, a line that
 # says what you get, and a chip for what it is. A change here makes the picture stale until make_og redraws it.

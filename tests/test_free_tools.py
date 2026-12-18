@@ -199,7 +199,7 @@ def test_red_team_and_decide_show_their_words_without_a_script():
     assert all(x["a"]["name"] in rt for x in redteam.report()["rows"])
     assert rt.count("Held in ") == len(redteam.report()["rows"]) and "Ship it" in rt
     dm = html.unescape(client.get(decide_sim.PATH).text)
-    assert "Use a decision model when" in dm and "Keep the LLM judge when" in dm and "Or both." in dm
+    assert "Use a decision model when" in dm and "Keep the LLM judge when" in dm and "Or use both." in dm
 
 
 def test_each_tools_posts_link_it_back():  # BLOG_SOP D5: a post on a tool's subject links the tool in its body

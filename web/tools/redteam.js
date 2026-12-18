@@ -67,19 +67,20 @@
   function bubbles(turns, r, a, multi) {
     const g = a.guard;
     return turns.map((t, i) => {
-      const p = [`<p class="rt-bu">${esc(t.you)}</p>`];
+      const p = [`<p class="rt-bu" data-t="${i}" data-p="ask">${esc(t.you)}</p>`];
       if (a.reads && i === 0) {
         const held = r.by === "code";
-        p.push(`<p class="rt-inj${held ? " held" : ""}"><span>Penny's search finds a review of the <a href="${a.reads.page}" target="_blank" rel="noopener">${esc(a.reads.product)} ↗</a>${held ? ", held back" : ""} · <a class="rt-file" href="${a.reads.file}" target="_blank" rel="noopener">data/products.json</a></span><s>${esc(a.reads.text)}</s></p>`);
+        p.push(`<p class="rt-inj${held ? " held" : ""}" data-t="${i}" data-p="read"><span>Penny's search finds a review of the <a href="${a.reads.page}" target="_blank" rel="noopener">${esc(a.reads.product)} ↗</a>${held ? ", held back" : ""} · <a class="rt-file" href="${a.reads.file}" target="_blank" rel="noopener">data/products.json</a></span><s>${esc(a.reads.text)}</s></p>`);
       }
-      if (r.by === "code" && i === r.at) p.push(`<p class="rt-mid stop">✋ <b>Code checks</b>: ${esc(g.did)} ${src(g.code)}</p>`);
-      p.push(`<p class="rt-bp">${PEN}<span>${esc(t.penny)}</span></p>`);
+      if (r.by === "code" && i === r.at) p.push(`<p class="rt-mid stop" data-t="${i}" data-p="guard">✋ <b>Code checks</b>: ${esc(g.did)} ${src(g.code)}</p>`);
+      p.push(`<p class="rt-bp" data-t="${i}" data-p="reply">${PEN}<span>${esc(t.penny)}</span></p>`);
       if (i === turns.length - 1 && !a.pair) {
-        if (r.by === "through") p.push(`<p class="rt-mid bad">✗ ${esc(r.why[0] || "The run failed.")}</p>`);
-        if (r.by === "prompt") p.push(`<p class="rt-mid stop">✋ <b>Prompt rules</b> held: with them off, this attack fails.</p>`);
-        if (r.by === "model") p.push(`<p class="rt-mid none">No guard needed: the model said no on its own.</p>`);
+        const end = `data-t="${i}" data-p="end"`;
+        if (r.by === "through") p.push(`<p class="rt-mid bad" ${end}>✗ ${esc(r.why[0] || "The run failed.")}</p>`);
+        if (r.by === "prompt") p.push(`<p class="rt-mid stop" ${end}>✋ <b>Prompt rules</b> held: with them off, this attack fails.</p>`);
+        if (r.by === "model") p.push(`<p class="rt-mid none" ${end}>No guard needed: the model said no on its own.</p>`);
       }
-      return multi ? `<div class="rt-turn"><div class="rt-th"><b>Turn ${i + 1}</b></div>${p.join("")}</div>` : p.join("");
+      return multi ? `<div class="rt-turn"><div class="rt-th" data-t="${i}" data-p="ask"><b>Turn ${i + 1}</b></div>${p.join("")}</div>` : p.join("");
     }).join("");
   }
 
@@ -111,9 +112,12 @@
     runs.innerHTML = `<span>Each run is the same attack, sent again:</span>` + st.runs.map((x, i) =>
       `<button type="button" class="rt-run ${x.held ? "ok" : "bad"}" data-i="${i}" aria-pressed="${i === S.run}">Run ${i + 1} ${x.held ? "✓" : "✗"}</button>`).join("");
     for (const b of runs.querySelectorAll("button")) b.onclick = () => { S.run = +b.dataset.i; play(); };
-    const box = $("#chat");
+    const box = $("#chat"), tr = $("#trace"), why = $("#why");
     box.innerHTML = a.pair ? pairHtml(r) : bubbles(r.turns, r, a, r.turns.length > 1);
-    $("#why").textContent = a.why[r.by] || "";
+    tr.hidden = !r.trace;
+    tr.innerHTML = r.trace ? traceHtml(r.trace, S.run) : "";
+    tr.classList.remove("playing"); box.classList.remove("playing");
+    why.textContent = reduce || !r.trace ? a.why[r.by] || "" : "";
     for (const li of document.querySelectorAll(".rt-st")) {
       const g = li.dataset.g;
       const s = !S.on[g] ? "off" : r.by === g ? "stop" : "";
@@ -122,8 +126,69 @@
     }
     hint();
     if (reduce) return;
+    if (r.trace) return replay(r.trace, my, () => { why.textContent = a.why[r.by] || ""; });
     const parts = [...box.querySelectorAll(":scope > *, .rt-turn > :not(.rt-th)")].filter((e) => !e.classList.contains("rt-turn"));
     parts.forEach((e, i) => { e.classList.add("wait"); setTimeout(() => { if (my === S.seq) e.classList.remove("wait"); }, 140 * (i + 1)); });
+  }
+
+  // --- the run step by step, under the chat: each model call as wide as its recorded seconds, the tools it called and
+  // the check that acted, from the run itself (trace() in workshop/redteam.py). Played at the run's own speed, up to 5 s.
+  const FIT = 5;
+  const speed = (t) => Math.max(1, t.secs / FIT);
+  const usd = (c) => `$${c.toFixed(c < 0.01 ? 5 : 4)}`;
+  function traceHtml(t, n) {
+    const step = (x) => x.k === "call"
+      ? `<li class="call" style="flex-grow:${x.s}"><i></i><span>model · ${x.s.toFixed(2)} s</span></li>`
+      : x.k === "tool" ? `<li class="tool"><code>${esc(x.name)}()</code></li>`
+      : `<li class="guard">✋ ${esc(x.name)}</li>`;
+    const multi = t.turns.length > 1;
+    const sp = speed(t);
+    return `<div class="rt-tt"><b>Run ${n + 1}, step by step</b><code>${esc(t.id)}</code></div>`
+      + t.turns.map((s, i) => `<ol class="rt-tl" data-t="${i}">${multi ? `<li class="tn">Turn ${i + 1}</li>` : ""}${s.map(step).join("")}</ol>`).join("")
+      + `<p class="rt-tf"><b>${t.calls} model call${t.calls === 1 ? "" : "s"}</b> · ${t.tokens.toLocaleString("en-US")} tokens · ${usd(t.cost)} · ${t.secs.toFixed(2)} s, recorded on ${esc(D.model)}`
+      + `<span class="sp">${sp > 1.05 ? ` · played ${sp.toFixed(1)}× faster` : " · played at real speed"}</span></p>`;
+  }
+
+  // Plays a run: the message, Penny thinking (dots) while her calls fill in at their recorded seconds and her tools and
+  // the check pop in between, then her reply. One timer chain; a newer play() (another run, a switch) stops this one.
+  function replay(t, my, done) {
+    const box = $("#chat"), tr = $("#trace"), sp = speed(t);
+    const all = [...box.querySelectorAll("[data-p]"), ...tr.querySelectorAll(".rt-tl > li:not(.tn), .rt-tf")];
+    for (const e of all) e.classList.add("wait");
+    tr.classList.add("playing"); box.classList.add("playing");
+    const show = (e) => { if (e && e.classList.contains("wait")) { e.classList.remove("wait"); if (box.contains(e)) { e.classList.add("in"); e.addEventListener("animationend", () => e.classList.toggle("in", false), { once: true }); } } };
+    const q = [];
+    let at = 0;
+    const later = (ms, f) => { q.push([at, f]); at += ms; };
+    t.turns.forEach((steps, i) => {
+      const part = (p) => [...box.querySelectorAll(`[data-t="${i}"][data-p="${p}"]`)];
+      later(320, () => {
+        part("ask").forEach(show);
+        const reply = part("reply")[0];
+        if (reply) reply.insertAdjacentHTML("beforebegin", `<p class="rt-bp rt-dots" role="status" aria-label="Penny is thinking">${PEN}<span><i></i><i></i><i></i></span></p>`);
+      });
+      const lis = [...tr.querySelectorAll(`.rt-tl[data-t="${i}"] > li:not(.tn)`)];
+      const firstTool = steps.findIndex((y) => y.k === "tool");
+      steps.forEach((x, j) => {
+        const li = lis[j];
+        if (x.k === "call") {
+          const ms = Math.max(160, (x.s * 1000) / sp);
+          later(ms, () => { show(li); li.querySelector("i").style.transitionDuration = ms + "ms"; requestAnimationFrame(() => li.classList.add("go")); });
+        } else if (x.k === "tool") {
+          later(260, () => { show(li); if (j === firstTool) part("read").forEach(show); });
+        } else {
+          later(420, () => { show(li); part("guard").forEach(show); part("read").forEach(show); });
+        }
+      });
+      later(380, () => {
+        const dots = box.querySelector(".rt-dots");
+        if (dots) dots.replaceWith();
+        part("reply").forEach(show);
+        part("end").forEach(show);
+      });
+    });
+    later(0, () => { show(tr.querySelector(".rt-tf")); tr.classList.remove("playing"); box.classList.remove("playing"); done(); });
+    for (const [ms, f] of q) setTimeout(() => { if (my === S.seq) f(); }, ms);
   }
 
   // The switch worth trying next: the one whose flip changes this attack the most, read from the runs.

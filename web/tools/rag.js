@@ -1,6 +1,6 @@
 // The RAG simulator at /tools/rag (workshop/rag_sim.py serves it). Everything but the model runs here: chunking, keyword
 // search, hybrid fusion and the prompt, the same way Penny's agent/knowledge.py does it. Embeddings for the sample
-// questions ship in rag_data.json; a typed question or pasted text is embedded by the server. Run plays a recorded
+// questions ship in rag_data.json; a typed question or pasted text is embedded by the server. Send plays a recorded
 // answer when one exists (rag_answers.json, free) and asks the model live otherwise, capped per visitor a day.
 (() => {
 "use strict";
@@ -320,8 +320,7 @@ function runsLine() {
 }
 let calloutHtml = "";
 function renderAsk() {
-  if ($("q").value !== S.q) $("q").value = S.q;
-  $("qLabel").textContent = C.mine ? "Ask your text" : "Ask the Copper Pot help center";
+  $("qLabel").textContent = C.mine ? "answers from your text" : "answers from its help center";
   $("runs").textContent = runsLine();
   $("runs").hidden = status.known && !status.hosted;
   $("run").disabled = $("runBar").disabled = busy;
@@ -336,7 +335,7 @@ function renderAsk() {
     ? `<b class="ct">Fixed: ${fix}</b>${done}<p>${esc(p.after)}</p><button class="btn small ghost" type="button" data-act="rebreak">Break it again</button>`
     : st === "broken"
     ? `<b class="ct">Broken at step ${p.step} · ${STEP[p.step - 1]}</b>${done}<p>${esc(p.why)} <a class="see" href="#st${p.step}">See step ${p.step} ↓</a></p><button class="btn small" type="button" data-act="fix">Fix it: ${fix}</button>`
-    : `<b class="ct">Changed by hand</b>${list(knobRows({ ...KNOB_BASE, ...p.set }, S))}<p>That's not the break or its fix${isStale() ? ". Press Run to see what it does" : ""}.</p><button class="btn small ghost" type="button" data-act="rebreak">Back to the break</button>`;
+    : `<b class="ct">Changed by hand</b>${list(knobRows({ ...KNOB_BASE, ...p.set }, S))}<p>That's not the break or its fix${isStale() ? ". Ask again to see what it does" : ""}.</p><button class="btn small ghost" type="button" data-act="rebreak">Back to the break</button>`;
   co.className = "callout" + (st === "broken" ? "" : ` ${st}`);
   if (h !== calloutHtml) co.innerHTML = calloutHtml = h;  // only when it changes, so the new values flash once
 }
@@ -391,7 +390,7 @@ function renderRail() {
     ["st3", "Embed", C.method === "keyword" ? "not used by keyword" : "384 numbers each"],
     ["st4", "Search", C.k === 0 ? "top 0: off" : `top ${C.k} by ${METHOD[C.method].toLowerCase()}`],
     ["st5", "Prompt", `≈ ${C.tokens} tokens`],
-    ["answer", "Answer", S.asking ? "asking…" : isStale() || !L ? "press Run" : v ? RAIL_V[v] : ""],
+    ["answer", "Answer", S.asking ? "asking…" : isStale() || !L ? "ask again" : v ? RAIL_V[v] : ""],
   ];
   const broke = presetState() === "broken" ? PRESETS[S.preset].step - 1 : -1;
   $("rail").innerHTML = items.map(([id, t, m], n) => {
@@ -688,31 +687,36 @@ function renderPrompt() {
 }
 
 function staleWords() {
-  if (C.rec) return ["Settings changed. Press Run: this setting has a recorded answer, so it's free.", "Settings changed · free"];
-  if (LIVE.has(C.promptKey)) return ["Settings changed. Press Run to show the answer you already got.", "Settings changed"];
-  if (!status.hosted) return ["Settings changed. Press Run to ask the model.", "Settings changed"];
-  if (status.left > 0) return [`Settings changed. Press Run to ask the model live (${status.left} of ${status.per_day} left today).`, `Settings changed · ${status.left} live left`];
+  if (C.rec) return ["Settings changed. This setting has a recorded answer, so asking again is free.", "Settings changed · free"];
+  if (LIVE.has(C.promptKey)) return ["Settings changed. Ask again to see the answer you already got.", "Settings changed"];
+  if (!status.hosted) return ["Settings changed. Ask again to ask the model.", "Settings changed"];
+  if (status.left > 0) return [`Settings changed. Ask again to ask the model live (${status.left} of ${status.per_day} left today).`, `Settings changed · ${status.left} live left`];
   return ["Settings changed. Today's live answers are used up: a sample question or a broken setting still plays a recorded answer.", "No live answers left today"];
 }
+// The answer is a chat with Penny, as on the trace simulator: your question, her typing, then her reply with its
+// citations. Under the reply, outside the bubble, step 6 grades it: recorded or live, grounded or not, and where the
+// chunk with the answer went. One exchange at a time: a changed knob dims it until you ask again.
+const TYPING = `<p class="pen typing" aria-label="Penny is typing"><i></i><i></i><i></i></p>`;
+let staleHtml = "";
 function renderAnswer() {
-  const box = $("answer"), L = S.last, stale = !S.asking && isStale(), badge = $("ansBadge");
+  const box = $("answer"), L = S.last, waiting = busy || S.asking, stale = !waiting && isStale();
   box.classList.toggle("stale", stale);
   document.body.classList.toggle("stale", stale);
   const [long, short] = staleWords();
-  $("staleNote").textContent = long; $("staleText").textContent = short;
-  if (S.asking) { badge.hidden = true; $("ansBody").innerHTML = `<p class="wait">Asking the model…</p>`; return; }
-  if (!L) { badge.hidden = true; $("ansBody").innerHTML = `<p class="ans-text">Press Run.</p>`; return; }
+  const sh = `<span>${esc(long)}</span><button class="btn small" type="button" data-act="again">Ask again</button>`;
+  if (sh !== staleHtml) $("staleNote").innerHTML = staleHtml = sh;  // only when it changes, so the button keeps focus
+  $("staleText").textContent = short;
+  const q = waiting ? C.q : L ? L.C.q : "", me = q ? `<p class="me">${esc(q)}</p>` : "";
+  const put = (msgs, grade = "") => { $("ansBody").innerHTML = `<div class="msgs">${msgs}</div>${grade}`; };
+  if (waiting) return put(me + TYPING);
+  if (!L) return put(`<p class="pen ans-text">${C.mine ? "Ask me something your text answers." : "Ask me about Copper Pot: returns, shipping, care."}</p>`);
   box.classList.toggle("nolive", !L.ans);
   if (!L.ans) {
-    badge.hidden = true;
-    $("ansBody").innerHTML = `<p class="ans-text">${esc(L.err.message)}</p>` +
-      (L.err.status === 429 ? `<button class="btn small ghost" type="button" data-act="reset" style="margin-top:10px">Back to a recorded setting</button>` : "");
-    return;
+    return put(me + `<div class="pen nolive"><p class="ans-text">${esc(L.err.message)}</p>` +
+      (L.err.status === 429 ? `<button class="btn small ghost" type="button" data-act="reset">Back to a recorded setting</button>` : "") + `</div>`);
   }
   const v = verdictOf(L), a = L.ans;
-  badge.hidden = false;
-  badge.textContent = a.kind === "live" ? "Live answer" : "Recorded answer";
-  badge.className = "badge" + (a.kind === "live" ? " live" : "");
+  const kind = `<b class="kind${a.kind === "live" ? " live" : ""}" id="ansBadge">${a.kind === "live" ? "Live answer" : "Recorded answer"}</b>`;
   const txt = a.text ? esc(a.text).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\[(\d)\]/g, (m, n) => +n >= 1 && +n <= L.C.ids.length ? `<button type="button" class="cite" data-cite="${n}"${stale ? "" : ` data-slot="${n}"`} aria-label="Source ${n}">${n}</button>` : m).replace(/\n/g, "<br>")
     : "(The model sent back an empty answer.)";
   let check = "", cls = "";
@@ -721,13 +725,15 @@ function renderAnswer() {
   else if (c.qi >= 0 && !D.gold[c.qi].length) { check = v === "idk" ? "Right call: no article has this answer." : "No article has this answer."; cls = v === "idk" ? "good" : "bad"; }
   else if (c.qi >= 0) {
     const n = c.ids.findIndex(i => c.gold.has(i));
-    const sent = `Search sent ${c.ids.length} of ${c.cut.chunks.length} chunks. `;  // the run in one line, beside the answer
-    if (n >= 0) { check = sent + `The chunk with the answer went to the model as ${stale ? `<span class="slot">${n + 1}</span>` : slot(n + 1)}.`; cls = "good"; }
+    const sent = `Sent ${c.ids.length} of ${c.cut.chunks.length} chunks. `;  // the run in one line, beside the answer
+    if (n >= 0) { check = sent + `The answer is in chunk ${stale ? `<span class="slot">${n + 1}</span>` : slot(n + 1)}.`; cls = "good"; }
     else { check = sent + missLine(c); cls = "bad"; }
   }
   const secs = (a.ms / 1000).toFixed(1);
-  const meta = `${esc(a.model || "the model")} · took ${secs} s`;
-  $("ansBody").innerHTML = `<p class="ans-text">${txt}</p><span class="verdict ${v}">${VERDICT[v]}</span>${check ? `<p class="check ${cls}">${check}</p>` : ""}<p class="meta">${meta}</p>`;
+  const meta = `${kind} · ${esc(a.model || "the model")} · took ${secs} s`;  // recorded or live, said once, in the small print
+  put(me + `<div class="pen"><p class="ans-text">${txt}</p></div>`,
+    `<div class="grade"><div class="gr-head"><span class="st-n" title="Step 6 · Answer">6</span><span class="verdict ${v}">${VERDICT[v]}</span></div>` +
+    `${check ? `<p class="check ${cls}">${check}</p>` : ""}<p class="meta">${meta}</p></div>`);
 }
 
 // ---- Run ----------------------------------------------------------------------------------------------------------
@@ -736,7 +742,7 @@ function showAnswer() {
   if (r.top < 70 || r.bottom > innerHeight) $("answer").scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: r.height > innerHeight - 90 ? "start" : "nearest" });
 }
 function railFlash() {
-  if (REDUCED) return Promise.resolve();
+  if (REDUCED) return new Promise(res => setTimeout(res, 600));  // still dots, the same short wait: question, then reply
   const links = [...document.querySelectorAll("#rail a")];
   links.forEach((a, n) => setTimeout(() => { a.classList.add("lit"); setTimeout(() => a.classList.remove("lit"), 420); }, n * 130));
   return new Promise(res => setTimeout(res, links.length * 130 + 260));
@@ -758,7 +764,7 @@ async function getAnswer(c) {
     LIVE.set(c.promptKey, a);
     return a;
   } catch (e) {
-    if (!e.status) e.message = "The simulator couldn't reach the server. Check your connection and press Run again.";
+    if (!e.status) e.message = "The simulator couldn't reach the server. Check your connection and press Send again.";
     throw e;
   } finally { S.asking = false; }
 }
@@ -767,16 +773,16 @@ async function run(user = true) {
   back = null;
   render();
   if (user && !C.q) { $("q").focus(); return; }
-  busy = true; $("answer").classList.add("busy"); render();
+  busy = true; render();
   try {
     if (S.method !== "keyword" && C.emb.state === "pending") { await flushEmbed(); render(); }
-    const c = C, flash = user ? railFlash() : Promise.resolve();
+    const c = C, flash = user ? railFlash() : Promise.resolve();  // Penny types while the rail lights the six steps
     let ans = null, err = null;
     try { ans = await getAnswer(c); } catch (e) { err = e; }
     await flash;
     S.last = { C: c, ans, err };
   } finally {
-    busy = false; $("answer").classList.remove("busy");
+    busy = false;
     render();
   }
   if (reveal) { reveal = false; showAnswer(); }
@@ -797,13 +803,18 @@ function backToCopperPot() {
 
 // ---- wiring -------------------------------------------------------------------------------------------------------
 function wire() {
-  $("ask").addEventListener("submit", e => { e.preventDefault(); reveal = innerWidth < 900; run(); });
-  $("runBar").addEventListener("click", () => { reveal = true; run(); });
-  $("q").addEventListener("input", e => {
-    S.q = e.target.value; S.show = null; back = null;
-    if (S.preset && S.q.trim() !== D.questions[PRESETS[S.preset].q]) S.preset = null;
-    render();
+  $("ask").addEventListener("submit", e => {  // the box is a chat's: what you type is asked on Send, then it clears
+    e.preventDefault();
+    if (busy) return;
+    const v = $("q").value.trim();
+    if (!v && S.last && !isStale()) { $("q").focus(); return; }  // nothing new to ask
+    if (v) {
+      set({ q: v, show: null }); back = null; $("q").value = "";
+      if (S.preset && v !== D.questions[PRESETS[S.preset].q]) S.preset = null;
+    }
+    reveal = innerWidth < 900; run();
   });
+  $("runBar").addEventListener("click", () => { reveal = true; run(); });
   $("try").insertAdjacentHTML("beforeend", TRY.map(q => `<button type="button" class="chip" data-q="${q}">${esc(D.questions[q])}</button>`).join(""));
   $("breaks").insertAdjacentHTML("beforeend", Object.entries(PRESETS).map(([k, p]) => `<button type="button" class="chip brk" data-p="${k}">${esc(p.label)}</button>`).join(""));
   $("moreArts").textContent = `Show all ${A.length} articles`;
@@ -816,6 +827,7 @@ function wire() {
     else if (t.dataset.act === "fix") { S.was = snapshot(); set(PRESETS[S.preset].fix.set); run().then(focusCallout); }
     else if (t.dataset.act === "rebreak") applyPreset(S.preset, snapshot()).then(focusCallout);
     else if (t.dataset.act === "reset") backToCopperPot();
+    else if (t.dataset.act === "again") run();
     else if (t.matches("#cutSeg button")) change({ cut: t.dataset.v });
     else if (t.matches("#sizeSeg button")) change({ size: +t.dataset.v });
     else if (t.matches("#ovSeg button")) change({ ov: +t.dataset.v });
@@ -891,11 +903,11 @@ async function load() {
     if (st) Object.assign(status, st, { known: true });
     S.q = D.questions[0];
   } catch (e) {
-    $("ansBody").innerHTML = `<p class="ans-text">The simulator didn't load. Reload the page to try again.</p>`;
+    $("ansBody").innerHTML = `<div class="msgs"><p class="pen ans-text">The simulator didn't load. Reload the page to try again.</p></div>`;
     return;
   }
   wire();
-  window.__rs = { S, compute, set, render, run, status, EMB, LIVE, D, ANS, get C() { return C; } };
+  window.__rs = { S, compute, set, render, run, status, EMB, LIVE, D, ANS, get C() { return C; }, get busy() { return busy; } };
   await run(false);
   pinRail();
   main.dataset.ready = "1";

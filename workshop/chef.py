@@ -66,8 +66,8 @@ FAQ = [
     ("How does the scoring work?", f"A right dish earns a tip by its stars: 3 for nothing extra, 2 for up to {SPARE} "
      f"tokens extra, 1 for more. A customer waits {PATIENCE} seconds before the tip halves, and a wrong dish costs "
      f"${-WRONG} and brings them back once. Three 3-star dishes in a row start a lean streak, a dollar more a dish."),
-    ("Are the answers real?", "Yes: they're Penny's real replies, recorded once for each mix of what each question "
-     "needs, so playing costs nothing and no model runs. The pot is shrunk for the game; a real window is far bigger, "
+    ("Are the answers real?", "Yes. They're Penny's real replies, recorded once for each mix of the facts a "
+     "question needs, so playing costs nothing and no model runs. The pot is shrunk for the game; a real window is far bigger, "
      "but it fills the same way. Your best night is saved only in your browser."),
 ]
 

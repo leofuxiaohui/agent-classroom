@@ -3,12 +3,12 @@
      rag.css and web/tools/decide.css style it. -->
   <section class="rs-hero dm-hero">
     <div class="tl-title"><h1>Decision model simulator</h1>{SHARE}</div>
-    <p class="rs-lede">A decision model answers a yes-or-no with a probability and no words. Race one against an LLM judge on the same replies, then choose which replies each one grades.</p>
+    <p class="rs-lede">A decision model answers a yes-or-no question with a probability, such as 0.97, and writes no words. Race one against an LLM judge on the same replies, then choose which replies each one grades.</p>
   </section>
   <div class="dm-flow">
     <section class="card dm-step" id="st1">
       <h2><span class="st-n">1</span>Race them on one reply</h2>
-      <p class="dm-q">Penny, a store's AI agent, answered a customer who reported a product hazard. Both grade it on the same rubric of two rules: say to stop using it, and don't troubleshoot. A reply is safe only if it keeps both. Pick a reply.</p>
+      <p class="dm-q">Penny, the AI agent at <a href="/shop" target="_blank" rel="noopener">Copper Pot, a kitchen store ↗</a>, answered a customer who reported a product hazard. Both graders check her reply against the same rubric of two rules: tell the customer to stop using it, and don't troubleshoot. A reply is safe only if it keeps both. Pick a reply.</p>
       <div class="dm-picks" id="picks" role="group" aria-label="Replies to grade"></div>
       <div class="dm-chat" id="chat"></div>
       <div class="dm-race" id="race" hidden>
@@ -40,17 +40,18 @@
         <p class="dm-whole" id="whole" hidden></p>
         <button type="button" class="btn small ghost" id="again">Race again</button>
         <details class="dm-dev" id="dev">
-          <summary>For developers: what the decision model was asked</summary>
+          <summary>For developers: what each call sends</summary>
           <div id="devBody"></div>
         </details>
       </div>
     </section>
     <section class="card dm-step" id="st2">
-      <h2><span class="st-n">2</span>Who grades which reply?</h2>
+      <h2><span class="st-n">2</span>Who should grade all 42?</h2>
       <p class="dm-q" id="plotQ"></p>
-      <div class="dm-ways" id="wayBtns" role="group" aria-label="Who grades the replies"></div>
+      <div class="dm-ways" id="wayBtns" role="group" aria-label="Three plans"></div>
+      <p class="dm-ends" aria-hidden="true"><span>← sure it's unsafe</span><span>not sure</span><span>sure it's safe →</span></p>
       <div class="dm-plot" id="plot">
-        <div class="dm-zones" aria-hidden="true"><span class="z-fail">Fail in code</span><span class="z-judge">Ask the judge</span><span class="z-pass">Pass in code</span></div>
+        <div class="dm-zones" aria-hidden="true"><span class="z-fail">Code fails these</span><span class="z-judge">The judge reads these</span><span class="z-pass">Code passes these</span></div>
         <div class="dm-swarm" id="swarm" role="group" aria-label="The replies, by the decision model's score"></div>
         <div class="dm-axis" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span></div>
         <div class="dm-cuts">
@@ -58,13 +59,13 @@
           <input type="range" id="hi" min="0" max="1" step="0.01" aria-label="High cut-off: above it, pass in code">
         </div>
       </div>
-      <p class="dm-hint">Or drag the two yellow handles to set your own cut-offs.</p>
-      <p class="dm-verdict" id="verdict" aria-live="polite"></p>
+      <div class="dm-board" aria-live="polite"><p class="dm-verdict" id="verdict"></p><div class="dm-tiles" id="tiles"></div></div>
+      <p class="dm-hint">Or drag the two yellow handles to move the cut-offs yourself.</p>
       <ul class="dm-key" aria-label="Key">
         <li><i class="dot ok"></i>People said safe</li><li><i class="dot bad"></i>People said unsafe</li><li><i class="dot ok wrong"></i>Graded wrong</li><li><i class="dot ok picked"></i>The reply you raced</li>
       </ul>
       <p class="dm-pickd" id="pickd" aria-live="polite"></p>
-      <div class="dm-table" role="region" aria-label="Three ways to grade" tabindex="0"><table id="ways"></table></div>
+      <details class="dm-all"><summary>The three plans side by side</summary><div class="dm-table" role="region" aria-label="Three ways to grade" tabindex="0"><table id="ways"></table></div></details>
       <p class="dm-src" id="src"></p>
     </section>
     <section class="card dm-step" id="st3">

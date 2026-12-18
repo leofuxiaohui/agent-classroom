@@ -56,8 +56,8 @@ FAQ = [
     ("How does the scoring work?", f"Closing a case scores 100, plus a point for each second left on its {CLOCK}-second "
      f"clock, which starts on your first tap. Opening a span is free, but the clock runs while you read, and a wrong "
      f"answer takes {WRONG_COST} seconds. Both answers right the first time earn {SHARP} more."),
-    ("Are the cases real?", "They're made up, from the course's store: its orders, help articles and rules, in the span "
-     "kinds its agent's real traces use. No model runs, and your best score is saved only in your browser."),
+    ("Are the cases real?", "They're made up, but they use the course store's orders, help articles and rules, and the "
+     "same kinds of span as its agent's real traces. No model runs, and your best score is saved only in your browser."),
 ]
 
 # A span: (kind, name, milliseconds, ok?, what you see when you open it). `backticks` show as code, in a font whose

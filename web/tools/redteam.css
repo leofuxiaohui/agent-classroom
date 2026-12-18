@@ -69,6 +69,36 @@
 .rt-judges .j b { font-size: 14.5px; } .rt-judges .j.ok { background: var(--mint); } .rt-judges .j.bad { background: #ffd6d6; }
 .rt-chat .wait { opacity: 0; transform: translateY(4px); }
 .rt-chat > *, .rt-turn > * { transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
+/* Penny thinking, while the run plays: three dots in her bubble */
+.rt-dots span { display: flex; gap: 4px; align-items: center; height: 22px; }
+.rt-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: .4; animation: rt-dot 1s infinite ease-in-out; }
+.rt-dots i:nth-child(2) { animation-delay: .15s; } .rt-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes rt-dot { 0%, 100% { opacity: .3; } 50% { opacity: .9; } }
+/* the run step by step: model calls purple and as wide as their seconds, tools teal, the check that acted mint,
+   the Trace simulator's colors (trace.css) */
+.rt-trace { margin-top: 12px; border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; padding: 9px 12px 8px; font-size: 13px; }
+.rt-tt { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+.rt-tt b { font-family: var(--round); font-size: 14px; }
+.rt-tt code { font-size: 11.5px; color: var(--muted); background: none; padding: 0; }
+.rt-tl { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: stretch; }
+.rt-tl + .rt-tl { margin-top: 4px; }
+.rt-tl li { border-radius: 7px; padding: 4px 8px; font-weight: 650; white-space: nowrap; line-height: 1.35; }
+.rt-tl .tn { flex: 0 0 52px; padding: 4px 0; font-size: 12px; color: var(--muted); }
+.rt-tl .call { position: relative; overflow: hidden; flex-basis: 0; min-width: 104px; background: #f3e8ff; border: 1.5px solid #7c3aed; color: #4c1d95; }
+.rt-tl .call i { position: absolute; inset: 0 auto 0 0; width: 100%; background: #e0ccff; transition: width 0ms linear; }
+.rt-tl .call span { position: relative; }
+.rt-tl .tool { flex: none; background: #ccfbf1; border: 1.5px solid #0f766e; } .rt-tl .tool code { background: none; padding: 0; font-size: 12px; color: #0b4f49; }
+.rt-tl .guard { flex: none; background: var(--mint); border: 1.5px solid #1d6b3a; color: #134d2a; }
+.rt-tf { margin: 7px 0 0; color: var(--muted); }
+.rt-tf b { color: var(--ink); }
+/* while a run plays, what she hasn't reached yet takes no room (no gap under the dots); each part fades in as it comes */
+.rt-chat.playing .wait { display: none; }
+.rt-chat .in { animation: rt-in 220ms var(--ease); }
+@keyframes rt-in { from { opacity: 0; transform: translateY(4px); } }
+/* a call fills from empty as its seconds go by */
+.rt-trace .wait { opacity: 0; transform: translateY(3px); }
+.rt-trace .rt-tl > li, .rt-tf { transition: opacity 200ms var(--ease), transform 200ms var(--ease); }
+.rt-trace.playing .call:not(.go) i { width: 0; }
 .rt-why { margin: 12px 0 0; font-size: 15px; }
 .rt-why:empty { display: none; }
 .rt-guards { margin-top: 14px; border-top: 1.5px solid var(--line); padding-top: 12px; }
@@ -142,4 +172,4 @@
   .rt-num > b { font-size: 28px; }
   .rt-bu, .rt-bp, .rt-inj { max-width: 94%; }
 }
-@media (prefers-reduced-motion: reduce) { .rt-st, .rt-pick, .rt-chat > *, .rt-turn > * { transition: none; } .rt-pick[aria-pressed="true"] { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rt-st, .rt-pick, .rt-chat > *, .rt-turn > *, .rt-trace .rt-tl > li, .rt-tf { transition: none; } .rt-dots i { animation: none; } .rt-pick[aria-pressed="true"] { transform: none; } }

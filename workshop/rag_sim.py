@@ -227,7 +227,7 @@ class AnswerIn(BaseModel):
 
 @router.get("/api/tools/rag")
 def status():
-    """What the page says under Run: live answers left today (null on a laptop: no cap), and whether it can embed."""
+    """What the page says under Send: live answers left today (null on a laptop: no cap), and whether it can embed."""
     return {"hosted": hosted.HOSTED, "left": hosted.rag_runs_left(), "per_day": guardrails.RAG_RUNS_DAY,
             "embed": vectors.available()}
 
@@ -292,7 +292,7 @@ FAQ = [
      "they're instant and free. Any other setting asks the model live on our server, so you need no API key: each "
      "visitor gets {RUNS_DAY} live answers a day."),
     ("Is the text I paste private?", "It's cut and searched in your browser. To embed it, its chunks go to our server, and "
-     "the chunks in the prompt go to the model when you press Run. Nothing is saved, but don't paste anything private."),
+     "the chunks in the prompt go to the model when you press Send. Nothing is saved, but don't paste anything private."),
 ]
 
 
@@ -319,8 +319,7 @@ def code_links() -> dict:
             4: [at(kn, "def search(", "search()", "picks the method"), at(kn, "    def search(self", "Index.search()", "keyword, BM25"),
                 at(vec, "def search(", "vectors.search()", "vector"), at(vec, "def hybrid(", "hybrid()", "both, fused")],
             5: [at("agent/tools.py", "def search_help_center(", "search_help_center()", "sends the chunks to the model"),
-                ["agent/prompt.md", None, "prompt.md", "the rule: answer only from them"]],
-            6: [at("agent/llm.py", "def chat(", "chat()", "calls the model")]}
+                ["agent/prompt.md", None, "prompt.md", "the rule: answer only from them"]]}
 
 
 def code_html(step: int) -> str:
@@ -376,11 +375,11 @@ def render(base: str) -> str:
     course, posts = _links()
     body = (TOOLS / "rag.html").read_text(encoding="utf-8").replace("{RUNS_DAY}", runs).replace(
         "{SHARE}", seo.tool_share("rag")).replace("{COURSE}", course).replace("{POSTS}", posts).replace("{FAQ}", faq_html(faq))
-    for n in range(1, 7):
+    for n in range(1, 6):
         body = body.replace(f"{{CODE{n}}}", code_html(n))
     return (head + f"""<body>{seo._bar("tools")}<main class="rs" id="rs" data-data="{_v("rag_data.json")}" data-answers="{_v("rag_answers.json")}">
 {body}</main>{seo.FOOT}
-<div class="stalebar" id="stalebar"><span id="staleText">Settings changed</span><button class="btn small" type="button" id="runBar">Run</button></div>
+<div class="stalebar" id="stalebar"><span id="staleText">Settings changed</span><button class="btn small" type="button" id="runBar">Ask again</button></div>
 <div class="tip" id="tip"></div>
 {seo.TOOL_SHARE_JS}<script src="{_v("rag.js")}" defer></script></body></html>""")
 

@@ -604,6 +604,7 @@ a.bl-file::after { content: " ↗"; font-size: 12px; }
 .vz-fbar a { font-weight: 650; white-space: nowrap; display: inline-flex; align-items: center; gap: .35em; }
 .vz-gitmark { width: 1.1em; height: 1.1em; flex: none; fill: currentColor; }
 .vz-fbar + .vz-code { border-radius: 0 0 10px 10px; }
+.vz-fbar + .bl-table { margin-top: 0; border: var(--pw2) solid var(--ink); border-radius: 0 0 10px 10px; }
 .vz-gh { display: block; width: fit-content; font-size: 13.5px; margin-top: 6px; }
 .vz-gh code { font-size: 12.5px; }
 /* a real screenshot (kind: shot): the page itself, in an ink frame, a link to it */
@@ -1021,6 +1022,15 @@ CAST = ('<p class="bl-cast"><a href="/units">Agent Classroom</a> is a free cours
         'agent for Copper Pot, a made-up kitchen store. Riley, Maya, Sam and Jordan are its made-up customers.</p>')
 
 
+CUSTOMER = re.compile(r"\b(?:Riley|Maya|Sam|Jordan)\b")
+
+
+def names_a_customer(text: str) -> bool:
+    """A post's .md copy says who's who only if it names one of the made-up customers: the bold Penny line says the rest
+    (the owner, 2026-12-18, after the Before vs After: four posts named four customers they never mention)."""
+    return bool(CUSTOMER.search(text))
+
+
 def cast_text(base: str) -> str:
     """The who's-who line for the .md copy, which readers and AI assistants read without the page around it."""
     return re.sub(r"<[^>]+>", "", CAST.replace('<a href="/units">Agent Classroom</a>', f"[Agent Classroom]({base}/units)"))
@@ -1196,6 +1206,8 @@ def _fig_inner(f: dict) -> str:
             n = max(len(c["items"]) + 1 + bool(c.get("date")) for c in sides)
             return f'<div class="vz-compare vz-rows" style="--n:{n}">{col(f["left"])}{col(f["right"])}</div>'
         return f'<div class="vz-compare">{col(f["left"])}{col(f["right"])}</div>'
+    if kind == "code" and f.get("plain"):  # a PM post: the code's rules as a table, under the same file bar (BLOG_SOP P13)
+        return _file_bar(f) + _table(plain_table(f["plain"]))
     if kind == "code":
         a, b, lines = code_span(f)
         lang = f.get("lang", "python")
@@ -1233,6 +1245,14 @@ def _fig_inner(f: dict) -> str:
     return (FIGURES / f["file"]).read_text(encoding="utf-8").strip()  # kind: html
 
 
+def plain_table(t: dict) -> str:
+    """A code figure's `plain:` (head, rows) as a table: the case, what the code checks, what happens, the last in bold."""
+    th = "".join(f"<th>{_inline(h)}</th>" for h in t["head"])
+    tr = "".join("<tr>" + "".join(f"<td>{'<b>' + _inline(c) + '</b>' if i == len(r) - 1 else _inline(c)}</td>"
+                                  for i, c in enumerate(r)) + "</tr>" for r in t["rows"])
+    return f'<table class="vz-plain"><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table>'  # a class, so _tables() leaves it in its one box
+
+
 def _file_bar(f: dict) -> str:
     """On top of a code figure, as on the course's code boxes (COURSE_SOP F24): the file, the function and the lines it
     shows, and the one link to them on GitHub (the mark, then GitHub ↗). It names the function or class only when the lines open on it."""
@@ -1247,7 +1267,7 @@ def _file_bar(f: dict) -> str:
 def _pills(f: dict) -> str:
     """Over a code figure with `notes:`: a pill that hides or shows them (the script shows it; with no script the
     notes just stay). The GitHub link is in the file bar, once."""
-    if f["kind"] != "code" or not f.get("notes"):
+    if f["kind"] != "code" or not f.get("notes") or f.get("plain"):
         return ""
     return '<div class="vz-pills"><button type="button" class="vz-pill vz-notes" aria-pressed="true" hidden>Show what each part does</button></div>'
 
@@ -1286,6 +1306,10 @@ def figure_text(f: dict) -> str:
         a, b, code = code_span(f)
         lines += [f"From `{f['file']}`, lines {a} to {b} ({code_url(f)}):", "", f"```{f.get('lang', 'python')}", *(x for _, x in code), "```"]
         lines += ["", *(f"- Line {n}: {_md_plain(say)}" for n, say in code_notes(f))] if f.get("notes") else []
+        if f.get("plain"):  # the page shows the table; an agent gets it and the code
+            t = f["plain"]
+            lines += ["", "In plain words:", "", "| " + " | ".join(_md_plain(h) for h in t["head"]) + " |",
+                      "|" + "---|" * len(t["head"]), *("| " + " | ".join(_md_plain(c) for c in r) + " |" for r in t["rows"])]
     elif kind == "shot":
         lines.append(f"Screenshot of {f['page']}: {f['alt']}")
     elif kind == "source":
@@ -2486,7 +2510,7 @@ def post_markdown(p: dict, base: str) -> str:
         out += [f"- **{_num(c['n'])}** {_md_plain(c['text'])}" for c in p["cards"]] + [""]
     out += [
            f"By {OWNER} ({base}/about). Published {p['date'].isoformat()}, updated {p['updated'].isoformat()}. Source: {base}/blog/{p['slug']}", "",
-           _after_first_section(body, cast_text(base))]
+           _after_first_section(body, cast_text(base)) if names_a_customer("\n".join(out) + body) else body]
     go = p.get("press")
     where = go and (f"Unit {go['n']}, Lesson {go['lesson'][0]} ({go['lesson'][1]})" if go["lesson"] else f"Unit {go['n']}, {go['name']}")
     if p.get("track") and go:

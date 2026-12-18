@@ -88,7 +88,7 @@ def test_the_chunk_step_links_the_real_help_article_on_the_store():
 
 def test_every_step_links_where_the_agent_does_it_at_the_line_it_names():
     code = rag_sim.code_links()
-    assert sorted(code) == [1, 2, 3, 4, 5, 6]
+    assert sorted(code) == [1, 2, 3, 4, 5]
     for step, links in code.items():
         for path, line, name, words in links:
             assert (ROOT / path).exists() and name and words, path
@@ -107,7 +107,7 @@ def test_every_step_links_where_the_agent_does_it_at_the_line_it_names():
     assert "{CODE" not in page and "Penny's code" not in page
     lines = re.findall(r'<p class="src">.*?</p>', page)
     # the mark alone, no words beside it (the owner, 2026-12-17), named GitHub for a screen reader
-    assert len(lines) == 6 and all('<b class="gh" role="img" aria-label="GitHub"' in x and seo.GH_MARK + '</b><span class="links"><a ' in x for x in lines)
+    assert len(lines) == 5 and all('<b class="gh" role="img" aria-label="GitHub"' in x and seo.GH_MARK + '</b><span class="links"><a ' in x for x in lines)
     # the links get a column of their own, so a wrapped one lines up under the first and not under the mark
     css = (ROOT / "web" / "tools" / "rag.css").read_text(encoding="utf-8")
     assert "grid-template-columns: auto minmax(0, 1fr)" in css and ".rs .src .links { display: flex;" in css and "text-underline-offset: 4px" in css
@@ -117,9 +117,9 @@ def test_every_step_links_where_the_agent_does_it_at_the_line_it_names():
     assert page.count(f'{seo.REPO}/blob/main/agent/vectors.py#L') == 4
 
 
-def test_the_documents_step_opens_the_store_it_answers_for():
-    page = client.get("/tools/rag").text
-    assert '<a class="shop" href="/shop" target="_blank" rel="noopener"' in page and client.get("/shop").status_code == 200
+def test_the_documents_step_opens_the_help_center_it_answers_from():
+    page = client.get("/tools/rag").text  # Penny's head links the store; step 1, about the documents, links its help center
+    assert '<a class="shop" href="/shop#help" target="_blank" rel="noopener"' in page and 'id="help"' in client.get("/shop").text
 
 
 def test_on_your_own_computer_the_runs_line_says_nothing():
@@ -232,8 +232,8 @@ def test_every_hybrid_hit_shows_its_score_and_the_sum_is_written_out_once():
 def test_the_answer_reads_the_run_back_hybrid_ranks_drop_their_bars_and_the_fix_card_uses_short_verdicts():
     # UAT row 698: the check line opens on what search sent; a hybrid hit's ranks are numbers (the bars drew them twice);
     # the Fix card's Answer row uses the rail's short words (the long ones took three lines)
-    assert "const sent = `Search sent ${c.ids.length} of ${c.cut.chunks.length} chunks. `;" in JS
-    assert "check = sent + `The chunk with the answer went to the model as" in JS
+    assert "const sent = `Sent ${c.ids.length} of ${c.cut.chunks.length} chunks. `;" in JS
+    assert "check = sent + `The answer is in chunk " in JS
     ranks = JS[JS.index("const ranks = r =>"):]
     ranks = ranks[:ranks.index(";\n")]
     assert 'class="bar"' not in ranks and "rw(" not in JS

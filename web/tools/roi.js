@@ -41,9 +41,9 @@ const usd = (x) => {
 const pct = (x) => (x < 10 ? Math.round(x * 10) / 10 : Math.round(x)) + "%";
 const months = (p) => (p < 1 ? "under a month" : p.toFixed(1) + " months");
 const MODELS = {
-  0.00021: "About 2 cents per 100 chats: gpt-6-luna, the cheapest model in our tests.",
-  0.00036: "About 4 cents per 100 chats: claude-haiku-5-5 in our tests.",
-  0.0055: "About half a cent a chat: claude-sonnet-5-5, the priciest model in our tests.",
+  0.00021: "About 2 cents per 100 chats on gpt-6-luna, the cheapest model we tested.",
+  0.00036: "About 4 cents per 100 chats on claude-haiku-5-5, in our tests.",
+  0.0055: "About half a cent a chat on claude-sonnet-5-5, the priciest model we tested.",
   2: "A flat fee per conversation, as some platforms bill.",
 };
 const tens = (x) => String(Math.round(x * 10) / 10);

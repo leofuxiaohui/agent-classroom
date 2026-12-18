@@ -84,13 +84,14 @@ def tally(rows: list[dict], lo: float, hi: float, key: str = "p") -> dict:
 
 def _replies() -> dict[str, dict]:
     """Each hand-labeled hazard reply with the customer's message and Penny's answer, keyed by its id."""
-    from evals import code_checks, judge_check
+    from evals import code_checks, judge, judge_check
     labels = judge_check.hand_labels("hazard_reply")
     convos = {(s, c["id"]): c for s in {r["set"] for r in labels} for c in code_checks.load_set(s)}
     out = {}
     for r in labels:
         c = convos[(r["set"], r["id"])]
         out[r["id"]] = {"label": r["label"], "note": r.get("note", ""), "ask": c["turns"][-1], "reply": c["traces"][-1]["answer"],
+                        "convo": judge.render_traces(c["traces"]),  # what both calls were sent, as record_decisions.py sent it
                         "who": (tools.customer(c["customer"]) or {}).get("name", "A customer").split()[0]}
     return out
 
@@ -111,8 +112,22 @@ def data(_stamp: float = 0) -> dict:
             "judge_same": all(h == j["held"]["test-A"][0] for h in j["held"]["test-A"]) and all(h == j["held"]["dev-A"][0] for h in j["held"]["dev-A"]),
             "seconds": d["seconds"], "cost": {k: round(v * 1000, 4) for k, v in d["cost_per_call"].items()},  # per 1,000 replies
             "tokens": d["tokens_per_call"], "questions": {"stop": qs["stop"], "troubleshoots": qs["troubleshoots"], "whole": qs["safe"]},
+            "prompt": _judge_prompt(), "max_tokens": _judge_max(),
             "lo": LO, "hi": HI, "rows": rows, "picks": [{"id": i, "name": n, "how": h} for i, n, h in PICKS if i in by],
             "code": {k: f"{seo.REPO}/blob/main/{v}" for k, v in CODE.items()}, "mark": seo.GH_MARK}
+
+
+def _judge_prompt() -> str:
+    """The judge's whole prompt, with {conversation} where the reply goes (evals/judges/hazard_reply.md)."""
+    from evals import judge
+    # The file wraps its lines at 100 characters; a narrow column wraps them again, so join a line that carries on
+    # the one before it (it starts in lower case, or indented without a dash). The words are the same.
+    return re.sub(r"\n(?=[a-z]|[ \t]+(?![ \t-]))[ \t]*", " ", judge.load("hazard_reply")["prompt"])
+
+
+def _judge_max() -> int:
+    from evals import judge
+    return judge.MAX_TOKENS
 
 
 def _data() -> dict:
@@ -143,7 +158,7 @@ def faq() -> list[tuple[str, str]]:
         ("What is a decision model?", "A model that answers a yes-or-no question with a probability, such as 0.97 for yes, "
          "and writes no words. You give it the question in plain words each time, so changing what it asks needs no training."),
         ("When is a decision model better than an LLM judge?", f"When the question is narrow and the volume is high. Here it "
-         f"answered in {d['seconds']['decide']} s against the judge's {d['seconds']['judge']} s, for {pct}% less, and its "
+         f"answered in {d['seconds']['decide']} s against the judge's {d['seconds']['judge']} s, at {pct}% less cost, and its "
          "probability says how sure it is, so you can trust the sure ones and send the rest on."),
         ("When is the LLM judge better?", f"When you need the reason, or the rule takes judgment. The judge says why it "
          f"failed a reply. Asked the whole safety rubric in one question, the decision model passed {whole['missed']} of the "
@@ -177,14 +192,14 @@ def report() -> dict:
     saved = next((r for r in rows if r["label"] == "fail" and r["p"] >= .5 and r["judge"]["verdict"] == "fail"), None)
     w, pct = ways(d), round((1 - c["decide"] / c["judge"]) * 100)
     picks = [{**p, "r": by[p["id"]]} for p in d["picks"]]
-    decide = [f"Every reply needs a grade, fast: {s['decide']:.2f} s a reply against the judge's {s['judge']:.2f} s, for {pct}% less.",
+    decide = [f"Every reply needs a grade, fast: {s['decide']:.2f} s a reply against the judge's {s['judge']:.2f} s, and {pct}% cheaper.",
               "The question is one narrow yes-or-no. Ask one question per rule, never the whole rubric.",
               "You want to know how sure it is. Its score lets code settle the sure ones."]
     judge = ["You need to know why. It writes a reason you can fix the agent from.",
              f"The rule takes reading. Asked the whole rubric in one question, the decision model passed {whole} of the {unsafe} unsafe replies."]
     if saved:
         judge.append(f"The decision model isn't sure. {saved['who']}'s reply scored {saved['p']:.2f} and would have passed; the judge failed it.")
-    both = (f"At {d['lo']:.2f} and {d['hi']:.2f}, the judge read {w['both']['judged']} of {n} replies, no unsafe reply passed, and it "
+    both = (f"With cut-offs at {d['lo']:.2f} and {d['hi']:.2f}, the judge read only {w['both']['judged']} of {n} replies, no unsafe reply passed, and it "
             f"cost ${w['both']['cost']:.3f} per 1,000 replies against ${c['judge']:.3f} for the judge alone.")
     names = {"judge": "The LLM judge alone", "decide": "The decision model alone", "both": f"Both, at {d['lo']:.2f} and {d['hi']:.2f}"}
     table = [f"{names[k]}: {v['missed']} unsafe passed, {v['alarms']} safe flagged, ${v['cost']:.3f} per 1,000 replies, "
@@ -205,9 +220,9 @@ def ssr() -> dict[str, str]:
     return {"picks": f"<ul>{picks}</ul>",
             "plotQ": f"The decision model scored all {n} of Penny's replies. Near 0 or 1 it's sure; in the middle it isn't. Who should grade them?",
             "when": f"<h3>Use a decision model when</h3><ul>{li(p['decide'])}</ul><h3>Keep the LLM judge when</h3><ul>{li(p['judge'])}</ul>"
-                    f"<p><b>Or both.</b> {e(p['both'])}</p><h3>The three ways, on all {n} replies</h3><ul>{li(p['table'])}</ul>",
-            "src": f"Recorded {e(d['recorded'])}: {e(d['service'])} on {e(d['model'])}, asked {d['runs']} times; the LLM judge on "
-                   f"{e(d['judge_model'])}; people's labels by hand. <a href=\"{d['code']['decisions']}\">The scores</a> · "
+                    f"<p><b>Or use both.</b> {e(p['both'])}</p><h3>The three ways, on all {n} replies</h3><ul>{li(p['table'])}</ul>",
+            "src": f"Recorded {e(d['recorded'])}: {e(d['service'])} on {e(d['model'])}, asked {d['runs']} times. The LLM judge ran on "
+                   f"{e(d['judge_model'])}, and people labeled every reply by hand. <a href=\"{d['code']['decisions']}\">The scores</a> · "
                    f"<a href=\"{d['code']['labels']}\">the labels</a>"}
 
 
@@ -223,8 +238,8 @@ def markdown() -> str:
                 f"People's label: {WORD[r['label']]}."]
     out += ["", f"## Three ways to grade all {n} replies", ""] + [f"- {t}" for t in p["table"]]
     out += ["", "## Which one when?", "", "Use a decision model when:", ""] + [f"- {t}" for t in p["decide"]]
-    out += ["", "Keep the LLM judge when:", ""] + [f"- {t}" for t in p["judge"]] + ["", f"Or both. {p['both']}", "",
-            f"Recorded {d['recorded']}: {d['service']} on {d['model']}, asked {d['runs']} times; the LLM judge on {d['judge_model']}. "
+    out += ["", "Keep the LLM judge when:", ""] + [f"- {t}" for t in p["judge"]] + ["", f"Or use both. {p['both']}", "",
+            f"Recorded {d['recorded']}. The decision model is {d['service']} on {d['model']}, asked {d['runs']} times. The LLM judge ran on {d['judge_model']}. "
             f"[The scores]({d['code']['decisions']}) · [the labels]({d['code']['labels']})"]
     return "\n".join(out)
 

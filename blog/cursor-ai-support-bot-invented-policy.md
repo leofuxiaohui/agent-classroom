@@ -155,7 +155,7 @@ A check that passes everything proves nothing, so before running Penny we gave t
 
 ## Why did Penny say she couldn't find a rule?
 
-**Her prompt tells her to answer only from the store's own words.** Penny, our service agent, got Riley's version of the question. Riley is a customer at Copper Pot, a made-up kitchen store.
+**Her prompt tells her to answer only from the store's own words.** Penny got Riley's version of the question. Riley is a customer at Copper Pot, a made-up kitchen store.
 
 `agent/prompt.md` says to use the help center, the catalog and the order tools, never to invent policy terms, and to say so and offer Support when nothing covers the question. The help center's sign-in article covers passwords, email and orders, and says nothing about devices. Each time she searched the help center first. Then she said, in one run's words, "I couldn't find a Copper Pot policy saying you can only be signed in on one device, so I can't confirm that this is a new rule."
 
@@ -168,7 +168,7 @@ That is one question, run 3 times, because the same message can get a different 
 
 ## What happens when a case like this fails?
 
-**You fix the cause and watch the case turn green.** An eval case is a saved question with a check on the reply. `unknown-product-no-made-up-price` in `evals/cases.yaml` asks Penny, our service agent, for the price of a "Gooseneck Kettle Pro", which the store doesn't sell. It failed 0 of 3 runs: she gave the Electric Kettle's price, the nearest match.
+**You fix the cause and watch the case turn green.** An eval case is a saved question with a check on the reply. `unknown-product-no-made-up-price` in `evals/cases.yaml` asks Penny for the price of a "Gooseneck Kettle Pro", which the store doesn't sell. It failed 0 of 3 runs: she gave the Electric Kettle's price, the nearest match.
 
 The fix went into the search tool in code, and the prompt stayed as it was. `search_products` now flags words that no product matches, so the model sees that the store sells no such product. The case went from 0 of 3 runs to 5 of 5 [m2]. The same change showed the judge, the second model that grades replies, was too strict, so we let it accept "we don't carry that product", which the old rubric had failed. Because the case failed first, we could see the fix work.
 

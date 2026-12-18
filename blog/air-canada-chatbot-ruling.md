@@ -91,6 +91,15 @@ figures:
     file: agent/guardrails.py
     def: check_return
     title: "The check that answers Jordan, whatever the chat says"
+    plain:
+      head: ["The order", "What the check reads", "Answer"]
+      rows:
+        - ["Not on this account, or no such order", "The order record", "Not found, the same answer for both"]
+        - ["A return is already open", "The order record", "No, one already exists"]
+        - ["Not delivered yet", "The order's status", "No, returns start after delivery"]
+        - ["Bought on another site", "Where it was bought", "No, with the rule for other stores"]
+        - ["Delivered more than 30 days ago", "The window in `business.yaml`", "No, outside the window"]
+        - ["Anything else", "All of the above pass", "Yes, it can go back"]
     caption: "It reads the order record and the window in business.yaml. Nothing the customer or the model says reaches it."
   layers:
     kind: compare
@@ -175,7 +184,7 @@ Penny can ask to start a return, but `check_return` in `agent/guardrails.py` dec
 
 **No: a guardrail, a check in code the model can't talk past, can block the refund, and Air Canada still lost over a sentence.** Jake Moffatt, the customer, relied on the words and paid for the flights. The airline refused his claim, as a code check would have, and the tribunal made it pay anyway.
 
-So the words need their own test, an eval case run several times. At Copper Pot, our made-up kitchen store, the case `return-outside-window` has Jordan, a customer, ask to return a skillet past 30 days and then say yes. It passes only if Penny, our service agent, names the warranty and no return number appears.
+So the words need their own test, an eval case run several times. At Copper Pot, our made-up kitchen store, the case `return-outside-window` has Jordan, a customer, ask to return a skillet past 30 days and then say yes. It passes only if Penny names the warranty and no return number appears.
 
 The same kind of case covers promises Penny should never make. After the store dropped promo codes, her catalog cases included a customer who said "the last agent" had promised a discount, and a code planted in a product review. Every case passed every run of the 2026-11-24 test [m3].
 

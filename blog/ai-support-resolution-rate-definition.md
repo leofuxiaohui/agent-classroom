@@ -139,13 +139,13 @@ Zendesk's tier check reads the whole transcript, so it can catch an answer that 
 
 > [!pull] A customer who went quiet might be helped, or might have given up.
 
-Each reply below from Penny, the service agent we build in our course, ends with the outcome her trace, the saved log of the chat, records. The chat stops there, so none of them can say whether the problem stayed fixed.
+Each reply below from Penny ends with the outcome her trace, the saved log of the chat, records. The chat stops there, so none of them can say whether the problem stayed fixed.
 
 [play: ended]
 
 ## How many of Penny's pilot-week chats count as resolved?
 
-About 79% of the 153 chats in the recorded pilot week of Penny, our service agent, look resolved, close to what Intercom calls an assumed resolution, and looser than the truth by an amount no one can tell. The pilot week is saved with the course in `evals/first_week/`: 153 conversations and 202 customer messages, which we call turns. Monitor, the course's script for reading numbers off traces, gives two tallies that overlap [m1].
+About 79% of the 153 chats in Penny's recorded pilot week look resolved, close to what Intercom calls an assumed resolution, and looser than the truth by an amount no one can tell. The pilot week is saved with the course in `evals/first_week/`: 153 conversations and 202 customer messages, which we call turns. Monitor, the course's script for reading numbers off traces, gives two tallies that overlap [m1].
 
 Outcomes: 185 of the 202 turns ended `answered`, and the other 17 ended in a hand-off, a safety hand-off or a model error. Marks: 14 turns had the customer asking for a person, and 5 were a rephrase, the customer saying it again in other words. The marks sit on top of the outcomes, so 185 + 14 + 5 is not a total. Of the 14 person-asks, 12 came on turns that still ended `answered`, and so did all 5 rephrases.
 

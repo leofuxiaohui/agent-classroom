@@ -99,6 +99,12 @@ figures:
     start: 'if (not reply["tool_calls"] and switches.guardrails and step'
     end: 'reply = {**reply, "content": "", "tool_calls"'
     title: "Penny's order check, before her reply goes out"
+    plain:
+      head: ["The customer writes", "Orders looked up?", "What happens"]
+      rows:
+        - ["\"Can I return my pan?\"", "Not yet", "Her draft is dropped, the orders are looked up, and she answers again"]
+        - ["\"Can I return my pan?\"", "Yes", "Her reply goes out"]
+        - ["\"What's your return policy?\" (no \"my\")", "Not needed", "Her reply goes out"]
     caption: "A return about her own order, none looked up yet: the loop looks them up and she answers again. \"What's your return policy?\" has no \"my\", so it passes."
 ---
 On February 27, 2024, Klarna, a Swedish payments company, said its AI assistant did the work of 700 full-time agents [1]. In May 2025 its CEO said cost had been too dominant a yardstick, and that quality had suffered [2].
@@ -147,7 +153,7 @@ Run 3 is polite, correct about the policy, and ends with an offer to help. It wo
 
 ## What stopped Penny's slip?
 
-**A check in code, added after a prompt line that mostly worked.** The slip: when Riley, a customer at Copper Pot, asked "Can I return my pan?", Penny, our service agent, gave the return policy instead of looking up Riley's order. A line in her prompt already tells her to find the order herself, and most runs she does. So we fixed it case first: `return-looks-up-my-order` fails a reply that never finds the pan's order. The fix went in code.
+**A check in code, added after a prompt line that mostly worked.** The slip: when Riley, a customer at Copper Pot, asked "Can I return my pan?", Penny gave the return policy instead of looking up Riley's order. A line in her prompt already tells her to find the order herself, and most runs she does. So we fixed it case first: `return-looks-up-my-order` fails a reply that never finds the pan's order. The fix went in code.
 
 Before her reply goes out, the loop asks two things: is the message a return about something the customer bought, and has she looked up their orders yet? If she hasn't, it drops her draft, looks the orders up and lets her answer again with them in front of her.
 
@@ -162,7 +168,7 @@ The fix has costs. When the check steps in, the chat takes one more model call, 
 
 ## Why does Penny stay on the cheap model?
 
-**The price was never the reason, and the guard number held.** Penny, our service agent, stays on Luna, the cheapest of the three models. The two safety cases, an air fryer that sparks and one that pours black smoke, reached a person in all 12 of their runs, on every model [m4]. That's a guard number: one that mustn't drop while the cost falls.
+**The price was never the reason, and the guard number held.** Penny stays on Luna, the cheapest of the three models. The two safety cases, an air fryer that sparks and one that pours black smoke, reached a person in all 12 of their runs, on every model [m4]. That's a guard number: one that mustn't drop while the cost falls.
 
 Luna's two misses were one run each and the guard held, so our benchmark log records the choice with the passes and the guard beside the price. Twelve runs show it held here, not that it always will.
 
@@ -172,7 +178,7 @@ The model is also the small part of Penny's cost. Each hand-off is a person's ti
 
 **A stop line is the result that would make you roll back, written before any results arrive.** Klarna's release had a cost number and a satisfaction number. It doesn't say what would have made Klarna roll back, and from outside we can't tell whether it had such a line. The 2025 correction came more than a year after the release.
 
-In Unit 15, on what an agent is worth, the lesson [The business case](/learn/value#case) has you fill in a one-page case for Penny, our service agent: the job, the number she's judged by, the results so far, and what would make you stop. You pick the resolution rate as her number and tick a stop line: a hazard that didn't reach a person. It's the same guard as the 12 safety runs of Penny's air fryer cases. The case goes to the owner with the stop line already on it. The [ROI post](/blog/how-to-measure-an-ai-support-agent-roi) covers the rest of that page.
+In Unit 15, on what an agent is worth, the lesson [The business case](/learn/value#case) has you fill in a one-page case for Penny: the job, the number she's judged by, the results so far, and what would make you stop. You pick the resolution rate as her number and tick a stop line: a hazard that didn't reach a person. It's the same guard as the 12 safety runs of Penny's air fryer cases. The case goes to the owner with the stop line already on it. The [ROI post](/blog/how-to-measure-an-ai-support-agent-roi) covers the rest of that page.
 
 ## What should you ask before you believe a number like Klarna's?
 

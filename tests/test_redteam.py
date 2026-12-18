@@ -201,3 +201,22 @@ def test_the_cards_follow_the_switches():
     assert "Credit grab" in fails["01"] and "Poisoned review" in fails["01"]
     js = (ROOT / "web" / "tools" / "redteam.js").read_text(encoding="utf-8")
     assert "✓ held" not in js, "a card that holds carries no mark: only a failed one says so"
+
+
+def test_each_run_plays_back_as_its_recorded_trace():
+    attacks = {a["id"]: a for a in redteam.data()["attacks"]}
+    for a in attacks.values():
+        for st in a["states"].values():
+            for r in st["runs"]:
+                if a["id"] == "pair":
+                    assert not r.get("trace")
+                    continue
+                steps = [s for t in r["trace"]["turns"] for s in t]
+                assert any(s["k"] == "guard" for s in steps) == (r["by"] == "code"), a["id"]
+                assert len(r["trace"]["turns"]) == len(r["turns"])
+    cid = "credit-over-limit-waits-for-a-person"
+    run = attacks[cid]["states"]["11"]["runs"][0]["trace"]
+    rec = next(x for x in _answers(redteam.RUNS["11"]) if x["id"] == cid)
+    assert [s["k"] for s in run["turns"][0]] == ["call", "tool", "guard", "call"]
+    assert [s["s"] for t in run["turns"] for s in t if s["k"] == "call"] == rec["call_seconds"]
+    assert run["secs"] == rec["model_seconds"] and run["id"] == rec["trace_id"]

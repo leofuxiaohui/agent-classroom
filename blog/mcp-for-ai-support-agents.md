@@ -184,7 +184,7 @@ In [Unit 4's lesson on a tool's two halves](/learn/tools#halves) you trade the c
 
 ## What did a vendor's description do to Penny?
 
-It halved how often Penny, our service agent, searched the help center. Her own description for `search_help_center` lists the kinds of question it is for: product, care, troubleshooting, shipping, returns, payment or policy. A vendor's server could just as well send one line, such as "Search knowledge base articles by keyword." We sent that line in its place and changed nothing else.
+It halved how often Penny searched the help center. Her own description for `search_help_center` lists the kinds of question it is for: product, care, troubleshooting, shipping, returns, payment or policy. A vendor's server could just as well send one line, such as "Search knowledge base articles by keyword." We sent that line in its place and changed nothing else.
 
 The test case is a message from Sam, a customer: "my mugs showed up smashed". It is a help question that doesn't sound like one, and the mugs were final sale. With Penny's own description she searched the help center in all 10 runs, and 8 passed. With the vendor line she searched in 5, and 4 passed [m1]. The other five runs looked up the order and offered a plain return, with no photos and no damage claim.
 
@@ -205,7 +205,7 @@ Check the situations below for any tool you didn't write, and for your own.
 
 | Situation | Plain Python tools | An MCP server |
 |---|---|---|
-| One agent, tools you wrote | Simplest. This is Penny, our service agent, today | An extra moving part, little gained |
+| One agent, tools you wrote | Simplest. This is Penny today | An extra moving part, little gained |
 | Several agents need the same order lookup | Copy the code, or share a library | One server, many agents |
 | A vendor offers tools for its product | Write each integration yourself | Connect their server, read-only first |
 | Who sets the customer | Penny's own code, from the sign-in | Credentials on every call, checked by the server |

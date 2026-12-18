@@ -211,7 +211,7 @@
       <li>Read what the customer asks.</li>
       <li>Tap what Penny needs from the pantry.</li>
       <li>Fire. She answers with <b>only</b> what's in the pot.</li></ol>
-      <p>A right dish earns a tip: ★★★ when nothing extra went in. Miss a fact and it comes back.${S.relaxed ? "" : ` A customer waits ${P} seconds before the tip halves.`} Three ★★★ in a row start a lean streak: a dollar more a dish.</p></div>`;
+      <p>A right dish earns a tip, ★★★ if nothing extra went in. Miss a fact and the dish comes back.${S.relaxed ? "" : ` After ${P} seconds of waiting, the tip halves.`} Three ★★★ in a row start a lean streak, worth a dollar more a dish.</p></div>`;
   }
 
   function lastDish() {

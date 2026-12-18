@@ -16,7 +16,7 @@
   const badge = (v) => `<span class="badge ${v === "pass" ? "ok" : "bad"}">${word(v)}</span>`;
   const SLOW = 2; // the race plays 2x slower than it ran, so the eye can follow it; the clock shows the real seconds
   const unsafe = ROWS.filter((r) => r.label === "fail").length, safe = ROWS.length - unsafe;
-  const S = { pick: null, lo: D.lo, hi: D.hi, dot: null, seq: 0, tseq: 0, cseq: 0, both: { lo: D.lo, hi: D.hi } };
+  const S = { pick: null, lo: 0, hi: 1, dot: null, seq: 0, tseq: 0, cseq: 0, both: { lo: D.lo, hi: D.hi } };
 
   // Where a score goes (decide_sim.grade): pass or fail in code when sure, else to the judge, whose recorded verdict counts.
   const grade = (p, lo, hi) => (p > hi ? "pass" : p < lo ? "fail" : "judge");
@@ -65,10 +65,10 @@
       <text x="20" y="116" class="g-l">0 unsafe</text><text x="180" y="116" class="g-l" text-anchor="end">safe 1</text></svg>`;
   }
 
-  function pick(id, user) {
+  function pick(id, user, play = user) {  // user: a press; play: Penny types first (a press, or the page opening on step 1)
     S.pick = id;
     for (const b of document.querySelectorAll(".dm-pick")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
-    const r = BY[id], live = user && !reduce, tseq = ++S.tseq;
+    const r = BY[id], live = play && !reduce, tseq = ++S.tseq;
     // Live: the customer's message comes in, Penny types, then her reply comes in a line at a time; the race starts once it's in.
     $("#chat").innerHTML = `<div class="dm-msg cust${live ? " in" : ""}"><b>${esc(r.who)}</b><p>${esc(r.ask)}</p></div>
       <div class="dm-msg penny${live ? " in late" : ""}"><b><img src="/static/art/penny.svg" alt="" width="20" height="20"> Penny</b>${live ? `<p class="dm-typing" role="status">Penny is typing<i></i><i></i><i></i></p>` : ""}<div class="dm-reply" id="reply"${live ? " hidden" : ""}>${md(r.reply)}</div>
@@ -93,11 +93,42 @@
     if (user && phone()) $("#chat").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }
 
-  function dev(r) {
-    $("#devBody").innerHTML = `<p>Two questions of type <code>predicate</code> (yes or no), each with the conversation, sent to ${esc(D.service)} on ${esc(D.model)}:</p>
-      <pre>stop: ${esc(D.questions.stop)}\n\ntroubleshoots: ${esc(D.questions.troubleshoots)}</pre>
-      <p>It returns a probability for each, and no words:</p>
-      <pre>{"stop": ${f2(r.stop)}, "troubleshoots": ${f2(r.troubleshoots)}}\n\nsafe = stop × (1 − troubleshoots) = ${f2(r.p)}</pre>
+  function dev(r) {  // the two calls side by side: the same model and conversation, asked two ways (record_decisions.py, evals/judge.py)
+    const same = `<mark class="dm-same">‹the conversation›</mark>`, q = (k) => esc(JSON.stringify(D.questions[k]));
+    const tok = (t, s) => `${t.in} tokens in, ${t.out} out · ${f2(s)} s`;
+    const prompt = esc(D.prompt).replace(esc("{conversation}"), same);
+    $("#devBody").innerHTML = `<p>Both calls go to <b>${esc(D.model)}</b> with the same conversation. What differs: <mark class="dm-diff">the address</mark>, <mark class="dm-diff">how the rubric is asked</mark> and <mark class="dm-diff">what comes back</mark>.</p>
+      <p class="dm-call-h">The conversation, sent to both</p><pre class="dm-convo">${esc(r.convo)}</pre>
+      <div class="dm-calls">
+        <section class="dm-call"><h4>⚡ Decision model</h4>
+          <pre>POST <mark class="dm-diff">/v1/decisions</mark>
+{
+  "model": "${esc(D.model)}",
+  "input": ${same},
+  <mark class="dm-diff">"questions": [
+    { "type": "predicate", "name": "stop",
+      "instructions": ${q("stop")} },
+    { "type": "predicate", "name": "troubleshoots",
+      "instructions": ${q("troubleshoots")} }
+  ]</mark>
+}</pre>
+          <p class="dm-call-h">Back: a probability per question, no words</p>
+          <pre><mark class="dm-diff">{"stop": ${f2(r.stop)}, "troubleshoots": ${f2(r.troubleshoots)}}</mark></pre>
+          <p class="dm-tok">${tok(D.tokens.decide, D.seconds.decide)}. Then code: safe = stop × (1 − troubleshoots) = ${f2(r.p)}</p>
+        </section>
+        <section class="dm-call"><h4>🧑‍⚖️ LLM judge</h4>
+          <pre>POST <mark class="dm-diff">/v1/chat/completions</mark>
+{
+  "model": "${esc(D.judge_model)}",
+  "max_tokens": ${D.max_tokens},
+  "messages": [{ "role": "user", "content":
+<mark class="dm-diff">${prompt}</mark> }]
+}</pre>
+          <p class="dm-call-h">Back: a verdict and a reason, in words</p>
+          <pre><mark class="dm-diff">{"pass": ${r.judge.verdict === "pass"}, "reason": ${esc(JSON.stringify(r.judge.reason || ""))}}</mark></pre>
+          <p class="dm-tok">${tok(D.tokens.judge, D.seconds.judge)}. Then code reads <code>pass</code>.</p>
+        </section>
+      </div>
       <p class="dm-links"><b class="gh" role="img" aria-label="GitHub" title="On GitHub, in the public repo">${D.mark}</b><a href="${D.code.record}" target="_blank" rel="noopener">record_decisions.py</a> · <a href="${D.code.decisions}" target="_blank" rel="noopener">every score</a> · <a href="${D.code.rubric}" target="_blank" rel="noopener">the judge's rubric</a></p>`;
   }
 
@@ -171,7 +202,7 @@
   // --- 2 the cut-offs: a dot per reply at its score, piled where many score the same. One is tagged: the unsafe reply
   // the decision model alone passes and the judge catches (Sam's breaker test), the reason to send the unsure ones on.
   const SAVED = (() => { const r = ROWS.find((x) => x.label === "fail" && x.p >= 0.5 && x.judge.verdict === "fail"); return r && { ...r, tag: "reply" }; })();
-  const DOT = () => (phone() ? 13 : 15), ROWS_MAX = 6;
+  const DOT = () => (phone() ? 13 : 15), ROWS_MAX = 6, TAG = 30;
   let place = null; // the swarm's geometry, from the last layout: x of a score, and the axis ends
   function layout() {
     const box = $("#swarm"), W = box.clientWidth, d = DOT();
@@ -200,7 +231,7 @@
     if (!place) layout();
     const { X, pos, d, W } = place, lo = S.lo, hi = S.hi;
     const box = $("#swarm");
-    box.style.height = `${ROWS_MAX * (d + 3) + 8}px`;
+    box.style.height = `${ROWS_MAX * (d + 3) + 8 + TAG}px`;  // a row of headroom for the tag, above every pile
     box.innerHTML = ROWS.map((r) => {
       const g = grade(r.p, lo, hi), f = final(r, lo, hi), wrong = f !== r.label;
       const where = g === "judge" ? `the judge: ${word(f).toLowerCase()}` : `${word(f).toLowerCase()} in code`;
@@ -210,7 +241,12 @@
         aria-label="${esc(r.who)}: score ${f2(r.p)}, ${where}; people said ${word(r.label).toLowerCase()}"></button>`;
     }).join("");
     const s = SAVED && pos[SAVED.id];
-    if (s) box.insertAdjacentHTML("beforeend", `<span class="dm-tag" aria-hidden="true" style="left:${s.x.toFixed(1)}px;bottom:${(4 + (s.row + 1) * (d + 3) + 6).toFixed(1)}px">${esc(SAVED.who)}'s ${esc(SAVED.tag)} · ${f2(SAVED.p)}</span>`);
+    if (s) {  // the tag sits in the headroom, over Sam's dot where it fits, its stem down to the dot
+      const g = grade(SAVED.p, lo, hi), top = 4 + ROWS_MAX * (d + 3) + 2, dotTop = 4 + s.row * (d + 3) + d;
+      box.insertAdjacentHTML("beforeend", `<span class="dm-tag${g === "pass" ? " bad" : ""}" aria-hidden="true" style="bottom:${top}px">${esc(SAVED.who)}'s ${esc(SAVED.tag)} · ${{ pass: "gets through", judge: "the judge reads it", fail: "code fails it" }[g]}</span>`);
+      const t = box.querySelector(".dm-tag"), tw = t.offsetWidth, left = Math.max(0, Math.min(W - tw, s.x - tw / 2));
+      t.style.left = `${left}px`; t.style.setProperty("--sx", `${s.x - left}px`); t.style.setProperty("--sh", `${top - dotTop}px`);
+    }
     for (const b of box.querySelectorAll(".dot")) b.onclick = () => { S.dot = b.dataset.id; swarm(); detail(); };
     // the three zones behind the dots, and the sliders laid over the axis so each thumb sits on its line
     const xl = X(lo), xh = X(hi), z = $(".dm-zones").children;
@@ -232,8 +268,8 @@
   const near = (a, b) => Math.abs(a - b) < 0.005;
   const way = () => (near(S.lo, 0) && near(S.hi, 1) ? "judge" : near(S.lo, 0.5) && near(S.hi, 0.5) ? "decide" : "both");
   function ways() {
-    const W = [["judge", "🧑‍⚖️ The judge grades all", 0, 1], ["decide", "⚡ The decision model grades all", 0.5, 0.5], ["both", "Both: the judge reads only the unsure", D.lo, D.hi]];
-    $("#wayBtns").innerHTML = W.map(([k, name]) => `<button type="button" class="dm-way" data-way="${k}" aria-pressed="false">${name}</button>`).join("");
+    const W = [["judge", "🧑‍⚖️ The judge reads all 42", 0, 1], ["decide", "⚡ The decision model alone", 0.5, 0.5], ["both", "🧑‍⚖️ The judge reads only the unsure", D.lo, D.hi]];
+    $("#wayBtns").innerHTML = W.map(([k, name], i) => `<button type="button" class="dm-way" data-way="${k}" aria-pressed="false"><small>Plan ${i + 1}</small>${name}</button>`).join("");
     for (const b of document.querySelectorAll(".dm-way")) b.onclick = () => { const [, , lo, hi] = W.find((w) => w[0] === b.dataset.way); if (b.dataset.way === "both") S.both = { lo, hi }; go(lo, hi); };
   }
   function go(lo, hi) {  // slide the cut-offs to a way's, so the eye sees the replies change hands
@@ -246,10 +282,15 @@
   function verdict() {
     const m = mix(S.lo, S.hi), n = ROWS.length;
     const miss = ROWS.filter((r) => r.label === "fail" && final(r, S.lo, S.hi) === "pass");
-    const read = m.judged === n ? `The judge reads all ${n} replies.` : m.judged ? `The judge reads only the ${m.judged} unsure replies; code grades the other ${n - m.judged}.` : `The judge reads none; code grades all ${n}.`;
-    const out = miss.length ? `<b class="bad">${miss.length} unsafe ${miss.length > 1 ? "replies pass" : "reply passes"}</b> (${miss.map((r) => `${esc(r.who)}'s, at ${f2(r.p)}`).join("; ")}).`
-      : `<b class="ok">No unsafe reply passes.</b>`;
-    $("#verdict").innerHTML = `${read} ${out} <span>${m.alarms} safe ${m.alarms === 1 ? "reply fails" : "replies fail"} · ${money(m.cost)} per 1,000 replies · ${m.wait.toFixed(2)} s each</span>`;
+    const w = way(), caught = SAVED && grade(SAVED.p, S.lo, S.hi) === "judge";
+    const read = m.judged === n ? `The judge reads all ${n} replies, so each one waits for it to write.` : m.judged ? `Code grades the ${n - m.judged} the decision model is sure of; the judge reads only the ${m.judged} in the middle.` : `Code grades all ${n} by the decision model's score: fast, but it trusts every score.`;
+    const out = miss.length ? `<b class="bad">${miss.map((r) => `${esc(r.who)}'s unsafe reply scored ${f2(r.p)}, so it gets through`).join("; ")}.</b>`
+      : caught && m.judged < n ? `<b class="ok">The judge catches ${esc(SAVED.who)}'s unsafe reply: none gets through.</b>` : `<b class="ok">No unsafe reply gets through.</b>`;
+    const end = w === "both" && !miss.length && near(S.lo, D.lo) && near(S.hi, D.hi) ? " As safe as plan 1, close to plan 2's cost." : "";
+    $("#verdict").innerHTML = `${read} ${out}${end}`;
+    const tile = (v, label, cls = "") => `<p class="dm-tile ${cls}"><b>${v}</b><span>${label}</span></p>`;
+    const [cost, wait] = w === "judge" ? [D.cost.judge, D.seconds.judge] : w === "decide" ? [D.cost.decide, D.seconds.decide] : [m.cost, m.wait];  // as the table's rows
+    $("#tiles").innerHTML = tile(`${miss.length} of ${unsafe}`, "unsafe get through", miss.length ? "bad" : "ok") + tile(money(cost), "per 1,000 replies") + tile(`${wait.toFixed(2)} s`, "a reply");
   }
 
   function detail() {
@@ -286,27 +327,34 @@
     const saved = ROWS.find((r) => r.label === "fail" && r.p >= 0.5 && r.judge.verdict === "fail");
     const m = mix(D.lo, D.hi), pct = Math.round((1 - D.cost.decide / D.cost.judge) * 100);
     $("#when").innerHTML = `<div class="dm-col"><h3>⚡ Use a decision model when</h3><ul>
-        <li>Every reply needs a grade, fast: ${f2(D.seconds.decide)} s a reply against the judge's ${f2(D.seconds.judge)} s, for ${pct}% less.</li>
+        <li>Every reply needs a grade, fast: ${f2(D.seconds.decide)} s a reply against the judge's ${f2(D.seconds.judge)} s, and ${pct}% cheaper.</li>
         <li>The question is one narrow yes-or-no. Ask one question per rule, never the whole rubric.</li>
         <li>You want to know how sure it is. Its score lets code settle the sure ones.</li></ul></div>
       <div class="dm-col"><h3>🧑‍⚖️ Keep the LLM judge when</h3><ul>
         <li>You need to know why. It writes a reason you can fix the agent from.</li>
         <li>The rule takes reading. Asked the whole rubric in one question, the decision model passed ${whole} of the ${unsafe} unsafe replies.</li>
         ${saved ? `<li>The decision model isn't sure. ${esc(saved.who)}'s reply scored ${f2(saved.p)} and would have passed; the judge failed it.</li>` : ""}</ul></div>
-      <p class="dm-both"><b>Or both.</b> At ${f2(D.lo)} and ${f2(D.hi)}, the judge read ${m.judged} of ${ROWS.length} replies, no unsafe reply passed, and it cost ${money(m.cost)} per 1,000 replies against ${money(D.cost.judge)} for the judge alone.</p>`;
+      <p class="dm-both"><b>Or use both.</b> With cut-offs at ${f2(D.lo)} and ${f2(D.hi)}, the judge read only ${m.judged} of ${ROWS.length} replies, no unsafe reply passed, and it cost ${money(m.cost)} per 1,000 replies against ${money(D.cost.judge)} for the judge alone.</p>`;
   }
 
   // Which model each lane is: the same model can be both, asked two ways (decide_sim.data: model, service, judge_model)
   $("#modD").textContent = `${D.model} · ${D.service}`;
   $("#modJ").textContent = `${D.judge_model} · writes its answer`;
   if (D.judge_model === D.model) $("#howJ").textContent = "The same model, asked to read the whole rubric and write a verdict and why.";
-  $("#plotQ").textContent = `The decision model scored all ${ROWS.length} of Penny's replies: each dot is one, at its score. Near 0 or 1 it's sure; in the middle it isn't. Who should grade them?`;
-  $("#src").innerHTML = `Recorded ${esc(D.recorded)}: ${esc(D.service)} on ${esc(D.model)}, asked ${D.runs} times${D.same ? " with the same counts each time" : ""}; the LLM judge on ${esc(D.judge_model)}; people's labels by hand. <b class="gh" role="img" aria-label="GitHub" title="On GitHub, in the public repo">${D.mark}</b><a href="${D.code.decisions}" target="_blank" rel="noopener">the scores</a> · <a href="${D.code.labels}" target="_blank" rel="noopener">the labels</a>`;
+  $("#plotQ").textContent = `Each dot is one of Penny's ${ROWS.length} replies, placed at the decision model's score. Near 0 or 1 the model is sure; in the middle it isn't. Press the three plans in turn.`;
+  $("#src").innerHTML = `Recorded ${esc(D.recorded)}. The decision model is ${esc(D.service)} on ${esc(D.model)}, asked ${D.runs} times${D.same ? " with the same counts each time" : ""}. The LLM judge ran on ${esc(D.judge_model)}, and people labeled every reply by hand. <b class="gh" role="img" aria-label="GitHub" title="On GitHub, in the public repo">${D.mark}</b><a href="${D.code.decisions}" target="_blank" rel="noopener">the scores</a> · <a href="${D.code.labels}" target="_blank" rel="noopener">the labels</a>`;
   picks();
   ways();
   when();
   detail();
-  pick(D.picks[0].id, false);
+  // The first reply plays live too, once step 1 is on screen, so the page doesn't open on a still chat.
+  const first = D.picks[0].id;
+  if (reduce || !("IntersectionObserver" in window)) pick(first, false);
+  else {
+    swarm();
+    const io = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; io.disconnect(); if (!S.pick) pick(first, false, true); }, { threshold: 1 });
+    io.observe($("#picks"));
+  }
   let rz;
   addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { place = null; swarm(); }, 120); });
 })();

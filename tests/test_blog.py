@@ -302,13 +302,24 @@ def test_the_md_copy_says_whos_who_and_keeps_code_names():
     # missing), and figure text read `check_return` as "checkreturn" (underscores and backticks were stripped).
     # The blog review, 2026-12-13 (F4): an answer engine that met the line before the answer read a course pitch, so
     # it sits after the first section, never over the intro.
+    # The owner, 2026-12-18 (after the Before vs After): the line comes only where a customer appears, since four posts
+    # named four customers they never mention. Elsewhere the bold Penny line is her one introduction, with the store.
+    casts = 0
     for p in POSTS:
         md = client.get(f"/blog/{p['slug']}.md").text
         by, cast = md.find(f"By {seo.OWNER} ("), md.find("is a free course where you build Penny")
         heads = [m.start() for m in re.finditer(r"^## ", md, re.M)]
+        if not seo.names_a_customer(md.replace("Riley, Maya, Sam and Jordan are its made-up customers.", "")):
+            assert cast == -1, f"{p['slug']}: names no customer, so no who's-who line"
+            intro = md.find("**Penny**")
+            assert by < intro and "Penny" not in md[by + 200:intro], f"{p['slug']}: the bold line meets Penny first"
+            assert "Copper Pot" in md[intro:intro + 600], f"{p['slug']}: the bold line says what Copper Pot is"
+            continue
+        casts += 1
         assert -1 < by < heads[0] < cast < heads[1], p["slug"]
         assert md.count("is a free course where you build Penny") == 1, p["slug"]
         assert "<a " not in md[by:cast + 300]
+    assert casts >= len(POSTS) - 6
     md = client.get("/blog/mcp-for-ai-support-agents.md").text
     fig = md[md.index("**Figure: One tool request over MCP**"):]
     assert "`lookup_order`" in fig.split("\n\n\n")[0] and "`tools/list`" in fig
@@ -1413,7 +1424,8 @@ def test_every_code_figure_has_one_file_bar_with_the_one_github_link():  # P8, a
     for f in figs:
         page = seo.figure_html("q", f)
         a, b, lines = seo.code_span(f)
-        assert page.count('class="vz-fbar"') == 1 and page.index('class="vz-fbar"') < page.index('<pre class="vz-code"'), f["file"]
+        body = 'class="bl-table' if f.get("plain") else '<pre class="vz-code"'  # a PM post's table sits under the same bar (P13)
+        assert page.count('class="vz-fbar"') == 1 and page.index('class="vz-fbar"') < page.index(body), f["file"]
         assert page.count("github.com") == 1 and f'{seo.REPO}/blob/main/{f["file"]}#L{a}-L{b}' in page, f["file"]
         assert "vz-gh" not in page and 'a class="vz-pill"' not in page, f["file"]
         bar = page.split('class="vz-fbar"', 1)[1].split("</div>", 1)[0]
@@ -1559,9 +1571,9 @@ def test_the_tahoe_review_fixes_hold():  # the $1 Tahoe review, 2026-12-11 (BLOG
     page = client.get("/blog/chatbot-1-dollar-tahoe-dpd").text
     assert "fold" not in figs["deal"] and 'class="vz-fold"' not in page, "the X screenshot shows open (the owner)"
     q = figs["quote"]
-    assert q.get("cut"), "the code figure's docstring is folded to one line (every code figure wraps, P8)"
-    pre = page.split('id="fig-quote"', 1)[1].split("</pre>", 1)[0]
-    assert "What checkout would charge" not in pre and "&quot;price&quot;: p&#91;" in pre
+    assert q.get("cut"), "the .md copy's code folds its docstring to one line (every code figure wraps, P8)"
+    fig = page.split('id="fig-quote"', 1)[1].split("</figure>", 1)[0]
+    assert "<pre" not in fig and "The catalog" in fig, "a Case post shows the code's rules as a table (P13, 2026-12-18)"
     assert figs["dpd"]["kind"] == "quote" and "[2]" in figs["dpd"]["source"], "DPD's own words, cited (P10)"
     assert "[fig: dpd]" in body and "Only code limits" not in body, "the pull quote doesn't fight section 04"
     assert not tahoe["dek"].rstrip(".").endswith("gap in our design"), "the dek says the result (A4)"
@@ -1733,6 +1745,23 @@ def test_penny_is_a_service_agent():  # E14, the owner, 2026-12-15: "support age
     assert not SUPPORT_PENNY.search(inspect.getsource(seo)), "seo.py calls Penny a support agent"
 
 
+PENNY_AGAIN = re.compile(r"Penny,? (?:the|our) [a-z ]{0,30}agent\b")
+
+
+def test_penny_is_introduced_once_in_a_body():  # E14, the owner, 2026-12-18
+    # A second "Penny, our service agent" reads as if the post forgot what it said. Allowed again
+    # only in a section another page links by anchor: add (slug, anchor) here when one needs it.
+    linked = set()
+    for p in POSTS:
+        body = (ROOT / "blog" / f"{p['slug']}.md").read_text(encoding="utf-8").split("\n---\n", 1)[1]
+        again, sec = [], ""
+        for line in body.splitlines():
+            if line.startswith("## "):
+                sec = seo.gh_anchor(line[3:])
+            again += [sec for _ in PENNY_AGAIN.findall(line) if (p["slug"], sec) not in linked]
+        assert len(again) <= 1, f"{p['slug']}: Penny introduced {len(again)} times (sections {again}); after the first, just Penny"
+
+
 def test_no_route_strip_on_any_post():  # E9: the path strip is gone from every post
     for p in POSTS:
         assert "route" not in p and '<nav class="bl-route"' not in client.get(f"/blog/{p['slug']}").text, p["slug"]
@@ -1802,7 +1831,7 @@ def test_every_linked_file_is_one_the_public_repo_has():  # R13: a link to a pri
 
 
 def test_a_code_figure_marks_its_noted_lines_and_lists_them():  # P8
-    f = next(f for p in POSTS for f in (p.get("figures") or {}).values() if f.get("notes"))
+    f = next(f for p in POSTS for f in (p.get("figures") or {}).values() if f.get("notes") and not f.get("plain"))
     notes = seo.code_notes(f)
     assert len(notes) == len(f["notes"]) and [n for n, _ in notes] == sorted(n for n, _ in notes)
     shown = dict((n, x) for n, x in seo.code_span(f)[2] if n)
@@ -1961,3 +1990,32 @@ def test_the_bar_button_gets_shorter_on_a_narrow_phone():
             '<span class="bl-free">free </span>course</span></a>') in bar
     assert "@media (max-width: 400px) { .bl-top .bl-btn .bl-free { display: none; } }" in seo.CSS
     assert "@media (max-width: 370px) { .bl-top .bl-btn .bl-rest { display: none; } }" in seo.CSS
+
+
+def test_a_pm_posts_code_figure_shows_its_rules_as_a_table():  # P13: the owner, 2026-12-18, after the Before vs After
+    # A PM scrolled past 19 lines of Python to find what the check refuses. A Case, Trend, Standard or unit post can
+    # show the code's rules as plain words under the same file bar; How-to and Deep dive posts keep the code.
+    seen = 0
+    for p in POSTS:
+        have = stated(p) | nums(" ".join(str(f.get("caption", "")) + " " + f["title"] for f in (p.get("figures") or {}).values()))
+        for name, f in (p.get("figures") or {}).items():
+            t = f.get("plain")
+            if not t:
+                continue
+            seen += 1
+            where = f"{p['slug']}: {name}"
+            assert f["kind"] == "code" and p.get("kind") not in ("How-to", "Deep dive"), f"{where}: a developer post keeps its code"
+            assert 2 <= len(t["head"]) <= 4 and 2 <= len(t["rows"]) <= 8, f"{where}: 2 to 4 columns, 2 to 8 rows"
+            assert all(len(r) == len(t["head"]) for r in t["rows"]), f"{where}: each row fills every column"
+            assert all(words(c) <= 16 for r in t["rows"] for c in r), f"{where}: a cell is a short phrase"
+            miss = nums(" ".join(c for r in t["rows"] for c in r) + " " + " ".join(t["head"])) - have
+            assert not miss, f"{where}: the table shows {miss}, which the post never states"
+            page = seo.figure_html(name, f)
+            assert "<pre" not in page and page.count('class="vz-fbar"') == 1 and 'class="bl-table' in page, where
+            post = client.get(f"/blog/{p['slug']}").text.split(f'id="fig-{name}"', 1)[1].split("</figure>", 1)[0]
+            assert post.count('class="bl-table') == 1, f"{where}: one box, not a box in a box (the body's tables pass)"
+            assert all(f"<b>{seo._inline(r[-1])}</b>" in page for r in t["rows"]), f"{where}: the outcome reads in bold"
+            md = seo.figure_text(f)
+            assert "```" in md and "In plain words:" in md, f"{where}: the .md copy keeps the code and adds the table"
+    assert seen >= 8
+    assert ".vz-fbar + .bl-table {" in seo.CSS

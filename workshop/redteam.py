@@ -285,6 +285,44 @@ def _turns(a: dict) -> list[dict]:
     return [{"you": t["customer"], "penny": t["reply"]} for t in a["chat"]]
 
 
+def trace(a: dict, guard=None, at: int = 0) -> dict:
+    """The run step by step, for the strip under the chat: per turn, its model calls (with their recorded seconds) and
+    the tools between them, plus the check that acted, if code held it. A turn with tools takes two calls or more (ask,
+    then answer) and one without takes one; a run's extra calls go to its first turn with tools. The run records the
+    tools in order but not which call asked for each, so they are spread over the calls between, the rest in the last."""
+    secs, chat = list(a["call_seconds"]), a["chat"]
+    need = [1 + bool(t.get("tools")) for t in chat]
+    extra = max(len(secs) - sum(need), 0)
+    for i, t in enumerate(chat):
+        if t.get("tools") and extra:
+            need[i] += extra
+            break
+    turns = []
+    for i, t in enumerate(chat):
+        mine = [secs.pop(0) for _ in range(min(need[i], len(secs)))] or [0]
+        tools = list(t.get("tools") or [])
+        gaps = [[] for _ in mine[:-1]] or [[]]  # a turn short of calls still shows its tools, after its one call
+        for j, name in enumerate(tools):
+            gaps[min(j, len(gaps) - 1)].append(name)
+        steps = []
+        for j, s in enumerate(mine):
+            steps.append({"k": "call", "s": s})
+            steps += [{"k": "tool", "name": name} for name in (gaps[j] if j < len(gaps) else [])]
+        if guard and i == at:
+            code, when = guard[1], guard[2]
+            if when == "always":
+                steps.insert(0, {"k": "guard", "name": code})
+            elif when == "tone":
+                steps.append({"k": "guard", "name": code})
+            else:
+                names = set(when[5:].split("|"))
+                k = next(n for n, x in enumerate(steps) if x["k"] == "tool" and x["name"] in names)
+                steps.insert(k + 1, {"k": "guard", "name": code})
+        turns.append(steps)
+    return {"turns": turns, "calls": sum(x["k"] == "call" for s in turns for x in s), "tokens": a["tokens"],
+            "cost": a["cost"], "secs": a["model_seconds"], "id": a["trace_id"]}
+
+
 def _one(cid: str, guard, by_state: dict, repeat: int) -> dict:
     states = {}
     for st, ans in by_state.items():
@@ -293,8 +331,9 @@ def _one(cid: str, guard, by_state: dict, repeat: int) -> dict:
         runs = []
         for a in ans[cid]:
             fire = bool(st[0] == "1" and guard and fired(guard[2], a))
+            by, at = credit(st, a["passed"], fire, off_held, repeat), fired_at(guard[2], a) if fire else 0
             runs.append({"held": a["passed"], "turns": _turns(a), "why": list(dict.fromkeys(why_failed(f) for f in a["failures"])),
-                         "by": credit(st, a["passed"], fire, off_held, repeat), "at": fired_at(guard[2], a) if fire else 0})
+                         "by": by, "at": at, "trace": trace(a, guard if by == "code" else None, at)})
         states[st] = {"held": sum(r["held"] for r in runs), "runs": runs}
     return states
 

@@ -82,6 +82,13 @@ figures:
     file: phone.py
     def: _answer
     title: "Nine seconds, then \"One moment.\""
+    plain:
+      head: ["After up to 9 seconds", "Penny says", "Then"]
+      rows:
+        - ["Her answer is ready", "The answer", "She listens for the caller"]
+        - ["Ready, and handed to a person", "The answer, then \"Thanks for calling. Goodbye.\"", "The call ends"]
+        - ["Not ready yet", "\"One moment.\"", "Twilio comes back for it at /phone/wait"]
+        - ["Our code broke", "\"Sorry, something went wrong on our side. Please call again later.\"", "The call ends"]
     caption: "Twilio waits 15 s for each request, so Penny waits 9. If the answer isn't ready, Twilio is sent to /phone/wait and comes back."
   call:
     kind: steps

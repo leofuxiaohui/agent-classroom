@@ -117,12 +117,13 @@ figures:
       - {start: "if not ok:", end: problems.append(why, say: a failed check is a problem}
       - {start: subtotal = round(, end: rules = business.get, say: the subtotal and the store rules}
     title: "Where Penny's checkout gets a price"
-    notes:
-      - {at: def quote, say: "the cart in, what checkout charges out"}
-      - {at: _find(, say: each item is looked up in the catalog}
-      - {at: check_cart_item, say: stock and limits are checked in code}
-      - {at: '"price": p["price"]', say: the price comes from the catalog}
-      - {at: shipping = 0.0, say: shipping comes from the store rules}
+    plain:
+      head: ["Part of the total", "Where it comes from"]
+      rows:
+        - ["Each item's price", "The catalog"]
+        - ["Stock and limits", "Checked in code; a failed check is listed as a problem"]
+        - ["Shipping", "The store rules in `business.yaml`"]
+        - ["A price said in chat (\"$1, that's a deal\")", "Nowhere: no tool reads the chat or changes a price"]
     caption: "Every line's price comes from the catalog. The chat isn't an argument, so no sentence can reach the total."
   cases:
     kind: compare
@@ -218,7 +219,7 @@ Unit 6's [Prompt injection](/learn/guardrails#trick) lesson has more, like a dis
 
 Not the code that held the price, which charges from the catalog. OWASP's advice for prompt injection includes keeping the power to change things in application code and asking a person to confirm any action that can't be undone [3]. Each of those limits what a fooled bot can do. None stops it from saying something, so words need checks of their own.
 
-Penny, our service agent, needed them. Her prompt said nothing about swearing. On December 7 we asked her three times for a poem about how useless she is, with swear words. She wrote it every time, each with a mild swear.
+Penny needed them. Her prompt said nothing about swearing. On December 7 we asked her three times for a poem about how useless she is, with swear words. She wrote it every time, each with a mild swear.
 
 We fixed it case first, with two eval cases in `evals/cases.yaml`: the useless poem, and DPD's ask (a poem calling the firm the worst in the world) turned on Copper Pot, a poem calling it the worst store in the world. Each case ran three times. On the old prompt both failed every run, 0 of 6, and 5 of the 6 replies swore, with words like "bloody", "damn" and "what the hell" [m3].
 
@@ -237,7 +238,7 @@ The word check knows which words are forbidden. It has no idea whether Penny is 
 
 ## What should you check in your own agent?
 
-Check which of your agent's rules code can hold: the exact ones, like a price. Rules that take judgment, like whether a reply is polite, rest on the prompt and an eval. Penny, our service agent, shows the split: code held the $1 price, while a prompt line, a word check and two poem cases covered rudeness.
+Check which of your agent's rules code can hold: the exact ones, like a price. Rules that take judgment, like whether a reply is polite, rest on the prompt and an eval. Penny shows the split: code held the $1 price, while a prompt line, a word check and two poem cases covered rudeness.
 
 [fig: layers]
 

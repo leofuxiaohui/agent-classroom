@@ -208,7 +208,7 @@
     return `<div class="td-main"><div class="td-left">${note(c)}${closed() ? "" : rules("ph")}</div>${board(c)}${verdict(c)}</div>
       <div class="td-foot"><button type="button" class="gm-btn ghost sm" data-relax aria-pressed="${!S.relaxed}"${live() ? " disabled" : ""}
         title="${lock ? "You can change it before your first tap on a case" : "Play without the clock: no time points, and no case goes cold"}">⏱ Clock: ${S.relaxed ? "off" : "on"}</button>
-      <span class="gm-unit">The cases are made up, from the course's store: its orders, articles and rules, in the span kinds Penny's real traces use.</span></div>`;
+      <span class="gm-unit">The cases are made up, but they use the course store's orders, articles and rules, and the same kinds of span as Penny's real traces.</span></div>`;
   }
 
   function stats() {

@@ -183,7 +183,7 @@ Penny's own `start_return` writes a new reference on every call, and only `check
 
 Numbers you measured yourself, each with what you changed, what got worse and what you decided. A case or design round that asks "how would you know?" is easier to answer with a number you found than with one you read. Szymon Paluch's point, from his post about the forward-deployed engineer job, holds here too: a demo nobody uses is a failure [4], so the strongest story ends with a number someone acted on.
 
-Work through the list below on Penny, the service agent we build, and each round has a story behind it.
+Work through the list below on Penny, and each round has a story behind it.
 
 [fig: prep]
 

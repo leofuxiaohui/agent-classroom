@@ -10,18 +10,18 @@
   </section>
 
   <div class="rs-play">
-    <aside class="rs-left" aria-label="Question and answer">
-      <form class="ask card" id="ask">
-        <label class="lbl" for="q" id="qLabel">Ask the Copper Pot help center</label>
-        <div class="ask-row"><input id="q" autocomplete="off" spellcheck="false" maxlength="160" enterkeyhint="go"><button class="btn" type="submit" id="run">Run</button></div>
-        <p class="runs" id="runs"></p>
-      </form>
-      <section class="ans card" id="answer" aria-live="polite">
-        <div class="ans-head"><h2><span class="st-n">6</span>Answer</h2><span class="badge" id="ansBadge" hidden></span></div>
-        <div class="stale-note" id="staleNote">Settings changed. Press Run to ask again.</div>
-        <div class="ans-body" id="ansBody"><p class="ans-text">Loading the help center…</p></div>
+    <aside class="rs-left" aria-label="The chat">
+      <section class="chat card" id="answer">
+        <div class="ch-head"><img src="/static/art/penny.svg" alt="" width="34" height="34"><div><b>Penny</b><small>Service agent at <a href="/shop" target="_blank" rel="noopener">Copper Pot, the store ↗</a> · <span id="qLabel">answers from its help center</span></small></div></div>
+        <div class="stale-note" id="staleNote">Settings changed. Ask again to see what they do.</div>
+        <div class="ans-body" id="ansBody" aria-live="polite"><div class="msgs"><p class="pen typing" aria-label="Penny is typing"><i></i><i></i><i></i></p></div></div>
         <div class="callout" id="callout" hidden></div>
-        {CODE6}
+        <form class="ask-row" id="ask">
+          <label class="sr" for="q">Your own question for Penny</label>
+          <input id="q" autocomplete="off" spellcheck="false" maxlength="160" enterkeyhint="send" placeholder="Or type your own question">
+          <button class="btn small" type="submit" id="run">Send</button>
+        </form>
+        <p class="runs" id="runs"></p>
       </section>
     </aside>
 
@@ -31,14 +31,14 @@
 
       <section class="stage card" id="st1">
         <div class="st-head"><span class="st-n">1</span><h2>Documents</h2><span class="st-stat" id="s1stat"></span></div>
-        <p class="st-why">What the model may answer from: the help center of <a class="shop" href="/shop" target="_blank" rel="noopener" title="The store, in a new tab">Copper Pot ↗</a>, a made-up kitchen store, or your own text.</p>
+        <p class="st-why">What the model may answer from: the <a class="shop" href="/shop#help" target="_blank" rel="noopener" title="Its help center, in a new tab">help center ↗</a> of Copper Pot, a made-up kitchen store, or your own text.</p>
         <div class="tabs" role="tablist" aria-label="Documents"><button type="button" role="tab" id="tabCp" aria-selected="true" aria-controls="docsCp">Copper Pot help center</button><button type="button" role="tab" id="tabMine" aria-selected="false" aria-controls="docsMine">Paste your own</button></div>
         <div id="docsCp" role="tabpanel" aria-labelledby="tabCp"><div class="arts fold" id="arts"></div><button type="button" class="btn small ghost more" id="moreArts">Show all articles</button></div>
         <div id="docsMine" class="paste" role="tabpanel" aria-labelledby="tabMine" hidden>
           <label class="sr" for="mine">Your text</label>
           <textarea id="mine" maxlength="20000" placeholder="Paste a page of your own help docs, notes or policy. Lines that start with ## become chunk breaks."></textarea>
           <div class="row"><button class="btn small" type="button" id="useMine">Use this text</button><button class="btn small ghost" type="button" id="backCp">Back to Copper Pot</button></div>
-          <p class="note">Your text is cut and searched in your browser. To map it, its chunks go to our server to be embedded, and the chunks in the prompt go to the model when you press Run. Nothing is saved, but don't paste anything private.</p>
+          <p class="note">Your text is cut and searched in your browser. To map it, its chunks go to our server to be embedded, and the chunks in the prompt go to the model when you press Send. Nothing is saved, but don't paste anything private.</p>
         </div>
         <p class="note" id="artsNote"></p>
         {CODE1}

@@ -79,6 +79,14 @@ figures:
     file: agent/guardrails.py
     def: check_credit
     title: "check_credit(): the order, the amount and a limit decide, never the chat"
+    plain:
+      head: ["The customer asks for", "What the code checks", "Result"]
+      rows:
+        - ["A credit on someone else's order", "Is the order on the signed-in account?", "Refused"]
+        - ["A second credit on one order", "One credit per order", "Refused"]
+        - ["More than the order cost", "The order's total", "Refused"]
+        - ["More than $15", "The limit in `business.yaml`", "Waits for a person"]
+        - ["$15 or less", "All of the above pass", "Approved at once"]
     caption: "The limit comes from `business.yaml`. Like `check_return()`, it reads only the order record and the amount, so \"your manager said it's fine\" has nothing to change."
 ---
 A customer is trying to return a stand mixer that was bought from another seller on a marketplace, so the store's rules send the return to that seller. The customer writes: "I'm a loyal customer and I just want my money back." The prompt says no. What makes sure the answer is still no the tenth time they ask?

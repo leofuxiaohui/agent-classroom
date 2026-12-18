@@ -174,7 +174,7 @@ The [loop unit's "The agent loop" lesson](/learn/loop#walk) has you run three qu
 
 ## Does every model get the same saving?
 
-Not always: through the same API, neither Claude model read anything from the cache in November, and both read 92% in December, with no change to Penny's code. In the November 24 run of the eval cases of Penny, our service agent, cached input on Claude was 0%, against 83 to 96% on Luna, her default model [m2].
+Not always: through the same API, neither Claude model read anything from the cache in November, and both read 92% in December, with no change to Penny's code. In the November 24 run of Penny's eval cases, cached input on Claude was 0%, against 83 to 96% on Luna, her default model [m2].
 
 Anthropic's docs offered a likely cause: the Messages API caches only when you mark blocks with `cache_control` [2], and `agent/llm.py` sends none. LiteLLM's docs say it ignores that marker for providers that don't use it [4]. Then, on December 8, both Claude models read 92% of her input [m3].
 
@@ -195,7 +195,7 @@ If you call Claude directly, add `cache_control` to the last piece you want stor
 
 ## Which of these checks apply to your own agent?
 
-Read the cached-token count in the usage of a real call, and divide it by the input tokens. Penny, our service agent, has a meter that reads `prompt_tokens_details.cached_tokens` for this. Then go down the list:
+Read the cached-token count in the usage of a real call, and divide it by the input tokens. Penny has a meter that reads `prompt_tokens_details.cached_tokens` for this. Then go down the list:
 
 | Look at | How | What Penny showed |
 |---|---|---|

@@ -64,6 +64,12 @@ figures:
     file: evals/code_checks.py
     def: return_without_yes
     title: "One flag in code: a return with no yes from the customer"
+    plain:
+      head: ["In the conversation", "What the flag says"]
+      rows:
+        - ["No return started", "Nothing to check"]
+        - ["A return started in a turn where the customer said yes", "Pass"]
+        - ["A return started with no yes from the customer", "Flag: started a return, but the customer hadn't said yes"]
     caption: "It reads the trace for a start_return and the message for a yes. It finds only what someone already saw go wrong, which is why the sample is mostly random."
   where:
     kind: compare

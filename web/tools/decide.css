@@ -85,6 +85,18 @@
 .dm-dev { margin-top: 12px; font-size: 14px; }
 .dm-dev summary { cursor: pointer; font-weight: 700; min-height: 24px; }
 .dm-dev pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; background: var(--code); border: 1.5px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.dm-dev mark { border-radius: 4px; padding: 0 2px; color: inherit; }
+.dm-dev mark.dm-diff { background: #fde68a; }
+.dm-dev mark.dm-same { background: var(--line); font-style: italic; }
+.dm-dev pre mark.dm-diff { background: #fef3c7; padding: 0; }
+.dm-convo { max-height: 9.5em; overflow: auto; }
+.dm-calls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dm-call { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.dm-call h4 { margin: 0 0 4px; font-size: 15px; }
+.dm-call pre { margin: 4px 0 8px; }
+.dm-call-h { margin: 8px 0 0; font-weight: 700; font-size: 13px; }
+.dm-tok { margin: 0; color: var(--muted); font-size: 13px; }
+@media (max-width: 760px) { .dm-calls { grid-template-columns: 1fr; } }
 .dm-links, .dm-src { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .dm-links a, .dm-src a { display: inline-block; padding-block: 3px; color: var(--brand); }
 b.gh { display: inline-flex; align-items: center; padding: 0; } b.gh .vz-gitmark { width: 15px; height: 15px; fill: currentColor; }
@@ -97,10 +109,24 @@ b.gh { display: inline-flex; align-items: center; padding: 0; } b.gh .vz-gitmark
 .dm-way:active { transform: translate(1px, 1px); }
 .dm-way:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 @media (hover: hover) { .dm-way:hover { background: var(--code); } .dm-way[aria-pressed="true"]:hover { background: var(--sun); } }
-/* the tag reaches left from its dot, into the empty middle, so it never covers the sure ones piled near 1 */
-.dm-tag { position: absolute; transform: translateX(calc(-100% + 12px)); white-space: nowrap; font-size: 12px; font-weight: 750; background: #fff; border: 1.5px solid var(--ink); border-radius: 8px; padding: 1px 7px; pointer-events: none; z-index: 2; }
-.dm-tag::after { content: ""; position: absolute; right: 11px; top: 100%; width: 1.5px; height: 6px; background: var(--ink); }
+/* the tag sits above every pile, in the swarm's headroom, with a stem down to its dot */
+.dm-tag { position: absolute; white-space: nowrap; font-size: 12px; font-weight: 750; background: #fff; border: 1.5px solid var(--ink); border-radius: 8px; padding: 1px 7px; pointer-events: none; z-index: 2; }
+.dm-tag::after { content: ""; position: absolute; left: var(--sx, 50%); top: 100%; width: 1.5px; height: var(--sh, 6px); background: var(--ink); }
 .dm-hint { margin: 0; font-size: 13px; color: var(--muted); }
+.dm-way small { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 1px; }
+.dm-way[aria-pressed="true"] small { color: var(--ink); }
+.dm-tag.bad { background: #8f1d1d; color: #fff; border-color: #8f1d1d; } .dm-tag.bad::after { background: #8f1d1d; }
+/* what the score means, once, above the plot: the zones' words change with the cut-offs, these don't */
+.dm-ends { display: flex; justify-content: space-between; margin: 14px 0 0; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.dm-board { margin: 10px 0 8px; background: #fff; border: var(--pw2) solid var(--ink); border-radius: 12px; padding: 10px 13px 12px; }
+.dm-board .dm-verdict { margin: 0; border: 0; padding: 0; background: none; }
+.dm-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.dm-tile { margin: 0; background: var(--code); border-radius: 10px; padding: 7px 10px; }
+.dm-tile b { display: block; font-size: 22px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.dm-tile span { font-size: 12.5px; color: var(--muted); }
+.dm-tile.ok b { color: #1d6b3a; } .dm-tile.bad b { color: #8f1d1d; }
+.dm-all { margin: 4px 0 10px; } .dm-all summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 8px 0; min-height: 28px; }
+.dm-all .dm-table { margin-top: 4px; }
 .dm-verdict { margin: 10px 0 0; font-size: 16px; line-height: 1.45; background: #fff; border: var(--pw2) solid var(--ink); border-radius: 12px; padding: 9px 13px; }
 .dm-verdict b.ok { color: #1d6b3a; } .dm-verdict b.bad { color: #8f1d1d; }
 .dm-verdict span { display: block; font-size: 13.5px; color: var(--muted); margin-top: 2px; }

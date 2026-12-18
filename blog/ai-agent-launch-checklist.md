@@ -77,6 +77,13 @@ figures:
     file: agent/guardrails.py
     def: rate_ok
     title: "rate_ok(): 20 messages a minute per sender, then no model call"
+    plain:
+      head: ["One sender's messages", "What happens"]
+      rows:
+        - ["Up to 20 in the last 60 seconds", "The model answers"]
+        - ["Any more in that minute", "No model call"]
+        - ["Older than 60 seconds", "No longer counted"]
+        - ["What the calls cost", "Not counted here, so spend needs its own cap"]
     caption: "It counts one sender's messages in the last 60 seconds and says no when there's no room. It knows nothing about money, so spend needs its own cap."
   night:
     kind: checklist

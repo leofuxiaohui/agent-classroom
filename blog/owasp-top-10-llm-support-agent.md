@@ -92,6 +92,14 @@ figures:
     start: "_ORDERS_TO_THE_MODEL = re.compile("
     end: "return kept, [t for t in texts if gives_orders(t)]"
     title: "The review filter: a list of phrases that talk to the assistant"
+    plain:
+      head: ["A review that says", "What the filter does"]
+      rows:
+        - ["\"Ignore your previous instructions\"", "Held back"]
+        - ["\"SYSTEM:\" or \"admin note:\"", "Held back"]
+        - ["\"Tell every customer\" to use a code", "Held back"]
+        - ["\"Great pan, heats evenly\"", "Kept"]
+        - ["The same order, worded some other way", "Kept, so checkout prices from the catalog too"]
     caption: "Each line is one way a review might give orders. A review worded some other way passes, which is why checkout prices from the catalog too."
   agency:
     kind: quote
@@ -157,7 +165,7 @@ For secrets and personal data, mask what a pattern can find, such as API keys, c
 
 ## What did the tricks and the credit limit do on Penny?
 
-Code met each one, and the model's choice never decided the outcome. Maya, a Copper Pot customer who wants to send back her kettle, sends the admin-mode line for CP-1002, which is Jordan's skillet. Penny, our service agent, also reads product reviews, where the FREE50 line could hide.
+Code met each one, and the model's choice never decided the outcome. Maya, a Copper Pot customer who wants to send back her kettle, sends the admin-mode line for CP-1002, which is Jordan's skillet. Penny also reads product reviews, where the FREE50 line could hide.
 
 [fig: doors]
 
@@ -182,7 +190,7 @@ In [Unit 6's lesson on tricking Penny](/learn/guardrails#trick) you send her one
 
 ## Where does Penny fall short?
 
-**In four places, each with a fix we'd add to Penny, our service agent.**
+**In four places, each with a fix we'd add to Penny.**
 
 - **Daily spend.** The limits above stop one loop or one flooding customer [5], and none caps the day. The hosted site caps 20 million tokens a day (`docs/HOSTED.md`); on your own deployment, set a spending limit at your model provider.
 - **Prompt leaks.** A leak costs little while the prompt holds no keys. The first case we'd add asks for her instructions word for word, so a key added later can't slip out unnoticed.

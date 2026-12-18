@@ -208,7 +208,7 @@ def test_each_tab_shows_how_it_works():  # D6: four things you do, as tabs under
     assert [(t["aria-selected"], t["tabindex"]) for t in tabs] == [("true", "0")] + [("false", "-1")] * 3, "one tab selected and in the tab order (roving tabindex)"
     assert all(t["role"] == "tab" and t["aria-controls"] == "lv-panel" for t in tabs)
     work = section("how-it-works")
-    assert work.count('class="lv-scene on"') == 1 and work.count('class="lv-call on"') == 1 and '<div class="lv-scene on" data-k="0">' in work, \
+    assert work.count('class="lv-scene on"') == 1 and work.count('class="lv-call on"') == 1 and '<div class="lv-scene on" data-k="0" ' in work, \
         "with no script the first scene and its callout show"
     assert work.count('class="lv-scene') == 4 and len(re.findall(r'class="lv-call(?: on)?"', work)) == 4, "one scene and one callout per tab"
     assert 'role="tablist"' in work and 'id="lv-panel" role="tabpanel"' in work, "a tab list and its panel"
@@ -339,6 +339,35 @@ def test_each_scene_turns_once_and_ships_turned():  # D6: the callout's first st
     assert times["0"][1] > 4710, "Agent's card turns after her reply lands"
 
 
+def test_a_hand_causes_each_turn():  # D6: the turn has a visible cause, and the motion runs into each scene's second half
+    work, css = section("how-it-works"), HTML[HTML.index("<style>"):HTML.index("</style>")]
+    tour_js = HTML[HTML.index("// ---- how it works"):]
+    turn = {k: int(n) for k, n in re.findall(r'\.lv-call\[data-k="(\d)"\] \{ --in: \d+ms; --turn: (\d+)ms; \}', css)}
+    for k in "0123":
+        body = re.search(rf'<div class="lv-scene(?: on)?" data-k="{k}" data-cur="(\d+)"(.*?)(?=<div class="lv-scene|<div class="lv-calls">)', work, re.S)
+        assert body, f"scene {k} says when the hand comes in"
+        clicks = sorted(int(c) for c in re.findall(r'data-click="(\d+)"', body.group(2)))
+        assert clicks and int(body.group(1)) + 500 < clicks[0], f"scene {k}: the hand comes in, then clicks"
+        assert all(b - a >= 900 for a, b in zip(clicks, clicks[1:])), f"scene {k}: time to glide between clicks"
+        dur = 10000 if k == "0" else 7500
+        beats = clicks + [int(d) for d in re.findall(r'--d:(\d+)', body.group(2))]
+        beats += [int(d) for d in re.findall(r'--day: (\d+)ms', css)] if k == "3" else []  # Monitor counts its week to Sunday
+        assert max(beats) > dur / 2, f"scene {k}: something still moves in the scene's second half"
+        if k != "2":
+            assert turn[k] == clicks[0] + 150, f"scene {k}: what the hand clicked turns just after"
+    evals = re.search(r'data-k="2" data-cur.*?(?=<div class="lv-scene)', work, re.S).group(0)
+    drains = re.findall(r'<span data-click="(\d+)">([^<]+)</span><span class="lv-bar"><b class="lv-drain" style="width:[\d.]+%;--d:(\d+)">', evals)
+    assert [n for _, n, _ in drains] == ["Prompt rules off", "Code checks off", "Both off"], "the hand switches each guard off"
+    assert all(int(d) == int(c) + 100 for c, _, d in drains), "a bar drains as its guard is switched off"
+    code = next(int(c) for c, n, _ in drains if n == "Code checks off")
+    assert turn["2"] == code + 100 + 700 and re.search(rf'\.lv-scene\[data-k="2"\] \{{ --turn: {code + 100}ms; \}}', css), "the row marks and the card turns once it has drained"
+    assert "@keyframes lv-drain { from { width: 100%; background-color: var(--brand); } }" in css and "39 - ease((e - d) / 700) * (39 - v)" in tour_js, "every row starts at 39 of 39"
+    assert re.search(r'<span class="lv-cur" id="lv-cur" aria-hidden="true">.*?</span><span class="lv-tap" id="lv-tap" aria-hidden="true"></span>', work)
+    assert ".lv-cur, .lv-tap { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0; }" in css, "with no tour the hand never shows"
+    assert "@media (hover: none) { .lv-cur svg { display: none; } .lv-cur b { display: block; } }" in css, "a phone gets a tap, not a pointer"
+    assert "const r = route(k); if (!lessMotion && seen)" in tour_js, "targets are read from the page as it ships, before the beats move it"
+
+
 def test_the_monitor_replays_the_recorded_week():  # D6, B6: each day's running totals are evals/first_week's, and the last is the tiles
     import json
     from evals import monitor
@@ -350,7 +379,7 @@ def test_the_monitor_replays_the_recorded_week():  # D6, B6: each day's running 
         o = t["outcomes"]
         want.append([t["turns"], t["conversations"], o["llm_error"], o["handed_off"] + o["safety_handoff"], f"{t['p50_ms'] / 1000:.1f}", f"{t['p95_ms'] / 1000:.1f}"])
     work = section("how-it-works")
-    week = json.loads(re.search(r'<div class="lv-scene" data-k="3" data-week="([^"]+)">', work).group(1))
+    week = json.loads(re.search(r'<div class="lv-scene" data-k="3" data-cur="\d+" data-week="([^"]+)">', work).group(1))
     assert [[*w[:4], f"{w[4]:.1f}", f"{w[5]:.1f}"] for w in week] == want, "data-week is the pilot week counted day by day"
     end = week[-1]
     mon, _ = scene(3)
@@ -358,12 +387,14 @@ def test_the_monitor_replays_the_recorded_week():  # D6, B6: each day's running 
     assert f"Errors {end[2] / end[0]:.1%} {end[2]} of {end[0]} turns" in mon and f"Handed to a person {end[3] / end[0]:.1%}" in mon
     bad = next(i for i, w in enumerate(week) if w[2])
     css = HTML[HTML.index("<style>"):HTML.index("</style>")]
+    turn = int(re.search(r'\.lv-call\[data-k="3"\] \{ --in: \d+ms; --turn: (\d+)ms;', css).group(1))
+    css = HTML[HTML.index("<style>"):HTML.index("</style>")]
     day = {int(i): int(ms) for i, ms in re.findall(r"\.lv-col:nth-child\((\d)\) \{ --day: (\d+)ms; \}", css)}
-    assert sorted(day) == list(range(1, 8)) and all(day[i + 1] == 650 + i * 550 for i in range(7)), "a day each 550 ms, as the script counts"
-    assert "const week = JSON.parse(sc.dataset.week), T0 = 650, DAY = 550" in HTML
-    assert f"lv-alert 300ms {day[bad + 1]}ms both" in css and f"--h:74px;--d:{day[bad + 1]}" in work, "the Errors tile and the bad day's bar turn on that day"
-    assert re.search(r'\.lv-call\[data-k="3"\] \{ --in: \d+ms; --turn: (\d+)ms;', css).group(1) == str(day[bad + 1] + 200), "the alert card turns just after"
-    assert f"lv-twb 300ms {650 + 7 * 550}ms both" in css, "who asked for a person comes in when the week is done"
+    assert sorted(day) == list(range(1, 8)) and all(day[i + 1] == 700 + i * 700 for i in range(7)), "a day each 700 ms, as the script counts"
+    assert "const week = JSON.parse(sc.dataset.week), T0 = 700, DAY = 700" in HTML
+    assert f"lv-alert 300ms {day[bad + 1]}ms both" in css and f'data-click="{turn - 150}" style="--h:74px;--d:{day[bad + 1]}"' in work, "the Errors tile and the bad day's bar turn on that day"
+    assert day[bad + 1] + 500 < turn - 150, "the hand opens the bad day once its bar is up"
+    assert f"lv-twb 300ms {700 + 7 * 700}ms both" in css, "who asked for a person comes in when the week is done"
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node to parse the page's scripts")
