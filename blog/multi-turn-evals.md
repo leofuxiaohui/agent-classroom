@@ -110,7 +110,6 @@ figures:
     lang: yaml
     start: "- id: w034-replayed"
     count: 19
-    wrap: true
     title: "One chat as two eval cases: replayed, then saved"
     notes:
       - {at: "turns: [\"Can I", say: "replayed: only Maya's words, so Penny writes every reply"}

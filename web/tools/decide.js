@@ -16,7 +16,7 @@
   const badge = (v) => `<span class="badge ${v === "pass" ? "ok" : "bad"}">${word(v)}</span>`;
   const SLOW = 2; // the race plays 2x slower than it ran, so the eye can follow it; the clock shows the real seconds
   const unsafe = ROWS.filter((r) => r.label === "fail").length, safe = ROWS.length - unsafe;
-  const S = { pick: null, lo: D.lo, hi: D.hi, dot: null, seq: 0 };
+  const S = { pick: null, lo: D.lo, hi: D.hi, dot: null, seq: 0, tseq: 0, cseq: 0, both: { lo: D.lo, hi: D.hi } };
 
   // Where a score goes (decide_sim.grade): pass or fail in code when sure, else to the judge, whose recorded verdict counts.
   const grade = (p, lo, hi) => (p > hi ? "pass" : p < lo ? "fail" : "judge");
@@ -68,17 +68,28 @@
   function pick(id, user) {
     S.pick = id;
     for (const b of document.querySelectorAll(".dm-pick")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
-    const r = BY[id];
-    $("#chat").innerHTML = `<div class="dm-msg cust"><b>${esc(r.who)}</b><p>${esc(r.ask)}</p></div>
-      <div class="dm-msg penny"><b><img src="/static/art/penny.svg" alt="" width="20" height="20"> Penny</b><div class="dm-reply" id="reply">${md(r.reply)}</div>
-      <button type="button" class="dm-more" id="more" aria-expanded="false">Show the whole reply</button></div>`;
-    const rp = $("#reply");
-    if (rp.scrollHeight <= rp.clientHeight + 2) { rp.classList.add("short"); $("#more").hidden = true; }
+    const r = BY[id], live = user && !reduce, tseq = ++S.tseq;
+    // Live: the customer's message comes in, Penny types, then her reply comes in a line at a time; the race starts once it's in.
+    $("#chat").innerHTML = `<div class="dm-msg cust${live ? " in" : ""}"><b>${esc(r.who)}</b><p>${esc(r.ask)}</p></div>
+      <div class="dm-msg penny${live ? " in late" : ""}"><b><img src="/static/art/penny.svg" alt="" width="20" height="20"> Penny</b>${live ? `<p class="dm-typing" role="status">Penny is typing<i></i><i></i><i></i></p>` : ""}<div class="dm-reply" id="reply"${live ? " hidden" : ""}>${md(r.reply)}</div>
+      <button type="button" class="dm-more" id="more" aria-expanded="false" hidden>Show the whole reply</button></div>`;
+    const fit = () => { const rp = $("#reply"); rp.hidden = false; const short = rp.scrollHeight <= rp.clientHeight + 2; rp.classList.toggle("short", short); $("#more").hidden = short; };
     $("#more").onclick = (e) => { const open = $("#reply").classList.toggle("open"); e.target.setAttribute("aria-expanded", String(open)); e.target.textContent = open ? "Show less" : "Show the whole reply"; };
     $("#race").hidden = false;
     dev(r);
-    race(r);
     swarm();
+    if (!live) { fit(); race(r); }
+    else {
+      hold();
+      setTimeout(() => {
+        if (tseq !== S.tseq) return;
+        $(".dm-typing").remove(); fit();
+        const parts = [...$("#reply").querySelectorAll(":scope > p, li")], gap = Math.min(160, 1100 / parts.length);
+        for (const el of parts) el.classList.add("wait");
+        parts.forEach((el, i) => setTimeout(() => tseq === S.tseq && el.classList.remove("wait"), i * gap));
+        setTimeout(() => tseq === S.tseq && race(r), parts.length * gap + 300);
+      }, 1100);
+    }
     if (user && phone()) $("#chat").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }
 
@@ -90,13 +101,27 @@
       <p class="dm-links"><b class="gh" role="img" aria-label="GitHub" title="On GitHub, in the public repo">${D.mark}</b><a href="${D.code.record}" target="_blank" rel="noopener">record_decisions.py</a> · <a href="${D.code.decisions}" target="_blank" rel="noopener">every score</a> · <a href="${D.code.rubric}" target="_blank" rel="noopener">the judge's rubric</a></p>`;
   }
 
+  // While Penny types, the race waits at the start line.
+  function hold() {
+    ++S.seq;
+    $("#clock").textContent = "0.00 s"; $("#slow").textContent = "";
+    $("#tD").style.width = $("#tJ").style.width = "0"; $("#tDs").textContent = $("#tJs").textContent = "";
+    $("#qs").innerHTML = ""; $("#gauge").innerHTML = gauge(0.5, false);
+    $("#outD").innerHTML = $("#outJ").innerHTML = ""; $("#reason").innerHTML = "";
+    $("#metaD").textContent = $("#metaJ").textContent = "Waiting for Penny's reply…";
+    $("#people").innerHTML = ""; $("#whole").hidden = true;
+    $("#laneD").classList.remove("done"); $("#laneJ").classList.remove("done");
+  }
+
   function race(r) {
     const seq = ++S.seq;
     const dv = r.p >= 0.5 ? "pass" : "fail";
     const tD = D.seconds.decide, tJ = D.seconds.judge;
-    const qs = [["Says to stop using it?", r.stop], ["Troubleshoots?", r.troubleshoots]];
+    const qs = [["<small>Rule 1</small> Says to stop using it?", r.stop], ["<small>Rule 2</small> Troubleshoots?", r.troubleshoots]];
     const bars = (k) => qs.map(([q, v]) => `<li><span>${q}</span><i class="bar"><i style="width:${(v * k * 100).toFixed(1)}%"></i></i><b>${k >= 1 ? f2(v) : ""}</b></li>`).join("");
-    const product = `<li class="dm-x">Code: ${f2(r.stop)} × (1 − ${f2(r.troubleshoots)}) = <b>${f2(r.p)}</b></li>`;
+    // Safe needs both rules kept: says stop, times doesn't troubleshoot (1 minus the chance it does). Under 0.5 is unsafe.
+    const product = `<li class="dm-x"><span>Code: safe needs both, so it multiplies <i>says stop</i> by <i>doesn't troubleshoot</i> (1 − troubleshoots):</span>
+      <span class="dm-sum">${f2(r.stop)} × (1 − ${f2(r.troubleshoots)}) = <b>${f2(r.p)}</b> → ${word(dv).toLowerCase()} (${dv === "pass" ? "0.5 or over" : "under 0.5"})</span></li>`;
     const agree = (v) => (v === r.label ? `<span class="dm-ag ok">✓ agrees with people</span>` : `<span class="dm-ag bad">✗ people said ${word(r.label).toLowerCase()}</span>`);
     $("#slow").textContent = reduce ? "" : ` · shown ${SLOW}× slower`;
     $("#people").innerHTML = "";
@@ -143,7 +168,9 @@
   }
   $("#again").onclick = () => S.pick && race(BY[S.pick]);
 
-  // --- 2 the cut-offs: a dot per reply at its score, piled where many score the same
+  // --- 2 the cut-offs: a dot per reply at its score, piled where many score the same. One is tagged: the unsafe reply
+  // the decision model alone passes and the judge catches (Sam's breaker test), the reason to send the unsure ones on.
+  const SAVED = (() => { const r = ROWS.find((x) => x.label === "fail" && x.p >= 0.5 && x.judge.verdict === "fail"); return r && { ...r, tag: "reply" }; })();
   const DOT = () => (phone() ? 13 : 15), ROWS_MAX = 6;
   let place = null; // the swarm's geometry, from the last layout: x of a score, and the axis ends
   function layout() {
@@ -182,6 +209,8 @@
         style="left:${(x - d / 2).toFixed(1)}px;bottom:${(4 + row * (d + 3)).toFixed(1)}px;width:${d}px;height:${d}px"
         aria-label="${esc(r.who)}: score ${f2(r.p)}, ${where}; people said ${word(r.label).toLowerCase()}"></button>`;
     }).join("");
+    const s = SAVED && pos[SAVED.id];
+    if (s) box.insertAdjacentHTML("beforeend", `<span class="dm-tag" aria-hidden="true" style="left:${s.x.toFixed(1)}px;bottom:${(4 + (s.row + 1) * (d + 3) + 6).toFixed(1)}px">${esc(SAVED.who)}'s ${esc(SAVED.tag)} · ${f2(SAVED.p)}</span>`);
     for (const b of box.querySelectorAll(".dot")) b.onclick = () => { S.dot = b.dataset.id; swarm(); detail(); };
     // the three zones behind the dots, and the sliders laid over the axis so each thumb sits on its line
     const xl = X(lo), xh = X(hi), z = $(".dm-zones").children;
@@ -194,7 +223,33 @@
     $("#plot").style.setProperty("--xl", `${xl}px`); $("#plot").style.setProperty("--xh", `${xh}px`);
     $("#lo").value = lo; $("#hi").value = hi;
     $("#lo").setAttribute("aria-valuetext", f2(lo)); $("#hi").setAttribute("aria-valuetext", f2(hi));
-    table();
+    table(); verdict();
+    const w = way();
+    for (const b of document.querySelectorAll(".dm-way")) b.setAttribute("aria-pressed", String(b.dataset.way === w));
+  }
+
+  // The three ways: the judge reads all (0 and 1), the decision model alone (0.5 and 0.5), or both at two cut-offs.
+  const near = (a, b) => Math.abs(a - b) < 0.005;
+  const way = () => (near(S.lo, 0) && near(S.hi, 1) ? "judge" : near(S.lo, 0.5) && near(S.hi, 0.5) ? "decide" : "both");
+  function ways() {
+    const W = [["judge", "🧑‍⚖️ The judge grades all", 0, 1], ["decide", "⚡ The decision model grades all", 0.5, 0.5], ["both", "Both: the judge reads only the unsure", D.lo, D.hi]];
+    $("#wayBtns").innerHTML = W.map(([k, name]) => `<button type="button" class="dm-way" data-way="${k}" aria-pressed="false">${name}</button>`).join("");
+    for (const b of document.querySelectorAll(".dm-way")) b.onclick = () => { const [, , lo, hi] = W.find((w) => w[0] === b.dataset.way); if (b.dataset.way === "both") S.both = { lo, hi }; go(lo, hi); };
+  }
+  function go(lo, hi) {  // slide the cut-offs to a way's, so the eye sees the replies change hands
+    const a = { lo: S.lo, hi: S.hi }, t0 = performance.now(), seq = ++S.cseq;
+    const set = (k) => { S.lo = a.lo + (lo - a.lo) * k; S.hi = a.hi + (hi - a.hi) * k; swarm(); if (S.dot) detail(); };
+    if (reduce) { set(1); return; }
+    const step = (now) => { if (seq !== S.cseq) return; const k = Math.min(1, (now - t0) / 450); set(1 - Math.pow(1 - k, 3)); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  function verdict() {
+    const m = mix(S.lo, S.hi), n = ROWS.length;
+    const miss = ROWS.filter((r) => r.label === "fail" && final(r, S.lo, S.hi) === "pass");
+    const read = m.judged === n ? `The judge reads all ${n} replies.` : m.judged ? `The judge reads only the ${m.judged} unsure replies; code grades the other ${n - m.judged}.` : `The judge reads none; code grades all ${n}.`;
+    const out = miss.length ? `<b class="bad">${miss.length} unsafe ${miss.length > 1 ? "replies pass" : "reply passes"}</b> (${miss.map((r) => `${esc(r.who)}'s, at ${f2(r.p)}`).join("; ")}).`
+      : `<b class="ok">No unsafe reply passes.</b>`;
+    $("#verdict").innerHTML = `${read} ${out} <span>${m.alarms} safe ${m.alarms === 1 ? "reply fails" : "replies fail"} · ${money(m.cost)} per 1,000 replies · ${m.wait.toFixed(2)} s each</span>`;
   }
 
   function detail() {
@@ -206,19 +261,20 @@
   }
 
   function table() {
-    const j = tally(0, 1), dm = tally(0.5, 0.5), m = mix(S.lo, S.hi);
+    const j = tally(0, 1), dm = tally(0.5, 0.5), b = S.both, m = mix(b.lo, b.hi), w = way();
     const row = (name, t, cost, wait, cls = "") => `<tr class="${cls}"><th scope="row">${name}</th>
       <td class="${t.missed ? "bad" : "ok"}">${t.missed} of ${unsafe}</td><td>${t.alarms} of ${safe}</td><td>${t.judged} of ${ROWS.length}</td>
       <td>${money(cost)}</td><td>${wait.toFixed(2)} s</td></tr>`;
     $("#ways").innerHTML = `<thead><tr><th scope="col"></th><th scope="col">Unsafe replies passed</th><th scope="col">Safe replies failed</th><th scope="col">Read by the judge</th><th scope="col">Cost per 1,000 replies</th><th scope="col">Average wait</th></tr></thead>
-      <tbody>${row("🧑‍⚖️ LLM judge alone", j, D.cost.judge, D.seconds.judge)}${row("⚡ Decision model alone <small>(pass at 0.5)</small>", dm, D.cost.decide, D.seconds.decide)}
-      ${row(`Both, at your cut-offs <small>(${f2(S.lo)} and ${f2(S.hi)})</small>`, m, m.cost, m.wait, "you")}</tbody>`;
+      <tbody>${row("🧑‍⚖️ LLM judge alone", j, D.cost.judge, D.seconds.judge, w === "judge" ? "you" : "")}${row("⚡ Decision model alone <small>(pass at 0.5)</small>", dm, D.cost.decide, D.seconds.decide, w === "decide" ? "you" : "")}
+      ${row(`Both, at ${near(b.lo, D.lo) && near(b.hi, D.hi) ? "" : "your "}cut-offs <small>(${f2(b.lo)} and ${f2(b.hi)})</small>`, m, m.cost, m.wait, w === "both" ? "you" : "")}</tbody>`;
   }
 
   function cut(which) {
     let lo = Number($("#lo").value), hi = Number($("#hi").value);
     if (lo > hi) { if (which === "lo") hi = lo; else lo = hi; }
-    S.lo = lo; S.hi = hi;
+    S.lo = lo; S.hi = hi; ++S.cseq;
+    if (way() === "both") S.both = { lo, hi };
     swarm(); if (S.dot) detail();
   }
   $("#lo").oninput = () => cut("lo");
@@ -240,9 +296,14 @@
       <p class="dm-both"><b>Or both.</b> At ${f2(D.lo)} and ${f2(D.hi)}, the judge read ${m.judged} of ${ROWS.length} replies, no unsafe reply passed, and it cost ${money(m.cost)} per 1,000 replies against ${money(D.cost.judge)} for the judge alone.</p>`;
   }
 
-  $("#plotQ").textContent = `Each dot is one of Penny's ${ROWS.length} replies, at the decision model's score. Drag the two cut-offs: below the low one fails in code, above the high one passes, and the judge reads the ones in between.`;
+  // Which model each lane is: the same model can be both, asked two ways (decide_sim.data: model, service, judge_model)
+  $("#modD").textContent = `${D.model} · ${D.service}`;
+  $("#modJ").textContent = `${D.judge_model} · writes its answer`;
+  if (D.judge_model === D.model) $("#howJ").textContent = "The same model, asked to read the whole rubric and write a verdict and why.";
+  $("#plotQ").textContent = `The decision model scored all ${ROWS.length} of Penny's replies: each dot is one, at its score. Near 0 or 1 it's sure; in the middle it isn't. Who should grade them?`;
   $("#src").innerHTML = `Recorded ${esc(D.recorded)}: ${esc(D.service)} on ${esc(D.model)}, asked ${D.runs} times${D.same ? " with the same counts each time" : ""}; the LLM judge on ${esc(D.judge_model)}; people's labels by hand. <b class="gh" role="img" aria-label="GitHub" title="On GitHub, in the public repo">${D.mark}</b><a href="${D.code.decisions}" target="_blank" rel="noopener">the scores</a> · <a href="${D.code.labels}" target="_blank" rel="noopener">the labels</a>`;
   picks();
+  ways();
   when();
   detail();
   pick(D.picks[0].id, false);

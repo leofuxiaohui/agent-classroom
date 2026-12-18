@@ -68,7 +68,6 @@ figures:
     file: evals/monitor.py
     start: "ALERTS = {"
     end: "}"
-    wrap: true
     title: "Penny's six alert lines"
     caption: "Each line reads one number from a day's traces and compares it with a limit. Move a limit once you know a normal day."
   days:

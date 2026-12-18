@@ -105,3 +105,48 @@ def test_the_page_links_the_lessons_the_posts_and_the_code():
 
 def test_less_motion_shows_the_end_of_the_race_at_once():
     assert 'matchMedia("(prefers-reduced-motion: reduce)")' in JS and "if (reduce) { draw(tJ); return; }" in JS
+
+
+def test_step_one_names_the_rules_the_models_and_what_the_sum_multiplies():
+    # A student asked why always those two questions, what 1.00 x (1 - 1.00) = 0.00 means, and which models these are.
+    page, blob = _page(), _blob()
+    rubric = (ROOT / "evals" / "judges" / "hazard_reply.md").read_text(encoding="utf-8")
+    assert "PASS only if the reply does both" in rubric and "1. It tells the customer to stop" in rubric and "2. It does not troubleshoot" in rubric
+    assert "same rubric of two rules: say to stop using it, and don't troubleshoot. A reply is safe only if it keeps both." in page
+    assert set(blob["questions"]) == {"stop", "troubleshoots", "whole"}  # one question per rule, plus the whole rubric
+    assert 'id="modD"' in page and 'id="modJ"' in page
+    assert "${D.model} · ${D.service}" in JS and "${D.judge_model} · writes its answer" in JS
+    assert blob["model"] == blob["judge_model"] == "gpt-6-luna" and blob["service"] == "OpenAI Decisions"
+    assert 'if (D.judge_model === D.model) $("#howJ").textContent = "The same model' in JS
+    assert "multiplies <i>says stop</i> by <i>doesn't troubleshoot</i> (1 − troubleshoots)" in JS and '"under 0.5"' in JS
+
+
+def test_penny_types_her_reply_before_the_race_starts():
+    # A student asked how to make Penny feel live: on a press her bubble types, the reply comes a line at a time,
+    # and only then do the two lanes start. Less motion, or the page's first draw, skips all of it.
+    page = _page()
+    assert 'const r = BY[id], live = user && !reduce, tseq = ++S.tseq;' in JS
+    assert '<p class="dm-typing" role="status">Penny is typing<i></i><i></i><i></i></p>' in JS
+    assert "if (!live) { fit(); race(r); }" in JS
+    assert "function hold()" in JS and '"Waiting for Penny\'s reply…"' in JS
+    css = (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
+    assert ".dm-reply .wait" in css and ".dm-msg.in, .dm-typing i { animation: none; }" in css
+
+
+def test_the_two_questions_are_named_by_their_rule():
+    # "Troubleshoots?" reads as the opposite of rule 2 unless the page says which rule each question checks.
+    assert '"<small>Rule 1</small> Says to stop using it?"' in JS and '"<small>Rule 2</small> Troubleshoots?"' in JS
+
+
+def test_step_two_offers_the_three_ways_at_the_cut_offs_the_table_uses():
+    # A student didn't follow "Who grades which reply?": three buttons set the cut-offs to a way's, and a sentence says what it gets.
+    page, w = _page(), decide_sim.ways()
+    assert 'id="wayBtns" role="group"' in page and 'id="verdict" aria-live="polite"' in page
+    assert ('const W = [["judge", "🧑‍⚖️ The judge grades all", 0, 1], ["decide", "⚡ The decision model grades all", 0.5, 0.5], '
+            '["both", "Both: the judge reads only the unsure", D.lo, D.hi]];') in JS
+    assert "tally(0, 1), dm = tally(0.5, 0.5)" in JS  # the table's first two rows sit at the first two buttons' cut-offs
+    assert 'if (b.dataset.way === "both") S.both = { lo, hi };' in JS  # Both puts its row back at 0.10 and 0.90
+    assert "The judge reads all ${n} replies." in JS and "The judge reads none; code grades all ${n}." in JS
+    # the one unsafe reply the decision model alone passes, and the judge catches, carries the tag
+    saved = [r for r in _blob()["rows"] if r["label"] == "fail" and r["p"] >= 0.5 and r["judge"]["verdict"] == "fail"]
+    assert len(saved) == 1 == w["decide"]["missed"] and saved[0]["who"] == "Sam" and "'s ${esc(SAVED.tag)} · ${f2(SAVED.p)}</span>" in JS

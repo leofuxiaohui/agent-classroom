@@ -287,6 +287,15 @@ def test_penny_types_as_long_as_her_recorded_turn():  # D6: the typing beat keep
     assert '<div class="lv-p lv-wait" aria-hidden="true">' in work and "requestAnimationFrame" in HTML
 
 
+def test_no_card_comes_in_as_an_empty_frame():  # D6: a card with no words of its own comes in with its first beat
+    work = section("how-it-works")
+    for m in re.finditer(r'<div class="lv-card([^"]*)"', work[:work.index('<div class="lv-calls">')]):
+        if "lv-in" in m.group(1).split():
+            continue
+        before = work[m.end():work.index("lv-in", m.end())]  # what shows at once: up to the tag of its first beat
+        assert re.sub(r"<[^>]+>|\s", "", before[before.index(">") + 1:before.rindex("<")]), f"the lv-card{m.group(1)} card is an empty frame until its first beat"
+
+
 def test_the_scenes_play_as_a_tour():  # D6: once on screen, tab by tab with a line filling; a pin, a pause, and less motion
     start = HTML.index("// ---- how it works: a tour.")
     tour_js = HTML[start:HTML.index("// ---- Kai, live", start)]
@@ -344,9 +353,35 @@ def test_the_journey_lists_every_unit_by_stage():  # D6: five stages, each opens
     import json
     got = [(u["n"], u["href"], u["group"]) for u in json.loads(sent)["units"]]
     assert got == [(i, h, g) for i, (g, h, _) in enumerate(units)], "the page gets every unit with its link and its stage"
-    assert "`<li><a href=\"${esc(u.href)}\"><b>${u.n}</b>${esc(u.name)}</a></li>`" in HTML, "each unit is a link to its page"
+    assert "`<li><a href=\"${esc(u.href)}\"><b>${u.n}</b>${esc(u.name)}${u.core ? STAR : \"\"}</a></li>`" in HTML, "each unit is a link to its page"
     certs = re.findall(r'data-g="(\w+)">(?:(?!data-g=).)*?<span class="ld-cert">([^<]+)</span>', cur, re.S)
     assert certs == [("launch", "Basic certificate"), ("grow", "Advanced certificate")], certs
+
+
+def test_the_journey_stars_the_core_units():  # C2 (2026-12-17): "Take the ★ core path" beside chips with no star pointed at nothing
+    import json
+    import server
+    from workshop import learn
+    sent = json.loads(re.search(r"window.LANDING = (\{.*?\});</script>", TestClient(server.app).get("/").text).group(1))
+    assert {u["id"] for u in sent["units"] if u["core"]} == set(learn.CORE), "every core unit, and only those, is flagged"
+    assert "${u.core ? STAR : \"\"}" in HTML and 'aria-label="on the core path"' in HTML, "a core unit's chip wears the ★, read out as on the core path"
+    assert re.search(r"\.ld-units \.ld-star \{ color: #b45309;", HTML), "amber, as Learn's ★"
+    assert "★ core path" in section("curriculum"), "the line beside the chips names the ★ they wear"
+
+
+def test_kai_types_his_hello_once_on_screen():  # D8 (2026-12-17): he shows he's live as Penny does, when you get to him
+    js = HTML.split("// ---- Kai, live", 1)[1]
+    assert 'if (!still.matches && "IntersectionObserver" in window) {' in js, "less motion: all there at once"
+    assert 'kHi.classList.add("hi-wait"); kChips.classList.add("enter")' in js, "his hello and questions are there, hidden: nothing jumps"
+    assert "e.intersectionRatio >= .6" in js and 'kio.observe($("#ld-kai"))' in js, "he starts when his chat is on screen, not at load"
+    assert 'kSay("ld-msg bot wait hi-dots"' in js and "setTimeout(() => kLand(), 900)" in js, "0.9 s of dots, as Penny's"
+    assert js.index("kLand();  // asking first") < js.index("if (!spoken) stopKai();"), "asking first lands it at once"
+    assert 'kIn.addEventListener("focus", () => kLand(), { once: true })' in js, "so does typing first"
+    assert "style=\"--i: ${i}\"" in js.split("const kDraw", 1)[1].split("kDraw();", 1)[0], "his questions come in one by one"
+    css = re.search(r"<style>(.*?)</style>", HTML, re.S).group(1)
+    assert re.search(r"\.ld-coach-art \{[^}]*animation: ld-breathe", css) and ".ld-coach-art.hello { animation: ld-wave" in css, "he breathes and waves"
+    calm = re.search(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n  \}", HTML, re.S).group(1)
+    assert ".ld-coach-art { animation: none !important; }" in calm, "less motion: he holds still"
 
 
 def test_the_journey_counts_the_lessons():  # B3: the lesson count is the course's, worked out, never copied from a mockup

@@ -420,6 +420,7 @@
   .ld .ld-units a { display: inline-flex; align-items: center; font-size: 13px; border: 1px solid #d6d9cb; border-radius: 30px; padding: 5px 10px; color: #474e46; background: #f6f7f0; line-height: 1.4; min-height: 30px; box-sizing: border-box; transition: border-color 150ms, background-color 150ms; }
   .ld .ld-units a:hover { border-color: var(--brand); background: var(--soft); color: var(--ink); }
   .ld-units a b { font-weight: 750; margin-right: 5px; color: var(--brand); font-variant-numeric: tabular-nums; }
+  .ld-units .ld-star { color: #b45309; font-weight: 800; margin-left: 4px; }  /* a unit on the ★ core path, as Learn marks it */
   .ld .ld-jend { margin-top: 20px; display: flex; gap: 4px 14px; align-items: center; flex-wrap: wrap; }
   .ld-jend .ld-chev { width: 15px; height: 15px; }
   .ld-jend.all .ld-chev { transform: rotate(180deg); }
@@ -456,7 +457,11 @@
   .ld-coach-sec { padding: 66px 0; }
   .ld-coach { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 32px; align-items: stretch; border: 1.5px solid var(--ink); border-radius: 18px; background: var(--white); padding: 31px; box-shadow: 5px 6px 0 #e8d18c; }
   .ld-coach-h { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
-  .ld-coach-art { width: 76px; height: auto; flex: none; }
+  .ld-coach-art { width: 76px; height: auto; flex: none; transform-origin: 50% 88%; animation: ld-breathe 3.6s ease-in-out infinite; }
+  /* Kai types his hello as Penny does, once his chat is on screen: dots, then his words as he waves, then his questions
+     one by one. They're on the page from the start (hidden), so nothing jumps. Less motion: all there at once. */
+  .ld-coach-art.hello { animation: ld-wave .8s ease-in-out 2, ld-breathe 3.6s ease-in-out 1.6s infinite; }
+  .ld-kai .ld-msg.hi-dots { top: 14px; left: 14px; }
   .ld .ld-coach-h .ld-eye { margin: 0 0 4px; }
   .ld .ld-coach h2 { font-size: 32px; margin: 0; }
   /* the questions to try: a list on the left that stays after an answer, the asked ones ticked */
@@ -647,6 +652,7 @@
     .ld-mic.on:not(.speaking) { animation: none; }  /* the mic doesn't pulse */
     .ld-msg.bot.wait span, .ld-face > span, .ld-live i::after, .ld-msg.in, .ld-track i.at { animation: none !important; }
     .ld-chips.landing button { animation: none !important; }  /* her questions are there at once */
+    .ld-coach-art { animation: none !important; }  /* Kai holds still */
     .ld-top .ld-btn, .ld-bar.watch:not(.show) .ld-top > .ld-btn { transform: none; transition: none; } }
 </style>
 
@@ -729,7 +735,7 @@
     <span class="lv-nav on" data-k="0"><svg aria-hidden="true"><use href="#i-tool"/></svg>Agent</span><span class="lv-nav" data-k="1"><svg aria-hidden="true"><use href="#i-bug"/></svg>Traces</span>
     <span class="lv-nav" data-k="2"><svg aria-hidden="true"><use href="#i-tests"/></svg>Evals</span><span class="lv-nav" data-k="3"><svg aria-hidden="true"><use href="#i-rocket"/></svg>Monitor</span></nav><div class="lv-main">
           <div class="lv-scene on" data-k="0"><div class="lv-top"><div><p class="lv-crumb">Agent / Chatting as Riley Park</p><h4 class="lv-h">Can I return my pan?</h4></div></div>
-     <div class="lv-ag"><div class="lv-card lv-chat">
+     <div class="lv-ag"><div class="lv-card lv-chat lv-in" style="--d:100">
        <div class="lv-u lv-in" style="--d:100">Can I return my pan?</div>
        <div class="lv-pw"><div class="lv-p lv-wait" aria-hidden="true"><img src="/static/art/penny/wave.webp" alt="" width="26" height="26" loading="lazy"><span><i></i><i></i><i></i><em id="lv-clock">4.7 s</em></span></div>
        <div class="lv-p lv-in" style="--d:4710"><img src="/static/art/penny/wave.webp" alt="" width="26" height="26" loading="lazy"><p>Your 10-inch carbon steel pan from order <b>CP-1006</b> was delivered 8 days ago, so it’s within the 30-day return window. Returns require the pan to be unused or gently used and include all its parts. Is that the pan you mean, and why are you returning it? If you’d like me to start the return, please say so.</p></div></div></div>
@@ -740,7 +746,7 @@
          <li class="lv-in" style="--d:4710"><span class="lv-k llm">Reply</span><b>Asks before she starts a return</b><small>no <code class="lv-c">start_return</code> until Riley says yes</small></li></ol></div></div></div>
           <div class="lv-scene" data-k="1"><div class="lv-top"><div><p class="lv-crumb">Traces / Riley Park</p><h4 class="lv-h">Where’s my kettle?</h4></div><span class="lv-chip red">Wrong answer</span></div>
      <p class="lv-meta lv-in" style="--d:100"><span><b>2.6 s</b> in all</span><span><b>4,758</b> tokens in</span><span><b>2</b> model calls, <b>1</b> tool</span></p>
-     <div class="lv-card lv-wf">
+     <div class="lv-card lv-wf lv-in" style="--d:250">
        <div class="lv-row lv-in" style="--d:250"><span class="lv-k ctx">Context</span><code>build</code><span class="lv-track"><b class="lv-grow ctx" style="left:0.2%;width:0.4%;--d:401"></b></span><span class="ms">0 ms</span></div>
        <div class="lv-row lv-in" style="--d:450"><span class="lv-k llm">Model</span><code>call 1</code><span class="lv-track"><b class="lv-grow" style="left:0.2%;width:42.9%;--d:401"></b></span><span class="ms">1.1 s</span></div>
        <div class="lv-row lv-in" style="--d:750"><span class="lv-k tool">Tool</span><code>list_my_orders</code><span class="lv-track"><b class="lv-grow tool" style="left:43.1%;width:0.4%;--d:770"></b></span><span class="ms">1 ms</span></div>
@@ -1126,9 +1132,11 @@
   $("#ld-form").addEventListener("submit", (e) => { e.preventDefault(); send(input.value); });
 
   // ---- the learning journey: each stage lists its units, numbered as in the sidebar, each a link to its unit ----
+  // A unit on the ★ core path wears the star, so "Take the ★ core path" beside it shows which units it means.
+  const STAR = '<span class="ld-star" role="img" aria-label="on the core path" title="On the core path">★</span>';
   document.querySelectorAll("#ld-stages > li[data-g]").forEach((li) => {
     li.querySelector(".ld-units").innerHTML = L.units.filter((u) => u.group === li.dataset.g)
-      .map((u) => `<li><a href="${esc(u.href)}"><b>${u.n}</b>${esc(u.name)}</a></li>`).join("");
+      .map((u) => `<li><a href="${esc(u.href)}"><b>${u.n}</b>${esc(u.name)}${u.core ? STAR : ""}</a></li>`).join("");
   });
   const allBtn = $("#ld-all"), stageBoxes = [...document.querySelectorAll("#ld-stages details")];
   const syncAll = () => {
@@ -1297,13 +1305,35 @@
 
   // ---- Kai, live: the course's coach on the real model (POST /api/kai, workshop/coach.py), told he's on the home page
   // and, for someone coming back, how far they are. He searches the course and links the lesson. ----
-  const kLog = $("#ld-k-log"), kIn = $("#ld-k-in"), kChips = $("#ld-k-chips"), kLive = $("#ld-k-live"), kSay = sayIn(kLog);
+  const kLog = $("#ld-k-log"), kIn = $("#ld-k-in"), kChips = $("#ld-k-chips"), kLive = $("#ld-k-live"), kRole = $("#ld-k-role"), kSay = sayIn(kLog);
   const K_ASK = ["Which path is for me?", "How long does it take?", "Memory vs. RAG?", "Why guardrails?"];
   const kMsgs = []; let kBusy = false;
-  kSay("ld-msg bot", "<p>Hi, I'm Kai, the course's coach. Ask me anything about the course or an idea in it, and I'll point you to the lesson.</p>");
-  const kDraw = () => { const used = kMsgs.filter((m) => m.role === "user").map((m) => m.content);
-    kChips.innerHTML = K_ASK.map((q) => used.includes(q) ? `<button type="button" class="asked" aria-label="${esc(q)} (asked)">${esc(q)}</button>` : `<button type="button">${esc(q)}</button>`).join(""); };
+  const kHi = kSay("ld-msg bot", "<p>Hi, I'm Kai, the course's coach. Ask me anything about the course or an idea in it, and I'll point you to the lesson.</p>");
+  const kDraw = () => { const used = kMsgs.filter((m) => m.role === "user").map((m) => m.content); kChips.classList.remove("enter", "landing");
+    kChips.innerHTML = K_ASK.map((q, i) => used.includes(q) ? `<button type="button" class="asked" aria-label="${esc(q)} (asked)" style="--i: ${i}">${esc(q)}</button>` : `<button type="button" style="--i: ${i}">${esc(q)}</button>`).join(""); };
   kDraw();
+  // He types his hello as Penny does (0.9 s of dots), but only once his chat is 60% on screen, since he's far down the
+  // page: then his words land as he waves, and his questions follow. Less motion: all there at once. Asking or typing
+  // first lands it at once.
+  const kArt = $(".ld-coach-art"); let kLand = () => {};
+  if (!still.matches && "IntersectionObserver" in window) {
+    kHi.classList.remove("in"); kHi.classList.add("hi-wait"); kChips.classList.add("enter");
+    let kTimer = 0, kDots = null;
+    const kio = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.intersectionRatio >= .6)) return;
+      kio.disconnect(); kDots = kSay("ld-msg bot wait hi-dots", "<span></span><span></span><span></span>");
+      kRole.textContent = "is typing…"; kTimer = setTimeout(() => kLand(), 900);
+    }, { threshold: [0, .6] });
+    kio.observe($("#ld-kai"));
+    kLand = () => {
+      kLand = () => {}; kio.disconnect(); clearTimeout(kTimer); kDots?.remove();
+      if (kRole.textContent === "is typing…") kRole.textContent = "";
+      kHi.classList.remove("hi-wait"); kHi.classList.add("in"); kChips.classList.replace("enter", "landing");
+      kArt.classList.remove("hello"); void kArt.offsetWidth; kArt.classList.add("hello");
+    };
+    kIn.addEventListener("focus", () => kLand(), { once: true });
+    kArt.addEventListener("animationend", (e) => { if (e.animationName === "ld-wave") kArt.classList.remove("hello"); });
+  }
   // your progress in the shape the course's Ask Kai sends (web/kai.js), so he can say what to do next; none for someone new
   const progress = () => {
     if (!back) return null;
@@ -1318,6 +1348,7 @@
   async function ask(text, spoken = false) {
     text = text.trim();
     if (!text || kBusy) return;
+    kLand();  // asking first: his hello and questions land at once
     if (!spoken) stopKai();  // typed or a question from the list: the voice chat ends
     kBusy = true; kIn.value = ""; kChips.querySelectorAll("button").forEach((b) => { b.disabled = true; });
     kMsgs.push({ role: "user", content: text });
@@ -1345,7 +1376,7 @@
 
   // Kai's mic works as Penny's: press once and it's a voice chat. He listens, answers out loud in his own voice (never
   // Penny's), then listens again, until you say nothing or press the mic (a stop button while he speaks).
-  const kMic = $("#ld-k-mic"), kRole = $("#ld-k-role"), K_HINT = kIn.placeholder;
+  const kMic = $("#ld-k-mic"), K_HINT = kIn.placeholder;
   let kTalking = false, kHearing = null, kVoice = null;
   if (Speech.can) kMic.hidden = false;
   const kMicIs = (state) => setMic(kMic, state, "Kai", kVoice);

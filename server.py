@@ -713,7 +713,8 @@ def landing(request: Request):
     b = business.load()
     # The units, numbered as in the sidebar: Plan the job (Unit 0), Build (the Agent page is Unit 7), Pilot,
     # Launch, and Grow (the Advanced certificate's)
-    units = [{"n": i, "id": h.rsplit("/", 1)[-1], "href": h, "name": name, "group": group, "optional": h.rsplit("/", 1)[-1] in learn.OPTIONAL}
+    units = [{"n": i, "id": h.rsplit("/", 1)[-1], "href": h, "name": name, "group": group, "optional": h.rsplit("/", 1)[-1] in learn.OPTIONAL,
+              "core": h.rsplit("/", 1)[-1] in learn.CORE}  # on the ★ core path: its chip wears the star
              for i, (group, h, name) in enumerate(_units())]
     data = {"store": b["name"], "bot": b.get("assistant_name", "the assistant"), "units": units, "bosses": len(story.BOSSES),
             "ask": LANDING_ASK, "customer": tools.customers()[0]["id"],

@@ -110,7 +110,6 @@ figures:
     kind: code
     file: agent/tools.py
     def: quote
-    wrap: true
     cut:
       - {start: '"""What checkout', end: promise in chat, say: "the docstring: the catalog and business.yaml, never the chat"}
       - {start: data_dir = data_dir or, end: "lines, problems = []", say: set up the lists}

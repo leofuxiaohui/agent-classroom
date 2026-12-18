@@ -1389,11 +1389,21 @@ def test_a_code_figure_shows_the_real_lines_and_links_them():  # P8
     assert "tuple&#91;bool, str&#93;" in page and "[bool" not in page, "brackets are entities, so [1] in code is never a reference"
     assert re.search(r'<span class="cm">\s*&quot;&quot;&quot;Can this customer', page), "a docstring wears the comment color"
     assert "\n" not in page.split("<pre", 1)[1].split("</pre>")[0], "no newline inside the pre: each line is a block"
-    assert '.vz-code:is([data-lang="markdown"], [data-lang="text"], [data-wrap]) .ln { white-space: pre-wrap;' in seo.CSS, \
-        "a prompt's prose wraps, and so does code with wrap: true; other code scrolls"
-    assert "data-wrap" not in page, "code scrolls unless its figure says wrap: true"
+    assert "data-wrap" not in page, "there's no wrap switch: every code figure wraps (test_every_code_line_wraps_under_its_own_indent)"
     md = seo.figure_text(f)
     assert "```python\ndef check_return(" in md and "tuple[bool, str]" in md, "the .md copy is the plain code, fenced"
+
+
+def test_every_code_line_wraps_under_its_own_indent():  # P8, the blog review of 2026-12-18
+    # Until then code scrolled sideways unless a figure said wrap: true, and 24 of the 31 code figures hid the end of a
+    # line off the box's right edge on a laptop, often the key one (pass-k's "pass@k only say...").
+    css = seo.CSS
+    assert "width: max-content" not in css.split(".vz-code code", 1)[1].split("}", 1)[0], "code never grows past its box"
+    ln = css.split(".vz-code .ln {", 1)[1].split("}", 1)[0]
+    assert "white-space: pre-wrap" in ln and "overflow-wrap: anywhere" in ln and "var(--i, 0)" in ln, "every line wraps and hangs"
+    page = seo.figure_html("check", {"kind": "code", "file": "agent/guardrails.py", "def": "check_return", "title": "t"})
+    assert 'style="--i:4"' in page and 'style="--i:8"' in page, "a line carries its leading spaces, so its wrap hangs under them"
+    assert re.search(r'data-n="\d+">def check_return', page), "a line at the margin carries none"
 
 
 def test_every_code_figure_has_one_file_bar_with_the_one_github_link():  # P8, as the course's code boxes (COURSE_SOP F24)
@@ -1549,9 +1559,9 @@ def test_the_tahoe_review_fixes_hold():  # the $1 Tahoe review, 2026-12-11 (BLOG
     page = client.get("/blog/chatbot-1-dollar-tahoe-dpd").text
     assert "fold" not in figs["deal"] and 'class="vz-fold"' not in page, "the X screenshot shows open (the owner)"
     q = figs["quote"]
-    assert q.get("wrap") and q.get("cut"), "the code figure wraps, and its docstring is folded to one line"
+    assert q.get("cut"), "the code figure's docstring is folded to one line (every code figure wraps, P8)"
     pre = page.split('id="fig-quote"', 1)[1].split("</pre>", 1)[0]
-    assert "data-wrap" in pre and "What checkout would charge" not in pre and "&quot;price&quot;: p&#91;" in pre
+    assert "What checkout would charge" not in pre and "&quot;price&quot;: p&#91;" in pre
     assert figs["dpd"]["kind"] == "quote" and "[2]" in figs["dpd"]["source"], "DPD's own words, cited (P10)"
     assert "[fig: dpd]" in body and "Only code limits" not in body, "the pull quote doesn't fight section 04"
     assert not tahoe["dek"].rstrip(".").endswith("gap in our design"), "the dek says the result (A4)"

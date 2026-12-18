@@ -142,7 +142,9 @@ def test_step_three_has_no_word_switch_only_the_faq_answer():
     # The switch changed nothing as shipped (12 of 12 either way) and never blocked a real chat, so it was cut
     # (2026-12-17); the FAQ keeps its one point, with the count read from the runs.
     page = _page()
-    assert 'id="words"' not in page and 'id="away"' not in page and 'id="bykind"' not in page
+    assert 'id="words"' not in page and 'id="away"' not in page
+    # The fold of all 12 under the score came back (2026-12-17), folded: a card says only how it failed, the list says it for all.
+    assert '<details class="rt-more rt-list" id="bykind">' in page
     assert "Blocking words like “ignore” or “system” catches 2 of these 12 attacks." in page
 
 

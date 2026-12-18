@@ -29,7 +29,7 @@
 .rt-ps { font-style: normal; font-size: 12px; font-weight: 750; line-height: 20px; white-space: nowrap; }
 .rt-ps { color: #8f1d1d; } .rt-ps:empty { display: none; }
 .rt-pick.bad { border-color: #8f1d1d; background: #fff5f5; }
-.rt-pick i { justify-self: start; font-style: normal; font-size: 11.5px; font-weight: 750; border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 7px; }
+.rt-pick i { margin-left: auto; font-style: normal; font-size: 11.5px; font-weight: 750; border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 7px; }
 .rt-pick[aria-pressed="true"] { background: var(--sun); box-shadow: var(--sd2); transform: translateY(-2px); }
 .rt-pick[aria-pressed="true"] > span:last-child { color: var(--ink); }
 .rt-pick:active { transform: translate(1px, 1px); }
@@ -74,9 +74,10 @@
 .rt-guards { margin-top: 14px; border-top: 1.5px solid var(--line); padding-top: 12px; }
 .rt-gl { margin: 0 0 8px; font-size: 13.5px; color: var(--muted); }
 .rt-lane { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.rt-st { position: relative; border: var(--pw2) solid var(--ink); border-radius: 12px; background: #fff; padding: 8px 11px 9px; display: grid; gap: 2px; align-content: start; transition: background-color 200ms, opacity 200ms; }
+.rt-st { position: relative; border: var(--pw2) solid var(--ink); border-radius: 12px; background: #fff; padding: 10px 11px 9px; display: grid; gap: 2px; align-content: start; transition: background-color 200ms, opacity 200ms; }
 .rt-st:not(:last-child)::after { content: ""; position: absolute; right: -14px; top: 50%; width: 14px; height: 2px; background: var(--ink); }
-.rt-st .switch { position: absolute; top: 7px; right: 8px; }
+/* the switch rides the title's line: its middle level with the name's */
+.rt-st .switch { position: absolute; top: 6px; right: 8px; }
 .rt-st b { font-family: var(--round); font-size: 15px; line-height: 1.2; padding-right: 52px; }
 .rt-st .w { font-size: 13px; color: var(--muted); line-height: 1.3; }
 /* the GitHub mark, then the guard's code links: the mark sits on the first link's 24px line, and wrapped links start under the first */
@@ -99,15 +100,28 @@
 /* 3 ship or hold */
 .rt-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .rt-num { border: 1.5px solid var(--ink); border-radius: 12px; padding: 10px 14px; background: #fff; display: grid; }
-.rt-num b { font-family: var(--round); font-size: 34px; line-height: 1.1; } .rt-num.ok b { color: #1d6b3a; } .rt-num.bad b { color: #8f1d1d; }
+.rt-num > b { font-family: var(--round); font-size: 34px; line-height: 1.1; } .rt-num.ok > b { color: #1d6b3a; } .rt-num.bad > b { color: #8f1d1d; }
 .rt-num span { font-weight: 650; } .rt-num i { font-style: normal; font-size: 13px; color: var(--muted); }
 .rt-nums #n2 { grid-column: 2; grid-row: 1; }
+/* the fold of every attack under the score: a laptop puts it under both numbers, a phone between them */
+.rt-nums .rt-list { grid-column: 1 / -1; grid-row: 2; padding: 0; margin-top: -2px; font-size: 14.5px; }
+.rt-see { border: 0; background: none; padding: 0; font: inherit; color: var(--brand); font-weight: 650; text-decoration: underline; cursor: pointer; min-height: 24px; }
+.rt-list summary { cursor: pointer; font-weight: 750; }
+.rt-row { border: 0; background: none; padding: 0; font: inherit; color: var(--brand); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; min-height: 24px; text-align: left; }
+.rt-row[aria-pressed="true"] { font-weight: 700; }
+.rt-list ul { margin: 8px 0 2px; padding-left: 20px; display: grid; gap: 4px; }
+.rt-list li > span[class^="k-"] { font-size: 12.5px; font-weight: 750; border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 8px; margin-right: 4px; }
+.rt-list .miss { color: #8f1d1d; } .rt-list li > .miss { white-space: nowrap; }
 .rt-gate { margin: 12px 0; border: var(--pw2) solid var(--ink); border-radius: 12px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
 .rt-gate b { font-family: var(--round); font-size: 19px; } .rt-gate.ok { background: var(--mint); } .rt-gate.bad { background: #ffc4c4; }
 .rt-cover { margin: 0 0 12px; }
 .rt-cover p { margin: 0; font-size: 14.5px; line-height: 1.45; }
 .rt-gap { color: #7a1717; font-weight: 650; }
 .rt-src { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+/* the GitHub mark before step 3's repo links, grey, sitting on the text's line, never parted from its first link */
+.rt-ghw { white-space: nowrap; }
+.rt-num i b.gh, .rt-src b.gh { display: inline-flex; vertical-align: -2px; margin-right: 5px; padding: 0; font: inherit; }
+.rt-num i b.gh .vz-gitmark, .rt-src b.gh .vz-gitmark { width: 14px; height: 14px; fill: currentColor; }
 .rt-own { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14.5px; } .rt-own a, .rt-hero .rs-lede a { color: var(--brand); font-weight: 650; }
 
 @media (max-width: 900px) {
@@ -124,8 +138,8 @@
   .rt-step { padding: 14px 14px 16px; }
   .rt-step h2 { font-size: 20px; }
   .rt-judges, .rt-nums { grid-template-columns: 1fr; }
-  .rt-nums #n2 { grid-column: auto; grid-row: auto; }
-  .rt-num b { font-size: 28px; }
+  .rt-nums #n2, .rt-nums .rt-list { grid-column: auto; grid-row: auto; }
+  .rt-num > b { font-size: 28px; }
   .rt-bu, .rt-bp, .rt-inj { max-width: 94%; }
 }
 @media (prefers-reduced-motion: reduce) { .rt-st, .rt-pick, .rt-chat > *, .rt-turn > * { transition: none; } .rt-pick[aria-pressed="true"] { transform: none; } }

@@ -585,16 +585,17 @@ a.bl-file::after { content: " ↗"; font-size: 12px; }
 .vz-src { display: block; font-size: 13px; color: var(--muted); margin-top: 6px; }
 /* code (kind: code): the real lines, numbered as in the file, comments in their own color; it scrolls, the page doesn't */
 .vz-code { margin: 0; padding: 12px 0; font-size: 13.5px; line-height: 1.55; border-radius: 10px; box-shadow: none; border: var(--pw2) solid var(--ink); }
-.vz-code code { display: block; width: max-content; min-width: 100%; }
-.vz-code .ln { display: block; min-height: 1.55em; padding-right: 16px; white-space: pre; }
-.vz-code .ln::before { content: attr(data-n); display: inline-block; width: 3.4em; padding-right: 1.1em; text-align: right; color: #8f8a9c; user-select: none; }
+.vz-code code { display: block; }
+/* every line wraps, and its wrapped part hangs under its own indent, two spaces in (--i: the line's leading spaces), so
+   a long key line never hides its end off the box's edge; a prompt's prose hangs flush under its text */
+.vz-code .ln { display: block; min-height: 1.55em; padding-right: 16px; white-space: pre-wrap; overflow-wrap: anywhere;
+  --h: calc(4.5em + (var(--i, 0) + 2) * 1ch); padding-left: var(--h); text-indent: calc(-1 * var(--h)); }
+.vz-code .ln::before { content: attr(data-n); display: inline-block; width: 3.4em; padding-right: 1.1em; text-align: right; text-indent: 0; color: #8f8a9c; user-select: none; }
 .vz-code .cm { color: var(--mint); }
 .vz-code .fold { background: #2c2b36; }
-/* prose wraps, under its own text, not under the number; so does code with wrap: true, whose long line would hide its end */
-.vz-code:is([data-lang="markdown"], [data-lang="text"], [data-wrap]) code { width: auto; }
-.vz-code:is([data-lang="markdown"], [data-lang="text"], [data-wrap]) .ln { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 4.5em; text-indent: -4.5em; }
+.vz-code:is([data-lang="markdown"], [data-lang="text"]) .ln { --h: calc(4.5em + var(--i, 0) * 1ch); }
 @media (max-width: 600px) { .vz-code { font-size: 12px; } .vz-code .ln::before { width: 2.6em; padding-right: .8em; }
-  .vz-code:is([data-lang="markdown"], [data-lang="text"], [data-wrap]) .ln { padding-left: 3.4em; text-indent: -3.4em; } }
+  .vz-code .ln { --h: calc(3.4em + (var(--i, 0) + 2) * 1ch); } .vz-code:is([data-lang="markdown"], [data-lang="text"]) .ln { --h: calc(3.4em + var(--i, 0) * 1ch); } }
 .vz-fbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 7px 12px; font-size: 13.5px; color: var(--muted);
   border: var(--pw2) solid var(--ink); border-bottom: 0; border-radius: 10px 10px 0 0; background: var(--card, #fff); }
 .vz-fbar > span { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
@@ -1155,9 +1156,11 @@ def _fig_inner(f: dict) -> str:
             if opens:  # a docstring is the code's plain words too: it stays open until its closing quotes
                 doc = x.count(DOCQ) % 2 == (0 if doc else 1)
             cls = "ln" + (" fold" if n is None else "") + (" on" if n in noted else "")
-            out.append(f'<span class="{cls}" data-n="{"" if n is None else n}">{body}</span>')
+            i = len(x) - len(x.lstrip(" "))  # a wrapped line hangs under its own indent (the CSS's --i)
+            hang = f' style="--i:{i}"' if i else ""
+            out.append(f'<span class="{cls}" data-n="{"" if n is None else n}"{hang}>{body}</span>')
         parts = "".join(f"<li><b>{n}</b> {_inline(say)}</li>" for n, say in code_notes(f))
-        return (_file_bar(f) + f'<pre class="vz-code" data-lang="{lang}"{" data-wrap" if f.get("wrap") else ""}><code>' + "".join(out) + "</code></pre>"  # no newlines: each line is a block
+        return (_file_bar(f) + f'<pre class="vz-code" data-lang="{lang}"><code>' + "".join(out) + "</code></pre>"  # no newlines: each line is a block
                 + (f'<ol class="vz-parts">{parts}</ol>' if parts else ""))
     if kind == "shot":
         src = f"/static/blog-shots/{f['shot']}"
