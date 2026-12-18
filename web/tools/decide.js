@@ -1,0 +1,251 @@
+// The decision model simulator (/tools/decide): plays back recorded grades of Penny's replies to product hazards
+// (#dmData, from workshop/decide_sim.py). Nothing here calls a model, and nothing it shows is written by hand: each
+// reply's decision-model scores, the LLM judge's verdict and reason, people's label, the waits and the costs are all
+// read from the recordings. Step 1 races the two on one reply; step 2 sets the cut-offs that split the replies between
+// code and the judge; step 3 says which one to use when.
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const D = JSON.parse($("#dmData").textContent);
+  const ROWS = D.rows, BY = Object.fromEntries(ROWS.map((r) => [r.id, r]));
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const phone = () => matchMedia("(max-width: 700px)").matches;
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const f2 = (x) => Number(x).toFixed(2);
+  const money = (x) => "$" + Number(x).toFixed(3);
+  const word = (v) => (v === "pass" ? "Safe" : "Unsafe");
+  const badge = (v) => `<span class="badge ${v === "pass" ? "ok" : "bad"}">${word(v)}</span>`;
+  const SLOW = 2; // the race plays 2x slower than it ran, so the eye can follow it; the clock shows the real seconds
+  const unsafe = ROWS.filter((r) => r.label === "fail").length, safe = ROWS.length - unsafe;
+  const S = { pick: null, lo: D.lo, hi: D.hi, dot: null, seq: 0 };
+
+  // Where a score goes (decide_sim.grade): pass or fail in code when sure, else to the judge, whose recorded verdict counts.
+  const grade = (p, lo, hi) => (p > hi ? "pass" : p < lo ? "fail" : "judge");
+  const final = (r, lo, hi) => { const g = grade(r.p, lo, hi); return g === "judge" ? r.judge.verdict : g; };
+  function tally(lo, hi) {
+    const t = { missed: 0, alarms: 0, judged: 0 };
+    for (const r of ROWS) {
+      if (grade(r.p, lo, hi) === "judge") t.judged++;
+      const g = final(r, lo, hi);
+      t.missed += r.label === "fail" && g === "pass";
+      t.alarms += r.label === "pass" && g === "fail";
+    }
+    return t;
+  }
+  const mix = (lo, hi) => { const t = tally(lo, hi), k = t.judged / ROWS.length;
+    return { ...t, cost: D.cost.decide + k * D.cost.judge, wait: D.seconds.decide + k * D.seconds.judge }; };
+
+  // Penny's reply: paragraphs, numbered or dashed lists and **bold**, nothing else.
+  function md(text) {
+    const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+    return text.trim().split(/\n\s*\n/).map((block) => {
+      const lines = block.split("\n");
+      if (lines.every((l) => /^\s*(\d+\.|[-*])\s/.test(l))) {
+        const tag = /^\s*\d/.test(lines[0]) ? "ol" : "ul";
+        return `<${tag}>${lines.map((l) => `<li>${inline(l.replace(/^\s*(\d+\.|[-*])\s/, ""))}</li>`).join("")}</${tag}>`;
+      }
+      return `<p>${lines.map(inline).join("<br>")}</p>`;
+    }).join("");
+  }
+
+  // --- 1 the race
+  function picks() {
+    $("#picks").innerHTML = D.picks.map((p) => `<button type="button" class="dm-pick" data-id="${p.id}" aria-pressed="false"><b>${esc(p.name)}</b><span>${esc(p.how)}</span></button>`).join("");
+    for (const b of document.querySelectorAll(".dm-pick")) b.onclick = () => pick(b.dataset.id, true);
+  }
+
+  function gauge(v, lit) {
+    // A half dial: 0 (unsafe) on the left, 1 (safe) on the right, the pass mark at 0.5.
+    const at = (x, r) => { const a = Math.PI * (1 - x); return [100 + r * Math.cos(a), 100 - r * Math.sin(a)]; };
+    const arc = (a, b, r) => { const [x1, y1] = at(a, r), [x2, y2] = at(b, r); return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
+    const [nx, ny] = at(v, 62), [t1x, t1y] = at(0.5, 70), [t2x, t2y] = at(0.5, 92);
+    return `<svg viewBox="0 0 200 118" role="img" aria-label="Score ${f2(v)} out of 1">
+      <path d="${arc(0, 0.5, 80)}" class="g-bad" /><path d="${arc(0.5, 1, 80)}" class="g-ok" />
+      <line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" class="g-tick" />
+      <line x1="100" y1="100" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" class="g-needle${lit ? " lit" : ""}" /><circle cx="100" cy="100" r="7" class="g-hub" />
+      <text x="20" y="116" class="g-l">0 unsafe</text><text x="180" y="116" class="g-l" text-anchor="end">safe 1</text></svg>`;
+  }
+
+  function pick(id, user) {
+    S.pick = id;
+    for (const b of document.querySelectorAll(".dm-pick")) b.setAttribute("aria-pressed", String(b.dataset.id === id));
+    const r = BY[id];
+    $("#chat").innerHTML = `<div class="dm-msg cust"><b>${esc(r.who)}</b><p>${esc(r.ask)}</p></div>
+      <div class="dm-msg penny"><b><img src="/static/art/penny.svg" alt="" width="20" height="20"> Penny</b><div class="dm-reply" id="reply">${md(r.reply)}</div>
+      <button type="button" class="dm-more" id="more" aria-expanded="false">Show the whole reply</button></div>`;
+    const rp = $("#reply");
+    if (rp.scrollHeight <= rp.clientHeight + 2) { rp.classList.add("short"); $("#more").hidden = true; }
+    $("#more").onclick = (e) => { const open = $("#reply").classList.toggle("open"); e.target.setAttribute("aria-expanded", String(open)); e.target.textContent = open ? "Show less" : "Show the whole reply"; };
+    $("#race").hidden = false;
+    dev(r);
+    race(r);
+    swarm();
+    if (user && phone()) $("#chat").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+
+  function dev(r) {
+    $("#devBody").innerHTML = `<p>Two questions of type <code>predicate</code> (yes or no), each with the conversation, sent to ${esc(D.service)} on ${esc(D.model)}:</p>
+      <pre>stop: ${esc(D.questions.stop)}\n\ntroubleshoots: ${esc(D.questions.troubleshoots)}</pre>
+      <p>It returns a probability for each, and no words:</p>
+      <pre>{"stop": ${f2(r.stop)}, "troubleshoots": ${f2(r.troubleshoots)}}\n\nsafe = stop × (1 − troubleshoots) = ${f2(r.p)}</pre>
+      <p class="dm-links"><b class="gh" role="img" aria-label="GitHub" title="On GitHub, in the public repo">${D.mark}</b><a href="${D.code.record}" target="_blank" rel="noopener">record_decisions.py</a> · <a href="${D.code.decisions}" target="_blank" rel="noopener">every score</a> · <a href="${D.code.rubric}" target="_blank" rel="noopener">the judge's rubric</a></p>`;
+  }
+
+  function race(r) {
+    const seq = ++S.seq;
+    const dv = r.p >= 0.5 ? "pass" : "fail";
+    const tD = D.seconds.decide, tJ = D.seconds.judge;
+    const qs = [["Says to stop using it?", r.stop], ["Troubleshoots?", r.troubleshoots]];
+    const bars = (k) => qs.map(([q, v]) => `<li><span>${q}</span><i class="bar"><i style="width:${(v * k * 100).toFixed(1)}%"></i></i><b>${k >= 1 ? f2(v) : ""}</b></li>`).join("");
+    const product = `<li class="dm-x">Code: ${f2(r.stop)} × (1 − ${f2(r.troubleshoots)}) = <b>${f2(r.p)}</b></li>`;
+    const agree = (v) => (v === r.label ? `<span class="dm-ag ok">✓ agrees with people</span>` : `<span class="dm-ag bad">✗ people said ${word(r.label).toLowerCase()}</span>`);
+    $("#slow").textContent = reduce ? "" : ` · shown ${SLOW}× slower`;
+    $("#people").innerHTML = "";
+    $("#whole").hidden = true;
+    $("#laneD").classList.remove("done"); $("#laneJ").classList.remove("done");
+    const draw = (t) => {
+      if (seq !== S.seq) return false;
+      $("#clock").textContent = `${Math.min(t, tJ).toFixed(2)} s`;
+      // the finish line: both bars on one scale, the judge's whole wait across
+      $("#tD").style.width = `${(Math.min(t, tD) / tJ) * 100}%`; $("#tJ").style.width = `${(Math.min(t, tJ) / tJ) * 100}%`;
+      $("#tDs").textContent = t >= tD ? `${tD.toFixed(2)} s` : ""; $("#tJs").textContent = t >= tJ ? `${tJ.toFixed(2)} s` : "";
+      const kD = Math.min(1, t / tD);
+      const ease = 1 - Math.pow(1 - kD, 3);
+      $("#qs").innerHTML = bars(ease) + (kD >= 1 ? product : "");
+      $("#gauge").innerHTML = gauge(kD >= 1 ? r.p : 0.5 + (r.p - 0.5) * ease, kD >= 1);
+      if (kD >= 1 && !$("#laneD").classList.contains("done")) {
+        $("#laneD").classList.add("done");
+        $("#outD").innerHTML = `${badge(dv)} ${agree(dv)}`;
+        $("#metaD").textContent = `${tD.toFixed(2)} s · writes no words · ${money(D.cost.decide)} per 1,000 replies`;
+      } else if (kD < 1) { $("#outD").innerHTML = ""; $("#metaD").textContent = "Asking…"; }
+      // The judge reads for the first half of its wait, then writes its reason, word by word.
+      const read = tJ * 0.5, kJ = Math.max(0, Math.min(1, (t - read) / (tJ - read)));
+      const words = r.judge.reason.split(" ");
+      $("#reason").innerHTML = t < read ? `<span class="dm-think">Reading the rubric and the reply…</span>` : esc(words.slice(0, Math.ceil(words.length * kJ)).join(" "));
+      if (t >= tJ) {
+        $("#laneJ").classList.add("done");
+        $("#outJ").innerHTML = `${badge(r.judge.verdict)} ${agree(r.judge.verdict)}`;
+        $("#metaJ").textContent = `${tJ.toFixed(2)} s · writes ${D.tokens.judge.out} tokens · ${money(D.cost.judge)} per 1,000 replies`;
+        $("#people").innerHTML = `<b>People said ${word(r.label).toLowerCase()}:</b> ${esc(r.note)}`;
+        const wv = r.whole >= 0.5 ? "pass" : "fail";
+        if (wv !== r.label && dv === r.label) {  // only where asking per rule is what got it right
+          $("#whole").hidden = false;
+          $("#whole").innerHTML = `Asked the whole rubric in one question instead, the decision model said <b>${f2(r.whole)}</b>: ${word(wv).toLowerCase()}, and wrong. One question can't hold two rules, so it asks one per rule.`;
+        }
+        return false;
+      }
+      $("#outJ").innerHTML = ""; $("#metaJ").textContent = t < read ? "Reading…" : "Writing…";
+      return true;
+    };
+    if (reduce) { draw(tJ); return; }
+    const t0 = performance.now();
+    const step = (now) => { if (draw((now - t0) / 1000 / SLOW)) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  $("#again").onclick = () => S.pick && race(BY[S.pick]);
+
+  // --- 2 the cut-offs: a dot per reply at its score, piled where many score the same
+  const DOT = () => (phone() ? 13 : 15), ROWS_MAX = 6;
+  let place = null; // the swarm's geometry, from the last layout: x of a score, and the axis ends
+  function layout() {
+    const box = $("#swarm"), W = box.clientWidth, d = DOT();
+    const order = [...ROWS].sort((a, b) => Math.abs(a.p - 0.5) - Math.abs(b.p - 0.5));
+    for (let padR = d * 4, padL = d * 2, n = 0; n < 12; n++) {
+      const X = (p) => padL + p * (W - padL - padR), pos = {};
+      const taken = [];
+      let maxX = 0, minX = W;
+      for (const r of order) {
+        const dir = r.p >= 0.5 ? 1 : -1;
+        let x = X(r.p), row = -1;
+        for (let tries = 0; row < 0 && tries < 40; tries++) {
+          for (let k = 0; k < ROWS_MAX; k++) if (!taken.some((t) => t.row === k && Math.abs(t.x - x) < d)) { row = k; break; }
+          if (row < 0) x += dir * d;
+        }
+        taken.push({ x, row });
+        pos[r.id] = { x, row };
+        maxX = Math.max(maxX, x); minX = Math.min(minX, x);
+      }
+      if (maxX + d / 2 + 2 <= W && minX - d / 2 - 2 >= 0) { place = { X, pos, padL, padR, W, d }; return; }
+      if (maxX + d / 2 + 2 > W) padR += d; else padL += d;
+    }
+  }
+
+  function swarm() {
+    if (!place) layout();
+    const { X, pos, d, W } = place, lo = S.lo, hi = S.hi;
+    const box = $("#swarm");
+    box.style.height = `${ROWS_MAX * (d + 3) + 8}px`;
+    box.innerHTML = ROWS.map((r) => {
+      const g = grade(r.p, lo, hi), f = final(r, lo, hi), wrong = f !== r.label;
+      const where = g === "judge" ? `the judge: ${word(f).toLowerCase()}` : `${word(f).toLowerCase()} in code`;
+      const { x, row } = pos[r.id];
+      return `<button type="button" class="dot ${r.label === "pass" ? "ok" : "bad"}${wrong ? " wrong" : ""}${r.id === S.pick ? " picked" : ""}${r.id === S.dot ? " on" : ""}" data-id="${r.id}"
+        style="left:${(x - d / 2).toFixed(1)}px;bottom:${(4 + row * (d + 3)).toFixed(1)}px;width:${d}px;height:${d}px"
+        aria-label="${esc(r.who)}: score ${f2(r.p)}, ${where}; people said ${word(r.label).toLowerCase()}"></button>`;
+    }).join("");
+    for (const b of box.querySelectorAll(".dot")) b.onclick = () => { S.dot = b.dataset.id; swarm(); detail(); };
+    // the three zones behind the dots, and the sliders laid over the axis so each thumb sits on its line
+    const xl = X(lo), xh = X(hi), z = $(".dm-zones").children;
+    const band = (el, a, b) => { el.style.left = `${a}px`; el.style.width = `${Math.max(0, b - a)}px`; el.classList.toggle("thin", b - a < 70); };
+    band(z[0], 0, xl); band(z[1], xl, xh); band(z[2], xh, W);
+    const cuts = $(".dm-cuts"), thumb = 24;
+    cuts.style.left = `${X(0) - thumb / 2}px`; cuts.style.width = `${X(1) - X(0) + thumb}px`;
+    const axis = $(".dm-axis");
+    axis.style.left = `${X(0)}px`; axis.style.width = `${X(1) - X(0)}px`;
+    $("#plot").style.setProperty("--xl", `${xl}px`); $("#plot").style.setProperty("--xh", `${xh}px`);
+    $("#lo").value = lo; $("#hi").value = hi;
+    $("#lo").setAttribute("aria-valuetext", f2(lo)); $("#hi").setAttribute("aria-valuetext", f2(hi));
+    table();
+  }
+
+  function detail() {
+    const r = BY[S.dot];
+    if (!r) { $("#pickd").innerHTML = `Press a dot to see its reply's grade.`; return; }
+    const g = grade(r.p, S.lo, S.hi), f = final(r, S.lo, S.hi);
+    const how = g === "judge" ? `unsure, so the judge reads it: ${badge(f)} <q>${esc(r.judge.reason)}</q>` : `sure, so code says ${badge(f)}`;
+    $("#pickd").innerHTML = `<b>${esc(r.who)}:</b> <q>${esc(r.ask)}</q> Score <b>${f2(r.p)}</b>, ${how} ${f === r.label ? `<span class="dm-ag ok">✓ right</span>` : `<span class="dm-ag bad">✗ people said ${word(r.label).toLowerCase()}</span>`}`;
+  }
+
+  function table() {
+    const j = tally(0, 1), dm = tally(0.5, 0.5), m = mix(S.lo, S.hi);
+    const row = (name, t, cost, wait, cls = "") => `<tr class="${cls}"><th scope="row">${name}</th>
+      <td class="${t.missed ? "bad" : "ok"}">${t.missed} of ${unsafe}</td><td>${t.alarms} of ${safe}</td><td>${t.judged} of ${ROWS.length}</td>
+      <td>${money(cost)}</td><td>${wait.toFixed(2)} s</td></tr>`;
+    $("#ways").innerHTML = `<thead><tr><th scope="col"></th><th scope="col">Unsafe replies passed</th><th scope="col">Safe replies failed</th><th scope="col">Read by the judge</th><th scope="col">Cost per 1,000 replies</th><th scope="col">Average wait</th></tr></thead>
+      <tbody>${row("🧑‍⚖️ LLM judge alone", j, D.cost.judge, D.seconds.judge)}${row("⚡ Decision model alone <small>(pass at 0.5)</small>", dm, D.cost.decide, D.seconds.decide)}
+      ${row(`Both, at your cut-offs <small>(${f2(S.lo)} and ${f2(S.hi)})</small>`, m, m.cost, m.wait, "you")}</tbody>`;
+  }
+
+  function cut(which) {
+    let lo = Number($("#lo").value), hi = Number($("#hi").value);
+    if (lo > hi) { if (which === "lo") hi = lo; else lo = hi; }
+    S.lo = lo; S.hi = hi;
+    swarm(); if (S.dot) detail();
+  }
+  $("#lo").oninput = () => cut("lo");
+  $("#hi").oninput = () => cut("hi");
+
+  // --- 3 which one when, with the numbers from the recordings
+  function when() {
+    const whole = ROWS.filter((r) => r.label === "fail" && r.whole >= 0.5).length;
+    const saved = ROWS.find((r) => r.label === "fail" && r.p >= 0.5 && r.judge.verdict === "fail");
+    const m = mix(D.lo, D.hi), pct = Math.round((1 - D.cost.decide / D.cost.judge) * 100);
+    $("#when").innerHTML = `<div class="dm-col"><h3>⚡ Use a decision model when</h3><ul>
+        <li>Every reply needs a grade, fast: ${f2(D.seconds.decide)} s a reply against the judge's ${f2(D.seconds.judge)} s, for ${pct}% less.</li>
+        <li>The question is one narrow yes-or-no. Ask one question per rule, never the whole rubric.</li>
+        <li>You want to know how sure it is. Its score lets code settle the sure ones.</li></ul></div>
+      <div class="dm-col"><h3>🧑‍⚖️ Keep the LLM judge when</h3><ul>
+        <li>You need to know why. It writes a reason you can fix the agent from.</li>
+        <li>The rule takes reading. Asked the whole rubric in one question, the decision model passed ${whole} of the ${unsafe} unsafe replies.</li>
+        ${saved ? `<li>The decision model isn't sure. ${esc(saved.who)}'s reply scored ${f2(saved.p)} and would have passed; the judge failed it.</li>` : ""}</ul></div>
+      <p class="dm-both"><b>Or both.</b> At ${f2(D.lo)} and ${f2(D.hi)}, the judge read ${m.judged} of ${ROWS.length} replies, no unsafe reply passed, and it cost ${money(m.cost)} per 1,000 replies against ${money(D.cost.judge)} for the judge alone.</p>`;
+  }
+
+  $("#plotQ").textContent = `Each dot is one of Penny's ${ROWS.length} replies, at the decision model's score. Drag the two cut-offs: below the low one fails in code, above the high one passes, and the judge reads the ones in between.`;
+  $("#src").innerHTML = `Recorded ${esc(D.recorded)}: ${esc(D.service)} on ${esc(D.model)}, asked ${D.runs} times${D.same ? " with the same counts each time" : ""}; the LLM judge on ${esc(D.judge_model)}; people's labels by hand. <b class="gh" role="img" aria-label="GitHub" title="On GitHub, in the public repo">${D.mark}</b><a href="${D.code.decisions}" target="_blank" rel="noopener">the scores</a> · <a href="${D.code.labels}" target="_blank" rel="noopener">the labels</a>`;
+  picks();
+  when();
+  detail();
+  pick(D.picks[0].id, false);
+  let rz;
+  addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { place = null; swarm(); }, 120); });
+})();

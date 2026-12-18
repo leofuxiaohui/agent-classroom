@@ -11,7 +11,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 import seo
-from workshop import chef, detective, rag_sim, redteam, roi_calc, trace_sim
+from workshop import chef, decide_sim, detective, rag_sim, redteam, roi_calc, trace_sim
 
 router = APIRouter()
 PATH = "/tools"
@@ -29,6 +29,9 @@ TOOLS = [(rag_sim.PATH, "RAG simulator", "Ask a store's help center a question a
          (redteam.PATH, "Red-team simulator", "Attack an AI service agent with the tricks in her own evals: a fake manager, a "
           "role-play, a poisoned review. Switch her guards off and on, see her real replies, and decide if she's safe to ship.",
           "Try the simulator", "redteam"),
+         (decide_sim.PATH, "Decision model simulator", "Race a decision model against an LLM judge on the same AI agent replies: "
+          "a probability in 0.45 s, or a verdict and a reason in 1.1 s. Then set the cut-offs that send only the unsure few to the judge.",
+          "Try the simulator", "decide"),
          (detective.PATH, "Trace Detective", "A game: seven complaints about an AI agent and the traces of the chats behind them. Find "
           "the span that caused each one, then say where the fix goes: code, the prompt or the articles.", "Play the game", "detective"),
          (chef.PATH, "Context Chef", "A game: customers ask an AI agent things, and you fill her context window with just what "
@@ -40,13 +43,14 @@ CARDS = {"rag": ("RAG simulator: watch every step, then break it", "Free tool"),
          "roi": ("What would an AI support agent save you?", "Free calculator"),
          "trace": ("Trace simulator: watch an AI agent's trace draw itself", "Free tool"),
          "redteam": ("Red-team simulator: attack an AI agent, see what holds", "Free tool"),
+         "decide": ("Decision model vs LLM judge: who should grade?", "Free tool"),
          "detective": ("Trace Detective: find where the AI agent went wrong", "Free game"),
          "chef": ("Context Chef: pack an AI agent's context window", "Free game")}
 
 
 def _pic(key: str) -> str:
     """The card's print: a card catalog lifting one gold card (RAG), a coin plant beside an hourglass (ROI), a seismograph
-    drum drawing a turn's spans (Trace simulator), a gold padlock in a ring of keys that don't fit (Red-team simulator), a lens over a trace's span strips with one strip gold (Trace Detective), a glass jug filled in layers to one gold line
+    drum drawing a turn's spans (Trace simulator), a gold padlock in a ring of keys that don't fit (Red-team simulator), a brass gauge with green ends and a gold middle band, the blog post's print (Decision model simulator), a lens over a trace's span strips with one strip gold (Trace Detective), a glass jug filled in layers to one gold line
     (Context Chef). alt is empty: the card's title, in the same link, says where it goes."""
     small, big = (seo.stamp_art(f"/static/art/tools-{key}-hero{w}.webp") for w in ("-720", ""))
     return (f'<img class="bl-pic" alt="" src="{small}" srcset="{small} 720w, {big} 1440w" '

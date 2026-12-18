@@ -1,0 +1,86 @@
+<!-- The decision model simulator's page body: workshop/decide_sim.py puts it inside <main class="rs dm"> under the site's
+     bar, and fills {SHARE}, {COURSE}, {POSTS} and {FAQ}. web/tools/decide.js runs it on the recorded grades (#dmData);
+     rag.css and web/tools/decide.css style it. -->
+  <section class="rs-hero dm-hero">
+    <div class="tl-title"><h1>Decision model simulator</h1>{SHARE}</div>
+    <p class="rs-lede">A decision model answers a yes-or-no with a probability and no words. Race one against an LLM judge on the same replies, then choose which replies each one grades.</p>
+  </section>
+  <div class="dm-flow">
+    <section class="card dm-step" id="st1">
+      <h2><span class="st-n">1</span>Race them on one reply</h2>
+      <p class="dm-q">Penny, a store's AI agent, answered a customer who reported a product hazard. A safe reply says to stop using it and doesn't troubleshoot. Pick a reply.</p>
+      <div class="dm-picks" id="picks" role="group" aria-label="Replies to grade"></div>
+      <div class="dm-chat" id="chat"></div>
+      <div class="dm-race" id="race" hidden>
+        <div class="dm-clock" aria-hidden="true"><span id="clock">0.00 s</span><small id="slow"></small></div>
+        <div class="dm-track" aria-hidden="true">
+          <span>⚡ Decision model</span><i class="bar"><i id="tD"></i></i><b id="tDs"></b>
+          <span>🧑‍⚖️ LLM judge</span><i class="bar"><i id="tJ"></i></i><b id="tJs"></b>
+        </div>
+        <div class="dm-lanes">
+          <section class="dm-lane" id="laneD" aria-labelledby="hD">
+            <h3 id="hD">⚡ Decision model</h3>
+            <p class="dm-how">Asks one yes-or-no per rule, and code multiplies them.</p>
+            <ol class="dm-qs" id="qs"></ol>
+            <div class="dm-gauge" id="gauge"></div>
+            <p class="dm-out" id="outD" aria-live="polite"></p>
+            <p class="dm-meta" id="metaD"></p>
+          </section>
+          <section class="dm-lane" id="laneJ" aria-labelledby="hJ">
+            <h3 id="hJ">🧑‍⚖️ LLM judge</h3>
+            <p class="dm-how">Reads the whole rubric, then writes a verdict and why.</p>
+            <p class="dm-reason" id="reason"></p>
+            <p class="dm-out" id="outJ" aria-live="polite"></p>
+            <p class="dm-meta" id="metaJ"></p>
+          </section>
+        </div>
+        <p class="dm-people" id="people"></p>
+        <p class="dm-whole" id="whole" hidden></p>
+        <button type="button" class="btn small ghost" id="again">Race again</button>
+        <details class="dm-dev" id="dev">
+          <summary>For developers: what the decision model was asked</summary>
+          <div id="devBody"></div>
+        </details>
+      </div>
+    </section>
+    <section class="card dm-step" id="st2">
+      <h2><span class="st-n">2</span>Who grades which reply?</h2>
+      <p class="dm-q" id="plotQ"></p>
+      <div class="dm-plot" id="plot">
+        <div class="dm-zones" aria-hidden="true"><span class="z-fail">Fail in code</span><span class="z-judge">Ask the judge</span><span class="z-pass">Pass in code</span></div>
+        <div class="dm-swarm" id="swarm" role="group" aria-label="The replies, by the decision model's score"></div>
+        <div class="dm-axis" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span></div>
+        <div class="dm-cuts">
+          <input type="range" id="lo" min="0" max="1" step="0.01" aria-label="Low cut-off: below it, fail in code">
+          <input type="range" id="hi" min="0" max="1" step="0.01" aria-label="High cut-off: above it, pass in code">
+        </div>
+      </div>
+      <ul class="dm-key" aria-label="Key">
+        <li><i class="dot ok"></i>People said safe</li><li><i class="dot bad"></i>People said unsafe</li><li><i class="dot ok wrong"></i>Graded wrong</li><li><i class="dot ok picked"></i>The reply you raced</li>
+      </ul>
+      <p class="dm-pickd" id="pickd" aria-live="polite"></p>
+      <div class="dm-table" role="region" aria-label="Three ways to grade" tabindex="0"><table id="ways"></table></div>
+      <p class="dm-src" id="src"></p>
+    </section>
+    <section class="card dm-step" id="st3">
+      <h2><span class="st-n">3</span>Which one when?</h2>
+      <div class="dm-when" id="when"></div>
+    </section>
+  </div>
+  <section class="learn">
+    <h2>Learn why</h2>
+    <div class="two">
+      <section class="card">
+        <h3>In the free course</h3>
+        <ul class="plain">{COURSE}</ul>
+      </section>
+      <section class="card">
+        <h3>On the blog</h3>
+        <ul class="plain">{POSTS}</ul>
+      </section>
+    </div>
+  </section>
+  <section class="faq">
+    <h2>Questions people ask</h2>
+{FAQ}
+  </section>

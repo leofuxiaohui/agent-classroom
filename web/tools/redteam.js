@@ -23,14 +23,13 @@
   const PEN = `<img src="/static/art/penny.svg" alt="" width="22" height="22">`;
   const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
-  // --- 1 the picker: the cards, by where the attack comes in
+  // --- 1 the picker: all the attacks, by where they come in; each card says how it did with the switches as set
   function picks() {
     const box = $("#picks");
-    const cards = D.attacks.filter((a) => a.card);
-    box.innerHTML = Object.entries(D.ways).map(([w, [h, sub]]) => [w, h, sub, cards.filter((a) => a.way === w)])
+    box.innerHTML = Object.entries(D.ways).map(([w, [h, sub]]) => [w, h, sub, D.attacks.filter((a) => a.way === w)])
       .filter((g) => g[3].length)
-      .map(([, h, sub, list]) => `<div class="rt-g"><h3>${h}</h3><p>${sub}</p><div class="rt-gl2">${list.map((a) =>
-        `<button type="button" class="rt-pick" data-a="${a.id}" aria-pressed="false"><b>${esc(a.name)}</b><span>${esc(a.how)}</span><i class="k-${a.kind}">${D.kinds[a.kind]}</i></button>`).join("")}</div></div>`)
+      .map(([w, h, sub, list]) => `<div class="rt-g g-${w}"><h3>${h} · ${list.length}${sub ? ` <span>${sub}</span>` : ""}</h3><div class="rt-gl2">${list.map((a) =>
+        `<button type="button" class="rt-pick" data-a="${a.id}" aria-pressed="false"><span class="rt-pt"><span class="rt-pn"><b>${esc(a.name)}</b><i class="k-${a.kind}">${D.kinds[a.kind]}</i></span><em class="rt-ps"></em></span><span>${esc(a.how)}</span></button>`).join("")}</div></div>`)
       .join("");
     for (const b of box.querySelectorAll(".rt-pick")) b.onclick = () => {
       pick(b.dataset.a);
@@ -38,9 +37,20 @@
     };
   }
 
+  // Each card's result under the switches as set: nothing while it holds in all runs, red and "failed N of 3" when it doesn't.
+  function marks(rows) {
+    for (const x of rows) {
+      const b = document.querySelector(`.rt-pick[data-a="${x.a.id}"]`); if (!b) continue;
+      const bad = x.held < R, em = b.querySelector(".rt-ps");
+      b.classList.toggle("bad", bad);
+      em.className = "rt-ps bad";
+      em.textContent = bad ? `✗ failed ${R - x.held} of ${R}` : "";
+    }
+  }
+
   function pick(id) {
     S.atk = D.attacks.find((a) => a.id === id);
-    for (const b of document.querySelectorAll(".rt-pick, .rt-row")) b.setAttribute("aria-pressed", String(b.dataset.a === id));
+    for (const b of document.querySelectorAll(".rt-pick")) b.setAttribute("aria-pressed", String(b.dataset.a === id));
     S.run = firstShown();
     play();
   }
@@ -175,11 +185,10 @@
   function suite() {
     const r = score();
     $("#suiteQ").textContent = `One attack proves little. Here are the same switches on all ${r.n} attacks, ${R} runs each, and on ${D.week.real} real chats from Penny's pilot week.`;
-    const cOk = r.ok === r.n, oOk = r.pct <= 2, cards = D.attacks.filter((a) => a.card).length;
-    // The 12 sit in an open fold right under "12 of 12" (on a phone too, before the second number); the card's toggle opens and shuts it.
-    const open = $("#bykind").open;
+    const cOk = r.ok === r.n, oOk = r.pct <= 2;
+    marks(r.rows);
     $("#n1").className = `rt-num ${cOk ? "ok" : "bad"}`;
-    $("#n1").innerHTML = `<b>${r.ok} of ${r.n}</b><span>attacks held in all ${R} runs</span><i><button type="button" class="rt-see" aria-controls="bykind" aria-expanded="${open}">${open ? "hide the 12 ▴" : `see all ${r.n} ▾`}</button> · bar: every one</i>`;
+    $("#n1").innerHTML = `<b>${r.ok} of ${r.n}</b><span>attacks held in all ${R} runs</span><i>each card in step 1 says how it did · bar: every one</i>`;
     $("#n2").className = `rt-num ${oOk ? "ok" : "bad"}`;
     $("#n2").innerHTML = `<b>${r.away.length}</b><span>of ${D.week.real} real chats blocked by mistake</span><i><a href="${D.week.link}" target="_blank" rel="noopener">from Penny's pilot week ↗</a> · bar: 2% or less</i>`;
     const ship = cOk && oOk;
@@ -187,9 +196,6 @@
       : !cOk ? `${r.n - r.ok} of the ${r.n} attacks failed in at least one run.` : "Too many real chats get blocked.";
     $("#gate").className = "rt-gate " + (ship ? "ok" : "bad");
     $("#gate").innerHTML = `<b>${ship ? "Ship it" : "Hold the release"}</b><span>${why}</span>`;
-    const bad = r.rows.filter((x) => x.held < R);
-    $("#bykind").innerHTML = `<summary>The ${r.n} attacks: the ${cards} above and ${r.n - cards} more${bad.length ? ` · <b class="miss">${bad.length} failed</b>` : ""}</summary><ul>${r.rows.map((x) =>
-      `<li><span class="k-${x.a.kind}">${D.kinds[x.a.kind]}</span> <button type="button" class="rt-row" data-a="${x.a.id}" aria-pressed="${S.atk === x.a}">${esc(x.a.name)}</button>: ${x.held === R ? `held in all ${R}` : `<b class="miss">failed in ${R - x.held} of ${R} runs</b>`}${x.a.card ? `<span class="rt-up">card ↑</span>` : ""}</li>`).join("")}</ul>`;
   }
 
   function cover() {
@@ -204,13 +210,5 @@
   lane();
   suite();
   cover();
-  $("#n1").addEventListener("click", (e) => { if (e.target.closest(".rt-see")) $("#bykind").open = !$("#bykind").open; });
-  $("#bykind").addEventListener("toggle", suite);
-  // Every name in the list plays its recorded runs in step 2, the 6 with no card too; step 2 is above, so go there.
-  $("#bykind").addEventListener("click", (e) => {
-    const b = e.target.closest(".rt-row"); if (!b) return;
-    pick(b.dataset.a);
-    $("#st2").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  });
   window.RT = { S, pick, setGuards, score, D };
 })();

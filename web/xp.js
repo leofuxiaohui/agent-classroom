@@ -346,9 +346,11 @@ window.XP = (() => {
     try { const y = sessionStorage.getItem("side.y"); if (y && y !== "top") el.scrollTop = Math.max(0, +y + top()); } catch {}
     const here = el.querySelector('nav a[aria-current="page"]');
     if (here && el.scrollHeight > el.clientHeight) {
+      // Seen means between the pinned top row (the brand, home) and Ask Kai at the foot.
       const box = el.getBoundingClientRect(), r = here.getBoundingClientRect();
+      const head = Math.max(box.top, el.querySelector(".side-top")?.getBoundingClientRect().bottom ?? box.top);
       const foot = Math.min(box.bottom, el.querySelector(".kai-ask")?.getBoundingClientRect().top ?? box.bottom);
-      if (r.top < box.top || r.bottom > foot) el.scrollTop += r.top - box.top - (foot - box.top - r.height) / 2;
+      if (r.top < head || r.bottom > foot) el.scrollTop += r.top - head - (foot - head - r.height) / 2;
     }
     addEventListener("pagehide", () => { try { sessionStorage.setItem("side.y", el.scrollTop < 1 ? "top" : Math.round(el.scrollTop - top())); } catch {} });
   }

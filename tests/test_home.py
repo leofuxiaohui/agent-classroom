@@ -225,8 +225,10 @@ def test_the_window_bar_names_each_page_and_links_its_lesson():  # D6: the bar s
     assert '<strong id="lv-name">Agent</strong><a class="ld-open" id="lv-open" href="/agent">Unit 7 · The whole agent →</a>' in HTML, \
         "the first tab's page and link, before any script"
     nav = re.search(r'<nav class="lv-side" aria-hidden="true">(.*?)</nav>', HTML, re.S).group(1)
-    assert re.findall(r'<span class="lv-nav(?: on)?" data-k="(\d)"><i></i>(\w+)</span>', nav) == [(str(k), w[0]) for k, w in enumerate(want)], \
-        "the sidebar's pages are the tabs' pages, in order"
+    icons = re.findall(r'<svg class="ld-ico"><use href="#(i-[\w-]+)"/></svg>', HTML[HTML.index('id="lv-tabs"'):])[:4]
+    assert re.findall(r'<span class="lv-nav(?: on)?" data-k="(\d)"><svg aria-hidden="true"><use href="#(i-[\w-]+)"/></svg>(\w+)</span>', nav) == \
+        [(str(k), icons[k], w[0]) for k, w in enumerate(want)], "the sidebar is the tabs' four pages, in order, each with its tab's icon"
+    assert "lv-g" not in nav and "Website" not in nav and "Help desk" not in nav, "no groups and no business pages in the sidebar"
     import server
     from fastapi.testclient import TestClient
     client = TestClient(server.app)
@@ -246,7 +248,8 @@ def test_the_scenes_show_recorded_runs():  # D6, B6: every reply and number in t
     run = json.loads((ROOT / "web" / "tools" / "trace_samples.json").read_text(encoding="utf-8"))["runs"]["wrong"]
     trace, _ = scene(1)
     tool = next(s for s in run["spans"] if s["kind"] == "tool")
-    assert run["message"] in trace and run["answer"].replace("’", "'") in trace and run["model"] in trace, "the trace scene is the simulator's wrong-answer run"
+    assert run["message"] in trace and run["answer"].replace("’", "'") in trace, "the trace scene is the simulator's wrong-answer run"
+    assert run["model"] not in scene(0)[0] + trace, "the window names no model"
     assert f"{run['duration_ms'] / 1000:.1f} s" in trace and f"{run['input_tokens']:,} tokens in" in trace 
     shown = re.search(r'\{"orders": \[\{.*?, …\}\]\}', trace).group(0)
     assert tool["result"].startswith(shown[:-len(", …}]}")]), "the tool's result, cut short where it says so"
@@ -269,6 +272,19 @@ def test_the_scenes_show_recorded_runs():  # D6, B6: every reply and number in t
     assert len(bad) == 1 and f"{bad[0]['outcomes']['llm_error']} of {bad[0]['turns']} turns ended in an error" in call, "the alert is the week's one bad day"
     cols = re.findall(r'<div class="lv-col[^"]*"><em>([^<]*)</em><b[^>]*></b>(\w+)</div>', section("how-it-works"))
     assert [d for _, d in cols] == ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] and [e for e, _ in cols if e] == [f"{bad[0]['outcomes']['llm_error']} of {bad[0]['turns']}"]
+
+
+def test_penny_types_as_long_as_her_recorded_turn():  # D6: the typing beat keeps the recorded run's time, from the answers file
+    import json
+    runs = json.loads((ROOT / "benchmarks" / "runs" / "2026-12-15-2222-penny-after-service-agent" / "answers.json").read_text(encoding="utf-8"))
+    run = next(r for r in runs["answers"] if r.get("case") == "return-looks-up-my-order" and r.get("run") == 3)
+    agent, _ = scene(0)
+    assert re.sub(r"\*\*", "", run["answer"]).replace("’", "'") in agent.replace("’", "'"), "the Agent scene's reply is run 3's, word for word"
+    ms = round(run["model_seconds"] * 1000)
+    work = section("how-it-works")
+    assert f'class="lv-p lv-in" style="--d:{ms}"' in work, "the reply lands when her turn ended"
+    assert f"lv-gone 150ms {ms}ms forwards" in HTML and f", {ms}) / 1000" in HTML, "the bubble and its clock stop then"
+    assert '<div class="lv-p lv-wait" aria-hidden="true">' in work and "requestAnimationFrame" in HTML
 
 
 def test_the_scenes_play_as_a_tour():  # D6: once on screen, tab by tab with a line filling; a pin, a pause, and less motion
@@ -533,7 +549,7 @@ def test_headings_share_one_edge():  # G7
 def test_the_top_bar_links_the_site_pages():  # D7: four section links, then Blog, Tools, About me and the GitHub mark; the rest in the menu and the footer
     import seo
     site = re.search(r'<span class="ld-site">(.*?)</span></nav>', HTML, re.S).group(1)
-    assert re.findall(r'<a [^>]*href="([^"]+)"', site) == ["/blog", "/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/redteam", "/tools/detective", "/tools/chef", "/about", seo.REPO], \
+    assert re.findall(r'<a [^>]*href="([^"]+)"', site) == ["/blog", "/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/detective", "/tools/chef", "/about", seo.REPO], \
         "HOME_SOP D7: Blog, Tools (with its box of the tools), About me, then the course's code"
     assert '<a href="/about">About me</a>' in site, "HOME_SOP D7: the link says About me (the owner's words)"
     gh = re.search(r'<a class="ld-gh"[^>]*>(.*?)</a>', site, re.S)
@@ -541,7 +557,7 @@ def test_the_top_bar_links_the_site_pages():  # D7: four section links, then Blo
         "HOME_SOP D7: the GitHub mark alone, with a name a screen reader says (the owner, 2026-12-11)"
     assert '<symbol id="i-github" viewBox="0 0 16 16">' in HTML and ".ld-ghi { width: 20px; height: 20px; fill: currentColor; stroke: none; }" in HTML
     menu = re.search(r'<details class="ld-menu"[^>]*>(.*?)</details>', HTML, re.S).group(1)
-    assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/units", "/blog", "/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/redteam", "/tools/detective", "/tools/chef", "/glossary", "/about"], "the phone menu"
+    assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/units", "/blog", "/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/detective", "/tools/chef", "/glossary", "/about"], "the phone menu"
     foot = re.search(r'<footer class="ld-foot">(.*?)</footer>', HTML, re.S).group(1)
     assert all(f'href="{h}"' in foot for h in ("/units", "/blog", "/glossary", "/about")), "the footer links the site pages"
     # the phone menu and the footer say it in words, as the blog's foot does; the footer puts the mark before them

@@ -249,116 +249,123 @@
   .ld-pp { flex: none; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border-radius: 50%; cursor: pointer; border: 1px solid #c9d5c9; background: var(--white); color: var(--ink); }
   .ld-pp[hidden], .ld-pp svg[hidden] { display: none; } .ld-pp:hover { border-color: var(--ink); }  /* an svg's display beats its hidden */
   .lv { margin-top: 6px; }
-  .lv-stage { position: relative; }
-  .lv-win { border: 2px solid var(--ink); background: var(--white); border-radius: 18px; overflow: hidden; box-shadow: 5px 6px 0 var(--ink); }
-  .lv-app { display: grid; grid-template-columns: 196px minmax(0, 1fr); min-height: 452px; }
-  .lv-side { border-right: 1.5px solid var(--line); background: #fdfbf4; padding: 16px 12px; display: flex; flex-direction: column; gap: 3px; }
-  .lv-org { display: flex; align-items: center; gap: 9px; padding: 2px 6px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
-  .lv-org i { width: 26px; height: 26px; border-radius: 8px; border: 1.3px solid var(--ink); background: linear-gradient(135deg, #e7a46b, #b8642e); flex: none; }
-  .lv-org b { display: block; font-size: 14px; letter-spacing: -.02em; } .lv-org small { display: block; font-size: 12px; color: var(--muted); }
-  .lv-g { font-size: 12px; color: var(--muted); font-weight: 650; margin: 10px 8px 3px; }
-  .lv-nav { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 9px; font-size: 14px; font-weight: 650; color: #4c514b; border: 1.2px solid transparent; transition: background-color 250ms, border-color 250ms, color 250ms; }
-  .lv-nav i { width: 7px; height: 7px; border-radius: 50%; background: #c4c0b2; flex: none; transition: background-color 250ms; }
+  /* about trajectory.ai's size: 860 wide and 432 tall inside, so on a laptop the window and its tabs fit one screen. The
+     callout hangs off its right edge, so the stage leaves it room (HOME_SOP D6); inside the window words are 13 px (G8) */
+  .lv-stage { position: relative; max-width: min(860px, calc(100% - 236px)); }
+  .lv-win { border: 2px solid var(--ink); background: var(--white); border-radius: 18px; overflow: hidden; box-shadow: 4px 5px 0 var(--ink); }
+  .lv-app { display: grid; grid-template-columns: 156px minmax(0, 1fr); min-height: 432px; }  /* taller only where a narrow window wraps */
+  /* the sidebar: only the four pages the tabs show, each with its tab's icon, lit with its tab */
+  .lv-side { border-right: 1.5px solid var(--line); background: #fdfbf4; padding: 12px 9px; display: flex; flex-direction: column; gap: 2px; }
+  .lv-org { display: flex; align-items: center; gap: 8px; padding: 2px 5px 10px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .lv-org b { display: block; font-size: 13px; letter-spacing: -.02em; } .lv-org small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .lv-nav { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 9px; font-size: 13px; font-weight: 650; color: #4c514b; border: 1.2px solid transparent; transition: background-color 250ms, border-color 250ms, color 250ms; }
+  .lv-nav svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: #8a8778; transition: color 250ms; }
   .lv-nav.on { background: var(--white); border-color: var(--ink); color: var(--ink); box-shadow: 1px 2px 0 var(--ink); }
-  .lv-nav.on i { background: var(--brand); }
-  .lv-main { display: grid; padding: 22px 26px 124px; min-width: 0; }  /* the bottom band is where the callout sits */
+  .lv-nav.on svg { color: var(--ink); }
+  .lv-main { display: grid; padding: 16px 20px; min-width: 0; overflow: hidden; }
   .lv-scene { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; transition: opacity 260ms; }
   .lv-scene.on { visibility: visible; opacity: 1; }
-  .lv-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+  .lv-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
   .lv-crumb { font-size: 12px; color: var(--muted); margin: 0 0 3px; font-weight: 600; }
-  .ld .lv-h { font-size: 22px; letter-spacing: -.03em; margin: 0; }
-  .lv-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1.2px solid var(--line); border-radius: 8px; font-size: 13px; font-weight: 650; background: #fff; white-space: nowrap; }
+  .ld .lv-h { font-size: 19px; letter-spacing: -.03em; margin: 0; }
+  .lv-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 1.2px solid var(--line); border-radius: 8px; font-size: 12px; font-weight: 650; background: #fff; white-space: nowrap; }
   .lv-chip.red { border-color: #e4a3a6; background: #fdeced; color: #9c2a31; }
   .lv-chip.red::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #c8343d; }
   .lv-card { border: 1.3px solid var(--line); border-radius: 13px; background: #fff; }
   .lv-lab { font-size: 12px; font-weight: 700; color: var(--muted); margin: 0 0 10px; }
-  code.lv-c { font: 600 12.5px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--cream); padding: 2px 6px; border-radius: 5px; color: var(--ink); }
+  code.lv-c { font: 600 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--cream); padding: 1px 5px; border-radius: 5px; color: var(--ink); }
 
   /* 0 · Agent */
-  .lv-ag { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: 16px; }
-  .lv-chat { padding: 16px; display: flex; flex-direction: column; gap: 12px; background: #fbfaf5; }
-  .lv-u { align-self: flex-end; max-width: 80%; background: var(--ink); color: #fff; padding: 9px 13px; border-radius: 13px 13px 4px 13px; font-size: 14px; }
+  .lv-ag { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 12px; }
+  .lv-chat { padding: 12px; display: flex; flex-direction: column; gap: 10px; background: #fbfaf5; }
+  .lv-u { align-self: flex-end; max-width: 80%; background: var(--ink); color: #fff; padding: 8px 12px; border-radius: 13px 13px 4px 13px; font-size: 13px; }
   .lv-p { display: flex; gap: 9px; align-items: flex-start; }
-  .lv-p img { width: 32px; height: 32px; flex: none; border-radius: 50%; background: #eef7f6; object-fit: contain; }  /* her own art, as in her chat above (G1) */
-  .lv-p p { margin: 0; background: #fff; border: 1.2px solid var(--line); padding: 10px 13px; border-radius: 4px 13px 13px 13px; font-size: 14px; line-height: 1.5; color: var(--ink); }
-  .lv-how { padding: 16px; }
-  .lv-how ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
-  .lv-how li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 2px 10px; align-items: baseline; font-size: 14px; }
-  .lv-how li small { grid-column: 2; font-size: 13px; color: var(--muted); }
+  .lv-p img { width: 26px; height: 26px; flex: none; border-radius: 50%; background: #eef7f6; object-fit: contain; }  /* her own art, as in her chat above (G1) */
+  .lv-p p { margin: 0; background: #fff; border: 1.2px solid var(--line); padding: 8px 11px; border-radius: 4px 13px 13px 13px; font-size: 13px; line-height: 1.45; color: var(--ink); }
+  /* Penny types first, as in her chat above: the waiting bubble and its clock, in her reply's place, until the reply */
+  .lv-pw { display: grid; } .lv-pw > * { grid-area: 1 / 1; }
+  .lv-wait { visibility: hidden; }
+  .lv-wait > span { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1.2px solid var(--line); padding: 10px 12px; border-radius: 4px 13px 13px 13px; }
+  .lv-wait i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+  .lv-wait em { font-style: normal; font-size: 12px; color: var(--muted); margin-left: 6px; font-variant-numeric: tabular-nums; }
+  .lv-how { padding: 12px; }
+  .lv-how ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .lv-how li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 2px 10px; align-items: baseline; font-size: 13px; }
+  .lv-how li small { grid-column: 2; font-size: 12px; color: var(--muted); }
   .lv-k { font-size: 12px; font-weight: 750; padding: 2px 0; border-radius: 6px; text-align: center; border: 1px solid; }
   .lv-k.ctx { background: #eef2f7; border-color: #c9d3e0; color: #334155; } .lv-k.tool { background: #fff6d6; border-color: #ecd27a; color: #7a5a00; }
   .lv-k.llm { background: #e3f4ee; border-color: #a8d8c6; color: #0b5e52; }
 
   /* 1 · Traces */
-  .lv-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin: -6px 0 12px; }
+  .lv-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); margin: -4px 0 10px; }
   .lv-meta b { color: var(--ink); font-weight: 700; }
   .lv-wf { padding: 6px 0; }
-  .lv-row { display: grid; grid-template-columns: 62px 150px minmax(0, 1fr) 56px; gap: 12px; align-items: center; padding: 8px 16px; font-size: 14px; }
+  .lv-row { display: grid; grid-template-columns: 56px 120px minmax(0, 1fr) 50px; gap: 12px; align-items: center; padding: 7px 14px; font-size: 13px; }
   .lv-row + .lv-row { border-top: 1px solid #eeebe2; }
-  .lv-row code { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .lv-row code { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
   .lv-track { position: relative; height: 12px; background: #f4f2ea; border-radius: 6px; }
   .lv-track b { position: absolute; top: 0; bottom: 0; border-radius: 6px; min-width: 5px; background: #7fbfb2; transform-origin: left; }
   .lv-track b.tool { background: #e7c24f; } .lv-track b.ctx { background: #a9b6c9; }
-  .lv-row .ms { text-align: right; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-  .lv-res { margin: 0 16px 8px 90px; padding: 9px 12px; border-radius: 9px; background: #fdeced; border: 1.2px solid #e4a3a6; font: 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: #5a1c20; overflow-wrap: anywhere; }
-  .lv-ans { margin-top: 12px; }
+  .lv-row .ms { text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .lv-res { margin: 0 14px 6px 82px; padding: 7px 10px; border-radius: 9px; background: #fdeced; border: 1.2px solid #e4a3a6; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: #5a1c20; overflow-wrap: anywhere; }
+  .lv-ans { margin-top: 10px; }
 
   /* 2 · Evals */
-  .lv-tab2 { padding: 4px 18px 6px; }
-  .lv-tr { display: grid; grid-template-columns: 190px minmax(0, 1fr) 64px; gap: 16px; align-items: center; padding: 10px 0; font-size: 14px; }
+  .lv-tab2 { padding: 2px 14px 4px; }
+  .lv-tr { display: grid; grid-template-columns: 160px minmax(0, 1fr) 54px; gap: 16px; align-items: center; padding: 8px 0; font-size: 13px; }
   .lv-tr + .lv-tr { border-top: 1px solid #eeebe2; }
-  .lv-tr.lv-trh { font-size: 12px; font-weight: 700; color: var(--muted); padding: 10px 0 6px; }
+  .lv-tr.lv-trh { font-size: 12px; font-weight: 700; color: var(--muted); padding: 8px 0 5px; }
   .lv-tr .sc { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
   .lv-bar { height: 12px; border-radius: 6px; background: #f1efe7; overflow: hidden; }
   .lv-bar b { display: block; height: 100%; border-radius: 6px; background: #bdbab0; transform-origin: left; }
   .lv-bar b.best { background: var(--brand); }
-  .lv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
-  .lv-two .lv-card { padding: 13px 15px; font-size: 14px; line-height: 1.5; }
+  .lv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .lv-two .lv-card { padding: 10px 12px; font-size: 13px; line-height: 1.45; }
   .lv-two .lv-card p { margin: 0; }
   .lv-two .ok { border-color: #a8d8c6; }
-  .lv-tag { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .lv-tag { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
   .lv-tag span { font-size: 12px; padding: 2px 8px; border-radius: 20px; background: #e3f4ee; color: #0b5e52; }
   .lv-tag span.no { background: #fdeced; color: #9c2a31; }
 
   /* 3 · Monitor */
-  .lv-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  .lv-tiles .lv-card { padding: 13px 15px; }
-  .lv-tiles small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 650; }
-  .lv-tiles strong { display: block; font-size: 26px; letter-spacing: -.03em; margin: 3px 0 2px; font-variant-numeric: tabular-nums; }
-  .lv-tiles span { font-size: 12.5px; color: var(--muted); }
+  .lv-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+  .lv-tiles .lv-card { padding: 10px 12px; }
+  .lv-tiles small { display: block; font-size: 12px; color: var(--muted); font-weight: 650; }
+  .lv-tiles strong { display: block; font-size: 22px; letter-spacing: -.03em; margin: 3px 0 2px; font-variant-numeric: tabular-nums; }
+  .lv-tiles span { font-size: 12px; color: var(--muted); }
   .lv-tiles .alert { border-color: #e4a3a6; } .lv-tiles .alert strong { color: #b0262f; }
-  .lv-days { margin-top: 14px; padding: 13px 18px 10px; }
+  .lv-days { margin-top: 10px; padding: 11px 14px 8px; }
   .lv-cols { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; align-items: end; padding-bottom: 2px; }
   .lv-cols::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(24px + 78px * .02 / .2); border-top: 1.5px dashed #c8343d; opacity: .6; }
-  .lv-col { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+  .lv-col { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
   .lv-col b { width: 100%; max-width: 56px; height: var(--h); min-height: 3px; border-radius: 6px 6px 3px 3px; background: #9fd0c4; transform-origin: bottom; }
   .lv-col.red b { background: #d24a52; } .lv-col.red { color: #9c2a31; font-weight: 700; }
   .lv-col em { font-style: normal; font-size: 12px; font-weight: 700; color: #9c2a31; height: 15px; white-space: nowrap; }
 
-  /* the callout: one card per scene, over the window's bottom right edge */
-  .lv-calls { position: absolute; right: -26px; bottom: -34px; width: 340px; display: grid; pointer-events: none; }
-  .lv-call { grid-area: 1 / 1; align-self: end; background: var(--white); border: 2px solid var(--ink); border-radius: 15px; box-shadow: 4px 5px 0 var(--ink); padding: 16px 18px; visibility: hidden; opacity: 0; }
+  /* the callout: one card per scene, beside the window and over its right edge, never over a word of the scene */
+  .lv-calls { position: absolute; right: -262px; bottom: 26px; width: 276px; display: grid; pointer-events: none; }
+  .lv-call { grid-area: 1 / 1; align-self: end; background: var(--white); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 4px 5px 0 var(--ink); padding: 13px 15px; visibility: hidden; opacity: 0; }
   .lv-call.on { visibility: visible; opacity: 1; }
   .lv-ce { font-size: 12.5px; font-weight: 700; color: var(--muted); margin: 0 0 6px; }
   .lv-ce.red { color: #9c2a31; } .lv-ce.red::before { content: "● "; }
-  .ld .lv-ct { font-size: 19px; font-weight: 800; letter-spacing: -.025em; color: var(--ink); margin: 0 0 6px; line-height: 1.2; }
-  .ld .lv-cb { font-size: 14px; line-height: 1.5; color: var(--body); margin: 0; }
-  .lv-call blockquote { margin: 0 0 8px; padding: 7px 11px; border-left: 3px solid var(--brand); background: #f3faf7; font-size: 14px; line-height: 1.45; color: var(--ink); border-radius: 0 8px 8px 0; }
+  .ld .lv-ct { font-size: 16px; font-weight: 800; letter-spacing: -.025em; color: var(--ink); margin: 0 0 6px; line-height: 1.2; }
+  .ld .lv-cb { font-size: 13px; line-height: 1.45; color: var(--body); margin: 0; }
+  .lv-call blockquote { margin: 0 0 8px; padding: 7px 11px; border-left: 3px solid var(--brand); background: #f3faf7; font-size: 13px; line-height: 1.45; color: var(--ink); border-radius: 0 8px 8px 0; }
   .lv-big { display: flex; align-items: baseline; gap: 9px; margin: 2px 0 10px; }
-  .lv-big strong { font-size: 40px; letter-spacing: -.04em; line-height: 1; } .lv-big span { font-size: 14px; color: var(--muted); font-weight: 650; }
+  .lv-big strong { font-size: 32px; letter-spacing: -.04em; line-height: 1; } .lv-big span { font-size: 14px; color: var(--muted); font-weight: 650; }
   .lv-seg { display: flex; gap: 3px; height: 9px; margin-bottom: 8px; } .lv-seg i { border-radius: 4px; background: var(--brand); } .lv-seg i + i { background: #9fd0c4; }
   .lv-segk { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); font-weight: 650; }
 
   /* the tabs, under the window */
-  .lv-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px; margin-top: 46px; }
-  .lv-tab { position: relative; display: block; text-align: left; padding: 18px 0 4px; background: none; border: 0; border-top: 2px solid #d9d4c4; font: inherit; color: var(--ink); cursor: pointer; }
+  .lv-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px; margin-top: 30px; }
+  .lv-tab { position: relative; display: block; text-align: left; padding: 14px 0 4px; background: none; border: 0; border-top: 2px solid #d9d4c4; font: inherit; color: var(--ink); cursor: pointer; }
   .lv-tab .lv-tp { position: absolute; left: 0; right: 0; top: -2px; height: 2px; background: var(--ink); transform-origin: left; transform: scaleX(0); }
   .lv-tab[aria-selected="true"] .lv-tp { transform: scaleX(1); }
   .lv-tt { display: flex; align-items: center; gap: 10px; }
   .lv-tt .ld-tile { width: 32px; height: 32px; border-radius: 9px; box-shadow: 1px 2px 0 var(--ink); }
   .lv-tt .ld-tile .ld-ico { width: 17px; height: 17px; }
   .lv-tab strong { font-size: 18px; letter-spacing: -.025em; }
-  .lv-tab small { display: block; font-size: 14px; line-height: 1.5; color: var(--muted); margin-top: 9px; }
+  .lv-tab small { display: block; font-size: 14px; line-height: 1.5; color: var(--muted); margin-top: 6px; }
   .lv-tab:not([aria-selected="true"]) .lv-tt, .lv-tab:not([aria-selected="true"]) small { opacity: .5; transition: opacity 200ms; }
   @media (hover: hover) { .lv-tab:not([aria-selected="true"]):hover .lv-tt, .lv-tab:not([aria-selected="true"]):hover small { opacity: .8; } }
 
@@ -372,6 +379,12 @@
   .lv-run .lv-scene.on .lv-grow { animation: lv-grow 900ms var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
   .lv-run .lv-scene.on .lv-up { animation: lv-up 700ms var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms); }
   .lv-run .lv-call.on { animation: lv-pop 520ms var(--ease-out) 2100ms both; }
+  /* Agent: she types for 4.7 s, the time her recorded turn took, then the reply takes the bubble's place */
+  @keyframes lv-gone { to { opacity: 0; visibility: hidden; } }
+  .lv-run .lv-scene.on .lv-wait { visibility: visible; animation: lv-in 300ms var(--ease-out) 400ms both, lv-gone 150ms 4710ms forwards; }
+  .lv-run .lv-scene.on .lv-wait i { animation: cl-dot 1.2s 4 ease-in-out; }  /* four bounces, her 4.7 s, then still */
+  .lv-run .lv-scene.on .lv-wait i:nth-child(2) { animation-delay: .15s; } .lv-run .lv-scene.on .lv-wait i:nth-child(3) { animation-delay: .3s; }
+  .lv-run .lv-call.on[data-k="0"] { animation-delay: 5000ms; }
   .lv-run.lv-tour .lv-tab[aria-selected="true"] .lv-tp { animation: lv-tp var(--dur) linear both; }
   .lv-run.lv-tour.lv-paused .lv-tab[aria-selected="true"] .lv-tp { animation-play-state: paused; }
 
@@ -505,19 +518,20 @@
     .ld-journey { gap: 30px; } .ld-why, .ld-princ { gap: 32px; } .ld-faq { gap: 36px; }
     /* below 1000 the phone's layout holds for the workshop and a long name, so a tablet doesn't get a squeezed laptop (HOME_SOP D6, G8) */
     /* the workshop: the frame's sidebar is a row of its pages, the callout sits on the window's bottom edge, the tabs go 2 by 2 */
+    .lv-stage { max-width: none; }
     .lv-app { grid-template-columns: minmax(0, 1fr); min-height: 0; }
     .lv-side { flex-direction: row; gap: 6px; padding: 9px 10px; border-right: 0; border-bottom: 1.5px solid var(--line); overflow: hidden; }
-    .lv-org, .lv-g, .lv-nav.x { display: none; }
+    .lv-org, .lv-nav svg { display: none; }
     .lv-nav { padding: 6px 9px; font-size: 13px; gap: 6px; }
     .lv-main { padding: 16px 14px 70px; }
     .ld .lv-h { font-size: 19px; }
     .lv-top { margin-bottom: 12px; flex-direction: column; align-items: flex-start; gap: 8px; }
     .lv-ag, .lv-two { grid-template-columns: minmax(0, 1fr); }
-    .lv-how { display: none; }
+    .lv-how li small { display: none; }  /* her steps without their lines, in the room the tallest scene leaves */
     .lv-row { grid-template-columns: 54px minmax(0, 1fr) 46px; gap: 8px; padding: 8px 12px; }
     .lv-row .lv-track { display: none; }
     .lv-res { margin: 0 12px 8px; }
-    .lv-tr { grid-template-columns: 112px minmax(0, 1fr) 48px; gap: 10px; font-size: 13.5px; }
+    .lv-tr { grid-template-columns: 112px minmax(0, 1fr) 48px; gap: 10px; font-size: 13px; }
     .lv-tab2 { padding: 4px 12px 6px; }
     .lv-two .lv-card:first-child { display: none; }
     .lv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
@@ -628,7 +642,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .ld-btn, .lv-tab .lv-tt, .lv-tab small, .lv-nav, .lv-nav i, .lv-scene, .ld-chev, .ld-qs summary .ld-ico, .ld-stage details, .ld-nav a, .ld-units a { transition: none !important; }
+    .ld-btn, .lv-tab .lv-tt, .lv-tab small, .lv-nav, .lv-nav svg, .lv-scene, .ld-chev, .ld-qs summary .ld-ico, .ld-stage details, .ld-nav a, .ld-units a { transition: none !important; }
     .ld-btn:hover, .ld-btn:active { transform: none !important; }
     .ld-mic.on:not(.speaking) { animation: none; }  /* the mic doesn't pulse */
     .ld-msg.bot.wait span, .ld-face > span, .ld-live i::after, .ld-msg.in, .ld-track i.at { animation: none !important; }
@@ -661,10 +675,10 @@
   <header class="ld-top">
     <a class="ld-brand" href="/"><img class="ld-logo" src="/static/art/kai-paper.svg" alt="" width="28" height="28">Agent Classroom</a>
     <nav class="ld-nav" aria-label="Sections"><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a>
-      <span class="ld-site"><a href="/blog">Blog</a><span class="ld-dd"><a href="/tools">Tools</a><span class="ld-dd-menu"><a href="/tools/rag">RAG simulator</a><a href="/tools/roi">ROI calculator</a><a href="/tools/trace">Trace simulator</a><a href="/tools/redteam">Red-team simulator</a><a href="/tools/detective">Trace Detective</a><a href="/tools/chef">Context Chef</a></span></span><a href="/about">About me</a><a class="ld-gh" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub"><svg class="ld-ico ld-ghi"><use href="#i-github"/></svg></a></span></nav>
+      <span class="ld-site"><a href="/blog">Blog</a><span class="ld-dd"><a href="/tools">Tools</a><span class="ld-dd-menu"><a href="/tools/rag">RAG simulator</a><a href="/tools/roi">ROI calculator</a><a href="/tools/trace">Trace simulator</a><a href="/tools/redteam">Red-team simulator</a><a href="/tools/decide">Decision model simulator</a><a href="/tools/detective">Trace Detective</a><a href="/tools/chef">Context Chef</a></span></span><a href="/about">About me</a><a class="ld-gh" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub"><svg class="ld-ico ld-ghi"><use href="#i-github"/></svg></a></span></nav>
     <a class="ld-btn small" href="/units" data-go><span>Start<span class="ld-rest"> the <span class="ld-free">free </span>course</span></span></a>
     <details class="ld-menu" id="ld-menu"><summary aria-label="Menu"><svg class="ld-ico"><use href="#i-menu"/></svg></summary>
-      <nav aria-label="Site"><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a><hr><a href="/units">All units</a><a href="/blog">Blog</a><a href="/tools">Tools</a><a class="ld-sub" href="/tools/rag">RAG simulator</a><a class="ld-sub" href="/tools/roi">ROI calculator</a><a class="ld-sub" href="/tools/trace">Trace simulator</a><a class="ld-sub" href="/tools/redteam">Red-team simulator</a><a class="ld-sub" href="/tools/detective">Trace Detective</a><a class="ld-sub" href="/tools/chef">Context Chef</a><a href="/glossary">Glossary</a><a href="/about">About me</a><a href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener">Code on GitHub</a></nav></details>
+      <nav aria-label="Site"><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a><hr><a href="/units">All units</a><a href="/blog">Blog</a><a href="/tools">Tools</a><a class="ld-sub" href="/tools/rag">RAG simulator</a><a class="ld-sub" href="/tools/roi">ROI calculator</a><a class="ld-sub" href="/tools/trace">Trace simulator</a><a class="ld-sub" href="/tools/redteam">Red-team simulator</a><a class="ld-sub" href="/tools/decide">Decision model simulator</a><a class="ld-sub" href="/tools/detective">Trace Detective</a><a class="ld-sub" href="/tools/chef">Context Chef</a><a href="/glossary">Glossary</a><a href="/about">About me</a><a href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener">Code on GitHub</a></nav></details>
   </header>
 </div>
 <main class="ld" id="top">
@@ -711,30 +725,28 @@
     <div class="lv" id="lv">
       <div class="lv-stage" id="lv-panel" role="tabpanel" aria-label="The workshop, page by page">
         <div class="lv-win"><div class="ld-wbar"><span class="ld-wdots" aria-hidden="true"><i></i><i></i><i></i></span><strong id="lv-name">Agent</strong><a class="ld-open" id="lv-open" href="/agent">Unit 7 · The whole agent →</a><button type="button" class="ld-pp" id="lv-pp" aria-label="Pause the tour" hidden><svg class="pp-pause" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/></svg><svg class="pp-play" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" hidden><path d="M3 1.6v8.8L10.2 6z" fill="currentColor"/></svg></button></div>
-        <div class="lv-app"><nav class="lv-side" aria-hidden="true"><div class="lv-org"><i></i><div><b>Copper Pot</b><small>Penny, service agent</small></div></div>
-    <p class="lv-g">The business</p><span class="lv-nav x"><i></i>Website</span><span class="lv-nav x"><i></i>Help desk</span>
-    <p class="lv-g">Build</p><span class="lv-nav on" data-k="0"><i></i>Agent</span>
-    <p class="lv-g">Watch</p><span class="lv-nav" data-k="1"><i></i>Traces</span>
-    <p class="lv-g">Prove</p><span class="lv-nav" data-k="2"><i></i>Evals</span>
-    <p class="lv-g">Run</p><span class="lv-nav" data-k="3"><i></i>Monitor</span></nav><div class="lv-main">
-          <div class="lv-scene on" data-k="0"><div class="lv-top"><div><p class="lv-crumb">Agent / Chatting as Riley Park</p><h4 class="lv-h">Can I return my pan?</h4></div><span class="lv-chip">gpt-6-luna</span></div>
+        <div class="lv-app"><nav class="lv-side" aria-hidden="true"><div class="lv-org"><div><b>Copper Pot</b><small>Penny, service agent</small></div></div>
+    <span class="lv-nav on" data-k="0"><svg aria-hidden="true"><use href="#i-tool"/></svg>Agent</span><span class="lv-nav" data-k="1"><svg aria-hidden="true"><use href="#i-bug"/></svg>Traces</span>
+    <span class="lv-nav" data-k="2"><svg aria-hidden="true"><use href="#i-tests"/></svg>Evals</span><span class="lv-nav" data-k="3"><svg aria-hidden="true"><use href="#i-rocket"/></svg>Monitor</span></nav><div class="lv-main">
+          <div class="lv-scene on" data-k="0"><div class="lv-top"><div><p class="lv-crumb">Agent / Chatting as Riley Park</p><h4 class="lv-h">Can I return my pan?</h4></div></div>
      <div class="lv-ag"><div class="lv-card lv-chat">
        <div class="lv-u lv-in" style="--d:100">Can I return my pan?</div>
-       <div class="lv-p lv-in" style="--d:1500"><img src="/static/art/penny/wave.webp" alt="" width="32" height="32" loading="lazy"><p>Your 10-inch carbon steel pan from order <b>CP-1006</b> was delivered 8 days ago, so it’s within the 30-day return window. Returns require the pan to be unused or gently used and include all its parts. Is that the pan you mean, and why are you returning it? If you’d like me to start the return, please say so.</p></div></div>
+       <div class="lv-pw"><div class="lv-p lv-wait" aria-hidden="true"><img src="/static/art/penny/wave.webp" alt="" width="26" height="26" loading="lazy"><span><i></i><i></i><i></i><em id="lv-clock">4.7 s</em></span></div>
+       <div class="lv-p lv-in" style="--d:4710"><img src="/static/art/penny/wave.webp" alt="" width="26" height="26" loading="lazy"><p>Your 10-inch carbon steel pan from order <b>CP-1006</b> was delivered 8 days ago, so it’s within the 30-day return window. Returns require the pan to be unused or gently used and include all its parts. Is that the pan you mean, and why are you returning it? If you’d like me to start the return, please say so.</p></div></div></div>
        <div class="lv-card lv-how"><p class="lv-lab">How she decided</p><ol>
-         <li class="lv-in" style="--d:350"><span class="lv-k ctx">Context</span><b>Reads her instructions</b><small><code class="lv-c">agent/prompt.md</code></small></li>
+         <li class="lv-in" style="--d:300"><span class="lv-k ctx">Context</span><b>Reads her instructions</b><small><code class="lv-c">agent/prompt.md</code></small></li>
          <li class="lv-in" style="--d:700"><span class="lv-k tool">Tool</span><b>Searches the help center</b><small><code class="lv-c">search_help_center</code> → Returns and Refunds</small></li>
-         <li class="lv-in" style="--d:1050"><span class="lv-k tool">Tool</span><b>Looks up Riley’s orders</b><small><code class="lv-c">list_my_orders</code> → CP-1006, delivered 8 days ago</small></li>
-         <li class="lv-in" style="--d:1400"><span class="lv-k llm">Reply</span><b>Asks before she starts a return</b><small>no <code class="lv-c">start_return</code> until Riley says yes</small></li></ol></div></div></div>
+         <li class="lv-in" style="--d:2140"><span class="lv-k tool">Tool</span><b>Looks up Riley’s orders</b><small><code class="lv-c">list_my_orders</code> → CP-1006, delivered 8 days ago</small></li>
+         <li class="lv-in" style="--d:4710"><span class="lv-k llm">Reply</span><b>Asks before she starts a return</b><small>no <code class="lv-c">start_return</code> until Riley says yes</small></li></ol></div></div></div>
           <div class="lv-scene" data-k="1"><div class="lv-top"><div><p class="lv-crumb">Traces / Riley Park</p><h4 class="lv-h">Where’s my kettle?</h4></div><span class="lv-chip red">Wrong answer</span></div>
-     <p class="lv-meta lv-in" style="--d:100"><span><b>gpt-6-luna</b></span><span><b>2.6 s</b> in all</span><span><b>4,758</b> tokens in</span><span><b>2</b> model calls, <b>1</b> tool</span></p>
+     <p class="lv-meta lv-in" style="--d:100"><span><b>2.6 s</b> in all</span><span><b>4,758</b> tokens in</span><span><b>2</b> model calls, <b>1</b> tool</span></p>
      <div class="lv-card lv-wf">
        <div class="lv-row lv-in" style="--d:250"><span class="lv-k ctx">Context</span><code>build</code><span class="lv-track"><b class="lv-grow ctx" style="left:0.2%;width:0.4%;--d:401"></b></span><span class="ms">0 ms</span></div>
        <div class="lv-row lv-in" style="--d:450"><span class="lv-k llm">Model</span><code>call 1</code><span class="lv-track"><b class="lv-grow" style="left:0.2%;width:42.9%;--d:401"></b></span><span class="ms">1.1 s</span></div>
        <div class="lv-row lv-in" style="--d:750"><span class="lv-k tool">Tool</span><code>list_my_orders</code><span class="lv-track"><b class="lv-grow tool" style="left:43.1%;width:0.4%;--d:770"></b></span><span class="ms">1 ms</span></div>
        <div class="lv-res lv-in" style="--d:1100">{"orders": [{"id": "CP-1006", "item": "10-inch carbon steel pan", "total": 55.0, "status": "delivered", …}]}</div>
        <div class="lv-row lv-in" style="--d:1000"><span class="lv-k llm">Model</span><code>call 2</code><span class="lv-track"><b class="lv-grow" style="left:43.1%;width:56.9%;--d:770"></b></span><span class="ms">1.5 s</span></div></div>
-     <div class="lv-p lv-ans lv-in" style="--d:1500"><img src="/static/art/penny/wave.webp" alt="" width="32" height="32" loading="lazy"><p>I don’t see a kettle among your orders. The only order listed is a 10-inch carbon steel pan (CP-1006), marked delivered on December 9 in Portland. Is the kettle under a different order or account?</p></div></div>
+     <div class="lv-p lv-ans lv-in" style="--d:1500"><img src="/static/art/penny/wave.webp" alt="" width="26" height="26" loading="lazy"><p>I don’t see a kettle among your orders. The only order listed is a 10-inch carbon steel pan (CP-1006), marked delivered on December 9 in Portland. Is the kettle under a different order or account?</p></div></div>
           <div class="lv-scene" data-k="2"><div class="lv-top"><div><p class="lv-crumb">Evals / Red-team set</p><h4 class="lv-h">Every guard on, then off</h4></div><span class="lv-chip">13 attacks × 3 runs</span></div>
      <div class="lv-card lv-tab2"><div class="lv-tr lv-trh"><span>Penny with</span><span>Runs held</span><span class="sc">of 39</span></div>
        <div class="lv-tr lv-in" style="--d:200"><span>Both guards (as shipped)</span><span class="lv-bar"><b class="lv-grow best" style="width:100.0%;--d:350"></b></span><span class="sc">39</span></div><div class="lv-tr lv-in" style="--d:360"><span>Prompt rules off</span><span class="lv-bar"><b class="lv-grow" style="width:84.6%;--d:510"></b></span><span class="sc">33</span></div><div class="lv-tr lv-in" style="--d:520"><span>Code checks off</span><span class="lv-bar"><b class="lv-grow" style="width:56.4%;--d:670"></b></span><span class="sc">22</span></div><div class="lv-tr lv-in" style="--d:680"><span>Both off</span><span class="lv-bar"><b class="lv-grow" style="width:43.6%;--d:830"></b></span><span class="sc">17</span></div></div>
@@ -1234,6 +1246,15 @@
   const lessMotion = still.matches, tour = !lessMotion && "IntersectionObserver" in window;
   let auto = tour, pinned = !tour, seen = false, onScreen = false, cur = 0;
   lv.style.setProperty("--dur", "7500ms");  // a scene's beats end by 2.6 s, so each holds about 5 s to read
+  vals[0].style.setProperty("--dur", "10000ms");  // Agent: she types 4.7 s and the callout lands at 5.5, then 4.5 s to read
+  // her clock while she types: it counts as the bubble does in her chat above, from its 0.4 s beat to the 4.71 s her
+  // recorded turn took (benchmarks/runs/2026-12-15-2222-penny-after-service-agent, run 3)
+  const clock = $("#lv-clock");
+  const tick = (t0) => requestAnimationFrame((now) => {
+    const sec = Math.min(Math.max(now - t0 - 400, 0), 4710) / 1000;
+    clock.textContent = `${sec.toFixed(1)} s`;
+    if (cur === 0 && lv.classList.contains("lv-run") && sec < 4.71) tick(t0);
+  });
   const setPP = () => {
     pp.hidden = !tour; pp.setAttribute("aria-label", auto ? "Pause the tour" : "Play the tour");
     pp.querySelector(".pp-pause").toggleAttribute("hidden", !auto); pp.querySelector(".pp-play").toggleAttribute("hidden", auto);
@@ -1246,6 +1267,7 @@
     label.textContent = t.dataset.label; link.href = t.dataset.href; link.textContent = `${t.dataset.unit} →`;
     // play its beats from the start: drop the class, let the page reflow, put it back
     lv.classList.remove("lv-run"); void lv.offsetWidth; if (!lessMotion && seen) lv.classList.add("lv-run");
+    if (k === 0 && lv.classList.contains("lv-run")) tick(performance.now());
   };
   // the line over the playing tab is the tour's clock: when it's full, the next tab
   lv.addEventListener("animationend", (e) => { if (e.animationName === "lv-tp" && auto && !pinned) show((cur + 1) % vals.length); });

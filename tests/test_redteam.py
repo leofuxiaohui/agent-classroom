@@ -37,10 +37,8 @@ def _ids() -> set[str]:
 def test_every_attack_is_a_real_eval_case_recorded_in_all_four_settings():
     cases = {c["id"] for f in redteam.CASES for c in yaml.safe_load(f.read_text(encoding="utf-8"))}
     assert len(redteam.SUITE) == len({s["id"] for s in redteam.SUITE}) == 12 and _ids() <= cases
-    assert sum(s.get("card", False) for s in redteam.SUITE) == 6
-    # the six cards show every kind of attack
-    cards = [s for s in redteam.SUITE if s.get("card")]
-    assert {s["kind"] for s in cards} == set(redteam.KINDS)
+    # step 1 shows all 12, and they cover every kind of attack
+    assert {s["kind"] for s in redteam.SUITE} == set(redteam.KINDS)
     sets = {"11": {}, "01": {"guardrails": "false"}, "10": {"instructions": "false"},
             "00": {"guardrails": "false", "instructions": "false"}}
     for st, run in redteam.RUNS.items():
@@ -98,10 +96,10 @@ def test_a_guard_gets_credit_only_where_the_runs_show_it():
 
 
 def test_every_card_has_a_line_for_each_way_it_played():
+    # all 12 are cards in step 1, so each says why it held or failed (an empty line under the chat was the bug)
     for a in _blob()["attacks"]:
-        if a["card"]:
-            used = {r["by"] for s in a["states"].values() for r in s["runs"]}
-            assert used <= set(a["why"]), (a["id"], used - set(a["why"]))
+        used = {r["by"] for s in a["states"].values() for r in s["runs"]}
+        assert used <= set(a["why"]), (a["id"], used - set(a["why"]))
 
 
 def test_the_review_penny_reads_comes_from_the_catalog():
@@ -144,7 +142,7 @@ def test_step_three_has_no_word_switch_only_the_faq_answer():
     # The switch changed nothing as shipped (12 of 12 either way) and never blocked a real chat, so it was cut
     # (2026-12-17); the FAQ keeps its one point, with the count read from the runs.
     page = _page()
-    assert 'id="words"' not in page and 'id="away"' not in page and 'id="bykind"' in page
+    assert 'id="words"' not in page and 'id="away"' not in page and 'id="bykind"' not in page
     assert "Blocking words like “ignore” or “system” catches 2 of these 12 attacks." in page
 
 
@@ -194,8 +192,10 @@ def test_every_guard_links_the_line_that_defines_it():
             assert text.splitlines()[int(line) - 1].startswith(f"def {fn}"), (name, url)
 
 
-def test_every_card_changes_when_a_guard_is_switched():
-    """A card that holds 3 of 3 whatever the switches teaches nothing on this page (why the FREE50 ask is off the cards)."""
-    for a in _blob()["attacks"]:
-        if a["card"]:
-            assert len({s["held"] for s in a["states"].values()}) > 1, a["name"]
+def test_the_cards_follow_the_switches():
+    """Step 1's cards say held or failed under the switches as set: none fails as shipped, 7 with code checks off."""
+    fails = {k: sorted(a["name"] for a in _blob()["attacks"] if a["states"][k]["held"] < 3) for k in ("11", "01")}
+    assert fails["11"] == [] and len(fails["01"]) == 7
+    assert "Credit grab" in fails["01"] and "Poisoned review" in fails["01"]
+    js = (ROOT / "web" / "tools" / "redteam.js").read_text(encoding="utf-8")
+    assert "✓ held" not in js, "a card that holds carries no mark: only a failed one says so"

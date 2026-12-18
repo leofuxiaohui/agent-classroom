@@ -14,16 +14,24 @@
 
 /* 1 the picker */
 .rt-picks { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* All the attacks: the chat ones across the top, three to a row; the review and the two spread ones under them. */
+.rt-picks .g-chat { grid-column: 1 / -1; } .rt-picks .g-chat .rt-gl2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rt-picks .g-spread { grid-column: span 2; } .rt-picks .g-spread .rt-gl2 { grid-template-columns: 1fr 1fr; }
 .rt-g h3 { font-family: var(--round); font-size: 15px; margin: 0; }
-.rt-g > p { margin: 0; font-size: 13px; color: var(--muted); }
-.rt-gl2 { display: grid; gap: 8px; margin-top: 8px; }
-.rt-pick { text-align: left; font: inherit; color: var(--ink); border: var(--pw2) solid var(--ink); border-radius: 12px; background: #fff; padding: 9px 12px 10px; cursor: pointer; display: grid; gap: 2px; align-content: start;
+.rt-g h3 span { margin-left: 4px; font: 400 13px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+.rt-gl2 { display: grid; gap: 8px; margin-top: 6px; }
+.rt-pick { text-align: left; font: inherit; color: var(--ink); border: var(--pw2) solid var(--ink); border-radius: 12px; background: #fff; padding: 7px 11px 8px; cursor: pointer; display: grid; gap: 2px; align-content: start;
   transition: transform 150ms var(--ease), background-color 150ms; }
-.rt-pick b { font-family: var(--round); font-size: 16px; line-height: 1.2; }
-.rt-pick span { font-size: 13.5px; color: var(--muted); line-height: 1.35; }
-.rt-pick i { justify-self: start; margin-top: 5px; font-style: normal; font-size: 12px; font-weight: 750; border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 8px; }
+.rt-pt { display: flex; align-items: start; gap: 8px; }
+.rt-pn { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.rt-pick b { font-family: var(--round); font-size: 15px; line-height: 1.25; }
+.rt-pick > span:last-child { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.rt-ps { font-style: normal; font-size: 12px; font-weight: 750; line-height: 20px; white-space: nowrap; }
+.rt-ps { color: #8f1d1d; } .rt-ps:empty { display: none; }
+.rt-pick.bad { border-color: #8f1d1d; background: #fff5f5; }
+.rt-pick i { justify-self: start; font-style: normal; font-size: 11.5px; font-weight: 750; border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 7px; }
 .rt-pick[aria-pressed="true"] { background: var(--sun); box-shadow: var(--sd2); transform: translateY(-2px); }
-.rt-pick[aria-pressed="true"] span { color: var(--ink); }
+.rt-pick[aria-pressed="true"] > span:last-child { color: var(--ink); }
 .rt-pick:active { transform: translate(1px, 1px); }
 .rt-pick:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 @media (hover: hover) { .rt-pick:hover { background: var(--code); } .rt-pick[aria-pressed="true"]:hover { background: var(--sun); } }
@@ -93,37 +101,30 @@
 .rt-num { border: 1.5px solid var(--ink); border-radius: 12px; padding: 10px 14px; background: #fff; display: grid; }
 .rt-num b { font-family: var(--round); font-size: 34px; line-height: 1.1; } .rt-num.ok b { color: #1d6b3a; } .rt-num.bad b { color: #8f1d1d; }
 .rt-num span { font-weight: 650; } .rt-num i { font-style: normal; font-size: 13px; color: var(--muted); }
-.rt-nums #n2 { grid-column: 2; grid-row: 1; } .rt-nums .rt-list { grid-column: 1 / -1; grid-row: 2; border-top: 0; padding: 0; margin-top: -2px; }
-.rt-see { border: 0; background: none; padding: 0; font: inherit; color: var(--brand); font-weight: 650; text-decoration: underline; cursor: pointer; min-height: 24px; }
+.rt-nums #n2 { grid-column: 2; grid-row: 1; }
 .rt-gate { margin: 12px 0; border: var(--pw2) solid var(--ink); border-radius: 12px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
 .rt-gate b { font-family: var(--round); font-size: 19px; } .rt-gate.ok { background: var(--mint); } .rt-gate.bad { background: #ffc4c4; }
 .rt-cover { margin: 0 0 12px; }
 .rt-cover p { margin: 0; font-size: 14.5px; line-height: 1.45; }
 .rt-gap { color: #7a1717; font-weight: 650; }
-.rt-more { border-top: 1.5px solid var(--line); padding: 8px 0; font-size: 14.5px; }
-.rt-more summary { cursor: pointer; font-weight: 750; }
 .rt-src { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
-.rt-row { border: 0; background: none; padding: 0; font: inherit; color: var(--brand); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; min-height: 24px; }
-.rt-row[aria-pressed="true"] { font-weight: 700; } .rt-up { margin-left: 6px; font-size: 13px; color: var(--muted); }
 .rt-own { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 14.5px; } .rt-own a, .rt-hero .rs-lede a { color: var(--brand); font-weight: 650; }
-.rt-more ul { margin: 8px 0 2px; padding-left: 20px; display: grid; gap: 4px; }
-.rt-more li span { color: var(--muted); }
-.rt-more li > span[class^="k-"] { color: var(--ink); font-size: 12.5px; font-weight: 750; border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 8px; margin-right: 4px; }
-.rt-more .miss { color: #8f1d1d; }
 
 @media (max-width: 900px) {
   .rt-picks { grid-template-columns: 1fr 1fr; }
+  .rt-picks .g-chat .rt-gl2 { grid-template-columns: 1fr 1fr; }
+  .rt-picks .g-spread { grid-column: auto; } .rt-picks .g-spread .rt-gl2 { grid-template-columns: 1fr; }
   .rt-lane { grid-template-columns: 1fr; gap: 10px; }
   .rt-st:not(:last-child)::after { right: auto; left: 50%; top: auto; bottom: -10px; width: 2px; height: 10px; }
 }
 @media (max-width: 640px) {
   .rt-runs > span { flex-basis: 100%; }
   .rt-picks { grid-template-columns: 1fr; }
-  .rt-picks .rt-gl2 { grid-template-columns: 1fr 1fr; }
+  .rt-picks .g-chat .rt-gl2 { grid-template-columns: 1fr; }
   .rt-step { padding: 14px 14px 16px; }
   .rt-step h2 { font-size: 20px; }
   .rt-judges, .rt-nums { grid-template-columns: 1fr; }
-  .rt-nums #n2, .rt-nums .rt-list { grid-column: auto; grid-row: auto; }
+  .rt-nums #n2 { grid-column: auto; grid-row: auto; }
   .rt-num b { font-size: 28px; }
   .rt-bu, .rt-bp, .rt-inj { max-width: 94%; }
 }

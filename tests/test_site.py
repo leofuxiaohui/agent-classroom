@@ -1754,3 +1754,15 @@ def test_the_bench_says_what_test_mode_is_in_its_badge_tip():
     assert "opacity: 0" in q[:q.index("}")], "the ? stays hidden, like a lesson's dotted terms, until hover, focus or open"
     assert '.bench-mode[aria-expanded="true"]::after { opacity: 1; }' in css and "underline dotted" in css[css.index(".bench-mode {"):][:600]
     assert 'e.key === "Escape"' in page and 'head.classList.toggle("tip-open", open)' in page
+
+
+def test_home_stays_in_view_when_the_sidebar_scrolls(api):
+    """On a laptop the sidebar scrolls to your unit, which took Agent Classroom (the home link) out of sight. Its top
+    row is pinned there now (UAT.md row 726), and the unit's own link is brought into view below that row, not under it."""
+    page = api.get("/learn/judge").text
+    assert '<div class="side-top"><a class="side-brand" href="/" title="Home">' in page
+    css = (ROOT / "web" / "skins.css").read_text(encoding="utf-8")
+    pin = re.search(r"@media \(min-width: 861px\) \{ \.side-top \{([^}]*)\}", css)
+    assert pin and "position: sticky" in pin[1] and "background: inherit" in pin[1]
+    xp = (ROOT / "web" / "xp.js").read_text(encoding="utf-8")
+    assert 'el.querySelector(".side-top")?.getBoundingClientRect().bottom' in xp
