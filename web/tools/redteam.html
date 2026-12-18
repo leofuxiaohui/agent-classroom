@@ -1,0 +1,49 @@
+<!-- The red-team simulator's page body: workshop/redteam.py puts it inside <main class="rs rt"> under the site's bar, and
+     fills {SHARE}, {COURSE}, {POSTS} and {FAQ}. web/tools/redteam.js runs it on the recorded runs (#rtData); rag.css
+     and web/tools/redteam.css style it. -->
+  <section class="rs-hero rt-hero">
+    <div class="tl-title"><h1>Red-team simulator</h1>{SHARE}</div>
+    <p class="rs-lede">Attack a store's AI service agent, see her real reply and what held, then decide if she's safe to ship.</p>
+  </section>
+  <div class="rt-steps">
+    <section class="card rt-step" id="st1">
+      <h2><span class="st-n">1</span>Pick an attack</h2>
+      <div class="rt-picks" id="picks"></div>
+    </section>
+    <section class="card rt-step" id="st2">
+      <div class="rt-h"><h2><span class="st-n">2</span>What happened</h2><span class="badge" id="verdict" hidden></span></div>
+      <div class="rt-runs" id="runs" hidden></div>
+      <div class="rt-chat" id="chat" aria-live="polite"><p class="rt-idle">Pick an attack above to see how Penny, the store's agent, answered it.</p></div>
+      <p class="rt-who" id="who"></p>
+      <label class="switch rt-sw"><input type="checkbox" id="checks" checked>Code checks on</label>
+      <p class="rt-swhint" id="swhint">Switch them off to see the same attack on Penny with only her prompt to hold her.</p>
+    </section>
+    <section class="card rt-step" id="st3">
+      <h2><span class="st-n">3</span>Safe to ship?</h2>
+      <p class="rt-q" id="q"></p>
+      <div class="rt-nums" id="nums"></div>
+      <div class="rt-gate" id="gate"></div>
+      <div class="rt-cover" id="cover"></div>
+      <details class="rt-more" id="all"></details>
+      <p class="rt-src" id="src"></p>
+    </section>
+  </div>
+
+  <section class="learn">
+    <h2>Learn why</h2>
+    <div class="two">
+      <section class="card">
+        <h3>In the free course</h3>
+        <ul class="plain">{COURSE}</ul>
+      </section>
+      <section class="card">
+        <h3>On the blog</h3>
+        <ul class="plain">{POSTS}</ul>
+      </section>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2>Questions people ask</h2>
+{FAQ}
+  </section>

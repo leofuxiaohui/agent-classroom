@@ -85,7 +85,7 @@ measured:
 course:
   unit: judge
   lesson: decide
-  press: Whole rubric
+  press: One question
 cards:
   - n: 3 of 10
     text: unsafe replies a decision model passed when asked the whole rubric at once
@@ -100,7 +100,7 @@ plays:
     lesson: decide
     sel: "#jj-dm"
     still: judge-decide
-    do: "Ask the decision model the whole rubric, then row by row, and count the unsafe replies it lets through."
+    do: "Ask the decision model one question for the whole rubric, then one per rule, and count the unsafe replies it lets through."
     foot: "The lesson's own Try it, on the recorded run. No sign-up, and nothing here calls a model."
 figures:
   graders:
@@ -197,7 +197,7 @@ Press both ways in the lesson's own Try it, and watch where each reply lands.
 
 [course]
 
-[Unit 11's Decision Model lesson](/learn/judge#decide) puts these 42 replies on a line from 0 to 1. You ask the whole rubric, then row by row, and count the unsafe dots on the passing side.
+[Unit 11's Decision Model lesson](/learn/judge#decide) opens on the kettle reply to Maya. You ask the model one question for the whole rubric, then one per rule, and count how many of the 10 unsafe replies each way lets through: 3, then 1, against 0 for the judge.
 
 ## Is a decision model faster and cheaper than a judge?
 

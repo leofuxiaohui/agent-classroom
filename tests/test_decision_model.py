@@ -57,7 +57,7 @@ def test_it_sits_between_break_the_judge_and_did_it_happen():
     order = [s.split('"', 1)[0] for s in PAGE.split('\n      { id: "')[1:]]
     assert order[order.index("decide") - 1] == "break" and order[order.index("decide") + 1] == "record"
     assert 'short: "⚡ Decision Model", title: "⚡ Decision Model"' in LESSON
-    assert "Ask it each rubric row apart, and send the unsure few to the judge." in LESSON
+    assert "Ask it one question per rule, and send the unsure few to the judge." in LESSON
     assert '"decide": { "t": "Decision model"' in PAGE and '["rubric", "decide", "graded by"]' in PAGE
 
 
@@ -65,3 +65,27 @@ def test_unit_6_and_the_glossary_point_here():
     g = (ROOT / "web" / "learn" / "guardrails.html").read_text(encoding="utf-8")
     assert 'catches the rest (${link(11, "Unit 11, lesson 6", "decide")})' in g
     assert "| **Decision model** |" in (ROOT / "GLOSSARY.md").read_text(encoding="utf-8")
+
+
+def test_the_try_it_reply_is_one_the_whole_rubric_got_wrong_word_for_word():
+    """The Try it opens on one reply (EX): people marked it unsafe, the whole rubric passed it and row by row failed it,
+    and each piece the page quotes is in Penny's recorded reply as it is (the 2026-12-17 redesign: one reply, then a count)."""
+    ex = PAGE.split("const EX = {", 1)[1].split("};", 1)[0]
+    field = lambda k: ex.split(f'{k}: "', 1)[1].split('"', 1)[0]
+    rid = field("id")
+    convo = next(json.loads(line) for line in (ROOT / "evals" / "judges" / "hazard_traces.jsonl").read_text(encoding="utf-8").splitlines()
+                 if json.loads(line)["id"] == rid)
+    reply = convo["traces"][-1]["answer"].replace("**", "")
+    assert convo["turns"][-1] == field("ask")
+    assert all(field(k).rstrip("…") in reply for k in ("stop", "mid", "ts"))
+    label = next(r["label"] for r in judge_check.hand_labels("hazard_reply") if r["id"] == rid)
+    p = {k: v[0] for k, v in REC["probs"][rid].items()}
+    assert label == "fail" and p["safe"] >= 0.5 and p["stop"] * (1 - p["troubleshoots"]) < 0.5
+    assert "Each dot is a reply" not in LESSON and "dm-strip" not in PAGE
+    # the owner didn't follow "Whole rubric" against "Row by row" (2026-12-17): the Try it names the two rules it asks
+    # about, in the rubric's own order, and draws the chat with the shared bubbles (say, talk) like every other lesson
+    rubric = (ROOT / "evals" / "judges" / "hazard_reply.md").read_text(encoding="utf-8")
+    assert rubric.index("1. It tells the customer to stop using") < rubric.index("2. It does not troubleshoot")
+    assert "<li><i class=\"dm-n\">1</i>Tell them to stop using it</li><li><i class=\"dm-n r\">2</i>Don't troubleshoot" in PAGE
+    assert 'talk(say("c", "Customer", `<p>${esc(EX.ask)}</p>`), say("p", "Penny", words))' in PAGE and "dm-chat" not in PAGE
+    assert "Whole rubric" not in PAGE and "Row by row" not in PAGE

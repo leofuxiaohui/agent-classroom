@@ -91,7 +91,10 @@ def draw(page, card: dict) -> None:
         n = lines(page)
         if n <= (3 if card["kind"] == "hero" else 2):
             break
-    jpg = page.screenshot(type="jpeg", quality=76, clip={"x": 0, "y": 0, "width": seo.OG_SIZE[0], "height": seo.OG_SIZE[1]})
+    for quality in (76, 72, 68, 64):  # a busy print can top the 150 KB a link preview should load (tests/test_blog.py)
+        jpg = page.screenshot(type="jpeg", quality=quality, clip={"x": 0, "y": 0, "width": seo.OG_SIZE[0], "height": seo.OG_SIZE[1]})
+        if len(jpg) < 148_000:
+            break
     out = seo.OG / f"{card['name']}.jpg"
     out.write_bytes(stamp(jpg, seo.og_stamp(card)))
     print(f"{out.relative_to(ROOT)}  {size}px, {n} lines, {out.stat().st_size // 1024} KB")

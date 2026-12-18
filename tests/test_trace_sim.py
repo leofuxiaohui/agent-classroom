@@ -20,6 +20,7 @@ from workshop import trace_sim
 JS = (ROOT / "web" / "tools" / "trace.js").read_text(encoding="utf-8")
 CSS = (ROOT / "web" / "tools" / "trace.css").read_text(encoding="utf-8")
 PASTE = (ROOT / "web" / "tools" / "trace_paste.js").read_text(encoding="utf-8")
+SENT = (ROOT / "web" / "tools" / "trace_sent.js").read_text(encoding="utf-8")
 DATA = json.loads((ROOT / "web" / "tools" / "trace_samples.json").read_text(encoding="utf-8"))
 client = TestClient(server.app)
 
@@ -148,7 +149,7 @@ def test_trim_cuts_long_fields_and_never_carries_the_gateway_words():
         {"kind": "llm", "name": "call 1", "start_ms": 0, "ms": 900, "step": 1, "model": "m", "input_tokens": 100,
          "output_tokens": 20, "finish_reason": "stop", "text": "x" * 2000, "tool_requests": [], "messages": ["the whole prompt"]},
         {"kind": "tool", "name": "list_my_orders", "start_ms": 900, "ms": 2, "step": 1, "arguments": {},
-         "result": {"orders": [{"id": f"CP-{i}", "note": "y" * 200} for i in range(9)]}},
+         "result": {"orders": [{"id": f"CP-{i}", "note": "y" * 500} for i in range(9)]}},
         {"kind": "error", "name": "llm", "start_ms": 902, "ms": 1, "error": "429 from the gateway for key sk-abcdef123456"},
     ]))
     llm, tool, err = run["spans"]
@@ -344,6 +345,96 @@ def test_where_the_time_and_money_went_puts_both_runs_on_one_scale_and_says_the_
     assert "pct(s.end, tTop)" in body and "pct(s.cost, cTop)" in body and "tok(c)" in body and "<ul>" not in body
     assert 'gap(ka, a, sa, kb, b, sb)' in body and "fitBars();" in body
     assert ".split .bar" in CSS and ".stack" not in CSS
+
+def test_a_tool_result_is_kept_whole_so_its_card_can_show_all_of_it():
+    # the card shows a result's top, then Show all; a result cut short would show a half of it as if it were the whole
+    for key, r in DATA["runs"].items():
+        for i, s in enumerate(r["spans"]):
+            if s["kind"] == "tool":
+                assert not s["result"].endswith("…") and len(s["result"]) < trace_sim.RESULT, f"{key}: {s['name']}"
+                json.loads(s["result"])
+                assert r["otel"][i + 1]["attributes"]["output.value"] == s["result"], key
+
+
+def test_the_span_card_reads_a_span_three_ways_and_walks_to_the_next():
+    body = re.search(r"  function openSpan\(.*?\n  \}\n", JS, re.S).group(0)
+    assert 'role="tablist"' in body and 'role="tab"' in body and 'role="tabpanel"' in body and "ArrowRight" in body
+    assert "Messages sent · ${sent.messages}" in body and '"Raw span"' in body and "JSON.stringify(otel, null, 2)" in body
+    assert 'id="dPrev"' in body and 'id="dNext"' in body and "stepFrom(i, 1)" in body
+    assert "md(text)" in body, "the reply is drawn as the chat draws it, its ** marks as bold"
+    assert "Show all ${lines} lines" in body and 'id="dCopy"' in body and 'id="dCopySpan"' in body
+    # on a touch screen every control on the card is 44 px to tap: Show all and Copy were 36 (UAT 718)
+    touch = re.search(r"@media \(pointer: coarse\) \{(.*?)\}\s*\}", CSS, re.S).group(1)
+    for sel in (".detail .dh .x", ".detail .dh .step button", ".detail .dtabs button", ".detail .go", ".detail .more .btn"):
+        assert sel in touch, sel
+    # ‹ › never land on a span the clock hasn't reached: its row isn't drawn yet
+    assert "t >= r.spans[k].start_ms" in re.search(r"  function stepFrom\(.*?\n  \}\n", JS, re.S).group(0)
+    page = client.get(trace_sim.PATH).text
+    assert page.index("trace_sent.js") < page.index("/trace.js?")
+
+
+def test_every_code_link_names_the_line_it_says_on_the_public_repo():
+    code = trace_sim.code_links()
+    assert code["blob"] == f"{seo.REPO}/blob/main/" and "agent-classroom" in seo.REPO
+    assert (ROOT / code["samples"]).is_file()
+    links = [*code["llm"], *code["error"], *code["context"], code["prompt"], code["run_tool"],
+             *code["tools"].values(), *[x for xs in code["guardrails"].values() for x in xs]]
+    for path, line, words in links:
+        assert (ROOT / path).is_file() and words, path
+        if path.endswith(".md"):
+            assert line is None
+            continue
+        text = (ROOT / path).read_text(encoding="utf-8").splitlines()[line - 1]
+        assert re.search(r"\bdef \w+\(|span\(|llm\.chat\(", text), f"{path}:{line} {text}"
+    # every tool Penny has, and every guardrail span her code writes, has its link; so does every sample's span
+    assert set(code["tools"]) == set(re.findall(r'^\s+"(\w+)": \(\w+, _fn\(', (ROOT / "agent" / "tools.py").read_text(encoding="utf-8"), re.M))
+    for key, r in DATA["runs"].items():
+        for s in r["spans"]:
+            if s["kind"] == "tool":
+                assert s["name"] in code["tools"], key
+            if s["kind"] == "guardrail":
+                assert code["guardrails"].get(s["name"]), f"{key}: {s['name']}"
+    for name, fn in trace_sim.RULES.items():  # a guardrail's rule is a function in guardrails.py
+        assert callable(getattr(guardrails, fn)), name
+
+
+def sent_to(run, *calls):
+    """Run trace_sent.js's sentTo in node on a run: for each span index, what that model call was sent."""
+    src = SENT + f"\nconst run = {json.dumps(run)};\nconsole.log(JSON.stringify({json.dumps(list(calls))}.map((i) => sentTo(run, i))));"
+    return json.loads(subprocess.run(["node", "-"], input=src, capture_output=True, text=True, check=True).stdout)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node to run trace_sent.js")
+def test_each_model_call_was_sent_the_whole_chat_again_plus_whats_new():
+    runs = DATA["runs"]
+    at = lambda key: [i for i, s in enumerate(runs[key]["spans"]) if s["kind"] == "llm"]
+    one, two = sent_to(runs["kettle"], *at("kettle"))
+    assert one["messages"] == 2 and one["prev"] is None and [x["role"] for x in one["rows"]] == ["system", "user"]
+    assert one["rows"][0]["tools"] == len(runs["kettle"]["spans"][0]["tools_offered"]) and one["input_tokens"] == 2244
+    assert two["messages"] == 4 and [x["role"] for x in two["rows"]] == ["system", "user", "assistant", "tool"]
+    assert [x["isNew"] for x in two["rows"]] == [False, False, True, True] and two["prev"]["input_tokens"] == 2244
+    assert two["rows"][2]["asks"] == [{"name": "list_my_orders", "arguments": "{}"}] and two["rows"][3]["result"].startswith('{"orders"')
+    assert sent_to(runs["credit"], at("credit")[-1])[0]["messages"] == 6 and sent_to(runs["fail"], at("fail")[-1])[0]["messages"] == 8
+    for key, r in runs.items():  # each call is sent more than the one before, and reads more tokens for it
+        got = sent_to(r, *at(key))
+        assert [g["messages"] for g in got] == sorted({g["messages"] for g in got}), key
+        assert [g["input_tokens"] for g in got] == sorted(g["input_tokens"] for g in got), key
+        for g in got[1:]:
+            assert any(x["isNew"] for x in g["rows"]), key
+    assert sent_to({**runs["kettle"], "pasted": True}, 1) == [None], "someone else's agent: its loop is unknown"
+    assert sent_to(runs["kettle"], 0, 2) == [None, None], "only a model call was sent messages"
+
+
+def test_compare_two_runs_is_one_card_with_where_the_time_and_money_went():
+    # one card: the pick and the chips for what changed in the steps, then the bars, which show the time and the cost
+    html = (ROOT / "web" / "tools" / "trace.html").read_text(encoding="utf-8")
+    assert 'id="cmp"' not in html and "cmpRuns" not in html + JS and ".cmp .run" not in CSS
+    card = re.search(r'<section class="card split" id="split".*?</section>', html, re.S).group(0)
+    assert "Compare two runs: where the time and money went" in card and 'id="cmpWith"' in card
+    assert card.index('id="splitSay"') < card.index('id="diffs"') < card.index('id="splitTime"')
+    body = re.search(r"  function compare\(.*?\n  \}\n", JS, re.S).group(0)
+    assert '"same steps"' in body and "per 1,000 runs" not in body and '"tokens"' not in body and "nothing traced" not in body
+
 
 def test_a_typed_message_is_never_put_in_the_page_as_html():
     # the message, the answer and every span field reach the page through esc() or textContent; the answer's **bold**

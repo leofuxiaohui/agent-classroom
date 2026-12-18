@@ -167,6 +167,40 @@ html { scroll-padding-top: 76px; }
 .detail pre { margin: 0; font: 12.5px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; }
 .detail p.why { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-top: 1.5px solid var(--line); font-size: 13.5px; color: var(--muted); }
 .detail .verdict { font-weight: 800; }
+/* its head walks the spans (‹ ›), its tabs read it three ways, and its foot links the code that wrote it */
+.detail .dh .step { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.detail .dh .step + .x { margin-left: 4px; }
+.detail .dh .step button { font: inherit; font-size: 16px; line-height: 1; color: var(--ink); border: 1.5px solid var(--ink); background: #fff; border-radius: 8px; min-width: 32px; min-height: 32px; cursor: pointer; }
+.detail .dh .step button[disabled] { opacity: .35; cursor: default; }
+.detail .dtabs { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1.5px solid var(--line); overflow-x: auto; }
+.detail .dtabs button { font: inherit; font-size: 13.5px; font-weight: 700; white-space: nowrap; border: 0; background: none; padding: 8px 10px 6px; min-height: 36px;
+  border-bottom: 3px solid transparent; color: var(--muted); cursor: pointer; }
+.detail .dtabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.detail .db > .wide { grid-column: 1 / -1; }
+.detail .reply { font-size: 14px; line-height: 1.5; max-height: 260px; overflow: auto; overflow-wrap: anywhere; }
+.detail pre.cut { max-height: 12.6em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.detail pre#dRes:not(.cut) { max-height: none; }
+.detail .more { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-top: 8px; }
+.detail .more .note { margin: 0; }
+.detail .go { font: inherit; font-size: 13px; font-weight: 700; border: 0; background: none; padding: 2px 0; color: var(--ink); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 2px; }
+.detail .go[data-tab] { display: block; margin: -4px 0 10px; }
+.detail .sent { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.detail .sent li { display: grid; grid-template-columns: 30px 64px minmax(0, 1fr) auto; gap: 4px 8px; align-items: baseline; padding: 7px 9px;
+  border: 1.5px solid var(--line); border-radius: 10px; font-size: 13.5px; }
+.detail .sent li.nw { border-color: var(--ink); }
+.detail .sent .n { font-weight: 750; color: var(--muted); }
+.detail .sent .r { font: 700 12px/1.4 ui-monospace, Menlo, monospace; }
+.detail .sent code { font: 12.5px/1.5 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+.detail .sent .t { font-size: 12px; font-weight: 750; border-radius: 99px; padding: 0 8px; white-space: nowrap; border: 1.5px solid var(--line); color: var(--muted); }
+.detail .sent li.nw .t { background: var(--hl); border-color: var(--ink); color: var(--ink); }
+.detail .sum { margin: 8px 0 0; font-size: 13.5px; }
+.detail .json.raw { max-height: 320px; }
+.detail .json.raw pre { max-height: none; overflow: visible; font-size: 12px; }
+.detail .src { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-top: 1.5px solid var(--line); font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.detail .src b { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.detail .src a { overflow-wrap: anywhere; }
+.detail .src a code { font: 12.5px ui-monospace, Menlo, monospace; }
 
 /* the tree and the OpenTelemetry spans */
 .tree { list-style: none; margin: 0; padding: 0; font-size: 14px; }
@@ -204,24 +238,14 @@ html { scroll-padding-top: 76px; }
 .copy { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .copy .note { margin: 0; }
 
-/* Compare two runs */
-.cmp { margin-top: 22px; padding: 16px; }
+/* Compare two runs: the pick and what changed head the card where the time and the money went */
 .cmp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .cmp-head .with { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
 /* min-width 0: a select is as wide as its longest option (a typed message), which pushed a phone 120 points sideways */
 .cmp-head .with select { min-width: 0; flex: 0 1 auto; text-overflow: ellipsis; }
 .cmp-head select { font: inherit; font-size: 14px; font-weight: 500; min-height: 36px; padding: 0 8px; border: var(--pw2) solid var(--ink); border-radius: 10px;
   background: #fff; color: var(--ink); max-width: 260px; }
-.cmp .run { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-.cmp .run + .run { margin-top: 10px; }
-.cmp .run.brk { border-color: var(--err); background: #fffafa; }
-.cmp .rl { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 14px; margin-bottom: 4px; }
-.cmp .rl b { font-family: var(--round); }
-.cmp .rl .note { margin: 0; }
-.cmp .tag { font-size: 12px; font-weight: 750; border: 1.5px solid var(--ink); border-radius: 99px; padding: 0 8px; background: var(--code); }
-.cmp .wf .row { cursor: default; }
-@media (hover: hover) { .cmp .wf .row:hover { background: none; } }
-.diffs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.diffs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
 .diffs li { border: var(--pw2) solid var(--ink); border-radius: 99px; padding: 2px 10px; font-size: 13.5px; background: #fff; }
 .diffs li s { color: var(--muted); text-decoration-color: var(--err); text-decoration-thickness: 2px; }
 .diffs li b { background: var(--hl); border-radius: 4px; padding: 0 3px; }
@@ -308,9 +332,12 @@ ul.plain { margin: 0; padding-left: 20px; } ul.plain li { margin: 5px 0; }
   .chips .clbl { width: 100%; }
   .chip, .seg button { min-height: 40px; }
   .ts .paste .btn { min-height: 44px; }
-  .trace, .cmp, .split { padding: 12px; }
+  .trace, .split { padding: 12px; }
   .cmp-head .with { flex-wrap: wrap; }
   .cmp-head select { max-width: 100%; }
+  .detail .sent li { grid-template-columns: 26px minmax(0, 1fr); }
+  .detail .sent li > :not(.n) { grid-column: 2; justify-self: start; }
+  .detail .dh .step { margin-left: 0; }
 }
-@media (pointer: coarse) { .seg button, .chip { min-height: 44px; } .detail .dh .x { min-height: 44px; } }
+@media (pointer: coarse) { .seg button, .chip { min-height: 44px; } .detail .dh .x, .detail .dh .step button, .detail .dtabs button { min-height: 44px; } .detail .dh .step button { min-width: 44px; } .detail .go, .detail .more .btn { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .ts *, .ts *::after { transition: none !important; animation: none !important; } }

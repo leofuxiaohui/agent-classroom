@@ -12,6 +12,7 @@ spans agent/otel.py would send for it (its third view).
 import hashlib
 import html
 import json
+import re
 import tempfile
 import uuid
 from functools import lru_cache
@@ -66,8 +67,8 @@ SAMPLES = {
 COST_PER_1000 = 0.21
 TOKENS_PER_CHAT = 5200
 
-TEXT = 300    # characters of a model call's text the page keeps
-RESULT = 420  # characters of a tool's result
+TEXT = 1200    # characters of a model call's text the page keeps: every reply Penny has written fits
+RESULT = 4000  # characters of a tool's result: whole, so its card can show all of it (the longest, 1,592)
 
 
 def _cut(value, n: int) -> str:
@@ -199,6 +200,43 @@ FAQ = [
 ]
 
 
+# A guardrail span's rule, where agent/guardrails.py has one (max_steps is a number in the loop, not a rule of its own)
+RULES = {"safety": "is_safety_issue", "tone": "rude_word", "orders": "about_my_order", "redact_secrets": "redact_secrets",
+         "redact_output": "redact_secrets", "credit_limit": "check_credit", "tool_text_is_data": "drop_orders",
+         "return_eligibility": "check_return", "cart_item": "check_cart_item"}
+
+
+def _line(path: str, needle: str) -> int | None:
+    """The first line of a file in the repo that holds needle, counted from 1."""
+    for n, line in enumerate((ROOT / path).read_text(encoding="utf-8").splitlines(), 1):
+        if needle in line:
+            return n
+    return None
+
+
+def code_links() -> dict:
+    """Where each kind of span runs in Penny's code, for the "In the code" line of its card: [path, line, words], linked
+    to the public repo at that line. Each line is found by its def (or the line that writes the span), never typed in,
+    so the links move with the code. tests/test_trace_sim.py checks that every one is found."""
+    at = lambda path, needle, words: [path, _line(path, needle), words]  # noqa: E731
+    loop, tools_py = "agent/loop.py", "agent/tools.py"
+    registry = re.findall(r'^\s+"(\w+)": \((\w+), _fn\(', (ROOT / tools_py).read_text(encoding="utf-8"), re.M)
+    spans = {}
+    for path in (loop, tools_py):
+        for n, line in enumerate((ROOT / path).read_text(encoding="utf-8").splitlines(), 1):
+            for name in re.findall(r'span\("guardrail", "(\w+)"', line):
+                spans.setdefault(name, [path, n, "where it runs"])
+    return {"blob": f"{seo.REPO}/blob/main/", "samples": "web/tools/trace_samples.json",
+            "llm": [at("agent/llm.py", "def chat(", "chat()"), at(loop, "reply = llm.chat(", "where run_turn() calls it")],
+            "error": [at("agent/llm.py", "def chat(", "chat()"), at(loop, 'trace.span("error", "llm"', "where the loop catches it")],
+            "context": [at(loop, "def system_prompt(", "system_prompt()"), ["agent/prompt.md", None, "Penny's prompt"]],
+            "prompt": ["agent/prompt.md", None, "Penny's prompt"],
+            "run_tool": at(loop, "def _run_tool(", "_run_tool() runs it"),
+            "tools": {name: at(tools_py, f"def {fn}(", f"{fn}()") for name, fn in registry},
+            "guardrails": {name: ([at("agent/guardrails.py", f"def {RULES[name]}(", f"{RULES[name]}()")] if name in RULES else []) + [where]
+                           for name, where in spans.items()}}
+
+
 def faq_html(faq) -> str:
     """The questions, open, as on the other tools' pages."""
     return "\n".join(f'<div class="qa"><h3>{html.escape(q)}</h3><p>{html.escape(a)}</p></div>' for q, a in faq)
@@ -248,10 +286,11 @@ def render(base: str) -> str:
     for key, value in (("{RUNS_DAY}", runs), ("{SHARE}", seo.tool_share("trace")), ("{TRIES}", tries), ("{BREAKS}", breaks),
                        ("{MAX}", str(MAX_MESSAGE)), ("{COURSE}", course), ("{POSTS}", posts), ("{FAQ}", faq_html(faq))):
         body = body.replace(key, value)
-    meta = html.escape(json.dumps({"samples": SAMPLES, "cost_per_1000": COST_PER_1000, "tokens_per_chat": TOKENS_PER_CHAT}))
+    meta = html.escape(json.dumps({"samples": SAMPLES, "cost_per_1000": COST_PER_1000, "tokens_per_chat": TOKENS_PER_CHAT,
+                                   "code": code_links()}))
     return (head + f"""<body>{seo._bar("tools")}<main class="ts" id="ts" data-runs="{_v("trace_samples.json")}" data-meta="{meta}">
 {body}</main>{seo.FOOT}
-{seo.TOOL_SHARE_JS}<script src="{_v("trace_paste.js")}" defer></script><script src="{_v("trace.js")}" defer></script></body></html>""")
+{seo.TOOL_SHARE_JS}<script src="{_v("trace_paste.js")}" defer></script><script src="{_v("trace_sent.js")}" defer></script><script src="{_v("trace.js")}" defer></script></body></html>""")
 
 
 @router.get(PATH, response_class=HTMLResponse)

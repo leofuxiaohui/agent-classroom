@@ -19,6 +19,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 TALL = 340  # the card shows the top 300px of the still and fades it out; keep a bit more
 
 TRIM = """([sel, w]) => { const s = document.querySelector(sel).closest('.du-try'); s.classList.remove('du-later'); s.style.cssText += ';margin:0;border:0;border-radius:0;box-shadow:none';
+  document.head.append(...document.body.querySelectorAll('style, link[rel=stylesheet]'));  // a unit's own <style> sits in the body
   document.body.replaceChildren(s); document.body.style.cssText = 'margin:0;padding:0;background:#fff;min-width:0';
   document.documentElement.style.cssText = 'background:#fff'; s.style.width = w + 'px'; return s.scrollHeight; }"""
 

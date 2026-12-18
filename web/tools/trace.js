@@ -1,7 +1,7 @@
 // The trace simulator (/tools/trace, workshop/trace_sim.py): one Penny turn's trace, replayed as it happened. A clock
 // runs from 0 to the turn's end; each span's row shows when the clock reaches its start and its bar grows until its
 // end, so a 3 s tool timeout takes 3 s to watch. The same spans show as a tree and as OpenTelemetry, a click on any
-// opens its card, and two runs sit side by side under it with where the time and the money went.
+// opens its card, and under it one card compares two runs: what changed, and where the time and the money went.
 // The samples are real runs recorded once (trace_samples.json, scripts/record_trace_samples.py); a typed message runs
 // Penny live (POST /api/tools/trace/run) and comes back as the same shape, so both draw the same way. A trace someone
 // pastes is read in the browser by trace_paste.js into that shape too (run.pasted), and nothing of it leaves the page.
@@ -26,7 +26,7 @@
   const runs = {};        // key → run: the samples, then "live1", "live2", ... for typed messages, "paste1", ... for pasted traces
   const seen = [];        // keys in the order shown, for Compare with
   let cur = "", other = "", fixedFrom = "", liveN = 0, pasteN = 0, pasted = { text: "", key: "" }, busy = false, left = null;
-  let t = 0, total = 1, max = 1, playing = false, speed = 1, last = 0, open = -1, view = "wf", done = false, autoplayed = false;
+  let t = 0, total = 1, max = 1, playing = false, speed = 1, last = 0, open = -1, tab = "sum", view = "wf", done = false, autoplayed = false;
   let rows = [], bands = [], bandGaps = [], treeEls = [], jsonEls = [], shownAs = [], lastEnded = -2;
   const PENNY_HEAD = $("chHead").innerHTML, PENNY_HINT = $("otelHint").textContent;
   const OWN_HINT = "Your spans as this page read them: times in ms from the turn's start, each with its parent. Copy as JSON and paste it back, and it draws the same.";
@@ -127,9 +127,9 @@
   }
   const axisHTML = (ax) => `<div class="axis" aria-hidden="true"><span></span><span class="ticks">${ax.ticks.map((v) =>
     `<span style="--x:${pct(v, ax.top)}%">${ax.lbl(v)}</span>`).join("")}</span><span></span></div>`;
-  function rowHTML(s, i, top, live, under = "") {
+  function rowHTML(s, i, top, under = "") {
     const [cls, tag] = who(s), a = pct(s.start_ms, top), w = pct(s.ms, top), em = lane(s);
-    const attrs = live ? ` data-i="${i}" tabindex="0" role="button" aria-label="${esc(name(s))}, ${fmt(s.ms)}: open its span"` : "";
+    const attrs = ` data-i="${i}" tabindex="0" role="button" aria-label="${esc(name(s))}, ${fmt(s.ms)}: open its span"`;
     return `<div class="row"${attrs}><span class="nm"><span class="who ${cls}">${tag}</span>${esc(name(s))}<small>${esc(small(s))}</small></span>` +
       `<span class="lane">${under}<i class="${cls}" style="--a:${a}%;--w:${w}%"></i>${em ? `<em class="${a > 100 - a - w ? "l" : ""}" style="--a:${a}%;--w:${w}%">${esc(em)}</em>` : ""}</span>` +
       `<span class="ms">${fmt(s.ms)}</span></div>`;
@@ -166,7 +166,7 @@
     wf.className = "wf live";
     wf.innerHTML = axisHTML(ax) + `<div class="head" id="head" aria-hidden="true"></div>` +
       bandGaps.map(([a], k) => `<div class="gapband" aria-hidden="true" style="--g0:${(a / max).toFixed(4)};--gw:var(--gw${k})"><span>nothing traced</span></div>`).join("") +
-      r.spans.map((s, i) => rowHTML(s, i, max, true, pieces)).join("");
+      r.spans.map((s, i) => rowHTML(s, i, max, pieces)).join("");
     rows = [...wf.querySelectorAll(".row")].map((row) => ({ row, bar: row.querySelector(".lane i"), em: row.querySelector(".lane em"), ms: row.querySelector(".ms") }));
     bands = [...wf.querySelectorAll(".gapband")];
     buildTree(r);
@@ -263,6 +263,7 @@
       now.textContent = nowText(at, running);
     }
     callout(r);
+    if (open >= 0 && $("dNext")) { $("dNext").disabled = stepFrom(open, 1) < 0; $("dPrev").disabled = stepFrom(open, -1) < 0; }  // › wakes as the clock reaches the next span
     setPlay();
   }
 
@@ -338,32 +339,49 @@
   function pretty(text) {
     try { return JSON.stringify(JSON.parse(text), null, 2); } catch { return text; }
   }
-  function openSpan(i, focus) {
+  function openSpan(i, focus, again) {
     const r = runs[cur], s = r.spans[i], box = $("detail");
     open = i;
     for (const x of rows) x.row.classList.toggle("open", x.row.dataset.i === String(i));
     for (const el of document.querySelectorAll("#tree li[data-i], #json .sp[data-i]")) el.classList.toggle("open", el.dataset.i === String(i));
     const mineRun = !r.pasted, o = own(s);
     const [cls] = who(s), tag = isErr(s) ? (o ? "failed" : "failed in your code") : s.kind === "llm" ? "the model" : s.kind === "step" ? "a span of its own" : "runs in your code";
-    let meta = fmt(s.ms), body = "", why = "";
-    if (s.kind === "llm") {
+    // three ways to read one span: what it means, what the model was sent (a model call of Penny's), and the record itself
+    const sent = typeof sentTo === "function" ? sentTo(r, i) : null, otel = r.otel && r.otel[i + 1];
+    const tabs = [["sum", "Summary"], ...(sent ? [["sent", `Messages sent · ${sent.messages}`]] : []), ...(otel ? [["raw", "Raw span"]] : [])];
+    if (!tabs.some(([k]) => k === tab)) tab = "sum";
+    let meta = fmt(s.ms), body = "", why = "", more = "";
+    if (tab === "sent") {
+      body = `<div class="wide">${sentHTML(sent)}</div>`;
+      why = sent.prev ? "The model remembers nothing between calls. Penny's code sends the whole chat every time, which is why each call reads more tokens."
+        : "The model knows only what it's sent. Every call after this one gets all of it again, plus what's new.";
+    } else if (tab === "raw") {
+      body = `<div class="wide"><h4>This span, as OpenTelemetry writes it</h4><div class="json raw"><pre>${hl(JSON.stringify(otel, null, 2))}</pre></div>` +
+        `<div class="more"><button type="button" class="btn small ghost" id="dCopySpan">Copy span</button><span class="note" aria-live="polite"></span></div></div>`;
+    } else if (s.kind === "llm") {
       const tk = s.input_tokens + s.output_tokens, cost = tk * RATE;
       meta = `${fmt(s.ms)}${s.model ? ` · ${esc(s.model)}` : ""}${!o ? ` · ${money(cost)} per 1,000 runs` : tk ? ` · ${money(cost)} per 1,000 runs at gpt-6-luna's price` : ""}`;
       const asks = (s.tool_requests || []).map((c) => `${c.name}\n${pretty(c.arguments)}`).join("\n\n");
+      const wrote = (text) => (text ? `<div class="reply">${md(text)}</div>` : `<pre>(${o ? "not in this trace" : "nothing"})</pre>`);
       body = o
         ? `<div><h4>Sent to the model</h4><pre>${tk ? `${num(s.input_tokens)} tokens` : "No token count in this trace"}</pre>` +
           `<h4>Sent back</h4><pre>${tk ? `${num(s.output_tokens)} tokens` : "—"}${s.finish_reason ? ` · finish: ${esc(s.finish_reason)}` : ""}</pre></div>` +
-          `<div><h4>What it wrote</h4><pre>${esc(s.text || "(not in this trace)")}</pre></div>`
+          `<div><h4>What it wrote</h4>${wrote(s.text)}</div>`
         : `<div><h4>Sent to the model</h4><pre>${num(s.input_tokens)} tokens: the prompt, the chat so far and every tool result</pre>` +
+          (sent ? `<button type="button" class="go" data-tab="sent">See the ${sent.messages} messages ›</button>` : "") +
           `<h4>Sent back</h4><pre>${num(s.output_tokens)} tokens · finish: ${esc(s.finish_reason)}</pre></div>` +
-          `<div><h4>${asks ? "Asks for a tool" : "What it wrote"}</h4><pre>${esc(asks || s.text || "(nothing)")}</pre></div>`;
+          `<div><h4>${asks ? "Asks for a tool" : "What it wrote"}</h4>${asks ? `<pre>${esc(asks)}</pre>` : wrote(s.text)}</div>`;
       why = o ? "A model call's span holds what it was sent and what it sent back, counted in tokens. The tokens are what you pay for, and the calls are often most of the wait."
         : "The model can answer differently each time. Its span holds what it was sent, counted in tokens, and what it sent back. The tokens are what you pay for.";
     } else if (s.kind === "tool") {
       const mine = mineRun && /^list_my_|_my_/.test(s.name) && (s.arguments === "{}" || s.arguments === "");
       meta = `tool · ${fmt(s.ms)}${s.step ? ` · asked for by model call ${s.step}` : ""}`;
+      // the whole result is kept: its top shows, and one press shows the rest
+      const res = pretty(s.result), lines = res ? res.split("\n").length : 0, long = lines > CUT;
       body = `<div><h4>Arguments</h4><pre>${esc(pretty(s.arguments) || "(not in this trace)")}</pre>${mine ? "<h4>Who for</h4><pre>Riley, who's signed in. The code knows; the model didn't type it.</pre>" : ""}</div>` +
-        `<div>${o && isErr(s) ? `<h4>Error</h4><pre>${esc(s.summary)}</pre>` : ""}<h4>Result, sent back to the model</h4><pre>${esc(pretty(s.result) || "(not in this trace)")}</pre></div>`;
+        `<div>${o && isErr(s) ? `<h4>Error</h4><pre>${esc(s.summary)}</pre>` : ""}<h4>Result, sent back to the model</h4><pre id="dRes"${long ? ' class="cut"' : ""}>${esc(res || "(not in this trace)")}</pre>` +
+        (res ? `<div class="more">${long ? `<button type="button" class="btn small ghost" id="dAll" aria-expanded="false" aria-controls="dRes">Show all ${lines} lines ▾</button>` : ""}` +
+          `<button type="button" class="btn small ghost" id="dCopy">Copy</button><span class="note" aria-live="polite"></span></div>` : "") + "</div>";
       why = o ? (isErr(s) ? "The tool failed, and its span says why. Look at what came after it: a retry, another model call, or a gap where your agent waited and wrote no span."
         : "A tool span shows what the model asked for and what came back, so you can see what it knew before it wrote a word.")
         : isErr(s) ? `The tool's code ran, but the system behind it didn't answer in time, so it sent the model an error. The model read it and asked again: another model call, and a longer wait for ${mineRun ? "Riley" : "the customer"}.`
@@ -385,11 +403,106 @@
     } else {
       body = `<div><h4>Error</h4><pre>${esc(s.error)}</pre></div><div></div>`;
     }
+    // where it came from: the code that wrote this span on GitHub, or for a sample's raw record, the file it's kept in
+    const code = META.code || {}, from = mineRun ? codeFor(s, code) : [];
+    if (tab === "raw" && SAMPLES[cur] && code.samples) more = `<p class="src"><b>The file</b>${codeLink(code, [code.samples, null, "all six sample traces"])}</p>`;
+    else if (from.length) more = `<p class="src"><b>In the code</b>${from.map((x) => codeLink(code, x)).join("")}</p>`;
+    const n = r.spans.length, back = stepFrom(i, -1), on = stepFrom(i, 1);
     box.innerHTML = `<div class="dh"><span class="who ${cls}">${tag}</span><b>${esc(name(s))}</b><span>${meta}</span>` +
-      `<button type="button" class="x" id="dClose">✕ Close</button></div><div class="db">${body}<p class="why">${why}</p></div>`;
+      `<span class="step"><button type="button" id="dPrev" aria-label="The span before"${back < 0 ? " disabled" : ""}>‹</button>` +
+      `<span>${i + 1} of ${n}</span><button type="button" id="dNext" aria-label="The span after"${on < 0 ? " disabled" : ""}>›</button></span>` +
+      `<button type="button" class="x" id="dClose">✕ Close</button></div>` +
+      `<div class="dtabs" role="tablist" aria-label="This span">${tabs.map(([k, label]) =>
+        `<button type="button" role="tab" id="dt-${k}" data-tab="${k}" aria-selected="${k === tab}" aria-controls="dBody" tabindex="${k === tab ? 0 : -1}">${label}</button>`).join("")}</div>` +
+      `<div class="db" id="dBody" role="tabpanel" aria-labelledby="dt-${tab}">${body}${why ? `<p class="why">${why}</p>` : ""}${more}</div>`;
     box.hidden = false;
     $("dClose").onclick = closeSpan;
+    $("dPrev").onclick = () => stepSpan(-1);
+    $("dNext").onclick = () => stepSpan(1);
+    for (const b of box.querySelectorAll("[data-tab]")) b.onclick = () => { tab = b.dataset.tab; openSpan(open, false, `dt-${tab}`); };
+    for (const b of box.querySelectorAll("[data-go]")) b.onclick = () => { tab = "sum"; openSpan(Number(b.dataset.go), false, "dClose"); };
+    const tl = box.querySelector(".dtabs");
+    tl.onkeydown = (e) => {
+      const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const ks = tabs.map(([k]) => k);
+      tab = ks[(ks.indexOf(tab) + d + ks.length) % ks.length];
+      openSpan(open, false, `dt-${tab}`);
+    };
+    const all = $("dAll");
+    if (all) all.onclick = () => {
+      const pre = $("dRes"), was = pre.classList.toggle("cut");
+      all.setAttribute("aria-expanded", String(!was));
+      all.textContent = was ? all.dataset.more : "Show less ▴";
+    };
+    if (all) all.dataset.more = all.textContent;
+    copyBtn($("dCopy"), () => pretty(s.result));
+    copyBtn($("dCopySpan"), () => JSON.stringify(otel, null, 2));
+    if (again) { const el = $(again); (el && !el.disabled ? el : $("dClose")).focus(); }
     if (focus) box.scrollIntoView({ block: "nearest", behavior: less.matches ? "auto" : "smooth" });
+  }
+  const CUT = 10;  // a tool's result past this many lines shows its top, then Show all
+  function copyBtn(b, text) {
+    if (!b) return;
+    const say = b.parentElement.querySelector(".note");
+    b.onclick = async () => {
+      try { await navigator.clipboard.writeText(text()); say.textContent = "Copied."; }
+      catch { say.textContent = "Your browser didn't allow it; select the text instead."; }
+    };
+  }
+  // ‹ and › walk the spans in order, past none the clock hasn't reached yet (they aren't drawn)
+  function stepFrom(i, d) {
+    const r = runs[cur];
+    for (let k = i + d; k >= 0 && k < r.spans.length; k += d) if (t >= r.spans[k].start_ms) return k;
+    return -1;
+  }
+  function stepSpan(d) {
+    const k = stepFrom(open, d);
+    if (k >= 0) openSpan(k, false, d < 0 ? "dPrev" : "dNext");
+  }
+  function codeFor(s, code) {
+    if (s.kind === "llm") return code.llm || [];
+    if (s.kind === "error") return code.error || [];
+    if (s.kind === "context") return code.context || [];
+    if (s.kind === "tool") return [(code.tools || {})[s.name], code.run_tool].filter(Boolean);
+    if (s.kind === "guardrail") return (code.guardrails || {})[s.name] || [];
+    return [];
+  }
+  const codeLink = (code, [path, line, words]) => `<a href="${esc(code.blob + path + (line ? `#L${line}` : ""))}" target="_blank" rel="noopener">` +
+    `<code>${esc(path)}${line ? `:${line}` : ""}</code>${words ? ` · ${esc(words)}` : ""} ↗</a>`;
+  // What a model call was sent, message by message (sentTo in trace_sent.js), with what's new since the call before
+  function sentHTML(m) {
+    const code = META.code || {}, first = !m.prev;
+    const chip = (x) => (first ? "" : x.isNew ? `<span class="t">new</span>` : `<span class="t">sent again</span>`);
+    const nums = (x) => (x.count > 1 ? `${x.n}–${x.n + x.count - 1}` : String(x.n));
+    const short = (text, k = 90) => { let c = text; try { c = JSON.stringify(JSON.parse(text)); } catch {} return c.length > k ? `${c.slice(0, k)}…` : c; };
+    const li = (x) => {
+      let role = x.role, what = "";
+      if (x.role === "system") {
+        what = `Penny's prompt, ${num(x.chars)} characters, sent with the ${x.tools} tools she may ask for` +
+          (x.added ? `. Longer by ${num(x.added)} since the call before: ${x.skills.length ? `the ${esc(x.skills.join(", "))} skill` : "a skill"}` : "") +
+          (code.prompt ? ` · ${codeLink(code, [code.prompt[0], null, ""])}` : "");
+      } else if (x.role === "history") {
+        role = "earlier";
+        what = `${x.count} earlier message${x.count === 1 ? "" : "s"} of this chat`;
+      } else if (x.role === "user") {
+        what = `<span class="q">“${esc(x.text)}”</span>`;
+      } else if (x.role === "assistant") {
+        const asks = x.asks.map((a) => `<code>${esc(a.name)} ${esc(short(a.arguments, 60))}</code>`).join(" ");
+        what = x.by === "guardrail" ? `The orders guardrail asks for ${asks}, not the model` : `Call ${x.call} asks for ${asks}`;
+      } else {
+        what = `<code>${esc(short(x.result))}</code> <button type="button" class="go" data-go="${x.span}">${esc(x.name)} span ›</button>`;
+      }
+      return `<li${!first && x.isNew ? ' class="nw"' : ""}><span class="n">${nums(x)}</span><span class="r">${role}</span><span class="w">${what}</span>${chip(x)}</li>`;
+    };
+    const fresh = m.rows.filter((x) => x.isNew && x.role !== "system").map(nums), grew = m.rows[0].added;
+    const list = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0]);
+    const all = m.messages === 2 ? "messages 1 and 2" : `messages 1 to ${m.messages}`;
+    const sum = first ? `Call ${m.call} read <b>${num(m.input_tokens)}</b> tokens: ${all}, and the tools.`
+      : `Call ${m.prev.call} read <b>${num(m.prev.input_tokens)}</b> tokens. Call ${m.call} read <b>${num(m.input_tokens)}</b>: the same messages` +
+        `${grew ? " with a longer prompt" : ""}${fresh.length ? ` plus ${list(fresh)}` : ""}, <b>${m.input_tokens >= m.prev.input_tokens ? "+" : "−"}${num(Math.abs(m.input_tokens - m.prev.input_tokens))}</b>.`;
+    return `<ol class="sent">${m.rows.map(li).join("")}</ol><p class="sum">${sum}</p>`;
   }
   function closeSpan() {
     const i = open;
@@ -450,7 +563,7 @@
     if (runs[cur]) draw();
   }
 
-  // ---- Compare two runs, and where the time and money went ---------------------------------------------------
+  // ---- Compare two runs: what changed in the steps, then where the time and money went --------------------------
   function compare() {
     const sel = $("cmpWith");
     const keys = [...Object.keys(SAMPLES), ...Object.keys(runs).filter((k) => !SAMPLES[k])].filter((k) => k !== cur && runs[k]);
@@ -458,11 +571,7 @@
     if (!keys.includes(other)) other = keys[0] || "";
     if (!other) return;
     const a = runs[other], b = runs[cur], sa = stats(a), sb = stats(b);
-    const ax = axisOf(Math.max(sa.end, sb.end));
-    const block = (key, r, s, tag) => `<div class="run${SAMPLES[key] && SAMPLES[key].break ? " brk" : ""}"><div class="rl"><span class="tag">${tag}</span>` +
-      `<b>${esc(label(key))}</b><span class="note">${fmt(s.end)} · ${s.calls} model call${s.calls === 1 ? "" : "s"}</span></div>` +
-      `<div class="wf">${axisHTML(ax)}${r.spans.map((x, i) => rowHTML(x, i, ax.top, false)).join("")}</div></div>`;
-    $("cmpRuns").innerHTML = block(other, a, sa, "Compared with") + block(cur, b, sb, "This run");
+    // what changed in the steps: the bars under it show the time, the tokens and the cost, so they aren't chips too
     const d = [];
     const ch = (what, x, y) => `${what} <s>${x}</s> → <b>${y}</b>`;
     if (sa.errors !== sb.errors) d.push(`${sb.errors > sa.errors ? "+" : "−"}${Math.abs(sb.errors - sa.errors)} error span${Math.abs(sb.errors - sa.errors) === 1 ? "" : "s"}`);
@@ -472,11 +581,7 @@
     for (const n of new Set(ta)) if (!tb.includes(n)) d.push(`− ${esc(n)}`);
     const ga = a.spans.find((s) => s.kind === "guardrail"), gb = b.spans.find((s) => s.kind === "guardrail");
     if (ga && gb && ga.name === gb.name && ga.verdict !== gb.verdict) d.push(ch(esc(gb.name), esc(verdict(ga.verdict)), esc(verdict(gb.verdict))));
-    d.push(ch(a.pasted || b.pasted ? "time" : "wait", wait(sa.end), wait(sb.end)));
-    if (sa.gap > 50 || sb.gap > 50) d.push(ch("nothing traced", wait(sa.gap), wait(sb.gap)));
-    const none = (s) => !s.tokens;  // a pasted trace without token counts has no cost to show, not a cost of $0
-    d.push(ch("tokens", none(sa) ? "not counted" : num(sa.tokens), none(sb) ? "not counted" : num(sb.tokens)));
-    d.push(ch("per 1,000 runs", none(sa) ? "—" : money(sa.cost), none(sb) ? "—" : money(sb.cost)));
+    if (!d.length) d.push("same steps");
     $("diffs").innerHTML = d.map((x) => `<li>${x}</li>`).join("");
     split(other, a, sa, cur, b, sb);
   }
