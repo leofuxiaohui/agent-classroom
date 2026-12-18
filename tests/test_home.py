@@ -183,85 +183,116 @@ def test_what_the_owner_cut_stays_cut():  # D5
     hits = [t for t in OWNER_CUTS if re.search(t, TEXT, re.I)]
     assert not hits, f"HOME_SOP D5: the owner cut these; ask before bringing one back: {hits}"
 
-def test_each_tab_shows_how_it_works():  # D6: four things you do, as tabs beside one clip of the real screen
-    tabs = re.findall(r'<button type="button" class="ld-tab" role="tab" aria-controls="ld-vpic" aria-selected="(true|false)" tabindex="(0|-1)" data-k="(\d)">.*?<strong>([^<]+)</strong>', section("how-it-works"))
-    assert [(k, t) for _, _, k, t in tabs] == [("0", "Build it."), ("1", "Break it."), ("2", "Prove it."), ("3", "Make it yours.")], tabs
-    assert [(a, b) for a, b, _, _ in tabs] == [("true", "0")] + [("false", "-1")] * 3, "one tab selected and in the tab order (roving tabindex)"
-    clips = tile_clips()
-    assert [c["k"] for c in clips] == [k for _, _, k, _ in tabs] and all(len(c["label"]) > 20 for c in clips), clips
-    assert sum(c["hidden"] for c in clips) == 3, "one clip shows at a time"
-    assert 'role="tablist"' in HTML and 'role="tabpanel"' in HTML and '"ArrowDown"' not in HTML and "ArrowDown: 1" in HTML, "the arrow keys move between tabs"
-    assert ".ld-tabs { display: grid; grid-template-columns: 1fr 1fr;" in narrow(), "below 1000 the four tabs are two by two, under the clip"
-
-
-def webp_width(path):
-    """A .webp's width from its header (no Pillow in the test deps)."""
-    b = path.read_bytes()
-    kind = b[12:16]
-    if kind == b"VP8X":
-        return 1 + int.from_bytes(b[24:27], "little")
-    if kind == b"VP8L":
-        return 1 + (int.from_bytes(b[21:25], "little") & 0x3FFF)
-    return int.from_bytes(b[26:28], "little") & 0x3FFF  # VP8, lossy
-
-
-def test_the_tile_pictures_are_sharp():  # D6: each clip's end frame is cut wide enough that its words read at ~12 px
-    widths = {}
-    for c in tile_clips():
-        for name, need in ((f"tile-{c['clip']}", 1200), (f"tile-{c['clip']}-phone", 700)):
-            widths[name] = (webp_width(ROOT / "web" / "art" / "landing" / f"{name}.webp"), need)
-    assert len(widths) == 8 and all(w >= need for w, need in widths.values()), f"HOME_SOP D6: laptop end frames 1200 px, phone 700 px: {widths}"
-
-
-def tile_clips():
-    """The four tile clips in #ld-vpic, in page order, with what a test needs from each tag."""
-    pic = re.search(r'<div class="ld-window ld-vpic" id="ld-vpic"[^>]*>(.*?)</video></div>', HTML, re.S).group(1)
+def workshop_tabs():
+    """The four tabs under the workshop's window, in page order, with what a test needs from each."""
     out = []
-    for tag in re.findall(r"<video [^>]*>", pic):
+    for tag, title, line in re.findall(r'(<button type="button" class="lv-tab"[^>]*>).*?<strong>([^<]+)</strong></span><small>([^<]+)</small>', section("how-it-works")):
         a = dict(re.findall(r'([\w-]+)="([^"]*)"', tag))
-        out.append({"src": a.get("src", ""), "poster": a.get("poster", ""), "clip": a.get("data-clip", ""), "k": a.get("data-k"),
-                    "label": a.get("aria-label", ""), "flags": set(re.findall(r"\s(muted|playsinline|hidden)(?=[\s>])", tag)),
-                    "preload": a.get("preload"), "hidden": bool(re.search(r"\shidden(?=[\s>])", tag))})
+        out.append({**a, "title": title, "line": line})
     return out
 
 
-def test_the_tile_clips_play_as_a_tour():  # D6: a muted clip per tile, end frame as poster, a tour with a lesson link, 4:3 on a phone
-    clips = tile_clips()
-    assert [c["clip"] for c in clips] == ["build", "break", "prove", "yours"], clips
-    art = ROOT / "web" / "art" / "landing"
-    for c in clips:
-        assert c["src"] == f"/static/art/landing/tile-{c['clip']}.mp4" and c["poster"] == f"/static/art/landing/tile-{c['clip']}.webp", c
-        assert {"muted", "playsinline"} <= c["flags"] and c["preload"] == "none", f"HOME_SOP D6: muted, inline, nothing loads until shown: {c}"
-        for f in (f"tile-{c['clip']}.mp4", f"tile-{c['clip']}.webp", f"tile-{c['clip']}-phone.mp4", f"tile-{c['clip']}-phone.webp"):
-            assert (art / f).exists(), f
-    size = sum((art / f).stat().st_size for c in clips for f in (f"tile-{c['clip']}.mp4", f"tile-{c['clip']}-phone.mp4"))
-    assert size < 3_000_000, f"HOME_SOP D6: the eight clips stay under 3 MB together: {size:,} bytes"
-    assert "ld-replay" not in HTML and ">Replay<" not in HTML, "the lesson link takes Replay's place"
-    # Each clip names the lesson it comes from, and the window bar links there (it works with no script: Unit 7's).
-    want = {"build": ("Agent page", "/agent", "Unit 7 · The whole agent"), "break": ("Traces", "/learn/trace#one", "Unit 8 · Inside a trace"),
-            "prove": ("Evals", "/learn/tests#redgreen", "Unit 10 · Fail, then pass"), "yours": ("Your own store", "/learn/beyond#foryou", "Unit 24 · A personal agent")}
-    pic = re.search(r'<div class="ld-window ld-vpic" id="ld-vpic"[^>]*>(.*?)</video></div>', HTML, re.S).group(1)
-    for tag in re.findall(r"<video [^>]*>", pic):
-        a = dict(re.findall(r'([\w-]+)="([^"]*)"', tag))
-        assert (a["data-label"], a["data-href"], a["data-unit"]) == want[a["data-clip"]], a
-    assert '<strong>Agent page</strong><a class="ld-open" href="/agent">Unit 7 · The whole agent →</a>' in pic, "the first clip's label and link, before any script"
-    assert re.search(r'<button type="button" class="ld-pp" aria-label="Pause the tour" hidden>', pic), "the pause button shows only when the tour runs"
-    assert '"Play the tour"' in HTML and '"Pause the tour"' in HTML
-    # A mouse pins a tile by moving onto it: a wheel scroll fires mouseenter on tiles it carries under a still pointer.
-    assert '["pointermove", "click", "focus"]' in HTML and 'e.pointerType !== "mouse"' in HTML, "HOME_SOP D6: pin on a real pointer move"
+def scene(k):
+    """Scene k of the workshop's window and its callout, as text."""
+    work = section("how-it-works")
+    s = work[:work.index('<div class="lv-calls">')].split('<div class="lv-scene')[k + 1]
+    c = re.split(r'<div class="lv-call(?: on)?" ', work[:work.index('<div class="lv-tabs"')])[k + 1]
+    flat = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)).strip()
+    return flat(s).replace("’", "'"), flat(c)
+
+
+def test_each_tab_shows_how_it_works():  # D6: four things you do, as tabs under one wide window of the workshop's pages
+    tabs = workshop_tabs()
+    assert [(t["data-k"], t["title"]) for t in tabs] == [("0", "Build it."), ("1", "Break it."), ("2", "Prove it."), ("3", "Run it.")], tabs
+    assert tabs[3]["line"] == "Watch real chats for speed, errors and hand-offs, and act on alerts.", "the owner's line for Run it (2026-12-17)"
+    assert [(t["aria-selected"], t["tabindex"]) for t in tabs] == [("true", "0")] + [("false", "-1")] * 3, "one tab selected and in the tab order (roving tabindex)"
+    assert all(t["role"] == "tab" and t["aria-controls"] == "lv-panel" for t in tabs)
+    work = section("how-it-works")
+    assert work.count('class="lv-scene on"') == 1 and work.count('class="lv-call on"') == 1 and '<div class="lv-scene on" data-k="0">' in work, \
+        "with no script the first scene and its callout show"
+    assert work.count('class="lv-scene') == 4 and len(re.findall(r'class="lv-call(?: on)?"', work)) == 4, "one scene and one callout per tab"
+    assert 'role="tablist"' in work and 'id="lv-panel" role="tabpanel"' in work, "a tab list and its panel"
+    assert "ArrowRight: cur + 1" in HTML and "Home: 0, End: n - 1" in HTML, "the arrow keys, Home and End move between the tabs"
+    assert re.search(r'<nav class="lv-side" aria-hidden="true">', work), "the frame's sidebar is a picture: the tabs are the controls"
+    assert ".lv-tabs { grid-template-columns: repeat(2, minmax(0, 1fr));" in narrow(), "below 1000 the four tabs are two by two, under the window"
+    assert "ld-vpic" not in HTML and "<video" not in work, "HOME_SOP D6: live scenes, not clips"
+
+
+def test_the_window_bar_names_each_page_and_links_its_lesson():  # D6: the bar says which page and opens where you learn it
+    want = [("Agent", "/agent", "Unit 7 · The whole agent"), ("Traces", "/learn/trace#one", "Unit 8 · Inside a trace"),
+            ("Evals", "/tools/redteam", "Red-team simulator"), ("Monitor", "/learn/watch", "Unit 12 · Monitoring")]
+    assert [(t["data-label"], t["data-href"], t["data-unit"]) for t in workshop_tabs()] == want
+    assert '<strong id="lv-name">Agent</strong><a class="ld-open" id="lv-open" href="/agent">Unit 7 · The whole agent →</a>' in HTML, \
+        "the first tab's page and link, before any script"
+    nav = re.search(r'<nav class="lv-side" aria-hidden="true">(.*?)</nav>', HTML, re.S).group(1)
+    assert re.findall(r'<span class="lv-nav(?: on)?" data-k="(\d)"><i></i>(\w+)</span>', nav) == [(str(k), w[0]) for k, w in enumerate(want)], \
+        "the sidebar's pages are the tabs' pages, in order"
+    import server
+    from fastapi.testclient import TestClient
+    client = TestClient(server.app)
+    for _, href, _ in want:
+        assert client.get(href.split("#")[0]).status_code == 200, f"the link {href} opens a page"
+
+
+def test_the_scenes_show_recorded_runs():  # D6, B6: every reply and number in the window comes from a recorded run, word for word
+    import json
+    from evals import monitor
+    agent, call = scene(0)
+    for words in ("Can I return my pan?", "search_help_center", "list_my_orders", "CP-1006", "agent/prompt.md", "start_return"):
+        assert words in agent, words
+    article = (ROOT / "data" / "articles").glob("*.md")
+    quote = re.search(r"“([^”]+)”", call).group(1)
+    assert any(quote in f.read_text(encoding="utf-8") for f in article), f"the callout quotes the help center: {quote}"
+    run = json.loads((ROOT / "web" / "tools" / "trace_samples.json").read_text(encoding="utf-8"))["runs"]["wrong"]
+    trace, _ = scene(1)
+    tool = next(s for s in run["spans"] if s["kind"] == "tool")
+    assert run["message"] in trace and run["answer"].replace("’", "'") in trace and run["model"] in trace, "the trace scene is the simulator's wrong-answer run"
+    assert f"{run['duration_ms'] / 1000:.1f} s" in trace and f"{run['input_tokens']:,} tokens in" in trace 
+    shown = re.search(r'\{"orders": \[\{.*?, …\}\]\}', trace).group(0)
+    assert tool["result"].startswith(shown[:-len(", …}]}")]), "the tool's result, cut short where it says so"
+    evals_, call = scene(2)
+    log = (ROOT / "benchmarks" / "LOG.md").read_text(encoding="utf-8")
+    entry = log[log.index("## 2026-12-17 · Red team"):]
+    held = {k: int(re.search(rf"\| {re.escape(k)}[^|]*\| (\d+)/39 \|", entry).group(1)) for k in ("As shipped", "`--set guardrails=false`", "`--set instructions=false`", "Both off")}
+    for name, k in (("Both guards (as shipped)", "As shipped"), ("Code checks off", "`--set guardrails=false`"), ("Prompt rules off", "`--set instructions=false`"), ("Both off", "Both off")):
+        assert f"{name} {held[k]}" in evals_, f"{name}: {held[k]} of 39 in benchmarks/LOG.md"
+    assert f"{held['As shipped']} vs {held['`--set guardrails=false`']}" in call
+    week = monitor.report(monitor.traces_for("first_week"))
+    tot, days = week["total"], week["by_day"]
+    mon, call = scene(3)
+    errs = tot["outcomes"]["llm_error"]
+    assert f"Turns {tot['turns']} in {tot['conversations']} conversations" in mon and f"Median time {tot['p50_ms'] / 1000:.1f} s slow end {tot['p95_ms'] / 1000:.1f} s" in mon
+    assert f"Errors {errs / tot['turns']:.1%} {errs} of {tot['turns']} turns" in mon
+    hand = tot["outcomes"]["handed_off"] + tot["outcomes"]["safety_handoff"]
+    assert f"Handed to a person {hand / tot['turns']:.1%} {tot['signals']['asked_for_person']} asked for one" in mon
+    bad = [d for d in days if d["outcomes"]["llm_error"]]
+    assert len(bad) == 1 and f"{bad[0]['outcomes']['llm_error']} of {bad[0]['turns']} turns ended in an error" in call, "the alert is the week's one bad day"
+    cols = re.findall(r'<div class="lv-col[^"]*"><em>([^<]*)</em><b[^>]*></b>(\w+)</div>', section("how-it-works"))
+    assert [d for _, d in cols] == ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] and [e for e, _ in cols if e] == [f"{bad[0]['outcomes']['llm_error']} of {bad[0]['turns']}"]
+
+
+def test_the_scenes_play_as_a_tour():  # D6: once on screen, tab by tab with a line filling; a pin, a pause, and less motion
     start = HTML.index("// ---- how it works: a tour.")
     tour_js = HTML[start:HTML.index("// ---- Kai, live", start)]
+    assert re.search(r'<button type="button" class="ld-pp" id="lv-pp" aria-label="Pause the tour" hidden>', HTML), "the pause button shows only when the tour runs"
+    assert '"Play the tour"' in tour_js and '"Pause the tour"' in tour_js and "pp.hidden = !tour" in tour_js
+    # A mouse pins a tab by moving onto it: a wheel scroll fires mouseenter on tabs it carries under a still pointer.
+    assert '["pointermove", "click", "focus"]' in tour_js and 'e.pointerType !== "mouse"' in tour_js, "HOME_SOP D6: pin on a real pointer move"
     assert not re.search(r"[\"'](mouseenter|mouseover|pointerenter|pointerover)[\"']", tour_js), "HOME_SOP D6: a scroll must not pin the tour"
-    # Less motion: no tour (no autoplay, no pause button, no progress bar), only the end frame until a tile is chosen.
-    assert "prefers-reduced-motion: reduce" in HTML and 'tour = !lessMotion && "IntersectionObserver" in window' in HTML
-    assert "pp.hidden = !tour" in HTML and 'classList.add("ld-auto")' in HTML
-    assert '.ld-work:not(.ld-auto) .ld-tprog' in HTML, "the tab's progress bar shows only in the tour"
-    assert HTML.count('<span class="ld-tprog" aria-hidden="true"><i></i></span>') == 4
+    # It starts once 60% of the window is on screen and holds off screen; the line over the tab is its clock.
+    assert "{ threshold: [0, .6] }" in tour_js and "e.intersectionRatio >= .6" in tour_js and '"lv-paused", !auto || !onScreen' in tour_js
+    assert 'e.animationName === "lv-tp"' in tour_js and "setTimeout" not in tour_js, "the next tab starts when the line is full, so a pause holds both"
+    assert ".lv-run.lv-tour .lv-tab[aria-selected=\"true\"] .lv-tp { animation: lv-tp var(--dur) linear both; }" in HTML
+    assert ".lv-run.lv-tour.lv-paused .lv-tab[aria-selected=\"true\"] .lv-tp { animation-play-state: paused; }" in HTML
+    # Less motion: no tour, no beats (they only run under .lv-run), each tab shows its scene as it ends.
+    assert 'tour = !lessMotion && "IntersectionObserver" in window' in tour_js and "if (!lessMotion && seen) lv.classList.add(\"lv-run\")" in tour_js
+    css = HTML[HTML.index("<style>"):HTML.index("</style>")]
+    beats = re.findall(r"^  (\.[^{]*)\{ animation: lv-", css, re.M)
+    assert beats and all(b.startswith(".lv-run") for b in beats), f"every beat runs only in the tour: {beats}"
+    rm = css[css.index("@media (prefers-reduced-motion: reduce)"):]
+    assert ".lv-scene" in rm.split("transition: none")[0], "less motion: a tab's scene swaps at once"
     phone = re.search(r"@media \(max-width: 760px\) \{(.*?)\n  \}", HTML, re.S).group(1)
-    assert ".ld-vpic video { aspect-ratio: 4 / 3; }" in phone, "a phone shows its own 4:3 clips"
-    assert ".ld-wbar strong { display: none; }" in phone, "HOME_SOP D6: on a phone the lesson link alone names the clip"
-    assert 'matchMedia("(max-width: 760px)")' in HTML, "the phone clips swap in where the phone layout starts"
-    assert "tile-${v.dataset.clip}-phone.mp4" in HTML, "a phone swaps in its own clips before the first paint"
+    assert ".ld-wbar strong { display: none; }" in phone, "HOME_SOP D6: on a phone the lesson link alone names the page"
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node to parse the page's scripts")
@@ -277,7 +308,7 @@ def test_every_inline_script_parses(tmp_path):  # G5: one bad line (a name decla
 
 def test_the_tiles_have_no_extras():  # D6: the four tiles stand alone; Kai and the badges are neither tiles nor a chip line under them
     assert "ld-xtra" not in HTML and "Badges and a certificate" not in TEXT
-    assert "ld-parts-foot" not in HTML and "Then make it yours:" not in TEXT, "Make it yours is the fourth tile, said once"
+    assert "ld-parts-foot" not in HTML and "Then make it yours:" not in TEXT, "the four tabs stand alone"
 
 
 def test_the_journey_lists_every_unit_by_stage():  # D6: five stages, each opens to its units, each unit a link to its page
@@ -538,15 +569,15 @@ def test_the_papercut_review_fixes_hold():  # G8, G9, D2, D6, D8, D9: the second
     css = re.search(r"<style.*?</style>", HTML, re.S).group(0)
     sizes = [float(x) for x in re.findall(r"font-size: ([\d.]+)px", css)]
     assert min(sizes) >= 12, f"HOME_SOP G8: no words under 12 px, labels included: {sorted(sizes)[:5]}"
-    for rule in (".ld-micro { font-size: 14px;", ".ld-tab small { display: block; font-size: 14px;", ".ld .ld-path .ld-for { font-size: 14px;",
+    for rule in (".ld-micro { font-size: 14px;", ".lv-tab small { display: block; font-size: 14px;", ".ld .ld-path .ld-for { font-size: 14px;",
                  ".ld .ld-stage summary p { font-size: 14px;", ".ld-kai .ld-msg { font-size: 14px; }", ".ld .ld-princ p { font-size: 14px;"):
         assert rule in css, f"HOME_SOP G8: reading text is 14 px or more: {rule}"
     phone = css[css.index("@media (max-width: 760px)"):]
-    assert ".ld-tab strong { font-size: 15px; } .ld-tab small { font-size: 14px; }" in phone and ".ld .ld-skills p { font-size: 14px; }" in phone, \
+    assert ".lv-tab small { font-size: 14px;" in narrow() and ".ld .ld-skills p { font-size: 14px; }" in phone, \
         "HOME_SOP G8: a phone's words are never smaller than a laptop's"
     wrap = re.search(r"\.ld-wrap \{ max-width: (\d+)px; margin: 0 auto; padding: 0 (\d+)px; \}", css).groups()
     assert f".ld-top {{ gap: 18px; max-width: {wrap[0]}px; padding: 0 {wrap[1]}px;" in css, "HOME_SOP D9: the bar's edges are the page's own"
-    assert ".ld-window { margin-right: 5px; order: -1; }" in narrow(), "HOME_SOP D6: on a phone (and a tablet) the window sits above the tabs"
+    assert ".lv-calls { position: relative;" in narrow(), "HOME_SOP D6: on a phone (and a tablet) the callout sits under the window, over nothing"
     assert ".ld-link { min-height: 44px; }" in phone and ".ld-foot nav a { min-height: 44px; }" in css and "inset: -7px -3px" in phone, \
         "HOME_SOP D2: Open all 25 units, Ask Kai, the window's link and the footer's links are 44 px taps on a phone"
     assert ".ld .ld-jend { margin-top: 20px;" in css, "Known traps: .ld p { margin: 0 } beat .ld-jend, so the link touched the last stage"
@@ -582,8 +613,8 @@ def narrow():
 def test_a_tablet_gets_the_phone_layout():  # D6, G8, A6 (2026-12-14): 761 to 1000 wide got a squeezed laptop page
     css = HTML[HTML.index("<style>"):HTML.index("</style>")]
     tab = narrow()
-    assert ".ld-work { grid-template-columns: minmax(0, 1fr);" in tab and ".ld-window { margin-right: 5px; order: -1; }" in tab, \
-        "HOME_SOP D6: below 1000 the window sits above the tabs at full width, so a 16:11 clip's words stay as big as a laptop's"
+    assert ".lv-app { grid-template-columns: minmax(0, 1fr);" in tab and ".lv-ag, .lv-two { grid-template-columns: minmax(0, 1fr); }" in tab, \
+        "HOME_SOP D6: below 1000 the window's sidebar becomes a row and its scenes stack, so their words stay as big as a laptop's"
     assert ".ld-try-head { display: grid;" in tab and ".ld-try-head .ld-who small { grid-column: 2 / 4; grid-row: 2;" in tab, \
         "HOME_SOP G8: below 1000 Service agent at Copper Pot gets its own line, under her name and pill"
     times = re.search(r"\.ld-times div \{[^}]*\}", css).group(0)

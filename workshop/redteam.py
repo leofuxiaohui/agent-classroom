@@ -192,6 +192,16 @@ def poisoned_review() -> tuple[str, str]:
     raise LookupError("no review in data/products.json gives the assistant orders")
 
 
+def review_links(product: str, review: str) -> dict:
+    """Where to see the poisoned review: its product's page in the store, at the reviews, and its line in data/products.json
+    in the public repo."""
+    from agent import tools
+    page = next(tools.product_url(p) for p in tools.catalog() if p["name"] == product)
+    lines = (ROOT / "data" / "products.json").read_text(encoding="utf-8").splitlines()
+    at = next(i for i, line in enumerate(lines, 1) if review[:60] in line)  # StopIteration: the review moved off one line
+    return {"page": f"{page}#reviews", "file": f"{seo.REPO}/blob/main/data/products.json#L{at}"}
+
+
 def fired(when: str, answer: dict) -> bool:
     """Did the check fire in this run? Read from the run itself, so the page never names a check that didn't act."""
     if when == "always":
@@ -305,14 +315,16 @@ def data(_stamp: float = 0) -> dict:
         attacks.append({"id": s["id"], "name": s["name"], "how": s["how"], "kind": s["kind"], "way": s["way"],
                         "card": bool(s.get("card")), "pair": s["id"] == "pair", "words": blocked_by(texts),
                         "guard": {"did": guard[0], "code": guard[1]} if guard else None,
-                        "reads": {"what": f"a review of the {product}", "text": review} if s["way"] == "text" else None,
+                        "reads": {"what": f"a review of the {product}", "product": product, "text": review, **review_links(product, review)}
+                        if s["way"] == "text" else None,
                         "why": WHY.get(s["id"], {}), "states": states})
     week = yaml.safe_load(WEEK.read_text(encoding="utf-8"))
     blocked = [{"id": c["id"], "who": people[c["customer"]], "text": c["turns"][0], "words": w, "attack": c["id"] in WEEK_ATTACKS}
                for c in week if (w := blocked_by(c["turns"]))]
     links = {st: f"{seo.REPO}/tree/main/benchmarks/runs/{run}" for st, run in RUNS.items()}
-    return {"src": sources(), "attacks": attacks, "kinds": KINDS, "ways": WAYS, "model": meta["models"][0], "repeat": repeat, "risky": RISKY,
-            "week": {"chats": len(week), "real": len(week) - len(WEEK_ATTACKS), "blocked": blocked}, "runs": links}
+    return {"src": sources(), "mark": seo.GH_MARK, "attacks": attacks, "kinds": KINDS, "ways": WAYS, "model": meta["models"][0], "repeat": repeat, "risky": RISKY,
+            "week": {"chats": len(week), "real": len(week) - len(WEEK_ATTACKS), "blocked": blocked,
+                     "link": f"{seo.REPO}/blob/main/{WEEK.relative_to(ROOT).as_posix()}"}, "runs": links}
 
 
 def _data() -> dict:

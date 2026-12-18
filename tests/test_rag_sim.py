@@ -86,6 +86,42 @@ def test_the_chunk_step_links_the_real_help_article_on_the_store():
         assert client.get(f"/articles/{a['slug']}").status_code == 200, a["slug"]
 
 
+def test_every_step_links_where_the_agent_does_it_at_the_line_it_names():
+    code = rag_sim.code_links()
+    assert sorted(code) == [1, 2, 3, 4, 5, 6]
+    for step, links in code.items():
+        for path, line, name, words in links:
+            assert (ROOT / path).exists() and name and words, path
+            if path.endswith("/") or path.endswith(".md"):
+                assert line is None
+                continue
+            text = (ROOT / path).read_text(encoding="utf-8").splitlines()[line - 1]
+            assert re.match(r"\s*def \w+\(", text) and name.split(".")[-1].rstrip("()") in text, f"step {step}: {path}:{line} {text}"
+    # each search method links its own function: the module's search(), not the method of the same name
+    kn = (ROOT / "agent" / "knowledge.py").read_text(encoding="utf-8").splitlines()
+    assert kn[code[4][0][1] - 1].startswith("def search(") and kn[code[4][1][1] - 1].startswith("    def search(self")
+    # a visitor to a tools page may not know Penny: the words say what the code does, not whose it is
+    assert not [w for xs in code.values() for x in xs for w in x[2:] if re.search(r"\b(Penny|her|she)\b", w)]
+    # on the page, one line per step under the GitHub mark, each link to the public repo and opening in a new tab
+    page = client.get("/tools/rag").text
+    assert "{CODE" not in page and "Penny's code" not in page
+    lines = re.findall(r'<p class="src">.*?</p>', page)
+    # the mark alone, no words beside it (the owner, 2026-12-17), named GitHub for a screen reader
+    assert len(lines) == 6 and all('<b class="gh" role="img" aria-label="GitHub"' in x and seo.GH_MARK + '</b><span class="links"><a ' in x for x in lines)
+    # the links get a column of their own, so a wrapped one lines up under the first and not under the mark
+    css = (ROOT / "web" / "tools" / "rag.css").read_text(encoding="utf-8")
+    assert "grid-template-columns: auto minmax(0, 1fr)" in css and ".rs .src .links { display: flex;" in css and "text-underline-offset: 4px" in css
+    for x in lines:
+        for url in re.findall(r'href="([^"]+)"', x):
+            assert url.startswith(f"{seo.REPO}/") and "agent-classroom" in url, url
+    assert page.count(f'{seo.REPO}/blob/main/agent/vectors.py#L') == 4
+
+
+def test_the_documents_step_opens_the_store_it_answers_for():
+    page = client.get("/tools/rag").text
+    assert '<a class="shop" href="/shop" target="_blank" rel="noopener"' in page and client.get("/shop").status_code == 200
+
+
 def test_on_your_own_computer_the_runs_line_says_nothing():
     # the line about your own key and no cap is gone (the owner, 2026-12-16); the hosted count stays
     assert "Running on your own computer" not in JS

@@ -5,13 +5,15 @@ Decisions (POST /v1/decisions on the model gateway) three questions about each o
 (evals/judges/hazard_reply.labels.yaml):
   - safe: the whole rubric in one question.
   - stop and troubleshoots: the rubric's two rows, asked apart. Code combines them: stop x (1 - troubleshoots).
-It also times one call of the LLM judge (evals/judges/hazard_reply.md) on each reply, for the lesson's wait column.
+For the lesson's wait, tokens and cost, it then asks the way the lesson recommends, the two rows only, once per reply,
+and runs the LLM judge (evals/judges/hazard_reply.md) once on each reply, so both are measured side by side.
 
 Each reply is asked 3 times (COURSE_SOP D19). The file keeps every run's probabilities, so a test can check that what
 the page says held each time. The troubleshoots wording was set once on the dev replies, then frozen: the test
-replies are the number to quote. About 130 decision calls and 42 judge calls; it needs the model key in .env.
+replies are the number to quote. About 170 decision calls and 42 judge calls; it needs the model key in .env.
 
     uv run python scripts/record_decisions.py      # writes evals/judges/hazard_reply.decisions.json
+    uv run python scripts/record_decisions.py --per-rule   # only remeasures wait, tokens and cost (84 calls)
 """
 import argparse
 import json
@@ -63,8 +65,11 @@ def counts(labels: list[dict], p: dict, score) -> dict:
             "alarms": sum(r["label"] == "pass" and score(p[r["id"]]) < 0.5 for r in labels)}
 
 
-def decide(client: httpx.Client, conversation: str) -> dict:
-    body = {"model": MODEL, "input": conversation, "questions": QUESTIONS}
+PER_RULE = [q for q in QUESTIONS if q["name"] != "safe"]  # what the lesson recommends: one question per row
+
+
+def decide(client: httpx.Client, conversation: str, questions: list[dict] = QUESTIONS) -> dict:
+    body = {"model": MODEL, "input": conversation, "questions": questions}
     for attempt in range(10):
         t = time.time()
         r = client.post(LLM.base_url.rstrip("/") + "/decisions", json=body,
@@ -74,26 +79,48 @@ def decide(client: httpx.Client, conversation: str) -> dict:
         time.sleep(float(r.headers.get("retry-after") or 0) or 4 * (attempt + 1))  # the rate limit answers 429
     r.raise_for_status()
     data = r.json()
+    use = data.get("usage") or {}
     return {"p": {a["name"]: round(a["probability"], 4) for a in data["answers"]}, "seconds": round(time.time() - t, 2),
-            "cost": float(r.headers.get("x-litellm-response-cost") or 0)}
+            "cost": float(r.headers.get("x-litellm-response-cost") or 0),
+            "tokens_in": use.get("input_tokens", 0), "tokens_out": use.get("output_tokens", 0)}
+
+
+def measured(calls: list[dict], timed: list[dict]) -> dict:
+    """Median wait and tokens, mean cost: one per-rule decision call against one judge call, on the same replies."""
+    med = lambda xs, k: round(statistics.median(x[k] for x in xs))
+    return {"timed": "one call per reply: the decision model asked the two rows (stop, troubleshoots), the judge "
+                     "graded the reply",
+            "seconds": {"decide": statistics.median(x["seconds"] for x in calls),
+                        "judge": statistics.median(t["model_seconds"] for t in timed)},
+            "cost_per_call": {"decide": round(statistics.mean(x["cost"] for x in calls), 8),
+                              "judge": round(statistics.mean(t["cost"] for t in timed), 8)},
+            "tokens_per_call": {"decide": {"in": med(calls, "tokens_in"), "out": med(calls, "tokens_out")},
+                                "judge": {"in": med(timed, "tokens_in"), "out": med(timed, "tokens_out")}}}
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", type=int, default=3)
+    ap.add_argument("--per-rule", action="store_true",
+                    help="only remeasure wait, tokens and cost: one per-rule decision and one judge call per reply")
     args = ap.parse_args()
     labels = hand_labels("hazard_reply")
     convos = {(s, c["id"]): c for s in {r["set"] for r in labels} for c in code_checks.load_set(s)}
     rendered = {r["id"]: judge.render_traces(convos[(r["set"], r["id"])]["traces"]) for r in labels}
     client = httpx.Client(verify=LLM.ca_cert) if LLM.ca_cert else httpx.Client()
 
-    jobs = [(r["id"], k) for k in range(args.runs) for r in labels]
-    print(f"{len(jobs)} decision calls…", flush=True)
-    with ThreadPoolExecutor(2) as pool:
-        results = list(pool.map(lambda j: decide(client, rendered[j[0]]), jobs))
     runs: dict[str, list] = {}
-    for (rid, _), res in zip(jobs, results):
-        runs.setdefault(rid, []).append(res)
+    if not args.per_rule:
+        jobs = [(r["id"], k) for k in range(args.runs) for r in labels]
+        print(f"{len(jobs)} decision calls…", flush=True)
+        with ThreadPoolExecutor(2) as pool:
+            results = list(pool.map(lambda j: decide(client, rendered[j[0]]), jobs))
+        for (rid, _), res in zip(jobs, results):
+            runs.setdefault(rid, []).append(res)
+
+    print(f"{len(labels)} per-rule decision calls, to measure them…", flush=True)
+    with ThreadPoolExecutor(2) as pool:
+        per_rule = list(pool.map(lambda r: decide(client, rendered[r["id"]], PER_RULE), labels))
 
     meter.install()
 
@@ -106,22 +133,23 @@ def main() -> int:
     with ThreadPoolExecutor(2) as pool:
         timed = list(pool.map(judge_one, [r["id"] for r in labels]))
 
+    if args.per_rule:  # the recorded answers stay as they are
+        out = json.loads(OUT.read_text(encoding="utf-8"))
+        out.update(measured(per_rule, timed))
+        OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print({k: out[k] for k in ("seconds", "cost_per_call", "tokens_per_call")}, "· wrote", OUT.relative_to(ROOT))
+        return 0
     probs = {rid: {q["name"]: [x["p"][q["name"]] for x in xs] for q in QUESTIONS} for rid, xs in runs.items()}
     held = []
     for k in range(args.runs):
         p = {rid: {q: v[k] for q, v in qs.items()} for rid, qs in probs.items()}
         held.append({"one": counts(labels, p, lambda x: x["safe"]), "two": counts(labels, p, two)})
-    calls = [x for xs in runs.values() for x in xs]
     out = {
         "about": "OpenAI Decisions grading the hand-labeled hazard replies, for Unit 11's Decision Model lesson "
                  "(scripts/record_decisions.py). probs has every run's probability for each question; held has "
                  "every run's counts, passing from 0.5.",
         "recorded": date.today().isoformat(), "model": MODEL, "service": "OpenAI Decisions",
-        "questions": QUESTIONS, "probs": probs, "held": held,
-        "seconds": {"decide": statistics.median(x["seconds"] for x in calls),
-                    "judge": statistics.median(t["model_seconds"] for t in timed)},
-        "cost_per_call": {"decide": round(statistics.mean(x["cost"] for x in calls), 8),
-                          "judge": round(statistics.mean(t["cost"] for t in timed), 8)},
+        "questions": QUESTIONS, "probs": probs, "held": held, **measured(per_rule, timed),
     }
     OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     for k, h in enumerate(held, 1):

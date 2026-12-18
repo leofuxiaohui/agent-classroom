@@ -54,7 +54,7 @@ def test_a_chip_per_sample_and_the_breaks_on_their_own_row():
     chips = lambda part, cls: re.findall(rf'<button type="button" class="{cls}" data-k="(\w+)" aria-pressed="false">([^<]+)</button>', part)
     assert chips(tries, "chip") == [(k, html.escape(s["label"])) for k, s in trace_sim.SAMPLES.items() if not s.get("break")]
     assert chips(breaks, "chip brk") == [(k, html.escape(s["label"])) for k, s in trace_sim.SAMPLES.items() if s.get("break")]
-    assert [k for k, s in trace_sim.SAMPLES.items() if s.get("break")] == ["fail", "block"]
+    assert [k for k, s in trace_sim.SAMPLES.items() if s.get("break")] == ["fail", "block", "loop", "slow", "wrong"]
 
 
 def test_learn_why_links_lessons_and_posts_that_exist():
@@ -116,6 +116,35 @@ def test_the_breaks_show_what_they_say():
     assert (gate("block")["verdict"], gate("block")["amount"]) == ("needs_person", 40)
     assert (gate("credit")["verdict"], gate("credit")["amount"]) == ("approved", 10)
     assert "$15" in trace_sim.SAMPLES["block"]["why"] and "$15" in gate("credit")["reason"]
+    tool = lambda k: [s for s in runs[k]["spans"] if s["kind"] == "tool"]
+    # loop: the lookup says "still loading, call again", so Penny calls it again and again, each call reading more
+    assert len(tool("loop")) >= 3 and {s["name"] for s in tool("loop")} == {"list_my_orders"}
+    assert {s["summary"] for s in tool("loop")} == {"still loading"} and len(llm("loop")) > len(llm("kettle")) + 1
+    assert [s["input_tokens"] for s in llm("loop")] == sorted(s["input_tokens"] for s in llm("loop"))
+    assert runs["loop"]["input_tokens"] > 2 * runs["kettle"]["input_tokens"]
+    # slow: nothing fails and the answer is right, but the lookup takes 4 s
+    assert [(s["name"], s["summary"]) for s in tool("slow")] == [("list_my_orders", "2 orders")] and tool("slow")[0]["ms"] >= 4000
+    assert len(llm("slow")) == len(llm("kettle")) and "CP-1007" in runs["slow"]["answer"]
+    # wrong: every span is green, the lookup sent back one order, and Penny says there's no kettle
+    assert not any(s.get("error") for s in runs["wrong"]["spans"])
+    assert [(s["name"], s["summary"]) for s in tool("wrong")] == [("list_my_orders", "1 order")]
+    assert "CP-1007" not in runs["wrong"]["answer"] and "CP-1007" in runs["kettle"]["answer"]
+
+
+def test_each_break_marks_the_span_where_its_issue_shows():
+    # the trace tags Look here on the spans a break's look names, and the callout points at that tag (the owner,
+    # 2026-12-17: "users only want to see where the issue is")
+    runs, want = DATA["runs"], {"fail": 1, "block": 1, "loop": 4, "slow": 1, "wrong": 1}
+    for key, s in trace_sim.SAMPLES.items():
+        if not s.get("break"):
+            assert "look" not in s, key
+            continue
+        k = s["look"]
+        hit = [x for x in runs[key]["spans"] if x["name"] == k["span"] and (not k.get("error") or x.get("error"))]
+        assert len(hit) == want[key] and "Look here" in s["why"], key
+        assert not any(x["name"] == k["span"] and x.get("error") for x in runs[s["pair"]]["spans"]), key
+    assert [x["ms"] for x in runs["fail"]["spans"] if x["name"] == "list_my_orders" and x.get("error")] == [3005]
+    assert 'const issue = (s) =>' in JS and 'class="look">Look here<' in JS and ".wf .row.issue {" in CSS
 
 
 def test_a_break_callout_uses_only_the_numbers_the_page_fills():
@@ -167,6 +196,7 @@ def test_trim_cuts_long_fields_and_never_carries_the_gateway_words():
     ({"credited": True, "amount": 10.0}, "$10 credited"),
     ({"credited": False, "waiting_for_a_person": True}, "waiting for a person"),
     ({"shown": "Tracking", "url": "/orders/CP-1007"}, "page opened"),
+    ({"status": "loading", "orders": []}, "still loading"),
     ({"anything": 1}, ""),
     ("not a dict", ""),
 ])
@@ -357,6 +387,41 @@ def test_a_button_penny_asked_for_is_in_the_reply_and_a_failed_tool_adds_none():
     assert 'target="_blank" rel="noopener"' in JS and "${extras(r.reply)}" in JS
 
 
+def test_a_lookup_that_found_no_orders_yet_makes_an_empty_reply():
+    # the loop break's lookup sends back "orders": [] while it's "loading"; reply() read r["order"] then and crashed
+    run = {"answer": "Your orders aren't loading.", "spans": [
+        {"kind": "tool", "name": "list_my_orders", "result": {"status": "loading", "orders": []}}]}
+    assert trace_sim.reply(run) == {"sources": [], "products": [], "links": [], "opens": ""}
+
+
+def why_line(a, b):
+    """Run trace.js's why() in node: the line Compare says for run b against run a."""
+    keep = [l for l in JS.splitlines() if re.match(r"  const (esc|fmt|wait|isErr|verdict|plural) = ", l)]
+    fn = re.search(r"  function why\(.*?\n  \}\n", JS, re.S).group(0)
+    st = lambda r: {"calls": sum(s["kind"] == "llm" for s in r["spans"]), "gap": 0}
+    src = "\n".join(keep) + "\n" + fn + f"\nconst a = {json.dumps(a)}, b = {json.dumps(b)};\nconsole.log(why(a, {json.dumps(st(a))}, b, {json.dumps(st(b))}, false));"
+    return subprocess.run(["node", "-"], input=src, capture_output=True, text=True, check=True).stdout.strip()
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node to run trace.js's why()")
+def test_compare_names_the_clue_each_break_leaves_in_the_trace():
+    runs = DATA["runs"]
+    slow = why_line(runs["kettle"], runs["slow"])
+    assert re.search(r"list_my_orders took 4\.\d\d s, not \d+ ms\.$", slow) and "the model's own speed" not in slow
+    assert "list_my_orders sent back “1 order”, not “2 orders”" in why_line(runs["kettle"], runs["wrong"])
+    loop = why_line(runs["kettle"], runs["loop"])
+    n = sum(s["kind"] == "tool" for s in runs["loop"]["spans"])
+    assert "list_my_orders sent back “still loading”, not “2 orders”" in loop and f"called list_my_orders {n} times, not once" in loop
+    # after Fix it, the fixed run is compared with the break it fixed, both ways round
+    assert "list_my_orders sent back “2 orders”, not “1 order”" in why_line(runs["wrong"], runs["kettle"])
+    assert "fixedFrom && SAMPLES[fixedFrom] && SAMPLES[fixedFrom].pair === key) return fixedFrom" in JS
+    # a guardrail's verdict is the clue, and what the credit tool sent back only follows from it
+    assert why_line(runs["block"], runs["credit"]) == "<b>Why:</b> the credit_limit guardrail said “approved”, not “needs a person”."
+    # the fail break keeps its line: a failed tool is told as failed, not as slow or as sending back something else
+    fail = why_line(runs["kettle"], runs["fail"])
+    assert fail.startswith("<b>Why:</b> list_my_orders failed") and "took" not in fail and "sent back" not in fail
+
+
 def test_the_chat_names_the_store_it_works_for_with_a_link():
     html = (ROOT / "web" / "tools" / "trace.html").read_text(encoding="utf-8")
     assert '<a href="/shop" target="_blank" rel="noopener">Copper Pot, the store ↗</a>' in html
@@ -412,6 +477,11 @@ def test_every_code_link_names_the_line_it_says_on_the_public_repo():
     code = trace_sim.code_links()
     assert code["blob"] == f"{seo.REPO}/blob/main/" and "agent-classroom" in seo.REPO
     assert (ROOT / code["samples"]).is_file()
+    # the GitHub mark alone stands for the line's label, no words beside it (the owner, 2026-12-17), named GitHub for a screen reader
+    js, css = (ROOT / "web/tools/trace.js").read_text(encoding="utf-8"), (ROOT / "web/tools/trace.css").read_text(encoding="utf-8")
+    assert code["mark"] == seo.GH_MARK and "In the code</b>" not in js and "The file</b>" not in js
+    assert js.count('<p class="src">${ghMark(code)}<span class="links">') == 2 and 'role="img" aria-label="GitHub"' in js
+    assert "grid-template-columns: auto minmax(0, 1fr)" in css and "text-underline-offset: 4px" in css
     links = [*code["llm"], *code["error"], *code["context"], code["prompt"], code["run_tool"],
              *code["tools"].values(), *[x for xs in code["guardrails"].values() for x in xs]]
     for path, line, words in links:

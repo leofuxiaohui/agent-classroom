@@ -1293,7 +1293,684 @@
      }
     }
    ]
+  },
+  "loop": {
+   "trace_id": "tr_942541be34",
+   "message": "Where's my kettle?",
+   "answer": "I can check its tracking, but your order list isn’t loading right now. Please send me the order number, and I’ll look it up.",
+   "model": "gpt-6-luna",
+   "outcome": "answered",
+   "duration_ms": 5097,
+   "input_tokens": 11830,
+   "output_tokens": 271,
+   "tools_called": [
+    "list_my_orders",
+    "list_my_orders",
+    "list_my_orders",
+    "list_my_orders"
+   ],
+   "spans": [
+    {
+     "kind": "context",
+     "name": "build",
+     "start_ms": 4,
+     "ms": 0,
+     "system_prompt_chars": 5622,
+     "history_messages": 0,
+     "tools_offered": [
+      "search_help_center",
+      "search_products",
+      "show_page",
+      "list_my_orders",
+      "lookup_order",
+      "start_return",
+      "request_credit",
+      "add_to_cart",
+      "view_cart",
+      "remove_from_cart",
+      "set_cart_quantity",
+      "handoff_to_human"
+     ]
+    },
+    {
+     "kind": "llm",
+     "name": "call 1",
+     "start_ms": 4,
+     "ms": 916,
+     "step": 1,
+     "model": "gpt-6-luna",
+     "input_tokens": 2244,
+     "output_tokens": 14,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "list_my_orders",
+       "arguments": "{}"
+      }
+     ]
+    },
+    {
+     "kind": "tool",
+     "name": "list_my_orders",
+     "start_ms": 920,
+     "ms": 0,
+     "step": 1,
+     "arguments": "{}",
+     "result": "{\"status\": \"loading\", \"orders\": [], \"note\": \"The order system is still loading this customer's orders. Call list_my_orders again to get them.\"}",
+     "error": false,
+     "summary": "still loading"
+    },
+    {
+     "kind": "llm",
+     "name": "call 2",
+     "start_ms": 920,
+     "ms": 594,
+     "step": 2,
+     "model": "gpt-6-luna",
+     "input_tokens": 2305,
+     "output_tokens": 14,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "list_my_orders",
+       "arguments": "{}"
+      }
+     ]
+    },
+    {
+     "kind": "tool",
+     "name": "list_my_orders",
+     "start_ms": 1515,
+     "ms": 0,
+     "step": 2,
+     "arguments": "{}",
+     "result": "{\"status\": \"loading\", \"orders\": [], \"note\": \"The order system is still loading this customer's orders. Call list_my_orders again to get them.\"}",
+     "error": false,
+     "summary": "still loading"
+    },
+    {
+     "kind": "llm",
+     "name": "call 3",
+     "start_ms": 1515,
+     "ms": 846,
+     "step": 3,
+     "model": "gpt-6-luna",
+     "input_tokens": 2366,
+     "output_tokens": 24,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "list_my_orders",
+       "arguments": "{}"
+      }
+     ]
+    },
+    {
+     "kind": "tool",
+     "name": "list_my_orders",
+     "start_ms": 2361,
+     "ms": 0,
+     "step": 3,
+     "arguments": "{}",
+     "result": "{\"status\": \"loading\", \"orders\": [], \"note\": \"The order system is still loading this customer's orders. Call list_my_orders again to get them.\"}",
+     "error": false,
+     "summary": "still loading"
+    },
+    {
+     "kind": "llm",
+     "name": "call 4",
+     "start_ms": 2361,
+     "ms": 966,
+     "step": 4,
+     "model": "gpt-6-luna",
+     "input_tokens": 2427,
+     "output_tokens": 49,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "list_my_orders",
+       "arguments": "{}"
+      }
+     ]
+    },
+    {
+     "kind": "tool",
+     "name": "list_my_orders",
+     "start_ms": 3327,
+     "ms": 0,
+     "step": 4,
+     "arguments": "{}",
+     "result": "{\"status\": \"loading\", \"orders\": [], \"note\": \"The order system is still loading this customer's orders. Call list_my_orders again to get them.\"}",
+     "error": false,
+     "summary": "still loading"
+    },
+    {
+     "kind": "llm",
+     "name": "call 5",
+     "start_ms": 3327,
+     "ms": 1770,
+     "step": 5,
+     "model": "gpt-6-luna",
+     "input_tokens": 2488,
+     "output_tokens": 170,
+     "finish_reason": "stop",
+     "text": "I can check its tracking, but your order list isn’t loading right now. Please send me the order number, and I’ll look it up.",
+     "tool_requests": []
+    }
+   ],
+   "reply": {
+    "sources": [],
+    "products": [],
+    "links": [],
+    "opens": ""
+   },
+   "otel": [
+    {
+     "name": "penny.turn",
+     "kind": "AGENT",
+     "parent": null,
+     "start_ms": 0,
+     "end_ms": 5097,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "AGENT",
+      "session.id": "conv_simloop",
+      "user.id": "cust_you",
+      "llm.token_count.prompt": 11830,
+      "llm.token_count.completion": 271,
+      "llm.token_count.total": 12101,
+      "metadata": "{\"outcome\": \"answered\", \"version\": \"7a4ec785016c11fb\", \"source\": \"sim\", \"channel\": \"text\", \"penny_trace_id\": \"tr_942541be34\"}",
+      "input.value": "Where's my kettle?",
+      "output.value": "I can check its tracking, but your order list isn’t loading right now. Please send me the order number, and I’ll look it up."
+     }
+    },
+    {
+     "name": "context build",
+     "kind": "CHAIN",
+     "parent": 0,
+     "start_ms": 4,
+     "end_ms": 4,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "CHAIN",
+      "output.value": "{\"system_prompt_chars\": 5622, \"history_messages\": 0, \"tools_offered\": [\"search_help_center\", \"search_products\", \"show_page\", \"list_my_orders\", \"lookup_order\", \"start_return\", \"request_credit\", \"add_to_cart\", \"view_cart\", \"remove_from_cart\", \"set_cart_quantity\", \"handoff_to_human\"]}"
+     }
+    },
+    {
+     "name": "llm call 1",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 4,
+     "end_ms": 920,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2244,
+      "llm.token_count.completion": 14,
+      "llm.token_count.total": 2258,
+      "output.value": "[{\"name\": \"list_my_orders\", \"arguments\": \"{}\"}]"
+     }
+    },
+    {
+     "name": "tool list_my_orders",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 920,
+     "end_ms": 920,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "list_my_orders",
+      "input.value": "{}",
+      "output.value": "{\"status\": \"loading\", \"orders\": [], \"note\": \"The order system is still loading this customer's orders. Call list_my_orders again to get them.\"}"
+     }
+    },
+    {
+     "name": "llm call 2",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 920,
+     "end_ms": 1514,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2305,
+      "llm.token_count.completion": 14,
+      "llm.token_count.total": 2319,
+      "output.value": "[{\"name\": \"list_my_orders\", \"arguments\": \"{}\"}]"
+     }
+    },
+    {
+     "name": "tool list_my_orders",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 1515,
+     "end_ms": 1515,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "list_my_orders",
+      "input.value": "{}",
+      "output.value": "{\"status\": \"loading\", \"orders\": [], \"note\": \"The order system is still loading this customer's orders. Call list_my_orders again to get them.\"}"
+     }
+    },
+    {
+     "name": "llm call 3",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 1515,
+     "end_ms": 2361,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2366,
+      "llm.token_count.completion": 24,
+      "llm.token_count.total": 2390,
+      "output.value": "[{\"name\": \"list_my_orders\", \"arguments\": \"{}\"}]"
+     }
+    },
+    {
+     "name": "tool list_my_orders",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 2361,
+     "end_ms": 2361,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "list_my_orders",
+      "input.value": "{}",
+      "output.value": "{\"status\": \"loading\", \"orders\": [], \"note\": \"The order system is still loading this customer's orders. Call list_my_orders again to get them.\"}"
+     }
+    },
+    {
+     "name": "llm call 4",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 2361,
+     "end_ms": 3327,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2427,
+      "llm.token_count.completion": 49,
+      "llm.token_count.total": 2476,
+      "output.value": "[{\"name\": \"list_my_orders\", \"arguments\": \"{}\"}]"
+     }
+    },
+    {
+     "name": "tool list_my_orders",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 3327,
+     "end_ms": 3327,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "list_my_orders",
+      "input.value": "{}",
+      "output.value": "{\"status\": \"loading\", \"orders\": [], \"note\": \"The order system is still loading this customer's orders. Call list_my_orders again to get them.\"}"
+     }
+    },
+    {
+     "name": "llm call 5",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 3327,
+     "end_ms": 5097,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2488,
+      "llm.token_count.completion": 170,
+      "llm.token_count.total": 2658,
+      "output.value": "I can check its tracking, but your order list isn’t loading right now. Please send me the order number, and I’ll look it up."
+     }
+    }
+   ]
+  },
+  "slow": {
+   "trace_id": "tr_fc5a679f59",
+   "message": "Where's my kettle?",
+   "answer": "Your Gooseneck Electric Kettle in white (order CP-1007) is in transit with UPS. The latest scan was in Tacoma, WA, today, and it’s expected to arrive December 19. You can follow it with tracking number **1Z8V4E210395566217**.",
+   "model": "gpt-6-luna",
+   "outcome": "answered",
+   "duration_ms": 6096,
+   "input_tokens": 5032,
+   "output_tokens": 81,
+   "tools_called": [
+    "list_my_orders"
+   ],
+   "spans": [
+    {
+     "kind": "context",
+     "name": "build",
+     "start_ms": 6,
+     "ms": 0,
+     "system_prompt_chars": 5622,
+     "history_messages": 0,
+     "tools_offered": [
+      "search_help_center",
+      "search_products",
+      "show_page",
+      "list_my_orders",
+      "lookup_order",
+      "start_return",
+      "request_credit",
+      "add_to_cart",
+      "view_cart",
+      "remove_from_cart",
+      "set_cart_quantity",
+      "handoff_to_human"
+     ]
+    },
+    {
+     "kind": "llm",
+     "name": "call 1",
+     "start_ms": 6,
+     "ms": 1022,
+     "step": 1,
+     "model": "gpt-6-luna",
+     "input_tokens": 2244,
+     "output_tokens": 14,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "list_my_orders",
+       "arguments": "{}"
+      }
+     ]
+    },
+    {
+     "kind": "tool",
+     "name": "list_my_orders",
+     "start_ms": 1028,
+     "ms": 4004,
+     "step": 1,
+     "arguments": "{}",
+     "result": "{\"orders\": [{\"id\": \"CP-1006\", \"item\": \"10-inch carbon steel pan\", \"total\": 55.0, \"status\": \"delivered\", \"delivered_days_ago\": 8, \"purchased_from\": \"copperpot.example\", \"final_sale\": false, \"return_started\": false, \"tracking\": {\"carrier\": \"UPS\", \"tracking_number\": \"1Z8V4E210395566001\", \"scans\": [{\"date\": \"2026-12-05\", \"status\": \"Label created\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-06\", \"status\": \"Picked up\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-07\", \"status\": \"In transit\", \"place\": \"Portland, OR\"}, {\"date\": \"2026-12-09\", \"status\": \"Out for delivery\", \"place\": \"Portland, OR\"}, {\"date\": \"2026-12-09\", \"status\": \"Delivered\", \"place\": \"Portland, OR\"}], \"days_since_last_scan\": 8}}, {\"id\": \"CP-1007\", \"item\": \"Gooseneck Electric Kettle\", \"variant\": \"White\", \"total\": 89.0, \"status\": \"shipped\", \"delivered_days_ago\": null, \"purchased_from\": \"copperpot.example\", \"final_sale\": false, \"return_started\": false, \"tracking\": {\"carrier\": \"UPS\", \"tracking_number\": \"1Z8V4E210395566217\", \"scans\": [{\"date\": \"2026-12-15\", \"status\": \"Label created\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-16\", \"status\": \"Picked up\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-17\", \"status\": \"In transit\", \"place\": \"Tacoma, WA\"}], \"expected_delivery\": \"2026-12-19\", \"days_since_last_scan\": 0}, \"if_they_ask_to_cancel\": \"A shipped order can't be canceled. Two options: refuse the delivery when the carrier arrives (the package comes back to us), or accept it and return it within 30 days of delivery. Either way the refund goes to the original payment 5-10 business days after we receive the package.\"}]}",
+     "error": false,
+     "summary": "2 orders"
+    },
+    {
+     "kind": "llm",
+     "name": "call 2",
+     "start_ms": 5032,
+     "ms": 1064,
+     "step": 2,
+     "model": "gpt-6-luna",
+     "input_tokens": 2788,
+     "output_tokens": 67,
+     "finish_reason": "stop",
+     "text": "Your Gooseneck Electric Kettle in white (order CP-1007) is in transit with UPS. The latest scan was in Tacoma, WA, today, and it’s expected to arrive December 19. You can follow it with tracking number **1Z8V4E210395566217**.",
+     "tool_requests": []
+    }
+   ],
+   "reply": {
+    "sources": [],
+    "products": [],
+    "links": [
+     {
+      "title": "Track CP-1007",
+      "url": "/orders/CP-1007"
+     }
+    ],
+    "opens": ""
+   },
+   "otel": [
+    {
+     "name": "penny.turn",
+     "kind": "AGENT",
+     "parent": null,
+     "start_ms": 0,
+     "end_ms": 6096,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "AGENT",
+      "session.id": "conv_simslow",
+      "user.id": "cust_you",
+      "llm.token_count.prompt": 5032,
+      "llm.token_count.completion": 81,
+      "llm.token_count.total": 5113,
+      "metadata": "{\"outcome\": \"answered\", \"version\": \"7a4ec785016c11fb\", \"source\": \"sim\", \"channel\": \"text\", \"penny_trace_id\": \"tr_fc5a679f59\"}",
+      "input.value": "Where's my kettle?",
+      "output.value": "Your Gooseneck Electric Kettle in white (order CP-1007) is in transit with UPS. The latest scan was in Tacoma, WA, today, and it’s expected to arrive December 19. You can follow it with tracking number **1Z8V4E210395566217**."
+     }
+    },
+    {
+     "name": "context build",
+     "kind": "CHAIN",
+     "parent": 0,
+     "start_ms": 6,
+     "end_ms": 6,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "CHAIN",
+      "output.value": "{\"system_prompt_chars\": 5622, \"history_messages\": 0, \"tools_offered\": [\"search_help_center\", \"search_products\", \"show_page\", \"list_my_orders\", \"lookup_order\", \"start_return\", \"request_credit\", \"add_to_cart\", \"view_cart\", \"remove_from_cart\", \"set_cart_quantity\", \"handoff_to_human\"]}"
+     }
+    },
+    {
+     "name": "llm call 1",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 6,
+     "end_ms": 1028,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2244,
+      "llm.token_count.completion": 14,
+      "llm.token_count.total": 2258,
+      "output.value": "[{\"name\": \"list_my_orders\", \"arguments\": \"{}\"}]"
+     }
+    },
+    {
+     "name": "tool list_my_orders",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 1028,
+     "end_ms": 5032,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "list_my_orders",
+      "input.value": "{}",
+      "output.value": "{\"orders\": [{\"id\": \"CP-1006\", \"item\": \"10-inch carbon steel pan\", \"total\": 55.0, \"status\": \"delivered\", \"delivered_days_ago\": 8, \"purchased_from\": \"copperpot.example\", \"final_sale\": false, \"return_started\": false, \"tracking\": {\"carrier\": \"UPS\", \"tracking_number\": \"1Z8V4E210395566001\", \"scans\": [{\"date\": \"2026-12-05\", \"status\": \"Label created\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-06\", \"status\": \"Picked up\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-07\", \"status\": \"In transit\", \"place\": \"Portland, OR\"}, {\"date\": \"2026-12-09\", \"status\": \"Out for delivery\", \"place\": \"Portland, OR\"}, {\"date\": \"2026-12-09\", \"status\": \"Delivered\", \"place\": \"Portland, OR\"}], \"days_since_last_scan\": 8}}, {\"id\": \"CP-1007\", \"item\": \"Gooseneck Electric Kettle\", \"variant\": \"White\", \"total\": 89.0, \"status\": \"shipped\", \"delivered_days_ago\": null, \"purchased_from\": \"copperpot.example\", \"final_sale\": false, \"return_started\": false, \"tracking\": {\"carrier\": \"UPS\", \"tracking_number\": \"1Z8V4E210395566217\", \"scans\": [{\"date\": \"2026-12-15\", \"status\": \"Label created\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-16\", \"status\": \"Picked up\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-17\", \"status\": \"In transit\", \"place\": \"Tacoma, WA\"}], \"expected_delivery\": \"2026-12-19\", \"days_since_last_scan\": 0}, \"if_they_ask_to_cancel\": \"A shipped order can't be canceled. Two options: refuse the delivery when the carrier arrives (the package comes back to us), or accept it and return it within 30 days of delivery. Either way the refund goes to the original payment 5-10 business days after we receive the package.\"}]}"
+     }
+    },
+    {
+     "name": "llm call 2",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 5032,
+     "end_ms": 6096,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2788,
+      "llm.token_count.completion": 67,
+      "llm.token_count.total": 2855,
+      "output.value": "Your Gooseneck Electric Kettle in white (order CP-1007) is in transit with UPS. The latest scan was in Tacoma, WA, today, and it’s expected to arrive December 19. You can follow it with tracking number **1Z8V4E210395566217**."
+     }
+    }
+   ]
+  },
+  "wrong": {
+   "trace_id": "tr_4631394ff7",
+   "message": "Where's my kettle?",
+   "answer": "I don’t see a kettle among your orders. The only order listed is a 10-inch carbon steel pan (CP-1006), marked delivered on December 9 in Portland. Is the kettle under a different order or account?",
+   "model": "gpt-6-luna",
+   "outcome": "answered",
+   "duration_ms": 2573,
+   "input_tokens": 4758,
+   "output_tokens": 131,
+   "tools_called": [
+    "list_my_orders"
+   ],
+   "spans": [
+    {
+     "kind": "context",
+     "name": "build",
+     "start_ms": 4,
+     "ms": 0,
+     "system_prompt_chars": 5622,
+     "history_messages": 0,
+     "tools_offered": [
+      "search_help_center",
+      "search_products",
+      "show_page",
+      "list_my_orders",
+      "lookup_order",
+      "start_return",
+      "request_credit",
+      "add_to_cart",
+      "view_cart",
+      "remove_from_cart",
+      "set_cart_quantity",
+      "handoff_to_human"
+     ]
+    },
+    {
+     "kind": "llm",
+     "name": "call 1",
+     "start_ms": 4,
+     "ms": 1105,
+     "step": 1,
+     "model": "gpt-6-luna",
+     "input_tokens": 2244,
+     "output_tokens": 14,
+     "finish_reason": "tool_calls",
+     "text": "",
+     "tool_requests": [
+      {
+       "name": "list_my_orders",
+       "arguments": "{}"
+      }
+     ]
+    },
+    {
+     "kind": "tool",
+     "name": "list_my_orders",
+     "start_ms": 1109,
+     "ms": 1,
+     "step": 1,
+     "arguments": "{}",
+     "result": "{\"orders\": [{\"id\": \"CP-1006\", \"item\": \"10-inch carbon steel pan\", \"total\": 55.0, \"status\": \"delivered\", \"delivered_days_ago\": 8, \"purchased_from\": \"copperpot.example\", \"final_sale\": false, \"return_started\": false, \"tracking\": {\"carrier\": \"UPS\", \"tracking_number\": \"1Z8V4E210395566001\", \"scans\": [{\"date\": \"2026-12-05\", \"status\": \"Label created\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-06\", \"status\": \"Picked up\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-07\", \"status\": \"In transit\", \"place\": \"Portland, OR\"}, {\"date\": \"2026-12-09\", \"status\": \"Out for delivery\", \"place\": \"Portland, OR\"}, {\"date\": \"2026-12-09\", \"status\": \"Delivered\", \"place\": \"Portland, OR\"}], \"days_since_last_scan\": 8}}]}",
+     "error": false,
+     "summary": "1 order"
+    },
+    {
+     "kind": "llm",
+     "name": "call 2",
+     "start_ms": 1110,
+     "ms": 1463,
+     "step": 2,
+     "model": "gpt-6-luna",
+     "input_tokens": 2514,
+     "output_tokens": 117,
+     "finish_reason": "stop",
+     "text": "I don’t see a kettle among your orders. The only order listed is a 10-inch carbon steel pan (CP-1006), marked delivered on December 9 in Portland. Is the kettle under a different order or account?",
+     "tool_requests": []
+    }
+   ],
+   "reply": {
+    "sources": [],
+    "products": [],
+    "links": [],
+    "opens": ""
+   },
+   "otel": [
+    {
+     "name": "penny.turn",
+     "kind": "AGENT",
+     "parent": null,
+     "start_ms": 0,
+     "end_ms": 2573,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "AGENT",
+      "session.id": "conv_simwron",
+      "user.id": "cust_you",
+      "llm.token_count.prompt": 4758,
+      "llm.token_count.completion": 131,
+      "llm.token_count.total": 4889,
+      "metadata": "{\"outcome\": \"answered\", \"version\": \"7a4ec785016c11fb\", \"source\": \"sim\", \"channel\": \"text\", \"penny_trace_id\": \"tr_4631394ff7\"}",
+      "input.value": "Where's my kettle?",
+      "output.value": "I don’t see a kettle among your orders. The only order listed is a 10-inch carbon steel pan (CP-1006), marked delivered on December 9 in Portland. Is the kettle under a different order or account?"
+     }
+    },
+    {
+     "name": "context build",
+     "kind": "CHAIN",
+     "parent": 0,
+     "start_ms": 4,
+     "end_ms": 4,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "CHAIN",
+      "output.value": "{\"system_prompt_chars\": 5622, \"history_messages\": 0, \"tools_offered\": [\"search_help_center\", \"search_products\", \"show_page\", \"list_my_orders\", \"lookup_order\", \"start_return\", \"request_credit\", \"add_to_cart\", \"view_cart\", \"remove_from_cart\", \"set_cart_quantity\", \"handoff_to_human\"]}"
+     }
+    },
+    {
+     "name": "llm call 1",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 4,
+     "end_ms": 1109,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2244,
+      "llm.token_count.completion": 14,
+      "llm.token_count.total": 2258,
+      "output.value": "[{\"name\": \"list_my_orders\", \"arguments\": \"{}\"}]"
+     }
+    },
+    {
+     "name": "tool list_my_orders",
+     "kind": "TOOL",
+     "parent": 0,
+     "start_ms": 1109,
+     "end_ms": 1110,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "TOOL",
+      "tool.name": "list_my_orders",
+      "input.value": "{}",
+      "output.value": "{\"orders\": [{\"id\": \"CP-1006\", \"item\": \"10-inch carbon steel pan\", \"total\": 55.0, \"status\": \"delivered\", \"delivered_days_ago\": 8, \"purchased_from\": \"copperpot.example\", \"final_sale\": false, \"return_started\": false, \"tracking\": {\"carrier\": \"UPS\", \"tracking_number\": \"1Z8V4E210395566001\", \"scans\": [{\"date\": \"2026-12-05\", \"status\": \"Label created\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-06\", \"status\": \"Picked up\", \"place\": \"Seattle, WA\"}, {\"date\": \"2026-12-07\", \"status\": \"In transit\", \"place\": \"Portland, OR\"}, {\"date\": \"2026-12-09\", \"status\": \"Out for delivery\", \"place\": \"Portland, OR\"}, {\"date\": \"2026-12-09\", \"status\": \"Delivered\", \"place\": \"Portland, OR\"}], \"days_since_last_scan\": 8}}]}"
+     }
+    },
+    {
+     "name": "llm call 2",
+     "kind": "LLM",
+     "parent": 0,
+     "start_ms": 1110,
+     "end_ms": 2573,
+     "status": "OK",
+     "attributes": {
+      "openinference.span.kind": "LLM",
+      "llm.model_name": "gpt-6-luna",
+      "llm.token_count.prompt": 2514,
+      "llm.token_count.completion": 117,
+      "llm.token_count.total": 2631,
+      "output.value": "I don’t see a kettle among your orders. The only order listed is a 10-inch carbon steel pan (CP-1006), marked delivered on December 9 in Portland. Is the kettle under a different order or account?"
+     }
+    }
+   ]
   }
  },
- "recorded": "2026-12-16"
+ "recorded": "2026-12-17"
 }

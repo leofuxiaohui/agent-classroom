@@ -74,7 +74,7 @@ def test_the_landing_motion_is_cheap_and_answers_a_press():
     assert re.search(r"\.ld-btn:active \{ transform: translate\(2px, 3px\); box-shadow: 0 0 0 var\(--ink\); \}", LANDING)
     assert "--ease-out: cubic-bezier(.23, 1, .32, 1)" in LANDING
     rm = LANDING[LANDING.index("@media (prefers-reduced-motion: reduce)"):]
-    assert ".ld-btn, .ld-tab, .ld-chev, .ld-qs summary .ld-ico, .ld-stage details, .ld-nav a, .ld-units a { transition: none !important; }" in rm
+    assert ".ld-btn, .lv-tab .lv-tt, .lv-tab small, .lv-nav, .lv-nav i, .lv-scene, .ld-chev, .ld-qs summary .ld-ico, .ld-stage details, .ld-nav a, .ld-units a { transition: none !important; }" in rm
     assert ".ld-btn:hover, .ld-btn:active { transform: none !important; }" in rm
 
 

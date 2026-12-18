@@ -107,6 +107,17 @@ html { scroll-padding-top: 76px; }
 .rail.stuck a.here.broke { background: #8f1d1d; }
 
 .stage { padding: 18px 20px 20px; margin-bottom: 18px; }
+/* The GitHub mark, then where the agent does this step, in the public repo */
+/* The mark and the links share one 20px line, so the mark sits on the first link's middle; the links get their own
+   column, so a wrapped one starts under the first link, and on a phone they stack one under another beside the mark. */
+.rs .src { margin: 14px 0 0; padding-top: 10px; border-top: 1.5px dashed var(--line, rgba(0,0,0,.15)); font-size: 13.5px; line-height: 20px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; align-items: start; }
+.rs .src b { color: var(--muted); display: flex; align-items: center; height: 20px; }
+.rs .src b .vz-gitmark { width: 17px; height: 17px; fill: currentColor; flex: none; }
+.rs .src .links { display: flex; flex-wrap: wrap; gap: 4px 16px; min-width: 0; }
+/* the underline sits below the underscores, so _chunks() doesn't read as " chunks()" */
+.rs .src a { overflow-wrap: anywhere; text-underline-offset: 4px; text-decoration-skip-ink: none; }
+.rs .src a code { font: 12.5px ui-monospace, Menlo, monospace; }
 .st-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 4px; }
 .st-n { width: 30px; height: 30px; border-radius: 50%; border: var(--pw2) solid var(--ink); background: var(--sun); display: inline-flex;
   align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex: none; font-family: ui-sans-serif, system-ui, sans-serif; }
@@ -290,6 +301,7 @@ ul.plain { margin: 0; padding-left: 20px; } ul.plain li { margin: 5px 0; }
 }
 @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
+  .rs .src .links { flex-direction: column; align-items: flex-start; gap: 6px; }
   .rs { padding: 18px 14px 90px; }
   .rs-lede { font-size: 16.5px; }
   .chips .clbl { width: 100%; }

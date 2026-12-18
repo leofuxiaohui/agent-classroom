@@ -1,5 +1,5 @@
 <!-- The RAG simulator's page body: workshop/rag_sim.py puts it inside <main class="rs"> under the site's bar, and fills
-     {RUNS_DAY}, {SHARE}, {COURSE}, {POSTS} and {FAQ}. web/tools/rag.js runs it; web/tools/rag.css styles it. -->
+     {RUNS_DAY}, {SHARE}, {COURSE}, {POSTS}, {FAQ}, and under each step the code line (CODE plus its number, in braces). web/tools/rag.js runs it; web/tools/rag.css styles it. -->
   <section class="rs-hero">
     <div class="tl-title"><h1>RAG simulator</h1>{SHARE}</div>
     <p class="rs-lede">Ask a store's help center a question and watch each step, from the cut to the answer. Then change a knob and break it.</p>
@@ -21,6 +21,7 @@
         <div class="stale-note" id="staleNote">Settings changed. Press Run to ask again.</div>
         <div class="ans-body" id="ansBody"><p class="ans-text">Loading the help center…</p></div>
         <div class="callout" id="callout" hidden></div>
+        {CODE6}
       </section>
     </aside>
 
@@ -30,7 +31,7 @@
 
       <section class="stage card" id="st1">
         <div class="st-head"><span class="st-n">1</span><h2>Documents</h2><span class="st-stat" id="s1stat"></span></div>
-        <p class="st-why">What the model may answer from: the help center of Copper Pot, a made-up kitchen store, or your own text.</p>
+        <p class="st-why">What the model may answer from: the help center of <a class="shop" href="/shop" target="_blank" rel="noopener" title="The store, in a new tab">Copper Pot ↗</a>, a made-up kitchen store, or your own text.</p>
         <div class="tabs" role="tablist" aria-label="Documents"><button type="button" role="tab" id="tabCp" aria-selected="true" aria-controls="docsCp">Copper Pot help center</button><button type="button" role="tab" id="tabMine" aria-selected="false" aria-controls="docsMine">Paste your own</button></div>
         <div id="docsCp" role="tabpanel" aria-labelledby="tabCp"><div class="arts fold" id="arts"></div><button type="button" class="btn small ghost more" id="moreArts">Show all articles</button></div>
         <div id="docsMine" class="paste" role="tabpanel" aria-labelledby="tabMine" hidden>
@@ -40,6 +41,7 @@
           <p class="note">Your text is cut and searched in your browser. To map it, its chunks go to our server to be embedded, and the chunks in the prompt go to the model when you press Run. Nothing is saved, but don't paste anything private.</p>
         </div>
         <p class="note" id="artsNote"></p>
+        {CODE1}
       </section>
 
       <section class="stage card" id="st2">
@@ -53,6 +55,7 @@
         <div class="pick" id="pickRow"><label for="pick">Article shown</label><select id="pick"></select><a class="artlink" id="artLink" href="/articles/" target="_blank" rel="noopener">Read it on the store ↗</a></div>
         <div class="chunks" id="chunks" tabindex="0" aria-label="The shown article, cut into chunks"></div>
         <div class="legend" id="chunkLegend"><span><i class="sw cutk"></i>✂ a cut</span><span id="lgSent"></span><span id="lgGold"><span class="cb g">★</span>holds the answer</span><span id="lgOv"><i class="sw wo"></i>overlap: in two chunks</span></div>
+        {CODE2}
       </section>
 
       <section class="stage card" id="st3">
@@ -61,6 +64,7 @@
         <div class="map" id="map"><svg id="mapSvg" role="img" aria-label="Map of every chunk by meaning, with your question as a diamond"></svg><div class="off" id="mapOff" hidden></div></div>
         <div class="legend" id="mapLegend"></div>
         <p class="note" id="mapNote"></p>
+        {CODE3}
       </section>
 
       <section class="stage card" id="st4">
@@ -75,6 +79,7 @@
         <p class="fuse" id="fuse"></p>
         <p class="goldline" id="goldline"></p>
         <p class="note" id="s4note"></p>
+        {CODE4}
       </section>
 
       <section class="stage card" id="st5">
@@ -82,6 +87,7 @@
         <p class="st-why">The code pastes the chunks in, numbered [1], [2], [3] so the answer can cite them. This is all the model sees.</p>
         <div class="ctl"><label class="switch"><input type="checkbox" id="rule" checked>Rule: answer only from the articles</label></div>
         <pre class="prompt" id="prompt"></pre>
+        {CODE5}
       </section>
     </div>
   </div>

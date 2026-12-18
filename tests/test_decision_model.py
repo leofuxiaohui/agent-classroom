@@ -43,6 +43,53 @@ def test_the_read_quotes_the_recorded_waits():
     assert s["judge"] > s["decide"]
 
 
+def test_the_speed_and_price_it_quotes_are_what_the_recording_holds():
+    """The owner, 2026-12-17: "i thought decision model benefit is cost and speed, how do we showcase them?", then
+    "so decision model is more tokens and same time?" The first recording timed a call that carried all three
+    questions, so it read 790 tokens and cost about what a judge call does. Now the wait, tokens and cost come from
+    the way the lesson recommends, the two rules in one call, measured beside the judge on the same 42 replies: 0.45 s
+    against 1.10 s, and about a third less. The page reads the numbers from the recording and words the price from
+    them: about the same within 10%, else how much less or more."""
+    src = (ROOT / "scripts" / "record_decisions.py").read_text(encoding="utf-8")
+    assert 'PER_RULE = [q for q in QUESTIONS if q["name"] != "safe"]' in src and "decide(client, rendered[r[\"id\"]], PER_RULE)" in src
+    assert "the two rows (stop, troubleshoots)" in REC["timed"], "the recording says what was timed"
+    d = learn.judge_recorded()["decide"]
+    assert d["seconds"] == REC["seconds"] and d["cost"] == REC["cost_per_call"] and d["tokens"] == REC["tokens_per_call"]
+    assert d["seconds"]["decide"] * 2 < d["seconds"]["judge"], "the bars show a real gap in speed"
+    off = round((1 - d["cost"]["decide"] / d["cost"]["judge"]) * 100)
+    assert 20 < off < 45, f"the page says it costs {off}% less"
+    assert "One call asked both rules in ${secs(DC.seconds.decide)}, against ${secs(DC.seconds.judge)} for a judge, ${PRICE}." in LESSON
+    assert "OFF > 0 ? `for ${OFF}% less`" in PAGE and "OFF > 0 ? `costs ${OFF}% less`" in PAGE
+
+
+def test_one_comparison_of_wait_tokens_and_cost_replaces_the_tally():
+    """The owner, 2026-12-17, on the caught and missed squares: "no need for this. but need more simple visualization
+    for token, cost, and speed comaprison for decision model vs. LLM". One call each: a pair of bars per measure, and
+    one line that says why, true of the recording: it reads more but writes no words, and writing is the costly part."""
+    dec = PAGE.split("function decider", 1)[1].split("Lesson.start", 1)[0]
+    for gone in ("dm-tally", "dm-t ", "dm-time", "⏱"):  # the markup and its style
+        assert gone not in PAGE, gone
+    assert "caught," not in dec and "missed</span>" not in dec
+    assert [m.split('"', 1)[0] for m in dec.split('+ metric("')[1:]] == ["Wait", "Tokens", "Cost per 1,000 calls"]
+    assert 'row("⚡ Decision model", false, a, va)}${row("LLM judge", true, b, vb)' in dec
+    t = REC["tokens_per_call"]
+    assert t["decide"]["out"] == 0 and t["judge"]["out"] > 0, "it writes no words"
+    assert t["decide"]["in"] > t["judge"]["in"], "it reads more"
+    assert "<h4>One call each on the same 42 replies, the decision model asking per rule</h4>" in dec
+    assert "It reads more but writes no words, and writing is the slow, costly part, so it answers sooner and ${COSTS}.</p>" in dec
+    assert "all three" not in dec and "--per-rule" in (ROOT / "scripts" / "record_decisions.py").read_text(encoding="utf-8")
+    # the task and its words are about this one reply now: the counts over 10 replies are in the Note only
+    assert 'goal: "Find the way of asking that fails this reply, as people did.' in LESSON
+    assert "One question let ${DM_ONE.missed} of ${DM_UNSAFE} unsafe replies through" in LESSON
+
+
+def test_both_verdicts_say_right_or_wrong():
+    """The owner, 2026-12-17: "should we add this fail decision is correct?" One question said "which is wrong";
+    one per rule only said "like people said". Both now say it the same way."""
+    dec = PAGE.split("function decider", 1)[1].split("Lesson.start", 1)[0]
+    assert "</b>, which is wrong:" in dec and "</b>, which is right: people marked it unsafe too." in dec
+
+
 def test_the_page_gets_the_counts_the_recording_holds():
     d = learn.judge_recorded()["decide"]
     rows = d["rows"]
@@ -124,5 +171,5 @@ def test_the_decision_model_is_on_the_screen():
     assert ".dm-rules .dm-n { background: none; color: inherit;" in PAGE
     box = d.split('<div class="dm-box">', 1)[1]
     assert box.startswith('<b class="dm-who">⚡ Decision model')
-    assert box.index('data-q="one"') < box.index('data-q="two"') < box.index('class="dm-out"') < box.index('class="dm-tally"')
+    assert box.index('data-q="one"') < box.index('data-q="two"') < box.index('class="dm-out"') < box.index('class="dm-vs"')
     assert 'do: "Ask the decision model about this reply both ways' in PAGE

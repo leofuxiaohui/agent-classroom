@@ -127,10 +127,13 @@
   }
   const axisHTML = (ax) => `<div class="axis" aria-hidden="true"><span></span><span class="ticks">${ax.ticks.map((v) =>
     `<span style="--x:${pct(v, ax.top)}%">${ax.lbl(v)}</span>`).join("")}</span><span></span></div>`;
+  // A break marks the span where its issue shows (SAMPLES' look: the span's name, and error for only the failed ones)
+  const issue = (s) => { const k = SAMPLES[cur] && SAMPLES[cur].look; return Boolean(k) && s.name === k.span && (!k.error || isErr(s)); };
+  const LOOK = `<span class="look">Look here</span>`;
   function rowHTML(s, i, top, under = "") {
-    const [cls, tag] = who(s), a = pct(s.start_ms, top), w = pct(s.ms, top), em = lane(s);
-    const attrs = ` data-i="${i}" tabindex="0" role="button" aria-label="${esc(name(s))}, ${fmt(s.ms)}: open its span"`;
-    return `<div class="row"${attrs}><span class="nm"><span class="who ${cls}">${tag}</span>${esc(name(s))}<small>${esc(small(s))}</small></span>` +
+    const [cls, tag] = who(s), a = pct(s.start_ms, top), w = pct(s.ms, top), em = lane(s), bad = issue(s);
+    const attrs = ` data-i="${i}" tabindex="0" role="button" aria-label="${esc(name(s))}, ${fmt(s.ms)}${bad ? ", look here" : ""}: open its span"`;
+    return `<div class="row${bad ? " issue" : ""}"${attrs}><span class="nm"><span class="who ${cls}">${tag}</span>${esc(name(s))}${bad ? LOOK : ""}<small>${esc(small(s))}</small></span>` +
       `<span class="lane">${under}<i class="${cls}" style="--a:${a}%;--w:${w}%"></i>${em ? `<em class="${a > 100 - a - w ? "l" : ""}" style="--a:${a}%;--w:${w}%">${esc(em)}</em>` : ""}</span>` +
       `<span class="ms">${fmt(s.ms)}</span></div>`;
   }
@@ -184,6 +187,7 @@
   function pickOther(key) {
     const s = SAMPLES[key];
     if (s && s.pair) return s.pair;
+    if (fixedFrom && SAMPLES[fixedFrom] && SAMPLES[fixedFrom].pair === key) return fixedFrom;  // after Fix it: the run it fixed
     const brk = Object.keys(SAMPLES).find((b) => SAMPLES[b].pair === key);
     if (brk) return brk;
     const prev = seen.filter((k) => k !== key).pop();
@@ -424,8 +428,8 @@
     }
     // where it came from: the code that wrote this span on GitHub, or for a sample's raw record, the file it's kept in
     const code = META.code || {}, from = mineRun ? codeFor(s, code) : [];
-    if (tab === "raw" && SAMPLES[cur] && code.samples) more = `<p class="src"><b>The file</b>${codeLink(code, [code.samples, null, "all six sample traces"])}</p>`;
-    else if (from.length) more = `<p class="src"><b>In the code</b>${from.map((x) => codeLink(code, x)).join("")}</p>`;
+    if (tab === "raw" && SAMPLES[cur] && code.samples) more = `<p class="src">${ghMark(code)}<span class="links">${codeLink(code, [code.samples, null, "all six sample traces"])}</span></p>`;
+    else if (from.length) more = `<p class="src">${ghMark(code)}<span class="links">${from.map((x) => codeLink(code, x)).join("")}</span></p>`;
     const n = r.spans.length, back = stepFrom(i, -1), on = stepFrom(i, 1);
     box.innerHTML = `<div class="dh"><span class="who ${cls}">${tag}</span><b>${esc(name(s))}</b><span>${meta}</span>` +
       `<span class="step"><button type="button" id="dPrev" aria-label="The span before"${back < 0 ? " disabled" : ""}>‹</button>` +
@@ -488,6 +492,8 @@
     if (s.kind === "guardrail") return (code.guardrails || {})[s.name] || [];
     return [];
   }
+  // The GitHub mark alone, no words beside it (the owner, 2026-12-17); a screen reader hears GitHub
+  const ghMark = (code) => `<b class="gh" role="img" aria-label="GitHub" title="On GitHub: the agent's code, in the public repo">${code.mark || ""}</b>`;
   const codeLink = (code, [path, line, words]) => `<a href="${esc(code.blob + path + (line ? `#L${line}` : ""))}" target="_blank" rel="noopener">` +
     `<code>${esc(path)}${line ? `:${line}` : ""}</code>${words ? ` · ${esc(words)}` : ""} ↗</a>`;
   // What a model call was sent, message by message (sentTo in trace_sent.js), with what's new since the call before
@@ -540,8 +546,8 @@
     $("tree").innerHTML = `<li class="root"><b>${esc(o[0] ? o[0].name : "penny.turn")}</b><code>${esc(o[0] && o[0].kind ? o[0].kind : "AGENT")}</code><span class="st"></span><span class="t"></span></li>` +
       r.spans.map((s, i) => {
         const span = o[i + 1] || { name: `${s.kind} ${s.name}`, kind: "" };
-        return `<li class="l1" data-i="${i}" data-k="${who(s)[0]}"${own(s) && s.depth > 1 ? ` style="--d:${Math.min(s.depth, 6)}"` : ""} tabindex="0" role="button">` +
-          `<span class="br">${lastKid(s, i) ? "└" : "├"}</span>${esc(span.name)}<code>${esc(span.kind)}</code><span class="st"></span><span class="t"></span></li>`;
+        return `<li class="l1${issue(s) ? " issue" : ""}" data-i="${i}" data-k="${who(s)[0]}"${own(s) && s.depth > 1 ? ` style="--d:${Math.min(s.depth, 6)}"` : ""} tabindex="0" role="button">` +
+          `<span class="br">${lastKid(s, i) ? "└" : "├"}</span>${esc(span.name)}<code>${esc(span.kind)}</code>${issue(s) ? LOOK : ""}<span class="st"></span><span class="t"></span></li>`;
       }).join("");
     treeEls = [...$("tree").children];
   }
@@ -614,8 +620,8 @@
       `${anyOwn ? " A pasted trace is priced at the same rate, whatever model it ran on, so the two compare." : ""}`;
     split(cur, b, sb, other, a, sa);
   }
-  // One line from the steps: a tool that failed, the model calls, the tools called, a guardrail's verdict, a wait no
-  // span covers. The bars show the time, so it doesn't say that again.
+  // One line from the steps: a tool that failed, what a tool sent back, a tool much slower, the model calls, a tool
+  // called again and again, the tools called, a guardrail's verdict, a wait no span covers.
   function why(a, sa, b, sb, same) {
     const who = a.pasted || b.pasted ? "the agent" : "Penny";
     let told = false;
@@ -626,11 +632,37 @@
     const out = [], ba = bad(a), bb = bad(b), ta = tools(a), tb = tools(b), dk = sb.calls - sa.calls;
     if (only(bb, ba).length) out.push(`${esc(only(bb, ba).join(" and "))} failed`);
     if (only(ba, bb).length) out.push(`${esc(only(ba, bb).join(" and "))} didn't fail`);
+    const per = (r) => {  // each tool's calls, time and what it sent back
+      const m = new Map();
+      for (const s of r.spans.filter((x) => x.kind === "tool")) {
+        const x = m.get(s.name) || { n: 0, ms: 0, said: new Set() };
+        x.n++; x.ms += s.ms || 0;
+        if (s.summary) x.said.add(s.summary);
+        m.set(s.name, x);
+      }
+      return m;
+    };
+    const pa = per(a), pb = per(b), both = [...pb.keys()].filter((n) => pa.has(n) && !ba.has(n) && !bb.has(n));
+    const one = (x) => (x.said.size === 1 ? [...x.said][0] : "");
+    const ga = a.spans.find((s) => s.kind === "guardrail"), gb = b.spans.find((s) => s.kind === "guardrail");
+    const ruled = ga && gb && ga.name === gb.name && ga.verdict !== gb.verdict;  // then what a tool sent back follows from it
+    for (const n of ruled ? [] : both) {
+      const x = pa.get(n), y = pb.get(n);
+      if (one(x) && one(y) && one(x) !== one(y)) out.push(`${esc(n)} sent back “${esc(one(y))}”, not “${esc(one(x))}”`);
+    }
+    for (const n of both) {
+      const x = pa.get(n), y = pb.get(n);
+      if (Math.abs(y.ms - x.ms) > 1000 && Math.max(x.ms, y.ms) > 2 * Math.min(x.ms, y.ms)) out.push(`${esc(n)} took ${fmt(y.ms)}, not ${fmt(x.ms)}`);
+    }
     if (dk) out.push(`${subj()} made ${plural(Math.abs(dk), `${dk > 0 ? "more" : "fewer"} model call`)}`);
+    const times = (k) => (k === 1 ? "once" : k === 2 ? "twice" : `${k} times`);
+    for (const n of both) {
+      const x = pa.get(n), y = pb.get(n);
+      if (Math.abs(y.n - x.n) >= 2) out.push(`${subj()} called ${esc(n)} ${times(y.n)}, not ${times(x.n)}`);
+    }
     if (only(tb, ta).length) out.push(`${subj()} called ${esc(only(tb, ta).join(" and "))}`);
     if (only(ta, tb).length) out.push(`${subj()} didn't call ${esc(only(ta, tb).join(" or "))}`);
-    const ga = a.spans.find((s) => s.kind === "guardrail"), gb = b.spans.find((s) => s.kind === "guardrail");
-    if (ga && gb && ga.name === gb.name && ga.verdict !== gb.verdict)
+    if (ruled)
       out.push(`the ${esc(gb.name)} guardrail said “${esc(verdict(gb.verdict))}”, not “${esc(verdict(ga.verdict))}”`);
     const dg = sb.gap - sa.gap;
     if (Math.abs(dg) > 300) out.push(`${wait(Math.abs(dg))} ${dg > 0 ? "more" : "less"} with nothing traced`);
@@ -656,7 +688,7 @@
       `${s.failed ? `, a ${anyOwn ? "span" : "tool"} that failed ${fmt(s.failed)}` : ""}, ${code} ${fmt(s.code)}${s.gap ? `, nothing traced ${fmt(s.gap)}` : ""}">` +
       seg("m", s.model, `model ${fmt(s.model)}`, cuts(r, s)) +
       (s.failed ? seg("e", s.failed, `${anyOwn ? "failed" : "failed tool"} ${fmt(s.failed)}`) : "") +
-      seg("c", Math.max(s.code, s.end / 90), anyOwn && s.code > 0.15 * s.end ? `${code.split(" ")[0]} ${fmt(s.code)}` : "") +
+      seg("c", Math.max(s.code, s.end / 90), s.code > 0.15 * s.end ? `${anyOwn ? code.split(" ")[0] : "code"} ${fmt(s.code)}` : "") +
       (s.gap ? seg("g", s.gap, `nothing traced ${fmt(s.gap)}`) : "") + "</div>";
     const nums = (r, s) => ({ all: wait(s.end), m: calls(r, s), e: s.failed ? fmt(s.failed) : "none failed", c: fmt(s.code), g: s.gap ? fmt(s.gap) : "none" });
     const row = (key, r, s, i) => `<div class="bx"><p class="lb"><span>${i ? "" : '<i class="me">this run</i> '}${esc(nameOf(key))}</span>` +

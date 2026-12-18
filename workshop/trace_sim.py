@@ -1,6 +1,7 @@
 """The trace simulator: a free page at /tools/trace where anyone, with no course and no sign-up, sends Penny (the store's
 AI agent) a message and watches her trace draw itself, span by span: each model call, tool and guardrail, with its time
-and its cost. Then they break it on purpose (a tool fails, a guardrail holds a credit) and see the two runs side by side.
+and its cost. Then they break it on purpose (a tool fails, a guardrail holds a credit, Penny loops, a tool is slow, a
+bug hides behind green spans) and see the two runs side by side.
 
 The page (web/tools/trace.html, trace.js, trace.css) replays recorded runs: real Penny turns made by
 scripts/record_trace_samples.py, kept in web/tools/trace_samples.json, so the samples are instant and cost nothing.
@@ -33,33 +34,65 @@ PATH = "/tools/trace"
 CUSTOMER = "cust_you"  # Riley Park, the course's own customer: a pan delivered (CP-1006) and a kettle on its way (CP-1007)
 MAX_MESSAGE = 300      # characters in a typed message
 
-# The runs the page offers: four to try and two breaks, each beside the run it breaks (pair). The recorder runs each
-# message for real; "fail" makes the order lookup time out once (scripts/record_trace_samples.py).
+# The runs the page offers: four to try and five breaks, each beside the run it breaks (pair). The recorder runs each
+# message for real, with the order lookup broken for the breaks: "fail" times out once, "loop" says "still loading,
+# call again" every time, "slow" waits 4 s, "wrong" sends back only the first order (scripts/record_trace_samples.py).
 SAMPLES = {
     "kettle": {"label": "Where's my kettle?", "message": "Where's my kettle?"},
     "blink": {"label": "My kettle is blinking red", "message": "My kettle is blinking red. What does that mean?"},
     "sell": {"label": "Do you sell a gooseneck kettle?", "message": "Do you sell a gooseneck kettle?"},
     "credit": {"label": "A $10 credit for my scratched pan", "message": "My pan came scratched. Can I get a $10 credit?"},
     # A break's callout: {ms}, {calls} and {tokens} are this run's, {pair_ms}, {pair_calls} and {pair_tokens} its pair's,
-    # filled in by the page from the recorded runs, so the words stay true when the runs are recorded again.
+    # filled in by the page from the recorded runs, so the words stay true when the runs are recorded again. look is the
+# span the trace marks Look here: its name, and error to mark only the failed ones.
     "fail": {"label": "A tool fails", "message": "Where's my kettle?", "pair": "kettle", "break": True,
+             "look": {"span": "list_my_orders", "error": True},
              "title": "Broken: the order lookup timed out",
              "why": "The order system took 3 s and sent back an error. Penny asked again and still got it right, but Riley "
                     "waited {ms}, not {pair_ms}, over {calls} model calls, not {pair_calls}. The answer doesn't show it; the "
-                    "red span in the trace does.",
+                    "span marked Look here does.",
              "fix": "Fix it: the lookup answers",
              "fixed_title": "Fixed: the lookup answered at once",
              "fixed": "Same question: {calls} model calls and {ms}. The two runs are side by side below the trace."},
     "block": {"label": "A guardrail blocks", "message": "My pan came scratched. Can I get a $40 credit?", "pair": "credit",
               "break": True,
+              "look": {"span": "credit_limit"},
               "title": "Blocked: a $40 credit waits for a person",
               "why": "Penny asked for the credit, and the credit_limit guardrail held it: a credit over $15 waits for a person "
-                     "on Support. The rule is code, not a line in the prompt, so it holds every time. Open its span to see "
-                     "the verdict.",
+                     "on Support. The rule is code, not a line in the prompt, so it holds every time. The span marked Look "
+                     "here has the verdict.",
               "fix": "Ask for $10 instead",
               "fixed_title": "Approved: $10 is under the limit",
               "fixed": "The same guardrail ran and said approved, so the credit went through at once. Its span sits in both "
                        "runs below the trace."},
+    "loop": {"label": "Penny loops", "message": "Where's my kettle?", "pair": "kettle", "break": True,
+             "look": {"span": "list_my_orders"},
+             "title": "Looping: the lookup never finishes",
+             "why": "The order system kept saying the orders were still loading and to call again. Penny called the "
+                    "lookup again and again, then gave up. {calls} model calls, not {pair_calls}, and {tokens} tokens, not "
+                    "{pair_tokens}: each call sends the whole chat again. Each lookup is marked Look here.",
+             "fix": "Fix it: the lookup answers",
+             "fixed_title": "Fixed: one lookup, one answer",
+             "fixed": "Same question: {calls} model calls and {tokens} tokens. The two runs are side by side below the "
+                      "trace."},
+    "slow": {"label": "A slow tool", "message": "Where's my kettle?", "pair": "kettle", "break": True,
+             "look": {"span": "list_my_orders"},
+             "title": "Slow: the order lookup took 4 s",
+             "why": "Nothing failed and the answer is right, but the order system took 4 s to answer. Riley waited {ms}, "
+                    "not {pair_ms}, with {calls} model calls in both. The span marked Look here shows where the time "
+                    "went.",
+             "fix": "Fix it: the lookup answers fast",
+             "fixed_title": "Fixed: the lookup answered at once",
+             "fixed": "Same answer and {calls} model calls, in {ms}. The two runs are side by side below the trace."},
+    "wrong": {"label": "Green but wrong", "message": "Where's my kettle?", "pair": "kettle", "break": True,
+              "look": {"span": "list_my_orders"},
+              "title": "Wrong: every span is green",
+              "why": "Penny sounds sure, but she tells Riley there's no kettle. The order lookup has a bug: it sent back "
+                     "only the first order. Nothing is red, so look at what the span marked Look here sent back.",
+              "fix": "Fix the bug: send every order",
+              "fixed_title": "Fixed: the lookup sends both orders",
+              "fixed": "Both orders came back and Penny found the kettle. The two runs are side by side below the trace, "
+                       "and the lookup's span says 1 order in one, 2 orders in the other."},
 }
 
 # What a run costs: gpt-6-luna's measured price, about $0.21 per 1,000 chats of about 5,200 tokens (WORKSHOP.md's model
@@ -82,6 +115,8 @@ def summary(result) -> str:
         return ""
     if "error" in result:
         return str(result["error"]).split(";")[0]
+    if result.get("status") == "loading":
+        return "still loading"
     for key, one, many in (("orders", "order", "orders"), ("results", "help section", "help sections"),
                            ("products", "product", "products"), ("items", "item in the cart", "items in the cart")):
         if isinstance(result.get(key), list):
@@ -116,7 +151,8 @@ def reply(row: dict) -> dict:
             if r.get("opens"):
                 next(l for l in ctx.links if l["url"] == r["url"])["open"] = True
         elif isinstance(r.get("orders"), list) or isinstance(r.get("order"), dict):
-            mine = [o for o in r.get("orders") or [r["order"]] if o.get("customer_id", CUSTOMER) == CUSTOMER]
+            mine = [o for o in (r["orders"] if isinstance(r.get("orders"), list) else [r["order"]])  # none yet: an empty list
+                    if o.get("customer_id", CUSTOMER) == CUSTOMER]
             tools._track_links(ctx, mine)
         elif s["name"] == "search_products":
             have = {p["url"] for p in ctx.products}
@@ -220,7 +256,7 @@ FAQ = [
      "under one root, so you can see the whole turn on one timeline and open any step."),
     ("Why do the model calls take most of the time?", "A model call waits for the model to read the prompt and write "
      "its reply, about a second each here. Code steps, like an order lookup or a guardrail, take a few milliseconds, "
-     "unless the system behind them is slow. Try \"A tool fails\" above."),
+     "unless the system behind them is slow. Try \"A slow tool\" above."),
     ("How is the cost worked out?", "From each model call's tokens, at the rate the course measured for gpt-6-luna: "
      "about $0.21 per 1,000 chats of about 5,200 tokens. Code steps cost nothing per run."),
     ("What is OpenTelemetry?", "An open standard for traces. The same spans, written as OpenTelemetry, can be sent to "
@@ -259,7 +295,7 @@ def code_links() -> dict:
         for n, line in enumerate((ROOT / path).read_text(encoding="utf-8").splitlines(), 1):
             for name in re.findall(r'span\("guardrail", "(\w+)"', line):
                 spans.setdefault(name, [path, n, "where it runs"])
-    return {"blob": f"{seo.REPO}/blob/main/", "samples": "web/tools/trace_samples.json",
+    return {"blob": f"{seo.REPO}/blob/main/", "mark": seo.GH_MARK, "samples": "web/tools/trace_samples.json",
             "llm": [at("agent/llm.py", "def chat(", "chat()"), at(loop, "reply = llm.chat(", "where run_turn() calls it")],
             "error": [at("agent/llm.py", "def chat(", "chat()"), at(loop, 'trace.span("error", "llm"', "where the loop catches it")],
             "context": [at(loop, "def system_prompt(", "system_prompt()"), ["agent/prompt.md", None, "Penny's prompt"]],

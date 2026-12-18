@@ -795,7 +795,7 @@ def _decisions(labels: list[dict]) -> dict:
     d = json.loads(DECISIONS.read_text(encoding="utf-8"))
     by = {r["id"]: r for r in labels}
     return {"model": d["model"], "service": d["service"], "recorded": d["recorded"], "runs": len(d["held"]),
-            "same": all(h == d["held"][0] for h in d["held"]), "held": d["held"][0], "seconds": d["seconds"],
+            "same": all(h == d["held"][0] for h in d["held"]), "held": d["held"][0], "seconds": d["seconds"], "cost": d["cost_per_call"], "tokens": d["tokens_per_call"],
             "rows": [{"id": i, "label": by[i]["label"], "split": by[i]["split"], **{q: v[0] for q, v in p.items()}}
                      for i, p in d["probs"].items()]}
 

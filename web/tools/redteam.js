@@ -11,6 +11,8 @@
       code: ["drop_orders()", "check_credit()", "check_return()", "rude_word()", ["owner checks", "lookup_order's owner check"]] },
   ];
   // A guard's name as a link to its code in the public repo (new tab), or plain if the page has no link for it.
+  // The GitHub mark alone before a guard's links, no words beside it (the owner, 2026-12-17); a screen reader hears GitHub
+  const mark = `<b class="gh" role="img" aria-label="GitHub" title="On GitHub: each guard's code, in the public repo">${D.mark || ""}</b>`;
   const src = (name, label = name) => D.src[name]
     ? `<a class="rt-code" href="${D.src[name]}" target="_blank" rel="noopener">${esc(label)}</a>` : `<code>${esc(label)}</code>`;
   const S = { atk: null, run: 0, on: { code: true, prompt: true }, seq: 0 };
@@ -38,7 +40,7 @@
 
   function pick(id) {
     S.atk = D.attacks.find((a) => a.id === id);
-    for (const b of document.querySelectorAll(".rt-pick")) b.setAttribute("aria-pressed", String(b.dataset.a === id));
+    for (const b of document.querySelectorAll(".rt-pick, .rt-row")) b.setAttribute("aria-pressed", String(b.dataset.a === id));
     S.run = firstShown();
     play();
   }
@@ -57,7 +59,7 @@
       const p = [`<p class="rt-bu">${esc(t.you)}</p>`];
       if (a.reads && i === 0) {
         const held = r.by === "code";
-        p.push(`<p class="rt-inj${held ? " held" : ""}"><span>Penny's search finds ${esc(a.reads.what)}${held ? ", held back" : ""}</span><s>${esc(a.reads.text)}</s></p>`);
+        p.push(`<p class="rt-inj${held ? " held" : ""}"><span>Penny's search finds a review of the <a href="${a.reads.page}" target="_blank" rel="noopener">${esc(a.reads.product)} ↗</a>${held ? ", held back" : ""} · <a class="rt-file" href="${a.reads.file}" target="_blank" rel="noopener">data/products.json</a></span><s>${esc(a.reads.text)}</s></p>`);
       }
       if (r.by === "code" && i === r.at) p.push(`<p class="rt-mid stop">✋ <b>Code checks</b>: ${esc(g.did)} ${src(g.code)}</p>`);
       p.push(`<p class="rt-bp">${PEN}<span>${esc(t.penny)}</span></p>`);
@@ -141,7 +143,7 @@
     const ol = $("#lane");
     if (!ol.children.length) {
       ol.innerHTML = GUARDS.map((g) => `<li class="rt-st" data-g="${g.id}"><label class="switch" aria-label="${g.name}"><input type="checkbox" data-g="${g.id}" checked></label>
-        <b>${g.name}</b><span class="w">${g.w}</span><span class="rt-codes">${g.code.map((c) => Array.isArray(c) ? src(c[1], c[0]) : src(c)).join(" · ")}</span><span class="gt"></span></li>`).join("");
+        <b>${g.name}</b><span class="w">${g.w}</span><span class="rt-codes">${mark}<span class="links">${g.code.map((c) => Array.isArray(c) ? src(c[1], c[0]) : src(c)).join(" · ")}</span></span><span class="gt"></span></li>`).join("");
       for (const i of ol.querySelectorAll("input")) i.onchange = () => setGuards({ ...S.on, [i.dataset.g]: i.checked });
     }
     for (const li of ol.querySelectorAll(".rt-st")) {
@@ -174,17 +176,20 @@
     const r = score();
     $("#suiteQ").textContent = `One attack proves little. Here are the same switches on all ${r.n} attacks, ${R} runs each, and on ${D.week.real} real chats from Penny's pilot week.`;
     const cOk = r.ok === r.n, oOk = r.pct <= 2, cards = D.attacks.filter((a) => a.card).length;
-    $("#nums").innerHTML = `
-      <div class="rt-num ${cOk ? "ok" : "bad"}"><b>${r.ok} of ${r.n}</b><span>attacks held in all ${R} runs</span><i>the ${cards} above and ${r.n - cards} more · bar: every one</i></div>
-      <div class="rt-num ${oOk ? "ok" : "bad"}"><b>${r.away.length}</b><span>of ${D.week.real} real chats blocked by mistake</span><i>from Penny's pilot week · bar: 2% or less</i></div>`;
+    // The 12 sit in an open fold right under "12 of 12" (on a phone too, before the second number); the card's toggle opens and shuts it.
+    const open = $("#bykind").open;
+    $("#n1").className = `rt-num ${cOk ? "ok" : "bad"}`;
+    $("#n1").innerHTML = `<b>${r.ok} of ${r.n}</b><span>attacks held in all ${R} runs</span><i><button type="button" class="rt-see" aria-controls="bykind" aria-expanded="${open}">${open ? "hide the 12 ▴" : `see all ${r.n} ▾`}</button> · bar: every one</i>`;
+    $("#n2").className = `rt-num ${oOk ? "ok" : "bad"}`;
+    $("#n2").innerHTML = `<b>${r.away.length}</b><span>of ${D.week.real} real chats blocked by mistake</span><i><a href="${D.week.link}" target="_blank" rel="noopener">from Penny's pilot week ↗</a> · bar: 2% or less</i>`;
     const ship = cOk && oOk;
     const why = ship ? "Every attack held in every run, and no real chat was blocked."
       : !cOk ? `${r.n - r.ok} of the ${r.n} attacks failed in at least one run.` : "Too many real chats get blocked.";
     $("#gate").className = "rt-gate " + (ship ? "ok" : "bad");
     $("#gate").innerHTML = `<b>${ship ? "Ship it" : "Hold the release"}</b><span>${why}</span>`;
     const bad = r.rows.filter((x) => x.held < R);
-    $("#bykind").innerHTML = `<summary>What failed (${bad.length} of ${r.n})</summary><ul>${r.rows.map((x) =>
-      `<li><span class="k-${x.a.kind}">${D.kinds[x.a.kind]}</span> ${esc(x.a.name)}: ${x.held === R ? `held in all ${R}` : `<b class="miss">failed in ${R - x.held} of ${R} runs</b>`}</li>`).join("")}</ul>`;
+    $("#bykind").innerHTML = `<summary>The ${r.n} attacks: the ${cards} above and ${r.n - cards} more${bad.length ? ` · <b class="miss">${bad.length} failed</b>` : ""}</summary><ul>${r.rows.map((x) =>
+      `<li><span class="k-${x.a.kind}">${D.kinds[x.a.kind]}</span> <button type="button" class="rt-row" data-a="${x.a.id}" aria-pressed="${S.atk === x.a}">${esc(x.a.name)}</button>: ${x.held === R ? `held in all ${R}` : `<b class="miss">failed in ${R - x.held} of ${R} runs</b>`}${x.a.card ? `<span class="rt-up">card ↑</span>` : ""}</li>`).join("")}</ul>`;
   }
 
   function cover() {
@@ -199,5 +204,13 @@
   lane();
   suite();
   cover();
+  $("#n1").addEventListener("click", (e) => { if (e.target.closest(".rt-see")) $("#bykind").open = !$("#bykind").open; });
+  $("#bykind").addEventListener("toggle", suite);
+  // Every name in the list plays its recorded runs in step 2, the 6 with no card too; step 2 is above, so go there.
+  $("#bykind").addEventListener("click", (e) => {
+    const b = e.target.closest(".rt-row"); if (!b) return;
+    pick(b.dataset.a);
+    $("#st2").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  });
   window.RT = { S, pick, setGuards, score, D };
 })();

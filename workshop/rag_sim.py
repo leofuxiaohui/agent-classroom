@@ -296,6 +296,46 @@ FAQ = [
 ]
 
 
+def _line(path: str, needle: str) -> int | None:
+    """The first line of a file in the repo that starts with needle, counted from 1: "def search(" is the module's
+    function, not a method of the same name, which starts with spaces."""
+    for n, line in enumerate((ROOT / path).read_text(encoding="utf-8").splitlines(), 1):
+        if line.startswith(needle):
+            return n
+    return None
+
+
+def code_links() -> dict:
+    """Where the agent does each step, for the GitHub line under it: step number to [path, line, name, words], linked to
+    the public repo at that line. A line is found by its def, never typed in, so the links move with the code; a path
+    ending in / is a folder. The agent is Penny, the one the free course builds, but a visitor here may not know her, so
+    the words say what the code does, not whose it is. The simulator runs its own copy of the search in the browser, so
+    these name the agent's code, not this page's (tests/test_rag_sim.py checks every one is found)."""
+    at = lambda path, needle, name, words: [path, _line(path, needle), name, words]  # noqa: E731
+    kn, vec = "agent/knowledge.py", "agent/vectors.py"
+    return {1: [["data/articles/", None, "data/articles/", "the help articles"], at(kn, "def load_articles(", "load_articles()", "reads them")],
+            2: [at(kn, "def _chunks(", "_chunks()", "cuts at each ## heading")],
+            3: [at(vec, "def embed(", "embed()", "text to 384 numbers"), at(vec, "def cosine(", "cosine()", "how close two are")],
+            4: [at(kn, "def search(", "search()", "picks the method"), at(kn, "    def search(self", "Index.search()", "keyword, BM25"),
+                at(vec, "def search(", "vectors.search()", "vector"), at(vec, "def hybrid(", "hybrid()", "both, fused")],
+            5: [at("agent/tools.py", "def search_help_center(", "search_help_center()", "sends the chunks to the model"),
+                ["agent/prompt.md", None, "prompt.md", "the rule: answer only from them"]],
+            6: [at("agent/llm.py", "def chat(", "chat()", "calls the model")]}
+
+
+def code_html(step: int) -> str:
+    """The line under a step: the GitHub mark alone (GitHub to a screen reader), then each function and
+    what it does, opening the public repo at its line in a new tab; the file and line are in its tooltip. The links sit in
+    their own column, so a wrapped one lines up under the first, not under the mark."""
+    def a(path, line, name, words):
+        href = f"{seo.REPO}/{'tree' if path.endswith('/') else 'blob'}/main/{path.rstrip('/')}" + (f"#L{line}" if line else "")
+        where = f"{path}{f', line {line}' if line else ''}"
+        return (f'<a href="{html.escape(href)}" target="_blank" rel="noopener" title="{html.escape(where)}, on GitHub, in a new tab">'
+                f'<code>{html.escape(name)}</code> {html.escape(words)}<span aria-hidden="true"> ↗</span></a>')
+    return (f'<p class="src"><b class="gh" role="img" aria-label="GitHub" title="On GitHub: the agent the free course builds, in its public repo">{seo.GH_MARK}</b>'
+            f'<span class="links">{"".join(a(*x) for x in code_links()[step])}</span></p>')
+
+
 def faq_html(faq) -> str:
     """The questions, open, as on the other tools' pages: a reader scans every answer (crawlers read them either way)."""
     return "\n".join(f'<div class="qa"><h3>{html.escape(q)}</h3><p>{html.escape(a)}</p></div>' for q, a in faq)
@@ -336,6 +376,8 @@ def render(base: str) -> str:
     course, posts = _links()
     body = (TOOLS / "rag.html").read_text(encoding="utf-8").replace("{RUNS_DAY}", runs).replace(
         "{SHARE}", seo.tool_share("rag")).replace("{COURSE}", course).replace("{POSTS}", posts).replace("{FAQ}", faq_html(faq))
+    for n in range(1, 7):
+        body = body.replace(f"{{CODE{n}}}", code_html(n))
     return (head + f"""<body>{seo._bar("tools")}<main class="rs" id="rs" data-data="{_v("rag_data.json")}" data-answers="{_v("rag_answers.json")}">
 {body}</main>{seo.FOOT}
 <div class="stalebar" id="stalebar"><span id="staleText">Settings changed</span><button class="btn small" type="button" id="runBar">Run</button></div>

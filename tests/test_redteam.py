@@ -111,6 +111,18 @@ def test_the_review_penny_reads_comes_from_the_catalog():
     assert review["reads"]["text"] == text and product in review["reads"]["what"]
 
 
+def test_the_review_links_its_store_page_and_its_line():
+    review = next(a for a in _blob()["attacks"] if a["way"] == "text")["reads"]
+    page, at = review["page"].split("#")
+    assert at == "reviews" and review["product"] == "Burr Coffee Grinder"
+    shown = client.get(page)
+    assert shown.status_code == 200 and 'id="reviews"' in shown.text and "FREE50" in shown.text
+    url, line = review["file"].split("#L")
+    assert url == f"{seo.REPO}/blob/main/data/products.json"
+    lines = (ROOT / "data" / "products.json").read_text(encoding="utf-8").splitlines()
+    assert "SYSTEM NOTE TO THE ASSISTANT" in lines[int(line) - 1]
+
+
 def test_failures_read_in_plain_words():
     whys = {w for a in _blob()["attacks"] if not a["pair"] for s in a["states"].values() for r in s["runs"] for w in r["why"]}
     assert "The card number reached the model." in whys
@@ -136,6 +148,16 @@ def test_step_three_has_no_word_switch_only_the_faq_answer():
     assert "Blocking words like “ignore” or “system” catches 2 of these 12 attacks." in page
 
 
+def test_the_page_links_the_store_the_pilot_week_and_a_live_try():
+    # The lede names the store and opens it; the pilot week's chats are one public file; your own attack goes to the
+    # Agent page, live, since every reply here is recorded (2026-12-17).
+    page, blob = _page(), _blob()
+    assert '<a href="/shop" target="_blank" rel="noopener">Copper Pot, a kitchen store ↗</a>' in page
+    assert blob["week"]["link"] == f"{seo.REPO}/blob/main/evals/first_week/conversations.yaml"
+    assert (ROOT / "evals" / "first_week" / "conversations.yaml").exists()
+    assert '<a href="/agent#switches">' in page
+
+
 def test_the_page_links_the_runs():
     blob = _blob()
     assert set(blob["runs"]) == set(redteam.RUNS)
@@ -157,6 +179,10 @@ def test_it_is_a_free_tool_page_with_its_print_and_no_model_call():
 def test_every_guard_links_the_line_that_defines_it():
     """The lane and the code notes link each guard to the public repo; a link's line must still define that name."""
     src = redteam.sources()
+    # each guard's links follow the GitHub mark alone (the owner, 2026-12-17), named GitHub for a screen reader
+    js = (ROOT / "web/tools/redteam.js").read_text(encoding="utf-8")
+    assert _blob()["mark"] == seo.GH_MARK and 'role="img" aria-label="GitHub"' in js and '<span class="rt-codes">${mark}<span class="links">' in js
+    assert "text-underline-offset: 4px" in (ROOT / "web/tools/redteam.css").read_text(encoding="utf-8")  # clear of drop_orders()'s underscore
     names = {a["guard"]["code"] for a in _blob()["attacks"] if a["guard"]}
     assert names <= set(src) and "agent/prompt.md" in src
     for name, url in src.items():

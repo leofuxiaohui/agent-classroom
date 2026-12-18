@@ -2,9 +2,12 @@
 page at /tools/trace replays each one at once and for free. A message the visitor types runs Penny live instead.
 
 Each run is one real call of agent/loop.py's run_turn, in a folder of its own (as the landing's chat runs), with the
-switches as shipped and the gateway's reply cache off, so the times are real. Two runs break something on purpose:
+switches as shipped and the gateway's reply cache off, so the times are real. Five runs break something on purpose:
     fail   the kettle question again, but the order lookup takes 3 s and answers with an error the first time
     block  a $40 credit, over the $15 a credit may be without a person, so the credit_limit guardrail holds it
+    loop   the kettle question, but the lookup always says it's still loading: Penny asks again until max_steps stops her
+    slow   the kettle question, but the lookup takes 4 s and then answers right: nothing is red
+    wrong  the kettle question, but a bug in the lookup sends back only the first order: every span is green, the answer wrong
 Each break is shown beside the run it breaks (pair). The file keeps what the page draws: each span's kind, name, start,
 length and the fields its card shows, cut short; never a key or a gateway error (the script stops on an error span).
 
@@ -33,6 +36,7 @@ from workshop import trace_sim  # noqa: E402
 
 OUT = ROOT / "web" / "tools" / "trace_samples.json"
 TIMEOUT_S = 3.0
+SLOW_S = 4.0
 
 
 def slow_lookup():
@@ -49,11 +53,42 @@ def slow_lookup():
     return lookup
 
 
+def loading_lookup():
+    """list_my_orders never finishes: every call says the orders are still loading and to call again."""
+    def lookup(ctx, **kw):
+        return {"status": "loading", "orders": [],
+                "note": "The order system is still loading this customer's orders. Call list_my_orders again to get them."}
+    return lookup
+
+
+def late_lookup():
+    """list_my_orders as it is, but it waits SLOW_S first, as an order system under load would."""
+    real = tools.ACTION_TOOLS["list_my_orders"][0]
+
+    def lookup(ctx, **kw):
+        time.sleep(SLOW_S)
+        return real(ctx, **kw)
+    return lookup
+
+
+def first_only_lookup():
+    """list_my_orders with a bug: it sends back only the first order (a page size of 1), so the kettle is missing."""
+    real = tools.ACTION_TOOLS["list_my_orders"][0]
+
+    def lookup(ctx, **kw):
+        out = real(ctx, **kw)
+        return {**out, "orders": out["orders"][:1]}
+    return lookup
+
+
+BROKEN = {"fail": slow_lookup, "loop": loading_lookup, "slow": late_lookup, "wrong": first_only_lookup}
+
+
 def record(key: str) -> dict:
     sample = trace_sim.SAMPLES[key]
     saved = tools.ACTION_TOOLS["list_my_orders"]
-    if key == "fail":
-        tools.ACTION_TOOLS["list_my_orders"] = (slow_lookup(), saved[1])
+    if key in BROKEN:
+        tools.ACTION_TOOLS["list_my_orders"] = (BROKEN[key](), saved[1])
     try:
         with tempfile.TemporaryDirectory() as folder:
             result = run_turn(f"conv_sim{key[:4]}", trace_sim.CUSTOMER, [], sample["message"], Switches(), Path(folder),

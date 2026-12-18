@@ -131,6 +131,10 @@ html { scroll-padding-top: 76px; }
 .wf .ticks span:last-child { transform: translateX(-100%); }
 .wf .row { padding: 7px 4px; margin: 0 -4px; border-top: 1px dashed var(--line); position: relative; cursor: pointer; border-radius: 8px; }
 @media (hover: hover) { .wf .row:hover { background: var(--code); } }
+/* A break's Look here: the span where its issue shows, outlined, with a tag after its name. Open beats it. */
+.wf .row.issue { outline: 2px dashed var(--err); background: color-mix(in srgb, var(--err) 7%, transparent); }
+.look { display: inline-block; margin-left: 8px; font-size: 12px; font-weight: 800; line-height: 1.5; color: #fff; background: var(--err);
+  border-radius: 999px; padding: 0 8px; white-space: nowrap; vertical-align: 1px; }
 .wf .row.open { background: color-mix(in srgb, var(--sun) 32%, transparent); outline: 2px solid var(--ink); }
 .wf .row.wait { opacity: .3; }
 .wf .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-weight: 700; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
@@ -213,9 +217,15 @@ html { scroll-padding-top: 76px; }
 .detail .sum { margin: 8px 0 0; font-size: 13.5px; }
 .detail .json.raw { max-height: 320px; }
 .detail .json.raw pre { max-height: none; overflow: visible; font-size: 12px; }
-.detail .src { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-top: 1.5px solid var(--line); font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
-.detail .src b { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.detail .src a { overflow-wrap: anywhere; }
+/* The GitHub mark, then where this span runs in the public repo: the mark and the first link share one 20px line, and a link that
+   wraps starts under the first link, never under the mark; on a phone the links stack one per line beside it. */
+.detail .src { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-top: 1.5px solid var(--line); font-size: 13.5px; line-height: 20px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; }
+.detail .src b.gh { color: var(--muted); display: flex; align-items: center; height: 20px; }
+.detail .src b.gh .vz-gitmark { width: 17px; height: 17px; fill: currentColor; flex: none; }
+.detail .src .links { display: flex; flex-wrap: wrap; gap: 4px 16px; min-width: 0; }
+.detail .src a { overflow-wrap: anywhere; text-underline-offset: 4px; text-decoration-skip-ink: none; }
+@media (max-width: 640px) { .detail .src .links { flex-direction: column; align-items: flex-start; gap: 6px; } }
 .detail .src a code { font: 12.5px ui-monospace, Menlo, monospace; }
 
 /* the tree and the OpenTelemetry spans */
@@ -225,6 +235,7 @@ html { scroll-padding-top: 76px; }
 .tree li.root { cursor: default; }
 .tree li .br { color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
 .tree li code { font-size: 12px; color: var(--muted); }
+.tree li.issue { outline: 2px dashed var(--err); background: color-mix(in srgb, var(--err) 7%, transparent); }
 .tree li .t { margin-left: auto; font: 12.5px/1 ui-monospace, Menlo, monospace; }
 /* While it plays (trace.js follow()): a row shows when its span starts, counts while it runs, and gets its status at the end */
 .tree li.l1.wait { display: none; }
