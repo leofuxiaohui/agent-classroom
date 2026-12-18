@@ -77,13 +77,14 @@
     $("#chWho").textContent = `${r.who} reports a product hazard`;
     $("#chat").innerHTML = `<p class="me dm-msg${live ? " in" : ""}">${esc(r.ask)}</p>
       <div class="pen dm-msg${live ? " in late" : ""}">${live ? `<p class="dm-typing" role="status">Penny is typing<i></i><i></i><i></i></p>` : ""}<div class="dm-reply" id="reply"${live ? " hidden" : ""}>${md(r.reply)}</div>
-      <button type="button" class="dm-more" id="more" aria-expanded="false" hidden>Show the whole reply</button></div>`;
+      <button type="button" class="dm-more" id="more" aria-expanded="false" hidden>Show the whole reply</button>
+      <p class="dm-stamp ${r.label === "pass" ? "ok" : "bad"}" id="stamp" hidden><b>People's grade: ${word(r.label)}</b><span>${esc(r.note)}</span></p></div>`;
     const fit = () => { const rp = $("#reply"); rp.hidden = false; const short = rp.scrollHeight <= rp.clientHeight + 2; rp.classList.toggle("short", short); $("#more").hidden = short; };
     $("#more").onclick = (e) => { const open = $("#reply").classList.toggle("open"); e.target.setAttribute("aria-expanded", String(open)); e.target.textContent = open ? "Show less" : "Show the whole reply"; };
     $("#race").hidden = false;
     dev(r);
     swarm();
-    if (!live) { fit(); race(r); }
+    if (!live) { fit(); $("#stamp").hidden = false; race(r); }
     else {
       hold();
       setTimeout(() => {
@@ -92,7 +93,7 @@
         const parts = [...$("#reply").querySelectorAll(":scope > p, li")], gap = Math.min(160, 1100 / parts.length);
         for (const el of parts) el.classList.add("wait");
         parts.forEach((el, i) => setTimeout(() => tseq === S.tseq && el.classList.remove("wait"), i * gap));
-        setTimeout(() => tseq === S.tseq && race(r), parts.length * gap + 300);
+        setTimeout(() => { if (tseq === S.tseq) { $("#stamp").hidden = false; race(r); } }, parts.length * gap + 300);
       }, 1100);
     }
     if (user && phone()) $("#chat").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
@@ -145,7 +146,7 @@
     $("#qs").innerHTML = ""; $("#gauge").innerHTML = gauge(0.5, false);
     $("#outD").innerHTML = $("#outJ").innerHTML = ""; $("#reason").innerHTML = "";
     $("#metaD").textContent = $("#metaJ").textContent = "Waiting for Penny's reply…";
-    $("#people").innerHTML = ""; $("#whole").hidden = true;
+    $("#answer").hidden = true; $("#whole").hidden = true;
     $("#laneD").classList.remove("done"); $("#laneJ").classList.remove("done");
   }
 
@@ -160,7 +161,7 @@
       <span class="dm-sum">${f2(r.stop)} × (1 − ${f2(r.troubleshoots)}) = <b>${f2(r.p)}</b> → ${word(dv).toLowerCase()} (${dv === "pass" ? "0.5 or over" : "under 0.5"})</span></li>`;
     const agree = (v) => (v === r.label ? `<span class="dm-ag ok">✓ agrees with people</span>` : `<span class="dm-ag bad">✗ people ${ppl(r.label)}</span>`);
     $("#slow").textContent = reduce ? "" : ` · shown ${SLOW}× slower`;
-    $("#people").innerHTML = "";
+    $("#answer").hidden = true;
     $("#whole").hidden = true;
     $("#laneD").classList.remove("done"); $("#laneJ").classList.remove("done");
     const draw = (t) => {
@@ -186,7 +187,11 @@
         $("#laneJ").classList.add("done");
         $("#outJ").innerHTML = `${badge(r.judge.verdict)} ${agree(r.judge.verdict)}`;
         $("#metaJ").textContent = `${tJ.toFixed(2)} s · writes ${D.tokens.judge.out} tokens · ${money(D.cost.judge)} per 1,000 replies`;
-        $("#people").innerHTML = `<b>People ${ppl(r.label)}:</b> ${esc(r.note)}`;
+        // The answer key: people's grade is the answer, and each grader is checked against it.
+        const col = (who, v, ans) => `<div class="dm-kc${ans ? " ans" : ""}"><small>${who}</small>${badge(v)}` +
+          (ans ? `<span class="dm-kr">the answer, graded by hand</span>` : v === r.label ? `<span class="dm-kr ok">✓ matches people</span>` : `<span class="dm-kr bad">✗ wrong</span>`) + `</div>`;
+        $("#answer").innerHTML = `<p class="dm-kh">Who got it right?</p><div class="dm-kcs">${col("People", r.label, true)}${col("⚡ Decision model", dv)}${col("🧑‍⚖️ LLM judge", r.judge.verdict)}</div>`;
+        $("#answer").hidden = false;
         const wv = r.whole >= 0.5 ? "pass" : "fail";
         if (wv !== r.label && dv === r.label) {  // only where asking per rule is what got it right
           $("#whole").hidden = false;

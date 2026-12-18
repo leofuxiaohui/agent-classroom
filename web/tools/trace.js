@@ -920,6 +920,7 @@
     show("kettle");
     if (less.matches) return;
     // The first replay starts once the trace is on screen, so a phone that opens on the hero still sees it draw.
+    // The owner keeps this over an empty page like RAG's and red team's (2026-12-18: tried in f0c0426a, reverted).
     const io = new IntersectionObserver((es) => {
       if (es.some((x) => x.isIntersecting) && !autoplayed) { autoplayed = true; io.disconnect(); if (cur === "kettle" && t === 0) play(); }
     }, { threshold: 0.35 });

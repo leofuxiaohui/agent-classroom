@@ -124,7 +124,7 @@ def test_the_bar_button_has_no_underline():  # D7: the bar sits outside main.ld,
 
 def test_penny_is_a_service_agent():  # V1: the owner's word for her job, wherever the site says what she is
     assert "A service agent like Penny:" in HTML
-    assert "const idle = `Service agent at ${shop}`;" in HTML and "the service agent at ${esc(shop)}" in HTML
+    assert "role.innerHTML = `Service agent at a demo store <a" in HTML and "the service agent at ${esc(shop)}" in HTML
     for name in ("landing.html", "tour.js", "certificate.html"):
         assert "support agent" not in (ROOT / "web" / name).read_text(encoding="utf-8").lower(), f"{name}: Penny is a service agent"
     import seo
@@ -296,35 +296,32 @@ def test_no_card_comes_in_as_an_empty_frame():  # D6: a card with no words of it
         assert re.sub(r"<[^>]+>|\s", "", before[before.index(">") + 1:before.rindex("<")]), f"the lv-card{m.group(1)} card is an empty frame until its first beat"
 
 
-def test_the_scenes_play_as_a_tour():  # D6: once on screen, tab by tab with a line filling; a hold, a pin, and less motion
+def test_the_scenes_play_as_a_tour():  # D6: once on screen, tab by tab with a line filling; a Pause button, and less motion
     start = HTML.index("// ---- how it works: a tour.")
     tour_js = HTML[start:HTML.index("// ---- Kai, live", start)]
-    # No pause button: a mouse over the demo holds it, as on trajectory.ai (the owner, 2026-12-18)
-    assert 'id="lv-pp"' not in HTML and "ld-pp" not in HTML and "Pause the tour" not in HTML, "HOME_SOP D6: the hover holds the tour, no button"
-    # A mouse holds it by moving over it: a wheel scroll fires mouseenter on what it carries under a still pointer.
-    assert 'lv.addEventListener("pointermove", (e) => {\n    if (e.pointerType !== "mouse") return;' in tour_js, "HOME_SOP D6: hold on a real pointer move"
-    # only the window and the tabs hold it, not the empty corner of the wider box beside the window (the owner, 2026-12-18)
-    assert 'const on = !!e.target.closest("#lv-panel, #lv-tabs");' in tour_js and "else if (!on && mouseIn) { mouseIn = false; setPP(); }" in tour_js
-    assert 'lv.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse"' in tour_js, "the tour goes on when the mouse leaves"
-    assert not re.search(r"[\"'](mouseenter|mouseover|pointerenter|pointerover)[\"']", tour_js), "HOME_SOP D6: a scroll must not hold the tour"
-    # Tabbing in holds it; a click's focus doesn't (else a mouse that clicked would hold it after it left)
-    assert 'lv.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible"))' in tour_js and "!lv.contains(e.relatedTarget)" in tour_js
-    # a tap or an arrow key to a tab pins it; a mouse never pins, so leaving always lets it go on
-    assert '["pointermove", "click", "focus"]' in tour_js and 'ev === "click" ? ptr !== "mouse" : l.matches(":focus-visible") && i !== cur' in tour_js
+    # A Pause button with its word in the window bar, not a hover hold: a visitor can't know a hover stops it (the
+    # owner, 2026-12-18, after a day of trajectory.ai's hover hold). Hidden until the tour runs, so less motion has none.
+    bar = HTML[HTML.index('<div class="ld-wbar">'):HTML.index("</div>", HTML.index('<div class="ld-wbar">'))]
+    assert '<button type="button" class="ld-pp" id="lv-pp" hidden>' in bar and bar.index('id="lv-open"') < bar.index('id="lv-pp"')
+    assert "<span>Pause</span></button>" in bar and 'pp.lastElementChild.textContent = paused ? "Play" : "Pause";' in tour_js
+    assert "pp.hidden = !tour;" in tour_js and 'pp.addEventListener("click", () => { paused = !paused; setPP(); });' in tour_js
+    assert ".ld-pp[hidden], .ld-pp svg[hidden] { display: none; }" in HTML, "an svg's display beats its hidden"
+    # Nothing a mouse or a focus does holds it any more: no pointer or focus listeners, no hold class
+    assert not re.search(r"[\"'](pointermove|pointerleave|pointerdown|mouseenter|mouseover|pointerenter|pointerover|focusin|focusout)[\"']", tour_js), "HOME_SOP D6: only the button pauses"
+    assert "lv-hold" not in HTML and "held()" not in tour_js and "pinned" not in tour_js
+    # a tab, a sidebar row or an arrow key opens its scene from the start and the tour rolls on from it
+    assert '["click", "focus"].forEach((ev) => l.addEventListener(ev, () => pick(i)))' in tour_js and "const pick = (i) => { if (i !== cur) show(i); };" in tour_js
+    assert "paused = false; freeze(false);" in tour_js and "count(k, r); setPP();" in tour_js
     assert re.search(r'\.lv-nav\[data-k\]"\)\.forEach\(\(n\) => n\.addEventListener\("click"', tour_js), "the window's sidebar opens its scene"
-    # the drawn hand goes while someone's here, so two pointers never show
-    assert ".lv-hold .lv-cur, .lv-hold .lv-tap { opacity: 0 !important;" in HTML and 'lv.classList.toggle("lv-hold", held())' in tour_js
-    # A hold stops the whole scene, not just the line (the owner, 2026-12-18: "it don't work"): every CSS beat pauses,
-    # delays too, and the counters run on a scene clock that stands still with it, so nothing moves under the mouse
+    # A pause stops the whole scene, not just the line (the owner, 2026-12-18: "it don't work"): every CSS beat pauses,
+    # delays too, and the counters run on a scene clock that stands still with it
     assert ".lv-frozen *, .lv-frozen *::before, .lv-frozen *::after { animation-play-state: paused !important; }" in HTML
-    assert "freeze(!onScreen || (held() && stopHere))" in tour_js and 'lv.classList.toggle("lv-frozen", on)' in tour_js
-    counters = tour_js[tour_js.index("const tick ="):tour_js.index("const held =")]
+    assert "freeze(paused || !onScreen);" in tour_js and 'lv.classList.toggle("lv-frozen", on)' in tour_js
+    counters = tour_js[tour_js.index("const tick ="):tour_js.index("const setPP =")]
     assert "performance.now()" not in counters.replace("const n = performance.now()", ""), "the clock, the numbers and the hand read sceneNow()"
     assert counters.count("sceneNow(") >= 3 and "if (frozen) { requestAnimationFrame(f); return; }" in counters
-    # the mouse is seen first (capture), so coming in straight onto a tab stops the old scene and plays the new one
-    assert 'pinned = !tour; setPP(); }' in tour_js and '  }, true);' in tour_js and "stopHere = false; freeze(false);" in tour_js
     # It starts once 60% of the window is on screen and holds off screen; the line over the tab is its clock.
-    assert "{ threshold: [0, .6] }" in tour_js and "e.intersectionRatio >= .6" in tour_js and '"lv-paused", pinned || !onScreen || held()' in tour_js
+    assert "{ threshold: [0, .6] }" in tour_js and "e.intersectionRatio >= .6" in tour_js and '"lv-paused", paused || !onScreen' in tour_js
     assert 'e.animationName === "lv-tp"' in tour_js and "setTimeout" not in tour_js, "the next tab starts when the line is full, so a pause holds both"
     assert ".lv-run.lv-tour .lv-tab[aria-selected=\"true\"] .lv-tp { animation: lv-tp var(--dur) linear both; }" in HTML
     assert ".lv-run.lv-tour.lv-paused .lv-tab[aria-selected=\"true\"] .lv-tp { animation-play-state: paused; }" in HTML
@@ -522,6 +519,19 @@ def test_kais_questions_stay_and_the_answer_opens_at_the_question():  # D8 (2026
     assert "K_ASK.map(" in draw and "slice(" not in draw and 'class="asked"' in draw, "all four stay after an answer, the asked ones ticked"
     assert 'kChips.innerHTML = ""' not in js, "the questions are held while Kai answers, not wiped"
     assert "reveal(kLog, q);" in js, "an answer opens at the question, so no message is cut halfway"
+
+
+def test_penny_and_kai_bubbles_read_apart():  # D10 (the owner, 2026-12-18): the simulators' colors, and a way to her store
+    css = HTML[HTML.index("<style>"):HTML.index("</style>")]
+    assert ".ld-msg.me { align-self: flex-end; background: var(--brand); color: #fff;" in css, "you: the store's teal, white words"
+    assert ".ld-msg.bot { align-self: flex-start; background: #fff; border: 1.5px solid var(--line);" in css, "Penny and Kai: white, a line round them"
+    assert not re.search(r"\.ld-kai \.ld-msg\.(me|bot) \{", css), "Kai's chat wears the same bubbles as Penny's"
+    assert "rag.css" in css and ".msgs .me { align-self: flex-end; background: var(--brand); color: #fff;" in (ROOT / "web/tools/rag.css").read_text(encoding="utf-8")
+    # her line at rest: the owner's words, the store in a new tab, and it comes back after she thinks, listens or speaks
+    assert 'Service agent at a demo store <a href="/shop" target="_blank" rel="noopener">${esc(shop)} ↗</a>' in HTML
+    assert HTML.count("atRest();") == 3 and "role.textContent = idle" not in HTML
+    assert re.search(r"\.ld \.ld-who small a \{[^}]*white-space: nowrap", css), "Copper Pot never splits across two lines"
+    assert "text-overflow: ellipsis; }" not in narrow().split(".ld-try-head .ld-who small {")[1].split("}")[0] + "}", "below 1000 it wraps, never cut off"
 
 
 def test_penny_and_kai_talk_out_loud_one_at_a_time():  # D10 (2026-12-14): one box, the store's voice loop, one voice at a time

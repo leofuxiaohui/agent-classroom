@@ -303,10 +303,32 @@ def test_a_typed_question_penny_cant_answer_says_what_went_in():
     # 2026-12-18 (UAT row 740): "what you sell" got "Said it doesn't know" and nothing more, so it read as a bug.
     # A sample question says why; a typed one now names the articles its chunks came from, and claims no more than that
     grade = JS[JS.index("function renderAnswer()"):JS.index("async function getAnswer(")]
-    assert 'else if (v === "idk") {' in grade and "c.arts[c.cut.chunks[i].a].title" in grade
+    assert 'else if (v === "idk" || v === "ask") {' in grade and "c.arts[c.cut.chunks[i].a].title" in grade
     assert 'c.mine ? "your text"' in grade
     assert "Penny found no answer in them, so she said she doesn't know instead of guessing." in grade
-    assert "No article has this answer" not in grade[grade.index('else if (v === "idk") {'):]
+    assert "No article has this answer" not in grade[grade.index('else if (v === "idk" || v === "ask") {'):]
+
+
+def test_a_reply_that_only_asks_back_is_graded_as_a_follow_up():
+    # 2026-12-18 (UAT row 741): "kettle", "care" and "what you know" got a question back and "Answered from the articles".
+    # A reply whose every sentence is a question or an offer to help is "Asked what you mean"; one with a fact is not
+    import json, re
+    assert 'ask: "Asked what you mean"' in JS and 'ask: "asked back"' in JS and ".verdict.ask { background: var(--brand-soft); }" in CSS
+    assert 'IDK.test(L.ans.text) ? "idk" : asksBack(L.ans.text) ? "ask" : "grounded"' in JS
+    assert "She can only offer what's in them, so she asked what you mean." in JS
+    offer = re.compile(r"\bcan help\b|\bhappy to help\b|\btell me\b", re.I)  # the page's OFFER and asksBack, in Python
+    assert r"const OFFER = /\bcan help\b|\bhappy to help\b|\btell me\b/i;" in JS
+
+    def asks(t):
+        t = re.sub(r"\s*\[\d\]", "", t).strip()
+        return "?" in t and all(x.endswith("?") or offer.search(x) for x in re.split(r"(?<=[.?!])\s+", t))
+    assert asks("What would you like to know about your kettle? I can help with the indicator lights or a blinking red light.")
+    assert asks("I can help with questions about the kettle, orders, or appliance safety. What would you like to know? [1][2][3]")
+    assert not asks("What would you like to know about Copper Pot dinnerware? It's dishwasher-safe, except gold-rim pieces. [1]")
+    # no recorded answer changes its grade
+    idk = re.compile(r"don[’']t know|don[’']t have|not sure|no information", re.I)
+    rec = json.loads((ROOT / "web" / "tools" / "rag_answers.json").read_text(encoding="utf-8"))["answers"]
+    assert not [a for a, _ in rec.values() if not idk.search(a) and asks(a)]
 
 def test_the_page_says_each_thing_once():
     # the cards under the tool repeated the steps above them, and the answer said "recorded" beside its badge

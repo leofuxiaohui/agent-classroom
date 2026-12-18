@@ -127,7 +127,7 @@ def test_penny_types_her_reply_before_the_race_starts():
     page = _page()
     assert 'const r = BY[id], live = play && !reduce, tseq = ++S.tseq;' in JS
     assert '<p class="dm-typing" role="status">Penny is typing<i></i><i></i><i></i></p>' in JS
-    assert "if (!live) { fit(); race(r); }" in JS
+    assert "if (!live) { fit(); $(\"#stamp\").hidden = false; race(r); }" in JS
     assert "function hold()" in JS and '"Waiting for Penny\'s reply…"' in JS
     css = (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
     assert ".dm-reply .wait" in css and ".msgs > .dm-msg.in, .dm-typing i { animation: none; }" in css
@@ -230,3 +230,25 @@ def test_the_developers_fold_shows_both_calls_to_the_same_model():
     assert 'The conversation, sent to both</p><pre class="dm-convo">${esc(r.convo)}</pre>' in JS
     assert 'esc(D.prompt).replace(esc("{conversation}"), same)' in JS  # the conversation shows once; each call marks where it goes
     assert "tok(D.tokens.decide, D.seconds.decide)" in JS and "tok(D.tokens.judge, D.seconds.judge)" in JS
+
+
+def test_the_answer_key_has_its_own_class():
+    # The key's box first took .dm-key, the plot legend's class, and the legend's rules (padding 0, flex) won: the box had
+    # no padding and its columns didn't fill it. The key is .dm-answer; .dm-key stays the legend's alone.
+    css = (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
+    assert css.count(".dm-answer {") == 1 and css.count(".dm-key {") == 1
+    assert _page().count('class="dm-key"') == 1 and 'class="dm-answer" id="answer"' in _page()
+
+
+def test_peoples_grade_is_the_answer_key():
+    # The owner, on the pills: "so you mean pass and fail is the judgem from human like me?" People's grade was only a pill
+    # name and one small line after the race. Now it is stamped under Penny's reply with its note, read from the labels,
+    # and the race ends on an answer key: People (the answer) beside each grader, a ✓ or ✗ on each against it.
+    assert '<b>People\'s grade: ${word(r.label)}</b><span>${esc(r.note)}</span>' in JS
+    assert '$("#stamp").hidden = false' in JS
+    assert '<div class="dm-answer" id="answer" aria-live="polite" hidden></div>' in _page()
+    assert 'id="people"' not in _page() and '$("#people")' not in JS, "the People line is now the stamp"
+    for words in ("Who got it right?", "the answer, graded by hand", "✓ matches people", "✗ wrong"):
+        assert words in JS, words
+    rows = {r["id"]: r for r in _blob()["rows"]}
+    assert all(r["note"] for r in rows.values()), "every stamp says why"

@@ -21,6 +21,10 @@ const NO_SEARCH = "You answer questions for Copper Pot, a home and kitchen store
 const DEPTH = 20, RRF_K = 60;
 const MAX_LABEL = 160, MAX_PART = 3000, MAX_TEXTS = 500;  // what the server takes (workshop/rag_sim.py)
 const IDK = /don[’']t know|don[’']t have|not sure|no information/i;
+// a reply that only asks back: every sentence a question or an offer to help ("kettle", "care"; UAT row 741).
+// "Is it a Copper Pot kettle? Descale it monthly." gives a fact, so it still counts as answered
+const OFFER = /\bcan help\b|\bhappy to help\b|\btell me\b/i;
+const asksBack = t => { const s = t.replace(/\s*\[\d\]/g, "").trim(); return s.includes("?") && s.split(/(?<=[.?!])\s+/).every(x => x.endsWith("?") || OFFER.test(x)); };
 
 function bm25(docs, q) {
   const n = docs.length, avg = docs.reduce((s, d) => s + d.length, 0) / Math.max(1, n), df = new Map();
@@ -84,8 +88,8 @@ const WHY = {
   hybrid: "Hybrid runs both searches and merges the two rankings (reciprocal rank fusion): a chunk that does well in both lists can beat one that tops just one.",
 };
 const HOW = { keyword: "shared words", meaning: "closeness in meaning", hybrid: "shared words and meaning" };  // what search ranks by
-const VERDICT = { grounded: "Answered from the articles", idk: "Said it doesn't know", guess: "Guessed: no articles" };
-const RAIL_V = { grounded: "from the articles", idk: "doesn't know", guess: "guessed" };
+const VERDICT = { grounded: "Answered from the articles", idk: "Said it doesn't know", ask: "Asked what you mean", guess: "Guessed: no articles" };
+const RAIL_V = { grounded: "from the articles", idk: "doesn't know", ask: "asked back", guess: "guessed" };
 
 // ---- state ------------------------------------------------------------------------------------------------------
 let D, ANS = {}, MODEL = "", A = [], CUT = {}, W = [];
@@ -249,7 +253,7 @@ const isStale = () => !!(S.last && C && S.last.C.promptKey !== C.promptKey);
 function verdictOf(L) {
   if (!L.ans) return null;
   if (L.C.k === 0) return "guess";
-  return IDK.test(L.ans.text) ? "idk" : "grounded";
+  return IDK.test(L.ans.text) ? "idk" : asksBack(L.ans.text) ? "ask" : "grounded";
 }
 function render() {
   C = compute();
@@ -737,10 +741,12 @@ function renderAnswer() {
     if (n >= 0) { check = sent + `The answer is in chunk ${stale ? `<span class="slot">${n + 1}</span>` : slot(n + 1)}.`; cls = "good"; }
     else { check = sent + missLine(c); cls = "bad"; }
   }
-  else if (v === "idk") {  // your own question: say what went in, so "doesn't know" reads as a call, not a bug (UAT row 740)
+  else if (v === "idk" || v === "ask") {  // your own question: say what went in, so the call reads as one, not a bug (UAT rows 740, 741)
     const t = [...new Set(c.ids.map(i => c.arts[c.cut.chunks[i].a].title))].map(x => `<i>${esc(x)}</i>`);
     const from = c.mine ? "your text" : t.length > 1 ? `${t.slice(0, -1).join(", ")} and ${t.at(-1)}` : t[0];
-    check = `Sent ${c.ids.length} of ${c.cut.chunks.length} chunks, from ${from}. Penny found no answer in them, so she said she doesn't know instead of guessing.`;
+    check = `Sent ${c.ids.length} of ${c.cut.chunks.length} chunks, from ${from}. ` + (v === "idk"
+      ? "Penny found no answer in them, so she said she doesn't know instead of guessing."
+      : "She can only offer what's in them, so she asked what you mean.");
   }
   const secs = (a.ms / 1000).toFixed(1);
   const meta = `${kind} · ${esc(a.model || "the model")} · took ${secs} s`;  // recorded or live, said once, in the small print

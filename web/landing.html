@@ -158,6 +158,7 @@
   .ld-who b { display: block; font-size: 15px; }
   .ld-who small { display: block; color: var(--muted); font-size: 13px; }
   .ld-who small.busy { color: var(--brand); font-weight: 650; }
+  .ld .ld-who small a { color: var(--brand); font-weight: 650; white-space: nowrap; text-decoration: underline; text-underline-offset: 2px; }
   /* Live: a dot that sends out a ring, like a recording light */
   .ld-live { font-size: 12px; font-weight: 750; color: #285a4d; background: #edf5eb; border: 1px solid #d7ddd2; border-radius: 30px; padding: 5px 10px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
   .ld-live i { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); flex: none; }
@@ -174,8 +175,9 @@
   .ld-msg code { font: 600 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; }
   .ld-msg.in { animation: ld-in 250ms var(--ease-out); }
   @keyframes ld-in { from { opacity: 0; transform: translateY(6px); } }
-  .ld-msg.me { align-self: flex-end; background: var(--soft); border-bottom-right-radius: 3px; }
-  .ld-msg.bot { align-self: flex-start; background: #f0ede3; border-bottom-left-radius: 3px; }
+  /* you in the store's teal, Penny and Kai on white with a line round them, as on the simulators (web/tools/rag.css) */
+  .ld-msg.me { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 3px; }
+  .ld-msg.bot { align-self: flex-start; background: #fff; border: 1.5px solid var(--line); border-bottom-left-radius: 3px; }
   .ld-msg.bot.wait { display: flex; align-items: center; gap: 4px; padding: 14px 16px; }
   .ld-msg.bot.wait span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: cl-dot 1.2s infinite ease-in-out; }
   .ld-msg.bot.wait span:nth-child(2) { animation-delay: .15s; } .ld-msg.bot.wait span:nth-child(3) { animation-delay: .3s; }
@@ -268,7 +270,9 @@
     .lv-row:not(.lv-sel):hover { background: #f7f4ec; } .lv-tr:not(.lv-trh):not(.lv-flag):hover { background: #f7f4ec; border-radius: 6px; }
   }
   /* someone's here: the drawn hand goes for the rest of the scene, so two pointers never show */
-  .lv-hold .lv-cur, .lv-hold .lv-tap { opacity: 0 !important; transition: opacity 200ms; }
+  /* the tour's one control: a pill with its word, so a visitor sees how to stop it (the owner, 2026-12-18: a hover hold is a function no one knows) */
+  .ld-pp { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px 0 10px; border-radius: 999px; cursor: pointer; border: 1px solid #c9d5c9; background: var(--white); color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; }
+  .ld-pp[hidden], .ld-pp svg[hidden] { display: none; } .ld-pp:hover { border-color: var(--ink); }  /* an svg's display beats its hidden */
   /* someone on the demo, or it off screen: every beat stops where it is, its delay too, and goes on from there */
   .lv-frozen *, .lv-frozen *::before, .lv-frozen *::after { animation-play-state: paused !important; }
   .lv-main { display: grid; padding: 16px 20px; min-width: 0; overflow: hidden; }
@@ -553,8 +557,6 @@
   .ld-kai .ld-log { flex: 1 1 0; height: auto; min-height: 0; max-height: none; padding: 14px; gap: 9px; }  /* as tall as the words beside it */
   .ld-kai.on .ld-log { flex: none; height: 420px; }  /* once you ask: tall enough that an answer opens at your question with the welcome kept */
   .ld-kai .ld-msg { font-size: 14px; }
-  .ld-kai .ld-msg.bot { background: #fff; border: 1px solid #dddcd3; }
-  .ld-kai .ld-msg.me { background: var(--soft); }
   .ld-kai .ld-form { padding: 10px 14px 14px; background: transparent; }
   .ld-kai .ld-form input { font-size: 16px; }
   .ld-k-role { font-weight: 650; color: var(--brand); } .ld-k-role:not(:empty)::before { content: "· "; }  /* is speaking, is listening */
@@ -628,7 +630,7 @@
     /* Penny's head: her pill on her name's line, and Service agent at Copper Pot on its own line under both */
     .ld-try-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 0; align-items: center; }
     .ld-try-head .ld-face { grid-row: span 2; } .ld-try-head .ld-who { display: contents; } .ld-try-head .ld-who b { grid-column: 2; grid-row: 1; }
-    .ld-try-head .ld-live { grid-column: 3; grid-row: 1; justify-self: end; } .ld-try-head .ld-who small { grid-column: 2 / 4; grid-row: 2; align-self: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ld-try-head .ld-live { grid-column: 3; grid-row: 1; justify-self: end; } .ld-try-head .ld-who small { grid-column: 2 / 4; grid-row: 2; align-self: start; }  /* the demo store's line may take two */
     .ld-coach { grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 24px; } .ld-coach-art { width: 110px; }
     .ld-paths { gap: 12px; } .ld-path { padding: 19px; }
   }
@@ -655,7 +657,8 @@
     .ld .ld-skills h3 { font-size: 17px; margin-top: 3px; } .ld .ld-skills p { font-size: 14px; }
     .ld-wbar { padding: 9px 12px; } .ld-wbar strong { display: none; }  /* the link names the lesson; the bar keeps it and the button */
     .ld-wbar .ld-open { margin-left: auto; } .ld .ld-open { min-height: 32px; }
-    .ld .ld-open { position: relative; } .ld .ld-open::after { content: ""; position: absolute; inset: -7px -3px; }  /* a 44 px tap in a 32 px pill: it starts inside the 1 px border */
+    .ld-pp { height: 32px; }
+    .ld .ld-open, .ld-pp { position: relative; } .ld .ld-open::after, .ld-pp::after { content: ""; position: absolute; inset: -7px -3px; }  /* a 44 px tap in a 32 px pill: it starts inside the 1 px border */
     .ld-link { min-height: 44px; }  /* Open all 25 units, Ask Kai ↑ */
     .ld-journey { grid-template-columns: minmax(0, 1fr); gap: 22px; }
     .ld-aside { position: static; padding: 20px; order: 2; }
@@ -682,6 +685,7 @@
     .ld-end .ld-btn { align-self: stretch; }
     .ld-foot-in { gap: 18px; } .ld-foot nav { gap: 6px 16px; } .ld-foot nav a { display: inline-flex; align-items: center; min-height: 32px; }
   }
+  @media (max-width: 380px) { .ld-wbar .ld-wdots { display: none; } }  /* a 360 phone: the lesson link and Pause keep their words */
   @media (max-width: 520px) {
     .ld .ld-form { gap: 6px; padding-left: 12px; padding-right: 12px; } .ld .ld-kai .ld-form { padding-left: 10px; padding-right: 10px; } .ld .ld-coach { padding-left: 14px; padding-right: 14px; }
     .ld .ld-form input { padding-left: 10px; }  /* the box's words fit beside the mic and the arrow */
@@ -806,7 +810,7 @@
       <p>You work inside Copper Pot, a made-up kitchen store with its own customers, orders and rules. Try things, look at what happened, make it better.</p></div>
     <div class="lv" id="lv">
       <div class="lv-stage" id="lv-panel" role="tabpanel" aria-label="The workshop, page by page">
-        <div class="lv-win"><div class="ld-wbar"><span class="ld-wdots" aria-hidden="true"><i></i><i></i><i></i></span><strong id="lv-name">Agent</strong><a class="ld-open" id="lv-open" href="/agent">Unit 7 · The whole agent →</a></div>
+        <div class="lv-win"><div class="ld-wbar"><span class="ld-wdots" aria-hidden="true"><i></i><i></i><i></i></span><strong id="lv-name">Agent</strong><a class="ld-open" id="lv-open" href="/agent">Unit 7 · The whole agent →</a><button type="button" class="ld-pp" id="lv-pp" hidden><svg class="pp-pause" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/></svg><svg class="pp-play" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" hidden><path d="M3 1.6v8.8L10.2 6z" fill="currentColor"/></svg><span>Pause</span></button></div>
         <div class="lv-app"><nav class="lv-side" aria-hidden="true"><div class="lv-org"><div><b>Copper Pot</b><small>Penny, service agent</small></div></div>
     <span class="lv-nav on" data-k="0"><svg aria-hidden="true"><use href="#i-tool"/></svg>Agent</span><span class="lv-nav" data-k="1"><svg aria-hidden="true"><use href="#i-bug"/></svg>Traces</span>
     <span class="lv-nav" data-k="2"><svg aria-hidden="true"><use href="#i-tests"/></svg>Evals</span><span class="lv-nav" data-k="3"><svg aria-hidden="true"><use href="#i-rocket"/></svg>Monitor</span></nav><div class="lv-main">
@@ -1028,8 +1032,9 @@
   // ---- Penny, live: the real agent on the real model, signed in as a demo customer, in a sandbox of her own ----
   $("#ld-bot").textContent = bot;
   const role = $("#ld-bot-role"), live = $("#ld-live"), face = $("#ld-face"), pose = $("#ld-pose"), lid = $("#ld-lid");
-  const idle = `Service agent at ${shop}`;
-  role.textContent = idle;
+  // her job and a way to her store, a demo one (the owner's words, 2026-12-18); while she thinks, listens or speaks the line says so
+  const atRest = () => { role.innerHTML = `Service agent at a demo store <a href="/shop" target="_blank" rel="noopener">${esc(shop)} ↗</a>`; };
+  atRest();
   const log = $("#ld-log"), input = $("#ld-in"), chips = $("#ld-chips"), say = sayIn(log);
   input.placeholder = `Ask ${bot} anything`;
 
@@ -1149,7 +1154,7 @@
       say("ld-did", `${esc(bot)} can't reach the model right now. Check the API key in <code>.env</code>, then try again.`);
       setPose("wave");
     }
-    live.classList.remove("busy"); role.textContent = idle; role.classList.remove("busy");
+    live.classList.remove("busy"); atRest(); role.classList.remove("busy");
     busy = false;
     reveal(log, log.scrollHeight - q.offsetTop > log.clientHeight ? q : null);
     draw(L.ask.filter((x) => !asked().includes(x)).slice(0, 2), true);
@@ -1172,7 +1177,7 @@
     input.placeholder = on ? "Listening…" : `Ask ${bot} anything`;
     if (!on) {
       const h = hearing; hearing = null; h?.abort(); Speech.stop();
-      if (!busy) { role.textContent = idle; if (face.dataset.pose === "glance") setPose("wave", 0, true); }
+      if (!busy) { atRest(); if (face.dataset.pose === "glance") setPose("wave", 0, true); }
     }
   }
   const stopPenny = () => { if (talking) setTalking(false); };
@@ -1326,15 +1331,16 @@
   // ---- how it works: a tour. Once the window is 60% on screen the four scenes play tab by tab, each piece on its own
   // beat while a line over the tab fills, and turns once (the callout's first state, then what the record shows); at
   // its end the next tab starts. The window bar names
-  // the page and links its lesson. A mouse over the demo stops it where it is: the line, every beat and every number
-  // (the drawn hand goes); pointing at a tab or a sidebar row opens it and plays that scene, the line held. When the
-  // mouse leaves, the tour goes on from there. Tabbing into it holds it too, and a tap or a keyboard pick of a tab
-  // pins that tab. Off screen it stops as well. Less motion: no tour and no beats, each tab shows its scene as it ends.
-  const lv = $("#lv"), vals = [...lv.querySelectorAll(".lv-tab")], link = $("#lv-open"), label = $("#lv-name");
+  // the page and links its lesson, and its Pause button stops the tour where it is: the line, every beat and every
+  // number; Play goes on from that moment. A mouse over the demo stops nothing (the owner, 2026-12-18: a visitor
+  // can't know a hover holds it), though what it points at tints. A tab, a sidebar row or an arrow key opens that
+  // scene from its start and the tour rolls on from it. Off screen it stops as well. Less motion: no tour, no
+  // beats and no button, each tab shows its scene as it ends.
+  const lv = $("#lv"), vals = [...lv.querySelectorAll(".lv-tab")], pp = $("#lv-pp"), link = $("#lv-open"), label = $("#lv-name");
   const lessMotion = still.matches, tour = !lessMotion && "IntersectionObserver" in window;
-  let pinned = !tour, seen = false, onScreen = false, cur = 0, mouseIn = false, keysIn = false, ptr = "";
+  let paused = false, seen = false, onScreen = false, cur = 0;
   // the scene's clock: performance.now() less the time it stood still (lv-frozen pauses the CSS beats with it)
-  let frozen = false, stopAt = 0, lost = 0, stopHere = false;
+  let frozen = false, stopAt = 0, lost = 0;
   const sceneNow = (now = performance.now()) => (frozen ? stopAt : Math.max(now, stopAt)) - lost;
   const freeze = (on) => {
     if (on === frozen) return;
@@ -1419,50 +1425,32 @@
     };
     requestAnimationFrame(f);
   };
-  const held = () => mouseIn || keysIn;
-  // stopHere: the scene that was playing when someone came in stands still; one they open plays, the line held
   const setPP = () => {
-    lv.classList.toggle("lv-hold", held());
-    lv.classList.toggle("lv-tour", tour && !pinned); lv.classList.toggle("lv-paused", pinned || !onScreen || held());
-    freeze(!onScreen || (held() && stopHere));
+    pp.hidden = !tour;
+    pp.querySelector(".pp-pause").toggleAttribute("hidden", paused); pp.querySelector(".pp-play").toggleAttribute("hidden", !paused);
+    pp.lastElementChild.textContent = paused ? "Play" : "Pause";
+    lv.classList.toggle("lv-tour", tour); lv.classList.toggle("lv-paused", paused || !onScreen);
+    freeze(paused || !onScreen);
   };
   const show = (k) => {
     cur = k; const t = vals[k];
-    stopHere = false; freeze(false);
+    paused = false; freeze(false);  // a scene picked plays from its start, and the tour rolls on from it
     lv.querySelectorAll(".lv-scene, .lv-call, .lv-nav[data-k]").forEach((e) => e.classList.toggle("on", +e.dataset.k === k));
     vals.forEach((l, i) => { l.setAttribute("aria-selected", String(i === k)); l.tabIndex = i === k ? 0 : -1; });
     label.textContent = t.dataset.label; link.href = t.dataset.href; link.textContent = `${t.dataset.unit} →`;
     // play its beats from the start: drop the class, let the page reflow, put it back
     lv.classList.remove("lv-run"); void lv.offsetWidth; const r = route(k); if (!lessMotion && seen) lv.classList.add("lv-run");
     if (k === 0 && lv.classList.contains("lv-run")) tick(sceneNow());
-    count(k, r);
+    count(k, r); setPP();
   };
   // the line over the playing tab is the tour's clock: when it's full, the next tab
-  lv.addEventListener("animationend", (e) => { if (e.animationName === "lv-tp" && !pinned && !held()) show((cur + 1) % vals.length); });
-  // a mouse holds the tour while it moves over the demo, not on mouseenter: that fires when a wheel scrolls the demo
-  // under a still pointer. A mouse never pins, so leaving always lets the tour go on; it takes over from a pin too.
-  lv.addEventListener("pointerdown", (e) => { ptr = e.pointerType; }, true);
-  // It listens first (capture), so a mouse that comes in straight onto a tab stops the scene, then opens that tab's.
-  // Only the window (its callout hangs off it) and the tabs hold it: the box around them is wider, and its empty corner
-  // beside the window isn't the demo.
-  lv.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse") return;
-    const on = !!e.target.closest("#lv-panel, #lv-tabs");
-    if (on && (!mouseIn || pinned)) { if (!held()) stopHere = true; mouseIn = true; pinned = !tour; setPP(); }
-    else if (!on && mouseIn) { mouseIn = false; setPP(); }
-  }, true);
-  lv.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && mouseIn) { mouseIn = false; setPP(); } });
-  // tabbing in holds it as a mouse does (a click's focus doesn't: it isn't :focus-visible)
-  lv.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) { if (!held()) stopHere = true; keysIn = true; setPP(); } });
-  lv.addEventListener("focusout", (e) => { if (!lv.contains(e.relatedTarget)) { keysIn = false; setPP(); } });
-  // a tab opens on a mouse that moves onto it, a click, a tap or keyboard focus; a tap or an arrow key to it pins it
-  const pick = (i, pin) => { if (pin && !pinned) { pinned = true; setPP(); } if (i !== cur) show(i); };
-  vals.forEach((l, i) => ["pointermove", "click", "focus"].forEach((ev) => l.addEventListener(ev, (e) => {
-    if (ev === "pointermove") { if (e.pointerType === "mouse") pick(i, false); return; }
-    pick(i, ev === "click" ? ptr !== "mouse" : l.matches(":focus-visible") && i !== cur);  // tabbing past only holds
-  })));
+  lv.addEventListener("animationend", (e) => { if (e.animationName === "lv-tp" && tour && !paused) show((cur + 1) % vals.length); });
+  pp.addEventListener("click", () => { paused = !paused; setPP(); });
+  // a tab opens on a click, a tap or keyboard focus (an arrow key); tabbing past the one that plays changes nothing
+  const pick = (i) => { if (i !== cur) show(i); };
+  vals.forEach((l, i) => ["click", "focus"].forEach((ev) => l.addEventListener(ev, () => pick(i))));
   // the window's sidebar works as its tabs do (the tabs stay the way in for a keyboard)
-  lv.querySelectorAll(".lv-nav[data-k]").forEach((n) => n.addEventListener("click", () => pick(+n.dataset.k, ptr !== "mouse")));
+  lv.querySelectorAll(".lv-nav[data-k]").forEach((n) => n.addEventListener("click", () => pick(+n.dataset.k)));
   // the arrow keys move between the tabs, as in any tab list
   $("#lv-tabs").addEventListener("keydown", (e) => {
     const n = vals.length, to = { ArrowRight: cur + 1, ArrowDown: cur + 1, ArrowLeft: cur - 1, ArrowUp: cur - 1, Home: 0, End: n - 1 }[e.key];

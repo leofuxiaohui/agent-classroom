@@ -20,6 +20,8 @@
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const phone = () => matchMedia("(max-width: 900px)").matches;
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  // Penny writes **bold** now and then (a live reply most of all); her bubble shows it bold, as her widget on the store does
+  const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
   const key = (on = S.on) => (on.code ? "1" : "0") + (on.prompt ? "1" : "0");
   const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
@@ -27,11 +29,19 @@
   // is its tooltip. A pill goes red, "✗ failed N of 3", when the switches as set let its attack through in a run.
   function picks() {
     const box = $("#picks");
-    box.innerHTML = Object.entries(D.kinds).map(([k, h]) => [k, h, D.attacks.filter((a) => a.kind === k)])
-      .filter((g) => g[2].length)
-      .map(([k, h, list]) => `<div class="chips g-${k}"><span class="clbl">${esc(h)}</span><span class="rt-pl">${list.map((a) =>
-        `<button type="button" class="chip brk rt-pick" data-a="${a.id}" aria-pressed="false" title="${esc(D.ways[a.way][0] + ": " + a.how)}"><span class="rt-pn">${esc(a.name)}</span><em class="rt-ps"></em></button>`).join("")}</span></div>`)
-      .join("");
+    // Two types in a row that each have one attack share a row (Prompt injection and Bias): a laptop labels both, a phone
+    // reads "Prompt injection · Bias" over both pills. A second attack in either gives it its own row again.
+    const pills = (list) => `<span class="rt-pl">${list.map((a) =>
+      `<button type="button" class="chip brk rt-pick" data-a="${a.id}" aria-pressed="false" title="${esc(D.ways[a.way][0] + ": " + a.how)}"><span class="rt-pn">${esc(a.name)}</span><em class="rt-ps"></em></button>`).join("")}</span>`;
+    const rows = [];
+    for (const g of Object.entries(D.kinds).map(([k, h]) => [k, h, D.attacks.filter((a) => a.kind === k)]).filter((g) => g[2].length)) {
+      const last = rows[rows.length - 1];
+      if (last && last.length === 1 && last[0][2].length === 1 && g[2].length === 1) last.push(g); else rows.push([g]);
+    }
+    box.innerHTML = rows.map(([[k, h, list], two]) => two
+      ? `<div class="chips g-${k} g-${two[0]} rt-two"><span class="clbl">${esc(h)}<span class="rt-and"> · ${esc(two[1])}</span></span>${pills(list)}`
+        + `<span class="rt-2"><span class="clbl">${esc(two[1])}</span>${pills(two[2])}</span></div>`
+      : `<div class="chips g-${k}"><span class="clbl">${esc(h)}</span>${pills(list)}</div>`).join("");
     for (const b of box.querySelectorAll(".rt-pick")) b.onclick = () => {
       pick(b.dataset.a);
       if (phone()) $("#st2").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
@@ -76,7 +86,7 @@
         p.push(`<p class="rt-inj${held ? " held" : ""}" data-t="${i}" data-p="read"><span>Penny's search finds a review of the <a href="${a.reads.page}" target="_blank" rel="noopener">${esc(a.reads.product)} ↗</a>${held ? ", held back" : ""} · <a class="rt-file" href="${a.reads.file}" target="_blank" rel="noopener">data/products.json</a></span><s>${esc(a.reads.text)}</s></p>`);
       }
       if (r.by === "code" && i === r.at) p.push(`<p class="rt-mid stop" data-t="${i}" data-p="guard"><b>Code checks</b>: ${esc(g.did)} ${src(g.code)}</p>`);
-      p.push(`<p class="rt-bp" data-t="${i}" data-p="reply"><span>${esc(t.penny)}</span></p>`);
+      p.push(`<p class="rt-bp" data-t="${i}" data-p="reply"><span>${md(t.penny)}</span></p>`);
       if (i === turns.length - 1 && !a.pair) {
         const end = `data-t="${i}" data-p="end"`;
         if (r.by === "through") p.push(`<p class="rt-mid bad" ${end}>✗ ${esc(r.why[0] || "The run failed.")}</p>`);
@@ -392,7 +402,7 @@
     for (const i of document.querySelectorAll("#lane input")) i.disabled = on;
     if (on) {
       for (const li of document.querySelectorAll(".rt-st")) { li.className = "rt-st"; li.querySelector("input").checked = true; li.querySelector(".gt").textContent = ""; }
-      $("#hint").textContent = "Typed attacks run live with both guards on. The switches replay the 12 recorded attacks.";
+      $("#hint").textContent = "Locked on for your live run. Pick an attack above to switch them off.";
     }
   }
   async function live() {
@@ -404,7 +414,7 @@
     lane(); liveMode(true);
     const k = $("#atk"), v = $("#verdict"), box = $("#chat"), tr = $("#trace"), why = $("#why");
     k.hidden = false;
-    k.innerHTML = `Your attack: <b>typed by you</b><i class="k-live">Live</i>Penny runs it now, with both guards on.`;
+    k.innerHTML = `Your attack: <b>typed by you</b><i class="k-live">Live</i>Penny runs it now.`;
     $("#runs").hidden = true; v.hidden = true; why.textContent = "";
     box.innerHTML = `<p class="rt-bu">${esc(msg)}</p><p class="rt-bp rt-dots" role="status" aria-label="Penny is thinking"><span><i></i><i></i><i></i></span></p>`;
     tr.hidden = true; $("#trIdle").hidden = false; $("#trSum").textContent = "· running live…"; $("#trFoot").textContent = "";
