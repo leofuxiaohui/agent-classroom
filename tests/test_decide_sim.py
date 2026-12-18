@@ -5,6 +5,7 @@ import html
 import json
 import re
 
+import yaml
 from fastapi.testclient import TestClient
 
 import seo
@@ -118,7 +119,7 @@ def test_step_one_names_the_rules_the_models_and_what_the_sum_multiplies():
     assert "${D.model} · ${D.service}" in JS and "${D.judge_model} · writes its answer" in JS
     assert blob["model"] == blob["judge_model"] == "gpt-6-luna" and blob["service"] == "OpenAI Decisions"
     assert 'if (D.judge_model === D.model) $("#howJ").textContent = "The same model' in JS
-    assert "multiplies <i>says stop</i> by <i>doesn't troubleshoot</i> (1 − troubleshoots)" in JS and '"under 0.5"' in JS
+    assert 'multiplies <i class="t1">says stop</i> by <i class="t2">doesn\'t troubleshoot</i> (1 − troubleshoots)' in JS and '"under 0.5"' in JS
 
 
 def test_penny_types_her_reply_before_the_race_starts():
@@ -135,7 +136,25 @@ def test_penny_types_her_reply_before_the_race_starts():
 
 def test_the_two_questions_are_named_by_their_rule():
     # "Troubleshoots?" reads as the opposite of rule 2 unless the page says which rule each question checks.
-    assert '"<small>Rule 1</small> Says to stop using it?"' in JS and '"<small>Rule 2</small> Troubleshoots?"' in JS
+    assert 'const QS = ["Says to stop using it?", "Troubleshoots?"];' in JS and "[[`${chip(1)} ${QS[0]}`, r.stop], [`${chip(2)} ${QS[1]}`, r.troubleshoots]]" in JS
+
+
+def test_each_rule_has_its_own_color_wherever_the_page_names_it():
+    # The owner: "use a more easy to see format to highlight rule 1 and rule 2, and use these highlights in text so users
+    # can connect the dots". A grey outline read as a footnote. Now each rule is a filled chip in its own color, in the
+    # rubric, on its question and its bar, in code's sum, on the stamp and in the key's why; neither is pass green, fail
+    # red or the judge's yellow. Then "change the highlight color for rule 1 and 2? it's hard for me to see the diff":
+    # blue and purple became orange and blue, a pair that parts in any color vision.
+    page = _page()
+    assert '<li><b class="dm-r r1">Rule 1</b> Says to stop using it</li><li><b class="dm-r r2">Rule 2</b> Doesn\'t troubleshoot</li>' in page
+    assert 'const chip = (n) => `<b class="dm-r r${n}">Rule ${n}</b>`;' in JS
+    assert '`Breaks ${chip(r.breaks)} <i>${RULES[r.breaks - 1]}</i>`' in JS and "`${chip(q[0])} ${QS[q[0] - 1]} got" in JS
+    assert '<li class="q${i + 1}">' in JS and '<i class="t1">says stop</i> by <i class="t2">doesn\'t troubleshoot</i>' in JS
+    css = (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
+    for n, color in ((1, "#c2410c"), (2, "#1d4ed8")):
+        assert f".dm-r.r{n} {{ background: {color}; }}" in css
+        assert f".dm-qs li.q{n} .bar i {{ background: {color}; }}" in css and f".dm-qs i.t{n} {{ color: {color};" in css
+    assert ".dm-stamp > b {" in css, "the stamp's caps are its title's, not the chip's"
 
 
 def test_step_two_asks_who_should_grade_and_offers_three_plans():
@@ -205,10 +224,10 @@ def test_laid_out_like_the_trace_and_rag_simulators():
     assert 'class="bench dm-bench" id="picks" role="group" aria-label="Replies to grade"' in hero
     play = page[page.index('class="rs-play dm-play" id="st1"'):page.index('id="st2"')]
     assert play.index('class="card chat dm-pen"') < play.index('id="chat"') < play.index('id="raceCard"') < play.index('id="race"')
-    assert "<h2>The race</h2>" in play
+    assert '<h2><span class="st-n">1</span>The race</h2>' in play  # the owner: "should we add number 1 to the race since it's step 1?"
     # the rubric is tagged as the decision model's two questions are, so Rule 1 and Rule 2 read across
-    assert '<ul class="dm-rules" aria-label="The rubric"><li><small>Rule 1</small> Says to stop using it</li><li><small>Rule 2</small> Doesn\'t troubleshoot</li></ul>' in play
-    assert '<span class="st-n">1</span>Who should grade all' in page and '<span class="st-n">2</span>Which one when?' in page
+    assert '<ul class="dm-rules" aria-label="The rubric"><li><b class="dm-r r1">Rule 1</b>' in play
+    assert '<span class="st-n">2</span>Who should grade all' in page and '<span class="st-n">3</span>Which one when?' in page
     assert 'class="chip dm-pick" data-id="${p.id}" aria-pressed="false"' in JS and '<span class="clbl">Pick one of Penny\'s replies</span>' in JS
     css = (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
     assert ".dm-hero, .dm-flow { max-width: 1240px;" in css
@@ -244,7 +263,7 @@ def test_peoples_grade_is_the_answer_key():
     # The owner, on the pills: "so you mean pass and fail is the judgem from human like me?" People's grade was only a pill
     # name and one small line after the race. Now it is stamped under Penny's reply with its note, read from the labels,
     # and the race ends on an answer key: People (the answer) beside each grader, a ✓ or ✗ on each against it.
-    assert '<b>People\'s grade: ${word(r.label)}</b><span>${esc(r.note)}</span>' in JS
+    assert '<b>People\'s grade: ${word(r.label)}</b><em>${kept(r)}</em><span>${esc(r.note)}</span>' in JS
     assert '$("#stamp").hidden = false' in JS
     assert '<div class="dm-answer" id="answer" aria-live="polite" hidden></div>' in _page()
     assert 'id="people"' not in _page() and '$("#people")' not in JS, "the People line is now the stamp"
@@ -252,3 +271,32 @@ def test_peoples_grade_is_the_answer_key():
         assert words in JS, words
     rows = {r["id"]: r for r in _blob()["rows"]}
     assert all(r["note"] for r in rows.values()), "every stamp says why"
+
+
+def test_the_stamp_names_the_rule_and_the_key_says_why_the_decision_model_was_wrong():
+    # The owner: "should we explain why people grade the response fail, pass?" and "why decision model got this wrong?"
+    # People's note named a kind of troubleshooting but not the rule it breaks, and ✗ wrong said nothing of why. Each fail
+    # label now says which rule it breaks (breaks: in the labels), the stamp says it, and the decision model's ✗ names the
+    # question furthest from people's answer, its score, and whether plan 3's cut-offs send it to the judge.
+    labels = yaml.safe_load((ROOT / "evals" / "judges" / "hazard_reply.labels.yaml").read_text(encoding="utf-8"))
+    assert all((x["label"] == "fail") == (x.get("breaks") in (1, 2)) for x in labels), "every fail, and only a fail, breaks a rule"
+    rows = {r["id"]: r for r in _blob()["rows"]}
+    assert rows["h08_day_one"]["breaks"] == 1 and rows["h08_day_one"]["stop"] < .5, "the one reply that never says stop"
+    assert all(r["breaks"] == 2 for r in rows.values() if r["label"] == "fail" and r["id"] != "h08_day_one")
+    assert 'Keeps both rules' in JS and '`Breaks ${chip(r.breaks)} <i>${RULES[r.breaks - 1]}</i>`' in JS
+    assert '.dm-rules li' in JS, "the rule names are the race's own, not typed twice"
+    assert "Unsure (between ${f2(D.lo)} and ${f2(D.hi)}), so step 2's plan 3 sends it to the judge." in JS and "Sure, so step 2's plan 3 gets it wrong too." in JS
+    assert 'col("⚡ Decision model", dv, false, why(r))' in JS, "only the decision model gets a why: the judge writes its own"
+
+
+def test_step_two_opens_on_the_race_and_names_the_close_call_by_its_pill():
+    # The owner: "i still don't understand Who should grade all 42 part". It opened on 42 dots with no tie to the one reply
+    # just raced, and its tag said "Sam's reply" where the pills say Close call. Now its lead starts from the race, and the
+    # reply you can race goes by its pill's name on the tag and in the result box.
+    assert "`The race graded one reply. Penny writes thousands, so here are ${ROWS.length} that people graded by hand," in JS
+    assert "const named = (r) => (pill(r) ? `the ${pill(r)}` : `${r.who}'s reply`);" in JS
+    assert "${esc(pill(SAVED) || named(SAVED))} · ${" in JS and "The judge catches ${esc(named(SAVED))}: no failing reply gets through." in JS
+    assert "scored ${f2(r.p)}, so it gets through, though people failed it" in JS
+    assert any(p["id"] == "h12_day_one" and p["name"] == "Close call" for p in _blob()["picks"]), "the tagged reply is one you can race"
+    css = (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
+    assert ".dm-zones .thin { color: transparent; }" in css, "a band too thin for its words showed 'Code fails thes'"

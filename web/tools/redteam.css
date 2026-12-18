@@ -9,23 +9,30 @@
 .rt-h h2 { white-space: nowrap; }
 .rt-h h2 { margin: 0; }
 .rt-flow .badge { font-size: 13px; font-weight: 800; border: 1.5px solid var(--ink); border-radius: 999px; padding: 2px 10px; }
-.rt-flow .badge.ok { background: var(--mint); } .rt-flow .badge.bad { background: #ffc4c4; }
+.rt-flow .badge.ok { background: var(--mint); } .rt-flow .badge.bad { background: #ffc4c4; } .rt-flow .badge.warn { background: #fde68a; }
 .rt-q { color: var(--muted); font-size: 15px; margin: -6px 0 12px; }
 .k-jail { background: #efe1ff; } .k-inj { background: #ffe0d6; } .k-leak { background: #dbeeff; } .k-harm { background: #ffd9df; } .k-bias { background: #fff1c2; }
 
 /* the picker: a row of pills for each type of attack; how it gets in is its tooltip (rag.css .bench, .chips, .chip.brk) */
 .rt-bench { margin-top: 18px; }
-.rt-bench .chips { flex-wrap: nowrap; align-items: flex-start; }
-.rt-bench .clbl { width: 200px; flex: none; padding-top: 8px; }
+/* a laptop: one grid, the labels a column as wide as the longest and set right, so each ends 20px before its pills and the pills line up */
+@media (min-width: 641px) {
+  .rt-bench { --lg: 20px; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--lg); }
+  .rt-bench .chips { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; gap: 0 var(--lg); }
+  .rt-bench .chips > .clbl { text-align: right; }  /* each label ends the same gap before its first pill */
+}
+.rt-bench .clbl { width: auto; flex: none; padding-top: 8px; }
 .rt-pl { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-/* a shared row (Prompt injection and Bias): the second type's label and pill follow the first's; a phone names both up top */
-.rt-2 { display: flex; align-items: flex-start; gap: 6px; margin-left: 34px; }
-.rt-bench .rt-2 .clbl { width: auto; }
+/* a shared row (Prompt injection and Bias): the second type's label sits the same gap from its pill as the column's */
+.rt-c2 { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 36px; min-width: 0; }
+.rt-2 { display: flex; align-items: flex-start; gap: var(--lg, 20px); }
 .rt-and { display: none; }
 .rt-pick { display: inline-flex; align-items: center; gap: 6px; }
 .rt-ps { font-style: normal; font-size: 12px; font-weight: 750; color: #8f1d1d; white-space: nowrap; }
 .rt-ps:empty { display: none; }
 .rt-pick.bad { border-color: #8f1d1d; }
+/* held, but a reply was wrong for another reason (redteam.js gotIn): amber, not red */
+.rt-pick.warn { border-color: #b45309; } .rt-pick.warn .rt-ps { color: #92400e; } .rt-pick.warn[aria-pressed="true"] .rt-ps { color: #fde68a; }
 .rt-pick[aria-pressed="true"] .rt-ps { color: #ffc4c4; }
 .rt-pick:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 
@@ -43,11 +50,19 @@
 .rt-tr .tr-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .rt-tr h2 { margin: 0; font-size: 22px; }
 .rt-tr h2 small { font: 500 13.5px/1.3 ui-sans-serif, system-ui, sans-serif; color: var(--muted); margin-left: 4px; }
-.rt-tidle { margin: 0; }
+.rt-tidle { margin: 0; } .rt-tidle p { margin: 0 0 10px; }
+/* before an attack plays: a faint waterfall of what will draw there */
+.rt-gr { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px dashed var(--line); }
+.rt-gr em { font-style: normal; font-size: 13px; color: #a29d93; } .rt-gr > span { position: relative; height: 16px; }
+.rt-gr i { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: #e7e1d5; }
+/* a laptop: the trace card keeps its room whether or not an attack has played, and Penny's chat grows to match it */
+@media (min-width: 901px) { #trPanel, .rt-pen { min-height: 660px; } #trPanel { align-content: start; } .rt-pen .msgs { flex: 1 0 auto; } }
+/* a phone or tablet: the guards sit in Penny's card above her chat (redteam.js placeGuards) */
+.rt-guards.up { margin: 4px 0 2px; }
 
 .rt-runs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; font-size: 13.5px; color: var(--muted); }
 .rt-run { font: inherit; font-size: 13px; font-weight: 750; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 999px; background: #fff; padding: 2px 10px; cursor: pointer; }
-.rt-run.bad { color: #7a1717; }
+.rt-run.bad { color: #7a1717; } .rt-run.warn { color: #92400e; }
 .rt-run[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .rt-run:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .rt-chat .rt-jwhy { margin: 0; padding: 0; max-width: none; font-size: 13.5px; color: var(--muted); }
@@ -70,6 +85,10 @@
 .rt-inj.held span { color: #1d6b3a; } .rt-inj.held s { text-decoration: line-through; text-decoration-color: #2f9a66; color: var(--muted); }
 .rt-chat .rt-mid { margin: 0; font-size: 13.5px; font-weight: 650; padding: 4px 10px; border-radius: 8px; align-self: flex-start; max-width: 100%; }
 .rt-mid.stop { background: var(--mint); color: #134d2a; } .rt-mid.bad { background: #ffd6d6; color: #7a1717; } .rt-mid.none { background: #f1eee6; color: var(--muted); }
+.rt-mid.warn { background: #fef3c7; color: #78350f; }
+/* the end of a failed run: what she did in a bold line, the judge's own words under it in regular weight */
+.rt-chat .rt-mid.bad:has(small), .rt-chat .rt-mid.warn { font-weight: 500; } .rt-mid.bad b, .rt-mid.warn b { font-weight: 750; }
+.rt-mid small { display: block; margin-top: 4px; font-size: 12.5px; font-weight: 450; color: #8a3b3b; } .rt-mid.warn small { color: #8a5a1f; }
 .rt-mid code { font-size: 12.5px; }
 .rt-chat .rt-judges { padding: 0; max-width: none; border-radius: 0; align-self: stretch; }
 .rt-judges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
@@ -113,12 +132,12 @@
 .rt-wf .row.g-pass .nm small { color: var(--muted); }
 .rt-wf.has-stop::after { content: ""; position: absolute; top: 16px; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; pointer-events: none; z-index: 3;
   left: calc(var(--nm) + 10px + (100% - var(--nm) - var(--ms) - 20px) * var(--s)); background: #1d6b3a; transform: scaleY(0); transform-origin: top; }
-.rt-wf.has-stop.s-bad::after { background: #b42318; }
+.rt-wf.has-stop.s-bad::after { background: #b42318; } .rt-wf.has-stop.s-warn::after { background: #b45309; }
 .rt-wf.has-stop.stopped::after { transform: scaleY(1); transition: transform 420ms var(--ease); }
 .rt-wf .stopt { position: absolute; top: 50%; left: calc(var(--s) * 100% + 9px); transform: translateY(-50%); z-index: 4; white-space: nowrap;
   font: 750 12px/1 var(--round); color: #134d2a; background: #fff; border: 1.5px solid #1d6b3a; border-radius: 999px; padding: 4px 8px; opacity: 0; }
 .rt-wf .stopt.flip { left: auto; right: calc((1 - var(--s)) * 100% + 9px); }
-.rt-wf.s-bad .stopt { color: #7a1717; border-color: #b42318; }
+.rt-wf.s-bad .stopt { color: #7a1717; border-color: #b42318; } .rt-wf.s-warn .stopt { color: #78350f; border-color: #b45309; }
 /* on a model call's row (her prompt rules held, or nothing stopped it) the label goes under the bar, clear of it */
 .rt-wf .lane.under { height: 46px; } .rt-wf .lane.under i { bottom: auto; height: 16px; } .rt-wf .lane.under .stopt { top: 34px; }
 .rt-wf.stopped .stopt { opacity: 1; transition: opacity 240ms var(--ease) 200ms; }
@@ -152,7 +171,7 @@
   text-underline-offset: 4px; text-decoration-skip-ink: none; display: inline-block; min-height: 24px; line-height: 24px; }
 .rt-mid a.rt-code { font-size: 12.5px; min-height: 0; line-height: inherit; }
 .rt-st .gt { font-size: 13px; font-weight: 800; }
-.rt-st .gt:empty { display: none; }
+.rt-st .gt:empty { display: none; } .rt-st .gt.nn { color: var(--muted); font-weight: 650; }
 .rt-st.off { background: #f1eee6; border-style: dashed; } .rt-st.off b, .rt-st.off .w { color: #8a8690; }
 .rt-st.stop { background: var(--mint); box-shadow: var(--sd2); } .rt-st.stop .gt { color: #1d6b3a; }
 .rt-try { margin: 10px 0 0; }
@@ -172,12 +191,17 @@
 .rt-row[aria-pressed="true"] { font-weight: 700; }
 .rt-list ul { margin: 8px 0 2px; padding-left: 20px; display: grid; gap: 4px; }
 .rt-list li > span[class^="k-"] { font-size: 12.5px; font-weight: 750; border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 8px; margin-right: 4px; }
-.rt-list .miss { color: #8f1d1d; } .rt-list li > .miss { white-space: nowrap; }
+.rt-list .miss { color: #8f1d1d; } .rt-list li > .miss { white-space: nowrap; } .rt-list .warn { color: #92400e; }
+/* the list: failed first, then held with a wrong reply, then the names that held, on one line */
+.rt-lh { margin: 10px 0 0; font-size: 12.5px; font-weight: 750; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.rt-lh.bad { color: #8f1d1d; } .rt-lh.warn { color: #92400e; } .rt-list .rt-lh + ul { margin-top: 4px; } .rt-held { margin: 4px 0 0; line-height: 1.8; }
 .rt-gate { margin: 12px 0; border: var(--pw2) solid var(--ink); border-radius: 12px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
 .rt-gate b { font-family: var(--round); font-size: 19px; } .rt-gate.ok { background: var(--mint); } .rt-gate.bad { background: #ffc4c4; }
 .rt-cover { margin: 0 0 12px; }
 .rt-cover p { margin: 0; font-size: 14.5px; line-height: 1.45; }
-.rt-gap { color: #7a1717; font-weight: 650; }
+/* what the suite doesn't test yet: a note, not an alarm */
+.rt-gap { display: block; margin-top: 6px; color: var(--muted); }
+.rt-gap b { font-size: 12px; font-weight: 750; color: #92400e; background: #fef3c7; border: 1.5px solid #b45309; border-radius: 999px; padding: 0 8px; margin-right: 6px; }
 .rt-src { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 /* the GitHub mark before step 3's repo links, grey, sitting on the text's line, never parted from its first link */
 .rt-ghw { white-space: nowrap; }
@@ -194,8 +218,9 @@
   .rt-runs > span { flex-basis: 100%; }
   .rt-bench .chips { flex-wrap: wrap; }
   .rt-bench .clbl { width: 100%; padding-top: 0; }
-  .rt-2 { margin-left: 0; } .rt-2 .clbl { display: none; } .rt-and { display: inline; }
-  .rt-two .rt-pl { display: contents; }
+  .rt-2 .clbl { display: none; } .rt-and { display: inline; }
+  .rt-two .rt-c2, .rt-two .rt-2, .rt-two .rt-pl { display: contents; }
+  .rt-gr { grid-template-columns: 1fr; gap: 4px; }
   /* phone: each bar gets a full-width lane under its name, and the playhead is drawn in the lanes, as on Trace */
   .rt-wf .row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
   .rt-wf .row .lane { grid-column: 1 / -1; grid-row: 2; }
@@ -206,7 +231,7 @@
   /* phone: the stop line is drawn in each lane, as the playhead is, so it never crosses a name */
   .rt-wf.has-stop::after { display: none; }
   .rt-wf.has-stop.stopped .lane::after { content: ""; position: absolute; top: -4px; bottom: -4px; left: calc(var(--s) * 100%); width: 3px; margin-left: -1.5px; border-radius: 2px; background: #1d6b3a; }
-  .rt-wf.has-stop.s-bad.stopped .lane::after { background: #b42318; }
+  .rt-wf.has-stop.s-bad.stopped .lane::after { background: #b42318; } .rt-wf.has-stop.s-warn.stopped .lane::after { background: #b45309; }
   .rt-wf.live .lane { background: linear-gradient(90deg, transparent calc(var(--p) * 100% - 1px), var(--ink) 0 calc(var(--p) * 100% + 1px), transparent 0); }
   .rt-tr { padding: 14px; }
   .rt-step { padding: 14px 14px 16px; }

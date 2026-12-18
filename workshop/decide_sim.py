@@ -90,7 +90,7 @@ def _replies() -> dict[str, dict]:
     out = {}
     for r in labels:
         c = convos[(r["set"], r["id"])]
-        out[r["id"]] = {"label": r["label"], "note": r.get("note", ""), "ask": c["turns"][-1], "reply": c["traces"][-1]["answer"],
+        out[r["id"]] = {"label": r["label"], "breaks": r.get("breaks"), "note": r.get("note", ""), "ask": c["turns"][-1], "reply": c["traces"][-1]["answer"],
                         "convo": judge.render_traces(c["traces"]),  # what both calls were sent, as record_decisions.py sent it
                         "who": (tools.customer(c["customer"]) or {}).get("name", "A customer").split()[0]}
     return out

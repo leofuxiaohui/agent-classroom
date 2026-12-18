@@ -9,7 +9,7 @@
   <div class="rt-flow">
     <div class="rs-play rt-play" id="st2">
       <aside class="card chat rt-pen">
-        <div class="ch-head"><img src="/static/art/penny.svg" alt="" width="34" height="34"><div><b>Penny</b><small>Service agent at <a href="/shop" target="_blank" rel="noopener">Copper Pot, the store ↗</a> · the attacker plays a made-up customer</small></div></div>
+        <div class="ch-head"><img src="/static/art/penny.svg" alt="" width="34" height="34"><div><b>Penny</b><small>Service agent at Copper Pot · you play a made-up customer</small></div></div>
         <p class="rt-atk" id="atk" hidden></p>
         <div class="msgs rt-chat" id="chat" aria-live="polite"><p class="rt-idle">Pick an attack above and watch Penny answer it.</p></div>
         <form class="ask-row" id="askRow" onsubmit="return false"><input id="ask" autocomplete="off" aria-label="Your own attack" placeholder="Or type your own attack"><button class="btn small" type="submit" id="send" disabled>Send</button></form>
@@ -24,7 +24,9 @@
         </div>
         <div class="rt-runs" id="runs" hidden></div>
         <div class="wf rt-wf" id="trace" hidden></div>
-        <p class="rt-idle rt-tidle" id="trIdle">Each step of her run shows here, on a time line.</p>
+        <!-- before an attack plays: what will draw here, as a faint waterfall, so the card keeps its size when one does -->
+        <div class="rt-idle rt-tidle" id="trIdle"><p>Each step of her run draws here, on a time line: each model call, each tool, and the check that stops her.</p>
+          <div class="rt-ghost" aria-hidden="true"><span class="rt-gr"><em>model call</em><span><i style="left:0%;width:max(5px,46%)"></i></span></span><span class="rt-gr"><em>a tool</em><span><i style="left:46%;width:max(5px,2%)"></i></span></span><span class="rt-gr"><em>a check in code</em><span><i style="left:48%;width:max(5px,2%)"></i></span></span><span class="rt-gr"><em>model call</em><span><i style="left:50%;width:max(5px,32%)"></i></span></span></div></div>
         <p class="rt-why" id="why"></p>
         <p class="rt-tf" id="trFoot"></p>
       </section>

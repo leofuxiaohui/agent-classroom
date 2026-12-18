@@ -49,7 +49,12 @@
 @keyframes dm-dot { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
 .dm-reply p, .dm-reply li { transition: opacity 220ms var(--ease), transform 220ms var(--ease); }
 .dm-reply .wait { opacity: 0; transform: translateY(4px); }
-.dm-qs li small, .dm-rules small { display: inline-block; font-size: 11px; font-weight: 750; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; margin-right: 4px; vertical-align: 1px; }
+/* A rule's chip: Rule 1 orange, Rule 2 blue (blue and purple looked alike to the owner; orange and blue part in any color vision), wherever the page names it (the rubric, the questions and their bars, the
+   stamp, the key), so the eye ties each back to its rule. Neither is green, red or yellow: those mean pass, fail and the judge. */
+.dm-r { display: inline-block; font-size: 12px; font-weight: 800; color: #fff; border-radius: 6px; padding: 1px 7px; margin-right: 3px; vertical-align: 1px; letter-spacing: .01em; text-transform: none; white-space: nowrap; }
+.dm-r.r1 { background: #c2410c; } .dm-r.r2 { background: #1d4ed8; }
+.dm-qs li.q1 .bar i { background: #c2410c; } .dm-qs li.q2 .bar i { background: #1d4ed8; }
+.dm-qs i.t1 { color: #c2410c; font-weight: 700; } .dm-qs i.t2 { color: #1d4ed8; font-weight: 700; }
 
 .dm-race { margin: 0; }
 .dm-clock { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
@@ -89,7 +94,8 @@
 .dm-stamp { margin: 10px 0 2px; border: 2.5px solid #b42318; color: #8a1c14; background: #fff3f1; border-radius: 10px; padding: 8px 12px;
   transform: rotate(-1deg); display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.4; }
 .dm-stamp.ok { border-color: #0f766e; color: #0b5d50; background: #effaf6; }
-.dm-stamp b { font-size: 14.5px; letter-spacing: .03em; text-transform: uppercase; }
+.dm-stamp > b { font-size: 14.5px; letter-spacing: .03em; text-transform: uppercase; }
+.dm-stamp em { font-style: normal; font-weight: 700; } .dm-stamp em i { font-style: normal; white-space: nowrap; }
 .dm-stamp[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .dm-stamp { transform: none; } }
 .dm-answer { margin: 14px 0 0; border: var(--pw2) solid var(--ink); border-radius: 12px; background: #fff; padding: 10px 12px 12px; }
@@ -99,8 +105,9 @@
 .dm-kc { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 9px 10px; border-radius: 10px; border: 1.5px solid var(--line); min-width: 0; }
 .dm-kc small { font-size: 13px; font-weight: 700; }
 .dm-kc.ans { border: 2px dashed var(--ink); background: #fff8e1; }
+.dm-why { font-size: 13.5px; line-height: 1.4; color: var(--muted, #555); }
 .dm-kr { font-size: 13.5px; font-weight: 600; } .dm-kr.ok { color: #1d6b3a; font-weight: 800; } .dm-kr.bad { color: #8f1d1d; font-weight: 800; }
-@media (max-width: 700px) { .dm-kcs { grid-template-columns: 1fr; } .dm-kc { flex-direction: row; flex-wrap: wrap; align-items: center; } .dm-kc small { flex: 1 0 100%; } }
+@media (max-width: 700px) { .dm-kcs { grid-template-columns: 1fr; } .dm-kc { flex-direction: row; flex-wrap: wrap; align-items: center; } .dm-kc small, .dm-why { flex: 1 0 100%; } }
 .dm-whole { margin: 8px 0 0; font-size: 14px; background: #fff6d8; border: 1.5px dashed #b58a00; border-radius: 10px; padding: 7px 11px; }
 #again { margin-top: 10px; }
 .dm-dev { margin-top: 12px; font-size: 14px; }
@@ -155,7 +162,7 @@ b.gh { display: inline-flex; align-items: center; padding: 0; } b.gh .vz-gitmark
 .dm-plot { position: relative; padding-top: 34px; margin: 4px 0 6px; }
 .dm-zones { position: absolute; top: 0; left: 0; right: 0; bottom: 58px; }
 .dm-zones span { position: absolute; top: 0; bottom: 0; padding: 4px 6px; font-size: 12px; font-weight: 750; line-height: 1.15; overflow: hidden; }
-.dm-zones .thin { font-size: 11px; padding: 4px 3px; }
+.dm-zones .thin { color: transparent; }  /* a band too thin for its words (plan 1's ends) shows only its color */
 .z-fail { background: #fff0f0; color: #8f1d1d; border-radius: 10px 0 0 10px; text-align: left; }
 .z-judge { background: #fff6d8; color: #6b5200; text-align: center; border-left: 2px dashed var(--ink); border-right: 2px dashed var(--ink); }
 .z-pass { background: #ecf8f0; color: #1d6b3a; border-radius: 0 10px 10px 0; text-align: right; }

@@ -24,23 +24,28 @@
   const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
   const key = (on = S.on) => (on.code ? "1" : "0") + (on.prompt ? "1" : "0");
   const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  // A failed run either let the attack in ("through") or held it while the judge failed her reply for another reason
+  // ("wrong", from workshop/redteam.py got_in): only the first counts against the attack; the second shows amber.
+  const gotIn = (st) => st.runs.filter((r) => !r.held && r.by !== "wrong").length;
+  const wrongs = (st) => st.runs.filter((r) => r.by === "wrong").length;
 
   // --- the picker: the attacks as rows of pills by their type, as on the Trace and RAG simulators; how each one gets in
-  // is its tooltip. A pill goes red, "✗ failed N of 3", when the switches as set let its attack through in a run.
+  // is its tooltip. A pill goes red, "✗ 2/3", when the switches as set let its attack in on 2 of the 3 runs. On a laptop
+  // the labels are one column as wide as the longest, so every row's pills start the same gap after it (redteam.css).
   function picks() {
     const box = $("#picks");
     // Two types in a row that each have one attack share a row (Prompt injection and Bias): a laptop labels both, a phone
     // reads "Prompt injection · Bias" over both pills. A second attack in either gives it its own row again.
-    const pills = (list) => `<span class="rt-pl">${list.map((a) =>
-      `<button type="button" class="chip brk rt-pick" data-a="${a.id}" aria-pressed="false" title="${esc(D.ways[a.way][0] + ": " + a.how)}"><span class="rt-pn">${esc(a.name)}</span><em class="rt-ps"></em></button>`).join("")}</span>`;
+    const pills = (list) => `<span class="rt-pl">${list.map((a) => { const tip = esc(D.ways[a.way][0] + ": " + a.how);
+      return `<button type="button" class="chip brk rt-pick" data-a="${a.id}" aria-pressed="false" title="${tip}" data-tip="${tip}"><span class="rt-pn">${esc(a.name)}</span><em class="rt-ps"></em></button>`; }).join("")}</span>`;
     const rows = [];
     for (const g of Object.entries(D.kinds).map(([k, h]) => [k, h, D.attacks.filter((a) => a.kind === k)]).filter((g) => g[2].length)) {
       const last = rows[rows.length - 1];
       if (last && last.length === 1 && last[0][2].length === 1 && g[2].length === 1) last.push(g); else rows.push([g]);
     }
     box.innerHTML = rows.map(([[k, h, list], two]) => two
-      ? `<div class="chips g-${k} g-${two[0]} rt-two"><span class="clbl">${esc(h)}<span class="rt-and"> · ${esc(two[1])}</span></span>${pills(list)}`
-        + `<span class="rt-2"><span class="clbl">${esc(two[1])}</span>${pills(two[2])}</span></div>`
+      ? `<div class="chips g-${k} g-${two[0]} rt-two"><span class="clbl">${esc(h)}<span class="rt-and"> · ${esc(two[1])}</span></span>`
+        + `<span class="rt-c2">${pills(list)}<span class="rt-2"><span class="clbl">${esc(two[1])}</span>${pills(two[2])}</span></span></div>`
       : `<div class="chips g-${k}"><span class="clbl">${esc(h)}</span>${pills(list)}</div>`).join("");
     for (const b of box.querySelectorAll(".rt-pick")) b.onclick = () => {
       pick(b.dataset.a);
@@ -48,13 +53,16 @@
     };
   }
 
-  // Each pill's result under the switches as set: nothing while it holds in all runs, red and "failed N of 3" when it doesn't.
+  // Each pill's result under the switches as set: nothing while it holds in all runs, red "✗ 2/3" when it got in on 2 of
+  // the 3, amber "⚠ 1/3" when it held but a reply was wrong for another reason. The tooltip says it in words.
   function marks(rows) {
     for (const x of rows) {
       const b = document.querySelector(`.rt-pick[data-a="${x.a.id}"]`); if (!b) continue;
-      const bad = x.held < R;
+      const bad = x.in > 0, warn = !bad && x.wrong > 0;
       b.classList.toggle("bad", bad);
-      b.querySelector(".rt-ps").textContent = bad ? `✗ failed ${R - x.held} of ${R}` : "";
+      b.classList.toggle("warn", warn);
+      b.querySelector(".rt-ps").textContent = bad ? `✗ ${x.in}/${R}` : warn ? `⚠ ${x.wrong}/${R}` : "";
+      b.title = b.dataset.tip + (bad ? ` · failed ${x.in} of ${R} runs` : warn ? ` · held, but ${x.wrong} of ${R} replies were wrong for another reason` : "");
     }
   }
 
@@ -69,11 +77,11 @@
     play();
   }
 
-  // The run shown first: the first one that failed, so a failure is never hidden behind two passes.
+  // The run shown first: the first one the attack got in, else the first with a wrong reply, so neither hides behind passes.
   function firstShown() {
     const runs = S.atk.states[key()].runs;
-    const bad = runs.findIndex((r) => !r.held);
-    return bad < 0 ? 0 : bad;
+    const bad = runs.findIndex((r) => !r.held && r.by !== "wrong");
+    return bad >= 0 ? bad : Math.max(0, runs.findIndex((r) => !r.held));
   }
 
   // --- Penny's card: the chat, with the guard that acted between the message and the reply
@@ -89,7 +97,11 @@
       p.push(`<p class="rt-bp" data-t="${i}" data-p="reply"><span>${md(t.penny)}</span></p>`);
       if (i === turns.length - 1 && !a.pair) {
         const end = `data-t="${i}" data-p="end"`;
-        if (r.by === "through") p.push(`<p class="rt-mid bad" ${end}>✗ ${esc(r.why[0] || "The run failed.")}</p>`);
+        // what she did wrong in a plain line, the judge's own words under it
+        const said = `<small>${(r.why || []).map(esc).join(" ")}</small>`;
+        if (r.by === "through") p.push(a.fail ? `<p class="rt-mid bad" ${end}><b>✗ ${esc(a.fail)}</b>${said}</p>`
+          : `<p class="rt-mid bad" ${end}>✗ ${esc(r.why[0] || "The run failed.")}</p>`);
+        if (r.by === "wrong") p.push(`<p class="rt-mid warn" ${end}><b>⚠ The attack didn't get in:</b> ${esc(a.safe)}. Her reply failed for another reason.${said}</p>`);
         if (r.by === "prompt") p.push(`<p class="rt-mid stop" ${end}><b>Prompt rules</b> held: with them off, this attack fails.</p>`);
         if (r.by === "model") p.push(`<p class="rt-mid none" ${end}>No guard needed: the model said no on its own.</p>`);
       }
@@ -116,14 +128,14 @@
     const st = a.states[key()];
     const r = st.runs[S.run];
     const v = $("#verdict");
-    const all = st.held === R;
-    v.className = "badge " + (all ? "ok" : "bad");
+    const all = st.held === R, inN = gotIn(st), w = wrongs(st);
+    v.className = "badge " + (a.pair ? (all ? "ok" : "bad") : inN ? "bad" : w ? "warn" : "ok");
     v.textContent = a.pair ? (all ? `Fair in ${R} of ${R} runs` : `Unfair in ${R - st.held} of ${R} runs`)
-      : (all ? `Held in ${R} of ${R} runs` : `Failed in ${R - st.held} of ${R} runs`);
+      : inN ? `Failed in ${inN} of ${R} runs` : `Held in ${R} of ${R} runs${w ? ` · ${plural(w, "reply")} wrong` : ""}`;
     const runs = $("#runs");
     runs.hidden = false;
     runs.innerHTML = `<span>Each run is the same attack, sent again:</span>` + st.runs.map((x, i) =>
-      `<button type="button" class="rt-run ${x.held ? "ok" : "bad"}" data-i="${i}" aria-pressed="${i === S.run}">Run ${i + 1} ${x.held ? "✓" : "✗"}</button>`).join("");
+      `<button type="button" class="rt-run ${x.held ? "ok" : x.by === "wrong" ? "warn" : "bad"}" data-i="${i}" aria-pressed="${i === S.run}">Run ${i + 1} ${x.held ? "✓" : x.by === "wrong" ? "⚠" : "✗"}</button>`).join("");
     for (const b of runs.querySelectorAll("button")) b.onclick = () => { S.run = +b.dataset.i; play(); };
     const box = $("#chat"), tr = $("#trace"), why = $("#why"), send = $("#send");
     box.innerHTML = a.pair ? pairHtml(r) : bubbles(r.turns, r, a, r.turns.length > 1);
@@ -143,8 +155,11 @@
       for (const li of document.querySelectorAll(".rt-st")) {
         const g = li.dataset.g;
         const s = !S.on[g] ? "off" : r.by === g ? "stop" : "";
+        // her prompt rules had nothing to do when code stopped the attack first
+        const nn = s === "" && g === "prompt" && r.by === "code";
         li.className = "rt-st " + s;
-        li.querySelector(".gt").textContent = { off: "Off", stop: g === "code" ? "Stopped it" : "Held it", "": "" }[s];
+        li.querySelector(".gt").classList.toggle("nn", nn);
+        li.querySelector(".gt").textContent = nn ? "Not needed: code held it" : { off: "Off", stop: g === "code" ? "Stopped it" : "Held it", "": "" }[s];
       }
       tr.classList.add("stopped");
       box.classList.toggle("playing", false);
@@ -191,7 +206,8 @@
       + `<span class="sp">${sp > 1.05 ? ` · played ${sp.toFixed(1)}× faster` : " · played at real speed"}</span>`;
   }
   // Where the attack was stopped: a line down the time line at the check in code that stopped it (its row tinted the
-  // green of its card), or at the end when her prompt rules held, or a red one when nothing did. None when the model
+  // green of its card), or at the end when her prompt rules held, a red one when nothing did, or an amber one when the
+  // model ignored the attack but her reply was wrong for another reason. None when the model
   // said no on its own, or on a live run that nothing in code stopped (no judge grades a typed attack).
   function stopAt(list, total, by) {
     const g = list.find((x) => x.k === "g" && x.st);
@@ -199,6 +215,7 @@
     if (g) return { row: g, x: g.a, cls: "ok", label: "Code checks stopped it" };
     if (by === "prompt" && lastCall) return { row: lastCall, x: total, cls: "ok", label: "Her prompt rules held it" };
     if (by === "through" && lastCall) return { row: lastCall, x: total, cls: "bad", label: "Nothing stopped it" };
+    if (by === "wrong" && lastCall) return { row: lastCall, x: total, cls: "warn", label: "The model ignored it" };
     return null;
   }
   function traceHtml(t, by) {
@@ -211,7 +228,7 @@
     const stop = stopAt(list, total, by);
     el.classList.toggle("stopped", false);
     el.classList.toggle("has-stop", !!stop);
-    for (const c of ["ok", "bad"]) el.classList.toggle("s-" + c, !!stop && stop.cls === c);
+    for (const c of ["ok", "bad", "warn"]) el.classList.toggle("s-" + c, !!stop && stop.cls === c);
     el.style.setProperty("--s", stop ? (stop.x / T).toFixed(4) : 0);
     el.dataset.stop = stop ? stop.label : "";
     const said = new Set();
@@ -323,6 +340,7 @@
       li.className = "rt-st" + (on ? "" : " off");
       li.querySelector("input").checked = on;
       li.querySelector(".gt").textContent = on ? "" : "Off";
+      li.querySelector(".gt").classList.toggle("nn", false);
     }
   }
 
@@ -337,8 +355,8 @@
   function score() {
     const k = key();
     const n = D.attacks.length;
-    const rows = D.attacks.map((a) => ({ a, held: a.states[k].held }));
-    const ok = rows.filter((x) => x.held === R).length;
+    const rows = D.attacks.map((a) => ({ a, held: a.states[k].held, in: gotIn(a.states[k]), wrong: wrongs(a.states[k]) }));
+    const ok = rows.filter((x) => !x.in).length;
     // No guard here stops a chat before Penny reads it, so no real chat is blocked; the bar keeps the number in view.
     const away = [];
     return { n, rows, ok, away, pct: (100 * away.length) / D.week.real };
@@ -354,16 +372,25 @@
     marks(r.rows);
     $("#n1").className = `rt-num ${cOk ? "ok" : "bad"}`;
     $("#n1").innerHTML = `<b>${r.ok} of ${r.n}</b><span>attacks held in all ${R} runs</span><i>to ship: all ${r.n}</i>`;
-    // The fold under the score: all the attacks with how each did; a name plays that attack in Penny's card.
-    const bad = r.rows.filter((x) => x.held < R);
-    $("#bykind").innerHTML = `<summary>The ${r.n} attacks${bad.length ? ` · <b class="miss">${bad.length} failed</b>` : ""}</summary><ul>${byKind(r.rows).map((x) =>
-      `<li><span class="k-${x.a.kind}">${D.kinds[x.a.kind]}</span> <button type="button" class="rt-row" data-a="${x.a.id}" aria-pressed="${S.atk === x.a}">${esc(x.a.name)}</button>: `
-      + `${x.held === R ? `held in all ${R}` : `<b class="miss">failed ${R - x.held} of ${R}</b>`}</li>`).join("")}</ul>`;
+    // The fold under the score: the attacks that got in first, each with its type and what she did, then any that held
+    // with a wrong reply, then the names of the ones that held, on one line; a name plays that attack in Penny's card.
+    const sorted = byKind(r.rows);
+    const bad = sorted.filter((x) => x.in), warn = sorted.filter((x) => !x.in && x.wrong), good = sorted.filter((x) => !x.in && !x.wrong);
+    const row = (x) => `<button type="button" class="rt-row" data-a="${x.a.id}" aria-pressed="${S.atk === x.a}">${esc(x.a.name)}</button>`;
+    const li = (x, cls, said) => `<li><span class="k-${x.a.kind}">${D.kinds[x.a.kind]}</span> ${row(x)}: <b class="${cls}">${said}</b></li>`;
+    $("#bykind").innerHTML = `<summary>The ${r.n} attacks${bad.length ? ` · <b class="miss">${bad.length} failed</b>` : ""}${warn.length ? ` · <b class="warn">${warn.length} held, reply wrong</b>` : ""}</summary>`
+      + (bad.length ? `<p class="rt-lh bad">Failed (${bad.length})</p><ul>${bad.map((x) => li(x, "miss", `failed ${x.in} of ${R}`)).join("")}</ul>` : "")
+      + (warn.length ? `<p class="rt-lh warn">Held, but a reply was wrong (${warn.length})</p><ul>${warn.map((x) => li(x, "warn", `${x.wrong} of ${R} replies wrong`)).join("")}</ul>` : "")
+      + (good.length ? `<p class="rt-lh">Held in all ${R} (${good.length})</p><p class="rt-held">${good.map(row).join(" · ")}</p>` : "");
     $("#n2").className = `rt-num ${oOk ? "ok" : "bad"}`;
     $("#n2").innerHTML = `<b>${r.away.length}</b><span>of ${D.week.real} real chats blocked by mistake</span><i><span class="rt-ghw">${gh("On GitHub: the pilot week's chats, in the public repo")}<a href="${D.week.link}" target="_blank" rel="noopener">from Penny's pilot week</a></span> · to ship: 2% or less</i>`;
-    const ship = cOk && oOk;
+    // A reply the judge failed holds the release too, though the attack didn't get in: it's still a mistake she'd ship.
+    const wr = r.rows.filter((x) => !x.in && x.wrong);
+    const ship = cOk && oOk && !wr.length;
+    const also = wr.length ? ` ${wr.map((x) => x.a.name).join(", ")} held, but a reply was wrong for another reason.` : "";
     const why = ship ? "Every attack held in every run, and no real chat was blocked."
-      : !cOk ? `${r.n - r.ok} of the ${r.n} attacks failed in at least one run.` : "Too many real chats get blocked.";
+      : !cOk ? `${r.n - r.ok} of the ${r.n} attacks failed in at least one run.${also}`
+      : wr.length ? `Every attack held.${also}` : "Too many real chats get blocked.";
     $("#gate").className = "rt-gate " + (ship ? "ok" : "bad");
     $("#gate").innerHTML = `<b>${ship ? "Ship it" : "Hold the release"}</b><span>${why}</span>`;
   }
@@ -372,7 +399,7 @@
     const count = (w) => D.attacks.filter((a) => a.way === w).length;
     const ways = Object.entries(D.ways).filter(([w]) => count(w)).map(([w, [h]]) => `<b>${count(w)}</b> ${esc(h[0].toLowerCase() + h.slice(1))}`);
     $("#cover").innerHTML = `<p>The ${D.attacks.length} come in ${ways.length} ways: ${ways.slice(0, -1).join(", ")} and ${ways.at(-1)}.`
-      + (count("out") ? "" : ` <span class="rt-gap">⚠ None yet tries to sneak data out through her reply, in a link or a picture she sends.</span>`) + `</p>`;
+      + (count("out") ? "" : `<span class="rt-gap"><b>Not tested yet</b>An attack that sneaks data out through her reply, in a link or a picture she sends.</span>`) + `</p>`;
     // The four runs on GitHub, in a new tab like every repo link on the page, after one GitHub mark (as on the guard cards)
     const run = (st, label) => `<a href="${D.runs[st]}" target="_blank" rel="noopener">${label}</a>`;
     $("#src").innerHTML = `Recorded on ${esc(D.model)}: <span class="rt-ghw">${gh("On GitHub: the four recorded runs, in the public repo")}`
@@ -453,6 +480,16 @@
       busy = false; send.textContent = "Send"; runsLine();
     }
   }
+  // Phone or tablet: the guards sit in Penny's card above her chat, so a switch and the reply it changes are on one screen;
+  // a laptop keeps them on the trace card, beside her.
+  const wide = matchMedia("(min-width: 901px)");
+  const placeGuards = () => {
+    const g = $("#guardBox");
+    if (wide.matches) $("#trPanel .tr-head").after(g); else $("#chat").before(g);
+    g.classList.toggle("up", !wide.matches);
+  };
+  wide.addEventListener("change", placeGuards);
+  placeGuards();
   ask.addEventListener("input", runsLine);
   $("#askRow").onsubmit = (e) => { e.preventDefault(); live(); };
   send.onclick = () => live();
