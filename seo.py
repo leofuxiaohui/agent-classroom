@@ -2648,7 +2648,9 @@ def llms_txt(base: str) -> str:
              "with numbered references, and one post per unit. Each post "
              "links the unit where you try it in the browser. Every post is also available as Markdown at the same URL with .md added, "
              "and so is every unit: its lessons in words (each Read, Try it, takeaway and quick check), since the page runs them in the browser. "
-             "So is every free tool: what it does, what its page draws and its questions.", ""]
+             "So is every free tool: what it does, what its page draws and its questions. "
+             f"An agent can also take the course through its MCP server at {base}/mcp (Streamable HTTP, read-only, no sign-in): "
+             "the units, each lesson in words, the quick checks, a search of the course and the glossary.", ""]
     if guide:
         lines += ["## Start here", "", f"- [{guide['title']}]({base}/blog/{guide['slug']}.md): {guide['description']}", ""]
     for k, (name, blurb) in TRACKS.items():

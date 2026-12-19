@@ -71,7 +71,31 @@ window.Speech = (() => {
     });
     return true;
   }
-  function stop() { natural.stop(); synth?.cancel(); }
+  // Read an answer aloud while it's still being written (Kai's, web/stream.js), so the voice starts on its first
+  // sentence, not after the last: add(the words so far) as they come, then end(all of them, then) once they're in.
+  // Plain words, as say() takes. If you stop the voice in between, the rest isn't read.
+  function early(as) {
+    let first = "", spoke = null, mine = -1;
+    return {
+      add(text) {
+        if (first) return false;
+        const sentences = split(text);
+        if (sentences.length < 2) return false;  // the last one may not be finished yet
+        first = sentences[0];
+        spoke = new Promise((done) => { if (!say(first, as, () => done(true))) done(false); });
+        mine = stopped;
+        return true;
+      },
+      end(text, then) {
+        if (!first) return say(text, as, then);
+        const all = String(text).trim(), rest = all.startsWith(first) ? all.slice(first.length).trim() : all;
+        spoke.then((ok) => { if (stopped !== mine) return; if (!ok || !rest) return then?.(); if (!say(rest, as, then)) then?.(); });
+        return true;
+      },
+    };
+  }
+  let stopped = 0;  // how many times the voice was stopped (each say() stops the one before)
+  function stop() { stopped++; natural.stop(); synth?.cancel(); }
   // The name to show on the mic: the natural voice's, or the browser voice's.
   const named = (as) => (as?.who && natural.ready ? natural.names[as.who] : as?.voice?.name || "");
 
@@ -166,5 +190,5 @@ window.Speech = (() => {
     return r;
   }
 
-  return { can, quality, voices, voice, say, stop, plain, listen, named, natural };
+  return { can, quality, voices, voice, say, early, stop, plain, listen, named, natural };
 })();

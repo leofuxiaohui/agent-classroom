@@ -198,6 +198,30 @@ def test_a_server_copy_fetches_again_when_another_changed_the_copy(fake, tmp_pat
     assert "Second, saved on copy B." in c.get("/api/learn/article/returns-and-refunds").json()["text"]
 
 
+def test_a_streamed_chat_is_saved_before_its_answer_arrives(fake, tmp_path, monkeypatch):
+    # The stream's first line goes out while Penny still works (server.py, live()). The copy must be saved after her
+    # turn, not when the first line went, and before the answer: then the next server copy finds the chat.
+    import json
+    from agent import llm
+    monkeypatch.setattr(server, "SWITCHES", server.Switches())
+    replies = iter([{"tool_calls": [{"id": "c1", "name": "list_my_orders", "arguments": "{}"}], "content": ""},
+                    {"tool_calls": [], "content": "Your kettle is on its way."}])
+    monkeypatch.setattr(llm, "chat", lambda messages, tools=None, model="": {
+        "model": "fake", "finish_reason": "stop", "input_tokens": 1, "output_tokens": 1, "latency_ms": 0, **next(replies)})
+    c = TestClient(server.app)
+    c.get("/health")
+    with c.stream("POST", "/api/chat", json={"message": "Where is my kettle?", "customer_id": "cust_you", "stream": True}) as r:
+        lines = r.iter_lines()
+        first = json.loads(next(lines))
+        ending = [json.loads(x) for x in lines if x.strip()]
+    assert first == {"step": "list_my_orders"} and ending[-1]["done"]["answer"] == "Your kettle is on its way."
+    saved = {p: b for p, b in fake.files(vid(c)).items() if p.endswith("conversations.json")}
+    assert saved and "Your kettle is on its way." in json.dumps(saved), "the chat as it ended, in the saved copy"
+    instance("copy-b", tmp_path, monkeypatch)  # the next request lands on another server copy
+    cid = ending[-1]["done"]["conversation_id"]
+    assert c.get(f"/api/chat/{cid}/updates", params={"customer_id": "cust_you"}).status_code == 200, "copy B knows the chat"
+
+
 def test_a_request_that_only_reads_saves_nothing(fake):
     c = TestClient(server.app)
     c.get("/health")

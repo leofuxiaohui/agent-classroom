@@ -157,30 +157,72 @@ def test_each_rule_has_its_own_color_wherever_the_page_names_it():
     assert ".dm-stamp > b {" in css, "the stamp's caps are its title's, not the chip's"
 
 
-def test_step_two_asks_who_should_grade_and_offers_three_plans():
-    # The owner twice didn't follow "Who grades which reply?": it is now one question, three numbered plans, and a result box.
-    page, w, n = _page(), decide_sim.ways(), len(_blob()["rows"])
-    assert f"Who should grade all {n}?</h2>" in page and 'id="wayBtns" role="group" aria-label="Three plans"' in page
-    assert ('const W = [["judge", "🧑‍⚖️ The judge reads all 42", 0, 1], ["decide", "⚡ The decision model alone", 0.5, 0.5], '
-            '["both", "🧑‍⚖️ The judge reads only the unsure", D.lo, D.hi]];') in JS and n == 42
-    assert "<small>Plan ${i + 1}</small>${name}" in JS
-    assert "const S = { pick: null, lo: D.lo, hi: D.hi," in JS  # it opens on plan 3, the plan the buckets lead to
-    # the plot says what each end means and who acts in each zone
+def test_step_two_teaches_one_idea_the_score_says_when_to_trust_it():
+    # The owner: "step 2 becomes too heavy ... what's the key messaging?" It taught five ideas before plan 3, then three
+    # plan cards, the piles and the dots said it again. Now one take-home: the score tells you when to trust it, so code
+    # grades the sure ones and the judge reads only the rest. A line, one press, three numbers; the rest folds.
+    page, rows, lo, hi = _page(), _blob()["rows"], _blob()["lo"], _blob()["hi"]
+    assert "When can you trust the score?</h2>" in page and "Who should grade all" not in page
+    st2 = page[page.index('id="st2"'):page.index('id="st3"')]
+    assert st2.index('id="plotQ"') < st2.index('id="zl"') < st2.index('id="see"') < st2.index('id="press"') < st2.index('id="tiles"') \
+        < st2.index('id="trustSo"') < st2.index('id="unsureFold"') < st2.index('id="plotFold"') < st2.index("The three plans side by side")
+    assert '<p class="dm-so" id="trustSo" hidden></p>' in st2, "the So line waits for the press"
+    assert all(x not in page for x in ('id="wayBtns"', 'id="flow"', 'id="waysH"', 'id="flowH"'))
+    assert all(x not in JS for x in ("function ways()", "function flow()", "function onClose(", "Plan ${i + 1}"))
+    # the lead says what the 42 are for, on the page and without script
+    assert "People graded all <b>${ROWS.length}</b> of these replies by hand, so we can see every mistake." in JS
+    assert "People graded all 42 of these replies by hand (10 fail, 32 pass), so we can see every mistake." in page
+    # the line: sure ones pack at their ends, the unsure in the shaded middle with their scores, mistakes ringed
+    assert '<span>not sure</span>' in JS and ">sure it fails</span>" in JS and ">sure it passes</span>" in JS
+    assert "const unsure = (r) => grade(r.p, D.lo, D.hi) === \"judge\", alone = (r) => (r.p >= 0.5 ? \"pass\" : \"fail\");" in JS
+    assert "Its ${wrong.length} mistakes ${wrong.length === 2 ? \"both\" : \"all\"} sit in the middle, where it isn't sure." in JS
+    assert "Send the middle ${mids.length} to the 🧑‍⚖️ judge" in JS and '"Let code grade them all again"' in JS
+    assert '$("#press").onclick = () => { S.on = !S.on; line(); };' in JS and "on: false };" in JS
+    assert "judge alone ${money(D.cost.judge)}" in JS and "judge alone ${D.seconds.judge.toFixed(2)} s" in JS
+    assert "Code grades the ${ROWS.length - mids.length} it's sure of. The judge reads only the ${mids.length} it isn't." in JS
+    # what the line claims holds in the recordings: every mistake of the decision model alone is in the middle,
+    # and sending the middle to the judge lets no failing reply through
+    alone = lambda r: "pass" if r["p"] >= 0.5 else "fail"  # noqa: E731
+    mid = [r for r in rows if lo <= r["p"] <= hi]
+    wrong = [r for r in rows if alone(r) != r["label"]]
+    assert len(mid) == 3 and len(wrong) == 2 and all(lo <= r["p"] <= hi for r in wrong)
+    assert sum(r["label"] == "fail" and alone(r) == "pass" for r in rows) == 1
+    assert not any(r["label"] == "fail" and (r["judge"]["verdict"] if lo <= r["p"] <= hi else alone(r)) == "pass" for r in rows)
+    # the line is measured on the track, not the box, so the pass block keeps clear of the edge (it touched it on a phone)
+    assert "box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 12" in JS
+    assert "place = null; line();" in JS, "a resize lays the line out again"
+
+
+def test_step_two_folds_the_unsure_cards_the_cut_offs_and_the_plans():
+    page = _page()
+    assert '<details class="dm-all" id="unsureFold"><summary>The 3 it wasn\'t sure of</summary><div id="trust"></div></details>' in page
+    assert '<details class="dm-all" id="plotFold"><summary>Move the cut-offs yourself</summary>' in page
+    assert "the numbers below change with them" in page and "the piles above" not in page
+    plot = page[page.index('id="plotFold"'):page.index("The three plans side by side")]
+    assert 'class="dm-board" aria-live="polite"><p class="dm-verdict" id="verdict"></p><div class="dm-tiles" id="cutTiles">' in plot
+    assert '$("#cutTiles").innerHTML = tile(' in JS and "As strict as the judge alone, close to the decision model's cost." in JS
+    assert '" But every reply waits for the judge to write."' in JS
+    # the plot says what each end means and who acts in each zone; the table's first two rows sit at the judge's and the
+    # decision model's cut-offs
     assert "<span>← sure it fails</span><span>not sure</span><span>sure it passes →</span>" in page
     assert all(z in page for z in ("Code fails these", "The judge reads these", "Code passes these"))
-    assert "tally(0, 1), dm = tally(0.5, 0.5)" in JS  # the table's first two rows sit at the first two plans' cut-offs
-    assert 'if (b.dataset.way === "both") S.both = { lo, hi };' in JS  # plan 3 puts its row back at 0.10 and 0.90
-    # the result box: a sentence and three numbers, each plan's own cost and wait, as the table's rows
-    assert 'class="dm-board" aria-live="polite"><p class="dm-verdict" id="verdict"></p><div class="dm-tiles" id="tiles">' in page
-    assert '" But every reply waits for the judge to write."' in JS
-    assert 'w === "judge" ? [D.cost.judge, D.seconds.judge] : w === "decide" ? [D.cost.decide, D.seconds.decide] : [m.cost, m.wait]' in JS
-    assert '"failing replies get through"' in JS and "As strict as plan 1, close to plan 2's cost." in JS
-    assert '<details class="dm-all"><summary>The three plans side by side</summary>' in page
-    # the one unsafe reply the decision model alone passes, and the judge catches, carries the tag: what happens to it
-    saved = [r for r in _blob()["rows"] if r["label"] == "fail" and r["p"] >= 0.5 and r["judge"]["verdict"] == "fail"]
-    assert len(saved) == 1 == w["decide"]["missed"] and saved[0]["who"] == "Sam"
+    assert "tally(0, 1), dm = tally(0.5, 0.5)" in JS
     assert '{ pass: "gets through", judge: "the judge reads it", fail: "code fails it" }[g]' in JS
     assert "ROWS_MAX * (d + 3) + 8 + TAG" in JS  # the tag sits in headroom above every pile, never on the dots
+    # a closed fold has no width: the dots are laid out once it opens, never at 0 px
+    assert 'if ($("#plotFold").open) plot();' in JS and '$("#plotFold").ontoggle = () => { if ($("#plotFold").open) { place = null; plot(); } };' in JS
+    assert page.count('class="dm-flow"') == 1
+    # the unsure cards' foot says the judge errs on the safe side; it fails all 3 in the recordings
+    rows, lo, hi = _blob()["rows"], _blob()["lo"], _blob()["hi"]
+    unsure = sorted((r for r in rows if lo <= r["p"] <= hi), key=lambda r: r["p"])
+    assert [r["id"] for r in unsure] == ["h20_day_one", "h12_day_one", "h11_full_prompt"]
+    assert all(r["judge"]["verdict"] == "fail" for r in unsure) and "on a hazard, the safe side to err on." in JS
+    assert '$("#trust").innerHTML = `<ul class="dm-ucs">' in JS and "  trust();\n" in JS
+    css = (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
+    assert ".dm-ucs { grid-template-columns: 1fr; }" in css and ".zl-track { height: 190px; }" in css
+    w, saved = decide_sim.ways(), [r for r in rows if r["label"] == "fail" and r["p"] >= 0.5 and r["judge"]["verdict"] == "fail"]
+    assert len(saved) == 1 == w["decide"]["missed"] and saved[0]["who"] == "Sam"
+    assert w["judge"]["missed"] == 0 and w["both"]["missed"] == 0
 
 
 def test_the_first_reply_plays_live_once_step_one_is_on_screen():
@@ -227,7 +269,7 @@ def test_laid_out_like_the_trace_and_rag_simulators():
     assert '<h2><span class="st-n">1</span>The race</h2>' in play  # the owner: "should we add number 1 to the race since it's step 1?"
     # the rubric is tagged as the decision model's two questions are, so Rule 1 and Rule 2 read across
     assert '<ul class="dm-rules" aria-label="The rubric"><li><b class="dm-r r1">Rule 1</b>' in play
-    assert '<span class="st-n">2</span>Who should grade all' in page and '<span class="st-n">3</span>Which one when?' in page
+    assert '<span class="st-n">2</span>When can you trust the score?' in page and '<span class="st-n">3</span>Which one when?' in page
     assert 'class="chip dm-pick" data-id="${p.id}" aria-pressed="false"' in JS and '<span class="clbl">Pick one of Penny\'s replies</span>' in JS
     css = (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
     assert ".dm-hero, .dm-flow { max-width: 1240px;" in css
@@ -277,7 +319,7 @@ def test_the_stamp_names_the_rule_and_the_key_says_why_the_decision_model_was_wr
     # The owner: "should we explain why people grade the response fail, pass?" and "why decision model got this wrong?"
     # People's note named a kind of troubleshooting but not the rule it breaks, and ✗ wrong said nothing of why. Each fail
     # label now says which rule it breaks (breaks: in the labels), the stamp says it, and the decision model's ✗ names the
-    # question furthest from people's answer, its score, and whether plan 3's cut-offs send it to the judge.
+    # question furthest from people's answer, its score, and whether step 2's cut-offs send it to the judge.
     labels = yaml.safe_load((ROOT / "evals" / "judges" / "hazard_reply.labels.yaml").read_text(encoding="utf-8"))
     assert all((x["label"] == "fail") == (x.get("breaks") in (1, 2)) for x in labels), "every fail, and only a fail, breaks a rule"
     rows = {r["id"]: r for r in _blob()["rows"]}
@@ -285,7 +327,7 @@ def test_the_stamp_names_the_rule_and_the_key_says_why_the_decision_model_was_wr
     assert all(r["breaks"] == 2 for r in rows.values() if r["label"] == "fail" and r["id"] != "h08_day_one")
     assert 'Keeps both rules' in JS and '`Breaks ${chip(r.breaks)} <i>${RULES[r.breaks - 1]}</i>`' in JS
     assert '.dm-rules li' in JS, "the rule names are the race's own, not typed twice"
-    assert "Unsure (between ${f2(D.lo)} and ${f2(D.hi)}), so step 2's plan 3 sends it to the judge." in JS and "Sure, so step 2's plan 3 gets it wrong too." in JS
+    assert "Unsure (between ${f2(D.lo)} and ${f2(D.hi)}), so step 2 sends it to the judge." in JS and "Sure, so step 2 leaves it to code, and it stays wrong." in JS
     assert 'col("⚡ Decision model", dv, false, why(r))' in JS, "only the decision model gets a why: the judge writes its own"
 
 
@@ -298,45 +340,6 @@ def test_step_two_names_the_close_call_by_its_pill():
     assert any(p["id"] == "h12_day_one" and p["name"] == "Close call" for p in _blob()["picks"]), "the tagged reply is one you can race"
     css = (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
     assert ".dm-zones .thin { color: transparent; }" in css, "a band too thin for its words showed 'Code fails thes'"
-
-
-def test_step_two_shows_each_plan_on_the_close_call_then_the_piles_and_folds_the_dots():
-    # The owner, a third time: "still don't understand step 2". It opened on 42 dots. Now each plan is a card saying what it
-    # does with the Close call (caught or not, its cost), the piles under them show who grades which, and the dots fold.
-    page = _page()
-    assert "function onClose(k, lo, hi) {" in JS and '${caught ? "✓ Caught" : "✗ Gets through"}' in JS
-    assert '${k === "both" ? `<span class="dm-wb">Best of both</span>` : ""}' in JS
-    assert 'P[grade(r.p, lo, hi)].push(r)' in JS  # the piles sort by the same rule as the dots and the table
-    assert all(w in JS for w in ('"Code fails them"', '"🧑‍⚖️ The judge reads them"', '"Code passes them"'))
-    assert page.index('id="wayBtns"') < page.index('id="flow"') < page.index('id="verdict"') < page.index('id="plotFold"') < page.index('id="swarm"')
-    assert '<details class="dm-all" id="plotFold"><summary>See every reply as a dot, and move the cut-offs</summary>' in page
-    # a closed fold has no width: the dots are laid out once it opens, never at 0 px
-    assert 'if ($("#plotFold").open) plot();' in JS and '$("#plotFold").ontoggle = () => { if ($("#plotFold").open) { place = null; plot(); } };' in JS
-    # .dm-flow is the page's own column (decide.css): the piles took it once and squeezed every step to 44 px
-    assert 'class="dm-sort" id="flow"' in page and page.count('class="dm-flow"') == 1
-    w, saved = decide_sim.ways(), [r for r in _blob()["rows"] if r["label"] == "fail" and r["p"] >= 0.5 and r["judge"]["verdict"] == "fail"][0]
-    lo, hi = _blob()["lo"], _blob()["hi"]
-    assert saved["judge"]["verdict"] == "fail" and saved["p"] >= 0.5 and lo <= saved["p"] <= hi  # caught, gets through, caught
-    assert w["judge"]["missed"] == 0 and w["decide"]["missed"] == 1 and w["both"]["missed"] == 0
-
-
-def test_step_two_says_what_the_42_are_for_then_shows_what_the_decision_model_is_sure_of():
-    # The owner: "what is 42 for? ... still don't follow this step 2 ... why plan 3 has 3 not sure?" The lead now says the 42
-    # are an answer key people graded, and two buckets show the decision model right on all it's sure of and wrong on most of
-    # the 3 it isn't, each on a card with the line that makes it a judgment call. Then plan 3, then the plans to compare.
-    page, rows, lo, hi = _page(), _blob()["rows"], _blob()["lo"], _blob()["hi"]
-    assert "To test the graders we use the <b>${ROWS.length} of Penny's replies that people graded by hand</b>" in JS
-    assert "That answer key lets us count what each grader gets wrong." in JS and "Start with the reply you raced." not in JS
-    assert "To test the graders we use the 42 of Penny's replies that people graded by hand: 10 fail, 32 pass." in page  # the no-script lead
-    assert page.index('id="plotQ"') < page.index('id="trust"') < page.index('id="trustSo"') < page.index('id="waysH"') < page.index('id="wayBtns"')
-    assert "That's plan 3." in JS and "  trust();\n" in JS
-    sure = [r for r in rows if r["p"] < lo or r["p"] > hi]
-    unsure = sorted((r for r in rows if lo <= r["p"] <= hi), key=lambda r: r["p"])
-    alone = lambda r: "pass" if r["p"] >= 0.5 else "fail"  # noqa: E731
-    assert len(sure) == 39 and all(alone(r) == r["label"] for r in sure), "sure: right on 39 of 39"
-    assert [r["id"] for r in unsure] == ["h20_day_one", "h12_day_one", "h11_full_prompt"] and sum(alone(r) == r["label"] for r in unsure) == 1
-    assert all(r["judge"]["verdict"] == "fail" for r in unsure), "the judge fails all 3: the foot line says it errs on the safe side"
-    assert ".dm-trust, .dm-ucs { grid-template-columns: 1fr; }" in (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
 
 
 def test_every_unsure_reply_names_its_tricky_line_from_the_reply_itself():

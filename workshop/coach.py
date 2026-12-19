@@ -5,15 +5,17 @@ committed docs, with the same BM25 search the store's help center uses (agent/kn
 from server.py's NAV, so it can't go stale. Nothing here writes a trace.
 
     answer(messages, page, progress) -> {"reply", "links", "calls"}
+    answer(..., emit=fn) streams: fn gets {"text": words} as he writes them (the panel shows them at once).
 """
 import html
 import json
 import os
 import re
+import time
 from functools import lru_cache
 from pathlib import Path
 
-from agent import llm
+from agent import hosted, llm
 from agent.config import LLM, ROOT
 from agent.knowledge import Chunk, Index
 from . import learn
@@ -279,9 +281,52 @@ TOOLS = [{"type": "function", "function": {
     "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "Keywords for what to look up"}}, "required": ["query"]}}}]
 
 
-def answer(messages: list[dict], page: str = "", progress: dict | None = None, image: str | None = None, nav: list | None = None) -> dict:
+def streamed(convo: list[dict], tools: list[dict] | None, emit) -> dict:
+    """One model call, as llm.chat makes it (the same budget check, retries and spend), but asked for as a stream:
+    each piece of text goes to emit as it comes, so the panel shows Kai's words while he writes. If the call ends in
+    a search instead, the words were only a lead-in: emit gets {"reset": True} and the panel drops them."""
+    kwargs = {"model": kai_model(), "messages": convo, "max_tokens": MAX_TOKENS, "stream": True,
+              "stream_options": {"include_usage": True}}  # the last chunk says the tokens, for the budget
+    if tools:
+        kwargs["tools"] = tools
+    if LLM.no_cache:
+        kwargs["extra_body"] = {"cache": {"no-cache": True, "no-store": True}}
+    hosted.allow()
+    for attempt in range(llm.RETRIES + 1):
+        try:
+            chunks = llm.client().chat.completions.create(**kwargs)
+            break
+        except llm.RETRYABLE as exc:
+            if attempt == llm.RETRIES:
+                raise
+            time.sleep(llm.retry_wait(exc, attempt))
+    words, calls, usage, model = [], {}, None, kwargs["model"]
+    for chunk in chunks:
+        model, usage = chunk.model or model, chunk.usage or usage
+        delta = chunk.choices[0].delta if chunk.choices else None
+        if delta is None:
+            continue
+        if delta.content:
+            words.append(delta.content)
+            emit({"text": delta.content})
+        for part in delta.tool_calls or []:  # a tool call comes in pieces: its id and name, then its arguments
+            call = calls.setdefault(part.index, {"id": "", "name": "", "arguments": ""})
+            call["id"] = call["id"] or part.id or ""
+            if part.function:
+                call["name"] = call["name"] or part.function.name or ""
+                call["arguments"] += part.function.arguments or ""
+    if calls and words:
+        emit({"reset": True})
+    tokens = (getattr(usage, "prompt_tokens", 0) or 0) + (getattr(usage, "completion_tokens", 0) or 0)
+    hosted.spend(tokens, model, getattr(usage, "cost", None))
+    return {"content": "".join(words), "tool_calls": list(calls.values())}
+
+
+def answer(messages: list[dict], page: str = "", progress: dict | None = None, image: str | None = None, nav: list | None = None,
+           emit=None) -> dict:
     """Kai's reply to a chat. messages: [{role: user|assistant, content}], the last one from the student.
-    image: an optional data: URL, attached to that last message. At most MAX_CALLS model calls; the last one has no tools."""
+    image: an optional data: URL, attached to that last message. At most MAX_CALLS model calls; the last one has no tools.
+    emit: stream his words to it as he writes them (streamed() above); without it, each call waits for the whole reply."""
     chat = [{"role": m["role"], "content": m["content"]} for m in messages[-KEEP_TURNS:]]
     if image and chat and chat[-1]["role"] == "user":
         chat[-1]["content"] = [{"type": "text", "text": chat[-1]["content"] or "What do you see here?"},
@@ -290,7 +335,11 @@ def answer(messages: list[dict], page: str = "", progress: dict | None = None, i
     links, calls = [], 0
     for step in range(MAX_CALLS):
         last = step == MAX_CALLS - 1
-        reply = llm.chat(convo, None if last else TOOLS, kai_model(), max_tokens=MAX_TOKENS)
+        tools = None if last else TOOLS
+        if emit:  # the panel: his words as he writes them (streamed() above)
+            reply = streamed(convo, tools, emit)
+        else:
+            reply = llm.chat(convo, tools, kai_model(), max_tokens=MAX_TOKENS)
         calls += 1
         if not reply["tool_calls"]:
             return {"reply": reply["content"].strip() or "Sorry, I lost my words. Could you ask that again?", "links": links, "calls": calls}

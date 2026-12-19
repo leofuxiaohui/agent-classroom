@@ -129,22 +129,39 @@
 .dm-links a, .dm-src a { display: inline-block; padding-block: 3px; color: var(--brand); }
 b.gh { display: inline-flex; align-items: center; padding: 0; } b.gh .vz-gitmark { width: 15px; height: 15px; fill: currentColor; }
 
-/* 2 the cut-offs: three ways to press, then the dots, the handles and what that way gets */
-.dm-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 12px; }
-.dm-way { font: inherit; font-size: 14px; font-weight: 750; color: var(--ink); text-align: left; border: var(--pw2) solid var(--ink); border-radius: 12px; background: #fff; padding: 9px 12px; min-height: 44px; cursor: pointer;
-  transition: transform 150ms var(--ease), background-color 150ms; }
-.dm-way[aria-pressed="true"] { background: var(--sun); box-shadow: var(--sd2); transform: translateY(-2px); }
-.dm-way:active { transform: translate(1px, 1px); }
-.dm-way:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-@media (hover: hover) { .dm-way:hover { background: var(--code); } .dm-way[aria-pressed="true"]:hover { background: var(--sun); } }
-/* step 2's buckets: what the decision model is sure of, and the few it isn't, each on a card with its tricky line and grades */
-.dm-trust { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); gap: 12px; align-items: start; }
-.dm-bk { border: 2px solid var(--ink); border-radius: 14px; background: #fff; padding: 12px 14px; min-width: 0; }
-.dm-bk.u { background: #fff6d8; }
-.dm-bk h3 { font-family: var(--round); font-size: 16.5px; margin: 0; }
-.dm-bk > small { display: block; font-size: 13px; color: var(--muted); }
-.dm-tr { font-size: 19px; font-weight: 850; margin: 6px 0 8px; } .dm-tr.ok { color: #1d6b3a; } .dm-tr.bad { color: #8f1d1d; }
-.dm-bk .dm-sq { gap: 3px; } .dm-bk .dm-sq i { width: 13px; height: 13px; }
+/* 2 when to trust the score: a line of the replies in three zones, one press that sends the middle to the judge, then the tiles */
+.dm-zl { position: relative; border: var(--pw2) solid var(--ink); border-radius: 14px; background: #fff; padding: 14px 16px 10px; margin: 4px 0 0; }
+.zl-track { position: relative; height: 140px; margin: 0 6px; }
+.zl-band { position: absolute; top: 0; bottom: 0; background: #fff3c4; border-left: 2px dashed #b38600; border-right: 2px dashed #b38600; }
+.zl-band span { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); font-size: 12.5px; font-weight: 800; color: #6b4f00; white-space: nowrap; }
+.zl-zone { position: absolute; top: 4px; text-align: center; font-size: 12.5px; font-weight: 800; color: var(--muted); line-height: 1.2; }
+.zd { position: absolute; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; border: 1.5px solid var(--ink); box-sizing: border-box; }
+.zd.p { background: #2f9a66; } .zd.f { background: #e0533f; }
+.zd.x { width: 20px; height: 20px; margin-left: -10px; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #b42318; transition: box-shadow 200ms var(--ease); }
+.zd.x::after { content: "✕"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 900; color: #fff; }
+.zd.fixed { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #1d6b3a; } .zd.fixed::after { content: "✓"; }
+.zd.raced { outline: 3px solid var(--brand); outline-offset: 5px; }
+.zt { position: absolute; transform: translateX(-50%); font-size: 12px; font-weight: 800; white-space: nowrap; text-align: center; line-height: 1.25; }
+.zl-axis { position: relative; height: 22px; margin: 6px 6px 0; border-top: 2px solid var(--ink); font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.zl-axis span { position: absolute; top: 4px; text-align: center; white-space: nowrap; }
+.zl-key { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+.zl-key span { white-space: nowrap; }
+.zl-key .zd { position: static; display: inline-block; width: 11px; height: 11px; margin: 0 4px 0 12px; vertical-align: -1px; }
+.zl-key span:first-child .zd { margin-left: 0; }
+.zl-key .zd.k { background: #fff; box-shadow: 0 0 0 2px #b42318; border-color: #fff; }
+.zl-key .zd.k.raced { box-shadow: none; border-color: var(--ink); outline-width: 2px; outline-offset: 2px; margin: 0 8px 0 16px; }
+.zl-key .zd.k:not(.raced) { margin-right: 6px; }
+.dm-see { font-size: 16px; font-weight: 800; margin: 12px 0 18px; }
+.dm-press { font: inherit; font-weight: 850; font-size: 16px; color: var(--ink); border: var(--pw2) solid var(--ink); border-radius: 12px; background: var(--sun); padding: 11px 18px; min-height: 44px;
+  box-shadow: var(--sd2); cursor: pointer; transition: transform 150ms var(--ease), box-shadow 150ms; }
+.dm-press:active { transform: translate(2px, 2px); box-shadow: none; }
+.dm-press[aria-pressed="true"] { background: #fff; box-shadow: none; }
+.dm-press:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+@media (hover: hover) { .dm-press[aria-pressed="true"]:hover { background: var(--code); } }
+#st2 > .dm-tiles { margin: 12px 0 4px; }
+.dm-tile small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+.dm-tile b.ok { color: #1d6b3a; } .dm-tile b.bad { color: #8f1d1d; }
+/* the fold "The 3 it wasn't sure of": a card each, with its tricky line and grades */
 .dm-ucs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
 .dm-uc { border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; padding: 9px 11px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .dm-uc.cc { box-shadow: 0 0 0 3px var(--brand); }
@@ -157,46 +174,19 @@ b.gh { display: inline-flex; align-items: center; padding: 0; } b.gh .vz-gitmark
 .dm-ug li { display: flex; justify-content: space-between; gap: 8px; }
 .dm-ug b.ok { color: #1d6b3a; } .dm-ug b.bad { color: #8f1d1d; }
 .dm-uf { margin: 9px 0 0; font-size: 13.5px; line-height: 1.45; }
-.dm-so { margin: 12px 0 0; border: 2px solid var(--ink); border-radius: 14px; background: var(--sun); padding: 10px 14px; font-size: 15.5px; font-weight: 700; }
-@media (max-width: 700px) { .dm-trust, .dm-ucs { grid-template-columns: 1fr; } }
-/* each plan is a card: what it does with the Close call, caught or not, and what it costs */
-.dm-way { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; position: relative; }
-.dm-wd { font-weight: 500; font-size: 13.5px; line-height: 1.4; }
-.dm-wo { font-weight: 800; font-size: 14px; padding: 3px 9px; border-radius: 8px; }
-.dm-wo.ok { background: #ecf8f0; color: #1d6b3a; } .dm-wo.bad { background: #fff0f0; color: #8f1d1d; }
-.dm-wc { margin-top: auto; font-weight: 500; font-size: 12.5px; color: var(--muted); }
-.dm-way[aria-pressed="true"] .dm-wc { color: var(--ink); }
-.dm-wb { position: absolute; top: -11px; right: 10px; background: var(--sun); border: 1.5px solid var(--ink); border-radius: 999px; font-size: 11.5px; font-weight: 850; padding: 0 8px; }
-.dm-way[aria-pressed="true"] .dm-wb { background: #fff; }
-/* the piles: replies, the decision model, then three piles and who grades each */
-.dm-sub { font-family: var(--round); font-size: 17px; margin: 18px 0 8px; }
-.dm-sort { display: grid; grid-template-columns: 110px 26px 170px 26px minmax(0, 1fr); align-items: center; margin: 0 0 4px; }
-.dm-box { border: 1.5px solid var(--ink); border-radius: 12px; background: #fff; padding: 8px 11px; font-size: 14px; line-height: 1.35; min-width: 0; }
-.dm-box small { display: block; font-size: 12.5px; color: var(--muted); }
-.dm-in b { display: block; font-size: 22px; font-weight: 850; }
-.dm-dm { background: #effaf6; } .dm-dm.off { background: var(--code); color: var(--muted); }
-.dm-arrow { text-align: center; font-size: 20px; font-weight: 800; }
-.dm-piles { display: grid; gap: 7px; min-width: 0; }
-.dm-pile { display: grid; grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1.1fr); align-items: center; }
-.dm-pile .dm-box b { font-size: 17px; font-weight: 850; }
-.dm-pile.f .dm-box:first-child { background: #fff0f0; } .dm-pile.u .dm-box:first-child { background: #fff6d8; } .dm-pile.p .dm-box:first-child { background: #ecf8f0; }
-.dm-pile.u .dm-who { background: #fff6d8; }
-.dm-who { font-weight: 750; }
-.dm-pile.none { opacity: .5; }
-.dm-cc { font-weight: 700; margin-top: 2px; } .dm-box .dm-cc.ok { color: #1d6b3a; } .dm-box .dm-cc.bad { color: #8f1d1d; }
+.dm-so { margin: 10px 0 12px; border: var(--pw2) solid var(--ink); border-radius: 12px; background: var(--sun); padding: 10px 14px; font-size: 15.5px; font-weight: 800; }
+@media (max-width: 700px) {
+  .dm-ucs { grid-template-columns: 1fr; }
+  .dm-zl { padding: 12px 10px 8px; } .zl-track { height: 190px; }
+}
 .dm-sq { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 4px; }
-.dm-sq i, .dm-sqkey i { width: 9px; height: 9px; border-radius: 2px; border: 1px solid var(--ink); display: inline-block; }
-.dm-sq i.p, .dm-sqkey i.p { background: #2f9a66; } .dm-sq i.f, .dm-sqkey i.f { background: #e0533f; }
-.dm-sq i.c, .dm-sqkey i.c { outline: 2px solid var(--brand); outline-offset: 1px; }
-.dm-sqkey { grid-column: 1 / -1; margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
-.dm-sqkey i { margin: 0 5px 0 12px; vertical-align: -1px; } .dm-sqkey i:first-child { margin-left: 0; }
-.dm-sqkey i.c { background: #fff; }
+.dm-sq i { width: 9px; height: 9px; border-radius: 2px; border: 1px solid var(--ink); display: inline-block; }
+.dm-sq i.p { background: #2f9a66; } .dm-sq i.f { background: #e0533f; }
+.dm-sq i.c { outline: 2px solid var(--brand); outline-offset: 1px; }
 /* the tag sits above every pile, in the swarm's headroom, with a stem down to its dot */
 .dm-tag { position: absolute; white-space: nowrap; font-size: 12px; font-weight: 750; background: #fff; border: 1.5px solid var(--ink); border-radius: 8px; padding: 1px 7px; pointer-events: none; z-index: 2; }
 .dm-tag::after { content: ""; position: absolute; left: var(--sx, 50%); top: 100%; width: 1.5px; height: var(--sh, 6px); background: var(--ink); }
 .dm-hint { margin: 0; font-size: 13px; color: var(--muted); }
-.dm-way small { display: block; font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 1px; }
-.dm-way[aria-pressed="true"] small { color: var(--ink); }
 .dm-tag.bad { background: #8f1d1d; color: #fff; border-color: #8f1d1d; } .dm-tag.bad::after { background: #8f1d1d; }
 /* what the score means, once, above the plot: the zones' words change with the cut-offs, these don't */
 .dm-ends { display: flex; justify-content: space-between; margin: 14px 0 0; font-size: 12.5px; font-weight: 700; color: var(--muted); }
@@ -269,19 +259,15 @@ b.gh { display: inline-flex; align-items: center; padding: 0; } b.gh .vz-gitmark
   .dm-step { padding: 14px 14px 16px; }
   .dm-bench .chips { flex-wrap: wrap; }
   .dm-bench .clbl { padding-top: 0; width: 100%; }
-  .dm-ways { grid-template-columns: 1fr; }
-  .dm-ways { gap: 16px; }
-  .dm-sort { grid-template-columns: 1fr; }
-  .dm-sort > .dm-arrow { line-height: 1; transform: rotate(90deg); }
-  .dm-sort > .dm-in b { display: inline; font-size: 17px; }
   .dm-lanes, .dm-when { grid-template-columns: 1fr; }
+  .dm-tiles { gap: 6px; } .dm-tile { padding: 7px 8px; } .dm-tile b { font-size: 17px; } .dm-tile span, .dm-tile small { font-size: 12px; }
   .msgs > .dm-msg { max-width: 94%; }
   .dm-reason { min-height: 0; }
   .dm-gauge svg { max-width: 180px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dm-way, .dm-lane, .dm-swarm .dot, .dm-reply p, .dm-reply li { transition: none; }
-  .dm-way[aria-pressed="true"] { transform: none; }
+  .dm-press, .zd.x, .dm-lane, .dm-swarm .dot, .dm-reply p, .dm-reply li { transition: none; }
+  .dm-press:active { transform: none; }
   .msgs > .dm-msg.in, .dm-typing i { animation: none; }
 }
 /* The mobile UAT (UAT row 751): a dot is 13 points; on a touch screen it takes a tap about 28 points across. */

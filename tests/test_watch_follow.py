@@ -50,7 +50,7 @@ def test_the_flags_tile_names_each_check_in_plain_words():
 
 def test_traces_draws_fifty_at_a_time_and_always_the_one_you_linked():
     tr = read("traces.html")
-    assert "const PAGE = 50" in tr and 'id="tr-page"' in tr
+    assert 'const PAGE = matchMedia("(max-width: 520px)").matches ? 20 : 50;' in tr and 'id="tr-page"' in tr  # a phone, 20
     assert "items.slice(0, limit)" in tr
     assert "if (at >= limit) limit =" in tr  # a /traces#tr_... far down still opens
     assert "if (asked !== paged) { paged = asked; limit = PAGE; }" in tr  # a new filter starts at 50 again

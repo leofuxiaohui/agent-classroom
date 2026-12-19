@@ -224,9 +224,8 @@ def ssr() -> dict[str, str]:
     li = lambda items: "".join(f"<li>{e(t)}</li>" for t in items)  # noqa: E731
     fails = sum(r["label"] == "fail" for r in d["rows"])
     return {"picks": f"<ul>{picks}</ul>",
-            "plotQ": f"To test the graders we use the {n} of Penny's replies that people graded by hand: {fails} fail, {n - fails} pass. "
-                     "That answer key lets us count what each grader gets wrong. The decision model scores each one from 0 to 1, "
-                     "and the score says how sure it is.",
+            "plotQ": f"People graded all {n} of these replies by hand ({fails} fail, {n - fails} pass), so we can see every mistake. "
+                     "The decision model scores each one from 0 to 1, and the score says how sure it is.",
             "when": f"<h3>Use a decision model when</h3><ul>{li(p['decide'])}</ul><h3>Keep the LLM judge when</h3><ul>{li(p['judge'])}</ul>"
                     f"<p><b>Or use both.</b> {e(p['both'])}</p><h3>The three ways, on all {n} replies</h3><ul>{li(p['table'])}</ul>",
             "src": f"Recorded {e(d['recorded'])}: {e(d['service'])} on {e(d['model'])}, asked {d['runs']} times. The LLM judge ran on "

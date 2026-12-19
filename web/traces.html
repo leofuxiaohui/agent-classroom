@@ -68,7 +68,8 @@
 
   let rows = [], prevOf = {}, names = {}, open = location.hash.slice(1) || null, drawn = "";
   // 50 at a time (blocks or rows): the pilot week is 202 turns, about 16,000 px on a laptop. A new filter starts again at 50.
-  const PAGE = 50; let limit = PAGE, paged = "";
+  // A phone takes 20: 50 blocks were about 14 screens of scrolling there (the iOS Simulator pass, 2026-12-18).
+  const PAGE = matchMedia("(max-width: 520px)").matches ? 20 : 50; let limit = PAGE, paged = "";
   const details = {};   // trace_id -> full trace, fetched once
   const openSpan = {};  // trace_id -> index of the span whose details are showing
   const marksOf = {};   // trace_id -> {flags, signals}, from the list

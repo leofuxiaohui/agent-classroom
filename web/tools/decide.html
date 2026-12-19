@@ -52,16 +52,15 @@
       </section>
     </div>
     <section class="card dm-step" id="st2">
-      <h2><span class="st-n">2</span>Who should grade all 42?</h2>
+      <h2><span class="st-n">2</span>When can you trust the score?</h2>
       <p class="dm-q" id="plotQ"></p>
-      <div class="dm-trust" id="trust"></div>
-      <p class="dm-so" id="trustSo"></p>
-      <h3 class="dm-sub" id="waysH">Compare plan 3 with the other two: press each</h3>
-      <div class="dm-ways" id="wayBtns" role="group" aria-label="Three plans"></div>
-      <h3 class="dm-sub" id="flowH" aria-live="polite">What plan 3 does with all 42</h3>
-      <div class="dm-sort" id="flow"></div>
-      <div class="dm-board" aria-live="polite"><p class="dm-verdict" id="verdict"></p><div class="dm-tiles" id="tiles"></div></div>
-      <details class="dm-all" id="plotFold"><summary>See every reply as a dot, and move the cut-offs</summary>
+      <div class="dm-zl" id="zl" role="img"></div>
+      <p class="dm-see" id="see" aria-live="polite"></p>
+      <button type="button" class="dm-press" id="press" aria-pressed="false"></button>
+      <div class="dm-tiles" id="tiles" aria-live="polite"></div>
+      <p class="dm-so" id="trustSo" hidden></p>
+      <details class="dm-all" id="unsureFold"><summary>The 3 it wasn't sure of</summary><div id="trust"></div></details>
+      <details class="dm-all" id="plotFold"><summary>Move the cut-offs yourself</summary>
       <p class="dm-ends" aria-hidden="true"><span>← sure it fails</span><span>not sure</span><span>sure it passes →</span></p>
       <div class="dm-plot" id="plot">
         <div class="dm-zones" aria-hidden="true"><span class="z-fail">Code fails these</span><span class="z-judge">The judge reads these</span><span class="z-pass">Code passes these</span></div>
@@ -72,10 +71,11 @@
           <input type="range" id="hi" min="0" max="1" step="0.01" aria-label="High cut-off: above it, pass in code">
         </div>
       </div>
-      <p class="dm-hint">Drag the two yellow handles to move the cut-offs yourself: the piles above change with them.</p>
+      <p class="dm-hint">Drag the two yellow handles to move the cut-offs: the numbers below change with them.</p>
       <ul class="dm-key" aria-label="Key">
         <li><i class="dot ok"></i>People passed it</li><li><i class="dot bad"></i>People failed it</li><li><i class="dot ok wrong"></i>Graded wrong</li><li><i class="dot ok picked"></i>The reply you raced</li>
       </ul>
+      <div class="dm-board" aria-live="polite"><p class="dm-verdict" id="verdict"></p><div class="dm-tiles" id="cutTiles"></div></div>
       <p class="dm-pickd" id="pickd" aria-live="polite"></p>
       </details>
       <details class="dm-all"><summary>The three plans side by side</summary><div class="dm-table" role="region" aria-label="Three ways to grade" tabindex="0"><table id="ways"></table></div></details>

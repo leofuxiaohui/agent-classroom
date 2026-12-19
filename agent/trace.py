@@ -8,6 +8,7 @@ Each span says when it started and how long it took (start_ms, ms, counted from 
 trace), so you can draw it as a timeline. at_ms is when it ended. Tool spans carry the step of the
 model call that asked for them.
 """
+import contextvars
 import json
 import threading
 import time
@@ -20,6 +21,9 @@ from .version import version
 
 TRACE_DIR = ROOT / "traces"
 _write_lock = threading.Lock()  # evals run turns in parallel
+# Someone watching this turn as it runs: server.py's /api/chat sets it, so the chat can say what Penny is doing
+# ("Looking up your orders") before her answer is ready. It gets each span as it's recorded. None: nobody watches.
+WATCH: contextvars.ContextVar = contextvars.ContextVar("watch", default=None)
 
 
 class Trace:
@@ -54,6 +58,8 @@ class Trace:
         begin = end if started is None else started
         self.data["spans"].append({"kind": kind, "name": name, "start_ms": self._ms(begin),
                                    "ms": round((end - begin) * 1000), "at_ms": self._ms(end), **data})
+        if watch := WATCH.get():
+            watch(self.data["spans"][-1])
 
     def _ms(self, t: float) -> int:
         return round((t - self._t0) * 1000)

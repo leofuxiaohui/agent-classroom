@@ -118,7 +118,7 @@
   }
   function draw() {
     log.innerHTML = S.entries.map((e) => `<div class="msg ${e.role === "user" ? "user" : "bot"}">${e.img ? `<img class="kai-pic" src="${esc(e.img)}" alt="Your screenshot">` : ""}${e.quote ? `<blockquote class="kai-quote">${esc(e.quote)}</blockquote>` : ""}${md(e.text)}</div>`).join("")
-      + (busy ? `<div class="msg bot typing" aria-label="Kai is thinking"><span></span><span></span><span></span></div>` : "");
+      + (busy && S.entries.at(-1)?.role !== "assistant" ? `<div class="msg bot typing" aria-label="Kai is thinking"><span></span><span></span><span></span></div>` : "");  // his words are coming: no dots
     log.scrollTop = log.scrollHeight;
     // The chips start a chat, as Penny's starters do: they're for the page, not for what you just asked (a quick
     // check's "Ask Kai for more", say), so they go once you've asked anything and come back with New.
@@ -224,17 +224,32 @@
     attached = null; shot.hidden = true; input.value = ""; fit();
     busy = true; send.disabled = true; draw(); save();
     const messages = S.entries.filter((e) => !e.welcome).slice(-12).map((e) => ({ role: e.role, content: e.context ? `${e.text}\n\n${e.context}` : e.text }));
+    // His words show as he writes them (web/stream.js), and asked out loud he starts speaking on his first sentence.
+    let writing = null, frame = 0;
+    const early = spoken && talking ? Speech.early(voice) : null;
     try {
       const r = await fetch("/api/kai", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages, page: here(), progress: progress(), image: img || undefined }) });
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Something went wrong (${r.status}).`);
-      S.entries.push({ role: "assistant", text: data.reply });
-      if (spoken) speak(data.reply);
+        body: JSON.stringify({ messages, page: here(), progress: progress(), image: img || undefined, stream: true }) });
+      if (!r.ok) {
+        const data = await r.json().catch(() => ({}));
+        throw new Error(typeof data.detail === "string" ? data.detail : `Something went wrong (${r.status}).`);
+      }
+      let words = "";
+      const data = await Live.read(r, (ev) => {
+        words = ev.reset ? "" : words + (ev.text || "");
+        if (!writing && words) S.entries.push((writing = { role: "assistant", text: "" }));
+        if (writing) writing.text = words;
+        if (!frame) frame = requestAnimationFrame(() => { frame = 0; draw(); });
+        if (early && talking && early.add(Speech.plain(words))) speaking();
+      });
+      if (writing) writing.text = data.reply; else S.entries.push({ role: "assistant", text: data.reply });
+      if (spoken) speak(data.reply, early);
     } catch (err) {
+      if (writing) S.entries.splice(S.entries.indexOf(writing), 1);
       S.entries.push({ role: "assistant", text: `I couldn't answer just now. ${err.message || ""} Please try again in a moment.` });
       if (spoken) stopTalk();
     }
+    cancelAnimationFrame(frame); writing = null;
     busy = false; ready(); draw(); save(); typeHere();
   }
   form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
@@ -330,10 +345,11 @@
   let voice = null;
   // Where the server has an ElevenLabs key he speaks as Mark (web/speech.js, natural), and the tooltip says so.
   Speech.voice("kai", (v) => { voice = v; if (Speech.named(v)) mic.title = `Kai speaks with: ${Speech.named(v)}`; });
-  function speak(text) {  // Kai writes Markdown: read the words, not the stars, links and emoji; then it's your turn again
+  function speak(text, early) {  // Kai writes Markdown: read the words, not the stars, links and emoji; then it's your turn again
     if (!talking) return;
-    if (!Speech.say(Speech.plain(text), voice, hear)) return hear();
-    micSpeaks(true);
-    input.placeholder = "Kai is speaking…"; role("is speaking");
+    const plain = Speech.plain(text);  // early: he began on his first sentence (Speech.early), and goes on from there
+    if (!(early ? early.end(plain, hear) : Speech.say(plain, voice, hear))) return hear();
+    speaking();
   }
+  function speaking() { micSpeaks(true); input.placeholder = "Kai is speaking…"; role("is speaking"); }
 })();

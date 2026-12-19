@@ -61,6 +61,8 @@ Open http://localhost:8800/shop, click the chat bubble, and ask *"My kettle's li
 
 **Or take it with your coding agent.** Open this folder in Claude Code or Codex and ask *"Where do I start?"*. [AGENTS.md](AGENTS.md) tells it to coach rather than do the work for you: hints before answers on the challenges, and it never touches your key. For a whole session, ask for the `coach` skill (`/coach` in Claude Code, `$coach` in Codex).
 
+**Or plug the course into any agent.** The course is an MCP server too, read-only and with no sign-in: add `https://agentclassroom.dev/mcp` (or `http://localhost:8800/mcp`) as a remote MCP connector, for example `claude mcp add --transport http agent-classroom https://agentclassroom.dev/mcp`. Your agent gets the units, each lesson in words, the quick checks (it checks your pick and never gives the answer away), a search of the course and the glossary, and a *teach_unit* prompt. None of it calls a model. The code is `workshop/mcp_server.py`.
+
 Run the behavior tests against the real model:
 
 ```bash

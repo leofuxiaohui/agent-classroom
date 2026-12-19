@@ -31,9 +31,12 @@ def test_the_locked_certificate_says_saved_and_points_to_the_next_unit():
     assert 'class="ct-next ${t.cls}"' in cert and 'class="ct-pring"' in cert and ".ct-next" in cert.split("@media print", 1)[1]
 
 
-def test_the_buy_bar_shows_whenever_add_is_out_of_view():
+def test_the_buy_bar_comes_once_add_has_gone_by():
     shop = read("shop.js")
-    assert "const gone = !e.isIntersecting;" in shop and 'rootMargin: "0px 0px -120px 0px"' in shop
+    # Not on the first screen, where Add is still below the fold: only once it has scrolled up off the screen.
+    assert "const gone = add.getBoundingClientRect().bottom <= 0;" in shop
+    # Read on scroll: a flick past Add never crossed the screen's edge with it in view, so an observer never fired.
+    assert 'addEventListener("scroll", soon, { passive: true });' in shop and "IntersectionObserver(([e])" not in shop
 
 
 def test_pennys_reply_shows_a_card_for_each_product():

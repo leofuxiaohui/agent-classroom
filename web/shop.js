@@ -105,7 +105,7 @@
   // The bar at the bottom (phones only, by CSS): it shows while the page's own Add button is out of view,
   // with your color or size, and its button submits the same form.
   const bar = document.getElementById("pp-bar"), add = form?.querySelector(".pp-add");
-  if (bar && add && "IntersectionObserver" in window) {
+  if (bar && add) {
     const opt = document.getElementById("pp-bar-opt");
     const pick = () => {
       const o = form.querySelector("input[name=option]:checked")?.value;
@@ -137,15 +137,24 @@
       const launch = document.getElementById("cl-launch");
       if (launch) new MutationObserver(dress).observe(launch, { childList: true });
     });
-    new IntersectionObserver(([e]) => {
-      // Whenever the page's own Add button is out of view, above or below: on a phone it starts below the picture
-      // and the tabs, so the bar is there from the first second. The bottom 120px, where the bar and the tabs sit,
-      // counts as out of view.
-      const gone = !e.isIntersecting;
+    // Once the page's own Add button has gone by, up off the screen: the first screen is the picture, the name and
+    // the price, with no bar saying the price again over your color (the iOS Simulator pass, 2026-12-18). Below it
+    // you meet the button itself. Read on scroll, not by an IntersectionObserver: a flick from above the button to
+    // past it never crosses the screen's edge with it in view, so the observer never fired and the bar never came.
+    let was = null;
+    const check = () => {
+      const gone = add.getBoundingClientRect().bottom <= 0;
+      if (gone === was) return;
+      was = gone;
       bar.hidden = !gone;
       if (gone) dress();
       document.body.classList.toggle("pp-bar-on", gone);
-    }, { rootMargin: "0px 0px -120px 0px" }).observe(add);
+    };
+    let ask = 0;
+    const soon = () => { if (!ask) ask = requestAnimationFrame(() => { ask = 0; check(); }); };
+    addEventListener("scroll", soon, { passive: true });
+    addEventListener("resize", soon);
+    check();
   }
 
   // The chat says when Penny added something, or when you sign in as someone else.

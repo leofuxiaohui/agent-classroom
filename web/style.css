@@ -188,6 +188,8 @@ body.kai-open #cl-hello { display: none; }
 .msg.bot.typing { display: flex; gap: 4px; padding: 14px 16px; }
 .msg.bot.typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: cl-dot 1.2s infinite ease-in-out; }
 .msg.bot.typing span:nth-child(2) { animation-delay: .15s; } .msg.bot.typing span:nth-child(3) { animation-delay: .3s; }
+.msg.bot.typing { align-items: center; }
+.msg.bot.typing em { font-style: normal; font-size: 13px; color: var(--muted); margin-left: 6px; }  /* the step she's on (web/stream.js) */
 @keyframes cl-dot { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
 .cl-stamp { align-self: center; font-size: 14px; color: var(--muted); white-space: nowrap; }
 .msg.note { align-self: center; max-width: 92%; padding: 2px 8px; font-size: 12px; color: var(--muted); text-align: center; background: none; }
@@ -981,7 +983,7 @@ body.site article ol, body.site article ul { padding-left: 22px; } body.site art
   .prod-foot .shop-btn { padding: 6px 12px; font-size: 13px; }
   body.site h1.shop-title { font-size: 26px; margin: 12px 0 12px; }
   .pp-pic img, .pp-pic .shop-blank { aspect-ratio: 16 / 10; border-radius: 16px; }
-  /* A product page: while its own Add button is out of view, a bar at the bottom keeps the price, your pick and
+  /* A product page: once its own Add button has scrolled up out of view, a bar at the bottom keeps the price, your pick and
      Add to cart in reach, just above the tabs; Penny's bubble moves up out of its way. */
   .pp-bar { display: flex !important; position: fixed; left: 0; right: 0; bottom: calc(52px + env(safe-area-inset-bottom)); z-index: 44;
     align-items: center; gap: 12px; padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
@@ -2024,6 +2026,9 @@ a.tm-lesson { white-space: nowrap; }
 .hd-reply-bar .tm-btn { padding: 3px 10px; font-size: 12px; }
 .hd-reply-row { display: flex; gap: 8px; } .hd-reply-row textarea { flex: 1; }
 .tm-btn[hidden], .tm-tip[hidden] { display: none; }  /* the display rules above would otherwise beat [hidden] */
+/* One Kai at a time: on a phone the tour card stacks over his tutorial card, so the card steps aside while the tour
+   talks, unless the tour is pointing inside it (the Help desk's last step lights its steps). web/tour.js sets .touring. */
+@media (max-width: 860px) { body.touring .tm-tip:not(:has(.tour-lit)) { display: none; } }
 .hd-reply .tm-btn.ghost { border: 1px solid var(--line); background: #fff; color: var(--ink); }
 @media (max-width: 800px) { .hd { height: auto; } }  /* after the sidebar's .hd height, so phones get the stacked layout */
 .hd-reply-row textarea { height: 88px; }  /* room for a drafted reply */
@@ -2334,6 +2339,12 @@ main.is-later .ag-bench { display: none; }  /* locked: no Penny behind the card 
   #bench > #cl-panel { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 51; }
   #bench > #cl-panel #cl-close { display: inline-block; }
   .ag-cols { container-type: normal; }  /* a query container would hold the full-screen chat inside it */
+  /* The bench card comes up under the title, so a phone's first screen says what to do with Test Penny, not 6 screens
+     down at the foot of the page (the iOS Simulator pass, 2026-12-18). The round Test button takes over once it scrolls away. */
+  .ag-grid { display: flex; flex-direction: column; }
+  .ag-main { display: contents; }
+  .ag-main > * { order: 2; } .ag-main > .hero { order: 0; }
+  .ag-bench { order: 1; margin: 0 0 18px; }
   /* The floating Test pill (widget.js): above the tabs, bottom right; it steps aside while the card's button is in view */
   /* A round button with her face, so it covers as little of the page as it can; "Test Penny" stays its name for a screen reader. */
   .bench-fab { display: inline-grid; place-items: center; position: fixed; z-index: 46; right: max(14px, env(safe-area-inset-right));
@@ -2863,6 +2874,10 @@ html.sheet-full body { background: var(--card); }
   #cl-launch { width: 48px; height: 48px; right: max(14px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 66px); }
   #cl-launch .face.lg { width: 48px; height: 48px; font-size: 19px; }
   body:has(.tabs):has(#cl-launch) main { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
+  /* The store's first two buttons keep their own width and stop short of the bubble's lane, so it never sits on
+     Get help (the iOS Simulator pass, 2026-12-18). */
+  body:has(#cl-launch) .shop-hero .shop-ctas { padding-right: 52px; }
+  body:has(#cl-launch) .shop-hero .shop-ctas .shop-btn { flex: 0 1 auto; }
   #cl-hello { right: 16px; bottom: calc(env(safe-area-inset-bottom) + 140px); }
   #tm-toasts, .tour { bottom: calc(env(safe-area-inset-bottom) + 72px); }
   /* In a lesson the bar steps aside: the lesson has its own Back, and its CHECK bar sits at the bottom. */
@@ -2926,6 +2941,9 @@ html.sheet-full body { background: var(--card); }
   .du-pick:active { background: #eef1f5; }
   @media (max-width: 420px) { .du-pick-u { display: none; } }  /* the unit is in the sheet's title */
   .du-hello .du-hello-more { display: none; }  /* "Day 3 in a row." fits one line; "Nice to see you" is the laptop's */
+  /* The hello settles into the XP chip after 4.5 s, so on a phone the chip waits for it: with both in the bar, Safari
+     cut "Welcome back" to "Welcome ba…" on an iPhone 17 (the iOS Simulator pass, 2026-12-18). */
+  .du-top.hello .du-xp { display: none; }
   /* A short page (one final check question, a fix) still has its Check bar at the bottom, where your thumb is:
      the unit is at least a screen tall, and the bar takes up the slack above it. A long lesson is unchanged. */
   #lesson { display: flex; flex-direction: column; min-height: calc(100dvh - 100px); }

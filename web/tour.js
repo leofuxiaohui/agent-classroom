@@ -255,8 +255,11 @@
     arrow(T, animate);
   }
   function light(at) {
-    lit.forEach((el) => el.classList.remove("tour-at"));
+    lit.forEach((el) => el.classList.remove("tour-at", "tour-lit"));
     lit = typeof at === "function" ? at() : at ? [...document.querySelectorAll(at)] : [];
+    // tour-lit marks what the card points at, before it's measured: Kai's tutorial card, hidden on a phone while the
+    // tour talks, comes back when the card points inside it (web/style.css). tour-at (below) is only for a scroll.
+    lit.forEach((el) => el.classList.add("tour-lit"));
     grown.disconnect(); grown.observe(document.body); lit.forEach((el) => grown.observe(el));
     const b = lit.length && box(lit);
     if (b && area(b.seen) < area(b.full) * 0.98) {
@@ -298,6 +301,8 @@
     if (on && card.hidden) back = document.activeElement;  // where the focus goes back to when the tour closes
     if (on) { const hi = $("#cl-hello"); if (hi) hi.hidden = true; }  // one card at a time: Penny's hello waits (web/widget.js)
     card.hidden = !on;
+    // One Kai at a time: on a phone his tutorial card (.tm-tip) steps aside while his tour talks (web/style.css).
+    document.body.classList.toggle("touring", on);
     open?.setAttribute("aria-expanded", on);
     // When the tour closes, put the page and the sidebar back where they were before the tour scrolled them.
     const side = $(".side"), nav = $(".side nav");

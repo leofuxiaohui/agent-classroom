@@ -145,6 +145,14 @@
     const s = log.scrollTop > (small ? 4 : 24);
     if (s !== small) topbar.classList.toggle("small", small = s);
   }, { passive: true });
+  // When the log gets shorter (a phone's keyboard opens, or the box grows a line), its bottom stays where it was: on an
+  // iPhone the keyboard left the starter questions under the box (the iOS Simulator pass, 2026-12-18).
+  let logH = 0;
+  new ResizeObserver(() => {
+    const h = log.clientHeight;
+    if (h && h < logH) log.scrollTop += logH - h;
+    logH = h;
+  }).observe(log);
 
   // ---- Penny's avatar --------------------------------------------------------------
   let owl = $("cl-owl"), owlTimer = null;
@@ -182,8 +190,8 @@
     show("idle");
   }
   const resting = () => owl && owl.dataset.state === "idle" && !["listen", "talk"].includes(owl.dataset.motion);
-  // While the loop runs the page can't see which tools she picks (the answer says, afterwards), so after a moment
-  // of thinking she takes a guess from your words. If it's wrong, the answer's pose and pill put it right.
+  // While the loop runs the server says each tool she picks, as she picks it (ask() below, web/stream.js). Until the
+  // first one, after a moment of thinking she takes a guess from your words; the real step replaces it.
   function guess(message) {
     const m = message.toLowerCase();
     if (/\b(order|track|ship|deliver|arriv|return|refund|exchange|package|parcel)/.test(m)) return "binoculars";
@@ -644,16 +652,27 @@
     log.scrollTop = log.scrollHeight;
     try {
       const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, customer_id: customer, conversation_id: chat.conversation, channel, page: location.pathname, bench: !!bench }) });
-      if (r.status === 429) {  // the rate limit (agent/guardrails.py): say so plainly, nothing went wrong
+        body: JSON.stringify({ message, customer_id: customer, conversation_id: chat.conversation, channel, page: location.pathname, bench: !!bench, stream: true }) });
+      const limited = (text) => {  // the rate limit (agent/guardrails.py): say so plainly, nothing went wrong
         typing.remove();
-        push({ kind: "note", text: (await r.json()).detail });
+        push({ kind: "note", text });
         rest();
         if (channel === "voice") setTalking(false);
-        return;
-      }
+      };
+      if (r.status === 429) return limited((await r.json()).detail);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const data = await r.json();
+      // While she works the server says each tool she picks (web/stream.js), so her pill and the dots say what she's
+      // really doing in place of a guess. Her words come once the code has checked them.
+      const data = await Live.read(r, ({ step }) => {
+        if (!step || mine !== chat) return;
+        const [words, pose] = Live.step(step);
+        show("working", { pose, words, motion: { binoculars: "wait", reading: "read", glance: "wait" }[pose] || "working" });
+        const doing = words.replace(/^is /, "");
+        typing.querySelector("em")?.remove();
+        typing.append(Object.assign(document.createElement("em"), { textContent: `${doing[0].toUpperCase()}${doing.slice(1)}…` }));
+        typing.setAttribute("aria-label", `${bot} ${words}`);
+      }).catch((err) => { if (err.status === 429) return limited(err.message); throw err; });
+      if (!data) return;
       typing.remove();
       if (mine !== chat) return;  // switched customer or started over while waiting
       chat.conversation = data.conversation_id;

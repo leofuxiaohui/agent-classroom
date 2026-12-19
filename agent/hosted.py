@@ -774,8 +774,8 @@ async def middleware(request, call_next):
     and sweep now and then."""
     if not HOSTED:
         return await call_next(request)
-    if request.url.path.startswith("/static/") or request.url.path == "/api/e":
-        return await call_next(request)  # a script, a picture or a usage event: nobody's copy, no trip for the copy
+    if request.url.path.startswith("/static/") or request.url.path in ("/api/e", "/mcp"):
+        return await call_next(request)  # a script, a picture, a usage event or an MCP call (no cookie, nobody's copy): no trip for the copy
     visitor_id = verify(request.cookies.get(COOKIE, ""))
     fresh = visitor_id is None
     if fresh:
@@ -784,14 +784,31 @@ async def middleware(request, call_next):
     synced = cloud.on()
     turn = await take_turn(visitor_id) if synced and not fresh and takes_turn(request) else ""
     try:
-        return await _serve(request, call_next, visitor_id, fresh, folder, synced)
-    finally:
+        return await _serve(request, call_next, visitor_id, fresh, folder, synced, turn)
+    except BaseException:
         if turn:
             await run_in_threadpool(end_turn, visitor_id, turn)
+        raise
 
 
-async def _serve(request, call_next, visitor_id: str, fresh: bool, folder: Path, synced: bool):
-    """The request in this visitor's copy: pull it, answer, push what changed, renew the cookie."""
+async def _then(body, after):
+    """A streamed answer (server.py's live()) is still being made when its first line goes out, so the work after
+    the request waits for its end: after() runs, then the last line (the answer) goes, as it would have after the save."""
+    held, whole = None, False
+    try:
+        async for chunk in body:
+            if held is not None:
+                yield held
+            held = chunk
+        whole = True
+    finally:
+        await after()
+    if whole and held is not None:
+        yield held
+
+
+async def _serve(request, call_next, visitor_id: str, fresh: bool, folder: Path, synced: bool, turn: str = ""):
+    """The request in this visitor's copy: pull it, answer, push what changed, renew the cookie, and free their turn."""
     saved = False
     busy = _inflight.get(visitor_id, 0) > 0  # one of theirs is running here: its folder is the newest there is
     _inflight[visitor_id] = _inflight.get(visitor_id, 0) + 1
@@ -807,26 +824,41 @@ async def _serve(request, call_next, visitor_id: str, fresh: bool, folder: Path,
         await run_in_threadpool(sweep)
     before = snapshot(folder) if synced else {}
     token = CURRENT.set(Visitor(visitor_id, client_ip(request), folder))
-    try:
-        response = await call_next(request)
-    finally:
-        CURRENT.reset(token)
+    def out():  # this request no longer runs here
         _inflight[visitor_id] -= 1
         if not _inflight[visitor_id]:
             del _inflight[visitor_id]
-    if synced:
+    try:
+        response = await call_next(request)
+    except BaseException:
+        out()
+        raise
+    finally:
+        CURRENT.reset(token)
+
+    async def after():  # once the answer is made: save what changed, then free the turn
         try:
-            await run_in_threadpool(_push_in_turn, visitor_id, folder, before, saved)
-        except (cloud.CloudError, OSError) as exc:
-            print(f"push {visitor_id[:4]}: {exc}")
-            (folder / MARK).unlink(missing_ok=True)  # not saved: fetch the saved copy again next time
-    if fresh and not any(p.is_file() for p in folder.rglob("*") if p.name != MARK):
-        # A first request that wrote nothing (a search engine's crawler) leaves no folder behind, nor the empty
-        # data/ that own() makes when a page only reads.
-        shutil.rmtree(folder, ignore_errors=True)
+            out()
+            if synced:
+                try:
+                    await run_in_threadpool(_push_in_turn, visitor_id, folder, before, saved)
+                except (cloud.CloudError, OSError) as exc:
+                    print(f"push {visitor_id[:4]}: {exc}")
+                    (folder / MARK).unlink(missing_ok=True)  # not saved: fetch the saved copy again next time
+            if fresh and not any(p.is_file() for p in folder.rglob("*") if p.name != MARK):
+                # A first request that wrote nothing (a search engine's crawler) leaves no folder behind, nor the empty
+                # data/ that own() makes when a page only reads.
+                shutil.rmtree(folder, ignore_errors=True)
+        finally:
+            if turn:
+                await run_in_threadpool(end_turn, visitor_id, turn)
     # Signing in can hand this browser another copy: the account's own (agent/accounts.py sets it on request.state).
-    visitor_id = getattr(request.state, "visitor_id", visitor_id)
+    cookie_id = getattr(request.state, "visitor_id", visitor_id)
     # Every visit renews the cookie, so it lasts VISITOR_DAYS from the last visit, as the folder does, not the first.
-    response.set_cookie(COOKIE, sign(visitor_id), max_age=VISITOR_DAYS * 86400, httponly=True, samesite="lax",
+    response.set_cookie(COOKIE, sign(cookie_id), max_age=VISITOR_DAYS * 86400, httponly=True, samesite="lax",
                         secure=request.url.scheme == "https" or bool(os.environ.get("TRUST_PROXY")))
+    if response.headers.get("content-type", "").startswith("application/x-ndjson"):
+        response.body_iterator = _then(response.body_iterator, after)  # Penny or Kai, still answering
+    else:
+        await after()
     return response

@@ -11,14 +11,17 @@ customer's orders, tracking, returns and tickets.
 
 Run:  uv run uvicorn server:app --port 8800 --reload
 """
+import contextvars
 import functools
 import html
 import inspect
 import json
 import os
+import queue
 import re
 import shutil
 import textwrap
+import threading
 import time
 import urllib.parse
 import uuid
@@ -46,7 +49,7 @@ from agent import loop as agent_loop
 from evals import code_checks, monitor, online
 from evals import report as eval_report
 from evals import review
-from workshop import challenges, chef, coach, dark, decide_sim, detective, feedback, free_tools, learn, meaning, observe_lab, progress, rag_sim, redteam, roi_calc, runs, skill_lab, story, trace_sim
+from workshop import challenges, chef, coach, dark, decide_sim, detective, feedback, free_tools, learn, mcp_server, meaning, observe_lab, progress, rag_sim, redteam, roi_calc, runs, skill_lab, story, trace_sim
 
 app = FastAPI(title="Agent Classroom")
 app.middleware("http")(hosted.middleware)  # the hosted site: a cookie per visitor and a folder each (agent/hosted.py); off on a laptop
@@ -130,6 +133,7 @@ SWITCHES = hosted.VisitorSwitches(Switches())  # one set on a laptop; one per vi
 phone.SWITCHES = SWITCHES  # a call uses the same switches as the chat
 app.include_router(phone.router)  # the phone line (phone.py, VOICE.md): off until Twilio is set up
 app.include_router(seo.router)  # the blog, sitemap.xml, robots.txt and llms.txt: plain HTML for search and AI agents (seo.py)
+app.include_router(mcp_server.router)  # the course as an MCP server at /mcp, for the student's own agent: read-only, no model (workshop/mcp_server.py)
 
 CATEGORIES = ["Orders & shipping", "Returns & refunds", "Product help", "Account & payments"]  # home page order
 HELP_ICON = {  # the Help center's category icons, 24x24 lines in the panel's color; "" is for any other category
@@ -290,7 +294,7 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{html.escape(title)}</title>{meta}{seo.FAVICON}{SSR}<link rel="stylesheet" href="{asset("style.css")}">
 <script src="{asset("faces.js")}"></script><script src="{asset("icons.js")}"></script><script src="{asset("touch.js")}"></script>
-<script src="{asset("speech.js")}"></script>{telemetry.tags()}</head><body class="{body_class}">{body}</body></html>""")
+<script src="{asset("speech.js")}"></script><script src="{asset("stream.js")}"></script>{telemetry.tags()}</head><body class="{body_class}">{body}</body></html>""")
     store = html.escape(b["name"])
     current = ' aria-current="page"'
     lessons = [h for _, h, _ in _units()]  # numbered from 0, as the units are
@@ -321,6 +325,7 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
     script += f'<script src="{asset("waterfall.js")}"></script>'  # a trace drawn as a waterfall (Traces, Unit 8)
     script += f'<script src="{asset("switches.js")}"></script>'  # switch parts of the agent off (Agent page; a banner on Traces)
     script += f'<script src="{asset("speech.js")}"></script>'  # the browser's voice, for Penny's mic and Kai's
+    script += f'<script src="{asset("stream.js")}"></script>'  # answers that come as they're made: Penny's steps, Kai's words
     script += f'<script src="{asset("sheet.js")}"></script>'  # a panel that fills a phone: Back closes it, it fits above the keyboard
     script += f'<script src="{asset("touch.js")}"></script>'  # on a touch screen the words say tap, not click
     # Kai, your coach, at the foot of the sidebar: a chat on every workshop page (web/kai.js). The store's website
@@ -1353,6 +1358,33 @@ class KaiIn(BaseModel):
     page: str = Field(default="", max_length=120)              # the path the student is on
     progress: dict | None = None                               # the browser's compact progress summary
     image: str | None = None                                   # a data: URL of a screenshot, attached to the last message
+    stream: bool = False                                       # his words as he writes them (live() below)
+
+
+def live(work) -> StreamingResponse:
+    """Stream a slow answer as it's made, so nobody waits in silence: lines of JSON (NDJSON). work(emit) runs in a
+    thread and emits what it has so far (Penny's steps, Kai's words), then its answer comes as {"done": ...}. An error
+    on the way is {"error": words, "status": code}, since the 200 has gone. The page reads it with web/stream.js."""
+    lines: queue.Queue = queue.Queue()
+    context = contextvars.copy_context()  # this visitor (agent/hosted.py) goes along into the thread
+
+    def run():
+        try:
+            lines.put({"done": work(lines.put)})
+        except hosted.OverLimit as e:
+            lines.put({"error": str(e), "status": 429})
+        except HTTPException as e:
+            lines.put({"error": e.detail, "status": e.status_code})
+        except Exception as e:  # the model is down or not set up: say so kindly
+            lines.put({"error": f"can't reach the model right now ({type(e).__name__})", "status": 502})
+        finally:
+            lines.put(None)
+    threading.Thread(target=context.run, args=(run,), daemon=True).start()
+
+    def body():
+        while (line := lines.get()) is not None:
+            yield json.dumps(line) + "\n"
+    return StreamingResponse(body(), media_type="application/x-ndjson", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
 KAI_IMAGE_MAX = 5 * 1024 * 1024  # bytes of picture
@@ -1411,6 +1443,9 @@ def kai(body: KaiIn):
             raise HTTPException(400, "The picture must be a JPEG, PNG, WebP or GIF data URL.")
         if len(data) * 3 // 4 > KAI_IMAGE_MAX:
             raise HTTPException(413, "That picture is over 5 MB. Try a smaller screenshot.")
+    if body.stream:
+        hosted.allow()  # a budget that's spent is a plain 429 before the stream starts
+        return live(lambda emit: coach.answer(msgs, body.page, body.progress, body.image, emit=emit))
     try:
         return coach.answer(msgs, body.page, body.progress, body.image)
     except hosted.OverLimit:
@@ -1427,6 +1462,7 @@ class ChatIn(BaseModel):
     page: str = Field("", max_length=300)  # the page the customer has open; only a real shop page reaches the prompt
     sandbox: bool = False  # the landing's chat: a Riley of its own for this chat (see sandbox_dir)
     bench: bool = False  # the Agent page's test bench: a sandbox too, and its traces say source "bench", not "chat"
+    stream: bool = False  # say each step as it happens, then the answer (live() above, steps() below)
 
 
 SANDBOX_DAYS = 1  # a landing chat's folder is removed this long after it was last added to
@@ -1553,13 +1589,32 @@ def chat(body: ChatIn):
     # Traces' Your chats, the CRM) leave them out, and the Agent page walks them step by step.
     # The bench's folder starts from a copy of the tested customer's store (copy_store); the landing's starts as shipped.
     data_dir = sandbox_dir(cid, copy_of=body.customer_id if body.bench else "") if boxed else None
-    result = run_turn(cid, body.customer_id, convo["history"], body.message, SWITCHES, data_dir,
-                      source="bench" if body.bench else "chat", channel=body.channel, page=body.page)
-    conversations.save()  # so a restart doesn't make Penny forget this chat
-    speech = voice.speakable(result["answer"]) if body.channel == "voice" else None  # what the browser reads aloud
-    waits = result["handed_off"] and not body.bench  # a bench ticket stays in its sandbox: nobody will answer it, so Penny stays on
-    copied = {"store_copied_at": store_copied_at(data_dir)} if body.bench else {}  # the bench header shows when
-    return {"conversation_id": cid, "mode": "waiting" if waits else "bot", "speech": speech, **copied, **result}
+
+    def turn() -> dict:
+        result = run_turn(cid, body.customer_id, convo["history"], body.message, SWITCHES, data_dir,
+                          source="bench" if body.bench else "chat", channel=body.channel, page=body.page)
+        conversations.save()  # so a restart doesn't make Penny forget this chat
+        speech = voice.speakable(result["answer"]) if body.channel == "voice" else None  # what the browser reads aloud
+        waits = result["handed_off"] and not body.bench  # a bench ticket stays in its sandbox: nobody will answer it, so Penny stays on
+        copied = {"store_copied_at": store_copied_at(data_dir)} if body.bench else {}  # the bench header shows when
+        return {"conversation_id": cid, "mode": "waiting" if waits else "bot", "speech": speech, **copied, **result}
+    if not body.stream:
+        return turn()
+
+    def watched(emit) -> dict:
+        trace.WATCH.set(lambda span: [emit({"step": name}) for name in steps(span)])
+        return turn()
+    return live(watched)
+
+
+def steps(span: dict) -> list[str]:
+    """The tools a span says Penny is about to use, for the chat to show while she works ("Looking up your orders").
+    Only tool names: her words reach the customer once the code has checked them (agent/loop.py)."""
+    if span["kind"] == "llm":
+        return [r["name"] for r in span.get("tool_requests") or []]
+    if span["kind"] == "guardrail" and span["name"] == "orders":  # the code looks up her orders for her
+        return ["list_my_orders"]
+    return []
 
 
 def _to_human(ticket: dict, convo: dict, message: str) -> dict:

@@ -24,7 +24,7 @@ def test_small_text_the_sweep_found_is_12px_or_more():
     for sel in (".pill", ".hd-note", ".sees", ".tm-track small", ".crm-order.small .crm-status", ".tm-lesson-n", ".du-ab .ab", ".prod-badge"):
         assert size(sel, css) >= 12, sel
     tools = {"detective.css": [".k", ".x", ".td-asked small"], "chef.css": [".ch-pay small"], "trace.css": [".who", ".split .lb .me"],
-             "redteam.css": [".rt-tr .who"], "decide.css": [".dm-way small"]}
+             "redteam.css": [".rt-tr .who"], "decide.css": [".dm-tile small", ".zl-key"]}
     for f, sels in tools.items():
         for sel in sels:
             assert size(sel, read(f"web/tools/{f}")) >= 12, (f, sel)

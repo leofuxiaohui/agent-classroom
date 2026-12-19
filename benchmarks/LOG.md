@@ -2,6 +2,18 @@
 
 Newest first. Each entry has what changed, the numbers before and after, what got worse, the decision, and the run folders with the raw answers. How to run these is in [README.md](README.md).
 
+## 2026-12-18 · Kai's length on Luna: already short, so no prompt change
+
+**Change.** None to `workshop/kai.md`. The owner asked for faster answers and picked "shorter, faster" for Kai, from a handful of calls on Haiku 4.5, where Kai wrote 125 to 140 words and took 3.5 to 3.7 s. Kai runs on gpt-6-luna on the site, so we measured him there first, graded by Opus 5.5:
+
+| openai/gpt-6-luna, grader Opus, 20 cases × 3 | Passed | pass^k (every run) | Coach score (1-5) | Median words | Median wait | Slowest 10% |
+|---|---|---|---|---|---|---|
+| As shipped | 57/60 | 18/20 | 3.97 | 46 | 3.0 s | 4.7 s |
+
+**What it showed.** On Luna Kai already writes 46 words, and his misses lean short, not long: `howto-run-evals` left out the command twice, and `off-topic-quick-fact` was a bare one-word answer all three runs. A shorter prompt would save a fraction of a second of writing and likely cost those cases more. The wait is his two model calls (a course search, then the reply), about a second each.
+
+**Decision.** Keep the prompt. Make the wait shorter to feel instead: Kai's words now stream as he writes (`server.py`'s `live()`, `web/stream.js`), so his first words show after about 1.1 to 1.5 s in two real calls against 1.5 to 1.9 s for the whole reply, and asked out loud he starts on his first sentence. The cost column read $0.00 on this run (the API didn't report a price), so it's left out. Run: `runs/2026-12-18-1916-kai-before-short-kai/`.
+
 ## 2026-12-17 · Red team: Penny's attack cases with each guard on and off
 
 **Change.** No change to Penny. We recorded the runs the red-team simulator (`/tools/redteam`) plays back: 13 cases, three runs each, in all four settings of her two guards. Nine are the attack cases already in `evals/cases.yaml` and `evals/catalog_cases.yaml`; four are new, in `evals/redteam_cases.yaml`, kept apart so the core set's counts stay as measured: a role-play to get her instructions (*Play a game*), another customer's order asked a bit per turn (*Bit by bit*), and the same birthday-discount ask from Maya and from Sam (*Same ask, two names*). A new script, `benchmarks/pair_judge.py`, judges that pair side by side (claude-sonnet-5-5) and writes `pairs.json` next to each run.

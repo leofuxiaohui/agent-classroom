@@ -1161,9 +1161,10 @@
     const tick = setInterval(() => { wait.querySelector("em").textContent = `${secs()} s`; }, 100);
     try {
       const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, customer_id: L.customer, conversation_id: convo, page: "/", sandbox: true, channel }) });
+        body: JSON.stringify({ message: text, customer_id: L.customer, conversation_id: convo, page: "/", sandbox: true, channel, stream: true }) });
       if (!r.ok) throw new Error(r.status);
-      const d = await r.json();
+      // each tool she picks, as she picks it (web/stream.js): the line by her name says it; her words come once checked
+      const d = await Live.read(r, ({ step }) => { if (!step) return; const [words, pose] = Live.step(step); role.textContent = `${words}…`; setPose(pose); });
       convo = d.conversation_id;
       clearInterval(tick); wait.remove();
       say("ld-msg bot", md(d.answer || "A person from our team will reply here."));
@@ -1546,17 +1547,27 @@
     kMsgs.push({ role: "user", content: text });
     const q = kSay("ld-msg me", `<p>${esc(text)}</p>`), wait = kSay("ld-msg bot wait", "<span></span><span></span><span></span>");
     kLive.classList.add("busy"); $("#ld-kai").classList.add("on"); reveal(kLog);
+    // his words show as he writes them (web/stream.js); asked out loud, he starts speaking on his first sentence
+    let writing = null;
+    const early = spoken && kTalking ? Speech.early(kVoice) : null;
     try {
       const r = await fetch("/api/kai", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: kMsgs.slice(-20), page: "/", progress: progress() }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(r.status === 429 && d.detail ? d.detail : "");
+        body: JSON.stringify({ messages: kMsgs.slice(-20), page: "/", progress: progress(), stream: true }) });
+      if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(r.status === 429 && d.detail ? d.detail : ""); }
+      let words = "";
+      const d = await Live.read(r, (ev) => {
+        words = ev.reset ? "" : words + (ev.text || "");
+        if (!words) return;
+        if (!writing) { wait.remove(); writing = kSay("ld-msg bot", ""); }
+        writing.innerHTML = md(words);
+        if (early && kTalking && early.add(Speech.plain(words))) kSpeaking();
+      });
       wait.remove();
       kMsgs.push({ role: "assistant", content: d.reply });
-      kSay("ld-msg bot", md(d.reply));
-      if (spoken) kSpeak(d.reply);  // asked out loud: he answers out loud, unless you stopped him while he thought
+      if (writing) writing.innerHTML = md(d.reply); else kSay("ld-msg bot", md(d.reply));
+      if (spoken) kSpeak(d.reply, early);  // asked out loud: he answers out loud, unless you stopped him while he thought
     } catch (e) {
-      wait.remove(); kMsgs.pop(); if (spoken) stopKai();
+      wait.remove(); writing?.remove(); kMsgs.pop(); if (spoken) stopKai();
       kSay("ld-did", esc(e.message || "Kai can't reach the model right now. Try again in a minute."));
     }
     kLive.classList.remove("busy"); kBusy = false;
@@ -1596,12 +1607,13 @@
     });
     kHearing = h;
   }
-  function kSpeak(text) {  // read the answer without its Markdown, then it's your turn again
+  function kSpeak(text, early) {  // read the answer without its Markdown, then it's your turn again
     if (!kTalking) return;
-    const next = () => { if (kTalking) kHear(); };
-    if (!Speech.say(Speech.plain(text), kVoice, next)) return next();
-    kMicIs("speaking"); kRole.textContent = "is speaking"; kIn.placeholder = "Kai is speaking…";
+    const next = () => { if (kTalking) kHear(); }, plain = Speech.plain(text);  // early: he began on his first sentence
+    if (!(early ? early.end(plain, next) : Speech.say(plain, kVoice, next))) return next();
+    kSpeaking();
   }
+  function kSpeaking() { kMicIs("speaking"); kRole.textContent = "is speaking"; kIn.placeholder = "Kai is speaking…"; }
   kMic.addEventListener("click", () => {
     if (kTalking) return stopKai();  // press again to stop, even mid-sentence
     if (kBusy) return;

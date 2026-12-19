@@ -236,7 +236,7 @@ def test_penny_and_kai_chat_the_same_way():
     css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
     assert "kai-attach" not in kai and 'type="file"' not in kai, "no paperclip: the box looks like Penny's"
     assert 'addEventListener("paste"' in kai and "attach(f)" in kai, "a pasted screenshot still goes to Kai"
-    assert "Speech.say(Speech.plain(text), voice, hear)" in kai, "Kai listens again once he has spoken"
+    assert "early.end(plain, hear) : Speech.say(plain, voice, hear)" in kai, "Kai listens again once he has spoken"
     assert "else setTalking(false);  // you said nothing" in kai and "else setTalking(false);  // you said nothing" in store
     for words in ('"is listening"', '"is thinking…"', '"is speaking"', '"Kai is speaking…"', '"Listening…"'):
         assert words in kai, words
