@@ -222,7 +222,7 @@ def render(base: str) -> str:
          "author": seo.author(base), "publisher": seo.publisher(base), **seo.modified("detective", "detective.py")},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
-        seo._crumbs(base, ("Home", "/"), ("Tools", "/tools"), ("Trace Detective", PATH)))
+        seo._crumbs(base, ("Home", "/"), ("Playground", "/tools"), ("Trace Detective", PATH)))
     # The games' shared look, then this game's, after the blog's: a rule of the same weight in detective.css wins.
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra=seo.md_link(PATH), image=seo._og_tags(seo.tool_card("detective"), base),
                      ld=ld + "".join(f'<link rel="stylesheet" href="{_v(n)}">' for n in ("games.css", "detective.css")))

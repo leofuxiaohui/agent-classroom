@@ -563,6 +563,9 @@ def test_the_home_bar_has_a_place_for_sign_in_and_your_face():
     assert bar.index('class="ld-nav"') < bar.index('id="ld-acct"') < bar.index('class="ld-btn small"')  # after the links, before the button
     assert '<span class="ld-macct" id="ld-macct" hidden>' in bar  # and at the top of a phone's menu
     assert 'href="/signin">Sign in</a>' in home and "cl.face" in home and '.ld-top a.ld-signin {' in home
+    # A phone's menu says Continue once, on its teal button at the foot: its account slot has no course link (2026-12-19).
+    assert "inMenu.innerHTML = `<small>Signed in as ${esc(me.email)}</small>${rest}<hr>`;" in home
+    assert "rest = `<a href=\"/you\">Your progress</a><button type=\"button\" data-out>Sign out</button>`" in home
 
 
 def test_only_a_google_photo_is_kept_as_your_picture():

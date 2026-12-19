@@ -359,16 +359,16 @@ def test_the_top_nav_has_tools_and_marks_it_here():
     nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', client.get("/tools/rag").text, re.S).group(1)
     nav = re.sub(r'<span class="bl-dd-menu">.*?</span>', "", nav)  # Tools' box of the tools (tests/test_free_tools.py)
     assert re.findall(r'href="([^"]+)"', nav) == ["/", "/blog", "/tools", "/about", seo.REPO]  # the GitHub mark ends it (UAT row 695)
-    assert re.findall(r"aria-current", nav) == ["aria-current"] and '<a href="/tools" aria-current="page">Tools</a>' in nav
+    assert re.findall(r"aria-current", nav) == ["aria-current"] and '<a href="/tools" aria-current="page">Playground</a>' in nav
 
 
 def test_the_home_page_links_tools_in_its_bar_and_its_menu():
     page = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
     site = re.search(r'<span class="ld-site">(.*?)</span></nav>', page, re.S).group(1)
     menu = re.search(r'<details class="ld-menu"[^>]*>(.*?)</details>', page, re.S).group(1)
-    assert re.search(r'<a href="/blog">Blog</a><span class="ld-dd"><a href="/tools">Tools</a><span class="ld-dd-menu">.*?</span></span><a href="/about">', site)
-    # The phone menu folds the tools under Tools' "7" button, then Blog and About me share a row (2026-12-19).
-    assert re.search(r'<div class="ld-mtools"><a href="/tools">Tools</a><button [^>]*aria-controls="ld-mtl"[^>]*>.*?</button></div>'
+    assert re.search(r'<a href="/blog">Blog</a><span class="ld-dd"><a href="/tools">Playground</a><span class="ld-dd-menu">.*?</span></span><a href="/about">', site)
+    # The phone menu folds the tools under Playground's "7" button, then Blog and About me share a row (2026-12-19).
+    assert re.search(r'<div class="ld-mtools"><a href="/tools">Playground</a><button [^>]*aria-controls="ld-mtl"[^>]*>.*?</button></div>'
                      r'<div class="ld-mtl" id="ld-mtl" hidden>(<a class="ld-sub" href="/tools/[a-z]+">[^<]*</a>)+</div><hr><div class="ld-mrow"><a href="/blog">Blog</a><a href="/about">', menu)
 
 

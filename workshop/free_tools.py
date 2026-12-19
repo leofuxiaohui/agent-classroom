@@ -70,12 +70,12 @@ def render(base: str) -> str:
          "publisher": seo.publisher(base), "mainEntity": {"@type": "ItemList", "itemListElement": [
              {"@type": "ListItem", "position": n, "url": f"{base}{path}", "name": name}
              for n, (path, name, *_) in enumerate(TOOLS, 1)]}},
-        seo._crumbs(base, ("Home", "/"), ("Tools", PATH)))
+        seo._crumbs(base, ("Home", "/"), ("Playground", PATH)))
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.og_card("home"), base), ld=ld)
     cards = "".join(_card(*t) for t in TOOLS)
     return (head + f"""<body>{seo._bar("tools")}<main class="bl-wrap bl-tools">
-<nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Tools</nav>
-<h1>Tools &amp; Games</h1>
+<nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Playground</nav>
+<h1>Playground</h1>
 <ul class="bl-list bl-grid">{cards}</ul></main>{seo.FOOT}</body></html>""")
 
 

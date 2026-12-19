@@ -48,7 +48,7 @@ def test_the_page_is_public_with_its_faq_and_structured_data():
     assert app["applicationCategory"] == "GameApplication" and app["isAccessibleForFree"] is True
     assert app["offers"]["price"] == "0" and app["url"].endswith("/tools/detective")
     assert [q["name"] for q in kinds["FAQPage"]["mainEntity"]] == [q for q, _ in detective.FAQ]
-    assert [i["name"] for i in kinds["BreadcrumbList"]["itemListElement"]] == ["Home", "Tools", "Trace Detective"]
+    assert [i["name"] for i in kinds["BreadcrumbList"]["itemListElement"]] == ["Home", "Playground", "Trace Detective"]
     for q, a in detective.FAQ:
         assert f"<h3>{html.escape(q)}</h3><p>{html.escape(a)}</p>" in page  # open, as on the other tools
     assert not re.search(r"\{[A-Z]+\}", page), "a field in detective.html was left unfilled"
@@ -57,7 +57,7 @@ def test_the_page_is_public_with_its_faq_and_structured_data():
 
 def test_the_top_nav_marks_tools_as_here():
     bar = _page().split('<nav aria-label="Site">', 1)[1].split("</nav>", 1)[0]
-    assert re.findall(r"aria-current", bar) == ["aria-current"] and '<a href="/tools" aria-current="page">Tools</a>' in bar
+    assert re.findall(r"aria-current", bar) == ["aria-current"] and '<a href="/tools" aria-current="page">Playground</a>' in bar
 
 
 def test_search_engines_and_ai_assistants_can_find_it():

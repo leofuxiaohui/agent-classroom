@@ -96,7 +96,7 @@ def test_the_hero_stands_straight():  # G3: the heading's lines, no tilt and no 
 
 def test_the_heading_acts_itself_out_once():  # G10, A1: Break it. cracks, Prove it works. fills and takes a tick; the page as written is the end
     h1 = re.search(r'<h1 id="ld-h1">(.*?)</h1>', HTML, re.S).group(1)
-    assert re.sub(r"<i\b.*?</i>", "", h1, flags=re.S) == '<span>Build an AI agent.</span><span class="bk" data-w="Break it.">Break it.</span><span class="pv">Prove it works.</span>', \
+    assert re.sub(r"<i\b.*?</i>", "", h1, flags=re.S) == '<span>Build it.</span><span class="bk" data-w="Break it.">Break it.</span><span class="pv">Prove it works.</span>', \
         "HOME_SOP A1: the heading's words are the owner's; the drawings are extra, and the two pieces Break it. snaps into draw its own words (data-w)"
     assert h1.count('aria-hidden="true"') == 3 and all(f'class="{k}"' in h1 for k in ("ld-crack", "ld-fill", "ld-tick"))
     css = re.search(r"<style.*?</style>", HTML, re.S).group(0)

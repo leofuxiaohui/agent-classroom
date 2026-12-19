@@ -892,7 +892,7 @@ article h2 { scroll-margin-top: 76px; }
 """
 
 
-HERO_LINES = ("Build an AI agent.", "Break it.", "Prove it works.")  # the home page's hero, as its h1 says (tests/test_blog.py)
+HERO_LINES = ("Build it.", "Break it.", "Prove it works.")  # the home page's hero, as its h1 says (tests/test_blog.py)
 HERO_LEDE = "Learn AI by building it."  # the start of the hero's lede
 
 
@@ -1024,7 +1024,7 @@ def _bar(active: str = "", extra: str = "", hub: bool = False) -> str:
     blog's front page) keeps the links on a phone, as a row of their own."""
     cur = ' aria-current="page"'
     return f"""<header class="bl-bar{' bl-hub' if hub else ''}"><div class="bl-top"><a class="bl-brand" href="/"><img src="/static/art/kai-paper.svg" alt="" width="28" height="28">{SITE_NAME}</a>
-<nav aria-label="Site"><a href="/"{cur if active == "home" else ""}>Home</a><a href="/blog"{cur if active == "blog" else ""}>Blog</a><span class="bl-dd"><a href="/tools"{cur if active == "tools" else ""}>Tools</a><span class="bl-dd-menu">{_tools_menu()}</span></span><a href="/about"{cur if active == "about" else ""}>About me</a><a class="bl-gh" href="{REPO}" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub">{GH_MARK}</a></nav>
+<nav aria-label="Site"><a href="/"{cur if active == "home" else ""}>Home</a><a href="/blog"{cur if active == "blog" else ""}>Blog</a><span class="bl-dd"><a href="/tools"{cur if active == "tools" else ""}>Playground</a><span class="bl-dd-menu">{_tools_menu()}</span></span><a href="/about"{cur if active == "about" else ""}>About me</a><a class="bl-gh" href="{REPO}" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub">{GH_MARK}</a></nav>
 <a class="bl-btn" href="/learn/plan" aria-label="Start the free course">Start<span class="bl-rest">&nbsp;the <span class="bl-free">free </span>course</span></a></div>{extra}</header>"""
 
 
@@ -1052,7 +1052,7 @@ REPO = "https://github.com/leofuxiaohui/agent-classroom"  # the course's code, o
 # The GitHub mark (16 by 16, in the text's colour), beside the word GitHub on a code figure's bar, as on the course's code
 # boxes (web/learn/code.js) and the home page's bar (web/landing.html).
 GH_MARK = '<svg class="vz-gitmark" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>'
-FOOT = (f'<footer class="bl-foot"><nav aria-label="Footer"><a href="/">Home</a><a href="/units">Course</a><a href="/tools">Tools</a><a href="/glossary">Glossary</a>'
+FOOT = (f'<footer class="bl-foot"><nav aria-label="Footer"><a href="/">Home</a><a href="/units">Course</a><a href="/tools">Playground</a><a href="/glossary">Glossary</a>'
         f'<a href="/about">About me</a><a class="bl-ghl" href="{REPO}" rel="noopener">{GH_MARK}Code on GitHub</a><a href="/blog/feed.xml">RSS feed</a></nav><p>{COURSE_NAME} is {html.escape(SITE_LINE[0].lower() + SITE_LINE[1:])}</p></footer>')
 # (the foot no longer says Copper Pot is made up, the owner 2026-12-14: the store's Demo store pill and Penny say so)
 
@@ -2661,7 +2661,7 @@ def llms_txt(base: str) -> str:
     lines += [f"- [Unit {p['unit_n']}: {p['title']}]({base}/blog/{p['slug']}.md): {p['description']}" for p in posts() if p.get("unit")]
     lines += ["", "## The course", "", f"- [Roadmap]({base}/units): every unit in order, and where you are", f"- [Glossary]({base}/glossary): every term the course uses",
               f"- [About]({base}/about): who made the course, {OWNER}",
-              f"- [Tools & Games]({base}/tools): the free tools and games below, each on one page",
+              f"- [Playground]({base}/tools): the free tools and games below, each on one page",
               f"- [RAG simulator]({base}/tools/rag): a free tool to see chunking, search and the prompt in RAG, and break each on purpose",
               f"- [ROI calculator]({base}/tools/roi): a free tool to work out what an AI customer service agent saves, costs to run, and when it pays back",
               f"- [Trace simulator]({base}/tools/trace): a free tool to send an AI agent a message and watch her trace draw itself, span by span, then make a tool fail or a guardrail block",
