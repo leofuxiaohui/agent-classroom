@@ -29,7 +29,7 @@ window.SignInBox = (() => {
 .sbx .sbx-hero :is(h1, h2) .bk, .sbx .sbx-hero :is(h1, h2) .kp { padding: 1px 10px 5px; border: 2.2px solid var(--ink); border-radius: 9px; box-shadow: 2px 3px 0 var(--ink); }
 .sbx .sbx-hero :is(h1, h2) .bk { background: #f9c5c9; } .sbx .sbx-hero :is(h1, h2) .kp { background: #a7e8c5; margin-bottom: 0; }
 .sbx-hero img { position: absolute; right: 14px; bottom: -6px; width: 120px; height: 120px; object-fit: contain; pointer-events: none; }
-.sbx-body { padding: 18px 26px 18px; }
+.sbx-body { padding: 22px 26px 18px; }
 .sbx h3 { margin: 0 0 6px; font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; color: var(--ink); text-transform: none; }
 .sbx-sub { margin: 0 0 14px; font-size: 16px; line-height: 1.45; color: #4e514e; }
 .sbx-xp { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 16px; padding: 5px 14px; border-radius: 999px; background: #fff6e0; border: 1.5px solid #f1d58a;
@@ -110,7 +110,6 @@ window.SignInBox = (() => {
     <img src="/static/art/penny/wave.webp" alt="" width="120" height="120"></div>
   <div class="sbx-body">
     ${o.error ? `<p class="sbx-err" role="alert">${esc(o.error)}</p>` : ""}
-    <p class="sbx-sub">Sign in and your progress follows you to any device.${o.email ? " No password." : ""}</p>
     ${keep ? `<p class="sbx-xp">${keep}</p>` : ""}
     <a class="sbx-go g" data-google href="/auth/google/start?next=${encodeURIComponent(o.next)}"><span class="chip">${G}</span>Continue with Google</a>
     ${o.email ? `<button type="button" class="sbx-go e" data-to="email">${MAIL(20)}Continue with email</button>` : ""}
@@ -138,7 +137,7 @@ window.SignInBox = (() => {
 </div></section>
 <section data-step="done" hidden><div class="sbx-bits" aria-hidden="true"></div><div class="sbx-body" style="padding-top:34px">
   <div class="sbx-done"><img src="${face()}" alt="" width="96" height="96"><i aria-hidden="true">✓</i></div>
-  <h3 id="sbx-done-t" data-hi>You're in!</h3><p class="sbx-sub">Your progress is saved to <b data-email></b>. Sign in on your phone and it's there too.</p>
+  <h3 id="sbx-done-t" data-hi>You're in!</h3>
   <form data-form="done" novalidate><span data-ask hidden><label for="sbx-name">What should Kai call you?</label>
     <input id="sbx-name" name="name" maxlength="40" autocomplete="given-name" placeholder="Your first name"></span>
     <button type="submit" class="sbx-go g">${o.inline ? "Continue the course" : "Back to the lesson"}</button></form>

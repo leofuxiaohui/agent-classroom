@@ -4,9 +4,9 @@ Only on the hosted site, with Supabase (agent/cloud.py) and a Google client set 
 404 and the page shows no sign-in. Nobody has to sign in: a visitor's copy works as before, kept for VISITOR_DAYS.
 
     GET  /auth/google/start?next=/learn/llm   off to Google's account picker
-    GET  /auth/google                         where Google sends you back, with the sign-in in the address's #part
-    POST /api/auth/google                     that sign-in, checked: your copy is now your account's
+    GET  /auth/google?code=...&state=...      where Google sends you back: checked here, your copy is now your account's
     GET  /api/me                              signed in or not, and as whom (name, email, Google photo)
+    GET  /api/me/photo                        that photo, from here: your face, if you pick it (web/faces.js)
     PUT  /api/me/name                         the name you go by (Edit name); blank goes back to Google's
     POST /api/auth/email                      email me a sign-in: one email with a link and a 6-digit code
     POST /api/auth/email/verify               the code, typed in
@@ -18,10 +18,12 @@ Only on the hosted site, with Supabase (agent/cloud.py) and a Google client set 
 How the sign-in goes (our own button, not Google's: Google's button can fail to open on phones):
 1. /auth/google/start makes a nonce and a state, keeps them in a short signed cookie, and sends you to Google with
    the nonce's hash. Google's screen names agentclassroom.dev, because it sends you back there, not to Supabase.
-2. Google sends you to /auth/google with an id_token (Google-signed, naming you and the nonce's hash) in the #part,
-   which never reaches a server log. The page posts it here with the state.
-3. Here: the state must match the cookie's; Supabase Auth checks Google's signature and the nonce and gives back the
-   account. If the account has a copy already, this browser switches to it; else the copy you were using becomes
+2. Google sends you to /auth/google with a one-time code and the state (Google's code flow). The state must match the
+   cookie's; the server trades the code, with the client secret, for an id_token (Google-signed, naming you and the
+   nonce's hash), so the token never shows in an address. It used to come back in the address's #part (the implicit
+   flow), and Chrome took a page with a Google token in its address for phishing: "Dangerous site" (2026-12-19).
+3. Supabase Auth checks Google's signature and the nonce and gives back the account, and you go on to where you
+   were. If the account has a copy already, this browser switches to it; else the copy you were using becomes
    the account's. Progress in the browser merges with the account's either way (web/account.js), so a student who
    started before signing in keeps it.
 """
@@ -38,7 +40,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from . import cloud, hosted
@@ -59,6 +61,10 @@ def client_id() -> str:
     return os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
 
 
+def client_secret() -> str:
+    return os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
+
+
 def email_on() -> bool:
     """Sign-in by email is offered: EMAIL_SIGNIN=1, set once the emails go out through our own sender (Resend), with
     the template that has the code (docs/HOSTED.md). Supabase's stock email has only a link, to the wrong page."""
@@ -66,8 +72,8 @@ def email_on() -> bool:
 
 
 def enabled() -> bool:
-    """Sign-in is offered: the hosted site, with the database and a Google client."""
-    return cloud.on() and bool(client_id())
+    """Sign-in is offered: the hosted site, with the database and a Google client (its id and secret)."""
+    return cloud.on() and bool(client_id()) and bool(client_secret())
 
 
 def _site(request: Request) -> str:
@@ -108,7 +114,7 @@ def start(request: Request, next: str = "/"):
     _need()
     nonce, state = secrets.token_urlsafe(24), secrets.token_urlsafe(16)
     query = urllib.parse.urlencode({
-        "client_id": client_id(), "redirect_uri": _site(request) + "/auth/google", "response_type": "id_token",
+        "client_id": client_id(), "redirect_uri": _site(request) + "/auth/google", "response_type": "code",
         "scope": "openid email profile", "nonce": hashlib.sha256(nonce.encode()).hexdigest(), "state": state,
         "prompt": "select_account"})
     resp = RedirectResponse("https://accounts.google.com/o/oauth2/v2/auth?" + query, status_code=303)
@@ -118,56 +124,34 @@ def start(request: Request, next: str = "/"):
     return resp
 
 
-RETURN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>Signing you in · Agent Classroom</title><link rel="stylesheet" href="/static/style.css"></head>
-<body class="signin-page"><main class="signin-box"><h1>Signing you in…</h1><p id="said" aria-live="polite"></p></main>
-<script>
-(async () => {
-  const said = document.getElementById("said");
-  const got = new URLSearchParams(location.hash.slice(1));
-  history.replaceState(null, "", location.pathname);  // the token leaves the address bar at once
-  const fail = (why) => { document.querySelector("h1").textContent = "That didn't work"; said.innerHTML = why + ' <a href="/signin">Try again</a> · <a href="/">Home</a>'; };
-  // Closed Google's window or said no: back to the sign-in page, which says so in plain words
-  if (got.get("error")) return location.replace("/signin?error=" + (got.get("error") === "access_denied" ? "cancelled" : "failed"));
-  if (!got.get("id_token")) return fail("Google sent nothing back.");
-  try {
-    const r = await fetch("/api/auth/google", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id_token: got.get("id_token"), state: got.get("state") || "" }) });
-    const body = await r.json().catch(() => ({}));
-    if (!r.ok) return fail(typeof body.detail === "string" ? body.detail : "The site said " + r.status + ".");
-    location.replace(body.next || "/");
-  } catch (e) { fail("The site didn't answer."); }
-})();
-</script></body></html>"""
-
-
-@router.get("/auth/google", response_class=HTMLResponse)
-def back_from_google():
-    _need()
-    return HTMLResponse(RETURN_PAGE, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
-
-
-class SignIn(BaseModel):
-    id_token: str = Field(min_length=20, max_length=4096)
-    state: str = Field(max_length=64)
-
-
-@router.post("/api/auth/google")
-def sign_in(body: SignIn, request: Request):
+@router.get("/auth/google")
+def back_from_google(request: Request, code: str = "", state: str = "", error: str = ""):
+    """Google sends you back here. Every way it ends is a redirect: on to where you were, or to /signin, which says
+    what went wrong in plain words."""
     v = _need()
+    def fail(why: str) -> RedirectResponse:
+        resp = RedirectResponse("/signin?error=" + why, status_code=303)
+        resp.delete_cookie(COOKIE)
+        return resp
+    if error:  # closed Google's window or said no
+        return fail("cancelled" if error == "access_denied" else "failed")
     sealed = _open(request.cookies.get(COOKIE, ""))
-    if not sealed or not hmac.compare_digest(sealed["state"], body.state):
-        raise HTTPException(400, "This sign-in was started too long ago, or in another tab. Try again.")
+    if not code or not sealed or not hmac.compare_digest(sealed["state"], state[:64]):
+        return fail("stale")  # started too long ago, or in another tab
     try:
-        user = cloud.google_user(body.id_token, sealed["nonce"])
+        user = cloud.google_user(cloud.google_code(code[:512], _site(request) + "/auth/google", client_id(), client_secret()),
+                                 sealed["nonce"])
     except cloud.CloudError:
-        raise HTTPException(401, "Google's sign-in didn't check out. Try again.")
+        return fail("failed")
     meta = user.get("user_metadata") or {}
     who = {"email": user.get("email") or "", "name": (meta.get("full_name") or meta.get("name") or "")[:80],
            "picture": photo(meta.get("avatar_url") or meta.get("picture") or "")}
     _attach(v, user, who, request)
-    resp = JSONResponse({"next": sealed["next"], **who})
+    from . import telemetry
+    telemetry.record("signin", request)
+    resp = RedirectResponse(sealed["next"], status_code=303)
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["Referrer-Policy"] = "no-referrer"  # the code stays off the next page's Referer
     resp.delete_cookie(COOKIE)
     return resp
 
@@ -176,6 +160,7 @@ def _attach(v: hosted.Visitor, user: dict, who: dict, request: Request) -> None:
     """This browser is now the account's: its copy becomes the account's, or, when the account has one already, the
     browser switches to that one (hosted.middleware). `who` is what the sign-in told us (an email sign-in knows only
     the email, so it leaves a name and photo from Google as they are)."""
+    hosted._signed.pop(v.id, None)  # its share of the model budget changes now (hosted.signed_in), not in a minute
     theirs = cloud.select("visitors", user_id=f"eq.{user['id']}", select="id")
     if theirs and theirs[0]["id"] != v.id:
         request.state.visitor_id = theirs[0]["id"]
@@ -187,7 +172,10 @@ def _attach(v: hosted.Visitor, user: dict, who: dict, request: Request) -> None:
 # ---- Sign in with email: one email with a link and a 6-digit code, no password --------------------------------------
 EMAIL = re.compile(r"[^@\s<>\"']{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
 EMAILS_A_DAY = 5      # sign-in emails one browser may ask for in a day
+EMAILS_IP_DAY = 10    # one address: a script gets a new cookie each time, not a new address
 EMAILS_ALL_DAY = 400  # and the whole site (Resend's free plan sends 3,000 a month)
+CODES_A_DAY = 10      # codes tried for one email in a day: a guess at 6 digits stays about 1 in 100,000
+CODES_IP_DAY = 30     # codes tried from one address in a day
 
 
 class EmailStart(BaseModel):
@@ -221,6 +209,7 @@ def email_start(body: EmailStart, request: Request):
         raise HTTPException(400, "That doesn't look like an email address.")
     day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     if cloud.rpc("bump", p_day=day, p_kind="signin_email", p_who=v.id, p_n=1) > EMAILS_A_DAY or \
+            cloud.rpc("bump", p_day=day, p_kind="signin_email:ip", p_who=hosted.hashed(v.ip), p_n=1) > EMAILS_IP_DAY or \
             cloud.rpc("bump", p_day=day, p_kind="signin_email", p_who="all", p_n=1) > EMAILS_ALL_DAY:
         raise HTTPException(429, "That's a lot of sign-in emails for one day. Try Google, or come back tomorrow.")
     try:
@@ -241,6 +230,10 @@ def email_verify(body: EmailCode, request: Request):
     email, code = body.email.strip().lower(), re.sub(r"\D", "", body.code)
     if len(code) != 6:
         raise HTTPException(400, "The code has 6 digits.")
+    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    if cloud.rpc("bump", p_day=day, p_kind="signin_code", p_who=hosted.hashed(email), p_n=1) > CODES_A_DAY or \
+            cloud.rpc("bump", p_day=day, p_kind="signin_code:ip", p_who=hosted.hashed(v.ip), p_n=1) > CODES_IP_DAY:
+        raise HTTPException(429, "That's a lot of codes tried for one day. Try Google, or come back tomorrow.")
     try:
         user = cloud.email_user(email=email, code=code)
     except cloud.CloudError:
@@ -293,6 +286,22 @@ def me():
         return {"offered": True, "signed_in": True, "email": r["email"], "name": r.get("display_name") or r["name"] or "",
                 "google_name": r["name"] or "", "picture": photo(r.get("picture") or "")}
     return {"offered": True, "signed_in": False, "email": email_on()}
+
+
+@router.get("/api/me/photo")
+def my_photo():
+    """Your Google photo, from our own address: picked as your face (web/faces.js), it shows on many pages, and those
+    pictures carry no no-referrer of their own. Only the photo kept on your account, never an address the page gives."""
+    v = _need()
+    rows = cloud.select("visitors", id=f"eq.{v.id}", select="user_id,picture")
+    url = photo(rows[0].get("picture") or "") if rows and rows[0].get("user_id") else ""
+    if not url:
+        raise HTTPException(404, "No photo.")
+    try:
+        body, kind = cloud.photo_bytes(url)
+    except cloud.CloudError:
+        raise HTTPException(404, "Google didn't give the photo.")
+    return Response(body, media_type=kind, headers={"Cache-Control": "private, max-age=86400"})
 
 
 class Name(BaseModel):

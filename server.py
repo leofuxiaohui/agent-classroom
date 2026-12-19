@@ -11,6 +11,7 @@ customer's orders, tracking, returns and tickets.
 
 Run:  uv run uvicorn server:app --port 8800 --reload
 """
+import asyncio
 import contextvars
 import functools
 import html
@@ -51,7 +52,9 @@ from evals import report as eval_report
 from evals import review
 from workshop import challenges, chef, coach, dark, decide_sim, detective, feedback, free_tools, learn, mcp_server, meaning, observe_lab, progress, rag_sim, redteam, roi_calc, runs, skill_lab, story, trace_sim
 
-app = FastAPI(title="Agent Classroom")
+# The hosted site lists no API map (/docs, /redoc, /openapi.json): it served every route to anyone (security review,
+# 2026-12-18). On a laptop /docs stays, for a student exploring the API.
+app = FastAPI(title="Agent Classroom", **({"docs_url": None, "redoc_url": None, "openapi_url": None} if hosted.HOSTED else {}))
 app.middleware("http")(hosted.middleware)  # the hosted site: a cookie per visitor and a folder each (agent/hosted.py); off on a laptop
 app.middleware("http")(telemetry.middleware)  # the hosted site's usage events (agent/telemetry.py); off on a laptop
 app.mount("/static", StaticFiles(directory=ROOT / "web"), name="static")
@@ -89,6 +92,31 @@ async def fresh_static(request, call_next):
         resp.headers.setdefault("Cache-Control", "no-cache")
     if seo.kept_out(request.url.path):  # the made-up store: read, followed, never listed (seo.STORE)
         resp.headers["X-Robots-Tag"] = seo.NOINDEX
+    return resp
+
+
+FRAMEABLE = ("/tools/roi/embed",)  # made to sit in another site's frame (workshop/roi_calc.py embed_code)
+
+
+def security_headers(path: str, hosted_site: bool) -> dict[str, str]:
+    """Headers every answer carries: no type sniffing, a short referrer, no camera, place or payment. On the hosted site
+    also no framing by other sites (clickjacking), except a page made to be embedded. Not a full CSP: the pages run
+    inline scripts and styles, so a strict one needs nonces first."""
+    out = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin",
+           "Permissions-Policy": "camera=(), geolocation=(), payment=(), usb=()"}
+    csp = "base-uri 'self'; object-src 'none'"
+    if hosted_site and not path.startswith(FRAMEABLE):
+        csp += "; frame-ancestors 'self'"
+        out["X-Frame-Options"] = "SAMEORIGIN"
+    out["Content-Security-Policy"] = csp
+    return out
+
+
+@app.middleware("http")
+async def add_security_headers(request, call_next):
+    resp = await call_next(request)
+    for k, v in security_headers(request.url.path, hosted.HOSTED).items():
+        resp.headers.setdefault(k, v)  # a route's own (the Google return page's no-referrer) wins
     return resp
 
 
@@ -1143,6 +1171,10 @@ OWNER_CSS = """<style>
   .ow h1 { margin: 0 0 4px; }
   .ow-lead, .ow-note { color: var(--muted); margin: 0 0 14px; line-height: 1.5; }
   .ow-note { background: #fff; border: 1px dashed var(--line); border-radius: 12px; padding: 10px 14px; }
+  .ow-key { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 14px; }
+  .ow-key label { width: 100%; font-weight: 700; }
+  .ow-key input { flex: 1 1 220px; min-width: 0; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .ow-key button { font: inherit; font-weight: 700; min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--ink, #222); color: #fff; cursor: pointer; }
   .ow-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
   .ow-tiles li { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
   .ow-tiles b { display: block; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
@@ -1166,17 +1198,50 @@ OWNER_CSS = """<style>
 </style>"""
 
 
+OWNER_FORM = """<section class="ow"><h1>Owner</h1>
+<form method="post" action="/owner" class="ow-key">
+  <label for="ow-key">Owner key</label>
+  <input id="ow-key" name="key" type="password" autocomplete="current-password" required>
+  <button type="submit">Open</button>
+</form>{wrong}</section>"""
+
+
+def _owner_form(wrong: bool = False, status: int = 200) -> HTMLResponse:
+    body = OWNER_FORM.format(wrong='<p class="ow-note" role="alert">That key didn&#39;t open it.</p>' if wrong else "")
+    out = page("Owner", OWNER_CSS + body, widget=False, body_class="owp", active="/units",
+               meta='<meta name="robots" content="noindex">')
+    out.status_code = status
+    out.headers["Cache-Control"] = "no-store"
+    return out
+
+
+@app.post("/owner")
+async def owner_key(request: Request):
+    """The owner's key, posted from the form on /owner: it sets a cookie (a signature of the key, not the key). A form,
+    not ?key= in the address, so the key never lands in the host's request logs or the browser's history."""
+    if not hosted.HOSTED or not os.environ.get("OWNER_KEY"):
+        raise HTTPException(404, "Not Found")
+    body = (await request.body())[:2000].decode("utf-8", "replace")
+    key = (urllib.parse.parse_qs(body).get("key") or [""])[0]
+    if not hosted.owner_ok(key):
+        await asyncio.sleep(1)  # a guess a second, at most, from one connection
+        return _owner_form(wrong=True, status=403)
+    out = RedirectResponse("/owner", status_code=303)
+    out.set_cookie(hosted.OWNER_COOKIE, hosted.owner_token(), max_age=30 * 86400, httponly=True, samesite="strict",
+                   secure=request.url.scheme == "https" or bool(os.environ.get("TRUST_PROXY")))
+    return out
+
+
 @app.get("/owner", response_class=HTMLResponse)
 def owner_page(request: Request, key: str = ""):
-    """The hosted site's owner: tokens and dollars per day, and visitors per day. /owner?key=<OWNER_KEY> once sets a
-    cookie (a signature of the key, not the key) and takes the key out of the address bar."""
-    if hosted.HOSTED and key:
-        if not hosted.owner_ok(key):
+    """The hosted site's owner: tokens and dollars per day, and visitors per day. Not yet the owner: the key form
+    (owner_key above); no OWNER_KEY set: a 404. A key in the address (the old /owner?key=) isn't taken any more."""
+    if hosted.HOSTED and not hosted.is_owner(request):
+        if not os.environ.get("OWNER_KEY"):
             raise HTTPException(404, "Not Found")
-        out = RedirectResponse("/owner", status_code=303)
-        out.set_cookie(hosted.OWNER_COOKIE, hosted.owner_token(), max_age=30 * 86400, httponly=True, samesite="strict",
-                       secure=request.url.scheme == "https" or bool(os.environ.get("TRUST_PROXY")))
-        return out
+        if key:
+            return RedirectResponse("/owner", status_code=303)  # out of the address bar, unused
+        return _owner_form()
     _owner_only(request)
     e = html.escape
     days = hosted.usage(30)

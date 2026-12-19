@@ -25,6 +25,8 @@ class FakeCloud:
     def __init__(self):
         self.t = {"visitors": [], "visitor_files": [], "counts": [], "eval_runs": [], "feedback": []}
         self.users = {}  # id_token -> the user Supabase Auth would give back
+        self.traded = []  # each code traded with Google: (redirect_uri, client id, client secret)
+        self.photos = []  # each Google photo fetched for a browser
         self.calls = []
         self.turns = {}  # visitor -> (holder, until): the turns table
         self.mail = {}  # email -> (code, link token): the sign-in emails Supabase sent
@@ -121,6 +123,17 @@ class FakeCloud:
             return None
         raise AssertionError(f"no function {name}")
 
+    def google_code(self, code, redirect_uri, client_id, client_secret):
+        """Google's code flow: here a code is the id_token it trades for, if Google knows it."""
+        self.traded.append((redirect_uri, client_id, client_secret))
+        if code not in self.users:
+            raise cloud.CloudError("invalid_grant")
+        return code
+
+    def photo_bytes(self, url):
+        self.photos.append(url)
+        return b"\x89PNG-photo", "image/png"
+
     def google_user(self, id_token, nonce):
         user = self.users.get(id_token)
         if not user or user["nonce"] != nonce:
@@ -156,9 +169,10 @@ def fake(tmp_path, monkeypatch):
     monkeypatch.setattr(hosted, "_seen", {})
     monkeypatch.setattr(hosted, "_last_sweep", [time.time()])
     monkeypatch.setattr(cloud, "on", lambda: True)
-    for name in ("select", "upsert", "update", "delete", "rpc", "google_user", "email_code", "email_user"):
+    for name in ("select", "upsert", "update", "delete", "rpc", "google_code", "google_user", "email_code", "email_user", "photo_bytes"):
         monkeypatch.setattr(cloud, name, getattr(f, name))
     monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_ID", "test-client.apps.googleusercontent.com")
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_SECRET", "test-secret")
     monkeypatch.setenv("SITE_URL", "https://agentclassroom.dev")
     monkeypatch.delenv("TRUST_PROXY", raising=False)
     return f
@@ -271,6 +285,48 @@ def test_spending_counts_in_the_database_and_the_site_budget_stops_everyone(fake
         hosted.CURRENT.reset(token)
 
 
+def test_guests_share_only_part_of_the_day_so_signed_in_students_keep_theirs(fake, monkeypatch):
+    """A script that changes its address and cookie each time is a new guest each time: guests together stop at
+    ANON_TOKENS_DAY, and a signed-in student goes on (security review, 2026-12-18)."""
+    monkeypatch.setattr(hosted, "_signed", {})
+    guest, member = hosted.Visitor("e" * 16, "3.3.3.3", hosted.VISITORS / ("e" * 16)), \
+        hosted.Visitor("f" * 16, "4.4.4.4", hosted.VISITORS / ("f" * 16))
+    fake.t["visitors"] += [{"id": "e" * 16, "version": 0, "user_id": None}, {"id": "f" * 16, "version": 0, "user_id": "u-9"}]
+    day = hosted._day()
+    for v, tokens in ((member, 500), (guest, guardrails.ANON_TOKENS_DAY)):
+        token = hosted.CURRENT.set(v)
+        try:
+            hosted.allow()
+            hosted.spend(tokens, "m", 0)
+        finally:
+            hosted.CURRENT.reset(token)
+    n = {(r["kind"], r["who"]): r["n"] for r in fake.t["counts"] if r["day"] == day}
+    assert n[("tokens:anon", "")] == guardrails.ANON_TOKENS_DAY, "only the guest's tokens count as a guest's"
+    other = hosted.Visitor("9" * 16, "8.8.8.8", hosted.VISITORS / ("9" * 16))  # a new address, a new cookie
+    token = hosted.CURRENT.set(other)
+    try:
+        with pytest.raises(hosted.OverLimit, match="Sign in"):
+            hosted.allow()
+    finally:
+        hosted.CURRENT.reset(token)
+    token = hosted.CURRENT.set(member)
+    try:
+        hosted.allow()  # signed in: the guests' share doesn't stop them
+    finally:
+        hosted.CURRENT.reset(token)
+    assert guardrails.ANON_TOKENS_DAY < guardrails.SITE_TOKENS_DAY
+
+
+def test_signing_in_counts_at_once_not_a_minute_later(fake, monkeypatch):
+    monkeypatch.setattr(hosted, "_signed", {})
+    c = TestClient(server.app)
+    c.get("/health")
+    v = hosted.Visitor(vid(c), "1.2.3.4", hosted.VISITORS / vid(c))
+    assert hosted.signed_in(v) is False
+    signed_in(c, fake)
+    assert hosted.signed_in(hosted.Visitor(vid(c), "1.2.3.4", hosted.VISITORS / vid(c))) is True
+
+
 def test_when_the_database_is_down_no_model_call_goes_ahead(fake, monkeypatch):
     def down(*a, **k):
         raise cloud.CloudError("down")
@@ -352,13 +408,14 @@ def test_a_run_nobody_saved_for_two_minutes_is_over(fake):
 # ---- Sign in with Google -------------------------------------------------------------------------------------------
 
 def signed_in(c, fake, token="tok-1", user="u-1"):
-    """Start a sign-in, then come back from Google with an id_token for `user`."""
-    token = token.ljust(24, "x")  # an id_token is long; the route turns down a short one
+    """Start a sign-in, then come back from Google with a code (that trades for an id_token) for `user`."""
+    token = token.ljust(24, "x")
     r = c.get("/auth/google/start", params={"next": "/learn/llm"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("https://accounts.google.com/")
     sealed = accounts._open(c.cookies.get(accounts.COOKIE))
     fake.users[token] = {"id": user, "email": "riley@example.com", "name": "Riley Park", "nonce": sealed["nonce"]}
-    return c.post("/api/auth/google", json={"id_token": token, "state": sealed["state"]})
+    return c.get("/auth/google", params={"code": token, "state": sealed["state"], "iss": "https://accounts.google.com"},
+                 follow_redirects=False)
 
 
 def test_google_is_asked_with_the_nonce_hash_and_our_own_return_address(fake):
@@ -366,8 +423,30 @@ def test_google_is_asked_with_the_nonce_hash_and_our_own_return_address(fake):
     c.get("/health")
     loc = c.get("/auth/google/start", follow_redirects=False).headers["location"]
     sealed = accounts._open(c.cookies.get(accounts.COOKIE))
-    assert "redirect_uri=https%3A%2F%2Fagentclassroom.dev%2Fauth%2Fgoogle" in loc and "response_type=id_token" in loc
+    # Google's code flow: a one-time code comes back, never the id_token, which in the address made Chrome say
+    # "Dangerous site" (2026-12-19)
+    assert "redirect_uri=https%3A%2F%2Fagentclassroom.dev%2Fauth%2Fgoogle" in loc and "response_type=code" in loc
     assert sealed["nonce"] not in loc  # only its hash goes to Google; Supabase gets the nonce itself
+
+
+def test_no_sign_in_without_the_client_secret(fake, monkeypatch):
+    monkeypatch.delenv("GOOGLE_OAUTH_CLIENT_SECRET")
+    c = TestClient(server.app)
+    assert c.get("/api/me").json()["offered"] is False and c.get("/auth/google/start", follow_redirects=False).status_code == 404
+
+
+def test_coming_back_from_google_trades_the_code_with_our_secret_and_goes_on(fake, monkeypatch):
+    from agent import telemetry
+    said = []
+    monkeypatch.setattr(telemetry, "record", lambda name, request, **kw: said.append(name))
+    c = TestClient(server.app)
+    c.get("/health")
+    r = signed_in(c, fake)
+    assert said == ["signin"]  # the usage report counts it, as it did when the page posted the token
+    assert r.status_code == 303 and r.headers["location"] == "/learn/llm" and r.headers["referrer-policy"] == "no-referrer"
+    assert fake.traded == [("https://agentclassroom.dev/auth/google", "test-client.apps.googleusercontent.com", "test-secret")]
+    assert accounts.COOKIE not in c.cookies  # the sign-in's cookie is spent
+    assert c.post("/api/auth/google", json={"id_token": "x" * 30, "state": "s"}).status_code in (404, 405)  # the old way is gone
 
 
 def test_signing_in_makes_this_copy_the_accounts(fake):
@@ -375,7 +454,7 @@ def test_signing_in_makes_this_copy_the_accounts(fake):
     c.get("/health")
     me = vid(c)
     r = signed_in(c, fake)
-    assert r.status_code == 200 and r.json()["next"] == "/learn/llm"
+    assert r.status_code == 303 and r.headers["location"] == "/learn/llm"
     assert c.get("/api/me").json() == {"offered": True, "signed_in": True, "email": "riley@example.com", "name": "Riley Park",
                                        "google_name": "Riley Park", "picture": PHOTO}
     assert next(v for v in fake.t["visitors"] if v["id"] == me)["user_id"] == "u-1"
@@ -394,13 +473,18 @@ def test_another_browser_signs_in_to_the_same_copy_and_progress(fake):
     assert b.get("/api/me/progress").json()["keys"] == {"learn.done.llm": '{"got":3,"of":3}'}  # only course keys are kept
 
 
-def test_a_sign_in_with_the_wrong_state_or_a_bad_token_is_refused(fake):
+def test_a_sign_in_with_the_wrong_state_or_a_bad_code_or_a_no_is_refused(fake):
     c = TestClient(server.app)
     c.get("/health")
+    back = lambda **q: c.get("/auth/google", params=q, follow_redirects=False).headers["location"]
     c.get("/auth/google/start", follow_redirects=False)
     sealed = accounts._open(c.cookies.get(accounts.COOKIE))
-    assert c.post("/api/auth/google", json={"id_token": "x" * 30, "state": "not-the-state"}).status_code == 400
-    assert c.post("/api/auth/google", json={"id_token": "x" * 30, "state": sealed["state"]}).status_code == 401
+    assert back(code="x" * 30, state="not-the-state") == "/signin?error=stale"
+    c.get("/auth/google/start", follow_redirects=False)
+    sealed = accounts._open(c.cookies.get(accounts.COOKIE))
+    assert back(code="x" * 30, state=sealed["state"]) == "/signin?error=failed"  # Google won't trade it
+    c.get("/auth/google/start", follow_redirects=False)
+    assert back(error="access_denied") == "/signin?error=cancelled"
     assert c.get("/api/me").json()["signed_in"] is False
 
 
@@ -458,14 +542,14 @@ def test_the_hosted_scorecard_runs_no_code_challenges(monkeypatch, tmp_path):
     assert ch["status"] == "todo" and "uv run pytest challenges/" in ch["detail"]
 
 
-def test_the_signin_page_offers_google_says_what_we_keep_and_needs_no_account(fake):
+def test_the_signin_page_is_the_box_and_little_else(fake):
     c = TestClient(server.app)
     page = c.get("/signin").text
     assert '<script src="/static/signin-box.js">' in page and "SignInBox.mount(" in page  # the box's steps, on a page
     assert 'href="/auth/google/start?next=%2Funits"' in page  # with scripts off, Google still works
-    assert "We keep your email, and from Google your name and photo" in page and "No account needed to learn" in page and 'href="/units"' in page
+    assert "We keep your email" not in page and "No account needed to learn" not in page  # the owner: "remove all the text"
     assert 'href="/privacy"' in page and 'href="/terms"' in page and 'content="noindex"' in page
-    assert "cancelled:" in page and "expired:" in page  # Google's window closed, or an email link used up: the page says so
+    assert "cancelled:" in page and "expired:" in page and "stale:" in page  # Google's window closed, or an email link used up: the page says so
 
 
 def test_your_own_copy_has_no_signin_but_says_why():
@@ -510,6 +594,16 @@ def test_you_can_change_the_name_you_go_by_and_clear_it_for_googles(fake):
     assert c.get("/api/me").json()["name"] == "Riley Park"
 
 
+def test_your_photo_comes_from_our_own_address_and_only_yours(fake):
+    c = TestClient(server.app)
+    c.get("/health")
+    assert c.get("/api/me/photo").status_code == 404  # signed out: no photo
+    signed_in(c, fake)
+    r = c.get("/api/me/photo", params={"v": "abc", "url": "https://evil.example/x.png"})
+    assert r.status_code == 200 and r.content == b"\x89PNG-photo" and r.headers["content-type"] == "image/png"
+    assert "private" in r.headers["cache-control"] and fake.photos == [PHOTO]  # the account's photo, never one the page names
+
+
 def test_a_photo_that_isnt_googles_is_never_shown(fake):
     c = TestClient(server.app)
     c.get("/health")
@@ -517,7 +611,7 @@ def test_a_photo_that_isnt_googles_is_never_shown(fake):
     c.get("/auth/google/start", follow_redirects=False)
     sealed = accounts._open(c.cookies.get(accounts.COOKIE))
     fake.users[token] = {"id": "u-9", "email": "x@example.com", "name": "X", "nonce": sealed["nonce"], "picture": "https://evil.example/p.png"}
-    c.post("/api/auth/google", json={"id_token": token, "state": sealed["state"]})
+    c.get("/auth/google", params={"code": token, "state": sealed["state"]}, follow_redirects=False)
     assert c.get("/api/me").json()["picture"] == ""
 
 
@@ -590,6 +684,30 @@ def test_one_browser_can_ask_for_only_so_many_sign_in_emails_a_day(mail):
     assert codes == [200] * accounts.EMAILS_A_DAY + [429]
 
 
+def test_one_address_can_ask_for_only_so_many_sign_in_emails_whatever_its_cookies(mail):
+    """A new cookie each time made the browser's limit no limit: the address's holds (security review, 2026-12-18)."""
+    codes = []
+    for i in range(accounts.EMAILS_IP_DAY + 1):
+        c = TestClient(server.app)  # a new browser each time, from the same address
+        c.get("/health")
+        codes.append(c.post("/api/auth/email", json={"email": f"s{i}@example.com"}).status_code)
+    assert codes == [200] * accounts.EMAILS_IP_DAY + [429]
+
+
+def test_only_so_many_codes_can_be_tried_for_one_email_a_day(mail, monkeypatch):
+    """Six digits are a million guesses: ten tries a day for one email, from any browser, leaves 1 in 100,000."""
+    def wrong(**a):
+        raise cloud.CloudError("403 invalid otp")
+    monkeypatch.setattr(cloud, "email_user", wrong)
+    codes = []
+    for i in range(accounts.CODES_A_DAY + 1):
+        c = TestClient(server.app)
+        c.get("/health")
+        codes.append(c.post("/api/auth/email/verify", json={"email": "Riley@example.com", "code": f"{i:06d}"}).status_code)
+    assert codes == [401] * accounts.CODES_A_DAY + [429]
+    assert "riley@example.com" not in str(mail.t["counts"]), "the email is kept hashed"
+
+
 def test_an_email_code_sign_in_counts_as_a_sign_in():
     from agent import telemetry
     assert telemetry.server_event("POST", "/api/auth/email/verify", 200) == ("signin", "")
@@ -605,6 +723,32 @@ def test_the_sign_in_box_offers_google_and_email_with_the_home_pages_words():
     assert "Save your ${n} XP" in acct and "signin.asked" in acct and "SignInBox.open({ email: !!me.email })" in acct
     lesson = (Path(__file__).parent.parent / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
     assert "window.Account?.ask?.(" in lesson
+
+
+def test_signed_out_your_progress_has_one_clear_button_and_no_google_only_mark():
+    # The owner, 2026-12-19: "no need for: Your progress lives in this browser ... no need for: What we keep. Make sign
+    # in more obvious on this page. Also, no just google sign in because email can be used as well" (UAT row 743)
+    acct = (Path(__file__).parent.parent / "web" / "account.js").read_text(encoding="utf-8")
+    assert '<button type="button" class="acct-go" data-signin>Sign in to save your progress</button>' in acct
+    assert "Your progress lives in this browser" not in acct and "What we keep" not in acct
+    assert "const G = " not in acct and "${G}" not in acct  # Google or email: the box asks which
+    css = (Path(__file__).parent.parent / "web" / "style.css").read_text(encoding="utf-8")
+    assert ".acct-go { min-height: 48px;" in css and ".yo-acct:not(.in) { flex-basis: 100%; }" not in css  # beside the title
+
+
+def test_you_are_in_says_so_and_nothing_more():
+    js = (Path(__file__).parent.parent / "web" / "signin-box.js").read_text(encoding="utf-8")
+    done = js[js.index('<section data-step="done"'):]
+    assert "You're in!" in done and "Your progress is saved to" not in done and "Sign in on your phone" not in done
+
+
+def test_the_sign_in_email_has_kais_mark_the_link_and_the_code():
+    root = Path(__file__).parent.parent
+    mail = (root / "docs" / "signin-email.html").read_text(encoding="utf-8").split("-->", 1)[1]  # the email, after the note on it
+    assert "{{ .SiteURL }}/auth/email?t={{ .TokenHash }}" in mail and mail.count("{{ .Token }}") == 2  # the code, and the inbox's preview line
+    assert "{{ .SiteURL }}/static/art/kai-mark.png" in mail and (root / "web" / "art" / "kai-mark.png").read_bytes()[:4] == b"\x89PNG"
+    assert "<style" not in mail and "<svg" not in mail and ".svg" not in mail  # mail apps drop both
+    assert "Break it." in mail and "Keep it." in mail and "15 minutes" in mail
 
 
 def test_the_account_chip_shows_your_photo_and_lets_you_edit_your_name():

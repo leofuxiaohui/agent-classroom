@@ -42,6 +42,7 @@ With the switch off, nothing changes: every function in `agent/hosted.py` hands 
 | Tokens per visitor | 1,000,000 a day (about 5 eval runs and 100 chat answers) | 429, until midnight UTC |
 | Tokens per IP address | 3,000,000 a day, so a new cookie doesn't start a new budget (a classroom on one network shares an address) | 429, until midnight UTC |
 | Tokens for the whole site | 20,000,000 a day: the most the owner pays in a day | Every model call stops until midnight UTC; the pages still work |
+| Tokens for guests together | 14,000,000 a day, so a script that keeps changing its address and cookie can't spend the whole day: the other 6,000,000 are kept for signed-in students (`ANON_TOKENS_DAY`) | A guest's model calls stop until midnight UTC, with *Sign in to keep going*; a signed-in student goes on |
 | Natural voice clips | 60 a visitor, 150 an address and 400 for the site a day (`agent/natural_voice.py`, on only with `ELEVENLABS_API_KEY`) | 429; the page reads answers with the browser's free voice until midnight UTC |
 
 The site's limit is checked first: when it's spent, nobody's own budget matters. The laptop's limits stay on too: 20 messages a minute per customer, 4,000 characters a message, and 6 model calls a turn. Eval runs go at most 3 at a time for the whole site, one per visitor.
@@ -58,7 +59,7 @@ A visitor's folder is deleted 30 days after their last visit, long enough for a 
 
 `/owner` shows tokens today against the site's daily budget, dollars spent today, visitors today, copies kept, and a table by day: visitors, model calls, tokens and cost. The numbers are in `data/usage.json` (90 days), with visitors counted by a hash, never by id. Dollars show only when the API sends a cost with each call (OpenRouter does); otherwise the page says *not sent*.
 
-Only the owner can open it. Open `/owner?key=<OWNER_KEY>` once: it sets a cookie that holds a signature of the key, not the key, and takes the key out of the address bar. Without `OWNER_KEY` set, `/owner` is a 404 for everyone. The unit feedback page, `/feedback`, has the same lock. On a laptop both are yours, and `/owner` says nothing is counted there.
+Only the owner can open it. Open `/owner` and type `OWNER_KEY` in its form once: it sets a cookie that holds a signature of the key, not the key. A form, not the address, so the key never lands in the host's request logs or the browser's history; a key in the address (`/owner?key=`) opens nothing, and a wrong one waits a second. Without `OWNER_KEY` set, `/owner` is a 404 for everyone. The unit feedback page, `/feedback`, has the same lock. On a laptop both are yours, and `/owner` says nothing is counted there.
 
 ### 5. On a host with no lasting disk: Vercel and Supabase
 
@@ -73,11 +74,17 @@ Vercel runs the app as functions: several copies of the server at once, each wit
 
 Row-level security is on for every table with no policies, so only the server's key reads them; the browser never sees it.
 
-**Sign in with Google** (`agent/accounts.py`, with `GOOGLE_OAUTH_CLIENT_ID` set): the home page's bar opens `/signin`, which says what this browser holds and what we keep, and the course's sidebar and *Your progress* offer it too. Signing in ties this browser's copy to the account, and another browser that signs in to the same account gets the same copy. The course's progress, kept in the browser, is saved to the account too (`/api/me/progress`), merged so nothing earned is lost, and so is the face you picked. Google sends the student back to `/auth/google` with a token, and Supabase checks it. Signed in, *Your progress* shows a chip with the Google photo (loaded from Google with no referrer; the initial if it won't load), the name and *Progress saved*; its menu has **Edit name** (`PUT /api/me/name`, at most 40 characters), one name the Help desk uses too. We keep the email, name, chosen name and photo address only to find the account again and show who's signed in: see `/privacy`.
+**Sign in with Google** (`agent/accounts.py`, with `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` set): the home page's bar opens `/signin`, the sign-in box on a page of its own, and the course's sidebar and *Your progress* offer it too. Signing in ties this browser's copy to the account, and another browser that signs in to the same account gets the same copy. The course's progress, kept in the browser, is saved to the account too (`/api/me/progress`), merged so nothing earned is lost, and so is the face you picked. Google sends the student back to `/auth/google` with a one-time code; the server trades it for Google's token and Supabase checks that. Signed in, *Your progress* shows a chip with the Google photo (loaded from Google with no referrer; the initial if it won't load), the name and *Progress saved*; its menu has **Edit name** (`PUT /api/me/name`, at most 40 characters), one name the Help desk uses too. We keep the email, name, chosen name and photo address only to find the account again and show who's signed in: see `/privacy`.
 
-**Sign in with email** (`EMAIL_SIGNIN=1`): the sign-in box offers *Continue with email* too. Supabase sends one email with a link (`<SITE_URL>/auth/email?t=...`) and a 6-digit code, both good once for 15 minutes; the student uses either. An email sign-in keeps a Google name and photo the account already has. Each visitor can ask for 5 emails a day and the site 400 (`signin_email` in the counts). Supabase's own mailer sends 2 an hour and won't take a template, so set it up first: in Supabase, Authentication, SMTP, send through Resend (`smtp.resend.com`, port 465, user `resend`, the Resend API key as the password, from an address on your domain once Resend has checked its DNS records), set the email OTP length to 6 and its expiry to 900 s, and make the Magic Link and Confirm signup emails link to `{{ .SiteURL }}/auth/email?t={{ .TokenHash }}` and show `{{ .Token }}`. Then set `EMAIL_SIGNIN=1`. Unset, the box offers Google only.
+**Sign in with email** (`EMAIL_SIGNIN=1`): the sign-in box offers *Continue with email* too. Supabase sends one email with a link (`<SITE_URL>/auth/email?t=...`) and a 6-digit code, both good once for 15 minutes; the student uses either. An email sign-in keeps a Google name and photo the account already has. Each visitor can ask for 5 emails a day and the site 400 (`signin_email` in the counts). Supabase's own mailer sends 2 an hour and won't take a template, so set it up first: in Supabase, Authentication, SMTP, send through Resend (`smtp.resend.com`, port 465, user `resend`, the Resend API key as the password, from an address on your domain once Resend has checked its DNS records), set the email OTP length to 6 and its expiry to 900 s, and make the Magic Link and Confirm signup emails `docs/signin-email.html` (it links to `{{ .SiteURL }}/auth/email?t={{ .TokenHash }}`, shows `{{ .Token }}` and wears Kai's mark, `web/art/kai-mark.png`), with the subject `{{ .Token }} is your Agent Classroom code`, so a phone's notification shows the code. Then set `EMAIL_SIGNIN=1`. Unset, the box offers Google only.
 
-### 6. Usage telemetry
+### 6. Abuse and the browser
+
+- **Sign-in by email** (`EMAIL_SIGNIN=1`) sends at most 5 emails a day to one browser, 10 to one address and 400 for the site, and takes at most 10 codes a day for one email and 30 from one address: a 6-digit code can't be guessed, and a script can't use the site to mail strangers (`agent/accounts.py`, tested in `tests/test_cloud.py`).
+- **Headers:** every answer says `nosniff`, a short referrer and no camera, place or payment; on the hosted site only the site itself may frame a page (`frame-ancestors 'self'`), except the ROI calculator's embed, which is made for other sites (`security_headers` in `server.py`). The pages run inline scripts, so a full Content-Security-Policy waits for nonces.
+- **No API map:** with `HOSTED=1`, `/docs`, `/redoc` and `/openapi.json` are a 404. On a laptop `/docs` stays.
+
+### 7. Usage telemetry
 
 With Supabase on, the site counts how it's used (`agent/telemetry.py`), with no third-party tracker and no cookie of its own:
 
@@ -99,7 +106,7 @@ Set these in the host's secret settings (they're in `.env.example`):
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | The model, as on a laptop |
 | `LLM_MODELS` | The model the Pick a model Run compares with (agentclassroom.dev: Luna answers, Haiku is compared) |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Section 5. Apply `agent/hosted.sql` to the project once |
-| `GOOGLE_OAUTH_CLIENT_ID` | Sign in with Google. The client's redirect is `<SITE_URL>/auth/google`; give the same client to Supabase's Google provider |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Sign in with Google. The client's redirect is `<SITE_URL>/auth/google`; give the same client to Supabase's Google provider. The server trades Google's one-time code for the sign-in with the secret, so no token ever shows in an address (one did, and Chrome called the site dangerous) |
 | `EMAIL_SIGNIN=1` | Sign in with email too, once Supabase sends through your own SMTP (section above) |
 
 Then start one worker:

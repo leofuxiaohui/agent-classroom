@@ -402,7 +402,7 @@ body.desk main { max-width: 1480px; padding-bottom: 32px; }
 .hd-looks small { flex-basis: 100%; }
 /* Eight faces in two rows of four on every screen: wrapping left one alone on a phone's second row (2026-12-13).
    They get their own grid, so the line over them can't widen its columns. */
-.hd-faces { display: grid; grid-template-columns: repeat(4, max-content); gap: 6px; }
+.hd-faces { display: grid; grid-template-columns: repeat(5, max-content); gap: 6px; }
 .hd-looks button { border: 0; padding: 2px; background: none; border-radius: 50%; cursor: pointer; }
 .hd-looks button:hover .face { box-shadow: 0 0 0 2px var(--line); }
 .hd-looks button[aria-pressed="true"] .face { box-shadow: 0 0 0 3px var(--brand); }
@@ -896,19 +896,19 @@ legend.pp-h { font: 600 14px/1 system-ui, sans-serif; color: var(--ink); margin:
 /* The guides: a panel per category with its own tint, an icon tile and a row per title (server.py, home) */
 .hc-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
 @media (max-width: 700px) { .hc-panels { grid-template-columns: minmax(0, 1fr); } }
-.hc-panel { --tint: #0f766e; --soft: #e6f4f1; background: #fff; border: 1px solid #efe6d4; border-radius: 16px; padding: 16px 16px 8px; }
-.hc-t1 { --tint: #b45309; --soft: #fef3c7; } .hc-t2 { --tint: #be123c; --soft: #ffe4e6; } .hc-t3 { --tint: #1d4ed8; --soft: #dbeafe; }
+.hc-panel { --tint-text: #0f766e; --soft: #e6f4f1; background: #fff; border: 1px solid #efe6d4; border-radius: 16px; padding: 16px 16px 8px; }
+.hc-t1 { --tint-text: #b45309; --soft: #fef3c7; } .hc-t2 { --tint-text: #be123c; --soft: #ffe4e6; } .hc-t3 { --tint-text: #1d4ed8; --soft: #dbeafe; }
 .hc-panel h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 16px; }
-.hc-panel h3 small { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--tint); background: var(--soft); border-radius: 999px; padding: 2px 9px; }
-.hc-ico { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--soft); color: var(--tint); }
+.hc-panel h3 small { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--tint-text); background: var(--soft); border-radius: 999px; padding: 2px 9px; }
+.hc-ico { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--soft); color: var(--tint-text); }
 .hc-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .hc-panel ul { list-style: none; margin: 0; padding: 0; }
 .hc-panel li + li { border-top: 1px solid #f4eee2; }
 .hc-panel li a { display: flex; align-items: center; gap: 8px; padding: 9px 6px; margin: 0 -6px; border-radius: 8px; font-size: 14px; color: var(--ink); text-decoration: none; }
 .hc-panel li a svg { flex: none; margin-left: auto; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .3; transition: opacity .15s, transform .15s; }
-.hc-panel li a:hover { background: var(--soft); color: var(--tint); }
+.hc-panel li a:hover { background: var(--soft); color: var(--tint-text); }
 .hc-panel li a:hover svg { opacity: 1; transform: translateX(2px); }
-.hc-panel li a:focus-visible { outline: 2px solid var(--tint); outline-offset: -2px; }
+.hc-panel li a:focus-visible { outline: 2px solid var(--tint-text); outline-offset: -2px; }
 body.site .card { border-color: #efe6d4; border-radius: 14px; }
 body.site .crumb { margin: 18px 0 12px; }
 .art-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 24px; align-items: start; }
@@ -3686,7 +3686,11 @@ button.acct-btn { font: inherit; font-size: 14px; color: #1f1f1f; cursor: pointe
 .yo-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
 .yo-head h1 { margin-right: auto; }
 .yo-acct { margin: 4px 0 12px; }
-.yo-acct:not(.in) { flex-basis: 100%; }  /* signed out: the sign-in card has its own row */
+/* Signed out: one clear button where the chip goes once you're in (Google or email: the sign-in box asks). */
+.acct-go { min-height: 48px; padding: 0 22px; border: 2.5px solid var(--ink, #1f1f27); border-radius: 999px; background: #0f766e; color: #fff;
+  font: inherit; font-size: 16px; font-weight: 700; box-shadow: 3px 3px 0 var(--ink, #1f1f27); cursor: pointer; }
+.acct-go:hover { background: #0b625b; } .acct-go:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink, #1f1f27); }
+.acct-go:focus-visible { outline: 3px solid #5eead4; outline-offset: 3px; }
 /* Signed in: your Google photo, name and "Progress saved" in one chip; its menu has the email, Edit name, Sign out */
 .acct-chip { position: relative; }
 .acct-chip summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 12px 4px 4px; box-sizing: border-box; border: 1.5px solid var(--ink, #1f1f27); border-radius: 999px; background: var(--card, #fff); }

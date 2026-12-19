@@ -1,0 +1,14 @@
+<!-- The sign-in email (docs/HOSTED.md): Supabase sends it through Resend, for both its Magic Link and Confirm signup
+     emails, with the subject "{{ .Token }} is your Agent Classroom code". Inline styles only: mail apps drop <style>,
+     and Gmail won't show an SVG, so Kai's mark is a PNG (web/art/kai-mark.png, drawn from kai-paper.svg). -->
+<div style="font-family:-apple-system,'Segoe UI',system-ui,sans-serif;max-width:480px;margin:0 auto;padding:28px 24px;color:#1f1f27;background:#fffdf8;border:2px solid #1f1f27;border-radius:18px">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">Your sign-in code is {{ .Token }}. It works once, for 15 minutes.</span>
+<p style="margin:0 0 20px"><img src="{{ .SiteURL }}/static/art/kai-mark.png" width="36" height="36" alt="" style="vertical-align:middle;border:0;margin-right:8px"><span style="vertical-align:middle;font-size:17px;font-weight:800">Agent Classroom</span></p>
+<p style="margin:0 0 20px;font-size:28px;line-height:1.25;font-weight:900;letter-spacing:-0.5px">Build it.
+<span style="display:inline-block;margin:2px 0;padding:0 8px 2px;background:#f9c5c9;border:2px solid #1f1f27;border-radius:8px">Break it.</span>
+<span style="display:inline-block;margin:2px 0;padding:0 8px 2px;background:#a7e8c5;border:2px solid #1f1f27;border-radius:8px">Keep it.</span></p>
+<p style="margin:0 0 22px"><a href="{{ .SiteURL }}/auth/email?t={{ .TokenHash }}" style="display:inline-block;background:#0f766e;color:#ffffff;padding:14px 32px;border-radius:12px;border:2px solid #1f1f27;font-size:17px;font-weight:700;text-decoration:none">Sign in</a></p>
+<p style="margin:0 0 8px;font-size:15px;line-height:1.5">Or type this code in the sign-in box:</p>
+<p style="margin:0 0 22px"><span style="display:inline-block;padding:10px 18px;background:#ffffff;border:2px dashed #1f1f27;border-radius:12px;font-size:32px;font-weight:800;letter-spacing:8px;font-family:ui-monospace,Menlo,Consolas,monospace">{{ .Token }}</span></p>
+<p style="margin:0;font-size:13px;line-height:1.5;color:#5f625f">The link and the code work once, for 15 minutes. Didn't ask to sign in? Ignore this email: nothing changes.</p>
+</div>

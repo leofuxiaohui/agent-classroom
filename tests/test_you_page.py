@@ -88,7 +88,7 @@ def test_your_team_links_kai_and_penny():
 def test_a_redrawn_face_gets_a_new_address():
     faces = (WEB / "faces.js").read_text(encoding="utf-8")
     assert "const FACE_V = 2;" in faces
-    assert 'window.artSrc = (file) => `/static/art/${file}${/^you(?:-[a-z]+)*\\.svg$/.test(file) ? `?v=${FACE_V}` : ""}`;' in faces
+    assert 'return `/static/art/${file}${/^you(?:-[a-z]+)*\\.svg$/.test(file) ? `?v=${FACE_V}` : ""}`;' in faces  # (your photo comes first)
     assert "(\\?v=\\d+)?$/" in faces and '${m[3] || ""}' in faces  # a skin swap keeps the tag (web/skin.js)
     assert "window.artSrc(`${file}.svg`)" in faces and "window.artSrc(window.skinArt(name))" in YOU
 

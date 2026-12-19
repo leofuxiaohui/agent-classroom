@@ -235,16 +235,38 @@ def _counts(day: str, *pairs: tuple[str, str]) -> dict[tuple[str, str], int]:
 
 def _cloud_over(v: Visitor, day: str) -> str:
     try:
-        n = _counts(day, ("tokens", ""), ("tokens:ip", hashed(v.ip)), ("tokens:visitor", hashed(v.id)))
+        n = _counts(day, ("tokens", ""), ("tokens:ip", hashed(v.ip)), ("tokens:visitor", hashed(v.id)),
+                    ("tokens:anon", ""))
+        site, ip, visitor, anon = n.values()
+        if site >= guardrails.SITE_TOKENS_DAY:
+            return "site"
+        if anon >= guardrails.ANON_TOKENS_DAY and not signed_in(v):
+            return "anon"
     except cloud.CloudError as exc:
         print(f"limits: {exc}")
         return "site"  # can't check what's been spent: no model call, rather than an unbounded one
-    site, ip, visitor = n.values()
-    if site >= guardrails.SITE_TOKENS_DAY:
-        return "site"
     if ip >= guardrails.IP_TOKENS_DAY:
         return "ip"
     return "visitor" if visitor >= guardrails.VISITOR_TOKENS_DAY else ""
+
+
+_signed: dict[str, tuple[float, bool]] = {}  # visitor id: (when looked up, has an account), for a minute
+SIGNED_SECONDS = 60
+
+
+def signed_in(v: Visitor, now: float | None = None) -> bool:
+    """Is this copy tied to an account (agent/accounts.py)? Only guests count toward guardrails.ANON_TOKENS_DAY.
+    Looked up at most once a minute per visitor; raises CloudError when the database can't say."""
+    now = time.time() if now is None else now
+    hit = _signed.get(v.id)
+    if hit and now - hit[0] < SIGNED_SECONDS:
+        return hit[1]
+    rows = cloud.select("visitors", id=f"eq.{v.id}", select="user_id")
+    yes = bool(rows and rows[0].get("user_id"))
+    if len(_signed) > 5000:
+        _signed.clear()
+    _signed[v.id] = (now, yes)
+    return yes
 
 
 def allow() -> None:
@@ -277,6 +299,8 @@ def spend(tokens: int, model: str = "", cost: float | None = None) -> None:
         try:
             cloud.rpc("spend", p_day=day, p_ip=hashed(v.ip), p_visitor=hashed(v.id), p_tokens=int(tokens),
                       p_micro=round((cost or 0.0) * 1_000_000), p_model=model or "")
+            if not signed_in(v):
+                cloud.rpc("bump", p_day=day, p_kind="tokens:anon", p_who="", p_n=int(tokens))
         except cloud.CloudError as exc:
             print(f"spend: {exc}")
         return

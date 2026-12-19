@@ -79,7 +79,6 @@ window.Account = (() => {
     } else sessionStorage.removeItem("account.reloaded");
   }
 
-  const G = '<svg viewBox="0 0 18 18" aria-hidden="true" width="16" height="16"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.33-1.58-5.04-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.96 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3 2.33C4.67 5.16 6.66 3.58 9 3.58z"/></svg>';
 
   const xp = () => { try { return Object.values(JSON.parse(localStorage.getItem("learn.xp") || "{}")).reduce((a, n) => a + (Number(n) || 0), 0); } catch { return 0; } };
   const open = () => (window.SignInBox ? window.SignInBox.open({ email: !!me.email }) : location.assign(`/signin?next=${encodeURIComponent(location.pathname + location.search)}`));
@@ -95,7 +94,7 @@ window.Account = (() => {
     card?.classList.toggle("save", !!n);
     side.innerHTML = !me.offered ? "" : me.signed_in
       ? `<span class="acct-in" title="${esc(me.email)}">Saved to ${esc(me.name || me.email)}</span><button type="button" class="acct-out" data-signout>Sign out</button>`
-      : n ? `<button type="button" class="acct-keep" data-signin>${G}<span>Save your ${n} XP</span></button>` : "";
+      : n ? `<button type="button" class="acct-keep" data-signin><span>Save your ${n} XP</span></button>` : "";  // no G: email works too
   }
 
   function draw() {
@@ -104,7 +103,7 @@ window.Account = (() => {
       box.hidden = !me.offered;
       box.classList.toggle("in", !!me.signed_in);
       box.innerHTML = !me.offered ? "" : me.signed_in ? chip()
-        : `<p class="acct-card"><b>Your progress lives in this browser.</b> Sign in to keep it, and to pick it up on another device. <button type="button" class="acct-btn" data-signin>${G}<span>Sign in to keep it</span></button> <a class="acct-priv" href="/privacy">What we keep</a></p>`;
+        : `<button type="button" class="acct-go" data-signin>Sign in to save your progress</button>`;  // Google or email: the box asks
     }
     for (const d of document.querySelectorAll(".acct-chip")) wire(d);
   }
@@ -166,6 +165,15 @@ window.Account = (() => {
     dispatchEvent(new Event("account:name"));  // Your progress draws its card again with the name
   }
 
+  // Signed in with a Google photo, it's one more face to pick (web/faces.js reads cl.photo); signed out, it goes.
+  function photo() {
+    const was = localStorage.getItem("cl.photo") || "", now = (me.signed_in && me.picture) || "";
+    if (now === was) return;
+    if (now) { set.call(localStorage, "cl.photo", now); window.TEAM_LOOKS && (window.TEAM_LOOKS.photo = "Your photo"); }
+    else { remove.call(localStorage, "cl.photo"); if (window.TEAM_LOOKS) delete window.TEAM_LOOKS.photo; }
+    dispatchEvent(new Event("account:name"));  // Your progress draws its card again, with the face to pick
+  }
+
   async function signOut() {
     if (timer) await save();
     await fetch("/api/auth/signout", { method: "POST" }).catch(() => {});
@@ -184,6 +192,7 @@ window.Account = (() => {
       if (desk && desk !== me.name && me.name === me.google_name) await rename(desk);
       else if (me.name && desk !== me.name) set.call(localStorage, "cl.agent", me.name);
     }
+    photo();
     draw();
     if (me.signed_in) await sync();
   })();

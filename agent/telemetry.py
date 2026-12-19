@@ -42,7 +42,7 @@ SERVER = [
     ("POST", re.compile(r"/api/kai$"), "kai", "ok"),
     ("POST", re.compile(r"/api/learn/(run|evals|ask-enforce)$"), "run", "ok"),
     ("POST", re.compile(r"/api/tools/[a-z]+/(run|answer)$"), "run", "ok"),
-    ("POST", re.compile(r"/api/auth/(google|email/verify)$"), "signin", "ok"),
+    ("POST", re.compile(r"/api/auth/email/verify$"), "signin", "ok"),  # Google's: /auth/google records it
 ]
 NAMES = set(CLIENT) | {name for *_, name, _ in SERVER} | {"limit", "server_error"}
 

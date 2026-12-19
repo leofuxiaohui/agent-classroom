@@ -178,7 +178,7 @@
 :where([data-skin="paper"]) .side-n::before { background: conic-gradient(var(--brand-hi) calc(var(--p, 0) * 1%), var(--soft) 0); }
 
 /* ---- Dark: near-black sheets, no black lines; a lip under each button in its own darker shade ---- */
-:where([data-skin="dark"]) :is(body:not(.site), body.site > .side) { color-scheme: dark; --ink: #e9e7e2; --edge: #353b45; --edge-d: #0d0f12; --soft: #2a2f37; --muted: #a9b0bb; --paper: #15171b; --sheet: #1e2228; --brand: #0d7c6d; --brand-hi: #14a38f; --brand-ink: #fff; --brand-deep: #08493f; --brand-soft: #123530; --brand-text: #5fe0cb; --bad-text: #f87171; --ok-text: #4ade80; --sun: #ffc93c; --sun-d: #b98500; --pop: #d43f58; --pop-d: #8f2638; --num-ink: #fff; --sky: #13303c; --mint: #143a2b; --rose: #3d1e24; --violet: #a99cff; --bw: 2px; --bw2: 2px; --title-w: 800; --o: 2px solid var(--edge); --o-mid: 2px solid var(--edge); --o2: 1.5px solid var(--soft); --hard: 0 4px 0 var(--edge-d); --side-bg: #1a1d22; --side-ink: #e9e7e2; --side-muted: #a9b0bb; --side-h2: #8d95a1; --side-hover: rgba(255,255,255,.06); --side-edge: 2px solid #262a31; --side-cur: #123530; --side-cur-ink: #7ee8d6; --side-cur-edge: #1f6f63; --side-cur-sd: transparent; --side-n-bg: #1e2228; --side-n-ink: #d5d8dd; --side-n-edge: var(--edge); --side-card: #1e2228; --side-card-ink: #e9e7e2; --side-card-sd: #0d0f12; --pattern: none; --veil: rgba(21,23,27,.88); --try-sd: #1f6f63; --check-sd: #6b5414; --line: var(--soft); --bg: var(--paper); --card: var(--sheet); --accent: var(--sun); }
+:where([data-skin="dark"]) :is(body, body.site > .side) { color-scheme: dark; --ink: #e9e7e2; --edge: #353b45; --edge-d: #0d0f12; --soft: #2a2f37; --muted: #a9b0bb; --paper: #15171b; --sheet: #1e2228; --brand: #0d7c6d; --brand-hi: #14a38f; --brand-ink: #fff; --brand-deep: #08493f; --brand-soft: #123530; --brand-text: #5fe0cb; --bad-text: #f87171; --ok-text: #4ade80; --sun: #ffc93c; --sun-d: #b98500; --pop: #d43f58; --pop-d: #8f2638; --num-ink: #fff; --sky: #13303c; --mint: #143a2b; --rose: #3d1e24; --violet: #a99cff; --bw: 2px; --bw2: 2px; --title-w: 800; --o: 2px solid var(--edge); --o-mid: 2px solid var(--edge); --o2: 1.5px solid var(--soft); --hard: 0 4px 0 var(--edge-d); --side-bg: #1a1d22; --side-ink: #e9e7e2; --side-muted: #a9b0bb; --side-h2: #8d95a1; --side-hover: rgba(255,255,255,.06); --side-edge: 2px solid #262a31; --side-cur: #123530; --side-cur-ink: #7ee8d6; --side-cur-edge: #1f6f63; --side-cur-sd: transparent; --side-n-bg: #1e2228; --side-n-ink: #d5d8dd; --side-n-edge: var(--edge); --side-card: #1e2228; --side-card-ink: #e9e7e2; --side-card-sd: #0d0f12; --pattern: none; --veil: rgba(21,23,27,.88); --try-sd: #1f6f63; --check-sd: #6b5414; --line: var(--soft); --bg: var(--paper); --card: var(--sheet); --accent: var(--sun); }
 :where([data-skin="dark"]) .side nav a[aria-current="page"] { border-width: 2px; box-shadow: none; }
 :where([data-skin="dark"]) .side-xp, :where([data-skin="dark"]) .side-cont { border: 2px solid var(--edge); box-shadow: 0 3px 0 var(--edge); }
 :where([data-skin="dark"]) .kai-ask { border: 0; box-shadow: 0 4px 0 var(--brand-deep); }
@@ -254,8 +254,13 @@
 :where([data-skin="dark"]) .tour-dim { fill: rgba(0,0,0,.55); }
 /* The Help desk's late timer sits on the picked row's teal tint too, where --bad-text is too dark a red. */
 :where([data-skin="dark"]) .dt-time.late { color: #fca5a5; }
-/* The page's own scrollbar belongs to <html>, not <body>: dark too, on the workshop pages only. */
-:where([data-skin="dark"]):has(> body:not(.site)) { color-scheme: dark; }
+/* The page's own scrollbar belongs to <html>, not <body>: dark too. */
+:where([data-skin="dark"]) { color-scheme: dark; }
+/* The store in Dark (the owner, 2026-12-18): its cream would turn olive if it kept its hue (workshop/dark.py), so the
+   page takes the workshop's own Dark paper. Copper Pot's teal, Penny and the product drawings keep their colors. */
+:where([data-skin="dark"]) body.site { background: var(--paper); }
+/* The help center's teal guide count sits on its own dark tint, not the card, so the teal is lifted to the brand's Dark text (3.4:1 to 7.2:1). */
+:where([data-skin="dark"]) .hc-panel:not(.hc-t1, .hc-t2, .hc-t3) { --tint-text: var(--brand-text); }
 
 /* ---- the light/dark button (web/skin.js): a moon in Light, a sun in Dark ---- */
 .side-top { display: flex; align-items: center; gap: 4px; margin: 0 0 12px; }

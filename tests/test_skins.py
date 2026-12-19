@@ -1,6 +1,6 @@
 """The two looks a student flips between with the sidebar's light/dark button (web/skin.js, web/skins.css): Light
 (Cream paper, the default) and Dark. A look changes colors, lines and the drawings of Kai and the customers, never Penny,
-and never the store's own page or the landing page. Dark's turned colors are made by workshop/dark.py (tests/test_dark.py)."""
+and never the landing page or the blog. Light leaves the store's own page as it is, and Dark turns it too. Dark's turned colors are made by workshop/dark.py (tests/test_dark.py)."""
 import re
 from pathlib import Path
 
@@ -79,14 +79,17 @@ def test_every_skin_rule_is_scoped_to_a_skin():
             assert one.strip().startswith(":where([data-skin"), one
 
 
-def test_the_store_page_keeps_its_own_look():
-    """On /shop only the sidebar is skinned: no skin rule reaches the store's body or main."""
+def test_light_leaves_the_store_and_dark_turns_it():
+    """Light is the store's own look: no Light rule reaches its body or main, only the sidebar. Dark turns the whole
+    store (the owner, 2026-12-18), and its cream takes the workshop's Dark paper, since cream turned would be olive."""
     skin_part = CSS[:CSS.index("the light/dark button")]
     for sel in _rules(skin_part):
         for one in re.split(r",(?![^(]*\))", sel):
             last = one.strip().split()[-1]
-            if last.startswith("body"):  # a rule on the page itself
+            if last.startswith("body") and 'data-skin="dark"' not in one:  # a Light rule on the page itself
                 assert last.startswith("body:not(.site)") or last.startswith("body.learn"), one
+    assert ':where([data-skin="dark"]) :is(body, body.site > .side) {' in CSS
+    assert ':where([data-skin="dark"]) body.site { background: var(--paper); }' in CSS
 
 
 def test_the_dark_link_color_stays_off_the_store():
@@ -184,7 +187,8 @@ def _contrast(a, b):
 
 
 def _tokens(skin):
-    block = re.search(r':where\(\[data-skin="%s"\]\) :is\(body:not\(.site\), body.site > .side\) \{([^}]*)\}' % skin, CSS).group(1)
+    on = "body" if skin == "dark" else "body:not\\(.site\\)"
+    block = re.search(r':where\(\[data-skin="%s"\]\) :is\(%s, body.site > .side\) \{([^}]*)\}' % (skin, on), CSS).group(1)
     full = lambda h: h if len(h) == 7 else "#" + "".join(c * 2 for c in h[1:])
     return {k: full(v) for k, v in re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\b", block)}
 
@@ -276,6 +280,6 @@ def test_a_page_printed_from_dark_prints_light():
 
 
 def test_dark_reaches_the_pages_own_scrollbar():
-    """The scrollbar is the root's: the workshop's <html> says color-scheme dark too, the store's and the landing
-    page's (body.site) never."""
-    assert ':where([data-skin="dark"]):has(> body:not(.site)) { color-scheme: dark; }' in CSS
+    """The scrollbar is the root's: in Dark <html> says color-scheme dark too, on the store as on the workshop (the
+    landing page and the blog never load this sheet)."""
+    assert ':where([data-skin="dark"]) { color-scheme: dark; }' in CSS

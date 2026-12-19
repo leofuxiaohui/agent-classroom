@@ -294,6 +294,9 @@ VISITOR_MESSAGES_DAY = 200
 VISITOR_TOKENS_DAY = 1_000_000    # about 5 eval runs and 100 chat answers
 IP_TOKENS_DAY = 3_000_000         # a classroom on one network shares an address
 SITE_TOKENS_DAY = 20_000_000      # the most the owner pays in a day, whoever spends it
+# Guests (no sign-in) share at most this much of it, so a script that keeps changing its address and cookie can't
+# spend the whole day's budget: the rest is kept for signed-in students (a Google account is far harder to fake).
+ANON_TOKENS_DAY = 14_000_000
 
 # The RAG simulator (/tools/rag, workshop/rag_sim.py) is open to anyone, with no course and no sign-up, so its live
 # answers get a count of their own: RAG_RUNS_DAY a visitor and RAG_RUNS_IP_DAY an address, a UTC day. A run is about
@@ -336,6 +339,8 @@ LIMIT_WORDS = {
     "visitor": "You've used today's model budget for your copy of the course. It starts again at midnight UTC.",
     "ip": "Your network has used today's model budget. It starts again at midnight UTC.",
     "site": "The course has used today's model budget for everyone. It starts again at midnight UTC; the pages still work.",
+    "anon": "The course has used today's model budget for guests. Sign in to keep going: signed-in students have a share "
+            "of their own. It starts again at midnight UTC.",
     "messages": "You've been chatting a lot. Try again in a few minutes.",
     "rag": f"You've used today's {RAG_RUNS_DAY} live answers. The recorded answers and every knob still work, and live "
            "answers start again at midnight UTC.",

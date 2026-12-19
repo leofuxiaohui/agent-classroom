@@ -151,11 +151,12 @@ def test_a_lost_database_never_breaks_a_page(saved, monkeypatch):
     ("POST", "/api/kai", 200, ("kai", "")),
     ("POST", "/api/learn/evals", 202, ("run", "learn/evals")),
     ("POST", "/api/tools/trace/run", 200, ("run", "trace/run")),
-    ("POST", "/api/auth/google", 200, ("signin", "")),
+    ("POST", "/api/auth/email/verify", 200, ("signin", "")),
+    ("GET", "/auth/google", 303, None),  # Google's sign-in records itself (agent/accounts.py)
     ("POST", "/api/kai", 429, ("limit", "/api/kai")),
     ("GET", "/you", 500, ("server_error", "500 GET /you")),
     ("POST", "/api/kai", 422, None),
-    ("POST", "/api/auth/google", 401, None),
+    ("POST", "/api/auth/email/verify", 401, None),
     ("GET", "/api/chat", 200, None),
 ])
 def test_server_events(method, path, status, want):
@@ -231,10 +232,10 @@ def test_its_model_calls_stay_out_of_the_live_cost(saved, monkeypatch, tmp_path)
     token = hosted.CURRENT.set(hosted.Visitor("a" * 16, "1.2.3.4", tmp_path))
     try:
         hosted.spend(1000, "openai/gpt-6-luna", 0.0004)
-        assert calls == ["spend"]
+        assert calls == ["spend", "bump"]  # the spend, and a guest's share (hosted.signed_in: no account here)
         monkeypatch.delenv("VERCEL_ENV")
         hosted.spend(1000, "openai/gpt-6-luna", 0.0004)
-        assert calls == ["spend"]  # the laptop's call is kept on the laptop, not in the live counts
+        assert calls == ["spend", "bump"]  # the laptop's call is kept on the laptop, not in the live counts
     finally:
         hosted.CURRENT.reset(token)
 

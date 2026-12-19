@@ -86,6 +86,33 @@ def google_user(id_token: str, nonce: str) -> dict:
     return r.json()["user"]
 
 
+def google_code(code: str, redirect_uri: str, client_id: str, client_secret: str) -> str:
+    """Trade the one-time code Google sent back for its id_token (Google's code flow, with the client secret). Raises
+    CloudError when Google won't: the code was used, is old, or isn't one."""
+    try:
+        r = httpx.post("https://oauth2.googleapis.com/token", timeout=15, data={
+            "code": code, "client_id": client_id, "client_secret": client_secret, "redirect_uri": redirect_uri,
+            "grant_type": "authorization_code"})
+    except httpx.HTTPError as exc:
+        raise CloudError(f"Google token: {type(exc).__name__}") from exc
+    if r.status_code != 200 or "id_token" not in r.text:
+        raise CloudError(f"Google token: {r.status_code} {r.text[:200]}")
+    return r.json()["id_token"]
+
+
+def photo_bytes(url: str) -> tuple[bytes, str]:
+    """A Google profile photo, fetched here so a student's browser never asks Google for it (and so never tells Google
+    which site it's on). Returns (bytes, content type). Raises CloudError when Google won't give a picture."""
+    try:
+        r = httpx.get(url, timeout=10, follow_redirects=True)
+    except httpx.HTTPError as exc:
+        raise CloudError(f"photo: {type(exc).__name__}") from exc
+    kind = r.headers.get("content-type", "").split(";")[0].strip()
+    if r.status_code != 200 or not kind.startswith("image/") or len(r.content) > 1_000_000:
+        raise CloudError(f"photo: {r.status_code} {kind} {len(r.content)} bytes")
+    return r.content, kind
+
+
 def _anon() -> dict:
     anon = _env("SUPABASE_ANON_KEY")
     return {"apikey": anon, "Authorization": f"Bearer {anon}"}

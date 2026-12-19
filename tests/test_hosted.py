@@ -225,7 +225,7 @@ def test_budget_counts_visitor_ip_and_site_and_starts_over_each_day(monkeypatch)
 
 
 def test_every_limit_has_words_for_the_page():
-    assert set(guardrails.LIMIT_WORDS) == {"visitor", "ip", "site", "messages", "rag", "rag_ip", "trace", "trace_ip", "embeds",
+    assert set(guardrails.LIMIT_WORDS) == {"visitor", "ip", "site", "anon", "messages", "rag", "rag_ip", "trace", "trace_ip", "embeds",
                                             "voice", "voice_ip", "voice_site"}
     assert all(w.strip().endswith(".") for w in guardrails.LIMIT_WORDS.values())
 
@@ -362,8 +362,13 @@ def test_a_visit_keeps_the_folder(site):
 def test_the_owners_pages_are_a_404_for_a_student(site, monkeypatch):
     monkeypatch.setenv("OWNER_KEY", "k" * 24)
     c = TestClient(server.app)
-    for url in ("/owner", "/api/owner/usage", "/feedback", "/api/learn/feedback", "/owner?key=wrong"):
+    for url in ("/api/owner/usage", "/feedback", "/api/learn/feedback"):
         assert c.get(url).status_code == 404, url
+    for url in ("/owner", "/owner?key=wrong"):  # the key form, and nothing the owner sees
+        r = c.get(url)
+        assert r.status_code == 200 and 'name="key"' in r.text and "What the site costs" not in r.text, url
+    wrong = c.post("/owner", data={"key": "wrong"}, follow_redirects=False)
+    assert wrong.status_code == 403 and "didn&#39;t open it" in wrong.text and hosted.OWNER_COOKIE not in wrong.cookies
 
 
 def test_no_owner_key_set_means_nobody(site, monkeypatch):
@@ -373,11 +378,11 @@ def test_no_owner_key_set_means_nobody(site, monkeypatch):
     assert not hosted.owner_ok("")
 
 
-def test_the_key_once_sets_a_cookie_and_leaves_the_address_bar(site, monkeypatch):
+def test_the_key_posted_once_sets_a_cookie_and_never_rides_in_the_address(site, monkeypatch):
     key = "k" * 24
     monkeypatch.setenv("OWNER_KEY", key)
     c = TestClient(server.app)
-    r = c.get(f"/owner?key={key}", follow_redirects=False)
+    r = c.post("/owner", data={"key": key}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/owner"
     raw = r.headers["set-cookie"]
     assert key not in raw and "httponly" in raw.lower()  # a signature of the key, not the key
@@ -387,13 +392,23 @@ def test_the_key_once_sets_a_cookie_and_leaves_the_address_bar(site, monkeypatch
     assert c.get("/feedback").status_code == 200
 
 
+def test_a_key_in_the_address_opens_nothing_any_more(site, monkeypatch):
+    """/owner?key= put the key in Vercel's request logs and the browser's history (security review, 2026-12-18)."""
+    key = "k" * 24
+    monkeypatch.setenv("OWNER_KEY", key)
+    c = TestClient(server.app)
+    r = c.get(f"/owner?key={key}", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/owner" and hosted.OWNER_COOKIE not in r.cookies
+    assert c.get("/api/owner/usage").status_code == 404
+
+
 def test_the_cost_view_shows_tokens_dollars_and_visitors_per_day(site, monkeypatch):
     monkeypatch.setenv("OWNER_KEY", "k" * 24)
     hosted._usage_add("2026-12-07", "a" * 16, tokens=1200, calls=3, cost=0.0123, model="m")
     hosted._usage_add("2026-12-07", "b" * 16, tokens=800, calls=1, cost=0.0077, model="m")
     hosted._usage_add("2026-12-06", "a" * 16, tokens=500, calls=1, cost=0.0, model="m")
     c = TestClient(server.app)
-    c.get("/owner?key=" + "k" * 24)
+    c.post("/owner", data={"key": "k" * 24})
     data = c.get("/api/owner/usage").json()
     assert [(d["day"], d["visitors"], d["tokens"], d["calls"]) for d in data["days"]] == [
         ("2026-12-07", 2, 2000, 4), ("2026-12-06", 1, 500, 1)]
@@ -446,3 +461,26 @@ def test_www_redirects_to_the_bare_domain_at_every_path_and_the_root():
     www = [r for r in rules if r.get("has") == [{"type": "host", "value": "www.agentclassroom.dev"}]]
     assert {r["source"] for r in www} == {"/", "/:path*"} and all(r["permanent"] for r in www)
     assert all(r["destination"].startswith("https://agentclassroom.dev/") for r in www)
+
+
+# ---- security headers and the API map ------------------------------------------------------------------------------
+
+def test_every_answer_carries_the_security_headers(site):
+    """Security review, 2026-12-18: only HSTS (from Vercel) was sent, so another site could frame the course."""
+    c = TestClient(server.app)
+    for url in ("/", "/shop", "/units", "/api/me", "/static/style.css"):
+        h = c.get(url).headers
+        assert h["x-content-type-options"] == "nosniff", url
+        assert "frame-ancestors 'self'" in h["content-security-policy"] and h["x-frame-options"] == "SAMEORIGIN", url
+        assert "camera=()" in h["permissions-policy"] and h["referrer-policy"] == "strict-origin-when-cross-origin", url
+
+
+def test_the_roi_calculator_embed_may_sit_in_another_sites_frame(site):
+    h = TestClient(server.app).get("/tools/roi/embed").headers
+    assert "frame-ancestors" not in h["content-security-policy"] and "x-frame-options" not in h
+
+
+def test_a_laptop_may_be_framed_and_the_hosted_site_lists_no_api_map():
+    assert "frame-ancestors" not in server.security_headers("/", hosted_site=False)["Content-Security-Policy"]
+    src = (ROOT / "server.py").read_text(encoding="utf-8")
+    assert '{"docs_url": None, "redoc_url": None, "openapi_url": None} if hosted.HOSTED' in src

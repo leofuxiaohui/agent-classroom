@@ -47,14 +47,17 @@ def test_teal_text_takes_the_dark_teal():
     assert ".c " not in out, "on a strong fill the text keeps its color"
 
 
-def test_the_store_and_the_landing_page_are_never_dark():
+def test_the_store_turns_but_the_landing_page_and_the_blog_never_do():
+    """Dark turns the store's pages too (the owner, 2026-12-18: "Darken the store"); the landing page and the blog load
+    neither Dark sheet, so they keep their one look."""
     out = dark.dark_css("body.site .y{color:#333} body.learn .x{border:1px solid #ddd} .z{color:#444}")
-    assert "body.site .y" not in out
-    assert ':where([data-skin="dark"]) body.learn:where(:not(.site)) .x' in out
+    assert ':where([data-skin="dark"]) body.site .y' in out
+    assert ':where([data-skin="dark"]) body.learn .x' in out
     assert f"{dark.SCOPE} .z" in out
-    for path in ("/", "/shop"):
+    assert "/skin/dark.css" in client.get("/shop").text
+    for path in ("/", "/blog"):
         page = client.get(path).text
-        assert "<style data-dark>" not in page, path
+        assert "<style data-dark>" not in page and "/skin/" not in page, path
 
 
 def test_every_made_rule_is_scoped_and_every_text_reads():
@@ -108,7 +111,7 @@ def test_it_is_quick():
 def test_a_rule_that_starts_on_the_pages_body_class_turns_too():
     """`.crm .ok` matches when the <body> is the .crm: the Dark twin must match there as well."""
     out = dark.scope(".crm .ok")
-    assert 'body.crm:where(:not(.site)) .ok' in out
+    assert ':where([data-skin="dark"]) body.crm .ok' in out
     assert "body.x" not in dark.scope(".x .y")  # a class no body carries keeps the one selector
 
 
@@ -138,3 +141,18 @@ def test_the_certificate_paper_keeps_its_colors():
     assert re.search(r':where\(\[data-skin="dark"\]\) \.ct-paper \{ color-scheme: light; color: var\(--ink\); --ink: #1f1f27;', page)
     # Dark's own rule for links in main (skins.css) weighs (0,1,2): the stamps' links need more to keep their ink
     assert ":is(main, .kai-log, .du-card) a:not([class])" in SKINS and "  .ct-paper .ct-st a {" in page
+
+
+def test_the_help_centers_guide_counts_read_in_dark():
+    """Each help center panel's "6 guides" pill is its tint on its own soft tint, not on the card: in Dark the teal one
+    read 3.4:1 until skins.css lifted it to --brand-text."""
+    out = dark.dark_css(STYLE)
+    skins = (ROOT / "web" / "skins.css").read_text(encoding="utf-8")
+    brand_text = re.search(r'data-skin="dark"\]\) :is\(body, body\.site > \.side\) \{[^}]*--brand-text: (#\w+)', skins).group(1)
+    assert ':where([data-skin="dark"]) .hc-panel:not(.hc-t1, .hc-t2, .hc-t3) { --tint-text: var(--brand-text); }' in skins
+    pairs = {"hc-panel": (brand_text, re.search(r"\.hc-panel \{[^}]*--soft: (#\w+)", out).group(1))}
+    for t in ("hc-t1", "hc-t2", "hc-t3"):
+        m = re.search(r"\.%s \{ --tint-text: (#\w+); --soft: (#\w+); \}" % t, out)
+        pairs[t] = m.groups()
+    for name, (ink, soft) in pairs.items():
+        assert dark.contrast(dark.parse(ink), dark.parse(soft)) >= 4.5, (name, ink, soft)

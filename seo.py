@@ -3053,11 +3053,7 @@ SIGNIN_CSS = """<style>
 .si-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; box-sizing: border-box; margin: 0 0 10px; border-radius: 999px; font-size: 16px; font-weight: 650; text-decoration: none; }
 .si-btn.main { background: var(--brand, #0f7a6a); color: #fff; border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
 .si-btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
-.si-keep { margin: 22px auto 0; padding: 0; max-width: 420px; list-style: none; text-align: left; font-size: 14px; line-height: 1.5; color: #4e514e; }
-.si-keep li { position: relative; padding-left: 22px; margin: 0 0 6px; }
-.si-keep li::before { content: "✓"; position: absolute; left: 0; color: var(--brand, #0f7a6a); font-weight: 700; }
-.si-alt { margin: 14px 0 0; font-size: 15px; color: #3b3e3b; text-align: center; }
-.si-alt a, .si-out { color: var(--brand, #0f7a6a); font-weight: 650; }
+.si-out { color: var(--brand, #0f7a6a); font-weight: 650; }
 .si-out { border: 0; background: none; padding: 8px; font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
 .si-face { width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--ink); background: #fde9c8; display: block; margin: 0 auto 12px; }
 .si-noscript { padding: 24px; border: 2px solid var(--ink); border-radius: 16px; background: #fff; text-align: center; }
@@ -3070,7 +3066,7 @@ SIGNIN_JS = r"""<script src="/static/signin-box.js"></script><script>
   const q = new URLSearchParams(location.search);
   const next = /^\/(?!\/)[\w\-./?=&%#]*$/.test(q.get("next") || "") ? q.get("next") : "/units";
   const why = { cancelled: "You closed Google's sign-in, so nothing changed.", expired: "That sign-in link has run out or was used already. Try again below.",
-                failed: "Google's sign-in didn't go through." }[q.get("error")];
+                failed: "Google's sign-in didn't go through.", stale: "That sign-in was started too long ago, or in another tab. Try again." }[q.get("error")];
   // The sign-in box's steps, on this page: Google, or email with a link and a code (web/signin-box.js).
   fetch("/api/me").then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((me) => {
     if (!me.signed_in) return window.SignInBox.mount($("#si-box"), { next, error: why, email: !!me.email });
@@ -3095,8 +3091,6 @@ def render_signin(base: str) -> str:
     return (head + SIGNIN_CSS + f"""<body>{_bar()}<main class="bl-wrap si-wrap">
 <section class="si-card" id="si-card" aria-labelledby="sbx-h">
 <div id="si-box"><div class="si-noscript"><h1 id="sbx-h">Save your progress</h1><p>Sign in needs JavaScript on. <a href="/auth/google/start?next=%2Funits">Sign in with Google</a></p><p><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p></div></div>
-<ul class="si-keep"><li>We keep your email, and from Google your name and photo, only to find your progress again and show who's signed in.</li><li>Nothing is posted to your Google account, and no one else sees your lessons.</li></ul>
-<p class="si-alt">No account needed to learn. <a href="/units">Start the free course →</a></p>
 </section></main>{FOOT}{SIGNIN_JS}</body></html>""")
 
 

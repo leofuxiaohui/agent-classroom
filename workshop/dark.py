@@ -5,8 +5,8 @@ dark gray label. Writing a dark twin for each by hand would drift the day someon
 them: for every rule that names a color it writes the same selector again, under <html data-skin="dark">, with the
 color turned for a dark page. server.py serves the one for style.css at /skin/dark.css (loaded after style.css and
 before skins.css, so a hand-written Dark rule in skins.css still wins) and adds the one for a page's own styles right
-after them (dark_page). Nothing here applies to the store's page or the landing page: every selector is scoped to
-a workshop page, and only the store's sidebar.
+after them (dark_page). Every page that has the light/dark button takes it: the workshop's and the store's (the
+owner, 2026-12-18: "Darken the store"). The landing page and the blog load neither sheet, so they never turn.
 
 How a color turns, by what it paints:
 - a background: a pale one (white, a pastel) becomes a dark surface, keeping its hue; a strong one (the teal,
@@ -23,7 +23,7 @@ import functools
 import re
 from html import unescape
 
-SCOPE = ':where([data-skin="dark"] :is(body:not(.site), body.site .side))'
+SCOPE = ':where([data-skin="dark"] body)'
 SHEET = (30, 34, 40)  # --sheet in the Dark look: the card every color is checked against
 TINT = .045  # the brightest a turned pastel may be (relative luminance), so words of any color read on any tint
 UNDER = (61, 61, 61)  # a gray that bright: words with no background of their own are checked against it
@@ -279,7 +279,7 @@ def _blocks(css: str):
 
 
 def scope(selectors: str) -> str:
-    """Each selector again, under the Dark look on a workshop page; selectors on html or :root are dropped."""
+    """Each selector again, under the Dark look; selectors on html or :root are dropped."""
     out = []
     for sel in _split(selectors, ","):
         s = " ".join(sel.split())
@@ -291,14 +291,12 @@ def scope(selectors: str) -> str:
             continue
         m = re.match(r"body((?:[.#:\[][^\s>+~]*)?)(.*)$", s)
         if m:
-            if ".site" in m.group(1):
-                continue
-            out.append(f':where([data-skin="dark"]) body{m.group(1)}:where(:not(.site)){m.group(2)}')
+            out.append(f':where([data-skin="dark"]) body{m.group(1)}{m.group(2)}')
         else:
             out.append(f"{SCOPE} {s}")
             first = re.match(r"\.([\w-]+)((?:[.:\[][^\s>+~]*)?)(\s*[>+~]\s*\S.*|\s+\S.*)$", s)
             if first and first.group(1) in BODY and "::" not in first.group(2):  # `.crm .ok`: the <body> is the .crm
-                out.append(f':where([data-skin="dark"]) body.{first.group(1)}{first.group(2)}:where(:not(.site)){first.group(3)}')
+                out.append(f':where([data-skin="dark"]) body.{first.group(1)}{first.group(2)}{first.group(3)}')
     return ", ".join(out)
 
 
