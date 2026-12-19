@@ -4,6 +4,8 @@
      hard cases. Learn (/units) keeps only the course: your path, Continue and the map (the owner, 2026-12-13).
      server.py fills in window.PATH: the units, the lesson behind each badge, the bosses and the cast. -->
 <style>
+  /* What sits under the badges waits for them: drawn first, the shelf filling in pushed it down 400 px (2026-12-18). */
+  #shelf:empty ~ * { display: none; }
   .yo { max-width: 1100px; }
   .yo > h1 { margin: 0 0 4px; }
   .yo h2 { margin: 26px 0 10px; }
@@ -26,6 +28,7 @@
   .yo .me-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .me-next { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; padding: 9px 14px; border-radius: 999px; background: #e6f4f1; color: #0b5d57;
     font-size: 14px; text-decoration: none; min-width: 0; }
+  .me-tile b.me-wait { font-size: 15px; line-height: 26.4px; color: var(--muted); font-weight: 600; }  /* the height of a number, so the tile doesn't jump */
   .me-next b { font-weight: 700; } .me-next span { min-width: 0; overflow-wrap: anywhere; }
   .me-next .ico { width: 16px; height: 16px; flex: none; }
   .me-next::after { content: "→"; margin-left: auto; font-weight: 700; }
@@ -141,7 +144,7 @@
   const P = window.PATH, ico = window.icon || (() => "");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const isDone = (id) => !!localStorage.getItem(`learn.done.${id}`);
-  let card = null, landed = false;  // /api/progress, once it's back: your badges and the bosses
+  let card = null, landed = false, failed = false;  // /api/progress, once it's back: your badges and the bosses
   // Kai and the customers follow the skin, and a redrawn face gets a new address (web/faces.js)
   const art = (name) => window.artSrc ? window.artSrc(window.skinArt(name)) : `/static/art/${name}`;
   const ICON = { pass: "✓", skip: "–", todo: "" };
@@ -182,11 +185,14 @@
     const done = units.filter((x) => isDone(x.id)).length, extra = P.lessons.length - core.length;
     const unitsSub = units === core && extra ? ` <small class="me-opt">+${extra} Advanced</small>` : "";
     const num = (k, n) => `<span class="me-n" data-k="${k}" data-to="${n ?? ""}">${n === null ? "–" : shown[k] ?? 0}</span>`;
-    const tile = (k, n, of, label, i, sub = "") => `<div class="me-tile ${k}">${ico(i)}<b>${num(label, n)}<small>/${of ?? "–"}</small></b><span>${label}${sub}</span></div>`;
+    // Badges wait for the checks (about 2 s): "Checking…" till then, not "–/–", which read as broken on a phone.
+    const tile = (k, n, of, label, i, sub = "") => `<div class="me-tile ${k}">${ico(i)}${n === null ? `<b class="me-wait">${failed ? "Not checked" : "Checking…"}</b>`
+      : `<b>${num(label, n)}<small>/${of}</small></b>`}<span>${label}${sub}</span></div>`;
     // Up next: the first badge you haven't earned, in course order, and its lesson.
     const left = card ? card.badges.filter((b) => !b.earned).sort((a, b) => rank(a) - rank(b)) : [];
     const todo = left[0], at = todo && where(todo.key);
-    const nextPill = !card ? "" : todo && at
+    // Before your work is checked, the pill already holds its line, so it doesn't push the story down when it comes.
+    const nextPill = !card ? `<div class="me-next">${ico("medal")}<span><b>Next badge</b> · checking your work…</span></div>` : todo && at
       ? `<a class="me-next" href="${esc(at.href)}">${ico("medal")}<span><b>Next badge</b> · ${esc(todo.name)} · ${esc(at.label)}</span></a>`
       : !todo ? `<div class="me-next">${ico("trophy")}<span><b>Every badge earned.</b> Penny is ready to launch.</span></div>` : "";
     // You, as the Help desk has you: the face you picked there (web/faces.js) and the name you gave (cl.agent).
@@ -315,6 +321,7 @@
       you();
     } catch (e) {
       s.innerHTML = `Couldn't check your work: ${esc(e.message)}. Try <code>uv run python scripts/check.py</code> in a terminal.`;
+      failed = true; me();
     }
   }
   load();

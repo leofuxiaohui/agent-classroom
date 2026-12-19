@@ -152,6 +152,29 @@ def test_static_files_are_checked_again_on_every_load():
     assert "headset" not in r.text.lower() and "#374151" not in r.text
 
 
+def test_a_file_linked_by_its_hash_is_kept_a_year_and_any_other_is_checked_again():
+    """A lesson's CSS and scripts carry a hash of the file, not its time (on Vercel every file has the same time),
+    so the browser and Vercel's CDN keep them; an old or missing hash, or none, is checked again (no-cache)."""
+    import re
+    from fastapi.testclient import TestClient
+    import server
+    c = TestClient(server.app)
+    page = c.get("/learn/prompt").text
+    urls = re.findall(r'(?:src|href)="(/(?:static|skin)/[^"]+\?v=[^"]+)"', page)
+    assert any("style.css" in u for u in urls) and any("/skin/dark.css" in u for u in urls), urls
+    for u in urls:
+        assert re.search(r"\?v=[0-9a-f]{8,}$", u), u
+        r = c.get(u)
+        assert r.status_code == 200 and r.headers["cache-control"] == server.KEEP, (u, r.headers.get("cache-control"))
+    style = next(u for u in urls if "style.css" in u)
+    for stale in (style.split("?")[0], style.split("?")[0] + "?v=1540000000", style.split("?")[0] + "?v=0123456789"):
+        assert c.get(stale).headers["cache-control"] == "no-cache", stale
+    assert c.get("/skin/dark.css?v=0123456789").headers["cache-control"] == "no-cache"
+    assert c.get("/static/../server.py?v=0123456789").status_code == 404
+    v = server._hash(server.ROOT / "web" / "style.css")[:10]
+    assert server.asset("style.css") == f"/static/style.css?v={v}"
+
+
 def test_each_path_has_the_home_pages_icon_and_says_who_its_for_on_hover():
     """UAT row 616 (the owner, 2026-12-13): each path on Learn wears the home page's icon, and a tip on hover or
     keyboard focus says who it's for and what you'll learn, in the home page's own words. A phone has no hover."""

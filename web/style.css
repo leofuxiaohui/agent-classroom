@@ -54,6 +54,9 @@ body.kai-open #cl-hello { display: none; }
 .cl-top { position: absolute; inset: 0 0 auto; z-index: 3; pointer-events: none; }
 .cl-blur, .cl-blur span { position: absolute; inset: 0; pointer-events: none; }
 .cl-blur { bottom: -44px; }
+/* At the top of the chat nothing is under the header yet, so the blur stops at its edge: reaching 44px below it
+   blurred the first line of Penny's greeting on a phone (the iOS Simulator walk, 2026-12-18). Scrolled, it reaches down. */
+.cl-top:not(.small) .cl-blur { bottom: 0; }
 .cl-blur span:nth-child(1) { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
 .cl-blur span:nth-child(2) { -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), transparent calc(100% - 8px)); mask-image: linear-gradient(#000 calc(100% - 40px), transparent calc(100% - 8px)); }
 .cl-blur span:nth-child(3) { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask-image: linear-gradient(#000 calc(100% - 56px), transparent calc(100% - 18px)); mask-image: linear-gradient(#000 calc(100% - 56px), transparent calc(100% - 18px)); }
@@ -2873,6 +2876,11 @@ html.sheet-full body { background: var(--card); }
      its last button clear of it. */
   #cl-launch { width: 48px; height: 48px; right: max(14px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 66px); }
   #cl-launch .face.lg { width: 48px; height: 48px; font-size: 19px; }
+  /* Scrolling down a page, her button steps off the right edge (web/widget.js), then comes back. `translate`, not
+     `transform`, so it doesn't fight her hop. Less motion: it goes and comes back without the slide. */
+  #cl-launch { transition: translate .25s ease, opacity .25s ease; }
+  @media (prefers-reduced-motion: reduce) { #cl-launch { transition: none; } }
+  #cl-launch.tuck { translate: calc(100% + 24px) 0; opacity: 0; pointer-events: none; animation: none; }
   body:has(.tabs):has(#cl-launch) main { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
   /* The store's first two buttons keep their own width and stop short of the bubble's lane, so it never sits on
      Get help (the iOS Simulator pass, 2026-12-18). */

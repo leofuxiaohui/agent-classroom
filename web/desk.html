@@ -477,6 +477,7 @@
   window.addEventListener("chat-toggle", (e) => setRole(e.detail.open));
 
   window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id && id !== selected) pick(id); });
+  drawSteps();  // step 1 at once, before the tickets come: drawn only then, it pushed the desk down 231 px on a phone (2026-12-18)
   load(); loadCredits();
   setInterval(() => { load(); loadCredits(); }, 3000);
 })();

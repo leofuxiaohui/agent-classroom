@@ -45,3 +45,26 @@ def test_the_test_bench_comes_up_under_the_title_on_a_phone():
     assert ".ag-main { display: contents; }" in block and ".ag-main > .hero { order: 0; }" in block
     agent = read("agent.html")
     assert re.search(r'<div class="ag-main">\s*<section class="hero', agent), "the title has to be the main column's first child"
+
+
+# The second walk (2026-12-18, UAT row 774, scripts/uat/phone_pass2.py).
+
+def test_your_badges_say_checking_while_the_checks_run():
+    you = read("you.html")
+    assert 'failed ? "Not checked" : "Checking…"' in you  # not "–/–", which read as broken
+    assert '/${of ?? "–"}' not in you and "failed = true; me();" in you  # a failed check says so, not Checking… forever
+
+
+def test_pennys_first_line_starts_clear_of_the_header_blur():
+    css = read("style.css")
+    assert ".cl-blur { bottom: -44px; }" in css and ".cl-top:not(.small) .cl-blur { bottom: 0; }" in css
+
+
+def test_pennys_button_steps_aside_while_you_scroll_down_a_phone_page():
+    js, css = read("widget.js"), read("style.css")
+    assert 'launch.classList.toggle("tuck", on)' in js and 'matchMedia("(max-width: 860px)")' in js
+    rule = "#cl-launch.tuck { translate: calc(100% + 24px) 0;"
+    assert rule in css and phone_block(css, rule).startswith("@media (max-width: 860px)")
+    # less motion: no slide, and the rule comes after the slide's, or the slide wins (it did, on the first try)
+    slide = css.index("#cl-launch { transition: translate .25s")
+    assert css.index("@media (prefers-reduced-motion: reduce) { #cl-launch { transition: none; } }") > slide

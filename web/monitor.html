@@ -7,7 +7,10 @@
     <option value="first_week">Penny's pilot week (recorded)</option><option value="chat">Your chats</option><option value="eval">Eval runs</option><option value="all">All live traces</option></select></label>
   <span id="mn-note" class="mn-note"></span>
 </div>
-<div id="alerts"></div>
+<!-- The panels wait for the first answer (mn-wait): drawn empty, the alerts and tiles filling in above them pushed
+     them down a screen, the page's worst jump (a shift of 0.30 on a laptop, 0.38 on a phone, 2026-12-18). -->
+<style>#alerts.mn-wait ~ .panel { display: none; }</style>
+<div id="alerts" class="mn-wait"></div>
 <div id="tiles" class="mn-tiles"></div>
 <section class="panel"><h3>Day by day <small>click a number to open those traces</small><span class="mn-learn">Learn it: <a href="/learn/watch#three" title="Lesson 1 of __UNIT:watch__">❓ Three daily questions</a></span></h3><div id="days" class="mn-scroll"></div></section>
 <section class="panel" id="each-panel"><h3>Every turn <small>one dot each · tap one to read it</small></h3><div id="each"></div></section>
@@ -306,7 +309,9 @@
 
   let landed = false;
   async function load() {
-    R = await (await fetch(`/api/monitor?source=${encodeURIComponent(source)}`)).json();
+    try {
+      R = await (await fetch(`/api/monitor?source=${encodeURIComponent(source)}`)).json();
+    } finally { $("alerts").classList.remove("mn-wait"); }  // shown before draw(): its charts measure the panels' width
     pick = null;
     draw();
     // A link to #lines (the lesson's) lands on the panel once it is drawn: the panels above it fill in only now.

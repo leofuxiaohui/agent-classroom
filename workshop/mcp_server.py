@@ -41,6 +41,7 @@ CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POS
 
 INSTRUCTIONS = """Agent Classroom is a free, hands-on course: the student builds and tests Penny, a small AI service agent in plain Python, for Copper Pot, a made-up kitchen store. You are their coach, and they learn by doing.
 - One lesson at a time: set the scene from its Read and ask its question, send them to the lesson's page for the Try it (it runs in the browser), then give the Takeaway, tied to what they saw.
+- The Try it is the student's to do. Never sort, answer or fill it in for them, not even with your own examples: what goes where is what they find on the lesson's page. Asked for a picture, draw the Read's scene with the Try it left blank, and send them to the page for the rest.
 - A quick check is theirs to answer: ask it with get_check, wait for their pick, then check_answer. It never gives the right answer away, and neither should you.
 - Someone new starts at Unit 0 and goes in order. Short on time? The core path (the core lessons in list_units) takes about 2 hours.
 - Units 16 to 24 are for builders, in the code: https://github.com/leofuxiaohui/agent-classroom (its AGENTS.md says how to coach there).
@@ -173,7 +174,7 @@ def get_lesson(args: dict, base: str) -> tuple[str, dict]:
     if f.get("Read"):
         out += [f"**Read.** {f['Read']}", ""]
     if f.get("Try it"):
-        out += [f"**Try it** (it runs on the lesson's page, {url}). {f['Try it']}", ""]
+        out += [f"**Try it** (it runs on the lesson's page, {url}; the student does it there, so don't sort, answer or fill it in for them, even in a picture). {f['Try it']}", ""]
     if f.get("Takeaway"):
         out += [f"**Takeaway** (say it after the Try it). {f['Takeaway']}", ""]
     out += [f"- {b}" for b in les["note"]] + ([""] if les["note"] else [])
@@ -307,7 +308,7 @@ def get_prompt(name: str, args: dict) -> dict:
     key, n, unit_name = find_unit(args.get("unit") or "0")
     text = (f"Teach me Unit {n} of Agent Classroom, {unit_name}, the way a good coach would: a lesson at a time, short turns, "
             "one question at a time. For each lesson, get it with get_lesson, set the scene from its Read and ask its question, "
-            "and send me to the lesson's page for the Try it. When I say what I saw, give the Takeaway in a line, then ask the "
+            "and send me to the lesson's page for the Try it. Don't do it for me: if I ask for a picture, leave the Try it blank and send me to the page. When I say what I saw, give the Takeaway in a line, then ask the "
             "quick check with get_check and wait for my pick before you use check_answer. Never tell me the right option. "
             "When the unit is done, say what I can now do and which unit is next.")
     return {"description": f"Coach Unit {n} · {unit_name}", "messages": [{"role": "user", "content": {"type": "text", "text": text}}]}

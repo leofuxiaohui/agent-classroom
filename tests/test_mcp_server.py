@@ -36,6 +36,16 @@ def test_initialize_speaks_the_clients_version_and_says_how_to_coach():
     assert newer == mcp.VERSIONS[0]  # one it doesn't know: its newest, and the client decides
 
 
+def test_the_try_it_stays_the_students_to_do():
+    """Asked to "visualize it", Claude Duet drew Unit 0's sorter with two real cards already sorted (2026-12-19), and
+    a ChatGPT Dot did the same. The instructions, every lesson and the prompt say the Try it isn't the agent's to do."""
+    init = rpc("initialize", {"protocolVersion": "2025-06-18"})["result"]["instructions"]
+    assert "Never sort, answer or fill it in for them" in init and "Try it left blank" in init
+    assert "don't sort, answer or fill it in for them, even in a picture" in tool("get_lesson", unit="plan", lesson="1")["content"][0]["text"]
+    prompt = rpc("prompts/get", {"name": "teach_unit", "arguments": {"unit": "0"}})["result"]["messages"][0]["content"]["text"]
+    assert "leave the Try it blank" in prompt
+
+
 def test_a_notification_gets_no_reply_and_ping_answers():
     r = client.post("/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"})
     assert r.status_code == 202 and r.content == b""

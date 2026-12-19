@@ -97,7 +97,7 @@ def test_the_routes_serve_css():
         assert ':where([data-skin="dark"]' in r.text
     assert client.get("/skin/style.css").status_code in (404, 422)
     page = client.get("/units").text
-    assert re.search(r'href="/skin/dark\.css\?v=\d+"', page) and re.search(r'href="/skin/skins\.css\?v=\d+"', page)
+    assert re.search(r'href="/skin/dark\.css\?v=[0-9a-f]{10}"', page) and re.search(r'href="/skin/skins\.css\?v=[0-9a-f]{10}"', page)
 
 
 def test_it_is_quick():

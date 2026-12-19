@@ -196,6 +196,18 @@ def test_someone_elses_eval_run_is_a_404(site):
         runs._jobs.pop(job["id"])
 
 
+def test_css_and_scripts_set_no_cookie_so_the_cdn_keeps_them(site):
+    """Vercel's CDN never keeps a response that sets a cookie: the files every page loads send none."""
+    import re
+    c = TestClient(server.app)
+    page = c.get("/learn/prompt").text
+    urls = re.findall(r'(?:src|href)="(/(?:static|skin)/[^"]+\?v=[^"]+)"', page)
+    assert any(u.startswith("/skin/") for u in urls) and any(u.startswith("/static/") for u in urls)
+    for u in urls:
+        r = TestClient(server.app).get(u)
+        assert r.status_code == 200 and "set-cookie" not in r.headers and r.headers["cache-control"] == server.KEEP, u
+
+
 def test_laptop_mode_changes_nothing(monkeypatch):
     monkeypatch.setattr(hosted, "HOSTED", False)
     c = TestClient(server.app)

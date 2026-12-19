@@ -112,6 +112,23 @@
     bench.append(panel);
   } else document.body.append(launch, panel);
 
+  // On a phone her button steps off the right edge while you scroll down, so it doesn't sit on the › of a row, and
+  // comes back when you scroll up, stop for a moment or reach the end (the iOS Simulator walk, 2026-12-18).
+  if (!bench) {
+    const phone = matchMedia("(max-width: 860px)");
+    let lastY = scrollY, rest = 0;
+    const tuck = (on) => launch.classList.toggle("tuck", on);
+    addEventListener("scroll", () => {
+      const y = scrollY, end = y + innerHeight >= document.documentElement.scrollHeight - 40;
+      clearTimeout(rest);
+      if (!phone.matches || panel.classList.contains("open")) return tuck(false);
+      if (y > lastY + 4 && y > 120 && !end) tuck(true);
+      else if (y < lastY - 4 || end) tuck(false);
+      lastY = y;
+      rest = setTimeout(() => tuck(false), 900);
+    }, { passive: true });
+  }
+
   // The first time you open the store, Penny says hello from a bubble by her button, once per browser (cl.hello).
   // Tap it to open the chat, or ✕ to put it away; it goes by itself after a few seconds too.
   const bubble = Object.assign(document.createElement("div"), { id: "cl-hello", hidden: true });

@@ -96,7 +96,7 @@ def test_a_redrawn_face_gets_a_new_address():
 def test_see_your_badges_lands_on_the_badges_once_the_shelf_is_filled():
     # The browser jumps to #badges-h before /api/progress fills the shelf, when the page is too short to bring the
     # heading up (a phone landed with it half way down), so the page goes there again once, after the first fill.
-    assert "let card = null, landed = false;" in YOU
+    assert "let card = null, landed = false, failed = false;" in YOU
     assert 'if (!landed) { landed = true; const at = location.hash ? document.getElementById(location.hash.slice(1)) : null; at?.scrollIntoView({ block: "start" }); }' in YOU
 
 

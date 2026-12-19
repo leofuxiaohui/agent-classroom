@@ -1318,7 +1318,7 @@ def test_back_closes_a_full_screen_panel_and_only_sheet_js_touches_the_history()
 def test_the_agent_page_has_penny_on_a_test_bench_not_a_bubble(api):
     page = api.get("/agent").text
     assert 'id="bench"' in page and 'id="bench-go"' in page and "Test bench" in page
-    assert '"go": {"text": "Want to try Penny now?", "link": "Chat on the Website", "href": "/shop"}' in page  # the lock card
+    assert '"go": {"text": "Want to try Penny now?", "link": "Chat in the store", "href": "/shop"}' in page  # the lock card
     for href in ("/traces", "/monitor"):
         assert "Need a new trace?" in api.get(href).text and 'href="/agent#bench"' in api.get(href).text, href
     widget = (ROOT / "web" / "widget.js").read_text(encoding="utf-8")
@@ -1669,6 +1669,11 @@ def test_the_learn_tab_opens_a_list_of_units_and_your_progress(api):
     assert '<h1 class="sr">Learn</h1>' in src  # the tab says Learn: the heading is for screen readers only
     # A group keeps its name as written, open or folded: no capitals when it opens.
     assert "text-transform: uppercase" not in src.split('.un-group[aria-expanded="true"] {')[1].split("}")[0]
+    # A phone's group opens in place: drawing the list again took the tapped button away, and iOS Safari then sent
+    # the page back to the top (the owner, 2026-12-18). So the .un-group tap returns before draw() (UAT row 773).
+    tap = src.split('list.addEventListener("click"')[1].split("});")[0]
+    at = tap.index('b.matches(".un-group")')
+    assert at < tap.index("return;", at) < tap.index("draw();")
     # A unit hides the tab bar on a phone, so it has its own ways back to Learn: ✕ on top of every lesson, the foot
     # of the lesson list, and Back to Learn when the unit ends. Back a lesson moves to ‹ in the bottom bar.
     lesson = (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")

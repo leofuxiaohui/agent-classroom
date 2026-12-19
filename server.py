@@ -64,8 +64,7 @@ def _dark_href(name: str = "dark.css") -> str:
     """/skin/dark.css (style.css's colors turned for the Dark look) or /skin/skins.css (skins.css with its own turned
     colors, workshop/dark.py), with a version that changes when the file or the maker does."""
     src = "style.css" if name == "dark.css" else "skins.css"
-    v = max(int((ROOT / "web" / src).stat().st_mtime), int(Path(dark.__file__).stat().st_mtime))
-    return f"/skin/{name}?v={v}"
+    return f"/skin/{name}?v={_hash(ROOT / 'web' / src)[:5]}{_hash(Path(dark.__file__))[:5]}"
 
 
 @functools.lru_cache(maxsize=8)
@@ -76,20 +75,56 @@ def _dark_sheet(name: str, v: str) -> str:
 
 
 @app.get("/skin/{name}")
-def dark_sheet(name: Literal["dark.css", "skins.css"]):
+def dark_sheet(name: Literal["dark.css", "skins.css"], v: str = ""):
     """The looks' CSS: style.css's hard-coded colors turned for the Dark look (inert unless <html data-skin="dark">),
-    and skins.css with its own colors turned the same way, just before its hand-written Dark rules."""
-    v = _dark_href(name).split("=")[1]
-    return PlainTextResponse(_dark_sheet(name, v), media_type="text/css", headers={"Cache-Control": "no-cache"})
+    and skins.css with its own colors turned the same way, just before its hand-written Dark rules. Kept for a year
+    when asked for by its current version, like a file under /static."""
+    now = _dark_href(name).split("=")[1]
+    return PlainTextResponse(_dark_sheet(name, now), media_type="text/css", headers={"Cache-Control": KEEP if v == now else "no-cache"})
+
+
+# A file asked for by its content's hash (asset(), seo.stamp_art, chef's tools) never changes under that address, so
+# the browser keeps it a year and Vercel's CDN serves it from the edge (s-maxage; each deploy has its own cache). Before
+# this, every page checked each of its 20 to 60 files again with the Python function: the Dark sheet alone held up
+# a lesson's first paint by half a second on agentclassroom.dev (2026-12-18).
+KEEP = "public, max-age=31536000, s-maxage=31536000, immutable"
+
+
+@functools.lru_cache(maxsize=1024)
+def _hash_of(path: str, mtime_ns: int, size: int) -> str:
+    import hashlib
+    b = Path(path).read_bytes()
+    return hashlib.sha1(b).hexdigest() + hashlib.sha256(b).hexdigest()
+
+
+def _hash(f: Path) -> str:
+    """The file's sha1 then its sha256, in hex: worked out again only when the file changes."""
+    st = f.stat()
+    return _hash_of(str(f), st.st_mtime_ns, st.st_size)
+
+
+def _current(path: str, v: str) -> bool:
+    """True when v is the hash /static/<file> is linked with today: sha1 (asset(), stamp_art) or sha256 (chef's tools)."""
+    web = (ROOT / "web").resolve()
+    f = (web / path.removeprefix("/static/")).resolve()
+    if len(v) < 8 or not f.is_relative_to(web) or not f.is_file():
+        return False
+    h = _hash(f)
+    return h[:40].startswith(v) or h[40:].startswith(v)
 
 
 @app.middleware("http")
 async def fresh_static(request, call_next):
-    """A file under /static is checked again on every load (a 304 when it's unchanged), so a browser never keeps an old
-    face or an old script after an update: with no Cache-Control, Chrome kept you.svg's headset (the owner, 2026-12-13)."""
+    """A file under /static without its current hash is checked again on every load (a 304 when it's unchanged), so a
+    browser never keeps an old face or an old script after an update: with no Cache-Control, Chrome kept you.svg's
+    headset (the owner, 2026-12-13). With its current hash (?v=) it's kept a year (KEEP)."""
     resp = await call_next(request)
     if request.url.path.startswith("/static/"):
-        resp.headers.setdefault("Cache-Control", "no-cache")
+        v = request.query_params.get("v", "")
+        if resp.status_code == 200 and v and _current(request.url.path, v):
+            resp.headers["Cache-Control"] = KEEP
+        else:
+            resp.headers.setdefault("Cache-Control", "no-cache")
     if seo.kept_out(request.url.path):  # the made-up store: read, followed, never listed (seo.STORE)
         resp.headers["X-Robots-Tag"] = seo.NOINDEX
     return resp
@@ -176,8 +211,9 @@ HELP_ICON = {  # the Help center's category icons, 24x24 lines in the panel's co
 # ---- pages --------------------------------------------------------------------
 
 def asset(name: str) -> str:
-    """URL with the file's change time, so browsers never run a stale copy after an edit."""
-    return f"/static/{name}?v={int((ROOT / 'web' / name).stat().st_mtime)}"
+    """URL with a hash of the file, so browsers never run a stale copy after an edit and keep this one a year (KEEP).
+    A hash, not the file's time: on Vercel every file has the same time, so ?v= never changed from one deploy to the next."""
+    return f"/static/{name}?v={_hash(ROOT / 'web' / name)[:10]}"
 
 
 APP_NAME = "Agent Classroom"
@@ -254,7 +290,7 @@ def _preview(href: str) -> str:
     args = {"key": href.strip("/"), "unit": _preview_from(href), "at": at,
             "title": title.format(bot=bot), "text": text.format(bot=bot)}
     if href == "/agent":  # her face on the card, and where to chat with her before the test bench unlocks
-        args |= {"who": bot, "go": {"text": f"Want to try {bot} now?", "link": "Chat on the Website", "href": "/shop"}}
+        args |= {"who": bot, "go": {"text": f"Want to try {bot} now?", "link": "Chat in the store", "href": "/shop"}}  # the phone's tab says Store, the sidebar Website: "store" reads right on both
     return f"<script>XP.later({json.dumps(args).replace('</', '<\\/')});</script>"
 
 
@@ -365,10 +401,12 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
     # button says it holds both.
     has_tour = not on_site and "window.PAGE_TOUR" in body
     page_tour = f'\n<script src="{asset("tour.js")}"></script>' if has_tour else ""
+    # The face's room (a .face.sm, 36 px) is kept before kai.js draws it: on a phone the button grew from 35 to 51 px
+    # and the page under it jumped (2026-12-18).
     coach = ('<button type="button" class="kai-ask" id="tour-open" aria-haspopup="dialog" aria-controls="tour">'
-             '<span class="kai-face"></span><span><b>Store tour</b><small>Five cards with Kai</small></span></button>' if on_site else
+             '<span class="kai-face" style="min-width:36px;min-height:36px"></span><span><b>Store tour</b><small>Five cards with Kai</small></span></button>' if on_site else
              '<button type="button" class="kai-ask" id="kai-open" aria-haspopup="dialog" aria-controls="kai-panel">'
-             f'<span class="kai-face"></span><span><b>Ask Kai</b><small>{"Tour or a question" if has_tour else "Your coach"}</small></span></button>')
+             f'<span class="kai-face" style="min-width:36px;min-height:36px"></span><span><b>Ask Kai</b><small>{"Tour or a question" if has_tour else "Your coach"}</small></span></button>')
     if widget:
         info = {"name": b["name"], "assistant": b.get("assistant_name", "the assistant")}
         script += (f'<script>window.STORE = {json.dumps(info)};</script>'

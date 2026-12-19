@@ -222,6 +222,7 @@
   const minsOf = (l) => l.mins || Number(localStorage.getItem(`learn.mins.${l.id}`)) || 0;
   const wideQ = matchMedia("(min-width: 861px)");  // the sidebar's breakpoint: style.css switches at 860px
   const opened = new Map();  // groups you open or fold stay that way while you're on the page (a phone's, and Grow's on a laptop)
+  const counts = new Map();  // a phone group's count, open and folded, so a tap changes it in place
 
   // Your path, the home page's three: the ★ core path, the 16 units of the Basic certificate, or all 25. Saved in
   // learn.path (web/xp.js reads it too, so Continue follows it); none saved is AI Product Builder, the Basic certificate.
@@ -346,8 +347,8 @@
           <ul class="un-rows" id="un-${key}">${ls.map(row).join("")}</ul>${tail}</section>`;
       }
       const open = opened.has(key) ? opened.get(key) : mine;
-      const count = open ? `${n} of ${ls.length}` : finished ? `${ico("check")}Done` :
-`${ls.length} unit${ls.length === 1 ? "" : "s"}`;
+      counts.set(key, [`${n} of ${ls.length}`, finished ? `${ico("check")}Done` : `${ls.length} unit${ls.length === 1 ? "" : "s"}`]);
+      const count = counts.get(key)[open ? 0 : 1];
       return `<section class="${cls}" data-key="${key}">${st}<button type="button" class="un-group ${finished ? "un-ok" : ""}" aria-expanded="${open}" aria-controls="un-${key}" data-key="${key}"><b>${name}${key === "grow" ? " · Advanced" : ""}</b><span>${count}</span></button>
         <ul class="un-rows" id="un-${key}" ${open ? "" : "hidden"}>${ls.map(row).join("")}</ul>${tail}</section>`;
     };
@@ -358,7 +359,16 @@
   list.addEventListener("click", (e) => {
     const b = e.target.closest(".un-group, .un-fold");
     if (!b) return;
-    opened.set(b.dataset.key, b.getAttribute("aria-expanded") !== "true");
+    const open = b.getAttribute("aria-expanded") !== "true";
+    opened.set(b.dataset.key, open);
+    if (b.matches(".un-group")) {
+      // A phone's group opens where it is: drawing the list again took the tapped button away, and iOS Safari then
+      // sent the page back to the top (the owner, 2026-12-18: "why when i click the unit ... the view went back to the top?").
+      b.setAttribute("aria-expanded", open);
+      b.querySelector("span").innerHTML = counts.get(b.dataset.key)[open ? 0 : 1];
+      document.getElementById(`un-${b.dataset.key}`).hidden = !open;
+      return;
+    }
     draw();
     // Folded on a phone, focus stays on the group's button; Grow opened on a laptop, it goes to its first unit.
     (list.querySelector(`.un-group[data-key="${b.dataset.key}"]`) || list.querySelector(`#un-${b.dataset.key} a`))?.focus({ preventScroll: true });
