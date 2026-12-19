@@ -308,6 +308,15 @@ RAG_EMBEDS = 60                   # embeddings of a typed question or pasted tex
 TRACE_RUNS_DAY = 5
 TRACE_RUNS_IP_DAY = 20
 
+# Natural voice (agent/natural_voice.py): ElevenLabs reads every spoken answer of Kai's and Penny's, and each clip costs
+# credits (about 0.2 a character; a clip is at most 500 characters, a spoken answer one to three clips). So clips get
+# a count of their own, a UTC day: VOICE_CLIPS_DAY a visitor, VOICE_CLIPS_IP_DAY an address, VOICE_CLIPS_SITE_DAY in
+# all. Past one, the page reads the rest of the day with the browser's free voice. The key's own monthly credit cap,
+# which ElevenLabs enforces, is the last stop.
+VOICE_CLIPS_DAY = 60
+VOICE_CLIPS_IP_DAY = 150
+VOICE_CLIPS_SITE_DAY = 400
+
 
 # ---- the model: only the ones set up in .env --------------------------------------
 # A request may name a model (the Agent page's Model switch, a lesson's call, the judge lesson), but only one
@@ -337,6 +346,10 @@ LIMIT_WORDS = {
     "trace_ip": "Your network has used today's live runs. Every sample run still replays, and live runs start again at "
                 "midnight UTC.",
     "embeds": "That's a lot of searches in a few minutes. Try again shortly; keyword search still works.",
+    "voice": "You've used today's natural voice. The browser's voice reads answers until midnight UTC.",
+    "voice_ip": "Your network has used today's natural voice. The browser's voice reads answers until midnight UTC.",
+    "voice_site": "The course has used today's natural voice for everyone. The browser's voice reads answers until "
+                  "midnight UTC.",
 }
 
 

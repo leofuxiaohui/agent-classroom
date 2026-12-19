@@ -1051,7 +1051,7 @@
     btn.setAttribute("aria-pressed", String(!!state));
     const label = state === "speaking" ? `Stop ${who}` : state ? "Stop talking" : `Talk to ${who}`;
     btn.setAttribute("aria-label", label);
-    btn.title = !state && v?.voice ? `${label} (${who} speaks with: ${v.voice.name})` : label;
+    btn.title = !state && Speech.named(v) ? `${label} (${who} speaks with: ${Speech.named(v)})` : label;
   };
 
   // ---- Penny, live: the real agent on the real model, signed in as a demo customer, in a sandbox of her own ----
@@ -1608,8 +1608,8 @@
   $("#ld-k-form").addEventListener("submit", (e) => { e.preventDefault(); ask(kIn.value); });
 
   // Sign in (the hosted site only: on a laptop /api/me says offered: false and the bar stays as it is). Signed out, an
-  // outlined Sign in pill opens /signin; signed in, your face (the one you picked on Your progress) opens a menu with
-  // where you are, Continue, Your progress and Sign out. Below 920 the same sit at the top of the menu.
+  // outlined Sign in pill opens /signin; signed in, your Google photo (else the face you picked on Your progress) opens
+  // a menu with your name, Continue, Your progress and Sign out. Below 920 the same sit at the top of the menu.
   fetch("/api/me").then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((me) => {
     if (!me.offered) return;
     const box = $("#ld-acct"), inMenu = $("#ld-macct"), go = $(".ld-top a[data-go]")?.getAttribute("href") || "/units";
@@ -1617,10 +1617,13 @@
     if (!/^you(-[a-z]+)?$/.test(look)) look = "you";
     if (me.signed_in) {
       const name = me.name || me.email, links = `<a href="${esc(go)}">Continue the course</a><a href="/you">Your progress</a><button type="button" data-out>Sign out</button>`;
-      box.innerHTML = `<details class="ld-me"><summary aria-label="${esc(name)}: your account" title="${esc(name)}"><img src="/static/art/${look}-paper.svg" alt="" width="38" height="38"></summary>`
+      box.innerHTML = `<details class="ld-me"><summary aria-label="${esc(name)}: your account" title="${esc(name)}">${me.picture
+        ? `<img src="${esc(me.picture)}" referrerpolicy="no-referrer" data-look="${look}" alt="" width="38" height="38">`
+        : `<img src="/static/art/${look}-paper.svg" alt="" width="38" height="38">`}</summary>`
         + `<div class="ld-me-menu"><p><b>${esc(me.name || "Signed in")}</b><span>${esc(me.email)}</span></p>${links}</div></details>`;
       inMenu.innerHTML = `<small>Signed in as ${esc(me.email)}</small>${links}<hr>`;
-      const me_ = box.querySelector(".ld-me");
+      const me_ = box.querySelector(".ld-me"), pic = me_.querySelector("img[data-look]");
+      if (pic) pic.addEventListener("error", () => { pic.src = `/static/art/${pic.dataset.look}-paper.svg`; pic.removeAttribute("data-look"); }, { once: true });
       document.addEventListener("click", (e) => { if (me_.open && !me_.contains(e.target)) me_.open = false; });
       document.addEventListener("keydown", (e) => { if (e.key === "Escape" && me_.open) { me_.open = false; me_.querySelector("summary").focus(); } });
       document.querySelectorAll("[data-out]").forEach((b) => b.addEventListener("click", async () => {

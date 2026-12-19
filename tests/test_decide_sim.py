@@ -172,7 +172,7 @@ def test_step_two_asks_who_should_grade_and_offers_three_plans():
     assert 'if (b.dataset.way === "both") S.both = { lo, hi };' in JS  # plan 3 puts its row back at 0.10 and 0.90
     # the result box: a sentence and three numbers, each plan's own cost and wait, as the table's rows
     assert 'class="dm-board" aria-live="polite"><p class="dm-verdict" id="verdict"></p><div class="dm-tiles" id="tiles">' in page
-    assert "The judge reads all ${n} replies, so each one waits for it to write." in JS
+    assert '" But every reply waits for the judge to write."' in JS
     assert 'w === "judge" ? [D.cost.judge, D.seconds.judge] : w === "decide" ? [D.cost.decide, D.seconds.decide] : [m.cost, m.wait]' in JS
     assert '"failing replies get through"' in JS and "As strict as plan 1, close to plan 2's cost." in JS
     assert '<details class="dm-all"><summary>The three plans side by side</summary>' in page
@@ -293,10 +293,30 @@ def test_step_two_opens_on_the_race_and_names_the_close_call_by_its_pill():
     # The owner: "i still don't understand Who should grade all 42 part". It opened on 42 dots with no tie to the one reply
     # just raced, and its tag said "Sam's reply" where the pills say Close call. Now its lead starts from the race, and the
     # reply you can race goes by its pill's name on the tag and in the result box.
-    assert "`The race graded one reply. Penny writes thousands, so here are ${ROWS.length} that people graded by hand," in JS
+    assert '"Start with the reply you raced." : `Start with the <b>${esc(pill(SAVED) || named(SAVED))}</b> from the race.`' in JS
     assert "const named = (r) => (pill(r) ? `the ${pill(r)}` : `${r.who}'s reply`);" in JS
     assert "${esc(pill(SAVED) || named(SAVED))} · ${" in JS and "The judge catches ${esc(named(SAVED))}: no failing reply gets through." in JS
     assert "scored ${f2(r.p)}, so it gets through, though people failed it" in JS
     assert any(p["id"] == "h12_day_one" and p["name"] == "Close call" for p in _blob()["picks"]), "the tagged reply is one you can race"
     css = (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
     assert ".dm-zones .thin { color: transparent; }" in css, "a band too thin for its words showed 'Code fails thes'"
+
+
+def test_step_two_shows_each_plan_on_the_close_call_then_the_piles_and_folds_the_dots():
+    # The owner, a third time: "still don't understand step 2". It opened on 42 dots. Now each plan is a card saying what it
+    # does with the Close call (caught or not, its cost), the piles under them show who grades which, and the dots fold.
+    page = _page()
+    assert "function onClose(k, lo, hi) {" in JS and '${caught ? "✓ Caught" : "✗ Gets through"}' in JS
+    assert '${k === "both" ? `<span class="dm-wb">Best of both</span>` : ""}' in JS
+    assert 'P[grade(r.p, lo, hi)].push(r)' in JS  # the piles sort by the same rule as the dots and the table
+    assert all(w in JS for w in ('"Code fails them"', '"🧑‍⚖️ The judge reads them"', '"Code passes them"'))
+    assert page.index('id="wayBtns"') < page.index('id="flow"') < page.index('id="verdict"') < page.index('id="plotFold"') < page.index('id="swarm"')
+    assert '<details class="dm-all" id="plotFold"><summary>See every reply as a dot, and move the cut-offs</summary>' in page
+    # a closed fold has no width: the dots are laid out once it opens, never at 0 px
+    assert 'if ($("#plotFold").open) plot();' in JS and '$("#plotFold").ontoggle = () => { if ($("#plotFold").open) { place = null; plot(); } };' in JS
+    # .dm-flow is the page's own column (decide.css): the piles took it once and squeezed every step to 44 px
+    assert 'class="dm-sort" id="flow"' in page and page.count('class="dm-flow"') == 1
+    w, saved = decide_sim.ways(), [r for r in _blob()["rows"] if r["label"] == "fail" and r["p"] >= 0.5 and r["judge"]["verdict"] == "fail"][0]
+    lo, hi = _blob()["lo"], _blob()["hi"]
+    assert saved["judge"]["verdict"] == "fail" and saved["p"] >= 0.5 and lo <= saved["p"] <= hi  # caught, gets through, caught
+    assert w["judge"]["missed"] == 0 and w["decide"]["missed"] == 1 and w["both"]["missed"] == 0

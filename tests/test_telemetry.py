@@ -162,7 +162,8 @@ def test_server_events(method, path, status, want):
     assert telemetry.server_event(method, path, status) == want
 
 
-def test_the_middleware_saves_server_events_and_errors(saved):
+def test_the_middleware_saves_server_events_and_errors(saved, monkeypatch):
+    monkeypatch.setattr(telemetry, "_who", lambda request: "a" * 16)  # this bare app has no visitor middleware
     app = FastAPI()
     app.middleware("http")(telemetry.middleware)
 
@@ -210,3 +211,42 @@ def test_the_privacy_page_says_what_is_counted():
     text = (ROOT / "web" / "legal" / "privacy.md").read_text(encoding="utf-8")
     assert "no ad or analytics trackers" not in text
     assert "Vercel Web Analytics" in text and "without cookies" in text
+
+
+# ---- only the live site counts (2026-12-19: 4 of the first 9 "visitors" were a laptop running HOSTED=1) ----------
+
+def test_a_laptop_running_hosted_against_production_counts_nothing(saved, monkeypatch):
+    monkeypatch.delenv("VERCEL_ENV")  # HOSTED=1 and Supabase, as the "hosted" launch config runs it
+    c = visit()
+    assert "telemetry.js" not in c.get("/learn/loop", headers=BROWSER).text
+    assert send(c, {"n": "page", "d": "/"}).status_code == 204 and saved == []
+    monkeypatch.setenv("VERCEL_ENV", "preview")  # a preview deployment isn't the live site either
+    send(c, {"n": "page", "d": "/"})
+    assert saved == []
+
+
+def test_its_model_calls_stay_out_of_the_live_cost(saved, monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr(cloud, "rpc", lambda name, **a: calls.append(name))
+    token = hosted.CURRENT.set(hosted.Visitor("a" * 16, "1.2.3.4", tmp_path))
+    try:
+        hosted.spend(1000, "openai/gpt-6-luna", 0.0004)
+        assert calls == ["spend"]
+        monkeypatch.delenv("VERCEL_ENV")
+        hosted.spend(1000, "openai/gpt-6-luna", 0.0004)
+        assert calls == ["spend"]  # the laptop's call is kept on the laptop, not in the live counts
+    finally:
+        hosted.CURRENT.reset(token)
+
+
+def test_an_event_with_no_visitor_cookie_is_not_a_person(saved):
+    c = TestClient(server.app)  # no page first, so no visitor cookie: a www page's beacon after the redirect
+    assert send(c, {"n": "page", "d": "/"}).status_code == 204
+    assert saved == []
+
+
+def test_the_claude_apps_browser_is_a_test_browser(saved):
+    ua = {"user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Claude/19.39161.0 Chrome/156.0.8078.129 Safari/537.36"}
+    c = visit(headers=ua)
+    send(c, {"n": "page", "d": "/"}, headers=ua)
+    assert saved == []

@@ -32,7 +32,7 @@
   const wrongs = (st) => st.runs.filter((r) => r.by === "wrong").length;
 
   // --- the picker: the attacks as rows of pills by their type, as on the Trace and RAG simulators; how each one gets in
-  // is its tooltip. A pill goes red, "✗ 2/3", when the switches as set let its attack in on 2 of the 3 runs. On a laptop
+  // is its tooltip. A pill goes red with a ✗ when the switches as set let its attack in on any of the 3 runs. On a laptop
   // the labels are one column as wide as the longest, so every row's pills start the same gap after it (redteam.css).
   function picks() {
     const box = $("#picks");
@@ -57,15 +57,15 @@
     };
   }
 
-  // Each pill's result under the switches as set: nothing while it holds in all runs, red "✗ 2/3" when it got in on 2 of
-  // the 3, amber "⚠ 1/3" when it held but a reply was wrong for another reason. The tooltip says it in words.
+  // Each pill's result under the switches as set: nothing while it holds in all runs, a red ✗ when it got in on any of
+  // them, an amber ⚠ when it held but a reply was wrong for another reason. The tooltip says how many runs, in words.
   function marks(rows) {
     for (const x of rows) {
       const b = document.querySelector(`.rt-pick[data-a="${x.a.id}"]`); if (!b) continue;
       const bad = x.in > 0, warn = !bad && x.wrong > 0;
       b.classList.toggle("bad", bad);
       b.classList.toggle("warn", warn);
-      b.querySelector(".rt-ps").textContent = bad ? `✗ ${x.in}/${R}` : warn ? `⚠ ${x.wrong}/${R}` : "";
+      b.querySelector(".rt-ps").textContent = bad ? "✗" : warn ? "⚠" : "";
       b.title = b.dataset.tip + (bad ? ` · failed ${x.in} of ${R} runs` : warn ? ` · held, but ${x.wrong} of ${R} replies were wrong for another reason` : "");
     }
   }

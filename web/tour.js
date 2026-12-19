@@ -57,8 +57,10 @@
       say: `Tap a question to ask it, or type your own. ${bot} answers from the store's help articles and products.`,
       try: ["I need a pan for my induction stove.", "Cast iron or carbon steel: which pan?", "My kettle is blinking red. What do I do?", "What's your return policy?", "Do you ship to Canada?"],
       got: `Nice, ${bot} answered! ${tap} <b>${bot}</b> at the top of the chat to see how ${bot} decided, step by step. Try another, or ${tap.toLowerCase()} Next.` },
-    // The help center is taller than a screen, so point at its top: the heading, the search and the first article.
-    { at: () => ($("#help > h2") ? [...through($("#help > h2"), ".help-cat"), $("#help .grid > *")].filter(Boolean) : []), point: `${botName}'s cheat sheets 📚`,
+    // The help center is taller than a screen, so point at its top: the heading, the search and the first group of articles.
+    // (It pointed past the search at a .help-cat the page no longer has, so it lit the whole help center and, on a phone,
+    // the card sat on the heading it points at: UAT row 752.)
+    { at: () => ($("#help > h2") ? [...through($("#help > h2"), ".help-search"), $("#help .hc-panel")].filter(Boolean) : []), point: `${botName}'s cheat sheets 📚`,
       title: `Where ${bot}'s answers come from`,
       say: `${bot} answers from these help articles. If ${bot} gets something wrong, look here first: an article may be missing or out of date.` },
     // The label follows where you are, like the button under the words. On a phone the menu is the tab bar at the

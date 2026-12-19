@@ -31,7 +31,7 @@ from typing import Literal
 import markdown
 import yaml
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -39,7 +39,7 @@ from pydantic import BaseModel, Field
 
 import phone
 import seo
-from agent import accounts, assist, business, conversations, demo, guardrails, helpdesk, hosted, knowledge, llm, telemetry, tools, trace, vectors, voice
+from agent import accounts, assist, business, conversations, demo, guardrails, helpdesk, hosted, knowledge, llm, natural_voice, telemetry, tools, trace, vectors, voice
 from agent.config import LLM, ROOT, STORE, Switches
 from agent.loop import PROMPT_FILE, run_turn, system_prompt
 from agent import loop as agent_loop
@@ -1363,6 +1363,32 @@ async def usage_event(request: Request):
             body = None
         await run_in_threadpool(telemetry.from_browser, body, request)
     return Response(status_code=204)
+
+
+@app.get("/api/voice")
+def natural_voice_on():
+    """Can Kai and Penny speak with ElevenLabs here (agent/natural_voice.py)? Only with ELEVENLABS_API_KEY set."""
+    return {"natural": natural_voice.on(), "names": natural_voice.NAMES, "max_chars": natural_voice.MAX_CHARS}
+
+
+@app.get("/api/voice/{who}")
+def natural_voice_clip(who: Literal["kai", "penny"], text: str = Query(min_length=1, max_length=2000)):
+    """One clip of Kai or Penny saying text, as MP3. 503 when ElevenLabs gives none, 429 past today's clips: either
+    way web/speech.js reads it with the browser's voice instead."""
+    if not natural_voice.on():
+        raise HTTPException(404, "Natural voice is off here: no ELEVENLABS_API_KEY.")
+    text = natural_voice.clean(text)
+    if not text or len(text) > natural_voice.MAX_CHARS:
+        raise HTTPException(400, f"A clip is 1 to {natural_voice.MAX_CHARS} characters.")
+    hosted.voice_clip()  # OverLimit: a 429 (over_limit below)
+    try:
+        audio = natural_voice.clip(who, text)
+    except natural_voice.VoiceError as exc:
+        hosted.voice_refund()
+        print(f"natural voice: {exc}")
+        raise HTTPException(503, "No natural voice right now.") from exc
+    # The same words in the same voice play again from the browser's cache, at no cost.
+    return StreamingResponse(audio, media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @app.post("/api/kai")

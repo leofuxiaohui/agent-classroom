@@ -3,6 +3,7 @@ that lasts, so a student's copy, the day's counts, the Run buttons' runs and Sig
 
 These tests never reach Supabase: FakeCloud stands in for it, in memory, with the same functions agent/hosted.sql
 defines. Two server copies are two folders (`instance`): what one saves, the other must find."""
+import threading
 import time
 from pathlib import Path
 from datetime import datetime, timezone
@@ -15,6 +16,9 @@ from agent import accounts, cloud, guardrails, hosted
 from workshop import feedback, runs
 
 
+PHOTO = "https://lh3.googleusercontent.com/a/ACg8ocRiley=s96-c"  # what Google gives as a profile photo
+
+
 class FakeCloud:
     """Supabase's tables and agent/hosted.sql's functions, in memory, behind agent/cloud.py's own functions."""
 
@@ -22,6 +26,8 @@ class FakeCloud:
         self.t = {"visitors": [], "visitor_files": [], "counts": [], "eval_runs": [], "feedback": []}
         self.users = {}  # id_token -> the user Supabase Auth would give back
         self.calls = []
+        self.turns = {}  # visitor -> (holder, until): the turns table
+        self.lock = threading.Lock()
 
     @staticmethod
     def _match(row, filters):
@@ -100,13 +106,26 @@ class FakeCloud:
             return [{"version": row["version"], "was": row["version"] - 1}]
         if name == "sweep":
             return 0
+        if name == "take_turn":
+            with self.lock:
+                t = self.turns.get(a["p_visitor"])
+                if t and t[0] != a["p_holder"] and t[1] > time.time():
+                    return False
+                self.turns[a["p_visitor"]] = (a["p_holder"], time.time() + a["p_secs"])
+                return True
+        if name == "end_turn":
+            with self.lock:
+                if self.turns.get(a["p_visitor"], ("",))[0] == a["p_holder"]:
+                    del self.turns[a["p_visitor"]]
+            return None
         raise AssertionError(f"no function {name}")
 
     def google_user(self, id_token, nonce):
         user = self.users.get(id_token)
         if not user or user["nonce"] != nonce:
             raise cloud.CloudError("bad token")
-        return {"id": user["id"], "email": user["email"], "user_metadata": {"full_name": user["name"]}}
+        return {"id": user["id"], "email": user["email"],
+                "user_metadata": {"full_name": user["name"], "avatar_url": user.get("picture", PHOTO)}}
 
     def files(self, vid):
         return {r["path"]: r["body"] for r in self.t["visitor_files"] if r["visitor"] == vid}
@@ -320,7 +339,8 @@ def test_signing_in_makes_this_copy_the_accounts(fake):
     me = vid(c)
     r = signed_in(c, fake)
     assert r.status_code == 200 and r.json()["next"] == "/learn/llm"
-    assert c.get("/api/me").json() == {"offered": True, "signed_in": True, "email": "riley@example.com", "name": "Riley Park"}
+    assert c.get("/api/me").json() == {"offered": True, "signed_in": True, "email": "riley@example.com", "name": "Riley Park",
+                                       "google_name": "Riley Park", "picture": PHOTO}
     assert next(v for v in fake.t["visitors"] if v["id"] == me)["user_id"] == "u-1"
 
 
@@ -405,7 +425,7 @@ def test_the_signin_page_offers_google_says_what_we_keep_and_needs_no_account(fa
     c = TestClient(server.app)
     page = c.get("/signin").text
     assert "Save your progress" in page and 'id="si-go" href="/auth/google/start?next=%2Funits"' in page
-    assert "We keep your email and name" in page and "No account needed to learn" in page and 'href="/units"' in page
+    assert "We keep your email, name and Google photo" in page and "No account needed to learn" in page and 'href="/units"' in page
     assert 'href="/privacy"' in page and 'href="/terms"' in page and 'content="noindex"' in page
     assert "cancelled:" in page  # Google's window closed: the page says so (the return page sends ?error=cancelled)
 
@@ -423,5 +443,114 @@ def test_the_home_bar_has_a_place_for_sign_in_and_your_face():
     assert 'href="/signin">Sign in</a>' in home and "cl.face" in home and '.ld-top a.ld-signin {' in home
 
 
+def test_only_a_google_photo_is_kept_as_your_picture():
+    assert accounts.photo(PHOTO) == PHOTO
+    for bad in ("http://lh3.googleusercontent.com/a/x", "https://evil.example/a.png", "https://googleusercontent.com.evil.example/x",
+                "javascript:alert(1)", "", None):
+        assert accounts.photo(bad) == ""
+    assert accounts.photo("https://lh3.googleusercontent.com/" + "a" * 600) == ""  # too long to be Google's
+
+
+def test_a_display_name_is_one_short_line_with_no_markup():
+    assert accounts.clean_name("  Riley \n  Park ") == "Riley Park"
+    assert accounts.clean_name("<b>Ri</b>ley") == "bRi/bley"
+    assert len(accounts.clean_name("R" * 300)) == accounts.NAME_MAX
+    assert accounts.clean_name("   ") == ""
+
+
+def test_you_can_change_the_name_you_go_by_and_clear_it_for_googles(fake):
+    c = TestClient(server.app)
+    c.get("/health")
+    assert c.put("/api/me/name", json={"name": "Riles"}).status_code == 401  # signed out: nothing to name
+    signed_in(c, fake)
+    assert c.put("/api/me/name", json={"name": "  Riles  "}).json() == {"name": "Riles"}
+    me = c.get("/api/me").json()
+    assert me["name"] == "Riles" and me["google_name"] == "Riley Park"
+    signed_in(c, fake, "tok-2")  # signing in again keeps the name you chose
+    assert c.get("/api/me").json()["name"] == "Riles"
+    assert c.put("/api/me/name", json={"name": ""}).json() == {"name": "Riley Park"}
+    assert c.get("/api/me").json()["name"] == "Riley Park"
+
+
+def test_a_photo_that_isnt_googles_is_never_shown(fake):
+    c = TestClient(server.app)
+    c.get("/health")
+    token = "tok-x".ljust(24, "x")
+    c.get("/auth/google/start", follow_redirects=False)
+    sealed = accounts._open(c.cookies.get(accounts.COOKIE))
+    fake.users[token] = {"id": "u-9", "email": "x@example.com", "name": "X", "nonce": sealed["nonce"], "picture": "https://evil.example/p.png"}
+    c.post("/api/auth/google", json={"id_token": token, "state": sealed["state"]})
+    assert c.get("/api/me").json()["picture"] == ""
+
+
+def test_the_account_chip_shows_your_photo_and_lets_you_edit_your_name():
+    js = (Path(__file__).parent.parent / "web" / "account.js").read_text(encoding="utf-8")
+    assert 'referrerpolicy="no-referrer"' in js and "Edit name" in js and '"/api/me/name"' in js
+    assert 'maxlength="40"' in js  # accounts.NAME_MAX
+    you = (Path(__file__).parent.parent / "web" / "you.html").read_text(encoding="utf-8")
+    assert '"account:name"' in you  # the card's name slot follows a new name
+
+
 def test_your_face_follows_you_but_not_the_look():
     assert accounts.KEY.fullmatch("cl.face") and not accounts.KEY.fullmatch("cl.faces") and not accounts.KEY.fullmatch("site.skin")
+
+
+# ---- turns: two requests of one student at once both keep their change ---------------------------------------------
+
+def test_two_cart_adds_at_once_both_count(fake, monkeypatch):
+    """The live site lost one of two adds sent at once (3 of 6 tries, 2026-12-18): each saved its whole carts.json."""
+    from agent import tools
+    read = tools._carts
+    def slow(data_dir):  # read, then dawdle before the write, so two requests overlap as two tabs do
+        got = read(data_dir); time.sleep(0.3); return got
+    monkeypatch.setattr(tools, "_carts", slow)
+    c = TestClient(server.app)
+    c.get("/health")
+    add = lambda: c.post("/api/cart/add", json={"customer_id": "cust_you", "product": "Gooseneck Electric Kettle",
+                                                 "option": "White", "quantity": 1})
+    threads = [threading.Thread(target=add) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    monkeypatch.setattr(tools, "_carts", read)
+    items = c.get("/api/cart", params={"customer_id": "cust_you"}).json()["items"]
+    assert sum(i["quantity"] for i in items) == 2
+    assert ("rpc", "take_turn") in fake.calls and ("rpc", "end_turn") in fake.calls and not fake.turns
+
+
+def test_reading_and_a_run_take_no_turn(fake):
+    c = TestClient(server.app)
+    c.get("/health")
+    fake.calls.clear()
+    c.get("/api/cart", params={"customer_id": "cust_you"})
+    assert ("rpc", "take_turn") not in fake.calls
+    assert not hosted.takes_turn(type("R", (), {"method": "POST", "url": type("U", (), {"path": "/api/learn/evals"})()})())
+
+
+def test_a_turn_nobody_gives_back_holds_a_page_up_only_so_long(fake, monkeypatch):
+    monkeypatch.setattr(hosted, "TURN_WAIT", 0.3)
+    c = TestClient(server.app)
+    c.get("/health")
+    fake.turns[vid(c)] = ("a-server-copy-that-went-away", time.time() + 60)
+    t = time.monotonic()
+    r = c.post("/api/cart/add", json={"customer_id": "cust_you", "product": "Gooseneck Electric Kettle", "option": "White"})
+    assert r.status_code == 200 and time.monotonic() - t < 5
+
+
+def test_a_log_another_request_saved_meanwhile_keeps_both_sets_of_lines(fake, tmp_path):
+    """A Run takes no turn, so a chat may save the day's traces while it runs: the Run adds its lines, not its file."""
+    me, folder = "v" * 32, tmp_path / "copy-a" / ("v" * 32)
+    (folder / "traces").mkdir(parents=True)
+    log = folder / "traces" / "2026-12-18.jsonl"
+    log.write_bytes(b'{"id": 1}\n')
+    fake.t["visitors"].append({"id": me, "version": 1, "user_id": None})
+    fake.t["visitor_files"].append({"visitor": me, "path": "traces/2026-12-18.jsonl", "body": '{"id": 1}\n'})
+    (folder / hosted.MARK).write_text("1", encoding="utf-8")
+    before = hosted.snapshot(folder)
+    # meanwhile a chat on another server copy saves its trace: version 2
+    fake.t["visitor_files"][0]["body"] = '{"id": 1}\n{"id": "chat"}\n'
+    fake.t["visitors"][0]["version"] = 2
+    log.write_bytes(log.read_bytes() + b'{"id": "run"}\n')  # the Run's own line, in this copy
+    hosted.push(me, folder, before, saved=True)
+    assert fake.files(me)["traces/2026-12-18.jsonl"] == '{"id": 1}\n{"id": "chat"}\n{"id": "run"}\n'

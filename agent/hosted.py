@@ -24,6 +24,7 @@ are rows every copy adds to; and the owner's numbers are read from those rows. S
 A request knows its visitor through a context variable, set by middleware() for the length of the request.
 A thread started inside a request doesn't inherit it, so pass the function through carry() first.
 """
+import asyncio
 import contextvars
 import hashlib
 import hmac
@@ -43,6 +44,12 @@ from . import cloud, guardrails
 from .config import LLM, ROOT, Switches
 
 HOSTED = os.environ.get("HOSTED", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def live() -> bool:
+    """The production site on Vercel. A laptop running HOSTED=1 against the same Supabase (to try sign-in or a saved
+    copy) is not: its model calls and its visits stay out of the live numbers, so the cost they show is the bill."""
+    return os.environ.get("VERCEL_ENV", "") == "production"
 # On Vercel the repo is read-only and /tmp is the one place to write: there a folder is only this server copy's cache
 # of what Supabase keeps.
 VISITORS = Path("/tmp/agentclassroom/visitors") if os.environ.get("VERCEL") else ROOT / "data" / "visitors"
@@ -266,7 +273,7 @@ def spend(tokens: int, model: str = "", cost: float | None = None) -> None:
     if not HOSTED or v is None:
         return
     day = _day()
-    if cloud.on():
+    if cloud.on() and live():
         try:
             cloud.rpc("spend", p_day=day, p_ip=hashed(v.ip), p_visitor=hashed(v.id), p_tokens=int(tokens),
                       p_micro=round((cost or 0.0) * 1_000_000), p_model=model or "")
@@ -431,6 +438,63 @@ def trace_refund() -> None:
         for table, who in ((_trace["visitor"], v.id), (_trace["ip"], v.ip)):
             if table.get(who, 0) > 0:
                 table[who] -= 1
+
+
+# ---- natural voice clips: a count a day, per visitor, per address and for the site (guardrails.VOICE_CLIPS_DAY) --
+_voice = {"day": "", "visitor": {}, "ip": {}, "site": 0}
+
+
+def voice_clip() -> None:
+    """Before an ElevenLabs clip: count it, or raise OverLimit if this visitor, their address or the site has used
+    today's. Off the hosted site nothing counts: your own key pays, and its credit cap is yours."""
+    v = CURRENT.get()
+    if not HOSTED or v is None:
+        return
+    if cloud.on():
+        _cloud_take("voice", v, guardrails.VOICE_CLIPS_DAY, guardrails.VOICE_CLIPS_IP_DAY)
+        try:
+            hit = cloud.rpc("take_run", p_day=_day(), p_kind="voice_site", p_visitor="all", p_ip="all",
+                            p_max_visitor=guardrails.VOICE_CLIPS_SITE_DAY, p_max_ip=guardrails.VOICE_CLIPS_SITE_DAY)
+        except cloud.CloudError as exc:
+            print(f"take_run: {exc}")
+            hit = "visitor"  # can't count the site's clips: none, rather than an uncounted one
+        if hit:
+            _cloud_refund("voice", v)
+            raise OverLimit(guardrails.LIMIT_WORDS["voice_site"])
+        return
+    with _budget_lock:
+        day = _day()
+        if _voice["day"] != day:
+            _voice.update(day=day, visitor={}, ip={}, site=0)
+        if _voice["visitor"].get(v.id, 0) >= guardrails.VOICE_CLIPS_DAY:
+            raise OverLimit(guardrails.LIMIT_WORDS["voice"])
+        if _voice["ip"].get(v.ip, 0) >= guardrails.VOICE_CLIPS_IP_DAY:
+            raise OverLimit(guardrails.LIMIT_WORDS["voice_ip"])
+        if _voice["site"] >= guardrails.VOICE_CLIPS_SITE_DAY:
+            raise OverLimit(guardrails.LIMIT_WORDS["voice_site"])
+        _voice["visitor"][v.id] = _voice["visitor"].get(v.id, 0) + 1
+        _voice["ip"][v.ip] = _voice["ip"].get(v.ip, 0) + 1
+        _voice["site"] += 1
+
+
+def voice_refund() -> None:
+    """ElevenLabs gave no clip, so it doesn't count."""
+    v = CURRENT.get()
+    if not HOSTED or v is None:
+        return
+    if cloud.on():
+        _cloud_refund("voice", v)
+        try:
+            for who in ("visitor", "ip"):
+                cloud.rpc("bump", p_day=_day(), p_kind=f"voice_site:{who}", p_who="all", p_n=-1)
+        except cloud.CloudError as exc:
+            print(f"refund: {exc}")
+        return
+    with _budget_lock:
+        for table, who in ((_voice["visitor"], v.id), (_voice["ip"], v.ip)):
+            if table.get(who, 0) > 0:
+                table[who] -= 1
+        _voice["site"] = max(0, _voice["site"] - 1)
 
 
 def rag_embed_ok(now: float | None = None) -> bool:
@@ -613,9 +677,12 @@ def push(visitor_id: str, folder: Path, before: dict, saved: bool) -> None:
         return
     if not saved:
         cloud.upsert("visitors", {"id": visitor_id}, on_conflict="id")  # its files need the row first
+    bodies = {p: (folder / p).read_bytes().decode("utf-8", "replace") for p in changed}
+    if saved and any(p.endswith(".jsonl") for p in changed):
+        bodies.update(_merge_logs(visitor_id, folder, before, [p for p in changed if p.endswith(".jsonl")]))
     if changed:
-        cloud.upsert("visitor_files", [{"visitor": visitor_id, "path": p, "body": (folder / p).read_bytes().decode("utf-8", "replace")}
-                                       for p in changed], on_conflict="visitor,path")
+        cloud.upsert("visitor_files", [{"visitor": visitor_id, "path": p, "body": bodies[p]} for p in changed],
+                     on_conflict="visitor,path")
     for p in gone:
         cloud.delete("visitor_files", visitor=f"eq.{visitor_id}", path=f"eq.{p}")
     row = cloud.rpc("next_version", p_id=visitor_id)[0]
@@ -623,6 +690,64 @@ def push(visitor_id: str, folder: Path, before: dict, saved: bool) -> None:
     had = mark.read_text(encoding="utf-8") if mark.exists() else "0"
     # Nobody else changed it since we pulled: our folder is the new version. Else fetch it all next time.
     mark.write_text(str(row["version"]) if had == str(row["was"]) else "", encoding="utf-8")
+
+
+def _merge_logs(visitor_id: str, folder: Path, before: dict, logs: list[str]) -> dict[str, str]:
+    """A log (.jsonl: traces, lesson runs) only grows. If another request saved the copy since this one pulled it (a Run
+    takes its turn with nobody, so a chat may save meanwhile), keep the saved log and add the lines this request wrote."""
+    mark = folder / MARK
+    rows = cloud.select("visitors", id=f"eq.{visitor_id}", select="version")
+    if not rows or (mark.exists() and mark.read_text(encoding="utf-8") == str(rows[0]["version"])):
+        return {}  # nobody saved since: this folder's logs are the newest
+    out = {}
+    for p in logs:
+        saved = cloud.select("visitor_files", visitor=f"eq.{visitor_id}", path=f"eq.{p}", select="body")
+        if not saved:
+            continue
+        mine = (folder / p).read_bytes()
+        start = before[p][1] if p in before and before[p][1] <= len(mine) else 0  # its size when this request began
+        added = mine[start:].decode("utf-8", "replace")
+        if added and not saved[0]["body"].endswith(added):
+            out[p] = saved[0]["body"] + ("" if not saved[0]["body"] or saved[0]["body"].endswith("\n") else "\n") + added
+    return out
+
+
+# ---- turns: a visitor's requests that change their copy go one at a time, across every server copy -----------------
+# push() saves whole files, so two requests that changed the same file at once (two tabs, a double click) each saved
+# their own and one change was lost: 3 of 6 tries on the live site (2026-12-18). Each takes the visitor's turn first
+# (take_turn in agent/hosted.sql): the second waits until the first has saved, then pulls what it saved.
+
+TURN_SECS = 120  # a turn ends by itself after this, if its server copy went away mid-request
+TURN_WAIT = 30   # seconds a request waits for its turn before it goes ahead anyway: the page answers, at the old risk
+NO_TURN = ("/api/learn/evals",)  # a Run takes minutes; it writes its own result file and trace lines (_merge_logs)
+
+
+def takes_turn(request) -> bool:
+    return request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path not in NO_TURN
+
+
+async def take_turn(visitor_id: str) -> str:
+    """Wait for this visitor's turn; return its holder id, or "" when the database didn't answer or the wait ran out."""
+    holder, deadline, pause = secrets.token_hex(8), time.monotonic() + TURN_WAIT, 0.1
+    while True:
+        try:
+            if await run_in_threadpool(cloud.rpc, "take_turn", p_visitor=visitor_id, p_holder=holder, p_secs=TURN_SECS):
+                return holder
+        except cloud.CloudError as exc:
+            print(f"turn {visitor_id[:4]}: {exc}")
+            return ""
+        if time.monotonic() > deadline:
+            print(f"turn {visitor_id[:4]}: still taken after {TURN_WAIT} s, going ahead")
+            return ""
+        await asyncio.sleep(pause)
+        pause = min(pause * 1.5, 0.5)
+
+
+def end_turn(visitor_id: str, holder: str) -> None:
+    try:
+        cloud.rpc("end_turn", p_visitor=visitor_id, p_holder=holder)
+    except cloud.CloudError as exc:
+        print(f"end turn {visitor_id[:4]}: {exc}")  # it ends by itself after TURN_SECS
 
 
 def _push_in_turn(visitor_id: str, folder: Path, before: dict, saved: bool) -> None:
@@ -657,6 +782,16 @@ async def middleware(request, call_next):
         visitor_id = new_id()
     folder = VISITORS / visitor_id
     synced = cloud.on()
+    turn = await take_turn(visitor_id) if synced and not fresh and takes_turn(request) else ""
+    try:
+        return await _serve(request, call_next, visitor_id, fresh, folder, synced)
+    finally:
+        if turn:
+            await run_in_threadpool(end_turn, visitor_id, turn)
+
+
+async def _serve(request, call_next, visitor_id: str, fresh: bool, folder: Path, synced: bool):
+    """The request in this visitor's copy: pull it, answer, push what changed, renew the cookie."""
     saved = False
     busy = _inflight.get(visitor_id, 0) > 0  # one of theirs is running here: its folder is the newest there is
     _inflight[visitor_id] = _inflight.get(visitor_id, 0) + 1

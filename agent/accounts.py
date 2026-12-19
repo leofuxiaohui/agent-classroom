@@ -6,7 +6,8 @@ Only on the hosted site, with Supabase (agent/cloud.py) and a Google client set 
     GET  /auth/google/start?next=/learn/llm   off to Google's account picker
     GET  /auth/google                         where Google sends you back, with the sign-in in the address's #part
     POST /api/auth/google                     that sign-in, checked: your copy is now your account's
-    GET  /api/me                              signed in or not, and as whom
+    GET  /api/me                              signed in or not, and as whom (name, email, Google photo)
+    PUT  /api/me/name                         the name you go by (Edit name); blank goes back to Google's
     POST /api/auth/signout                    this browser starts a fresh copy; your account keeps its own
     GET  /api/me/progress                     your course progress, as saved for your account
     PUT  /api/me/progress                     save it (web/account.js sends the browser's own, merged)
@@ -46,6 +47,7 @@ PROGRESS = ROOT / "data" / "course-progress.json"  # in each copy, through hoste
 COOKIE = "signin"  # the nonce, state and return address, for the few minutes a sign-in takes
 SIGNIN_SECONDS = 600
 # What the browser may save: its course progress, never anything else it keeps (web/account.js sends only these).
+NAME_MAX = 40  # characters of a display name
 KEY = re.compile(r"(learn|kai|later)\.[\w.:@/-]{1,120}|cl\.face")  # the course's keys, and the face you picked
 MAX_KEYS, MAX_VALUE, MAX_BYTES = 5000, 20_000, 1_000_000
 
@@ -153,7 +155,8 @@ def sign_in(body: SignIn, request: Request):
     except cloud.CloudError:
         raise HTTPException(401, "Google's sign-in didn't check out. Try again.")
     meta = user.get("user_metadata") or {}
-    who = {"email": user.get("email") or "", "name": (meta.get("full_name") or meta.get("name") or "")[:80]}
+    who = {"email": user.get("email") or "", "name": (meta.get("full_name") or meta.get("name") or "")[:80],
+           "picture": photo(meta.get("avatar_url") or meta.get("picture") or "")}
     theirs = cloud.select("visitors", user_id=f"eq.{user['id']}", select="id")
     if theirs and theirs[0]["id"] != v.id:
         request.state.visitor_id = theirs[0]["id"]  # this browser switches to the account's copy (hosted.middleware)
@@ -165,15 +168,46 @@ def sign_in(body: SignIn, request: Request):
     return resp
 
 
+def photo(url: str) -> str:
+    """Google's photo address, or "" for anything else: the pages load it as an <img>, so only Google's photo host, and
+    only a whole address (one cut short would show a broken picture)."""
+    url = url or ""
+    u = urllib.parse.urlparse(url)
+    return url if len(url) <= 500 and u.scheme == "https" and (u.hostname or "").endswith(".googleusercontent.com") else ""
+
+
+def clean_name(text: str) -> str:
+    """A name to show: one line, no markup, at most NAME_MAX characters. "" means use Google's."""
+    return re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f\x7f<>]", "", text or "")).strip()[:NAME_MAX]
+
+
 @router.get("/api/me")
 def me():
     if not enabled():
         return {"offered": False}
     v = hosted.current()
-    rows = cloud.select("visitors", id=f"eq.{v.id}", select="email,name,user_id") if v else []
+    rows = cloud.select("visitors", id=f"eq.{v.id}", select="email,name,user_id,picture,display_name") if v else []
     if rows and rows[0]["user_id"]:
-        return {"offered": True, "signed_in": True, "email": rows[0]["email"], "name": rows[0]["name"]}
+        r = rows[0]
+        return {"offered": True, "signed_in": True, "email": r["email"], "name": r.get("display_name") or r["name"],
+                "google_name": r["name"], "picture": photo(r.get("picture") or "")}
     return {"offered": True, "signed_in": False}
+
+
+class Name(BaseModel):
+    name: str = Field(max_length=200)
+
+
+@router.put("/api/me/name")
+def set_name(body: Name):
+    """The name you go by on the site and on the Help desk (one name: web/account.js keeps the desk's in step)."""
+    v = _need()
+    rows = cloud.select("visitors", id=f"eq.{v.id}", select="user_id,name")
+    if not rows or not rows[0]["user_id"]:
+        raise HTTPException(401, "Sign in first.")
+    name = clean_name(body.name)
+    cloud.update("visitors", {"display_name": name or None}, id=f"eq.{v.id}")
+    return {"name": name or rows[0]["name"]}
 
 
 @router.post("/api/auth/signout")

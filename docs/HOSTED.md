@@ -42,6 +42,7 @@ With the switch off, nothing changes: every function in `agent/hosted.py` hands 
 | Tokens per visitor | 1,000,000 a day (about 5 eval runs and 100 chat answers) | 429, until midnight UTC |
 | Tokens per IP address | 3,000,000 a day, so a new cookie doesn't start a new budget (a classroom on one network shares an address) | 429, until midnight UTC |
 | Tokens for the whole site | 20,000,000 a day: the most the owner pays in a day | Every model call stops until midnight UTC; the pages still work |
+| Natural voice clips | 60 a visitor, 150 an address and 400 for the site a day (`agent/natural_voice.py`, on only with `ELEVENLABS_API_KEY`) | 429; the page reads answers with the browser's free voice until midnight UTC |
 
 The site's limit is checked first: when it's spent, nobody's own budget matters. The laptop's limits stay on too: 20 messages a minute per customer, 4,000 characters a message, and 6 model calls a turn. Eval runs go at most 3 at a time for the whole site, one per visitor.
 
@@ -64,6 +65,7 @@ Only the owner can open it. Open `/owner?key=<OWNER_KEY>` once: it sets a cookie
 Vercel runs the app as functions: several copies of the server at once, each with its own `/tmp` that can vanish at any time. So with `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, what must last moves to a Postgres database (`agent/cloud.py` talks to it; the tables are in `agent/hosted.sql`):
 
 - **The copies.** A visitor's folder is now a cache. Before a request, the server checks the copy's version in the `visitors` table and, if its own is older, fetches the files from `visitor_files`; after it, it saves the files the request changed and moves the version on. A second request of the same visitor on the same server copy, while the first runs, uses the folder as it is.
+- **Turns.** A request saves whole files, so two that changed the same file at once (two tabs, a double click) each saved their own and one change was lost: 3 of 6 tries on the live site. So a request that can change the copy (anything but GET) first takes the visitor's turn in the `turns` table, on whichever server copy it runs, and gives it back once it has saved; the next one waits, then pulls what was saved. A turn ends by itself after 2 minutes, and a request waits at most 30 seconds before it goes ahead. A Run takes no turn, since it lasts minutes: the trace lines it adds are added to the saved log, not written over it.
 - **The limits.** Tokens per visitor, per IP and for the site are counted in the `counts` table, by a hash of the id and the IP, so every server copy sees the same day. If the database can't be reached, model calls stop (fail closed). The 10-minute message limit stays in each server copy's memory.
 - **The Run buttons.** A run answers when it's done (up to 13 minutes, `vercel.json`) and saves its progress to `eval_runs` every 2 seconds, so the page can follow it from any server copy.
 - **Unit feedback** goes to the `feedback` table; the owner's cost view reads `counts`.
@@ -71,15 +73,15 @@ Vercel runs the app as functions: several copies of the server at once, each wit
 
 Row-level security is on for every table with no policies, so only the server's key reads them; the browser never sees it.
 
-**Sign in with Google** (`agent/accounts.py`, with `GOOGLE_OAUTH_CLIENT_ID` set): the home page's bar opens `/signin`, which says what this browser holds and what we keep, and the course's sidebar and *Your progress* offer it too. Signing in ties this browser's copy to the account, and another browser that signs in to the same account gets the same copy. The course's progress, kept in the browser, is saved to the account too (`/api/me/progress`), merged so nothing earned is lost, and so is the face you picked. Google sends the student back to `/auth/google` with a token, and Supabase checks it. We keep the email and name only to find the account again: see `/privacy`.
+**Sign in with Google** (`agent/accounts.py`, with `GOOGLE_OAUTH_CLIENT_ID` set): the home page's bar opens `/signin`, which says what this browser holds and what we keep, and the course's sidebar and *Your progress* offer it too. Signing in ties this browser's copy to the account, and another browser that signs in to the same account gets the same copy. The course's progress, kept in the browser, is saved to the account too (`/api/me/progress`), merged so nothing earned is lost, and so is the face you picked. Google sends the student back to `/auth/google` with a token, and Supabase checks it. Signed in, *Your progress* shows a chip with the Google photo (loaded from Google with no referrer; the initial if it won't load), the name and *Progress saved*; its menu has **Edit name** (`PUT /api/me/name`, at most 40 characters), one name the Help desk uses too. We keep the email, name, chosen name and photo address only to find the account again and show who's signed in: see `/privacy`.
 
 ### 6. Usage telemetry
 
 With Supabase on, the site counts how it's used (`agent/telemetry.py`), with no third-party tracker and no cookie of its own:
 
-- **Traffic and speed:** `web/telemetry.js` loads Vercel Web Analytics and Speed Insights (turned on in the Vercel project), which count page views, referrers, countries, devices and page speed without cookies.
+- **Traffic:** `web/telemetry.js` loads Vercel Web Analytics (on in the Vercel project: `vercel project web-analytics enable agentclassroom`), which counts page views, referrers, countries and devices without cookies. Page speed is our own sampled event, since Speed Insights is billed apart on the Pro plan.
 - **What students do:** the same script sends short events to `POST /api/e` (a page and where the visit came from, a lesson opened, a check answered, a task, a unit finished, a page error, speed for 1 load in 4). The server adds its own from the requests it answers: a message to Penny, a question to Kai, a Run button, a sign-in, a limit reached, a server error. They go to the `events` table with the hashed visitor id, never the id or what anyone typed, and the sweep folds them into daily totals after 90 days.
-- **Not counted:** the owner (a browser that opened `/owner`), crawlers, and test browsers (`navigator.webdriver`). `TELEMETRY=0` turns it all off.
+- **Not counted:** the owner (a browser that opened `/owner`), crawlers, test browsers (`navigator.webdriver`, and the Claude app's browser), a request with no visitor cookie, and anything but the production deployment (`VERCEL_ENV=production`): a laptop running `HOSTED=1` against the same Supabase writes no events, and its model calls stay out of the live cost, so the cost matches what OpenRouter bills the production key. `TELEMETRY=0` turns it all off.
 
 ## Run it
 

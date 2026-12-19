@@ -64,6 +64,22 @@ def test_every_unit_page_has_one_outline(unit):
     assert page.count('<div class="ssr">') == 1 and '<div id="lesson">Loading…' not in page, unit
 
 
+@pytest.mark.parametrize("unit", [u for u, _ in server.learn.UNITS])
+def test_a_unit_page_has_every_lesson_in_words_for_crawlers(unit):
+    """Search and AI crawlers that run no scripts read each lesson in the page itself, not only its title: before,
+    a unit was about 280 words of HTML. The words are the .md copy's, so the quick check's answer stays off."""
+    page = client.get(f"/learn/{unit}").text
+    outline = page.split('<div class="ssr">', 1)[1].split("</div>", 1)[0]  # the outline has no div of its own
+    md = client.get(f"/learn/{unit}.md").text
+    assert outline.count("<strong>Read.</strong>") == md.count("**Read.**") > 0, unit
+    assert outline.count("<strong>Quick check.</strong>") == md.count("**Quick check.**"), unit
+    for lid, _, _ in seo.lessons(unit):
+        assert f'id="ssr-{lid}"' in outline and f'id="{lid}"' not in outline, lid  # lesson.js owns the bare ids
+    block = (server.ROOT / "web" / "learn" / f"{unit}.html").read_text(encoding="utf-8")
+    assert not any(w in outline for w in re.findall(r'why:\s*"([^"]{30,})"', block)), unit
+    assert len(re.sub(r"<[^>]+>", " ", outline).split()) > 450, unit
+
+
 def test_the_glossary_is_in_the_page():
     page = client.get("/glossary").text
     ids = re.findall(r'<dt id="([\w-]+)">', page)

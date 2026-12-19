@@ -27,8 +27,8 @@
     <div class="kai-quoting" id="kai-quoting" hidden><blockquote></blockquote><button type="button" aria-label="Remove the quote">&#x2715;</button></div>
     <div class="kai-shot" id="kai-shot" hidden><img alt="Your screenshot, attached"><button type="button" aria-label="Remove the picture">&#x2715;</button></div>
     <form class="kai-form" id="kai-form">
-      <button type="button" class="kai-btn" id="kai-mic" aria-label="Talk to Kai" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <textarea id="kai-in" rows="1" placeholder="Ask Kai a question…" aria-label="Your question for Kai"></textarea>
+      <button type="button" class="kai-btn" id="kai-mic" aria-label="Talk to Kai" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button type="submit" class="kai-send" id="kai-send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </form>
     <p class="kai-foot">Kai is an AI coach and can be wrong. It answers from this workshop's lessons.</p>`;
@@ -328,7 +328,8 @@
   });
   // Kai's voice: just as good as Penny's, but never the same one, so you can tell coach and agent apart by ear.
   let voice = null;
-  Speech.voice("kai", (v) => { voice = v; if (v.voice) mic.title = `Kai speaks with: ${v.voice.name}`; });
+  // Where the server has an ElevenLabs key he speaks as Mark (web/speech.js, natural), and the tooltip says so.
+  Speech.voice("kai", (v) => { voice = v; if (Speech.named(v)) mic.title = `Kai speaks with: ${Speech.named(v)}`; });
   function speak(text) {  // Kai writes Markdown: read the words, not the stars, links and emoji; then it's your turn again
     if (!talking) return;
     if (!Speech.say(Speech.plain(text), voice, hear)) return hear();

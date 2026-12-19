@@ -2,7 +2,7 @@
 // laptop, not for the owner, not for a crawler. Here it also stays quiet for a test browser (navigator.webdriver).
 // track(name, { u: unit, l: lesson, d: detail, r: referrer }) sends one event to POST /api/e with sendBeacon: it never
 // waits, never retries, and keeps no cookie or id of its own. The events are named in telemetry.CLIENT on the server.
-// On Vercel (data-vercel) it also loads Vercel's page-view and speed scripts, which keep no cookies either.
+// On Vercel (data-vercel) it also loads Vercel Web Analytics' page-view script, which keeps no cookies either.
 (() => {
   if (navigator.webdriver || window.track) return;
   const me = document.currentScript;
@@ -17,10 +17,7 @@
 
   if (me && me.hasAttribute("data-vercel")) {
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
-    for (const src of ["/_vercel/insights/script.js", "/_vercel/speed-insights/script.js"]) {
-      const s = document.createElement("script"); s.src = src; s.defer = true; document.head.appendChild(s);
-    }
+    const s = document.createElement("script"); s.src = "/_vercel/insights/script.js"; s.defer = true; document.head.appendChild(s);
   }
 
   // The page, and where this visit came from: a campaign's utm_source, else another site's host (never the full address).

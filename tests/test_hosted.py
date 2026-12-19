@@ -225,7 +225,8 @@ def test_budget_counts_visitor_ip_and_site_and_starts_over_each_day(monkeypatch)
 
 
 def test_every_limit_has_words_for_the_page():
-    assert set(guardrails.LIMIT_WORDS) == {"visitor", "ip", "site", "messages", "rag", "rag_ip", "trace", "trace_ip", "embeds"}
+    assert set(guardrails.LIMIT_WORDS) == {"visitor", "ip", "site", "messages", "rag", "rag_ip", "trace", "trace_ip", "embeds",
+                                            "voice", "voice_ip", "voice_site"}
     assert all(w.strip().endswith(".") for w in guardrails.LIMIT_WORDS.values())
 
 
@@ -436,3 +437,12 @@ def test_hosted_each_student_has_their_own_role(site, monkeypatch, tmp_path):
     count = feedback.roles()["count"]
     assert (count["Marketing"], count["Student"], count["Developer"]) == (1, 1, 0)  # a changed pick replaces only theirs
     assert "a" * 16 not in (tmp_path / "feedback.json").read_text(encoding="utf-8")
+
+
+def test_www_redirects_to_the_bare_domain_at_every_path_and_the_root():
+    """www.agentclassroom.dev is one site with the bare domain: a 308 to it, or search sees two copies. Vercel's
+    /:path* missed the bare root (www served the home page with a 200, 2026-12-18), so "/" has a rule of its own."""
+    rules = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))["redirects"]
+    www = [r for r in rules if r.get("has") == [{"type": "host", "value": "www.agentclassroom.dev"}]]
+    assert {r["source"] for r in www} == {"/", "/:path*"} and all(r["permanent"] for r in www)
+    assert all(r["destination"].startswith("https://agentclassroom.dev/") for r in www)

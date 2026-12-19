@@ -356,6 +356,11 @@ article td code { overflow-wrap: anywhere; }
 .bl-sh svg, .bl-share svg { width: 15px; height: 15px; flex: none; }
 /* On a touch screen the pill keeps its 30 points but takes a 44-point tap: it sits by the author's link (UAT row 696) */
 @media (pointer: coarse) { .bl-sh { position: relative; } .bl-sh::after { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); } }
+/* The mobile UAT (UAT row 751). A touch screen zooms the page in on a tap in a box under 16px and stays zoomed, as style.css says;
+   the trail's links (19 points tall) and the GitHub mark (20 wide) get a 44-point tap area without moving. */
+@media (pointer: coarse) { input, textarea, select { font-size: 16px !important; }
+  .bl-crumb a, .bl-top nav a { position: relative; } .bl-crumb a::after, .bl-top nav a::after { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }
+  .bl-top nav .bl-gh { padding-inline: 12px; margin-inline: -12px; } }
 /* A free tool's title and its Share pill (seo.tool_share): the pill beside the title, under it when there's no room */
 .tl-title { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 4px; }
 .tl-title .bl-sh { margin-left: 0; flex: none; }
@@ -2749,13 +2754,22 @@ def unit_meta(unit: str, n: int, name: str, base: str, *, title: str) -> str:
 
 
 def unit_outline(unit: str, n: int, name: str) -> str:
-    """The unit in words, inside #lesson: its name, the post's short answer, each lesson with its idea, and the post."""
+    """The unit in words, inside #lesson: its name, the post's short answer, the list of lessons, then each lesson's
+    Read, Try it, Takeaway and quick check, as the .md copy has them (the answer stays on the page). A unit drawn only
+    by lesson.js was about 280 words to a crawler that runs no scripts, so search and AI answers saw a table of contents."""
     p, e = unit_post(unit), html.escape
     rows = "".join(f'<li><a href="/learn/{unit}#{lid}">{e(title)}</a>{": " + e(re.sub(r"<[^>]+>", "", idea)) if idea else ""}</li>'
                    for lid, title, idea in lessons(unit))
+    parts = []
+    for lid, title, fields, bullets, q in _unit_lessons(unit)[1]:
+        parts.append(f'<h3 id="ssr-{e(lid)}"><a href="/learn/{unit}#{lid}">{e(title)}</a></h3>'
+                     + "".join(_md(f"**{label}.** {text}") for label, text in fields)
+                     + (f'<ul>{"".join(f"<li>{_inline(b)}</li>" for b in bullets)}</ul>' if bullets else "")
+                     + (f"<p><strong>Quick check.</strong> {_inline(q)}</p>" if q else ""))
     return (f'<div class="ssr"><nav aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/units">Course</a> › Unit {n}</nav>'
             f'<h1>Unit {n} · {e(name)}</h1>' + (f'<p>{_inline(p["tldr"])}</p>' if p else "")
             + f'<h2>The lessons</h2><ol>{rows}</ol>'
+            + (f'<h2>Each lesson in words</h2>{"".join(parts)}' if parts else "")
             + (f'<p>Read more: <a href="/blog/{p["slug"]}">{e(p["title"])}</a></p>' if p else "") + "</div>")
 
 
@@ -2797,14 +2811,28 @@ def _unit_field(block: str, name: str, *, raw: bool = False) -> str:
     return text if raw else _unit_words(text)
 
 
-def unit_markdown(unit: str, n: int, name: str, base: str) -> str:
-    """A unit as one Markdown file, for agents that run no JavaScript: its scene, what you'll be able to do, and each
-    lesson's Read, Try it, Takeaway and quick check (the question only: the answer stays on the page)."""
+def _unit_lessons(unit: str) -> tuple[str, list[tuple[str, str, list[tuple[str, str]], list[str], str]]]:
+    """A unit file's own fields (its head) and each lesson in words: (id, title, [(Read|Try it|Takeaway, text)],
+    the note's bullets, the quick check's question). unit_markdown and unit_outline both write from this."""
     from workshop import coach
     source = (ROOT / "web" / "learn" / f"{unit}.html").read_text(encoding="utf-8")
     head, _ = coach._split(source)
     head = head[head.find("Lesson.start("):]  # the unit's own fields, not a helper's above it
-    blocks, mins, p = coach._lesson_blocks(source), coach.lesson_minutes(unit), unit_post(unit)
+    out = []
+    for lid, b in coach._lesson_blocks(source):
+        fields = [(label, _unit_field(b, f)) for label, f in (("Read", "body"), ("Try it", "do"), ("Takeaway", "idea"))]
+        bullets = [x for x in (_unit_words(li) for li in re.split(r"<li>", _unit_field(b, "note", raw=True))) if x]
+        out.append((lid, re.sub(r'^[^\w]+', '', _unit_field(b, 'title') or lid), [(k, v) for k, v in fields if v],
+                    bullets, _unit_field(b, "q")))
+    return head, out
+
+
+def unit_markdown(unit: str, n: int, name: str, base: str) -> str:
+    """A unit as one Markdown file, for agents that run no JavaScript: its scene, what you'll be able to do, and each
+    lesson's Read, Try it, Takeaway and quick check (the question only: the answer stays on the page)."""
+    from workshop import coach
+    head, blocks = _unit_lessons(unit)
+    mins, p = coach.lesson_minutes(unit), unit_post(unit)
     title = _unit_field(head, "title")
     out = [f"# Unit {n} · {title if title.startswith(name) else f'{name}: {title}'}", ""]
     if p:
@@ -2818,17 +2846,14 @@ def unit_markdown(unit: str, n: int, name: str, base: str) -> str:
     if can:
         out += ["## What you'll be able to do", ""] + [
             f"- {_unit_words(c[1:-1])}" for c in re.findall(r'"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`', can.group(1))] + [""]
-    for k, (lid, b) in enumerate(blocks, 1):
-        out += [f"## Lesson {k} of {len(blocks)}: {re.sub(r'^[^\w]+', '', _unit_field(b, 'title') or lid)}", "",
-                f"{base}/learn/{unit}#{lid}", ""]
-        for label, f in (("Read", "body"), ("Try it", "do"), ("Takeaway", "idea")):
-            if _unit_field(b, f):
-                out += [f"**{label}.** {_unit_field(b, f)}", ""]
-        bullets = [_unit_words(li) for li in re.split(r"<li>", _unit_field(b, "note", raw=True))]
-        if any(bullets):
-            out += [f"- {x}" for x in bullets if x] + [""]
-        if _unit_field(b, "q"):
-            out += [f"**Quick check.** {_unit_field(b, 'q')}", ""]
+    for k, (lid, title, fields, bullets, q) in enumerate(blocks, 1):
+        out += [f"## Lesson {k} of {len(blocks)}: {title}", "", f"{base}/learn/{unit}#{lid}", ""]
+        for label, text in fields:
+            out += [f"**{label}.** {text}", ""]
+        if bullets:
+            out += [f"- {x}" for x in bullets] + [""]
+        if q:
+            out += [f"**Quick check.** {q}", ""]
     if p:
         out += ["## Read more", "", f"- [{p['title']}]({base}/blog/{p['slug']}.md): {p['description']}", ""]
     out += [f"The code: {REPO}"]
@@ -3064,10 +3089,12 @@ SIGNIN_JS = r"""<script>
     if (!me.signed_in) return;
     let look = ""; try { look = localStorage.getItem("cl.face") || ""; } catch {}
     if (!/^you(-[a-z]+)?$/.test(look)) look = "you";
-    $("#si-card").innerHTML = `<img class="si-face" src="/static/art/${look}-paper.svg" alt="" width="72" height="72"><h1 id="si-h">You're signed in</h1>`
+    const face = `/static/art/${look}-paper.svg`;  // your Google photo, else the face you picked on Your progress
+    $("#si-card").innerHTML = `<img class="si-face" src="${esc(me.picture || face)}" referrerpolicy="no-referrer" alt="" width="72" height="72"><h1 id="si-h">You're signed in</h1>`
       + `<p class="si-lead">Your progress is saved to ${esc(me.name || "your account")} <span style="white-space:nowrap">(${esc(me.email)})</span>. Sign in with the same Google account on another browser and it's there too.</p>`
       + `<a class="si-btn main" href="${esc(next)}">Continue the course</a><a class="si-btn ghost" href="/you">Your progress</a>`
       + `<button type="button" class="si-out" id="si-out">Sign out</button>`;
+    $(".si-face").addEventListener("error", (e) => { e.target.src = face; }, { once: true });
     $("#si-out").addEventListener("click", async () => { await fetch("/api/auth/signout", { method: "POST" }).catch(() => {}); location.reload(); });
   });
 })();
@@ -3085,7 +3112,7 @@ def render_signin(base: str) -> str:
 <p class="si-err" id="si-err" role="alert" hidden></p>
 <p class="si-here" id="si-here">Sign in now, and every lesson you finish from here on is kept.</p>
 <a class="si-google" id="si-go" href="/auth/google/start?next=%2Funits">{GOOGLE_G}<span>Sign in with Google</span></a>
-<ul class="si-keep"><li>We keep your email and name, only to find your progress again.</li><li>Nothing is posted to your Google account, and Google never sees your lessons.</li></ul>
+<ul class="si-keep"><li>We keep your email, name and Google photo, only to find your progress again and show who's signed in.</li><li>Nothing is posted to your Google account, and Google never sees your lessons.</li></ul>
 <p class="si-alt">No account needed to learn. <a href="/units">Start the free course →</a></p>
 <p class="si-legal"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
 </section></main>{FOOT}{SIGNIN_JS}</body></html>""")

@@ -46,6 +46,12 @@ def pytest_collection_modifyitems(config, items):
 
 
 @pytest.fixture(autouse=True)
+def _as_production(monkeypatch):
+    """Tests run as the live site would (hosted.live()); a test of a laptop or a preview takes VERCEL_ENV away."""
+    monkeypatch.setenv("VERCEL_ENV", "production")
+
+
+@pytest.fixture(autouse=True)
 def _traces_to_tmp(tmp_path, monkeypatch):
     """Keep test traces out of the real traces/ folder (the /traces page reads it)."""
     from agent import trace

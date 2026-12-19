@@ -53,7 +53,12 @@ window.Account = (() => {
   const later = () => { if (me.signed_in && !timer) timer = setTimeout(save, 3000); };
 
   // Every change to a course key saves it soon after (and when you leave the page), once you're signed in.
-  Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage && SYNC.test(k)) later(); };
+  Storage.prototype.setItem = function (k, v) {
+    set.call(this, k, v);
+    if (this !== localStorage) return;
+    if (SYNC.test(k)) later();
+    if (k === "cl.agent" && me.signed_in && String(v).trim() && String(v).trim() !== me.name) rename(String(v));  // named on the Help desk
+  };
   Storage.prototype.removeItem = function (k) { remove.call(this, k); if (this === localStorage && SYNC.test(k)) later(); };
   addEventListener("visibilitychange", () => { if (document.hidden && timer) save(true); });
 
@@ -83,11 +88,47 @@ window.Account = (() => {
     }
     for (const box of document.querySelectorAll("[data-account]")) {
       box.hidden = !me.offered;
-      box.innerHTML = !me.offered ? "" : me.signed_in
-        ? `<p class="acct-card"><b>Your progress is saved to your Google account</b> (${esc(me.email)}). Sign in on another browser and it's there too. <button type="button" class="acct-out" data-signout>Sign out</button></p>`
+      box.classList.toggle("in", !!me.signed_in);
+      box.innerHTML = !me.offered ? "" : me.signed_in ? chip()
         : `<p class="acct-card"><b>Your progress lives in this browser.</b> Sign in to keep it, and to pick it up on another device. <a class="acct-btn" href="${start()}">${G}<span>Sign in with Google</span></a> <a class="acct-priv" href="/privacy">What we keep</a></p>`;
     }
     for (const b of document.querySelectorAll("[data-signout]")) b.addEventListener("click", signOut);
+    for (const d of document.querySelectorAll(".acct-chip")) wire(d);
+  }
+
+  // Signed in on Your progress: your Google photo, your name and "Progress saved", in one chip. Its menu has your email
+  // (kept off the page, which may be on a shared screen), Edit name and Sign out.
+  const pic = (cls) => me.picture
+    ? `<img class="${cls}" src="${esc(me.picture)}" alt="" width="34" height="34" referrerpolicy="no-referrer" data-ini="${esc(initial())}">`
+    : `<span class="${cls} acct-ini" aria-hidden="true">${esc(initial())}</span>`;
+  const initial = () => ((me.name || me.email || "?").trim()[0] || "?").toUpperCase();
+  const chip = () => `<details class="acct-chip"><summary aria-label="${esc(me.name || me.email)}: your account">${pic("acct-pic")}`
+    + `<span class="acct-chip-t"><b>${esc(me.name || me.email)}</b><small>✓ Progress saved</small></span><span class="acct-car" aria-hidden="true">▾</span></summary>`
+    + `<div class="acct-menu"><p class="acct-mail">${esc(me.email)}</p>`
+    + `<button type="button" class="acct-item" data-edit>Edit name</button>`
+    + `<form class="acct-name" hidden><label for="acct-name-in">Your name</label><input id="acct-name-in" name="name" maxlength="40" autocomplete="name" value="${esc(me.name || "")}">`
+    + `<small>Shown on your progress and on the Help desk. Leave it blank for your Google name.</small>`
+    + `<span class="acct-name-go"><button type="submit" class="acct-save">Save</button><button type="button" class="acct-cancel" data-cancel>Cancel</button></span></form>`
+    + `<button type="button" class="acct-item" data-signout>Sign out</button></div></details>`;
+  function wire(d) {
+    const form = d.querySelector(".acct-name"), edit = d.querySelector("[data-edit]"), input = form.querySelector("input");
+    const close = () => { form.hidden = true; edit.hidden = false; };
+    edit.addEventListener("click", () => { form.hidden = false; edit.hidden = true; input.focus(); input.select(); });
+    form.querySelector("[data-cancel]").addEventListener("click", () => { input.value = me.name || ""; close(); edit.focus(); });
+    form.addEventListener("submit", async (e) => { e.preventDefault(); await rename(input.value); d.open = false; });
+    document.addEventListener("click", (e) => { if (d.open && !d.contains(e.target)) { d.open = false; close(); } });
+    d.addEventListener("keydown", (e) => { if (e.key === "Escape" && d.open) { d.open = false; close(); d.querySelector("summary").focus(); } });
+    for (const img of d.querySelectorAll("img.acct-pic")) img.addEventListener("error", () => img.replaceWith(Object.assign(document.createElement("span"), { className: "acct-pic acct-ini", textContent: img.dataset.ini })));
+  }
+
+  // One name: the one you set here or on the Help desk, saved to your account, the desk's (cl.agent) kept in step.
+  async function rename(text) {
+    const r = await fetch("/api/me/name", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: text }) }).catch(() => null);
+    if (!r || !r.ok) return;
+    me.name = (await r.json()).name;
+    set.call(localStorage, "cl.agent", me.name);
+    draw();
+    dispatchEvent(new Event("account:name"));  // Your progress draws its card again with the name
   }
 
   async function signOut() {
@@ -101,6 +142,13 @@ window.Account = (() => {
     const parsed = document.readyState === "loading" ? new Promise((r) => addEventListener("DOMContentLoaded", r, { once: true })) : null;
     me = await fetch("/api/me").then((r) => (r.ok ? r.json() : { offered: false })).catch(() => ({ offered: false }));
     await parsed;  // the answer can come before the page's own [data-account] boxes are there (a quick reload)
+    if (me.signed_in) {
+      const desk = (localStorage.getItem("cl.agent") || "").trim();
+      // A name you gave on the Help desk before signing in becomes your account's, if it has none of its own yet;
+      // otherwise the account's name is the desk's too.
+      if (desk && desk !== me.name && me.name === me.google_name) await rename(desk);
+      else if (me.name && desk !== me.name) set.call(localStorage, "cl.agent", me.name);
+    }
     draw();
     if (me.signed_in) await sync();
   })();

@@ -309,7 +309,14 @@
     log.scrollTop = log.scrollHeight;
     return el;
   }
-  function push(e) { e.t = Date.now(); chat.entries.push(e); draw(e); save(); }
+  function push(e) {
+    e.t = Date.now(); chat.entries.push(e); const el = draw(e); save();
+    // A new reply taller than the chat opens at its first line, under the header, not at its last: on a phone a long
+    // answer ran past its start, so you scrolled back up to read it (the mobile UAT, UAT row 752).
+    const pad = parseFloat(getComputedStyle(log).scrollPaddingTop) || 0;
+    if (e.kind !== "user" && el.offsetHeight > log.clientHeight - pad - 16)
+      log.scrollTop += el.getBoundingClientRect().top - log.getBoundingClientRect().top - pad - 8;
+  }
 
   function setStatus(mode, agent) {
     chat.mode = mode;
@@ -726,7 +733,8 @@
   }
   // The best voice the browser has (Speech.quality), and never the one Kai uses. Hover over the mic to see it.
   let voice = null;
-  Speech.voice("penny", (v) => { voice = v; if (v.voice) mic.title = `${bot} speaks with: ${v.voice.name}`; });
+  // Where the server has an ElevenLabs key she speaks as Elise (web/speech.js, natural), and the tooltip says so.
+  Speech.voice("penny", (v) => { voice = v; if (Speech.named(v)) mic.title = `${bot} speaks with: ${Speech.named(v)}`; });
 
   function speak(text, thenListen = true) {  // read the answer, then it's your turn again
     if (!talking) return;

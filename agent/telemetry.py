@@ -3,17 +3,19 @@ course, how much they use Penny and Kai, and what breaks. Off on a laptop: nothi
 site keeps its state in Supabase (agent/cloud.py).
 
 Two sources, both without cookies of their own and with no third-party tracker:
-- **Traffic and speed**: Vercel Web Analytics and Speed Insights, whose scripts web/telemetry.js loads on Vercel. They
-  count page views, referrers, countries and devices, and page speed, without cookies.
+- **Traffic**: Vercel Web Analytics, whose script web/telemetry.js loads on Vercel. It counts page views, referrers,
+  countries and devices, without cookies. Page speed is our own event (vitals), for 1 load in 4: Speed Insights is
+  billed apart on the Pro plan, so it stays off.
 - **What students do**: our own `events` table (agent/hosted.sql). The browser sends a short event to POST /api/e
   (a page, a lesson opened, a check answered, a unit finished, a page error); the server adds its own from the requests
   it answers (a message to Penny, a question to Kai, a Run button, a sign-in, a limit reached, a server error). An event
   keeps the hashed visitor id (hosted.hashed, the same hash the day's counts use), never the id itself, and never
   anything anyone types.
 
-Not counted: the owner (a browser that opened /owner), crawlers and test browsers (navigator.webdriver, in the script).
+Not counted: the owner (a browser that opened /owner), crawlers and test browsers (navigator.webdriver, in the script;
+the Claude app's browser), a request with no visitor cookie, and anything but the production deployment.
 The events are kept 90 days; then the sweep folds them into daily totals with no visitor in them (hosted.sql: sweep).
-`scripts/usage_report.py` reads it all into one page (USAGE_SOP.md says how to run it and read it).
+The owner reads it all, with Vercel's numbers, in one report (a private script, like the playbooks).
 """
 import contextvars
 import os
@@ -47,7 +49,7 @@ NAMES = set(CLIENT) | {name for *_, name, _ in SERVER} | {"limit", "server_error
 PER_DAY = 600       # events one visitor may add in a day, on one server copy: a runaway script stops there
 MAX_BODY = 2000     # bytes in one event from the browser
 BOT = re.compile(r"bot|crawl|spider|slurp|headless|playwright|puppeteer|lighthouse|python|curl|wget|httpx|"
-                 r"preview|facebookexternalhit|monitor|uptime|scan|testclient", re.I)
+                 r"preview|facebookexternalhit|monitor|uptime|scan|testclient|claude", re.I)  # claude: the desktop app's browser
 UNIT = re.compile(r"^[a-z0-9-]{1,40}$")
 REF = re.compile(r"^(utm:)?[a-z0-9.-]{1,80}$")
 
@@ -57,8 +59,9 @@ _per_day: dict[tuple[str, str], int] = {}
 
 
 def on() -> bool:
-    """True on the hosted site with Supabase, unless TELEMETRY=0."""
-    return os.environ.get("TELEMETRY", "1").strip() != "0" and cloud.on()
+    """True on the live site (Vercel production, with Supabase), unless TELEMETRY=0. A laptop running HOSTED=1 against
+    the same Supabase counts nothing: its visits are tests (2026-12-19: four of the first nine "visitors" were)."""
+    return os.environ.get("TELEMETRY", "1").strip() != "0" and cloud.on() and hosted.live()
 
 
 def counted(request) -> bool:
@@ -71,7 +74,7 @@ def counted(request) -> bool:
 
 def tags() -> str:
     """What a page's <head> gets: web/telemetry.js, which sends the course's events and, on Vercel, loads Vercel's
-    page-view and speed scripts. Nothing for a page nobody counts (a laptop, the owner, a crawler)."""
+    page-view script. Nothing for a page nobody counts (a laptop, the owner, a crawler)."""
     if not COUNTED.get():
         return ""
     vercel = ' data-vercel' if os.environ.get("VERCEL") else ""
@@ -94,6 +97,8 @@ def record(name: str, request, *, unit: str = "", lesson: int = 0, detail: str =
     if name not in NAMES or not counted(request):
         return False
     who = _who(request)
+    if not who:
+        return False  # no visitor cookie: not one person we can count (a client that drops cookies, or a www page's beacon)
     day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     key = (day, who)
     if _per_day.get(key, 0) >= PER_DAY:

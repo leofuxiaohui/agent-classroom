@@ -9,8 +9,12 @@ create table if not exists visitors (
   seen_at    timestamptz not null default now(), -- the sweep deletes a copy VISITOR_DAYS after this, unless signed in
   user_id    uuid unique,                        -- Supabase Auth's id for their Google account, once they sign in
   email      text,
-  name       text
+  name       text,                               -- the name Google gives
+  picture    text,                               -- the address of their Google photo (loaded from Google)
+  display_name text                              -- the name they chose (Edit name); wins over Google's
 );
+alter table visitors add column if not exists picture text;       -- for a database made before these two
+alter table visitors add column if not exists display_name text;
 
 -- Their copy: every file under data/visitors/<id>/ on a server, as text (all of them are JSON, JSONL, YAML or Markdown).
 create table if not exists visitor_files (
@@ -131,3 +135,30 @@ begin
 end $$;
 
 revoke all on function bump, spend, take_run, next_version, sweep from anon, authenticated, public;
+
+-- Turns: a visitor's requests that change their copy go one at a time, across every server copy (agent/hosted.py,
+-- take_turn). Each saves the whole files it changed, so two at once lost one change (3 of 6 tries on the live site,
+-- 2026-12-18). A turn ends with its request, or by itself after p_secs if that server copy went away.
+create table if not exists turns (
+  visitor text primary key,
+  holder  text not null,
+  until   timestamptz not null
+);
+alter table turns enable row level security;
+revoke all on turns from anon, authenticated;
+
+-- True if p_holder now has the visitor's turn: nobody had it, theirs ran out, or p_holder had it already.
+create or replace function take_turn(p_visitor text, p_holder text, p_secs int) returns boolean
+language sql as $$
+  with got as (
+    insert into turns (visitor, holder, until) values (p_visitor, p_holder, now() + make_interval(secs => p_secs))
+    on conflict (visitor) do update set holder = excluded.holder, until = excluded.until
+      where turns.until < now() or turns.holder = excluded.holder
+    returning 1)
+  select exists (select 1 from got);
+$$;
+
+create or replace function end_turn(p_visitor text, p_holder text) returns void
+language sql as $$
+  delete from turns where visitor = p_visitor and holder = p_holder;
+$$;

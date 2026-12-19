@@ -99,8 +99,8 @@
   #bosses .sc-detail, section.ww .ww-c small, section.ww .ww-tag, #cast .sc-cast-a { font-size: 13px; }
 </style>
 <div class="yo" id="you">
-  <h1>Your progress</h1>
-  <div class="yo-acct" data-account hidden></div>
+  <div class="yo-head"><h1>Your progress</h1>
+  <div class="yo-acct" data-account hidden></div></div>
   <div class="sc-wrap">
     <div class="sc-left">
       <section class="me" id="me" aria-label="Your level"></section>
@@ -230,6 +230,7 @@
   });
   meEl.addEventListener("keydown", (e) => { if (e.key === "Escape" && looksOpen) shut(); });
   me();
+  addEventListener("account:name", () => me());  // a new name from the account chip (web/account.js)
   // Penny's evals: the score means something once Unit 10 is done; before that, one line about it
   document.getElementById("eval-score")?.classList.toggle("later", !isDone("tests"));
 
