@@ -252,7 +252,9 @@ def test_it_is_laid_out_like_the_trace_and_rag_simulators():
     assert 'class="bench rt-bench" id="picks"' in page and 'id="st1"' not in page
     assert page.index('class="card chat rt-pen"') < page.index('id="trPanel"') and 'class="rs-play rt-play"' in page
     assert 'id="ask" autocomplete="off"' in page and "readonly" not in page and 'class="wf rt-wf" id="trace"' in page
-    assert '<span class="clbl">' in js and "rt-dots" in js and 'aria-label="Penny is thinking"' in js
+    # the attacks are step 2's first item (a column beside the cards on a wide laptop), each type's name a tag in its color
+    assert page.index('id="picks"') > page.index('id="st2"') and page.index('id="picks"') < page.index('class="card chat rt-pen"')
+    assert '<span class="clbl">${tag(k, h)}' in js and 'class="rt-k k-${k}"' in js and "rt-dots" in js and 'aria-label="Penny is thinking"' in js
     assert "Object.entries(D.kinds).map" in js and "ask.value = said" not in js and "✋" not in js
     assert "Code checks stopped it" in js and "Nothing stopped it" in js
     # the page with no JS lists the attacks by type too, in the pills' order

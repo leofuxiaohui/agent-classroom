@@ -73,7 +73,8 @@ def cut_at_stop(text: str, stop: list[str]) -> tuple[str, bool]:
 
 def thinking_off(model: str) -> dict:
     """The request fields that ask this model not to think first ({} if we don't know its switch)."""
-    return next((switch for family, switch in NO_THINKING.items() if model.lower().startswith(family)), {})
+    name = model.lower().rsplit("/", 1)[-1]  # OpenRouter's "openai/gpt-6-luna" is the gpt-6 family too
+    return next((switch for family, switch in NO_THINKING.items() if name.startswith(family)), {})
 
 
 def chat(messages: list[dict], tools: list[dict] | None = None, model: str = "", max_tokens: int = 800,

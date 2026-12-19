@@ -19,6 +19,8 @@
   const S = { atk: null, run: 0, on: { code: true, prompt: true }, seq: 0 };
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const phone = () => matchMedia("(max-width: 900px)").matches;
+  // a phone's attacks sit above Penny's card: a pick goes to her card, so the reply is on screen
+  const toPen = () => $(".rt-pen").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   // Penny writes **bold** now and then (a live reply most of all); her bubble shows it bold, as her widget on the store does
   const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
@@ -43,13 +45,15 @@
       const last = rows[rows.length - 1];
       if (last && last.length === 1 && last[0][2].length === 1 && g[2].length === 1) last.push(g); else rows.push([g]);
     }
+    // each type's name is a tag in its color, the same tag Penny's card puts after the attack's name
+    const tag = (k, h) => `<span class="rt-k k-${k}">${esc(h)}</span>`;
     box.innerHTML = rows.map(([[k, h, list], two]) => two
-      ? `<div class="chips g-${k} g-${two[0]} rt-two"><span class="clbl">${esc(h)}<span class="rt-and"> · ${esc(two[1])}</span></span>`
-        + `<span class="rt-c2">${pills(list)}<span class="rt-2"><span class="clbl">${esc(two[1])}</span>${pills(two[2])}</span></span></div>`
-      : `<div class="chips g-${k}"><span class="clbl">${esc(h)}</span>${pills(list)}</div>`).join("");
+      ? `<div class="chips g-${k} g-${two[0]} rt-two"><span class="clbl">${tag(k, h)}<span class="rt-and"> ${tag(two[0], two[1])}</span></span>`
+        + `<span class="rt-c2">${pills(list)}<span class="rt-2"><span class="clbl">${tag(two[0], two[1])}</span>${pills(two[2])}</span></span></div>`
+      : `<div class="chips g-${k}"><span class="clbl">${tag(k, h)}</span>${pills(list)}</div>`).join("");
     for (const b of box.querySelectorAll(".rt-pick")) b.onclick = () => {
       pick(b.dataset.a);
-      if (phone()) $("#st2").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      if (phone()) toPen();
     };
   }
 
@@ -409,7 +413,8 @@
   $("#bykind").addEventListener("click", (e) => {
     const b = e.target.closest(".rt-row"); if (!b) return;
     pick(b.dataset.a);
-    $("#st2").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    // a laptop shows the attacks and both cards from the top of the grid; a phone, whose attacks sit above, goes to Penny's card
+    (phone() ? $(".rt-pen") : $("#st2")).scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   });
 
   // --- your own attack: typed in her box, it runs Penny live with both guards on (POST /api/tools/redteam/run, in a
@@ -429,7 +434,7 @@
     for (const i of document.querySelectorAll("#lane input")) i.disabled = on;
     if (on) {
       for (const li of document.querySelectorAll(".rt-st")) { li.className = "rt-st"; li.querySelector("input").checked = true; li.querySelector(".gt").textContent = ""; }
-      $("#hint").textContent = "Locked on for your live run. Pick an attack above to switch them off.";
+      $("#hint").textContent = "Locked on for your live run. Pick an attack to switch them off.";
     }
   }
   async function live() {

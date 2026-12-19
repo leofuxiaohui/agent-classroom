@@ -401,7 +401,7 @@ def why_line(a, b):
     fn = re.search(r"  function why\(.*?\n  \}\n", JS, re.S).group(0)
     st = lambda r: {"calls": sum(s["kind"] == "llm" for s in r["spans"]), "gap": 0}
     src = "\n".join(keep) + "\n" + fn + f"\nconst a = {json.dumps(a)}, b = {json.dumps(b)};\nconsole.log(why(a, {json.dumps(st(a))}, b, {json.dumps(st(b))}, false));"
-    return subprocess.run(["node", "-"], input=src, capture_output=True, text=True, check=True).stdout.strip()
+    return subprocess.run(["node", "-"], input=src, capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node to run trace.js's why()")
@@ -507,7 +507,7 @@ def test_every_code_link_names_the_line_it_says_on_the_public_repo():
 def sent_to(run, *calls):
     """Run trace_sent.js's sentTo in node on a run: for each span index, what that model call was sent."""
     src = SENT + f"\nconst run = {json.dumps(run)};\nconsole.log(JSON.stringify({json.dumps(list(calls))}.map((i) => sentTo(run, i))));"
-    return json.loads(subprocess.run(["node", "-"], input=src, capture_output=True, text=True, check=True).stdout)
+    return json.loads(subprocess.run(["node", "-"], input=src, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node to run trace_sent.js")
@@ -572,7 +572,7 @@ def test_a_typed_message_is_never_put_in_the_page_as_html():
 def read_pasted(*exprs):
     """Run trace_paste.js's readTrace in node on each JS expression (a string to paste): its {run, read}, or {error}."""
     src = PASTE + "\nconsole.log(JSON.stringify([" + ",".join(exprs) + "].map((t) => { try { return readTrace(t); } catch (e) { return { error: e.message }; } })));"
-    return json.loads(subprocess.run(["node", "-"], input=src, capture_output=True, text=True, check=True).stdout)
+    return json.loads(subprocess.run(["node", "-"], input=src, capture_output=True, text=True, encoding="utf-8", check=True).stdout)
 
 
 def shape(run):

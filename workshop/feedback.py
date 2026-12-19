@@ -15,7 +15,7 @@ import hashlib
 import json
 from datetime import datetime, timezone
 
-from agent import guardrails, hosted
+from agent import cloud, guardrails, hosted
 from agent.config import ROOT
 from workshop import learn
 
@@ -44,6 +44,8 @@ def chips_for(face: int) -> list[str]:
 
 
 def load() -> dict:
+    if cloud.on():  # the hosted site on Vercel keeps no file: one row per answer (agent/hosted.sql)
+        return {r["key"]: r["answer"] for r in cloud.select("feedback", select="key,answer")}
     try:
         data = json.loads(FILE.read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {}
@@ -80,9 +82,13 @@ def _now() -> str:
 
 
 def _keep(key: str, answer: dict) -> dict:
-    data = load()
     v = hosted.current()
-    data[key + ("/" + hashlib.sha256(v.id.encode()).hexdigest()[:12] if v else "")] = answer  # hosted: one per student
+    key += "/" + hashlib.sha256(v.id.encode()).hexdigest()[:12] if v else ""  # hosted: one per student
+    if cloud.on():
+        cloud.upsert("feedback", {"key": key, "answer": answer}, on_conflict="key")
+        return answer
+    data = load()
+    data[key] = answer
     FILE.parent.mkdir(parents=True, exist_ok=True)
     tmp = FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")

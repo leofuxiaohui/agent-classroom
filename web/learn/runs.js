@@ -159,14 +159,23 @@
     const last = () => st.last[preset + (preset === "returns" ? `-${line}` : "")];
     // The gate's grid shows before a run too: the press fills in the same picture (COURSE_SOP V4).
     const draw = () => { what.innerHTML = st.model_set ? label() : "No model is set up on this site, so nothing can run."; go.disabled = !p.ok || !st.model_set || !!st.running; const l = last(); out.innerHTML = l && l.state !== "running" ? result(l, focus, o) : recorded ? grid(recorded, null) : ""; };
-    const follow = async (job) => {
+    // `ended`: the run this page started, its POST's own answer once it has one (a rejection if it failed).
+    const follow = async (job, ended = () => null) => {
       busy = true;
       go.disabled = true;
+      let misses = 0;
       while (job.state === "running") {
         out.innerHTML = `<p class="sr-going"><span class="sr-bar"><i style="width:${Math.round(100 * job.done / Math.max(job.chats, 1))}%"></i></span>
           ${job.done} of ${job.chats} chats · ${job.seconds} s${job.preset !== preset ? ` · ${esc(job.label)}, started on another lesson` : ""}</p>`;
         await new Promise((r) => setTimeout(r, 1500));
-        try { job = await api(`/api/learn/evals/${job.id}`); } catch (e) { out.innerHTML = oops(e); go.disabled = false; busy = false; return; }
+        try {
+          const last = await ended();
+          job = last || await api(`/api/learn/evals/${job.id}`);
+          misses = 0;
+        } catch (e) {
+          if (e.status === 404 && ++misses < 5) continue;  // not saved yet: the run is a second old
+          out.innerHTML = oops(e); go.disabled = false; busy = false; return;
+        }
       }
       busy = false;
       st = await api("/api/learn/evals").catch(() => st);
@@ -177,8 +186,15 @@
     go.addEventListener("click", async () => {
       go.disabled = true;
       out.innerHTML = `<p class="ls-wait">Starting…</p>`;
-      try { await follow(await api("/api/learn/evals", json("POST", { preset, line }))); }
-      catch (e) { out.innerHTML = oops(e); go.disabled = !p.ok; }
+      // The page names the run, so it can follow it at once: on the hosted site the POST answers only when the
+      // run is over (workshop/runs.py), on a laptop at once. Either way its answer ends the waiting.
+      const id = [...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      let ended = null, failed = null;
+      const started = api("/api/learn/evals", json("POST", { preset, line, id })).then((j) => { ended = j; }, (e) => { failed = e; });
+      await Promise.race([started, new Promise((r) => setTimeout(r, 1200))]);
+      if (failed) { out.innerHTML = oops(failed); go.disabled = !p.ok; return; }
+      await follow(ended || { id, state: "running", done: 0, chats: p.chats, seconds: 0, preset, line, label: p.label },
+                   () => failed ? Promise.reject(failed) : ended && ended.state !== "running" ? ended : null);
     });
     // Back from Review (where "Turn into an eval case" makes the case your run needs): ask again. Another tab fires
     // visibilitychange; the same tab's ← Back to the lesson can bring the page back from the browser's cache (pageshow).

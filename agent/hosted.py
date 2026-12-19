@@ -15,6 +15,12 @@ the one-person laptop app it always was. On:
 - **Expiry.** A visitor's folder goes VISITOR_DAYS after their last visit: a sweep, at most once an hour.
 - **The owner's numbers** in data/usage.json: tokens, calls and visitors per day, for the cost view (/owner).
 
+On Vercel (agentclassroom.dev) the server runs as several short-lived copies, none with a disk that lasts, so the
+same ideas live in Supabase too (agent/cloud.py, agent/hosted.sql): a request pulls the student's folder from it
+before it runs (into /tmp, only when another copy changed it since) and pushes what it changed after; the day's counts
+are rows every copy adds to; and the owner's numbers are read from those rows. Sign in with Google
+(agent/accounts.py) ties a copy to an account, so it follows the student to another browser.
+
 A request knows its visitor through a context variable, set by middleware() for the length of the request.
 A thread started inside a request doesn't inherit it, so pass the function through carry() first.
 """
@@ -28,14 +34,18 @@ import shutil
 import threading
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import guardrails
+from starlette.concurrency import run_in_threadpool
+
+from . import cloud, guardrails
 from .config import LLM, ROOT, Switches
 
 HOSTED = os.environ.get("HOSTED", "").strip().lower() in ("1", "true", "yes", "on")
-VISITORS = ROOT / "data" / "visitors"
+# On Vercel the repo is read-only and /tmp is the one place to write: there a folder is only this server copy's cache
+# of what Supabase keeps.
+VISITORS = Path("/tmp/agentclassroom/visitors") if os.environ.get("VERCEL") else ROOT / "data" / "visitors"
 USAGE = ROOT / "data" / "usage.json"
 USAGE_DAYS = 90  # days the owner's numbers keep (the cost view shows 30)
 COOKIE = "visitor"
@@ -82,6 +92,12 @@ def new_id() -> str:
     return secrets.token_hex(8)
 
 
+def hashed(text: str) -> str:
+    """How a visitor id or an address is kept in the day's counts: a keyed hash, so the counts hold neither a key to
+    someone's copy nor where they connect from."""
+    return hmac.new(SECRET, b"who:" + text.encode(), hashlib.sha256).hexdigest()[:16]
+
+
 # ---- the visitor's own copy of a file -------------------------------------------------------------------------
 
 def own(path: Path) -> Path:
@@ -114,18 +130,21 @@ def key(name: str) -> str:
 
 # ---- the Agent page's switches, one set per visitor ----------------------------------------------------------
 
-_switches: dict[str, Switches] = {}
+_switches: dict[str, tuple[int, Switches]] = {}  # visitor id: (switches.json's mtime when read, the set)
 _switches_lock = threading.Lock()
 
 
 def switches(shared: Switches) -> Switches:
-    """The switches this request runs with: the visitor's own set (they start as shipped), else the shared one."""
+    """The switches this request runs with: the visitor's own set (they start as shipped), else the shared one.
+    Read again when switches.json changed under us: on Vercel another server copy may have saved a change."""
     v = CURRENT.get()
     if v is None:
         return shared
+    saved = v.folder / "switches.json"
+    stamp = saved.stat().st_mtime_ns if saved.exists() else 0
     with _switches_lock:
-        if v.id not in _switches:
-            s, saved = Switches(), v.folder / "switches.json"
+        if v.id not in _switches or _switches[v.id][0] != stamp:
+            s = Switches()
             if saved.exists():
                 try:
                     s.update(json.loads(saved.read_text(encoding="utf-8")))
@@ -133,8 +152,8 @@ def switches(shared: Switches) -> Switches:
                     pass  # a switch was renamed since: start from the defaults
             if not guardrails.model_allowed(s.model, LLM.model, LLM.models):
                 s.model = ""  # saved before the check, or the owner took that model off the list since
-            _switches[v.id] = s
-        return _switches[v.id]
+            _switches[v.id] = (stamp, s)
+        return _switches[v.id][1]
 
 
 def save_switches(s: Switches) -> None:
@@ -142,7 +161,10 @@ def save_switches(s: Switches) -> None:
     v = CURRENT.get()
     if v is not None:
         v.folder.mkdir(parents=True, exist_ok=True)
-        (v.folder / "switches.json").write_text(json.dumps(s.to_dict()), encoding="utf-8")
+        saved = v.folder / "switches.json"
+        saved.write_text(json.dumps(s.to_dict()), encoding="utf-8")
+        with _switches_lock:
+            _switches[v.id] = (saved.stat().st_mtime_ns, s)
 
 
 class VisitorSwitches:
@@ -194,12 +216,41 @@ def _day() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
 
+# ---- the day's counts in Supabase, for every server copy at once (agent/hosted.sql: counts, spend, take_run) -------
+
+def _counts(day: str, *pairs: tuple[str, str]) -> dict[tuple[str, str], int]:
+    """Today's counts for these (kind, who) pairs, 0 for one not counted yet."""
+    kinds = ",".join(sorted({k for k, _ in pairs}))
+    rows = cloud.select("counts", day=f"eq.{day}", kind=f"in.({kinds})", select="kind,who,n")
+    got = {(r["kind"], r["who"]): r["n"] for r in rows}
+    return {p: got.get(p, 0) for p in pairs}
+
+
+def _cloud_over(v: Visitor, day: str) -> str:
+    try:
+        n = _counts(day, ("tokens", ""), ("tokens:ip", hashed(v.ip)), ("tokens:visitor", hashed(v.id)))
+    except cloud.CloudError as exc:
+        print(f"limits: {exc}")
+        return "site"  # can't check what's been spent: no model call, rather than an unbounded one
+    site, ip, visitor = n.values()
+    if site >= guardrails.SITE_TOKENS_DAY:
+        return "site"
+    if ip >= guardrails.IP_TOKENS_DAY:
+        return "ip"
+    return "visitor" if visitor >= guardrails.VISITOR_TOKENS_DAY else ""
+
+
 def allow() -> None:
     """Before a model call: raise OverLimit if this visitor, their IP or the site has spent today's budget."""
     v = CURRENT.get()
     if not HOSTED or v is None:
         return
     day = _day()
+    if cloud.on():
+        which = _cloud_over(v, day)
+        if which:
+            raise OverLimit(guardrails.LIMIT_WORDS[which])
+        return
     with _budget_lock:
         if BUDGET.day != day:  # the first call today, or since a restart: the site's count goes on from the file
             BUDGET.over("", "", day)
@@ -215,6 +266,13 @@ def spend(tokens: int, model: str = "", cost: float | None = None) -> None:
     if not HOSTED or v is None:
         return
     day = _day()
+    if cloud.on():
+        try:
+            cloud.rpc("spend", p_day=day, p_ip=hashed(v.ip), p_visitor=hashed(v.id), p_tokens=int(tokens),
+                      p_micro=round((cost or 0.0) * 1_000_000), p_model=model or "")
+        except cloud.CloudError as exc:
+            print(f"spend: {exc}")
+        return
     with _budget_lock:
         BUDGET.spend(v.id, v.ip, tokens, day)
         _usage_add(day, v.id, tokens=tokens, calls=1, cost=cost or 0.0, model=model)
@@ -251,11 +309,41 @@ def _rag_today() -> None:
         _rag.update(day=day, visitor={}, ip={})
 
 
+def _cloud_left(kind: str, v: Visitor, most_visitor: int, most_ip: int) -> int:
+    try:
+        n = _counts(_day(), (f"{kind}:visitor", hashed(v.id)), (f"{kind}:ip", hashed(v.ip)))
+    except cloud.CloudError:
+        return 0
+    used_v, used_ip = n.values()
+    return max(0, min(most_visitor - used_v, most_ip - used_ip))
+
+
+def _cloud_take(kind: str, v: Visitor, most_visitor: int, most_ip: int) -> None:
+    try:
+        hit = cloud.rpc("take_run", p_day=_day(), p_kind=kind, p_visitor=hashed(v.id), p_ip=hashed(v.ip),
+                        p_max_visitor=most_visitor, p_max_ip=most_ip)
+    except cloud.CloudError as exc:
+        print(f"take_run: {exc}")
+        hit = "visitor"
+    if hit:
+        raise OverLimit(guardrails.LIMIT_WORDS[kind if hit == "visitor" else f"{kind}_ip"])
+
+
+def _cloud_refund(kind: str, v: Visitor) -> None:
+    try:
+        for who, h in (("visitor", hashed(v.id)), ("ip", hashed(v.ip))):
+            cloud.rpc("bump", p_day=_day(), p_kind=f"{kind}:{who}", p_who=h, p_n=-1)
+    except cloud.CloudError as exc:
+        print(f"refund: {exc}")
+
+
 def rag_runs_left() -> int | None:
     """How many live answers this visitor has left today. None on a laptop, where your own key pays and nothing counts."""
     v = CURRENT.get()
     if not HOSTED or v is None:
         return None
+    if cloud.on():
+        return _cloud_left("rag", v, guardrails.RAG_RUNS_DAY, guardrails.RAG_RUNS_IP_DAY)
     with _budget_lock:
         _rag_today()
         return max(0, min(guardrails.RAG_RUNS_DAY - _rag["visitor"].get(v.id, 0),
@@ -267,6 +355,8 @@ def rag_run() -> None:
     v = CURRENT.get()
     if not HOSTED or v is None:
         return
+    if cloud.on():
+        return _cloud_take("rag", v, guardrails.RAG_RUNS_DAY, guardrails.RAG_RUNS_IP_DAY)
     with _budget_lock:
         _rag_today()
         if _rag["visitor"].get(v.id, 0) >= guardrails.RAG_RUNS_DAY:
@@ -282,6 +372,8 @@ def rag_refund() -> None:
     v = CURRENT.get()
     if not HOSTED or v is None:
         return
+    if cloud.on():
+        return _cloud_refund("rag", v)
     with _budget_lock:
         for table, who in ((_rag["visitor"], v.id), (_rag["ip"], v.ip)):
             if table.get(who, 0) > 0:
@@ -303,6 +395,8 @@ def trace_runs_left() -> int | None:
     v = CURRENT.get()
     if not HOSTED or v is None:
         return None
+    if cloud.on():
+        return _cloud_left("trace", v, guardrails.TRACE_RUNS_DAY, guardrails.TRACE_RUNS_IP_DAY)
     with _budget_lock:
         _trace_today()
         return max(0, min(guardrails.TRACE_RUNS_DAY - _trace["visitor"].get(v.id, 0),
@@ -314,6 +408,8 @@ def trace_run() -> None:
     v = CURRENT.get()
     if not HOSTED or v is None:
         return
+    if cloud.on():
+        return _cloud_take("trace", v, guardrails.TRACE_RUNS_DAY, guardrails.TRACE_RUNS_IP_DAY)
     with _budget_lock:
         _trace_today()
         if _trace["visitor"].get(v.id, 0) >= guardrails.TRACE_RUNS_DAY:
@@ -329,6 +425,8 @@ def trace_refund() -> None:
     v = CURRENT.get()
     if not HOSTED or v is None:
         return
+    if cloud.on():
+        return _cloud_refund("trace", v)
     with _budget_lock:
         for table, who in ((_trace["visitor"], v.id), (_trace["ip"], v.ip)):
             if table.get(who, 0) > 0:
@@ -372,8 +470,28 @@ def _usage_add(day: str, visitor_id: str, tokens: int = 0, calls: int = 0, cost:
     tmp.replace(USAGE)
 
 
+def _cloud_usage(days: int) -> list[dict]:
+    since = (datetime.now(timezone.utc).date() - timedelta(days=days - 1)).isoformat()
+    by_day: dict[str, dict] = {}
+    for r in cloud.select("counts", day=f"gte.{since}", kind="in.(tokens,calls,cost,model,tokens:visitor)", select="day,kind,who,n"):
+        d = by_day.setdefault(r["day"], {"day": r["day"], "tokens": 0, "calls": 0, "cost": 0.0, "visitors": 0, "models": {}})
+        if r["kind"] == "tokens":
+            d["tokens"] = r["n"]
+        elif r["kind"] == "calls":
+            d["calls"] = r["n"]
+        elif r["kind"] == "cost":
+            d["cost"] = round(r["n"] / 1_000_000, 6)
+        elif r["kind"] == "model":
+            d["models"][r["who"]] = r["n"]
+        else:
+            d["visitors"] += 1
+    return sorted(by_day.values(), key=lambda r: r["day"], reverse=True)
+
+
 def usage(days: int = 30) -> list[dict]:
     """Newest day first: tokens, calls, what the API said it cost, and how many visitors came."""
+    if cloud.on():
+        return _cloud_usage(days)
     data = _usage()
     rows = [{"day": day, "tokens": d["tokens"], "calls": d["calls"], "cost": d["cost"], "visitors": len(d["visitors"]),
              "models": d.get("models", {})} for day, d in data.items()]
@@ -404,6 +522,8 @@ def is_owner(request) -> bool:
 
 def copies() -> int:
     """How many visitors have a copy on disk now: everyone who came in the last VISITOR_DAYS."""
+    if cloud.on():
+        return len(cloud.select("visitors", select="id"))
     return sum(1 for f in VISITORS.glob("*") if f.is_dir()) if VISITORS.exists() else 0
 
 
@@ -417,6 +537,11 @@ def sweep(now: float | None = None) -> list[str]:
     folder that holds no file (a crawler that followed a redirect, a page that only read). Returns the ids it removed."""
     now = time.time() if now is None else now
     cutoff = now - VISITOR_DAYS * 86400
+    if cloud.on():
+        try:
+            cloud.rpc("sweep", p_days=VISITOR_DAYS)  # the saved copies; below, this server copy's cache of them
+        except cloud.CloudError as exc:
+            print(f"sweep: {exc}")
     gone = []
     for folder in VISITORS.glob("*") if VISITORS.exists() else []:
         if not folder.is_dir():
@@ -429,6 +554,83 @@ def sweep(now: float | None = None) -> list[str]:
         shutil.rmtree(folder, ignore_errors=True)
         gone.append(folder.name)
     return gone
+
+
+# ---- a copy kept in Supabase: pulled before a request, pushed after it (on Vercel) ------------------------------
+# The folder on this server copy is a cache. MARK, inside it, says which version of the copy it holds; the visitors
+# row says the latest. A request that finds them different fetches the whole copy again before it runs.
+
+MARK = ".version"
+SEEN_EVERY = 3600  # seconds between "still here" writes for a visitor who only reads
+_seen: dict[str, float] = {}
+# A visitor's requests running on this server copy now. While one runs (an eval run takes half a minute), another must
+# not fetch the copy again: that empties the folder the first one is writing in. Their pushes take turns.
+_inflight: dict[str, int] = {}
+_push_locks: dict[str, threading.Lock] = {}
+
+
+def snapshot(folder: Path) -> dict[str, tuple[int, int]]:
+    """Each file in a copy, by its path inside it: (when it last changed, its size). What a request changed is what differs."""
+    if not folder.exists():
+        return {}
+    out = {}
+    for p in folder.rglob("*"):
+        if p.is_file() and p.name != MARK:
+            st = p.stat()
+            out[p.relative_to(folder).as_posix()] = (st.st_mtime_ns, st.st_size)
+    return out
+
+
+def pull(visitor_id: str, folder: Path) -> bool:
+    """Bring this server copy's folder up to the saved copy. Returns True if there is a saved copy."""
+    rows = cloud.select("visitors", id=f"eq.{visitor_id}", select="version")
+    mark = folder / MARK
+    if rows and mark.exists() and mark.read_text(encoding="utf-8") == str(rows[0]["version"]):
+        return True  # up to date: the usual case
+    shutil.rmtree(folder, ignore_errors=True)  # stale, or the saved copy is gone (expired): start from what's saved
+    if not rows:
+        return False
+    for f in cloud.select("visitor_files", visitor=f"eq.{visitor_id}", select="path,body", order="path"):
+        dest = (folder / f["path"]).resolve()
+        if folder.resolve() not in dest.parents:
+            continue  # a path that would leave the folder: never written
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(f["body"].encode("utf-8"))
+    folder.mkdir(parents=True, exist_ok=True)
+    mark.write_text(str(rows[0]["version"]), encoding="utf-8")
+    return True
+
+
+def push(visitor_id: str, folder: Path, before: dict, saved: bool) -> None:
+    """Save what this request changed in the copy, and move its version on. `saved`: pull() found a saved copy."""
+    after = snapshot(folder)
+    changed = [p for p, stamp in after.items() if before.get(p) != stamp]
+    gone = [p for p in before if p not in after]
+    if not changed and not gone:
+        if saved and time.time() - _seen.get(visitor_id, 0) > SEEN_EVERY:  # a visit that only read keeps the copy too
+            _seen[visitor_id] = time.time()
+            cloud.update("visitors", {"seen_at": datetime.now(timezone.utc).isoformat()}, id=f"eq.{visitor_id}")
+        return
+    if not saved:
+        cloud.upsert("visitors", {"id": visitor_id}, on_conflict="id")  # its files need the row first
+    if changed:
+        cloud.upsert("visitor_files", [{"visitor": visitor_id, "path": p, "body": (folder / p).read_bytes().decode("utf-8", "replace")}
+                                       for p in changed], on_conflict="visitor,path")
+    for p in gone:
+        cloud.delete("visitor_files", visitor=f"eq.{visitor_id}", path=f"eq.{p}")
+    row = cloud.rpc("next_version", p_id=visitor_id)[0]
+    mark = folder / MARK
+    had = mark.read_text(encoding="utf-8") if mark.exists() else "0"
+    # Nobody else changed it since we pulled: our folder is the new version. Else fetch it all next time.
+    mark.write_text(str(row["version"]) if had == str(row["was"]) else "", encoding="utf-8")
+
+
+def _push_in_turn(visitor_id: str, folder: Path, before: dict, saved: bool) -> None:
+    lock = _push_locks.setdefault(visitor_id, threading.Lock())
+    with lock:
+        push(visitor_id, folder, before, saved)
+    if len(_push_locks) > 1000:  # forget the locks of visitors long gone
+        _push_locks.clear()
 
 
 # ---- the middleware: who is asking ---------------------------------------------------------------------------
@@ -447,25 +649,48 @@ async def middleware(request, call_next):
     and sweep now and then."""
     if not HOSTED:
         return await call_next(request)
+    if request.url.path.startswith("/static/") or request.url.path == "/api/e":
+        return await call_next(request)  # a script, a picture or a usage event: nobody's copy, no trip for the copy
     visitor_id = verify(request.cookies.get(COOKIE, ""))
     fresh = visitor_id is None
     if fresh:
         visitor_id = new_id()
     folder = VISITORS / visitor_id
+    synced = cloud.on()
+    saved = False
+    busy = _inflight.get(visitor_id, 0) > 0  # one of theirs is running here: its folder is the newest there is
+    _inflight[visitor_id] = _inflight.get(visitor_id, 0) + 1
+    if synced and not fresh and not busy:
+        try:
+            saved = await run_in_threadpool(pull, visitor_id, folder)
+        except (cloud.CloudError, OSError) as exc:
+            print(f"pull {visitor_id[:4]}: {exc}")  # the page still answers, from what this server copy has
     folder.mkdir(parents=True, exist_ok=True)
     os.utime(folder)  # their last visit: the sweep goes by it
     if time.time() - _last_sweep[0] > SWEEP_EVERY:
         _last_sweep[0] = time.time()
-        sweep()
+        await run_in_threadpool(sweep)
+    before = snapshot(folder) if synced else {}
     token = CURRENT.set(Visitor(visitor_id, client_ip(request), folder))
     try:
         response = await call_next(request)
     finally:
         CURRENT.reset(token)
-    if fresh and not any(p.is_file() for p in folder.rglob("*")):
+        _inflight[visitor_id] -= 1
+        if not _inflight[visitor_id]:
+            del _inflight[visitor_id]
+    if synced:
+        try:
+            await run_in_threadpool(_push_in_turn, visitor_id, folder, before, saved)
+        except (cloud.CloudError, OSError) as exc:
+            print(f"push {visitor_id[:4]}: {exc}")
+            (folder / MARK).unlink(missing_ok=True)  # not saved: fetch the saved copy again next time
+    if fresh and not any(p.is_file() for p in folder.rglob("*") if p.name != MARK):
         # A first request that wrote nothing (a search engine's crawler) leaves no folder behind, nor the empty
         # data/ that own() makes when a page only reads.
         shutil.rmtree(folder, ignore_errors=True)
+    # Signing in can hand this browser another copy: the account's own (agent/accounts.py sets it on request.state).
+    visitor_id = getattr(request.state, "visitor_id", visitor_id)
     # Every visit renews the cookie, so it lasts VISITOR_DAYS from the last visit, as the folder does, not the first.
     response.set_cookie(COOKIE, sign(visitor_id), max_age=VISITOR_DAYS * 86400, httponly=True, samesite="lax",
                         secure=request.url.scheme == "https" or bool(os.environ.get("TRUST_PROXY")))

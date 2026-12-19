@@ -19,9 +19,14 @@ runs both sides ("both": the line taken out, then in) and saves a file for each,
 On the hosted site (agent/hosted.py) each visitor has a copy of their own: their runs, their articles, their cases.
 Each visitor gets one run at a time, and the site MAX_RUNS at once; every model call in a run counts against the
 visitor's daily budget (agent/guardrails.py, Budget).
+
+On Vercel (agent/cloud.py) a thread can't outlive its request, and the next request may reach another server copy.
+There the POST runs the whole run before it answers, saving how far it got as it goes (the eval_runs table), and the
+page names the run itself (`id`) so it can follow it from the first second, whichever copy answers.
 """
 import re
 import threading
+import traceback
 import time
 import uuid
 from pathlib import Path
@@ -29,7 +34,9 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from agent import hosted, knowledge
+from datetime import datetime, timezone
+
+from agent import cloud, hosted, knowledge
 from agent.config import LLM, ROOT, Switches
 from workshop import progress
 
@@ -134,14 +141,47 @@ def _summary(results: list[dict]) -> list[dict]:
     return rows
 
 
+# ---- where the runs are kept: this process's memory, or the eval_runs table on Vercel -------------------------
+STALE = 120  # seconds: a run whose server copy stopped saving it is over (it timed out or crashed)
+
+
+def _save(job: dict) -> None:
+    if cloud.on():
+        cloud.upsert("eval_runs", {"id": job["id"], "owner": job["owner"], "state": job["state"], "data": job,
+                                   "updated_at": datetime.now(timezone.utc).isoformat()}, on_conflict="id")
+
+
+def _saved_runs(owner: str) -> list[dict]:
+    """This visitor's runs from the table, oldest first; a "running" one nobody saved for STALE seconds is failed."""
+    rows = cloud.select("eval_runs", owner=f"eq.{owner}", select="data,updated_at", order="updated_at.asc")
+    now = time.time()
+    out = []
+    for r in rows:
+        job = r["data"]
+        if job["state"] == "running" and now - datetime.fromisoformat(r["updated_at"]).timestamp() > STALE:
+            job.update(state="failed", error="The run stopped before it finished. Press Run again.")
+        out.append(job)
+    return out
+
+
+def _running_anywhere() -> int:
+    since = datetime.fromtimestamp(time.time() - STALE, timezone.utc).isoformat()
+    return len(cloud.select("eval_runs", state="eq.running", updated_at=f"gte.{since}", select="id"))
+
+
 def _work(job: dict, p: dict) -> None:
     from evals import run_evals
+    last_save = [0.0]
     try:
         mine = sorted(q.stem for q in hosted.own(Path(knowledge.MINE_DIR)).glob("*.md")) if hosted.own(Path(knowledge.MINE_DIR)).exists() else []
         sides, every = {}, []
         for line, switches in p.get("parts") or [(p["line"], p["switches"])]:  # "both" runs a part a side, one file each
             def tick(done: int, total: int, before: int = len(every)) -> None:
                 job["done"] = before + done
+                if time.time() - last_save[0] > 2:  # on Vercel the page reads it from the table
+                    last_save[0] = time.time()
+                    job["seconds"] = round(time.time() - job["started"])
+                    _save(job)
             results = run_evals.run(p["cases"], switches, p["repeat"], p["judge"], on_progress=tick)
             path = run_evals.save(p["cases"], switches, p["repeat"], p["judge"], results,
                                   source="site", preset=p["preset"], line=line, articles_edited=mine)
@@ -153,12 +193,17 @@ def _work(job: dict, p: dict) -> None:
         if p.get("parts"):
             job["sides"] = sides
     except Exception as exc:  # the page shows it; the next run can start
+        traceback.print_exc()  # and the server's log keeps where it broke
         job.update(state="failed", error=f"The run stopped: {type(exc).__name__}: {exc}"[:400])
     finally:
         job["seconds"] = round(time.time() - job["started"])
         with _lock:
             if job["id"] in _running:
                 _running.remove(job["id"])
+        try:
+            _save(job)
+        except cloud.CloudError as exc:
+            print(f"run {job['id']}: {exc}")
 
 
 def _public(job: dict) -> dict:
@@ -181,6 +226,11 @@ def presets() -> dict:
 
 @router.get("/evals")
 def evals_status():
+    if cloud.on():
+        mine = _saved_runs(_who())
+        now = next((j for j in reversed(mine) if j["state"] == "running"), None)
+        last = {j["preset"] + ("" if j["preset"] != "returns" else "-" + j["line"]): _public(j) for j in mine}
+        return {"model_set": bool(LLM.model and LLM.base_url), "presets": presets(), "running": _public(now) if now else None, "last": last}
     with _lock:
         mine = [j for j in _jobs.values() if j["owner"] == _who()]
         now = next((_jobs[i] for i in _running if _jobs[i]["owner"] == _who()), None)
@@ -193,6 +243,7 @@ def evals_status():
 class RunIn(BaseModel):
     preset: str = Field(max_length=20)
     line: str = Field(default="in", max_length=4)
+    id: str = Field(default="", pattern=r"^([0-9a-f]{10})?$")  # the page's own name for the run, so it can follow it at once
 
 
 @router.post("/evals", status_code=202)
@@ -204,6 +255,8 @@ def evals_start(body: RunIn):
     except ValueError as exc:
         raise HTTPException(400, str(exc))
     hosted.allow()  # the hosted site: a spent budget says so now (a 429), not one failed chat at a time
+    if cloud.on():
+        return _run_here(p, body.id)
     with _lock:
         busy = next((_jobs[i] for i in _running if _jobs[i]["owner"] == _who()), None)
         if busy:
@@ -220,8 +273,32 @@ def evals_start(body: RunIn):
     return _public(job)
 
 
+def _run_here(p: dict, job_id: str) -> dict:
+    """Vercel: check no other run is going, then do the whole run in this request and answer with how it ended."""
+    mine = _saved_runs(_who())
+    busy = next((j for j in mine if j["state"] == "running"), None)
+    if busy:
+        raise HTTPException(409, f"Another run is going ({busy['label'].lower()}). Try again when it's done.")
+    if _running_anywhere() >= MAX_RUNS:
+        raise HTTPException(409, "Other students' runs are going right now. Try again in a minute or two.")
+    job = {"id": job_id or uuid.uuid4().hex[:10], "owner": _who(), "preset": p["preset"], "line": p["line"], "label": p["label"],
+           "state": "running", "done": 0, "chats": p["chats"], "model": p["switches"].model or LLM.model, "started": time.time()}
+    if any(j["id"] == job["id"] for j in mine):
+        raise HTTPException(409, "That run has started already.")
+    _save(job)
+    _work(job, p)
+    return _public(job)
+
+
 @router.get("/evals/{job_id}")
 def evals_job(job_id: str):
+    if cloud.on():
+        if not re.fullmatch(r"[0-9a-f]{10}", job_id):
+            raise HTTPException(404, "No such run.")
+        job = next((j for j in _saved_runs(_who()) if j["id"] == job_id), None)
+        if not job:
+            raise HTTPException(404, "No such run yet.")
+        return _public(job)
     job = _jobs.get(job_id)
     if not job or job["owner"] != _who():  # someone else's run, on the hosted site
         raise HTTPException(404, "No such run. The site may have restarted: press Run again.")

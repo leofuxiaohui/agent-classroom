@@ -261,6 +261,7 @@ def test_think_off_sends_each_model_its_own_switch(monkeypatch):
     doesn't know (the Help desk draft broke on gpt-6-luna), so a model we don't know gets none."""
     assert llm.thinking_off("claude-haiku-5-5") == {"thinking": {"type": "disabled"}}
     assert llm.thinking_off("gpt-6-luna") == {"reasoning_effort": "none"}
+    assert llm.thinking_off("openai/gpt-6-luna") == {"reasoning_effort": "none"}  # OpenRouter names the maker first (the hosted site)
     assert llm.thinking_off("gpt-4o-mini") == {} and llm.thinking_off("llama3") == {}
 
     sent = []

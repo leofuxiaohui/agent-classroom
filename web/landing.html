@@ -75,6 +75,30 @@
   .ld-nav .ld-gh { display: grid; place-items: center; }  /* the GitHub mark: the course's code (HOME_SOP D7) */
   .ld-ghi { width: 20px; height: 20px; fill: currentColor; stroke: none; }
   /* a phone: the links fold into a menu beside the button */
+  /* Sign in on the hosted site (agent/accounts.py): an outlined pill, so the bar's button stays its one filled thing
+     (HOME_SOP D7); signed in, your face, which opens a menu. Below 920 both live at the top of the menu instead. */
+  .ld-acct { display: flex; align-items: center; flex: none; }
+  .ld-top a.ld-signin { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 999px; color: var(--ink); font-size: 15px; font-weight: 650; text-decoration: none; white-space: nowrap; transition: background-color 150ms var(--ease-out); }
+  @media (hover: hover) { .ld-top a.ld-signin:hover { background: var(--white); } }
+  .ld-me { position: relative; }
+  .ld-me summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+  .ld-me summary::-webkit-details-marker { display: none; }
+  .ld-me summary img { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--ink); background: #fde9c8; box-sizing: border-box; }
+  .ld-me summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .ld-me-menu { position: absolute; right: 0; top: 52px; z-index: 6; min-width: 240px; padding: 8px; background: var(--white); border: 1.5px solid var(--ink); border-radius: 12px; box-shadow: 4px 5px 0 var(--ink); }
+  .ld-me-menu p { margin: 0; padding: 8px 12px 10px; border-bottom: 1px solid var(--line); line-height: 1.35; }
+  .ld-me-menu p b { display: block; font-size: 15px; color: var(--ink); }
+  .ld-me-menu p span { display: block; font-size: 13px; color: #4e514e; overflow-wrap: anywhere; }
+  .ld-me-menu a, .ld-me-menu button, .ld-macct a, .ld-macct button { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 12px; box-sizing: border-box; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 15px; font-weight: 650; color: var(--ink); text-decoration: none; text-align: left; cursor: pointer; }
+  .ld-me-menu a:hover, .ld-me-menu button:hover, .ld-macct a:hover, .ld-macct button:hover { background: var(--cream); }
+  .ld-me-menu a:first-of-type { margin-top: 4px; }
+  .ld-macct small { display: block; padding: 6px 12px 2px; font-size: 13px; color: #4e514e; overflow-wrap: anywhere; }
+  @media (max-width: 920px) { .ld-acct { display: none; } }
+  /* Signed out on a laptop, the pill and the bar's button take turns in one place: at the top the button is hidden
+     anyway (the hero's own is on screen), so the pill has its room; past the hero the button comes and the pill steps
+     aside, so the button keeps its full words (HOME_SOP D7). fitBar() measures again at each turn ("refit"). */
+  @media (min-width: 921px) { .ld-bar.watch:not(.show) .ld-acct.out ~ .ld-btn, .ld-bar.watch.show .ld-acct.out { display: none; } }
+  @media (min-width: 921px) { .ld-macct { display: none; } }
   .ld-menu { display: none; position: relative; }
   .ld-menu summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 42px; height: 42px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--white); color: var(--ink); }
   .ld-menu summary::-webkit-details-marker { display: none; }
@@ -762,9 +786,10 @@
     <a class="ld-brand" href="/"><img class="ld-logo" src="/static/art/kai-paper.svg" alt="" width="28" height="28">Agent Classroom</a>
     <nav class="ld-nav" aria-label="Sections"><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a>
       <span class="ld-site"><a href="/blog">Blog</a><span class="ld-dd"><a href="/tools">Tools</a><span class="ld-dd-menu"><a href="/tools/rag">RAG simulator</a><a href="/tools/roi">ROI calculator</a><a href="/tools/trace">Trace simulator</a><a href="/tools/redteam">Red-team simulator</a><a href="/tools/decide">Decision model simulator</a><a href="/tools/detective">Trace Detective</a><a href="/tools/chef">Context Chef</a></span></span><a href="/about">About me</a><a class="ld-gh" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub"><svg class="ld-ico ld-ghi"><use href="#i-github"/></svg></a></span></nav>
+    <span class="ld-acct" id="ld-acct" hidden></span>
     <a class="ld-btn small" href="/units" data-go><span>Start<span class="ld-rest"> the <span class="ld-free">free </span>course</span></span></a>
     <details class="ld-menu" id="ld-menu"><summary aria-label="Menu"><svg class="ld-ico"><use href="#i-menu"/></svg></summary>
-      <nav aria-label="Site"><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a><hr><a href="/units">All units</a><a href="/blog">Blog</a><a href="/tools">Tools</a><a class="ld-sub" href="/tools/rag">RAG simulator</a><a class="ld-sub" href="/tools/roi">ROI calculator</a><a class="ld-sub" href="/tools/trace">Trace simulator</a><a class="ld-sub" href="/tools/redteam">Red-team simulator</a><a class="ld-sub" href="/tools/decide">Decision model simulator</a><a class="ld-sub" href="/tools/detective">Trace Detective</a><a class="ld-sub" href="/tools/chef">Context Chef</a><a href="/glossary">Glossary</a><a href="/about">About me</a><a href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener">Code on GitHub</a></nav></details>
+      <nav aria-label="Site"><span class="ld-macct" id="ld-macct" hidden></span><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a><hr><a href="/units">All units</a><a href="/blog">Blog</a><a href="/tools">Tools</a><a class="ld-sub" href="/tools/rag">RAG simulator</a><a class="ld-sub" href="/tools/roi">ROI calculator</a><a class="ld-sub" href="/tools/trace">Trace simulator</a><a class="ld-sub" href="/tools/redteam">Red-team simulator</a><a class="ld-sub" href="/tools/decide">Decision model simulator</a><a class="ld-sub" href="/tools/detective">Trace Detective</a><a class="ld-sub" href="/tools/chef">Context Chef</a><a href="/glossary">Glossary</a><a href="/about">About me</a><a href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener">Code on GitHub</a></nav></details>
   </header>
 </div>
 <main class="ld" id="top">
@@ -1255,7 +1280,7 @@
       const edge = top.getBoundingClientRect().right - parseFloat(cs.paddingRight) - (m.offsetParent ? m.offsetWidth + parseFloat(cs.columnGap || 0) : 0);
       for (const k of keys) { if (btn.getBoundingClientRect().right <= edge + 0.5) break; top.classList.add(k); }
     };
-    fit(); addEventListener("resize", fit); if (document.fonts) document.fonts.ready.then(fit);
+    fit(); addEventListener("resize", fit); $("#ld-bar").addEventListener("refit", fit); if (document.fonts) document.fonts.ready.then(fit);
   }
   if (back) {
     // No-break spaces keep "Unit 18 ·" together when a button or the end card wraps the line.
@@ -1307,6 +1332,7 @@
     const io = new IntersectionObserver((list) => {
       list.forEach((e) => seen.set(e.target, e.isIntersecting));
       bar.classList.toggle("show", ![...seen.values()].some(Boolean));
+      bar.dispatchEvent(new Event("refit"));  // the Sign in pill and the button may have taken turns
     });
     [$("#ld-go"), $("#ld-end-go")].forEach((el) => { seen.set(el, true); io.observe(el); });
     bar.classList.add("watch");
@@ -1580,5 +1606,34 @@
     kHear();
   });
   $("#ld-k-form").addEventListener("submit", (e) => { e.preventDefault(); ask(kIn.value); });
+
+  // Sign in (the hosted site only: on a laptop /api/me says offered: false and the bar stays as it is). Signed out, an
+  // outlined Sign in pill opens /signin; signed in, your face (the one you picked on Your progress) opens a menu with
+  // where you are, Continue, Your progress and Sign out. Below 920 the same sit at the top of the menu.
+  fetch("/api/me").then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((me) => {
+    if (!me.offered) return;
+    const box = $("#ld-acct"), inMenu = $("#ld-macct"), go = $(".ld-top a[data-go]")?.getAttribute("href") || "/units";
+    let look = ""; try { look = localStorage.getItem("cl.face") || ""; } catch {}
+    if (!/^you(-[a-z]+)?$/.test(look)) look = "you";
+    if (me.signed_in) {
+      const name = me.name || me.email, links = `<a href="${esc(go)}">Continue the course</a><a href="/you">Your progress</a><button type="button" data-out>Sign out</button>`;
+      box.innerHTML = `<details class="ld-me"><summary aria-label="${esc(name)}: your account" title="${esc(name)}"><img src="/static/art/${look}-paper.svg" alt="" width="38" height="38"></summary>`
+        + `<div class="ld-me-menu"><p><b>${esc(me.name || "Signed in")}</b><span>${esc(me.email)}</span></p>${links}</div></details>`;
+      inMenu.innerHTML = `<small>Signed in as ${esc(me.email)}</small>${links}<hr>`;
+      const me_ = box.querySelector(".ld-me");
+      document.addEventListener("click", (e) => { if (me_.open && !me_.contains(e.target)) me_.open = false; });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && me_.open) { me_.open = false; me_.querySelector("summary").focus(); } });
+      document.querySelectorAll("[data-out]").forEach((b) => b.addEventListener("click", async () => {
+        await fetch("/api/auth/signout", { method: "POST" }).catch(() => {});
+        location.reload();  // this browser keeps what it has; the account keeps its copy
+      }));
+    } else {
+      box.innerHTML = `<a class="ld-signin" href="/signin">Sign in</a>`;
+      inMenu.innerHTML = `<a href="/signin">Sign in</a><hr>`;
+    }
+    box.classList.toggle("out", !me.signed_in);
+    box.hidden = inMenu.hidden = false;
+    $("#ld-bar").dispatchEvent(new Event("refit"));  // the bar's button fits itself again beside the new pill or face (fitBar)
+  });
 })();
 </script>

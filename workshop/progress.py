@@ -354,6 +354,10 @@ def _fingerprint() -> str:
 
 def challenge_results(use_cache: bool = True) -> dict[int, dict]:
     """{day: {"passed": n, "failed": n, "file": "challenges/test_dayN_....py"}}, from one pytest run."""
+    if hosted.HOSTED:
+        # A code challenge is solved in your own copy of the repo; the hosted site's code is everyone's and doesn't
+        # change (and its disk may be read-only, with no pytest). Each challenge says to run its tests on your copy.
+        return {}
     fp = _fingerprint()
     if use_cache and CHALLENGE_CACHE.exists():
         cached = json.loads(CHALLENGE_CACHE.read_text(encoding="utf-8"))

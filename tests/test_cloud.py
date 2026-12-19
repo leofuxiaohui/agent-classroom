@@ -1,0 +1,427 @@
+"""The hosted site on Vercel (agent/cloud.py, docs/HOSTED.md): several short-lived server copies, none with a disk
+that lasts, so a student's copy, the day's counts, the Run buttons' runs and Sign in with Google go through Supabase.
+
+These tests never reach Supabase: FakeCloud stands in for it, in memory, with the same functions agent/hosted.sql
+defines. Two server copies are two folders (`instance`): what one saves, the other must find."""
+import time
+from pathlib import Path
+from datetime import datetime, timezone
+
+import pytest
+from fastapi.testclient import TestClient
+
+import server
+from agent import accounts, cloud, guardrails, hosted
+from workshop import feedback, runs
+
+
+class FakeCloud:
+    """Supabase's tables and agent/hosted.sql's functions, in memory, behind agent/cloud.py's own functions."""
+
+    def __init__(self):
+        self.t = {"visitors": [], "visitor_files": [], "counts": [], "eval_runs": [], "feedback": []}
+        self.users = {}  # id_token -> the user Supabase Auth would give back
+        self.calls = []
+
+    @staticmethod
+    def _match(row, filters):
+        for col, f in filters.items():
+            if col in ("select", "order"):
+                continue
+            op, _, want = f.partition(".")
+            have = row.get(col)
+            if op == "eq" and str(have) != want:
+                return False
+            if op == "in" and str(have) not in [w.strip('"') for w in want.strip("()").split(",")]:
+                return False
+            if op == "gte" and not str(have) >= want:
+                return False
+        return True
+
+    def select(self, table, **filters):
+        self.calls.append(("select", table))
+        rows = [dict(r) for r in self.t[table] if self._match(r, filters)]
+        if "select" in filters:
+            rows = [{k: r.get(k) for k in filters["select"].split(",")} for r in rows]
+        return rows
+
+    def upsert(self, table, rows, on_conflict=""):
+        keys = on_conflict.split(",") if on_conflict else []
+        for row in rows if isinstance(rows, list) else [rows]:
+            old = next((r for r in self.t[table] if keys and all(r.get(k) == row.get(k) for k in keys)), None)
+            if old:
+                old.update(row)
+            else:
+                self.t[table].append({"version": 0, "user_id": None, **row} if table == "visitors" else dict(row))
+
+    def update(self, table, values, **filters):
+        for r in self.t[table]:
+            if self._match(r, filters):
+                r.update(values)
+
+    def delete(self, table, **filters):
+        self.t[table] = [r for r in self.t[table] if not self._match(r, filters)]
+
+    def _bump(self, day, kind, who, n):
+        row = next((r for r in self.t["counts"] if (r["day"], r["kind"], r["who"]) == (day, kind, who)), None)
+        if row is None:
+            row = {"day": day, "kind": kind, "who": who, "n": 0}
+            self.t["counts"].append(row)
+        row["n"] += n
+        return row["n"]
+
+    def rpc(self, name, **a):
+        self.calls.append(("rpc", name))
+        if name == "bump":
+            return self._bump(a["p_day"], a["p_kind"], a["p_who"], a["p_n"])
+        if name == "spend":
+            for kind, who in (("tokens", ""), ("tokens:ip", a["p_ip"]), ("tokens:visitor", a["p_visitor"])):
+                self._bump(a["p_day"], kind, who, a["p_tokens"])
+            self._bump(a["p_day"], "calls", "", 1)
+            self._bump(a["p_day"], "cost", "", a["p_micro"])
+            if a["p_model"]:
+                self._bump(a["p_day"], "model", a["p_model"], a["p_tokens"])
+            return None
+        if name == "take_run":
+            n = {(r["kind"], r["who"]): r["n"] for r in self.t["counts"] if r["day"] == a["p_day"]}
+            if n.get((a["p_kind"] + ":visitor", a["p_visitor"]), 0) >= a["p_max_visitor"]:
+                return "visitor"
+            if n.get((a["p_kind"] + ":ip", a["p_ip"]), 0) >= a["p_max_ip"]:
+                return "ip"
+            self._bump(a["p_day"], a["p_kind"] + ":visitor", a["p_visitor"], 1)
+            self._bump(a["p_day"], a["p_kind"] + ":ip", a["p_ip"], 1)
+            return ""
+        if name == "next_version":
+            row = next((r for r in self.t["visitors"] if r["id"] == a["p_id"]), None)
+            if row is None:
+                row = {"id": a["p_id"], "version": 0, "user_id": None}
+                self.t["visitors"].append(row)
+            row["version"] += 1
+            return [{"version": row["version"], "was": row["version"] - 1}]
+        if name == "sweep":
+            return 0
+        raise AssertionError(f"no function {name}")
+
+    def google_user(self, id_token, nonce):
+        user = self.users.get(id_token)
+        if not user or user["nonce"] != nonce:
+            raise cloud.CloudError("bad token")
+        return {"id": user["id"], "email": user["email"], "user_metadata": {"full_name": user["name"]}}
+
+    def files(self, vid):
+        return {r["path"]: r["body"] for r in self.t["visitor_files"] if r["visitor"] == vid}
+
+
+@pytest.fixture
+def fake(tmp_path, monkeypatch):
+    """The hosted site in cloud mode, on FakeCloud, with this test's own folders."""
+    f = FakeCloud()
+    monkeypatch.setattr(hosted, "HOSTED", True)
+    monkeypatch.setattr(hosted, "ROOT", tmp_path)
+    monkeypatch.setattr(hosted, "VISITORS", tmp_path / "copy-a")
+    monkeypatch.setattr(accounts, "PROGRESS", tmp_path / "data" / "course-progress.json")  # inside this test's repo
+    monkeypatch.setattr(hosted, "_switches", {})
+    monkeypatch.setattr(hosted, "_seen", {})
+    monkeypatch.setattr(hosted, "_last_sweep", [time.time()])
+    monkeypatch.setattr(cloud, "on", lambda: True)
+    for name in ("select", "upsert", "update", "delete", "rpc", "google_user"):
+        monkeypatch.setattr(cloud, name, getattr(f, name))
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_ID", "test-client.apps.googleusercontent.com")
+    monkeypatch.setenv("SITE_URL", "https://agentclassroom.dev")
+    monkeypatch.delenv("TRUST_PROXY", raising=False)
+    return f
+
+
+def instance(name: str, tmp_path, monkeypatch):
+    """Switch which server copy answers: each has its own folder, as each Vercel instance has its own /tmp."""
+    monkeypatch.setattr(hosted, "VISITORS", tmp_path / name)
+
+
+def vid(client) -> str:
+    return hosted.verify(client.cookies.get(hosted.COOKIE))
+
+
+# ---- a copy that follows the student from one server copy to another ------------------------------------------------
+
+def test_what_one_server_copy_saves_the_next_one_finds(fake, tmp_path, monkeypatch):
+    c = TestClient(server.app)
+    c.get("/health")
+    me = vid(c)
+    assert c.post("/api/learn/article/returns-and-refunds", json={"text": "---\ntitle: Mine\n---\nA new line.\n"}).status_code == 200
+    saved = fake.files(me)
+    assert any(p.endswith("returns-and-refunds.md") for p in saved), saved
+    instance("copy-b", tmp_path, monkeypatch)  # the next request lands on another server copy, with an empty /tmp
+    got = c.get("/api/learn/article/returns-and-refunds").json()
+    assert got["mine"] and "A new line." in got["text"]
+
+
+def test_a_server_copy_fetches_again_when_another_changed_the_copy(fake, tmp_path, monkeypatch):
+    c = TestClient(server.app)
+    c.get("/health")
+    put = lambda text: c.post("/api/learn/article/returns-and-refunds", json={"text": f"---\ntitle: T\n---\n{text}\n"})
+    put("First.")
+    instance("copy-b", tmp_path, monkeypatch)
+    put("Second, saved on copy B.")
+    instance("copy-a", tmp_path, monkeypatch)  # copy A still holds "First." in its /tmp, an older version
+    assert "Second, saved on copy B." in c.get("/api/learn/article/returns-and-refunds").json()["text"]
+
+
+def test_a_request_that_only_reads_saves_nothing(fake):
+    c = TestClient(server.app)
+    c.get("/health")
+    c.get("/health")
+    assert fake.t["visitor_files"] == [] and fake.t["visitors"] == []  # a crawler leaves nothing behind
+
+
+def test_a_deleted_file_is_deleted_in_the_saved_copy_too(fake):
+    c = TestClient(server.app)
+    c.get("/health")
+    c.post("/api/learn/article/returns-and-refunds", json={"text": "---\ntitle: T\n---\nMine.\n"})
+    c.delete("/api/learn/article/returns-and-refunds")
+    assert not any(p.endswith("returns-and-refunds.md") for p in fake.files(vid(c)))
+
+
+def test_a_saved_path_that_leaves_the_folder_is_never_written(fake, tmp_path):
+    fake.t["visitors"].append({"id": "a" * 16, "version": 3, "user_id": None})
+    fake.t["visitor_files"].append({"visitor": "a" * 16, "path": "../../escaped.txt", "body": "no"})
+    hosted.pull("a" * 16, hosted.VISITORS / ("a" * 16))
+    assert not (tmp_path / "escaped.txt").exists()
+
+
+def test_switches_saved_on_one_server_copy_hold_on_another(fake, tmp_path, monkeypatch):
+    c = TestClient(server.app)
+    c.get("/health")
+    assert c.post("/api/config", json={"tools": False}).status_code == 200
+    instance("copy-b", tmp_path, monkeypatch)
+    assert c.get("/api/config").json()["switches"]["tools"] is False
+
+
+# ---- the day's counts, shared by every server copy ------------------------------------------------------------------
+
+def test_spending_counts_in_the_database_and_the_site_budget_stops_everyone(fake, monkeypatch):
+    token = hosted.CURRENT.set(hosted.Visitor("b" * 16, "5.6.7.8", hosted.VISITORS / ("b" * 16)))
+    try:
+        hosted.allow()
+        hosted.spend(1200, "openai/gpt-6-luna", 0.0004)
+        day = hosted._day()
+        n = {(r["kind"], r["who"]): r["n"] for r in fake.t["counts"] if r["day"] == day}
+        assert n[("tokens", "")] == 1200 and n[("calls", "")] == 1 and n[("cost", "")] == 400
+        assert n[("tokens:visitor", hosted.hashed("b" * 16))] == 1200
+        assert "b" * 16 not in str(fake.t["counts"]) and "5.6.7.8" not in str(fake.t["counts"])  # hashed, never raw
+        hosted.spend(guardrails.SITE_TOKENS_DAY, "", 0)
+        with pytest.raises(hosted.OverLimit):
+            hosted.allow()
+    finally:
+        hosted.CURRENT.reset(token)
+
+
+def test_when_the_database_is_down_no_model_call_goes_ahead(fake, monkeypatch):
+    def down(*a, **k):
+        raise cloud.CloudError("down")
+    monkeypatch.setattr(cloud, "select", down)
+    token = hosted.CURRENT.set(hosted.Visitor("c" * 16, "1.1.1.1", hosted.VISITORS / ("c" * 16)))
+    try:
+        with pytest.raises(hosted.OverLimit):
+            hosted.allow()
+    finally:
+        hosted.CURRENT.reset(token)
+
+
+def test_live_runs_are_taken_once_each_and_refunded(fake, monkeypatch):
+    monkeypatch.setattr(guardrails, "RAG_RUNS_DAY", 2)
+    token = hosted.CURRENT.set(hosted.Visitor("d" * 16, "2.2.2.2", hosted.VISITORS / ("d" * 16)))
+    try:
+        assert hosted.rag_runs_left() == 2
+        hosted.rag_run(), hosted.rag_run()
+        with pytest.raises(hosted.OverLimit):
+            hosted.rag_run()
+        hosted.rag_refund()
+        assert hosted.rag_runs_left() == 1
+    finally:
+        hosted.CURRENT.reset(token)
+
+
+def test_the_owner_numbers_come_from_the_counts(fake):
+    token = hosted.CURRENT.set(hosted.Visitor("e" * 16, "3.3.3.3", hosted.VISITORS / ("e" * 16)))
+    try:
+        hosted.spend(500, "openai/gpt-6-luna", 0.001)
+    finally:
+        hosted.CURRENT.reset(token)
+    today = hosted.usage(30)[0]
+    assert today["tokens"] == 500 and today["calls"] == 1 and today["visitors"] == 1
+    assert today["cost"] == 0.001 and today["models"] == {"openai/gpt-6-luna": 500}
+
+
+def test_unit_feedback_is_a_row_per_student(fake):
+    token = hosted.CURRENT.set(hosted.Visitor("f" * 16, "4.4.4.4", hosted.VISITORS / ("f" * 16)))
+    try:
+        feedback.save("prompt", 3, ["Clear"], "Nice")
+    finally:
+        hosted.CURRENT.reset(token)
+    (key, answer), = feedback.load().items()
+    assert key.startswith("prompt/") and answer["face"] == 3
+
+
+# ---- the Run buttons: one request runs it, any server copy reports on it --------------------------------------------
+
+def test_a_run_saves_its_progress_and_the_page_can_follow_it_from_another_copy(fake, tmp_path, monkeypatch):
+    def work(job, p):
+        job["done"] = 1
+        runs._save(job)
+        instance("copy-b", tmp_path, monkeypatch)  # the page's poll lands on another server copy, mid-run
+        seen = c.get(f"/api/learn/evals/{job['id']}").json()
+        assert seen["state"] == "running" and seen["done"] == 1
+        job.update(state="done", passed=3, total=3, cases=[])
+        runs._save(job)
+    monkeypatch.setattr(runs, "_work", work)
+    monkeypatch.setattr(runs, "presets", lambda: {})
+    monkeypatch.setattr(runs, "plan", lambda preset, line: {"preset": preset, "line": line, "label": "Guardrails",
+                                                            "chats": 3, "switches": hosted.Switches()})
+    monkeypatch.setattr(runs.LLM, "model", "m"), monkeypatch.setattr(runs.LLM, "base_url", "http://x")
+    c = TestClient(server.app)
+    c.get("/health")
+    ended = c.post("/api/learn/evals", json={"preset": "guardrails", "id": "0123456789"}).json()
+    assert ended["id"] == "0123456789" and ended["state"] == "done"
+    assert c.get("/api/learn/evals").json()["last"]["guardrails"]["passed"] == 3
+
+
+def test_a_run_nobody_saved_for_two_minutes_is_over(fake):
+    old = datetime.fromtimestamp(time.time() - runs.STALE - 5, timezone.utc).isoformat()
+    fake.t["eval_runs"].append({"id": "aaaaaaaaaa", "owner": "o", "state": "running", "updated_at": old,
+                                "data": {"id": "aaaaaaaaaa", "state": "running", "preset": "bosses", "line": "in", "started": 0}})
+    (job,) = runs._saved_runs("o")
+    assert job["state"] == "failed"
+
+
+# ---- Sign in with Google -------------------------------------------------------------------------------------------
+
+def signed_in(c, fake, token="tok-1", user="u-1"):
+    """Start a sign-in, then come back from Google with an id_token for `user`."""
+    token = token.ljust(24, "x")  # an id_token is long; the route turns down a short one
+    r = c.get("/auth/google/start", params={"next": "/learn/llm"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("https://accounts.google.com/")
+    sealed = accounts._open(c.cookies.get(accounts.COOKIE))
+    fake.users[token] = {"id": user, "email": "riley@example.com", "name": "Riley Park", "nonce": sealed["nonce"]}
+    return c.post("/api/auth/google", json={"id_token": token, "state": sealed["state"]})
+
+
+def test_google_is_asked_with_the_nonce_hash_and_our_own_return_address(fake):
+    c = TestClient(server.app)
+    c.get("/health")
+    loc = c.get("/auth/google/start", follow_redirects=False).headers["location"]
+    sealed = accounts._open(c.cookies.get(accounts.COOKIE))
+    assert "redirect_uri=https%3A%2F%2Fagentclassroom.dev%2Fauth%2Fgoogle" in loc and "response_type=id_token" in loc
+    assert sealed["nonce"] not in loc  # only its hash goes to Google; Supabase gets the nonce itself
+
+
+def test_signing_in_makes_this_copy_the_accounts(fake):
+    c = TestClient(server.app)
+    c.get("/health")
+    me = vid(c)
+    r = signed_in(c, fake)
+    assert r.status_code == 200 and r.json()["next"] == "/learn/llm"
+    assert c.get("/api/me").json() == {"offered": True, "signed_in": True, "email": "riley@example.com", "name": "Riley Park"}
+    assert next(v for v in fake.t["visitors"] if v["id"] == me)["user_id"] == "u-1"
+
+
+def test_another_browser_signs_in_to_the_same_copy_and_progress(fake):
+    a = TestClient(server.app)
+    a.get("/health")
+    signed_in(a, fake, "tok-a")
+    assert a.put("/api/me/progress", json={"keys": {"learn.done.llm": '{"got":3,"of":3}', "site.skin": "dark"}}).json() == {"saved": 1}
+    b = TestClient(server.app)
+    b.get("/health")
+    assert vid(b) != vid(a)
+    signed_in(b, fake, "tok-b")
+    assert vid(b) == vid(a)  # the second browser now holds the account's copy
+    assert b.get("/api/me/progress").json()["keys"] == {"learn.done.llm": '{"got":3,"of":3}'}  # only course keys are kept
+
+
+def test_a_sign_in_with_the_wrong_state_or_a_bad_token_is_refused(fake):
+    c = TestClient(server.app)
+    c.get("/health")
+    c.get("/auth/google/start", follow_redirects=False)
+    sealed = accounts._open(c.cookies.get(accounts.COOKIE))
+    assert c.post("/api/auth/google", json={"id_token": "x" * 30, "state": "not-the-state"}).status_code == 400
+    assert c.post("/api/auth/google", json={"id_token": "x" * 30, "state": sealed["state"]}).status_code == 401
+    assert c.get("/api/me").json()["signed_in"] is False
+
+
+def test_signing_out_starts_a_fresh_copy_and_the_account_keeps_its_own(fake):
+    c = TestClient(server.app)
+    c.get("/health")
+    signed_in(c, fake)
+    before = vid(c)
+    c.post("/api/auth/signout")
+    assert vid(c) != before and c.get("/api/me").json()["signed_in"] is False
+    assert next(v for v in fake.t["visitors"] if v["id"] == before)["user_id"] == "u-1"
+
+
+def test_the_return_address_stays_on_this_site():
+    assert accounts._local("/learn/llm?x=1") == "/learn/llm?x=1"
+    for bad in ("https://evil.example", "//evil.example", "javascript:alert(1)", ""):
+        assert accounts._local(bad) == "/"
+
+
+def test_a_function_that_returns_nothing_is_none_not_an_error(monkeypatch):
+    """PostgREST answers a `returns void` function (spend) with 204 and no body: reading it as JSON broke every chat."""
+    import httpx
+    monkeypatch.setattr(cloud, "_send", lambda *a, **k: httpx.Response(204))
+    assert cloud.rpc("spend") is None
+    monkeypatch.setattr(cloud, "_send", lambda *a, **k: httpx.Response(200, json=7))
+    assert cloud.rpc("bump") == 7
+
+
+def test_on_a_laptop_there_is_no_sign_in(monkeypatch):
+    monkeypatch.setattr(hosted, "HOSTED", False)
+    c = TestClient(server.app)
+    assert c.get("/api/me").json() == {"offered": False}
+    assert c.get("/auth/google/start", follow_redirects=False).status_code == 404
+    assert c.get("/api/me/progress").status_code == 404
+
+
+def test_the_account_card_draws_only_once_the_page_is_parsed():
+    # A quick reload answered /api/me before /you had its [data-account] box, and the card stayed hidden (UAT row 744).
+    js = (Path(__file__).parent.parent / "web" / "account.js").read_text(encoding="utf-8")
+    boot = js[js.index('me = await fetch("/api/me")') - 200:]
+    assert "DOMContentLoaded" in boot and boot.index("await parsed") < boot.index("draw();")
+
+
+def test_the_hosted_scorecard_runs_no_code_challenges(monkeypatch, tmp_path):
+    # On Vercel the scorecard ran pytest and wrote data/challenge-results.json on a read-only disk: a 500 on /you.
+    from workshop import progress
+    monkeypatch.setattr(hosted, "HOSTED", True)
+    monkeypatch.setattr(progress, "CHALLENGE_CACHE", tmp_path / "nope" / "challenge-results.json")
+    monkeypatch.setattr(progress.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("ran pytest")))
+    assert progress.challenge_results() == {}
+    assert not progress.CHALLENGE_CACHE.exists()
+    c = TestClient(server.app)
+    card = c.get("/api/progress").json()
+    ch = next(d["challenge"] for d in card["days"] if d["challenge"])
+    assert ch["status"] == "todo" and "uv run pytest challenges/" in ch["detail"]
+
+
+def test_the_signin_page_offers_google_says_what_we_keep_and_needs_no_account(fake):
+    c = TestClient(server.app)
+    page = c.get("/signin").text
+    assert "Save your progress" in page and 'id="si-go" href="/auth/google/start?next=%2Funits"' in page
+    assert "We keep your email and name" in page and "No account needed to learn" in page and 'href="/units"' in page
+    assert 'href="/privacy"' in page and 'href="/terms"' in page and 'content="noindex"' in page
+    assert "cancelled:" in page  # Google's window closed: the page says so (the return page sends ?error=cancelled)
+
+
+def test_your_own_copy_has_no_signin_but_says_why():
+    page = TestClient(server.app).get("/signin")
+    assert page.status_code == 200 and "No sign-in here" in page.text and "/auth/google/start" not in page.text
+
+
+def test_the_home_bar_has_a_place_for_sign_in_and_your_face():
+    home = (Path(__file__).parent.parent / "web" / "landing.html").read_text(encoding="utf-8")
+    bar = home[home.index('<header class="ld-top">'):home.index("</header>")]
+    assert bar.index('class="ld-nav"') < bar.index('id="ld-acct"') < bar.index('class="ld-btn small"')  # after the links, before the button
+    assert '<span class="ld-macct" id="ld-macct" hidden>' in bar  # and at the top of a phone's menu
+    assert 'href="/signin">Sign in</a>' in home and "cl.face" in home and '.ld-top a.ld-signin {' in home
+
+
+def test_your_face_follows_you_but_not_the_look():
+    assert accounts.KEY.fullmatch("cl.face") and not accounts.KEY.fullmatch("cl.faces") and not accounts.KEY.fullmatch("site.skin")

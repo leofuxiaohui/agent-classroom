@@ -31,13 +31,15 @@ from typing import Literal
 import markdown
 import yaml
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, Field
 
 import phone
 import seo
-from agent import assist, business, conversations, demo, guardrails, helpdesk, hosted, knowledge, llm, tools, trace, vectors, voice
+from agent import accounts, assist, business, conversations, demo, guardrails, helpdesk, hosted, knowledge, llm, telemetry, tools, trace, vectors, voice
 from agent.config import LLM, ROOT, STORE, Switches
 from agent.loop import PROMPT_FILE, run_turn, system_prompt
 from agent import loop as agent_loop
@@ -48,6 +50,7 @@ from workshop import challenges, chef, coach, dark, decide_sim, detective, feedb
 
 app = FastAPI(title="Agent Classroom")
 app.middleware("http")(hosted.middleware)  # the hosted site: a cookie per visitor and a folder each (agent/hosted.py); off on a laptop
+app.middleware("http")(telemetry.middleware)  # the hosted site's usage events (agent/telemetry.py); off on a laptop
 app.mount("/static", StaticFiles(directory=ROOT / "web"), name="static")
 
 
@@ -81,7 +84,32 @@ async def fresh_static(request, call_next):
     resp = await call_next(request)
     if request.url.path.startswith("/static/"):
         resp.headers.setdefault("Cache-Control", "no-cache")
+    if seo.kept_out(request.url.path):  # the made-up store: read, followed, never listed (seo.STORE)
+        resp.headers["X-Robots-Tag"] = seo.NOINDEX
     return resp
+
+
+class HeadAsGet:
+    """A HEAD request gets what GET would send, headers only. FastAPI's routes answer GET alone, so every page said 405
+    to HEAD, and a crawler or link checker that asks HEAD first took the page for broken (2026-12-18)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] != "HEAD":
+            return await self.app(scope, receive, send)
+
+        async def headers_only(message):
+            if message["type"] == "http.response.body":
+                if message.get("more_body"):
+                    return
+                message = {"type": "http.response.body", "body": b"", "more_body": False}
+            await send(message)
+        await self.app(dict(scope, method="GET"), receive, headers_only)
+
+
+app.add_middleware(HeadAsGet)
 app.include_router(learn.router)  # the units' API (workshop/learn.py)
 app.include_router(meaning.router)  # Unit 21's API: embeddings, three searches, recall (workshop/meaning.py)
 app.include_router(skill_lab.router)  # Unit 22's API: Penny's skills, which one she loads, what the code still checks (workshop/skill_lab.py)
@@ -96,6 +124,7 @@ app.include_router(redteam.router)  # the free red-team simulator at /tools/redt
 app.include_router(decide_sim.router)  # the free decision model simulator at /tools/decide, on recorded grades (workshop/decide_sim.py)
 app.include_router(free_tools.router)  # the free tools page at /tools, which Tools in every top bar opens (workshop/free_tools.py)
 app.include_router(runs.router)  # the Run buttons and article editor on the Advanced lessons (workshop/runs.py)
+app.include_router(accounts.router)  # the hosted site's Sign in with Google and saved progress (agent/accounts.py); 404s on a laptop
 
 SWITCHES = hosted.VisitorSwitches(Switches())  # one set on a laptop; one per visitor on the hosted site
 phone.SWITCHES = SWITCHES  # a call uses the same switches as the chat
@@ -261,7 +290,7 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{html.escape(title)}</title>{meta}{seo.FAVICON}{SSR}<link rel="stylesheet" href="{asset("style.css")}">
 <script src="{asset("faces.js")}"></script><script src="{asset("icons.js")}"></script><script src="{asset("touch.js")}"></script>
-<script src="{asset("speech.js")}"></script></head><body class="{body_class}">{body}</body></html>""")
+<script src="{asset("speech.js")}"></script>{telemetry.tags()}</head><body class="{body_class}">{body}</body></html>""")
     store = html.escape(b["name"])
     current = ' aria-current="page"'
     lessons = [h for _, h, _ in _units()]  # numbered from 0, as the units are
@@ -287,6 +316,7 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
     script += f'<script src="{asset("faces.js")}"></script>'  # face(): the same picture for a person on every page
     script += f'<script src="{asset("icons.js")}"></script>'  # icon(): the drawn icons for labels, in place of emoji
     script += f'<script src="{asset("xp.js")}"></script>'     # XP and levels from the units
+    script += f'<script src="{asset("account.js")}"></script>'  # the hosted site: sign in, and your progress follows you
     script += f'<script src="{asset("waterfall.js")}"></script>'  # a trace drawn as a waterfall (Traces, Unit 8)
     script += f'<script src="{asset("switches.js")}"></script>'  # switch parts of the agent off (Agent page; a banner on Traces)
     script += f'<script src="{asset("speech.js")}"></script>'  # the browser's voice, for Penny's mic and Kai's
@@ -315,10 +345,11 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
     return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>{html.escape(title)} · {store if active == "/shop" else APP_NAME}</title>{meta}
-{SHOP_ICON if active == "/shop" else seo.FAVICON}{SSR}<link rel="stylesheet" href="{asset("style.css")}">{script}</head><body class="{body_class}">
+{SHOP_ICON if active == "/shop" else seo.FAVICON}{SSR}<link rel="stylesheet" href="{asset("style.css")}">{script}{telemetry.tags()}</head><body class="{body_class}">
 <aside class="side"><div class="side-top"><a class="side-brand" href="/" title="Home">{APP_NAME}</a>
 <button type="button" class="side-look" id="look-open" aria-pressed="false" title="Dark look"><svg viewBox="0 0 24 24" aria-hidden="true">{_ICON["look"]}</svg><span class="sr">Dark look</span></button></div>
 <a class="side-xp" id="side-xp" href="/you" title="Your progress"></a>
+<div class="side-acct" id="side-acct" hidden></div>
 <div id="side-cont" hidden></div>
 <nav aria-label="Workshop">{nav}</nav>
 {coach}</aside>
@@ -1321,6 +1352,19 @@ class KaiIn(BaseModel):
 KAI_IMAGE_MAX = 5 * 1024 * 1024  # bytes of picture
 
 
+@app.post("/api/e", status_code=204)
+async def usage_event(request: Request):
+    """One usage event from web/telemetry.js (agent/telemetry.py). Always 204, kept or not, so it tells a caller nothing."""
+    raw = await request.body()
+    if telemetry.on() and len(raw) <= telemetry.MAX_BODY:
+        try:
+            body = json.loads(raw or b"{}")
+        except ValueError:
+            body = None
+        await run_in_threadpool(telemetry.from_browser, body, request)
+    return Response(status_code=204)
+
+
 @app.post("/api/kai")
 def kai(body: KaiIn):
     """Kai, the workshop's coach (workshop/coach.py). One model call or a few, on your key. No trace is written."""
@@ -1405,6 +1449,41 @@ def store_copied_at(path: Path) -> str | None:
 
 
 SENT: dict[str, list[float]] = defaultdict(list)  # when each customer's recent messages came in, for the rate limit
+
+
+NOT_FOUND = """<section class="nf">
+<p class="nf-code">404</p>
+<h1>We couldn't find that page</h1>
+<p>Nothing lives at <code>{path}</code>. It may have moved, or the link has a typo.</p>
+<p class="nf-go"><a class="nf-main" href="/units">Open the course map</a> <a href="/">Home</a> <a href="/blog">Blog</a></p>
+</section>
+<style>
+.nf { max-width: 560px; margin: 64px auto; padding: 0 20px; }
+.nf-code { font-weight: 800; font-size: 14px; letter-spacing: .08em; color: #0f766e; margin: 0 0 6px; }
+.nf h1 { font-size: 28px; line-height: 1.2; margin: 0 0 12px; }
+.nf code { overflow-wrap: anywhere; }
+.nf-go { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-top: 22px; }
+.nf-go a { min-height: 44px; display: inline-flex; align-items: center; }
+.nf-main { background: #0f766e; color: #fff !important; padding: 0 18px; border-radius: 999px; font-weight: 700; text-decoration: none; }
+</style>"""
+
+
+@app.exception_handler(StarletteHTTPException)
+def not_found(request: Request, exc: StarletteHTTPException):
+    """A person who follows a bad link gets a page with a way back; scripts and the API keep the JSON answer."""
+    path = request.url.path
+    if (exc.status_code == 404 and request.method in ("GET", "HEAD") and "text/html" in request.headers.get("accept", "")
+            and not path.startswith(("/api/", "/static/", "/phone/", "/auth/"))):
+        resp = page("Page not found", NOT_FOUND.replace("{path}", html.escape(path[:200])), widget=False,
+                    meta='<meta name="robots" content="noindex">')
+        resp.status_code = 404
+        return resp
+    return _http_error(request, exc)
+
+
+def _http_error(request: Request, exc: StarletteHTTPException):
+    """FastAPI's own answer to an HTTP error: {"detail": ...} with the status and its headers."""
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
 
 
 @app.exception_handler(hosted.OverLimit)

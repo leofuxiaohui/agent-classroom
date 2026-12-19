@@ -266,7 +266,9 @@ def run(body: RunIn):
     if body.name not in READ_ONLY:
         raise HTTPException(400, f"Only {', '.join(READ_ONLY)} here: the others change things")
     _customer(body.customer_id)
-    ctx = Context("learn", body.customer_id, Switches(), Trace("learn", body.customer_id, "", {}, "", "learn"), [])
+    # data_dir: the hosted site's own copy of the store, so view_cart shows the cart this student filled (it read the shipped one)
+    ctx = Context("learn", body.customer_id, Switches(), Trace("learn", body.customer_id, "", {}, "", "learn"), [],
+                  data_dir=tools.data_dir_now())
     fn = tools.available(Switches())[body.name][0]
     try:
         result = fn(ctx, **body.arguments)

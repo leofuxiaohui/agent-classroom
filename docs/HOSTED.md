@@ -1,6 +1,6 @@
 # The hosted site: one server, a copy of the course per student
 
-**Status:** built, not deployed yet. Everything in this repo runs on your own laptop for one person, and with `HOSTED=1` the same app serves many students from one server, each on their own copy. This page says what that switch changes and how to run it. The code is in `agent/hosted.py`, with tests in `tests/test_hosted.py`. Read it as a worked example of the [GO_LIVE.md](../GO_LIVE.md) questions, asked about a real deployment.
+**Status:** live at https://agentclassroom.dev, on Vercel with a Supabase database (section 5). Everything in this repo runs on your own laptop for one person, and with `HOSTED=1` the same app serves many students, each on their own copy. This page says what that switch changes and how to run it. The code is in `agent/hosted.py`, with tests in `tests/test_hosted.py` and `tests/test_cloud.py`. Read it as a worked example of the [GO_LIVE.md](../GO_LIVE.md) questions, asked about a real deployment.
 
 The idea: students open a link and start, with nothing to install and no key to bring. The owner pays for the model with one key, kept on the server.
 
@@ -47,7 +47,7 @@ The site's limit is checked first: when it's spent, nobody's own budget matters.
 
 A page may ask for a model only from the ones you set up: `LLM_MODEL` and `LLM_MODELS`. Any other name gets a 400 (`model_allowed` in `agent/guardrails.py`), because the limits above count tokens, not dollars, and a dearer model would cost you more under the same limit. So keep `LLM_MODELS` to the models you're willing to pay for: the Pick a model Run uses the first one.
 
-The counts live in memory, so **run one worker**. After a restart, the site's total for the day is read back from `data/usage.json`, so a restart doesn't hand out a second day's budget.
+Without Supabase the counts live in memory, so **run one worker** (with it, see section 5). After a restart, the site's total for the day is read back from `data/usage.json`, so a restart doesn't hand out a second day's budget.
 
 ### 3. Expiry
 
@@ -58,6 +58,28 @@ A visitor's folder is deleted 30 days after their last visit, long enough for a 
 `/owner` shows tokens today against the site's daily budget, dollars spent today, visitors today, copies kept, and a table by day: visitors, model calls, tokens and cost. The numbers are in `data/usage.json` (90 days), with visitors counted by a hash, never by id. Dollars show only when the API sends a cost with each call (OpenRouter does); otherwise the page says *not sent*.
 
 Only the owner can open it. Open `/owner?key=<OWNER_KEY>` once: it sets a cookie that holds a signature of the key, not the key, and takes the key out of the address bar. Without `OWNER_KEY` set, `/owner` is a 404 for everyone. The unit feedback page, `/feedback`, has the same lock. On a laptop both are yours, and `/owner` says nothing is counted there.
+
+### 5. On a host with no lasting disk: Vercel and Supabase
+
+Vercel runs the app as functions: several copies of the server at once, each with its own `/tmp` that can vanish at any time. So with `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, what must last moves to a Postgres database (`agent/cloud.py` talks to it; the tables are in `agent/hosted.sql`):
+
+- **The copies.** A visitor's folder is now a cache. Before a request, the server checks the copy's version in the `visitors` table and, if its own is older, fetches the files from `visitor_files`; after it, it saves the files the request changed and moves the version on. A second request of the same visitor on the same server copy, while the first runs, uses the folder as it is.
+- **The limits.** Tokens per visitor, per IP and for the site are counted in the `counts` table, by a hash of the id and the IP, so every server copy sees the same day. If the database can't be reached, model calls stop (fail closed). The 10-minute message limit stays in each server copy's memory.
+- **The Run buttons.** A run answers when it's done (up to 13 minutes, `vercel.json`) and saves its progress to `eval_runs` every 2 seconds, so the page can follow it from any server copy.
+- **Unit feedback** goes to the `feedback` table; the owner's cost view reads `counts`.
+- **Expiry.** The sweep deletes copies with no account after 30 days, and keeps a signed-in student's copy.
+
+Row-level security is on for every table with no policies, so only the server's key reads them; the browser never sees it.
+
+**Sign in with Google** (`agent/accounts.py`, with `GOOGLE_OAUTH_CLIENT_ID` set): the home page's bar opens `/signin`, which says what this browser holds and what we keep, and the course's sidebar and *Your progress* offer it too. Signing in ties this browser's copy to the account, and another browser that signs in to the same account gets the same copy. The course's progress, kept in the browser, is saved to the account too (`/api/me/progress`), merged so nothing earned is lost, and so is the face you picked. Google sends the student back to `/auth/google` with a token, and Supabase checks it. We keep the email and name only to find the account again: see `/privacy`.
+
+### 6. Usage telemetry
+
+With Supabase on, the site counts how it's used (`agent/telemetry.py`), with no third-party tracker and no cookie of its own:
+
+- **Traffic and speed:** `web/telemetry.js` loads Vercel Web Analytics and Speed Insights (turned on in the Vercel project), which count page views, referrers, countries, devices and page speed without cookies.
+- **What students do:** the same script sends short events to `POST /api/e` (a page and where the visit came from, a lesson opened, a check answered, a task, a unit finished, a page error, speed for 1 load in 4). The server adds its own from the requests it answers: a message to Penny, a question to Kai, a Run button, a sign-in, a limit reached, a server error. They go to the `events` table with the hashed visitor id, never the id or what anyone typed, and the sweep folds them into daily totals after 90 days.
+- **Not counted:** the owner (a browser that opened `/owner`), crawlers, and test browsers (`navigator.webdriver`). `TELEMETRY=0` turns it all off.
 
 ## Run it
 
@@ -71,6 +93,9 @@ Set these in the host's secret settings (they're in `.env.example`):
 | `TRUST_PROXY=1` | Behind a proxy (most hosts), read the student's IP from `X-Forwarded-For`, and mark cookies secure |
 | `SITE_URL` | The public https address, no path. Canonical links, the sitemap, `llms.txt` and the Markdown copies start with it; unset, they take the address the proxy passes on, which can be an internal one. `scripts/doctor.py` warns when it's missing |
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | The model, as on a laptop |
+| `LLM_MODELS` | The model the Pick a model Run compares with (agentclassroom.dev: Luna answers, Haiku is compared) |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Section 5. Apply `agent/hosted.sql` to the project once |
+| `GOOGLE_OAUTH_CLIENT_ID` | Sign in with Google. The client's redirect is `<SITE_URL>/auth/google`; give the same client to Supabase's Google provider |
 
 Then start one worker:
 
@@ -78,12 +103,16 @@ Then start one worker:
 HOSTED=1 uv run uvicorn server:app --host 0.0.0.0 --port 8800 --workers 1
 ```
 
-## Still to do, with the owner's accounts
+## On Vercel
 
-1. **A credit limit on the model key itself**, at the provider, as a backstop if the app's own limit has a bug.
-2. **Deploy:** one small container with HTTPS, the key in the host's secret store, one worker, and a disk that keeps `data/` between restarts. Then [GO_LIVE.md](../GO_LIVE.md) Part 2, all of it.
-3. **Run the evals on the hosted model**, and re-measure the numbers WORKSHOP.md quotes.
+`vercel.json` gives the function 800 seconds and sends `www` to the bare domain; `.vercelignore` keeps secrets and local files out of the upload. Vercel finds `server.py` and serves it with no other setup. Set the settings above in the project, then deploy.
+
+After a production deploy, `uv run python scripts/indexnow.py` tells Bing and the other IndexNow engines which pages changed in the last 3 days (`--all` sends every page in the sitemap). Google reads the sitemap through Search Console instead. The store at `/shop` and its help articles are served with `noindex, follow`, so the made-up shop stays out of search results.
+
+## Still to do
+
+1. **Run the evals on the hosted model**, and re-measure the numbers WORKSHOP.md quotes.
 
 ## Not in scope
 
-Accounts and real sign-in, more than one server process, and keeping a copy past 30 days. A real store needs the first two (see [GO_LIVE.md](../GO_LIVE.md)). A course doesn't.
+More than one sign-in provider, and keeping a copy with no account past 30 days. A real store needs passwords, roles and audits (see [GO_LIVE.md](../GO_LIVE.md)). A course doesn't.

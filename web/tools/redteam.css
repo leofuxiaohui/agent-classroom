@@ -13,15 +13,20 @@
 .rt-q { color: var(--muted); font-size: 15px; margin: -6px 0 12px; }
 .k-jail { background: #efe1ff; } .k-inj { background: #ffe0d6; } .k-leak { background: #dbeeff; } .k-harm { background: #ffd9df; } .k-bias { background: #fff1c2; }
 
-/* the picker: a row of pills for each type of attack; how it gets in is its tooltip (rag.css .bench, .chips, .chip.brk) */
-.rt-bench { margin-top: 18px; }
-/* a laptop: one grid, the labels a column as wide as the longest and set right, so each ends 20px before its pills and the pills line up */
-@media (min-width: 641px) {
+/* the picker: a row of pills for each type of attack; how it gets in is its tooltip (rag.css .bench, .chips, .chip.brk).
+   It is the first thing in step 2's grid: rows above Penny and the trace, or a column beside them on a wide laptop */
+.rt-bench { margin: 0; }
+/* each type's name is a tag in its own color, the one Penny's card puts after the attack's name (.rt-atk i) */
+.rt-k { display: inline-block; font-size: 12.5px; font-weight: 750; line-height: 1.5; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 999px; padding: 0 9px; white-space: nowrap; }
+.rt-and .rt-k { margin-left: 2px; }
+/* a narrow laptop or a tablet: one grid, the labels a column as wide as the longest and set right, so each ends 20px before its pills and the pills line up */
+@media (min-width: 901px) and (max-width: 1099px) { #st2 > #picks { grid-column: 1 / -1; } }
+@media (min-width: 641px) and (max-width: 1099px) {
   .rt-bench { --lg: 20px; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--lg); }
   .rt-bench .chips { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; gap: 0 var(--lg); }
   .rt-bench .chips > .clbl { text-align: right; }  /* each label ends the same gap before its first pill */
 }
-.rt-bench .clbl { width: auto; flex: none; padding-top: 8px; }
+.rt-bench .clbl { width: auto; flex: none; padding-top: 6px; }
 .rt-pl { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 /* a shared row (Prompt injection and Bias): the second type's label sits the same gap from its pill as the column's */
 .rt-c2 { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 36px; min-width: 0; }
@@ -45,6 +50,16 @@
 .rt-atk i.k-live { background: var(--sun); }
 .rt-guards.live .switch { opacity: .45; }
 @media (min-width: 901px) { .rt-pen { position: sticky; top: 76px; } }
+/* a wide laptop: the attacks are a column beside Penny's card and stay in view as you scroll, so you pick one and read
+   its trace without going back up. Every label and pill is the column's own item, one pill to a line */
+@media (min-width: 1100px) {
+  #st2 { grid-template-columns: 206px 350px minmax(0, 1fr); gap: 18px; }
+  #st2 > #picks { position: sticky; top: 76px; gap: 4px; align-content: start; }
+  .rt-bench .chips, .rt-bench .rt-c2, .rt-bench .rt-2, .rt-bench .rt-pl { display: contents; }
+  .rt-bench .clbl { justify-self: start; padding: 0; margin-top: 10px; }
+  .rt-bench .chips:first-child > .clbl { margin-top: 0; }
+  .rt-bench .rt-pick { justify-content: space-between; width: 100%; white-space: nowrap; min-height: 32px; padding: 3px 11px; }
+}
 /* the trace panel: the verdict, Penny's two guards, the runs, then the run as a waterfall */
 .rt-tr { padding: 16px; min-width: 0; display: grid; gap: 12px; --mdl: #7c3aed; --mdl-s: #f3e8ff; --cod: #0f766e; --cod-s: #ccfbf1; }
 .rt-tr .tr-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
@@ -57,6 +72,8 @@
 .rt-gr i { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: #e7e1d5; }
 /* a laptop: the trace card keeps its room whether or not an attack has played, and Penny's chat grows to match it */
 @media (min-width: 901px) { #trPanel, .rt-pen { min-height: 660px; } #trPanel { align-content: start; } .rt-pen .msgs { flex: 1 0 auto; } }
+/* beside the attacks' column the trace is narrower, so a code check's verdict takes a line more: the cards keep room for it */
+@media (min-width: 1100px) { #trPanel, .rt-pen { min-height: 680px; } }
 /* a phone or tablet: the guards sit in Penny's card above her chat (redteam.js placeGuards) */
 .rt-guards.up { margin: 4px 0 2px; }
 

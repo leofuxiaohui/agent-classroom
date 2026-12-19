@@ -1,0 +1,87 @@
+"""The hosted site's database: Supabase Postgres, over its REST API (docs/HOSTED.md, the tables in agent/hosted.sql).
+
+On a laptop this is off and nothing here runs. On the hosted site the server runs as many short-lived copies at once
+(Vercel), none with a disk that lasts, so what they must agree on lives here: each student's copy of the course, the
+day's token counts, the Run buttons' runs and the unit feedback. Only the server talks to it, with the service key;
+the browser never gets a key, and row level security keeps the public one out of every table.
+
+Plain HTTP with httpx (already a dependency), so there's no database driver to install.
+"""
+import os
+
+import httpx
+
+TIMEOUT = 15
+
+_client: httpx.Client | None = None
+
+
+def _env(name: str) -> str:
+    return os.environ.get(name, "").strip()
+
+
+def on() -> bool:
+    """True when the hosted site keeps its state in Supabase (HOSTED=1 with SUPABASE_URL and the service key)."""
+    from . import hosted
+    return hosted.HOSTED and bool(_env("SUPABASE_URL") and _env("SUPABASE_SERVICE_ROLE_KEY"))
+
+
+def _http() -> httpx.Client:
+    global _client
+    if _client is None:  # one connection pool for the life of the server copy
+        key = _env("SUPABASE_SERVICE_ROLE_KEY")
+        _client = httpx.Client(base_url=_env("SUPABASE_URL").rstrip("/"), timeout=TIMEOUT,
+                               headers={"apikey": key, "Authorization": f"Bearer {key}"})
+    return _client
+
+
+class CloudError(Exception):
+    """The database said no, or didn't answer."""
+
+
+def _send(method: str, path: str, **kw) -> httpx.Response:
+    """One request to Supabase. Any way it goes wrong (an error status, no answer, a bad address) is a CloudError,
+    so the callers handle one kind of error."""
+    try:
+        r = _http().request(method, path, **kw)
+    except httpx.HTTPError as exc:
+        raise CloudError(f"{method} {path}: {type(exc).__name__}: {exc}") from exc
+    if r.status_code >= 400:
+        raise CloudError(f"{method} {path}: {r.status_code} {r.text[:300]}")
+    return r
+
+
+def select(table: str, **filters: str) -> list[dict]:
+    """Rows of a table. Filters are PostgREST's: select(\"visitors\", id=\"eq.abc\", select=\"version\")."""
+    return _send("GET", f"/rest/v1/{table}", params=filters).json()
+
+
+def upsert(table: str, rows: list[dict] | dict, on_conflict: str = "") -> None:
+    """Insert rows, or update the ones whose key is already there."""
+    params = {"on_conflict": on_conflict} if on_conflict else {}
+    _send("POST", f"/rest/v1/{table}", params=params, json=rows, headers={"Prefer": "resolution=merge-duplicates,return=minimal"})
+
+
+def update(table: str, values: dict, **filters: str) -> None:
+    _send("PATCH", f"/rest/v1/{table}", params=filters, json=values, headers={"Prefer": "return=minimal"})
+
+
+def delete(table: str, **filters: str) -> None:
+    _send("DELETE", f"/rest/v1/{table}", params=filters)
+
+
+def rpc(name: str, **args):
+    """Call one of agent/hosted.sql's functions and return what it returns (None for one that returns nothing:
+    PostgREST answers those with an empty body)."""
+    r = _send("POST", f"/rest/v1/rpc/{name}", json=args)
+    return r.json() if r.content else None
+
+
+def google_user(id_token: str, nonce: str) -> dict:
+    """Check a Google sign-in with Supabase Auth: it verifies the token Google signed (and the nonce we sent), makes the
+    account the first time, and gives back the user: {"id", "email", "user_metadata": {"full_name", ...}}.
+    Raises CloudError when the token isn't good."""
+    anon = _env("SUPABASE_ANON_KEY")
+    r = _send("POST", "/auth/v1/token", params={"grant_type": "id_token"}, headers={"apikey": anon, "Authorization": f"Bearer {anon}"},
+              json={"provider": "google", "id_token": id_token, "nonce": nonce})
+    return r.json()["user"]

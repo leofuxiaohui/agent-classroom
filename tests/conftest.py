@@ -8,6 +8,9 @@ from pathlib import Path
 os.environ["STORE"] = ""
 # Nor do they send traces to the tracing tool your .env names (agent/otel.py): tests/test_otel.py turns it on itself.
 os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = ""
+# Nor do they reach the hosted site's database (agent/cloud.py), whatever keys your .env has: tests/test_cloud.py fakes it.
+os.environ["SUPABASE_URL"] = ""
+os.environ["SUPABASE_SERVICE_ROLE_KEY"] = ""
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 # `from tests.test_agent import ...` must mean this folder. textstat (the blog's reading-level test) installs a stray
 # top-level `tests` package, and a real package wins over this folder, which has no __init__.py on purpose (some tests

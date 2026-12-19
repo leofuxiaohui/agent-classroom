@@ -476,6 +476,7 @@
     drawTask(current.L, st);
     unwait();
     document.dispatchEvent(new Event("du:task"));
+    window.track?.("task", { u: current.L.id, l: current.at + 1, d: state.shown ? "shown" : "done" });
     const box = document.getElementById("du-task");
     award(`${current.L.id}:task:${taskId(current.L, st)}`, state.shown ? POINTS.shown : POINTS.task, box?.querySelector(".du-task-ok"));
     if (box) { burst(box, 24); sound("win"); }
@@ -740,6 +741,7 @@
     // The screens: the steps, then a "Fix it" for each quick check you got wrong, then the final check, then the end.
     // A fix is a step's check you answered wrong the first time; it stays on the list once it's there.
     let fixes = [], F = 0, last = S + Q;
+    const tracked = new Set();  // the screens this page load has told telemetry about (draw)
     const refresh = () => {
       fixes = L.steps.map((st, i) => i).filter((i) => L.steps[i].check && ans[`s:${L.steps[i].id || i}`] !== undefined && ans[`s:${L.steps[i].id || i}`] !== L.steps[i].check.answer);
       F = fixes.length; last = S + F + Q;
@@ -1257,6 +1259,9 @@
       at = Math.min(at, last);
       const k = kind(at), s = k === "step" ? L.steps[at] : null, q = k !== "intro" && at < last ? checkOf(at) : null;
       current = { L, at, step: s };
+      // Once a page load, each screen opened: the Intro is lesson 0 (web/telemetry.js, the hosted site only).
+      const opened = `${k}:${k === "step" ? at : ""}`;
+      if (window.track && !tracked.has(opened)) { tracked.add(opened); window.track("open", { u: L.id, l: k === "step" ? at + 1 : 0, d: k }); }
       fresh = !!s && !seen.has(keyOf(at)) && ans[keyOf(at)] === undefined;
       nudged = false;
       shown = fresh && matchMedia(PHONE).matches ? 1 : Infinity;  // focus mode
@@ -1503,7 +1508,10 @@
 
     function finish() {  // pass the final check: the unit is done and a ✓ in the sidebar. draw() then pays the bonus.
       if (!Q || quizGot() < pass) return false;
-      if (!done()) localStorage.setItem(`learn.done.${L.id}`, JSON.stringify({ got: quizGot(), of: Q }));
+      if (!done()) {
+        localStorage.setItem(`learn.done.${L.id}`, JSON.stringify({ got: quizGot(), of: Q }));
+        window.track?.("unit_done", { u: L.id, d: `${quizGot()}/${Q}` });
+      }
       window.XP.lessons();
       return true;
     }
@@ -1752,6 +1760,8 @@
       unshut();
       window.XP.lessons();  // the ring in the sidebar: one more check answered
       const ok = pick === checkOf(at).answer, picked = root.querySelector(`#du-check [data-a="${pick}"]`);
+      // The hosted site's usage events (web/telemetry.js; no track on a laptop): which check, right or wrong, which pick.
+      window.track?.("check", { u: L.id, l: kind(at) === "quiz" ? at - S - F + 1 : (kind(at) === "fix" ? fixes[at - S] : at) + 1, d: `${kind(at)} ${ok ? "right" : "wrong"} ${pick}` });
       if (ok) award(`${L.id}:${keyOf(at)}`, fix ? POINTS.fix : POINTS.check, picked);
       if (kind(at) === "step") { refresh(); const keep = root.querySelector(".du-steps")?.scrollLeft; root.querySelector("nav").innerHTML = pills(); inView(keep); }  // a wrong one adds a fix, and the step gets its ✓
       just = true;

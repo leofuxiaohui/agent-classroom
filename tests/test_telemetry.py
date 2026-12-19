@@ -1,0 +1,212 @@
+"""Usage telemetry on the hosted site (agent/telemetry.py, web/telemetry.js, the events table in agent/hosted.sql).
+
+Never reaches Supabase: cloud.upsert is a list. What must hold: off on a laptop, nothing for the owner or a crawler,
+only the named events with their fields checked, the hashed id and never the visitor's own, a usage event never
+fetches the visitor's copy, and the sweep keeps daily totals with no visitor in them."""
+import re
+import time
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+import server
+from agent import cloud, hosted, telemetry
+
+ROOT = Path(__file__).resolve().parent.parent
+BROWSER = {"user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"}
+
+
+@pytest.fixture
+def saved(tmp_path, monkeypatch):
+    """The hosted site with Supabase, where every event lands in a list, and no copy is fetched or saved."""
+    rows: list[dict] = []
+    monkeypatch.setattr(hosted, "HOSTED", True)
+    monkeypatch.setattr(hosted, "VISITORS", tmp_path / "visitors")
+    monkeypatch.setattr(hosted, "_switches", {})
+    monkeypatch.setattr(hosted, "_seen", {})
+    monkeypatch.setattr(hosted, "_last_sweep", [time.time()])
+    monkeypatch.setattr(telemetry, "_per_day", {})
+    monkeypatch.setattr(cloud, "on", lambda: True)
+    monkeypatch.setattr(cloud, "select", lambda table, **f: [])
+    monkeypatch.setattr(cloud, "rpc", lambda name, **a: None)
+    monkeypatch.setattr(cloud, "upsert", lambda table, row, on_conflict="": rows.append({"table": table, **row}) if table == "events" else None)
+    monkeypatch.setattr(hosted, "pull", lambda vid, folder: False)
+    monkeypatch.setattr(hosted, "_push_in_turn", lambda *a: None)
+    monkeypatch.delenv("TELEMETRY", raising=False)
+    monkeypatch.delenv("VERCEL", raising=False)
+    monkeypatch.delenv("OWNER_KEY", raising=False)
+    return rows
+
+
+def visit(path="/learn/loop", headers=BROWSER) -> TestClient:
+    c = TestClient(server.app)
+    c.get(path, headers=headers)
+    return c
+
+
+def send(c: TestClient, body, headers=BROWSER):
+    import json
+    return c.post("/api/e", content=body if isinstance(body, (bytes, str)) else json.dumps(body), headers=headers)
+
+
+# ---- where the script goes ----------------------------------------------------------------------------------
+
+def test_a_laptop_has_no_telemetry_at_all(monkeypatch):
+    monkeypatch.setattr(hosted, "HOSTED", False)
+    c = TestClient(server.app)
+    assert "telemetry.js" not in c.get("/learn/loop", headers=BROWSER).text
+    assert send(c, {"n": "page", "d": "/"}).status_code == 204  # answered, and nothing kept
+
+
+def test_a_counted_page_loads_the_script_and_vercels_only_on_vercel(saved, monkeypatch):
+    c = TestClient(server.app)
+    for path in ("/learn/loop", "/", "/blog"):
+        page = c.get(path, headers=BROWSER).text
+        assert re.search(r'<script src="/static/telemetry\.js\?v=\d+"></script></head>', page), path
+    monkeypatch.setenv("VERCEL", "1")
+    assert re.search(r'telemetry\.js\?v=\d+" data-vercel>', c.get("/learn/loop", headers=BROWSER).text)
+
+
+def test_the_owner_and_crawlers_get_no_script_and_add_no_events(saved, monkeypatch):
+    monkeypatch.setenv("OWNER_KEY", "k")
+    owner = TestClient(server.app)
+    owner.cookies.set(hosted.OWNER_COOKIE, hosted.owner_token())
+    assert "telemetry.js" not in owner.get("/learn/loop", headers=BROWSER).text
+    send(owner, {"n": "page", "d": "/learn/loop"})
+    bot = {"user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"}
+    assert "telemetry.js" not in TestClient(server.app).get("/learn/loop", headers=bot).text
+    c = visit(headers=bot)
+    send(c, {"n": "page", "d": "/"}, headers=bot)
+    send(visit(), {"n": "page", "d": "/"}, headers={"user-agent": ""})  # no user agent at all: a script
+    assert saved == []
+
+
+def test_turned_off_with_TELEMETRY_0(saved, monkeypatch):
+    monkeypatch.setenv("TELEMETRY", "0")
+    c = visit()
+    assert "telemetry.js" not in c.get("/learn/loop", headers=BROWSER).text
+    send(c, {"n": "page", "d": "/"})
+    assert saved == []
+
+
+# ---- what an event may hold ---------------------------------------------------------------------------------
+
+def test_an_event_keeps_the_hashed_id_never_the_visitors_own(saved):
+    c = visit()
+    vid = hosted.verify(c.cookies.get(hosted.COOKIE))
+    assert send(c, {"n": "check", "u": "loop", "l": 3, "d": "step wrong 1"}).status_code == 204
+    [row] = saved
+    assert row["who"] == hosted.hashed(vid) and vid not in str(row)
+    assert (row["name"], row["unit"], row["lesson"], row["detail"]) == ("check", "loop", 3, "step wrong 1")
+
+
+def test_only_named_events_with_checked_fields(saved):
+    c = visit()
+    send(c, {"n": "penny", "d": "made up"})          # a server event, not the browser's to send
+    send(c, {"n": "anything"})
+    send(c, b"not json")
+    send(c, {"n": "page", "d": "x" * 5000})        # over MAX_BODY
+    assert saved == []
+    send(c, {"n": "page", "u": "../../etc", "l": "abc", "d": "<script>/learn</script>", "r": "https://evil.example/x?q=1"})
+    [row] = saved
+    assert row["unit"] == "" and row["lesson"] == 0 and "<" not in row["detail"] and row["ref"] == ""
+    send(c, {"n": "page", "d": "/", "r": "utm:newsletter"})
+    send(c, {"n": "page", "d": "/", "r": "www.google.com"})
+    assert [r["ref"] for r in saved[1:]] == ["utm:newsletter", "www.google.com"]
+
+
+def test_one_visitor_adds_at_most_PER_DAY_events(saved, monkeypatch):
+    monkeypatch.setattr(telemetry, "PER_DAY", 3)
+    c = visit()
+    for _ in range(5):
+        send(c, {"n": "page", "d": "/"})
+    assert len(saved) == 3
+
+
+def test_a_usage_event_never_fetches_the_visitors_copy(saved, monkeypatch):
+    c = visit()
+    pulled = []
+    monkeypatch.setattr(hosted, "pull", lambda vid, folder: pulled.append(vid) or False)
+    send(c, {"n": "page", "d": "/"})
+    assert pulled == [] and len(saved) == 1
+    c.get("/learn/loop", headers=BROWSER)
+    assert len(pulled) == 1  # a page still does
+
+
+def test_a_lost_database_never_breaks_a_page(saved, monkeypatch):
+    def down(*a, **k):
+        raise cloud.CloudError("down")
+    monkeypatch.setattr(cloud, "upsert", down)
+    c = visit()
+    assert send(c, {"n": "page", "d": "/"}).status_code == 204
+
+
+# ---- what the server adds by itself -------------------------------------------------------------------------
+
+@pytest.mark.parametrize("method,path,status,want", [
+    ("POST", "/api/chat", 200, ("penny", "")),
+    ("POST", "/api/learn/chat", 200, ("penny", "")),
+    ("POST", "/api/kai", 200, ("kai", "")),
+    ("POST", "/api/learn/evals", 202, ("run", "learn/evals")),
+    ("POST", "/api/tools/trace/run", 200, ("run", "trace/run")),
+    ("POST", "/api/auth/google", 200, ("signin", "")),
+    ("POST", "/api/kai", 429, ("limit", "/api/kai")),
+    ("GET", "/you", 500, ("server_error", "500 GET /you")),
+    ("POST", "/api/kai", 422, None),
+    ("POST", "/api/auth/google", 401, None),
+    ("GET", "/api/chat", 200, None),
+])
+def test_server_events(method, path, status, want):
+    assert telemetry.server_event(method, path, status) == want
+
+
+def test_the_middleware_saves_server_events_and_errors(saved):
+    app = FastAPI()
+    app.middleware("http")(telemetry.middleware)
+
+    @app.post("/api/kai")
+    def kai():
+        return {"reply": "hi"}
+
+    @app.get("/boom")
+    def boom():
+        raise ValueError("no")
+
+    c = TestClient(app, raise_server_exceptions=False)
+    c.post("/api/kai", headers=BROWSER)
+    c.get("/boom", headers=BROWSER)
+    assert [(r["name"], r["detail"]) for r in saved] == [("kai", ""), ("server_error", "ValueError GET /boom")]
+
+
+# ---- the browser's side and the database's ------------------------------------------------------------------
+
+def test_the_script_stays_quiet_in_a_test_browser_and_keeps_no_id():
+    js = (ROOT / "web" / "telemetry.js").read_text(encoding="utf-8")
+    assert "if (navigator.webdriver" in js
+    assert "localStorage" not in js and "document.cookie" not in js
+    sent = set(re.findall(r'send\("([a-z_]+)"', js))
+    lesson = (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
+    sent |= set(re.findall(r'track(?:\?\.)?\("([a-z_]+)"', lesson))
+    assert sent <= set(telemetry.CLIENT) and {"page", "open", "check", "unit_done", "task", "js_error", "vitals"} <= sent
+    # On a laptop there is no window.track: every call in the lesson engine must allow for that.
+    assert not re.search(r"(?<!window\.)\btrack\(", lesson) and "window.track(" not in lesson.replace(
+        'if (window.track && !tracked.has(opened)) { tracked.add(opened); window.track("open"', "")
+
+
+def test_the_events_table_is_locked_and_the_sweep_keeps_only_totals():
+    sql = (ROOT / "agent" / "hosted.sql").read_text(encoding="utf-8")
+    assert "create table if not exists events" in sql
+    assert "alter table events        enable row level security" in sql
+    assert re.search(r"revoke all on [^;]*\bevents\b[^;]* from anon, authenticated", sql)
+    sweep = sql[sql.index("create or replace function sweep"):]
+    roll, gone = sweep.index("insert into counts"), sweep.index("delete from events")
+    assert roll < gone and "count(distinct who)" in sweep[roll:gone]
+    assert "kind not like 'ev:%'" in sweep  # the totals outlive the 90 days
+
+
+def test_the_privacy_page_says_what_is_counted():
+    text = (ROOT / "web" / "legal" / "privacy.md").read_text(encoding="utf-8")
+    assert "no ad or analytics trackers" not in text
+    assert "Vercel Web Analytics" in text and "without cookies" in text
