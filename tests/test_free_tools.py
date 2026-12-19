@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 import seo
 import server
 from agent.config import ROOT
-from workshop import chef, decide_sim, detective, free_tools, rag_sim, redteam, roi_calc, trace_sim
+from workshop import chef, decide_sim, detective, free_tools, gesture_tree, rag_sim, redteam, roi_calc, trace_sim
 
 client = TestClient(server.app)
 
@@ -62,7 +62,8 @@ def test_each_card_has_an_open_button():
     page = _page()
     assert re.findall(r'<a class="bl-btn" href="([^"]+)">([^<]+) <span', page) == [
         (rag_sim.PATH, "Try the simulator"), (roi_calc.PATH, "Open the calculator"), (trace_sim.PATH, "Try the simulator"),
-        (redteam.PATH, "Try the simulator"), (decide_sim.PATH, "Try the simulator"), (detective.PATH, "Play the game"), (chef.PATH, "Play the game")]
+        (redteam.PATH, "Try the simulator"), (decide_sim.PATH, "Try the simulator"), (detective.PATH, "Play the game"), (chef.PATH, "Play the game"),
+        (gesture_tree.PATH, "Play with it")]  # the holiday toy, after the tools (tests/test_gesture_tree.py)
 
 
 def test_the_footer_links_tools_on_every_blog_page():
@@ -91,20 +92,28 @@ def test_each_card_opens_on_its_print():
 
 def test_tools_in_every_bar_opens_a_box_of_the_tools():
     """Tools in the blog's bar and the home page's opens /tools, and on a laptop a box under it names each tool, from
-    the menu's own list (free_tools.MENU: short names under Simulators and Games, the owner's, 2026-12-19); the home
-    page's phone menu lists them under Playground, with the same headings."""
-    assert sorted(p for _, items in free_tools.MENU for p, _ in items) == sorted(p for p, *_ in free_tools.TOOLS), "every tool, once"
-    want = [x for head, items in free_tools.MENU for x in [("#", head), *items]]
-    item = r'<small class="{}">([^<]+)</small>|<a {}href="([^"]+)">([^<]+)</a>'
-    read = lambda box, h, a="": [("#", m[0]) if m[0] else (m[1], m[2]) for m in re.findall(item.format(h, a), box)]
+    the menu's own list (free_tools.MENU: short names under Simulators and Games, the owner's, 2026-12-19, each with its
+    tile and a line of what you do there, layout C); the home page's phone menu lists them under Playground, the same."""
+    assert sorted(p for _, items in free_tools.MENU for p, *_ in items) == sorted(p for p, *_ in free_tools.TOOLS), "every tool, once"
+    want = [x for head, items in free_tools.MENU for x in [("#", head, ""), *items]]
+    item = (r'<small class="{}">([^<]+)</small>|<a {}href="([^"]+)"><img class="{}" src="/static/art/tools-([a-z]+)-thumb\.webp[^"]*" alt="" '
+            r'width="(\d+)" height="\4"><b>([^<]+)</b><small>([^<]+)</small></a>')
+    def read(box, h, a="", tile="ld-tt"):
+        rows = re.findall(item.format(h, a, tile), box)
+        assert all(not m[1] or m[1] == "/tools/" + m[2] for m in rows), "each tile is its own tool's"
+        return [("#", m[0], "") if m[0] else (m[1], m[4], m[5]) for m in rows]
     for page in ("/blog", "/tools", "/tools/rag", "/about"):
         box = re.search(r'<span class="bl-dd"><a href="/tools"[^>]*>Playground</a><span class="bl-dd-menu">(.*?)</span></span>', client.get(page).text)
-        assert box and read(box.group(1), "bl-dd-h") == want, page
+        assert box and read(box.group(1), "bl-dd-h", tile="bl-dd-t") == want, page
     home = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
     box = re.search(r'<span class="ld-dd"><a href="/tools">Playground</a><span class="ld-dd-menu">(.*?)</span></span>', home)
     assert box and read(box.group(1), "ld-dd-h") == want, "the home page's bar"
     menu = re.search(r'<div class="ld-mtl" id="ld-mtl" hidden>(.*?)</div>', home).group(1)
     assert read(menu, "ld-mh", 'class="ld-sub" ') == want, "the home page's phone menu"
+    for _, items in free_tools.MENU:  # every tile is there, a 96px square WebP (scripts/make_tool_thumbs.py)
+        for path, *_ in items:
+            head = (ROOT / "web" / "art" / f"tools-{path.rsplit('/', 1)[1]}-thumb.webp").read_bytes()[:30]
+            assert head[12:16] == b"VP8 " and (int.from_bytes(head[26:28], "little") & 0x3FFF, int.from_bytes(head[28:30], "little") & 0x3FFF) == (96, 96), path
     for _, name, *_ in free_tools.TOOLS:  # the cards keep the full names people search
         assert f">{name}<" in client.get("/tools").text, name
     for css in (seo.CSS, home):  # only where a pointer can hover: a phone's tap still opens /tools

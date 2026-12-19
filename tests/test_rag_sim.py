@@ -369,7 +369,7 @@ def test_the_home_page_links_tools_in_its_bar_and_its_menu():
     assert re.search(r'<a href="/blog">Blog</a><span class="ld-dd"><a href="/tools">Playground</a><span class="ld-dd-menu">.*?</span></span><a href="/about">', site)
     # The phone menu folds the tools under Playground's "7" button, then Blog and About me share a row (2026-12-19).
     assert re.search(r'<div class="ld-mtools"><a href="/tools">Playground</a><button [^>]*aria-controls="ld-mtl"[^>]*>.*?</button></div>'
-                     r'<div class="ld-mtl" id="ld-mtl" hidden>(<small class="ld-mh">[^<]+</small>|<a class="ld-sub" href="/tools/[a-z]+">[^<]*</a>)+</div><hr><div class="ld-mrow"><a href="/blog">Blog</a><a href="/about">', menu)
+                     r'<div class="ld-mtl" id="ld-mtl" hidden>(<small class="ld-mh">[^<]+</small>|<a class="ld-sub" href="/tools/[a-z]+"><img [^>]+><b>[^<]+</b><small>[^<]+</small></a>)+</div><hr><div class="ld-mrow"><a href="/blog">Blog</a><a href="/about">', menu)
 
 
 @pytest.mark.parametrize("unit", ["knowledge", "vectors"])

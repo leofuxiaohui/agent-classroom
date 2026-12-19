@@ -34,7 +34,7 @@ from urllib.parse import quote
 import markdown
 import yaml
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
 
 ROOT = Path(__file__).resolve().parent
 BLOG = ROOT / "blog"
@@ -46,7 +46,12 @@ OWNER, LINKEDIN = "Ran Fu", "https://www.linkedin.com/in/ran-fu/"  # who writes 
 SF_AUTHOR = "https://www.salesforce.com/blog/author/ran-fu/"  # Ran's posts on the Salesforce blog
 HOME_LINE = ("Build an AI service agent in plain Python, break it on purpose, and prove it works with evals and traces. "
              "A free, hands-on course.")  # the home page's description, in the owner's words (HOME_SOP.md)
-FAVICON = '<link rel="icon" type="image/svg+xml" href="/static/art/kai-paper.svg">'  # Kai, the coach, on every page's tab: the default Look's (Cream paper) face
+# Kai, the coach, on every page's tab: the default Look's (Cream paper) face. A browser takes the SVG; the .ico is for
+# Bing and the other crawlers that read no SVG, and the 180 px PNG for a phone's home screen (scripts/make_icons.py).
+FAVICON = ('<link rel="icon" href="/favicon.ico" sizes="32x32">'
+           '<link rel="icon" type="image/svg+xml" href="/static/art/kai-paper.svg">'
+           '<link rel="apple-touch-icon" href="/static/art/kai-180.png">')
+LOGO = "/static/art/kai-512.png"  # Kai in search data: Google wants a logo 112 px or more, as a picture it can index
 REQUIRED = ("title", "description", "question", "tldr", "date", "updated")
 WPM = 230  # reading speed for "N min read"
 OG = ROOT / "web" / "og"  # the share pictures, 1200 x 630, drawn by scripts/make_og.py
@@ -134,7 +139,7 @@ def author(base: str) -> dict:
 
 
 def publisher(base: str) -> dict:
-    return {**PUBLISHER, "url": f"{base}/", "logo": {"@type": "ImageObject", "url": f"{base}/static/art/penny.svg"}}
+    return {**PUBLISHER, "url": f"{base}/", "logo": {"@type": "ImageObject", "url": f"{base}{LOGO}"}}
 
 
 def lessons(unit: str) -> list[tuple[str, str, str]]:
@@ -294,8 +299,12 @@ img { max-width: 100%; }
     background: #fffdf8; border: 1.5px solid var(--ink); border-radius: 12px; box-shadow: 4px 5px 0 var(--ink); }  /* shut, it takes no room */
   .bl-dd-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -16px; height: 16px; }  /* the pointer's bridge from Tools */
   .bl-dd:hover .bl-dd-menu, .bl-dd:focus-within .bl-dd-menu { display: flex; }
-  .bl-top nav .bl-dd-menu a { display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; color: var(--ink);
-    font-weight: 600; white-space: nowrap; }
+  .bl-top nav .bl-dd-menu a { display: grid; grid-template-columns: 36px auto; column-gap: 12px; align-content: center; min-height: 40px;
+    padding: 5px 10px; border-radius: 8px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+  .bl-dd-t { grid-row: span 2; align-self: center; width: 36px; height: 36px; border-radius: 9px; border: 1.5px solid var(--ink);
+    background: #f6efdc; }  /* the tool's card print, cut square; its name and line sit beside it */
+  .bl-dd-menu b { font-weight: inherit; line-height: 1.25; }
+  .bl-dd-menu a small { font-size: 13px; font-weight: 500; line-height: 1.25; color: var(--muted); }
   .bl-top nav .bl-dd-menu a:hover, .bl-top nav .bl-dd-menu a:focus-visible { background: #f6efdc; }
   .bl-dd-h { padding: 12px 12px 3px; font-size: 12px; font-weight: 700; line-height: 1.3; letter-spacing: .07em; text-transform: uppercase;
     color: var(--muted); } .bl-dd-h:first-child { padding-top: 6px; }  /* Simulators, Games: a heading, not a link */
@@ -1015,11 +1024,17 @@ def _telemetry() -> str:
 
 
 def _tools_menu() -> str:
-    """Each free tool by its short name, under its heading (free_tools.MENU), for the box under Playground in the bar:
-    where a pointer can hover (a laptop), pointing at it or tabbing to it shows them, and Playground still opens /tools."""
+    """Each free tool by its short name, its tile and a line of what you do there, under its heading (free_tools.MENU), for
+    the box under Playground in the bar: where a pointer can hover (a laptop), pointing at it or tabbing to it shows them,
+    and Playground still opens /tools. The tile's alt is empty: the name beside it, in the same link, says where it goes."""
     from workshop import free_tools  # it imports this module, so not at the top
-    return "".join(f'<small class="bl-dd-h">{html.escape(head)}</small>' + "".join(
-        f'<a href="{path}">{html.escape(name)}</a>' for path, name in items) for head, items in free_tools.MENU)
+
+    def item(path, name, line):
+        pic = stamp_art(f"/static/art/tools-{path.rsplit('/', 1)[-1]}-thumb.webp")
+        return (f'<a href="{path}"><img class="bl-dd-t" src="{pic}" alt="" width="36" height="36"><b>{html.escape(name)}</b>'
+                f'<small>{html.escape(line)}</small></a>')
+    return "".join(f'<small class="bl-dd-h">{html.escape(head)}</small>' + "".join(item(*i) for i in items)
+                   for head, items in free_tools.MENU)
 
 
 def _bar(active: str = "", extra: str = "", hub: bool = False) -> str:
@@ -2587,7 +2602,8 @@ def blog_post(slug: str, request: Request):
 def public_pages() -> list[str]:
     from workshop import learn  # here, so this module loads without the course
     return ["/", "/units", "/learn/plan", *(f"/learn/{k}" for k, _ in learn.LESSONS), "/agent",
-            *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/detective", "/tools/chef"]
+            *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/detective", "/tools/chef",
+            "/tools/gesture-tree"]
 
 
 # The store (Copper Pot, made up) and its help articles: crawlers may read them and follow their links, but they stay
@@ -2632,6 +2648,12 @@ AI_AGENTS = ["Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "GPTBot", 
 
 # Not pages: the API, the phone line, and the team's tools, which show made-up customers and change as you work.
 PRIVATE = ["/api/", "/phone/", "/desk", "/crm", "/traces", "/monitor", "/review", "/feedback", "/cart", "/checkout", "/orders", "/lab"]
+
+
+@router.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    """Kai at 16, 32 and 48 px, where Bing and other crawlers look for a site's icon without reading the page."""
+    return FileResponse(ROOT / "web" / "art" / "kai.ico", media_type="image/x-icon", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @router.get("/robots.txt", response_class=PlainTextResponse)
@@ -2722,7 +2744,8 @@ def _crumbs(base: str, *rows: tuple[str, str]) -> dict:
 def home_meta(title: str, base: str) -> str:
     """The home page: who runs the site (Organization, with its founder) and the site itself (WebSite)."""
     org = {"@context": "https://schema.org", "@type": "Organization", "@id": f"{base}/#org", "name": SITE_NAME, "url": f"{base}/",
-           "logo": {"@type": "ImageObject", "url": f"{base}/static/art/penny.svg"}, "description": HOME_LINE, "founder": author(base)}
+           "logo": {"@type": "ImageObject", "url": f"{base}{LOGO}", "width": 512, "height": 512}, "description": HOME_LINE,
+           "founder": author(base), "sameAs": [REPO]}
     site = {"@context": "https://schema.org", "@type": "WebSite", "@id": f"{base}/#site", "name": SITE_NAME, "url": f"{base}/",
             "description": HOME_LINE, "inLanguage": "en", "publisher": {"@id": f"{base}/#org"}}
     return page_meta(title, HOME_LINE, "/", base, ld=(org, site))

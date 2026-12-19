@@ -31,7 +31,7 @@ def of(page: str, kind: str) -> dict:
 def test_every_public_page_has_its_head_tags(path):
     page = client.get(path).text
     icon = server.SHOP_ICON if path == "/shop" else seo.FAVICON  # the store wears its own logo, the course Kai
-    assert 'href="data:,"' not in page and page.count('rel="icon"') == 1 and icon in page, path
+    assert 'href="data:,"' not in page and page.count('rel="icon"') == icon.count('rel="icon"') and icon in page, path
     for tag in ('name="description"', 'rel="canonical"', 'property="og:title"', 'property="og:image"', 'name="twitter:card"'):
         assert tag in page, (path, tag)
     assert page.count("<title>") == 1
@@ -201,12 +201,41 @@ def test_search_titles_fit():  # B1: a result shows about 65 characters of a tit
 def test_the_tab_wears_kai_the_coach():  # UAT row 531
     """Every page's tab shows Kai, the student's coach, in the default Look's drawing (Cream paper); the store keeps its
     logo. The picture has to exist and stay a round face that reads at 16 px: a viewBox, a filled circle behind it."""
-    assert seo.FAVICON == '<link rel="icon" type="image/svg+xml" href="/static/art/kai-paper.svg">'
+    assert '<link rel="icon" type="image/svg+xml" href="/static/art/kai-paper.svg">' in seo.FAVICON
     art = (server.ROOT / "web" / "art" / "kai-paper.svg").read_text(encoding="utf-8")
     assert 'viewBox="0 0 120 120"' in art and "<circle" in art
     for path in ("/", "/units", "/learn/memory", "/agent", "/blog", "/about", "/certificate"):
         assert "/static/art/kai-paper.svg" in client.get(path).text and "art/penny.svg\">" not in client.get(path).text.split("</head>")[0], path
     assert "/static/art/shop/logo.svg" in client.get("/shop").text.split("</head>")[0]
+
+
+def test_kai_is_the_icon_crawlers_find_and_the_logo_in_search_data():  # UAT row 776
+    """Bing and many crawlers read no SVG and ask for /favicon.ico; a phone's home screen wants a 180 px PNG; Google
+    wants the Organization logo 112 px or more. All three are Kai, drawn from kai-paper.svg by scripts/make_icons.py."""
+    import struct
+    assert '<link rel="icon" href="/favicon.ico" sizes="32x32">' in seo.FAVICON
+    assert '<link rel="apple-touch-icon" href="/static/art/kai-180.png">' in seo.FAVICON
+    r = client.get("/favicon.ico")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/x-icon" and "max-age=86400" in r.headers["cache-control"]
+    reserved, kind, n = struct.unpack("<HHH", r.content[:6])
+    assert (reserved, kind, n) == (0, 1, 3)
+    sizes = []
+    for i in range(n):
+        w, h, _, _, _, _, size, offset = struct.unpack("<BBBBHHII", r.content[6 + 16 * i:22 + 16 * i])
+        assert r.content[offset:offset + 8] == b"\x89PNG\r\n\x1a\n" and offset + size <= len(r.content)
+        sizes.append((w, h))
+    assert sizes == [(16, 16), (32, 32), (48, 48)]
+
+    def png_size(path: str) -> tuple[int, int]:
+        body = client.get(path).content
+        assert body[:8] == b"\x89PNG\r\n\x1a\n", path
+        return struct.unpack(">II", body[16:24])
+    assert png_size("/static/art/kai-180.png") == (180, 180)
+    org = of(client.get("/").text, "Organization")
+    assert org["logo"]["url"].endswith("/static/art/kai-512.png") and png_size("/static/art/kai-512.png") == (512, 512)
+    assert org["sameAs"] == [seo.REPO]
+    post = client.get(f"/blog/{seo.posts()[0]['slug']}").text
+    assert "/static/art/kai-512.png" in post and "art/penny.svg\"}" not in post
 
 
 # The units run in the browser, so without JavaScript a unit page is mostly its sidebar. Each one has a Markdown

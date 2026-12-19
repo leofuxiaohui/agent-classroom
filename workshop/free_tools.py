@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 
 import seo
 from workshop import chef, decide_sim, detective, rag_sim, redteam, roi_calc, trace_sim
+from workshop import gesture_tree  # a holiday toy: its own card on /tools, not in the menus
 
 router = APIRouter()
 PATH = "/tools"
@@ -39,11 +40,15 @@ TOOLS = [(rag_sim.PATH, "RAG simulator", "Ask a store's help center a question a
           "needs. Leave out a fact and she guesses. Put in too much and the oldest part spills out.", "Play the game", "chef")]
 
 # The Playground menu in every bar (seo._tools_menu, and the home page's box and phone menu, which say the same): short
-# names under two headings, the owner's (2026-12-19); each card, its page's heading and its title keep the full names
-# people search. tests/test_free_tools.py checks it holds every tool once.
-MENU = [("Simulators", [(rag_sim.PATH, "RAG"), (trace_sim.PATH, "Trace"), (redteam.PATH, "Red team"),
-                        (decide_sim.PATH, "Decision model"), (roi_calc.PATH, "ROI")]),
-        ("Games", [(detective.PATH, "Trace Detective"), (chef.PATH, "Context Chef")])]
+# names under two headings, the owner's (2026-12-19), each with a line of what you do there and its card print as a tile
+# (web/art/tools-<key>-thumb.webp, cut by scripts/make_tool_thumbs.py), the owner's pick of layout C the same day. Each
+# card, its page's heading and its title keep the full names people search. tests/test_free_tools.py checks it holds
+# every tool once.
+MENU = [("Simulators", [(rag_sim.PATH, "RAG", "Watch a search find the answer"), (trace_sim.PATH, "Trace", "Each step on a timeline"),
+                        (redteam.PATH, "Red team", "Try to trick the agent"), (decide_sim.PATH, "Decision model", "Grade replies two ways"),
+                        (roi_calc.PATH, "ROI", "What an agent saves you")]),
+        ("Games", [(detective.PATH, "Trace Detective", "Find the step that broke"),
+                   (chef.PATH, "Context Chef", "Pack just what she needs")])]
 
 # Each tool's share picture (seo.tool_card; scripts/make_og.py draws web/og/tool-<key>.jpg): its print, a line that
 # says what you get, and a chip for what it is. A change here makes the picture stale until make_og redraws it.
@@ -56,17 +61,24 @@ CARDS = {"rag": ("RAG simulator: watch every step, then break it", "Free tool"),
          "chef": ("Context Chef: pack an AI agent's context window", "Free game")}
 
 
+# Toys for the season, after the tools on /tools: a card each, marked bl-toy, but not in MENU or the home page's menus
+# (like the Christmas card and the Starlight Tree by the heading). Each brings its own share picture.
+TOYS = [(gesture_tree.PATH, "Gesture Tree", "A Christmas tree of 8,000 lights you steer with your hand in front of your "
+         "camera. Open your palm to scatter them, make a fist to gather them, point at a gift to open its photo.",
+         "Play with it", "tree")]
+
 def _pic(key: str) -> str:
     """The card's print: a card catalog lifting one gold card (RAG), a coin plant beside an hourglass (ROI), a seismograph
     drum drawing a turn's spans (Trace simulator), a gold padlock in a ring of keys that don't fit (Red-team simulator), a brass gauge with green ends and a gold middle band, the blog post's print (Decision model simulator), a lens over a trace's span strips with one strip gold (Trace Detective), a glass jug filled in layers to one gold line
-    (Context Chef). alt is empty: the card's title, in the same link, says where it goes."""
+    (Context Chef), a tree of lights over gifts (Gesture Tree). alt is empty: the card's title, in the same link, says where it goes."""
     small, big = (seo.stamp_art(f"/static/art/tools-{key}-hero{w}.webp") for w in ("-720", ""))
     return (f'<img class="bl-pic" alt="" src="{small}" srcset="{small} 720w, {big} 1440w" '
             'sizes="(max-width: 700px) calc(100vw - 32px), 520px" width="720" height="240" decoding="async">')
 
 
-def _card(path: str, name: str, desc: str, go: str, pic: str) -> str:
-    return (f'<li><a href="{path}">{_pic(pic)}<span><b>{html.escape(name)}</b><span class="bl-stat">{html.escape(desc)}</span></span></a>'
+def _card(path: str, name: str, desc: str, go: str, pic: str, toy: bool = False) -> str:
+    li = '<li class="bl-toy">' if toy else "<li>"
+    return (f'{li}<a href="{path}">{_pic(pic)}<span><b>{html.escape(name)}</b><span class="bl-stat">{html.escape(desc)}</span></span></a>'
             f'<p class="bl-open"><a class="bl-btn" href="{path}">{html.escape(go)} <span aria-hidden="true">→</span></a></p></li>')
 
 
@@ -79,7 +91,7 @@ def render(base: str) -> str:
              for n, (path, name, *_) in enumerate(TOOLS, 1)]}},
         seo._crumbs(base, ("Home", "/"), ("Playground", PATH)))
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.og_card("home"), base), ld=ld)
-    cards = "".join(_card(*t) for t in TOOLS)
+    cards = "".join(_card(*t) for t in TOOLS) + "".join(_card(*t, toy=True) for t in TOYS)
     return (head + f"""<body>{seo._bar("tools")}<main class="bl-wrap bl-tools">
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Playground</nav>
 <h1>Playground</h1>

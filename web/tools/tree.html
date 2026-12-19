@@ -1,0 +1,76 @@
+<!-- Gesture Tree's page body: workshop/gesture_tree.py puts it inside <main class="gm-page tr-page"> under the site's
+     bar, and fills {SHARE}, {CODE} and {FAQ}. web/tools/tree.js draws the tree in #tr-stage (the gifts' photos come in
+     the page's tr-data script); tree.css styles it. The spec is docs/GESTURE_TREE.md. -->
+<nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/tools">Playground</a> › Gesture Tree</nav>
+<header class="gm-head">
+  <div>
+    <div class="tl-title"><h1>Gesture Tree</h1>{SHARE}</div>
+    <p class="gm-sub">A tree of 8,000 lights. Open your hand and it bursts into stars, make a fist and it comes back. Point at a gift to open it.</p>
+  </div>
+</header>
+
+<section class="tr-stage" id="tr-stage" aria-label="The tree">
+  <canvas id="tr-canvas" aria-hidden="true"></canvas>
+  <p class="tr-title" id="tr-title" aria-hidden="true">Merry Christmas</p>
+  <div class="tr-gifts" id="tr-gifts"></div>
+  <div class="tr-dot" id="tr-dot" hidden></div>
+  <figure class="tr-cam" id="tr-cam" hidden>
+    <video id="tr-video" playsinline muted></video>
+    <figcaption id="tr-pose">No hand</figcaption>
+  </figure>
+  <p class="tr-note" id="tr-note" role="status" aria-live="polite"></p>
+  <noscript><p class="tr-nojs">The tree is drawn in your browser and needs JavaScript. The questions below say how it works.</p></noscript>
+
+  <div class="tr-bar" id="tr-bar" role="toolbar" aria-label="Tree controls">
+    <button type="button" class="tr-b" id="tr-hand" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12V5.5a1.5 1.5 0 0 1 3 0V11V3.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V12V7.5a1.5 1.5 0 0 1 3 0V14c0 4.5-3 7.5-7 7.5c-3 0-4.6-1.4-6.3-4L3.5 14c-.8-1.3.6-2.6 1.8-1.7L7 13.6"/></svg><span>Use my hand</span></button>
+    <button type="button" class="tr-b" id="tr-burst"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span>Scatter</span></button>
+    <button type="button" class="tr-b" id="tr-music" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Music</span></button>
+    <button type="button" class="tr-b tr-more" id="tr-more" aria-expanded="false" aria-controls="tr-set" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+  </div>
+
+  <div class="tr-set" id="tr-set" hidden>
+    <fieldset><legend>Colors</legend>
+      <label><input type="radio" name="tr-theme" value="classic" checked> Classic</label>
+      <label><input type="radio" name="tr-theme" value="frost"> Frost</label>
+      <label><input type="radio" name="tr-theme" value="rose"> Rose</label>
+    </fieldset>
+    <label class="tr-range">Lights <output id="tr-count-out">8,000</output><input type="range" id="tr-count" min="2000" max="12000" step="1000" value="8000"></label>
+    <label class="tr-range">Turning <input type="range" id="tr-spin" min="0" max="2" step="0.1" value="1"></label>
+    <label class="tr-check"><input type="checkbox" id="tr-snow" checked> Snow</label>
+    <label class="tr-range">Volume <input type="range" id="tr-vol" min="0" max="1" step="0.05" value="0.6"></label>
+    <label class="tr-file">Your own song <input type="file" id="tr-song" accept="audio/mpeg,audio/wav,audio/*"></label>
+    <button type="button" class="tr-link" id="tr-song-off" hidden>Back to the carol</button>
+  </div>
+
+  <div class="tr-pop" id="tr-pop" hidden>
+    <div class="tr-polaroid" role="dialog" aria-modal="true" aria-labelledby="tr-cap">
+      <button type="button" class="tr-x" id="tr-x" aria-label="Close the photo">✕</button>
+      <img id="tr-img" alt="" width="600" height="600">
+      <p class="tr-cap" id="tr-cap"></p>
+      <div class="tr-acts">
+        <label class="tr-link">Use my photo<input type="file" id="tr-mine" accept="image/*"></label>
+        <button type="button" class="tr-link" id="tr-back" hidden>Put back</button>
+      </div>
+    </div>
+  </div>
+</section>
+<p class="tr-why" id="tr-why">Your camera stays off until you press Use my hand. Then the page loads MediaPipe's hand model (about 8 MB) from its servers, and your video never leaves this device.</p>
+
+<h2>How to play</h2>
+<div class="tr-table"><table>
+  <thead><tr><th scope="col">With your hand</th><th scope="col">With a mouse or a finger</th><th scope="col">It does</th></tr></thead>
+  <tbody>
+    <tr><td>Open hand</td><td>Scatter</td><td>The tree bursts into a slow cloud of stars</td></tr>
+    <tr><td>Fist</td><td>Gather</td><td>The stars fly back into the tree</td></tr>
+    <tr><td>Point one finger</td><td>Click or tap a gift</td><td>A gold dot follows your fingertip; hold it on a gift to open it</td></tr>
+    <tr><td>Two fingers, move left or right</td><td>Drag</td><td>The tree turns that way, faster the farther you move</td></tr>
+    <tr><td>Thumb up</td><td>Music</td><td>Music on or off</td></tr>
+  </tbody>
+</table></div>
+
+<section class="faq">
+  <h2>Questions people ask</h2>
+{FAQ}
+</section>
+
+<p class="end">Runs in your browser: nothing you show the camera or put in a gift leaves this device. <a href="{CODE}">The code is open</a>. More from the <a href="/tools">Playground</a>: the <a href="/tools/popup-card">Pop-up Tree Card</a>, <a href="/tools/chef">Context Chef</a> and <a href="/tools/detective">Trace Detective</a>.</p>
