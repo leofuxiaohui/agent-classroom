@@ -93,6 +93,44 @@ def test_the_hero_stands_straight():  # G3: the heading's lines, no tilt and no 
     assert not bent, f"HOME_SOP G3: the hero's lines stand straight on one left edge: {bent}"
 
 
+
+def test_the_heading_acts_itself_out_once():  # G10, A1: Break it. cracks, Prove it works. fills and takes a tick; the page as written is the end
+    h1 = re.search(r'<h1 id="ld-h1">(.*?)</h1>', HTML, re.S).group(1)
+    assert re.sub(r"<i\b.*?</i>", "", h1, flags=re.S) == '<span>Build an AI agent.</span><span class="bk" data-w="Break it.">Break it.</span><span class="pv">Prove it works.</span>', \
+        "HOME_SOP A1: the heading's words are the owner's; the drawings are extra, and the two pieces Break it. snaps into draw its own words (data-w)"
+    assert h1.count('aria-hidden="true"') == 3 and all(f'class="{k}"' in h1 for k in ("ld-crack", "ld-fill", "ld-tick"))
+    css = re.search(r"<style.*?</style>", HTML, re.S).group(0)
+    assert css.count('content: attr(data-w) / "";') == 1, "the pieces' words have no words to read again: a screen reader reads Break it. once"
+    cuts = re.findall(r"\.ld-hero h1 \.bk::(?:before|after) \{[^}]*clip-path: polygon\(([^)]*)\)", css)
+    line = re.search(r'class="ld-crack".*?d="M([^"]*)"', h1).group(1).replace(" L", ",").split(",")
+    pts = [" ".join(f"{float(v):g}%" if v != "0" else "0" for v in xy.split()) for xy in line]
+    assert len(cuts) == 2 and all(", ".join(pts) in c for c in cuts), "both pieces are cut by the one line the crack draws, so they meet"
+    plays = re.findall(r"^  (\.ld-hero h1[^{]*)\{ animation:", css, re.M)
+    assert plays and all(".ld-play" in p for p in plays), f"each beat runs only under .ld-play, so the static page is the end: {plays}"
+    assert 'if (!still.matches) $("#ld-h1").classList.add("ld-play");' in HTML, "under less motion it never plays"
+    assert "@keyframes ldFill { from { transform: scaleX(0); } }" in css, "the fill ends as written (scaleX 1), so less motion and no script show it full"
+
+
+def test_the_closing_skyline_counts_every_lesson():  # G10, B3: a tile per lesson, worked out from the units, never typed
+    import server
+    from workshop import coach, learn
+    n = sum(len(coach.lesson_minutes(k)) for k, _ in learn.UNITS)
+    got = [server._lesson_count(h.rsplit("/", 1)[-1]) for _, h, _ in server._units()]
+    assert sum(got) == n and len(got) == 25 and got.count(0) == 1, "every unit's lessons, the Agent page none"
+    page = TestClient(server.app).get("/").text
+    assert f'"lessons": {got[0]}' in page, "the home page's data carries each unit's lesson count"
+    assert "const total = L.units.reduce((t, u) => t + (u.lessons || 0), 0);" in HTML
+    assert "`One tile for each of the ${total} lessons. ${!nextUnit ? \"\" : back ? \"Yours is the teal one.\" : \"Yours is the first.\"}`" in HTML, \
+        "HOME_SOP G10: the owner's words (2026-12-18), the count the course's"
+    assert 'if (wave) sky.classList.add("ld-wait");' in HTML and 'const wave = !still.matches && "IntersectionObserver" in window;' in HTML
+    rm = HTML[HTML.index("@media (prefers-reduced-motion: reduce)"):]
+    assert ".ld-l { transition: none !important; } .ld-l.next::after { animation: none !important; }" in rm.split("</style>")[0], \
+        "less motion: the skyline stands and its tile doesn't beat, in the page's one less-motion block"
+    assert HTML.count("@media (prefers-reduced-motion: reduce)") == 1, "HOME_SOP Known traps: one less-motion block, which tests read"
+    # the skyline makes the card's words 475 px or more wide, and the card stacks only below 760: between them the button
+    # (which never shrinks) ran off an 820 px screen for a returning student (row 637, 2026-12-19), so the card wraps
+    assert ".ld-end { flex-wrap: wrap; }" in HTML and ".ld-end .ld-btn { flex: none; }" in HTML
+
 OWNER_CUTS = [  # what the owner cut on 2026-12-08 to keep the page on its one message (HOME_SOP D5)
     r"VLOOKUP", r"spreadsheet formula", r"\b56%", r"outside IT", r"bosses to beat", r"is a demo store", r"three bosses",
     # and again later that day: the kicker over the heading, the second hero button, the stats strip, the older pay figure
@@ -214,7 +252,17 @@ def test_each_tab_shows_how_it_works():  # D6: four things you do, as tabs under
     assert 'role="tablist"' in work and 'id="lv-panel" role="tabpanel"' in work, "a tab list and its panel"
     assert "ArrowRight: cur + 1" in HTML and "Home: 0, End: n - 1" in HTML, "the arrow keys, Home and End move between the tabs"
     assert re.search(r'<nav class="lv-side" aria-hidden="true">', work), "the frame's sidebar is a picture: the tabs are the controls"
-    assert ".lv-tabs { grid-template-columns: repeat(2, minmax(0, 1fr));" in narrow(), "below 1000 the four tabs are two by two, under the window"
+    tab = narrow()
+    assert ".lv { display: flex; flex-direction: column; } .lv-tabs, .lv-tline { order: -1; }" in tab and ".lv-tabs { gap: 8px; margin: 0; }" in tab, \
+        "HOME_SOP D6: below 1000 the four tabs are one row above the window (2026-12-19: two by two under it ran 260 px)"
+    assert ".lv-tab small { display: none; }" in tab and ".ld .lv-tline { display: block; font-size: 14px;" in tab and ".lv-tline { display: none; }" in HTML, \
+        "HOME_SOP D6: the open tab's line goes under the row, once, on a phone only"
+    assert 'tline.textContent = t.querySelector("small").textContent;' in HTML and 'id="lv-tline" aria-hidden="true"' in HTML, \
+        "it is the tab's own line (a screen reader hears it in the tab), copied when the tab opens"
+    assert ".lv-main { padding: 16px 14px; }" in tab and "margin: 10px 12px 0; }" in tab and "-56px" not in tab, \
+        "HOME_SOP D6: the callout sits 10 px under the window, with no blank kept for it in the window"
+    assert ".lv-calls .lv-call { align-self: start; }" in tab, \
+        "the four callouts share one cell, bottom-aligned for the laptop's corner: under a phone's window a short one left a blank above it"
     assert "ld-vpic" not in HTML and "<video" not in work, "HOME_SOP D6: live scenes, not clips"
 
 
@@ -473,6 +521,9 @@ def test_kai_types_his_hello_once_on_screen():  # D8 (2026-12-17): he shows he's
     assert js.index("kLand();  // asking first") < js.index("if (!spoken) stopKai();"), "asking first lands it at once"
     assert 'kIn.addEventListener("focus", () => kLand(), { once: true })' in js, "so does typing first"
     assert "style=\"--i: ${i}\"" in js.split("const kDraw", 1)[1].split("kDraw();", 1)[0], "his questions come in one by one"
+    phone = HTML[HTML.index("@media (max-width: 760px)"):]
+    assert ".ld-k-qs.enter button { opacity: 1; } .ld-k-qs.landing button { animation: none; }" in phone, \
+        "HOME_SOP D8: on a phone his chat is under the questions, so they are there at once (2026-12-19: a hole for 2 s)"
     css = re.search(r"<style>(.*?)</style>", HTML, re.S).group(1)
     assert re.search(r"\.ld-coach-art \{[^}]*animation: ld-breathe", css) and ".ld-coach-art.hello { animation: ld-wave" in css, "he breathes and waves"
     calm = re.search(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n  \}", HTML, re.S).group(1)
@@ -700,11 +751,14 @@ def test_the_top_bar_links_the_site_pages():  # D7: four section links, then Blo
         "HOME_SOP D7: the GitHub mark alone, with a name a screen reader says (the owner, 2026-12-11)"
     assert '<symbol id="i-github" viewBox="0 0 16 16">' in HTML and ".ld-ghi { width: 20px; height: 20px; fill: currentColor; stroke: none; }" in HTML
     menu = re.search(r'<details class="ld-menu"[^>]*>(.*?)</details>', HTML, re.S).group(1)
-    assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/units", "/blog", "/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/detective", "/tools/chef", "/glossary", "/about"], "the phone menu"
+    assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/detective", "/tools/chef", "/blog", "/about", "/units"], \
+        "HOME_SOP D7: the phone menu: Tools (its list folded), Blog, About me and the mark in one row, then the course button (the owner, 2026-12-19: no Glossary)"
     foot = re.search(r'<footer class="ld-foot">(.*?)</footer>', HTML, re.S).group(1)
     assert all(f'href="{h}"' in foot for h in ("/units", "/blog", "/glossary", "/about")), "the footer links the site pages"
     # the phone menu and the footer say it in words, as the blog's foot does; the footer puts the mark before them
-    assert f'<a href="{seo.REPO}" rel="noopener">Code on GitHub</a></nav>' in menu, "HOME_SOP D7: Code on GitHub, last"
+    row = re.search(r'<div class="ld-mrow">(.*?)</div>', menu, re.S).group(1)
+    assert re.findall(r'<a [^>]*href="([^"]+)"', row) == ["/blog", "/about", seo.REPO] and 'aria-label="The course\'s code on GitHub"' in row \
+        and '<use href="#i-github"/>' in row and "Code on GitHub" not in menu, "HOME_SOP D7: the menu's GitHub link is the mark alone, in one row with Blog and About me"
     assert (f'<a class="ld-ghl" href="{seo.REPO}" rel="noopener"><svg class="ld-ico ld-ghi" aria-hidden="true">'
             '<use href="#i-github"/></svg>Code on GitHub</a></nav>') in foot, "HOME_SOP D7: the mark, then Code on GitHub, last (the owner, 2026-12-11)"
     assert ".ld-foot .ld-ghi { width: 16px; height: 16px; }" in HTML
@@ -730,7 +784,7 @@ def test_the_papercut_review_fixes_hold():  # G8, G9, D2, D6, D8, D9: the second
                  ".ld .ld-stage summary p { font-size: 14px;", ".ld-kai .ld-msg { font-size: 14px; }", ".ld .ld-princ p { font-size: 14px;"):
         assert rule in css, f"HOME_SOP G8: reading text is 14 px or more: {rule}"
     phone = css[css.index("@media (max-width: 760px)"):]
-    assert ".lv-tab small { font-size: 14px;" in narrow() and ".ld .ld-skills p { font-size: 14px; }" in phone, \
+    assert ".ld .lv-tline { display: block; font-size: 14px;" in narrow() and ".ld .ld-skills p { font-size: 14px; }" in phone, \
         "HOME_SOP G8: a phone's words are never smaller than a laptop's"
     wrap = re.search(r"\.ld-wrap \{ max-width: (\d+)px; margin: 0 auto; padding: 0 (\d+)px; \}", css).groups()
     assert f".ld-top {{ gap: 18px; max-width: {wrap[0]}px; padding: 0 {wrap[1]}px;" in css, "HOME_SOP D9: the bar's edges are the page's own"

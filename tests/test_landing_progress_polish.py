@@ -15,10 +15,12 @@ SCORE = (ROOT / "web" / "you.html").read_text(encoding="utf-8")  # Your progress
 # --- Landing: Continue for a returning student --------------------------------------------------------------
 
 def test_new_visitor_starts_the_course():
-    # Without JS, or on a first visit, every course button says Start and goes to the map: the bar's, the hero's
-    # and the closing card's (since the 2026-12-10 redesign it says *Start your first lesson*, HOME_SOP D4).
+    # Without JS, or on a first visit, every course button says Start and goes to the map: the bar's, the phone
+    # menu's (2026-12-19), the hero's and the closing card's (since the 2026-12-10 redesign it says *Start your
+    # first lesson*, HOME_SOP D4).
     starts = [re.sub(r"<[^>]+>", "", t) for t in re.findall(r'<a class="ld-btn[^"]*" href="/units" data-go[^>]*>(.*?)</a>', LANDING)]
-    assert starts == ["Start the free course", "Start the free course", "Start your first lesson"], "bar, hero and closing buttons all start the course"
+    assert starts == ["Start the free course", "Start the free course", "Start the free course", "Start your first lesson"], \
+        "bar, menu, hero and closing buttons all start the course"
 
 
 def test_returning_student_continues_where_they_left_off():
@@ -74,7 +76,7 @@ def test_the_landing_motion_is_cheap_and_answers_a_press():
     assert re.search(r"\.ld-btn:active \{ transform: translate\(2px, 3px\); box-shadow: 0 0 0 var\(--ink\); \}", LANDING)
     assert "--ease-out: cubic-bezier(.23, 1, .32, 1)" in LANDING
     rm = LANDING[LANDING.index("@media (prefers-reduced-motion: reduce)"):]
-    assert ".ld-btn, .lv-tab .lv-tt, .lv-tab small, .lv-nav, .lv-nav svg, .lv-row, .lv-tr, .lv-scene, .ld-chev, .ld-qs summary .ld-ico, .ld-stage details, .ld-nav a, .ld-units a { transition: none !important; }" in rm
+    assert ".ld-btn, .ld-mmore svg, .lv-tab .lv-tt, .lv-tab small, .lv-nav, .lv-nav svg, .lv-row, .lv-tr, .lv-scene, .ld-chev, .ld-qs summary .ld-ico, .ld-stage details, .ld-nav a, .ld-units a { transition: none !important; }" in rm
     assert ".ld-btn:hover, .ld-btn:active { transform: none !important; }" in rm
 
 

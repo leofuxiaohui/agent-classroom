@@ -815,6 +815,12 @@ def _orders_in_words(customer_id: str) -> str:
     return f'{n} order{"" if n == 1 else "s"}' + (": " + " and ".join(said) if said else "")
 
 
+@functools.lru_cache(maxsize=None)
+def _lesson_count(unit: str) -> int:
+    """How many lessons a unit has, counted as Kai and the home page's B3 count them; the Agent page (no lessons) is 0."""
+    return len(coach.lesson_minutes(unit)) if unit in dict(learn.UNITS) else 0
+
+
 @app.get("/", response_class=HTMLResponse)
 def landing(request: Request):
     """The front door: what the course teaches, its stages and paths, the real agent to try and Kai to ask. No sidebar yet."""
@@ -822,7 +828,8 @@ def landing(request: Request):
     # The units, numbered as in the sidebar: Plan the job (Unit 0), Build (the Agent page is Unit 7), Pilot,
     # Launch, and Grow (the Advanced certificate's)
     units = [{"n": i, "id": h.rsplit("/", 1)[-1], "href": h, "name": name, "group": group, "optional": h.rsplit("/", 1)[-1] in learn.OPTIONAL,
-              "core": h.rsplit("/", 1)[-1] in learn.CORE}  # on the ★ core path: its chip wears the star
+              "core": h.rsplit("/", 1)[-1] in learn.CORE,  # on the ★ core path: its chip wears the star
+              "lessons": _lesson_count(h.rsplit("/", 1)[-1])}  # the closing card's skyline: one tile a lesson
              for i, (group, h, name) in enumerate(_units())]
     data = {"store": b["name"], "bot": b.get("assistant_name", "the assistant"), "units": units, "bosses": len(story.BOSSES),
             "ask": LANDING_ASK, "customer": tools.customers()[0]["id"],

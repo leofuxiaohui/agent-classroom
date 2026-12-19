@@ -117,6 +117,22 @@
     .ld-nav .ld-dd-menu a:hover, .ld-nav .ld-dd-menu a:focus-visible { background: var(--cream); color: var(--ink); }
   }
   .ld-menu nav hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+  /* the phone menu fits a 667 px phone (HOME_SOP D7): the tools fold under Tools (Tools still opens /tools, the count beside it
+     opens the list), Blog, About me and the GitHub mark share a row, the course is its one filled button, and a menu taller
+     than the screen scrolls inside itself */
+  .ld-menu nav { width: 296px; max-width: calc(100vw - 32px); box-sizing: border-box; max-height: calc(100dvh - 70px); overflow-y: auto; overscroll-behavior: contain; }
+  .ld-mtools { display: flex; align-items: center; gap: 4px; } .ld-mtools > a { flex: 1; }
+  .ld-mmore { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; min-width: 52px; padding: 0 12px; justify-content: center; border: 0; border-radius: 8px;
+    background: var(--cream); color: var(--ink); font: inherit; font-size: 14px; font-weight: 750; cursor: pointer; }
+  .ld-mmore svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform 200ms var(--ease-out); }
+  .ld-mmore[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .ld-mtl[hidden] { display: none; }
+  .ld-mrow { display: flex; align-items: center; } .ld-menu nav .ld-mrow a { font-weight: 600; color: #4e514e; }
+  .ld-menu nav .ld-mrow a.ld-mgh { margin-left: auto; width: 44px; padding: 0; justify-content: center; }
+  .ld-mgh .ld-ghi { width: 20px; height: 20px; }
+  .ld-top .ld-menu nav a.ld-btn.ld-mgo { display: flex; width: 100%; min-height: 48px; margin-top: 8px; padding: 10px 14px; font-size: 15px; font-weight: 750;
+    color: #fff; background: var(--brand); border: 2px solid var(--ink); border-radius: 100px; box-shadow: 2px 3px 0 var(--ink); white-space: normal; text-wrap: balance; }
+  .ld-top .ld-menu nav a.ld-btn.ld-mgo:hover { background: var(--brand); }
 
   /* hero */
   .ld-hero { padding: 75px 0 70px; }
@@ -124,8 +140,37 @@
   .ld-hero h1 { font-size: clamp(43px, 4.7vw, 62px); letter-spacing: -.065em; line-height: 1.02; margin-bottom: 24px; }
   .ld-hero h1 span { display: block; width: fit-content; margin-bottom: 9px; white-space: nowrap; }  /* each line whole: never "Build an AI / agent." */
   .ld-hero h1 .bk, .ld-hero h1 .pv { padding: 3px 11px 7px; border: 2.2px solid var(--ink); border-radius: 9px; box-shadow: 2px 3px 0 var(--ink); letter-spacing: -.06em; }
-  .ld-hero h1 .bk { background: var(--rose); }
-  .ld-hero h1 .pv { background: var(--mint); }
+  .ld-hero h1 .bk { color: transparent; background: none; border-color: transparent; box-shadow: none; }  /* its box is drawn twice, as the two pieces below */
+  .ld-hero h1 .pv { background: var(--white); }  /* its mint is .ld-fill, so the heading can fill it */
+  /* The heading acts itself out once, on load (HOME_SOP A1): Break it. snaps in two along a crack between its a and its
+     k, the right piece dropping, then Prove it works. fills mint from the left and takes a tick. The page as written is
+     the end, so less motion and no script show it still; the script adds .ld-play. The pieces are the box's ::before
+     and ::after, its words with no words to read again (content's alt is ""), cut by one jagged line; the right one
+     rests 2px out and down, so the seam is open all the way: a crack, not a tilt, so the lines keep one left edge (G3). */
+  .ld-hero h1 .bk, .ld-hero h1 .pv { position: relative; isolation: isolate; }
+  .ld-hero h1 .bk::before, .ld-hero h1 .bk::after { content: attr(data-w); content: attr(data-w) / ""; position: absolute; inset: -2.2px; box-sizing: border-box; padding: inherit; border: 2.2px solid var(--ink); border-radius: 9px; background: var(--rose); box-shadow: 2px 3px 0 var(--ink); color: var(--ink); }
+  .ld-hero h1 .bk::before { clip-path: polygon(-10% -10%, 59% -10%, 59% 0, 56.5% 9%, 59.5% 21%, 55.5% 34%, 58.5% 47%, 55% 59%, 58% 71%, 54.5% 84%, 57% 100%, 57% 110%, -10% 110%); transform-origin: 0 100%; }
+  .ld-hero h1 .bk::after { inset: -.4px -4.4px -4px 0; clip-path: polygon(110% -10%, 59% -10%, 59% 0, 56.5% 9%, 59.5% 21%, 55.5% 34%, 58.5% 47%, 55% 59%, 58% 71%, 54.5% 84%, 57% 100%, 57% 110%, 110% 110%); transform-origin: 57% 100%; }
+  .ld-hero h1 i { position: absolute; z-index: -1; display: block; pointer-events: none; }
+  .ld-hero h1 i.ld-fill { inset: 0; }
+  .ld-hero h1 i.ld-crack { z-index: 1; inset: -2.2px; }
+  .ld-crack svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .ld-crack path { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-dasharray: 1; opacity: 0; }  /* the line shows only while it snaps */
+  .ld-hero h1 i.ld-fill { border-radius: 7px; background: var(--mint); transform-origin: left; }
+  .ld-hero h1 i.ld-tick { z-index: 1; right: -20px; top: -17px; width: 40px; height: 40px; border-radius: 50%; background: var(--brand); border: 2px solid var(--ink); box-shadow: 2px 3px 0 var(--ink); display: grid; place-items: center; }
+  .ld-tick svg { display: block; width: 21px; height: 21px; }
+  .ld-hero h1.ld-play .ld-crack path { animation: ldCrack .3s linear .6s both; }
+  .ld-hero h1.ld-play .bk { animation: ldShake .44s ease-out .72s; }
+  .ld-hero h1.ld-play .bk::before { animation: ldLeft .48s ease-out .72s; }
+  .ld-hero h1.ld-play .bk::after { animation: ldDrop .56s cubic-bezier(.3, .6, .4, 1) .72s both; }
+  .ld-hero h1.ld-play i.ld-fill { animation: ldFill 1s cubic-bezier(.65, 0, .35, 1) 1.4s both; }
+  .ld-hero h1.ld-play i.ld-tick { animation: ldStamp .45s cubic-bezier(.34, 1.56, .64, 1) 2.35s both; }
+  @keyframes ldCrack { from { stroke-dashoffset: 1; opacity: 1; } 37% { stroke-dashoffset: 0; opacity: 1; } 53% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes ldDrop { from { transform: translate(-2.2px, -1.8px); } 32% { transform: translate(1.3px, 4px) rotate(2.4deg); } 68% { transform: translate(-.6px, -.4px) rotate(-.3deg); } }
+  @keyframes ldLeft { 35% { transform: translate(-1.4px, .4px) rotate(-.5deg); } }
+  @keyframes ldShake { 17% { transform: translate(-1.8px, .8px) rotate(-.36deg); } 33% { transform: translate(1.6px, -.6px) rotate(.27deg); } 50% { transform: translate(-1px, .4px) rotate(-.15deg); } 67% { transform: translate(.6px, 0) rotate(.06deg); } 83% { transform: translate(-.25px, 0); } }
+  @keyframes ldFill { from { transform: scaleX(0); } }
+  @keyframes ldStamp { from { transform: scale(0) rotate(-40deg); } }
   .ld .ld-lede { font-size: 19px; color: var(--body); max-width: 520px; line-height: 1.58; }
   .ld .ld-promise { font-size: 15px; color: var(--ink); font-weight: 700; margin-top: 11px; max-width: 460px; }
   .ld .ld-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }  /* .ld: a p, so .ld p { margin: 0 } beat it */
@@ -430,6 +475,7 @@
   .lv-tt .ld-tile .ld-ico { width: 17px; height: 17px; }
   .lv-tab strong { font-size: 18px; letter-spacing: -.025em; }
   .lv-tab small { display: block; font-size: 14px; line-height: 1.5; color: var(--muted); margin-top: 6px; }
+  .lv-tline { display: none; }  /* a phone's one line under its row of tabs: the open tab's */
   .lv-tab:not([aria-selected="true"]) .lv-tt, .lv-tab:not([aria-selected="true"]) small { opacity: .5; transition: opacity 200ms; }
   @media (hover: hover) { .lv-tab:not([aria-selected="true"]):hover .lv-tt, .lv-tab:not([aria-selected="true"]):hover small { opacity: .8; } }
 
@@ -607,7 +653,28 @@
   .ld-end { border: 2px solid var(--ink); border-radius: 19px; background: #f9e3a1; box-shadow: 5px 6px 0 var(--ink); padding: 41px 43px; display: flex; align-items: center; gap: 25px; justify-content: space-between; }
   .ld .ld-end h2 { font-size: clamp(29px, 3.3vw, 43px); margin-bottom: 11px; }
   .ld .ld-end p { color: #57503e; max-width: 590px; font-size: 15.5px; text-wrap: balance; }  /* even lines, no word alone on the last */
+  .ld-end { flex-wrap: wrap; }  /* the button drops under the skyline when the row is too narrow (HOME_SOP G10) */
   .ld-end .ld-btn { flex: none; }
+  /* The course as a skyline (HOME_SOP D6): a column per unit, a tile per lesson in its stage's color, the Agent page one
+     dashed tile. The columns rise in a wave once the card is on screen, and your next lesson beats in teal. Built by the
+     script from the units, so the count is the course's (B3); under less motion it's all there at once. */
+  .ld-end { --tw: 15px; --tg: 4px; }  /* a tile's width and the gap, shared by the skyline and its stage names */
+  .ld-sky { display: grid; grid-auto-flow: column; grid-template-columns: repeat(25, var(--tw)); column-gap: var(--tg); margin-top: 24px; }
+  .ld-sky[hidden], .ld-sky-cap[hidden] { display: none; }  /* a grid's display beats its hidden */
+  .ld-col { display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: 3px; align-self: end; }
+  .ld-l { position: relative; box-sizing: border-box; height: 9px; border-radius: 2.5px; border: 1.2px solid var(--ink); background: var(--white);
+          transition: transform .45s var(--ease-out), opacity .3s; transition-delay: calc(var(--i) * 30ms + var(--j) * 34ms); }
+  .ld-l.mint { background: var(--mint); } .ld-l.sun { background: #ffe9a3; } .ld-l.rose { background: var(--rose); } .ld-l.sky { background: var(--sky); }
+  .ld-l.agent { height: 30px; border-style: dashed; background: transparent; }
+  .ld-l.d { background: var(--ink); }
+  .ld-l.next { background: var(--brand); }
+  .ld-l.next::after { content: ""; position: absolute; inset: -2.5px; border-radius: 4px; border: 2px solid var(--brand); opacity: 0; animation: ldBeat 1.6s ease-out 1.6s infinite; }
+  @keyframes ldBeat { from { opacity: .8; transform: none; } to { opacity: 0; transform: scale(1.8, 2.6); } }
+  .ld-sky.ld-wait .ld-l { transform: translateY(16px); opacity: 0; }
+  .ld-sky-cap { display: grid; grid-template-columns: repeat(25, var(--tw)); column-gap: var(--tg); margin-top: 8px; }
+  .ld-sky-cap span { overflow: hidden; white-space: nowrap; border-top: 1.5px solid #22252a40; padding-top: 5px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .ld-sky-cap span.tight { color: transparent; }  /* a stage too narrow for its name keeps only its line */
+  .ld .ld-end p.ld-sky-note { font-size: 14px; font-weight: 600; color: var(--body); margin-top: 10px; }
 
   .ld-foot { border-top: 1.5px solid var(--ink); background: var(--white); padding: 26px 0 calc(26px + env(safe-area-inset-bottom, 0px)); }
   .ld-foot-in { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
@@ -628,13 +695,15 @@
     .ld-sec { padding: 66px 0; }
     .ld-journey { gap: 30px; } .ld-why, .ld-princ { gap: 32px; } .ld-faq { gap: 36px; }
     /* below 1000 the phone's layout holds for the workshop and a long name, so a tablet doesn't get a squeezed laptop (HOME_SOP D6, G8) */
-    /* the workshop: the frame's sidebar is a row of its pages, the callout sits on the window's bottom edge, the tabs go 2 by 2 */
+    /* the workshop: the frame's sidebar is a row of its pages, the callout sits just under the window, and the tabs are one row
+       above it, the open tab's line under them, so a tap changes what's right under it and the two fit one screen */
+    .lv { display: flex; flex-direction: column; } .lv-tabs, .lv-tline { order: -1; }
     .lv-stage { max-width: none; }
     .lv-app { grid-template-columns: minmax(0, 1fr); min-height: 0; }
     .lv-side { flex-direction: row; gap: 6px; padding: 9px 10px; border-right: 0; border-bottom: 1.5px solid var(--line); overflow: hidden; }
     .lv-org, .lv-nav svg { display: none; }
     .lv-nav { padding: 6px 9px; font-size: 13px; gap: 6px; }
-    .lv-main { padding: 16px 14px 70px; }
+    .lv-main { padding: 16px 14px; }
     .ld .lv-h { font-size: 19px; }
     .lv-top { margin-bottom: 12px; flex-direction: column; align-items: flex-start; gap: 8px; }
     .lv-ag, .lv-two { grid-template-columns: minmax(0, 1fr); }
@@ -648,12 +717,15 @@
     .lv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
     .lv-tiles strong { font-size: 22px; }
     .lv-cols { gap: 6px; }
-    .lv-calls { position: relative; right: auto; bottom: auto; width: auto; margin: -56px 12px 0; }
+    .lv-calls { position: relative; right: auto; bottom: auto; width: auto; margin: 10px 12px 0; }
+    .lv-calls .lv-call { align-self: start; }  /* the four share one cell: under the window each starts at its top, so a short one leaves no blank */
     .lv-call { padding: 13px 15px; }
     .ld .lv-ct { font-size: 17px; }
-    .lv-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; margin-top: 26px; }
-    .lv-tab { padding-top: 14px; } .lv-tab strong { font-size: 16px; }
-    .lv-tab small { font-size: 14px; margin-top: 6px; }
+    .lv-tabs { gap: 8px; margin: 0; }
+    .lv-tab { padding: 8px 0 4px; text-align: center; min-height: 44px; }
+    .lv-tt { flex-direction: column; gap: 6px; } .lv-tt .ld-tile { width: 30px; height: 30px; }
+    .lv-tab strong { font-size: 14px; white-space: nowrap; } .lv-tab small { display: none; }
+    .ld .lv-tline { display: block; font-size: 14px; line-height: 1.5; color: var(--body); text-align: center; margin: 4px 0 10px; text-wrap: balance; }
   
     /* Penny's head: her pill on her name's line, and Service agent at Copper Pot on its own line under both */
     .ld-try-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 0; align-items: center; }
@@ -674,6 +746,7 @@
     .ld-hero { padding: 42px 0 46px; }
     .ld-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 38px; }
     .ld-hero h1 { font-size: clamp(42px, 10vw, 60px); margin-bottom: 20px; }
+    .ld-hero h1 i.ld-tick { width: 32px; height: 32px; right: -13px; top: -13px; } .ld-tick svg { width: 17px; height: 17px; }
     .ld .ld-lede { font-size: 17px; } .ld .ld-promise { font-size: 14px; }
     .ld .ld-ctas { margin-top: 16px; } .ld-ctas .ld-btn { flex: 1 1 100%; }
     .ld-demo { margin-right: 6px; }
@@ -706,11 +779,13 @@
     .ld-coach-sec { padding: 43px 0; }
     .ld-coach { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 19px; box-shadow: 4px 5px 0 #e8d18c; }
     .ld-coach-art { width: 60px; } .ld .ld-coach h2 { font-size: 27px; } .ld .ld-coach-t p { font-size: 14px; }
+    .ld-k-qs.enter button { opacity: 1; } .ld-k-qs.landing button { animation: none; }  /* his chat is under them: no hole while his hello waits for it */
     .ld .ld-coach-t .ld-k-try { margin-top: 16px; } .ld-kai .ld-log, .ld-kai.on .ld-log { flex: none; height: auto; min-height: 150px; max-height: 380px; }  /* short until there's an answer */
     .ld-faq { grid-template-columns: minmax(0, 1fr); gap: 20px; }
     .ld-close { padding: 42px 0 48px; }
     .ld-end { flex-direction: column; align-items: flex-start; padding: 25px 21px; gap: 20px; }
     .ld-end .ld-btn { align-self: stretch; }
+    .ld-end { --tw: 9px; --tg: 2px; } .ld-sky { margin-top: 20px; } .ld-col { gap: 2px; } .ld-l { height: 7px; border-width: 1px; border-radius: 2px; } .ld-l.agent { height: 25px; }
     .ld-foot-in { gap: 18px; } .ld-foot nav { gap: 6px 16px; } .ld-foot nav a { display: inline-flex; align-items: center; min-height: 32px; }
   }
   @media (max-width: 380px) { .ld-wbar .ld-wdots { display: none; } }  /* a 360 phone: the lesson link and Pause keep their words */
@@ -755,12 +830,13 @@
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .ld-btn, .lv-tab .lv-tt, .lv-tab small, .lv-nav, .lv-nav svg, .lv-row, .lv-tr, .lv-scene, .ld-chev, .ld-qs summary .ld-ico, .ld-stage details, .ld-nav a, .ld-units a { transition: none !important; }
+    .ld-btn, .ld-mmore svg, .lv-tab .lv-tt, .lv-tab small, .lv-nav, .lv-nav svg, .lv-row, .lv-tr, .lv-scene, .ld-chev, .ld-qs summary .ld-ico, .ld-stage details, .ld-nav a, .ld-units a { transition: none !important; }
     .ld-btn:hover, .ld-btn:active { transform: none !important; }
     .ld-mic.on:not(.speaking) { animation: none; }  /* the mic doesn't pulse */
     .ld-msg.bot.wait span, .ld-face > span, .ld-live i::after, .ld-msg.in, .ld-track i.at { animation: none !important; }
     .ld-chips.landing button { animation: none !important; }  /* her questions are there at once */
     .ld-coach-art { animation: none !important; }  /* Kai holds still */
+    .ld-l { transition: none !important; } .ld-l.next::after { animation: none !important; }  /* the skyline stands, its teal tile still */
     .ld-top .ld-btn, .ld-bar.watch:not(.show) .ld-top > .ld-btn { transform: none; transition: none; } }
 </style>
 
@@ -793,7 +869,7 @@
     <span class="ld-acct" id="ld-acct" hidden></span>
     <a class="ld-btn small" href="/units" data-go><span>Start<span class="ld-rest"> the <span class="ld-free">free </span>course</span></span></a>
     <details class="ld-menu" id="ld-menu"><summary aria-label="Menu"><svg class="ld-ico"><use href="#i-menu"/></svg></summary>
-      <nav aria-label="Site"><span class="ld-macct" id="ld-macct" hidden></span><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a><hr><a href="/units">All units</a><a href="/blog">Blog</a><a href="/tools">Tools</a><a class="ld-sub" href="/tools/rag">RAG simulator</a><a class="ld-sub" href="/tools/roi">ROI calculator</a><a class="ld-sub" href="/tools/trace">Trace simulator</a><a class="ld-sub" href="/tools/redteam">Red-team simulator</a><a class="ld-sub" href="/tools/decide">Decision model simulator</a><a class="ld-sub" href="/tools/detective">Trace Detective</a><a class="ld-sub" href="/tools/chef">Context Chef</a><a href="/glossary">Glossary</a><a href="/about">About me</a><a href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener">Code on GitHub</a></nav></details>
+      <nav aria-label="Site"><span class="ld-macct" id="ld-macct" hidden></span><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a><hr><div class="ld-mtools"><a href="/tools">Tools</a><button type="button" class="ld-mmore" id="ld-mmore" aria-expanded="false" aria-controls="ld-mtl" aria-label="Show the 7 tools">7<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div><div class="ld-mtl" id="ld-mtl" hidden><a class="ld-sub" href="/tools/rag">RAG simulator</a><a class="ld-sub" href="/tools/roi">ROI calculator</a><a class="ld-sub" href="/tools/trace">Trace simulator</a><a class="ld-sub" href="/tools/redteam">Red-team simulator</a><a class="ld-sub" href="/tools/decide">Decision model simulator</a><a class="ld-sub" href="/tools/detective">Trace Detective</a><a class="ld-sub" href="/tools/chef">Context Chef</a></div><hr><div class="ld-mrow"><a href="/blog">Blog</a><a href="/about">About me</a><a class="ld-mgh" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub"><svg class="ld-ico ld-ghi"><use href="#i-github"/></svg></a></div><a class="ld-btn ld-mgo" href="/units" data-go>Start the free course</a></nav></details>
   </header>
 </div>
 <main class="ld" id="top">
@@ -801,7 +877,7 @@
   <!-- 1 · the promise, and Penny as the finished example -->
   <section class="ld-hero ld-dots"><div class="ld-wrap ld-hero-grid">
     <div>
-      <h1><span>Build an AI agent.</span><span class="bk">Break it.</span><span class="pv">Prove it works.</span></h1>
+      <h1 id="ld-h1"><span>Build an AI agent.</span><span class="bk" data-w="Break it.">Break it.<i class="ld-crack" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path pathLength="1" d="M59 0 L56.5 9 L59.5 21 L55.5 34 L58.5 47 L55 59 L58 71 L54.5 84 L57 100"/></svg></i></span><span class="pv">Prove it works.<i class="ld-fill" aria-hidden="true"></i><i class="ld-tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></i></span></h1>
       <p class="ld-lede" id="ld-lede">Learn AI by building it. Follow one working agent from its first prompt to tools, knowledge, evals and launch.</p>
       <p class="ld-promise">No coding to start.</p>
       <p class="ld-ctas"><a class="ld-btn" href="/units" data-go id="ld-go">Start the free course</a></p>
@@ -891,6 +967,7 @@
       <button type="button" class="lv-tab" role="tab" aria-controls="lv-panel" aria-selected="false" tabindex="-1" data-k="2" data-label="Evals" data-href="/tools/redteam" data-unit="Red-team simulator"><span class="lv-tp" aria-hidden="true"></span><span class="lv-tt"><span class="ld-tile mint"><svg class="ld-ico"><use href="#i-tests"/></svg></span><strong>Prove it.</strong></span><small>Run evals, compare results and measure improvements.</small></button>
       <button type="button" class="lv-tab" role="tab" aria-controls="lv-panel" aria-selected="false" tabindex="-1" data-k="3" data-label="Monitor" data-href="/learn/watch" data-unit="Unit 12 · Monitoring"><span class="lv-tp" aria-hidden="true"></span><span class="lv-tt"><span class="ld-tile sky"><svg class="ld-ico"><use href="#i-rocket"/></svg></span><strong>Run it.</strong></span><small>Watch real chats for speed, errors and hand-offs, and act on alerts.</small></button>
       </div>
+      <p class="lv-tline" id="lv-tline" aria-hidden="true">Give Penny instructions, knowledge, memory and tools.</p>
     </div>
   </div></section>
 
@@ -993,7 +1070,7 @@
 
   <section class="ld-close ld-dots"><div class="ld-wrap">
     <div class="ld-end">
-      <div><h2 id="ld-end-h">Ready to build an agent you can trust?</h2><p id="ld-end-p">You don't need to know AI to start. Each lesson shows one part, lets you try it and checks that you got it.</p></div>
+      <div><h2 id="ld-end-h">Ready to build an agent you can trust?</h2><p id="ld-end-p">You don't need to know AI to start. Each lesson shows one part, lets you try it and checks that you got it.</p><div class="ld-sky" id="ld-sky" role="img" hidden></div><div class="ld-sky-cap" id="ld-sky-cap" aria-hidden="true" hidden></div><p class="ld-sky-note" id="ld-sky-note" hidden></p></div>
       <a class="ld-btn" href="/units" data-go id="ld-end-go">Start your first lesson</a>
     </div>
   </div></section>
@@ -1033,6 +1110,8 @@
   };
   const bot = L.bot, shop = L.store;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
+  // The heading acts itself out once (the CSS by .ld-play); under less motion it stays as written, its end.
+  if (!still.matches) $("#ld-h1").classList.add("ld-play");
   const coarse = () => matchMedia("(pointer: coarse)").matches;
   // A short reply scrolls to the bottom; a long one shows from the question down, so its start isn't hidden.
   const reveal = (log, from) => {
@@ -1293,7 +1372,7 @@
     const play = window.icon ? window.icon("play") : "";
     document.querySelectorAll("a[data-go]").forEach((a) => {
       a.href = href;
-      a.innerHTML = !a.closest(".ld-top") ? `${play}${esc(words)}` : open ? `${play}<span>Continue<span class="ld-unit"> Unit ${esc(last.n)}</span><span class="ld-more"> · ${esc(last.name)}</span></span>`
+      a.innerHTML = !a.closest(".ld-top") || a.closest(".ld-menu") ? `${play}${esc(words)}` : open ? `${play}<span>Continue<span class="ld-unit"> Unit ${esc(last.n)}</span><span class="ld-more"> · ${esc(last.name)}</span></span>`
         : `${play}<span>Continue<span class="ld-rest"> the course</span></span>`;
     });
     // A long unit name doesn't fit beside the bar's links on a laptop: shorten the bar's button only as far as it must.
@@ -1328,6 +1407,40 @@
   } else {
     fitBar(["fit0", "tight", "fit3"]);  // a new visitor's Start the free course says Start the course where the menu wouldn't fit beside it, closes up, then says Start
   }
+
+  // ---- the closing card's skyline: a column per unit, a tile per lesson (the server counts them from each unit) ----
+  // Your next lesson is the teal tile: the first for a new visitor; for one on their way, the lesson they're on
+  // (learn.last's "Lesson N of M"), with the lessons and units behind it filled in ink.
+  {
+    const sky = $("#ld-sky"), cap = $("#ld-sky-cap"), note = $("#ld-sky-note");
+    const TINT = { plan: "mint", build: "sun", run: "rose", launch: "sky", grow: "mint" };
+    const total = L.units.reduce((t, u) => t + (u.lessons || 0), 0);
+    const wave = !still.matches && "IntersectionObserver" in window;
+    if (wave) sky.classList.add("ld-wait");  // before the tiles go in, so they start down and unseen, not fade there
+    const at = open ? Math.max(0, (+(/Lesson (\d+) of/.exec(last.where || "") || [])[1] || 1) - 1) : 0;
+    const nextUnit = open ? last.id : (L.units.find((u) => u.lessons && !get(`learn.done.${u.id}`)) || {}).id;
+    sky.innerHTML = L.units.map((u, i) => {
+      const unitDone = !!get(`learn.done.${u.id}`);
+      const tiles = u.lessons ? Array.from({ length: u.lessons }, (_, j) => {
+        const state = u.id === nextUnit ? (j < at ? " d" : j === at ? " next" : "") : unitDone ? " d" : "";
+        return `<i class="ld-l ${TINT[u.group] || "mint"}${state}" style="--i:${i};--j:${j}"></i>`;
+      }).join("") : `<i class="ld-l agent" style="--i:${i};--j:0"></i>`;
+      return `<span class="ld-col" title="Unit ${u.n} · ${esc(u.name)}${u.lessons ? ` · ${u.lessons} lessons` : ""}">${tiles}</span>`;
+    }).join("");
+    sky.setAttribute("aria-label", `The course: ${L.units.length} units, ${total} lessons, one tile each`);
+    // under the columns, each stage's name on a line as wide as its units (its name only where it fits)
+    const stages = [...document.querySelectorAll("#ld-stages > li[data-g]")];
+    cap.innerHTML = stages.map((li) => `<span style="grid-column: span ${L.units.filter((u) => u.group === li.dataset.g).length}">${esc(li.querySelector("h3").firstChild.textContent)}</span>`).join("");
+    note.textContent = `One tile for each of the ${total} lessons. ${!nextUnit ? "" : back ? "Yours is the teal one." : "Yours is the first."}`.trim();
+    sky.hidden = cap.hidden = note.hidden = false;
+    const tighten = () => cap.querySelectorAll("span").forEach((sp) => { sp.classList.remove("tight"); sp.classList.toggle("tight", sp.scrollWidth > sp.clientWidth + 1); });
+    tighten(); addEventListener("resize", tighten); if (document.fonts) document.fonts.ready.then(tighten);
+    // the wave: the columns rise once, the first time the card is 60% on screen
+    if (wave) {
+      const sio = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { sky.classList.remove("ld-wait"); sio.disconnect(); } }, { threshold: 0.6 });
+      sio.observe(sky);
+    }
+  }
   syncAll();
 
   // ---- the bar's button waits until the hero's has scrolled away ----
@@ -1345,6 +1458,9 @@
   // the phone menu closes once you pick a link, or tap anywhere else
   const menu = $("#ld-menu");
   menu.addEventListener("click", (e) => { if (e.target.closest("a")) menu.open = false; });
+  // its tools fold under Tools: the count beside it opens them, in place
+  const mmore = $("#ld-mmore"), mtl = $("#ld-mtl");
+  mmore.addEventListener("click", () => { mtl.hidden = !mtl.hidden; mmore.setAttribute("aria-expanded", String(!mtl.hidden)); });
   document.addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
 
   // ---- the section you're reading wears its link's ink pill (aria-current="location"): the one across the line 45% down
@@ -1367,7 +1483,7 @@
   // can't know a hover holds it), though what it points at tints. A tab, a sidebar row or an arrow key opens that
   // scene from its start and the tour rolls on from it. Off screen it stops as well. Less motion: no tour, no
   // beats and no button, each tab shows its scene as it ends.
-  const lv = $("#lv"), vals = [...lv.querySelectorAll(".lv-tab")], pp = $("#lv-pp"), link = $("#lv-open"), label = $("#lv-name");
+  const lv = $("#lv"), vals = [...lv.querySelectorAll(".lv-tab")], pp = $("#lv-pp"), link = $("#lv-open"), label = $("#lv-name"), tline = $("#lv-tline");
   const lessMotion = still.matches, tour = !lessMotion && "IntersectionObserver" in window;
   let paused = false, seen = false, onScreen = false, cur = 0;
   // the scene's clock: performance.now() less the time it stood still (lv-frozen pauses the CSS beats with it)
@@ -1469,6 +1585,7 @@
     lv.querySelectorAll(".lv-scene, .lv-call, .lv-nav[data-k]").forEach((e) => e.classList.toggle("on", +e.dataset.k === k));
     vals.forEach((l, i) => { l.setAttribute("aria-selected", String(i === k)); l.tabIndex = i === k ? 0 : -1; });
     label.textContent = t.dataset.label; link.href = t.dataset.href; link.textContent = `${t.dataset.unit} →`;
+    tline.textContent = t.querySelector("small").textContent;
     // play its beats from the start: drop the class, let the page reflow, put it back
     lv.classList.remove("lv-run"); void lv.offsetWidth; const r = route(k); if (!lessMotion && seen) lv.classList.add("lv-run");
     if (k === 0 && lv.classList.contains("lv-run")) tick(sceneNow());

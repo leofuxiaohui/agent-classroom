@@ -360,7 +360,7 @@ def test_share_pictures_are_drawn_and_current(card):  # F5
 
 def test_the_home_share_picture_says_the_hero():  # F6: home and blog share the hero's words, so a change to the hero redraws them
     landing = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
-    h1 = re.search(r"<h1>(.*?)</h1>", landing, re.S).group(1)
+    h1 = re.sub(r"<i\b.*?</i>", "", re.search(r"<h1[^>]*>(.*?)</h1>", landing, re.S).group(1), flags=re.S)  # minus the hero's drawings (G10)
     assert tuple(re.findall(r"<span[^>]*>(.*?)</span>", h1)) == seo.HERO_LINES, "the hero changed: update seo.HERO_LINES and rerun scripts/make_og.py home blog"
     lede = re.sub(r"<[^>]+>", "", re.search(r'id="ld-lede"[^>]*>(.*?)</p>', landing, re.S).group(1)).strip()
     assert lede.startswith(seo.HERO_LEDE)
