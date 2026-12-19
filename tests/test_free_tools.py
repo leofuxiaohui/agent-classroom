@@ -91,16 +91,22 @@ def test_each_card_opens_on_its_print():
 
 def test_tools_in_every_bar_opens_a_box_of_the_tools():
     """Tools in the blog's bar and the home page's opens /tools, and on a laptop a box under it names each tool, from
-    the page's own list; the home page's phone menu lists them under Tools."""
-    want = [(path, name) for path, name, *_ in free_tools.TOOLS]
+    the menu's own list (free_tools.MENU: short names under Simulators and Games, the owner's, 2026-12-19); the home
+    page's phone menu lists them under Playground, with the same headings."""
+    assert sorted(p for _, items in free_tools.MENU for p, _ in items) == sorted(p for p, *_ in free_tools.TOOLS), "every tool, once"
+    want = [x for head, items in free_tools.MENU for x in [("#", head), *items]]
+    item = r'<small class="{}">([^<]+)</small>|<a {}href="([^"]+)">([^<]+)</a>'
+    read = lambda box, h, a="": [("#", m[0]) if m[0] else (m[1], m[2]) for m in re.findall(item.format(h, a), box)]
     for page in ("/blog", "/tools", "/tools/rag", "/about"):
         box = re.search(r'<span class="bl-dd"><a href="/tools"[^>]*>Playground</a><span class="bl-dd-menu">(.*?)</span></span>', client.get(page).text)
-        assert box and re.findall(r'<a href="([^"]+)">([^<]+)</a>', box.group(1)) == want, page
+        assert box and read(box.group(1), "bl-dd-h") == want, page
     home = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
     box = re.search(r'<span class="ld-dd"><a href="/tools">Playground</a><span class="ld-dd-menu">(.*?)</span></span>', home)
-    assert box and re.findall(r'<a href="([^"]+)">([^<]+)</a>', box.group(1)) == want, "the home page's bar"
-    menu = re.search(r'<details class="ld-menu"[^>]*>(.*?)</details>', home, re.S).group(1)
-    assert re.findall(r'<a class="ld-sub" href="([^"]+)">([^<]+)</a>', menu) == want, "the home page's phone menu"
+    assert box and read(box.group(1), "ld-dd-h") == want, "the home page's bar"
+    menu = re.search(r'<div class="ld-mtl" id="ld-mtl" hidden>(.*?)</div>', home).group(1)
+    assert read(menu, "ld-mh", 'class="ld-sub" ') == want, "the home page's phone menu"
+    for _, name, *_ in free_tools.TOOLS:  # the cards keep the full names people search
+        assert f">{name}<" in client.get("/tools").text, name
     for css in (seo.CSS, home):  # only where a pointer can hover: a phone's tap still opens /tools
         assert re.search(r"@media \(hover: hover\) \{\s*\.(bl|ld)-dd > a::after", css)
 

@@ -297,6 +297,8 @@ img { max-width: 100%; }
   .bl-top nav .bl-dd-menu a { display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; color: var(--ink);
     font-weight: 600; white-space: nowrap; }
   .bl-top nav .bl-dd-menu a:hover, .bl-top nav .bl-dd-menu a:focus-visible { background: #f6efdc; }
+  .bl-dd-h { padding: 12px 12px 3px; font-size: 12px; font-weight: 700; line-height: 1.3; letter-spacing: .07em; text-transform: uppercase;
+    color: var(--muted); } .bl-dd-h:first-child { padding-top: 6px; }  /* Simulators, Games: a heading, not a link */
 }
 .bl-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--brand);
   border: var(--pw) solid var(--ink); box-shadow: var(--sd2); color: #fff; font-weight: 650; text-decoration: none; white-space: nowrap; }
@@ -1013,10 +1015,11 @@ def _telemetry() -> str:
 
 
 def _tools_menu() -> str:
-    """Each free tool by name, from the /tools page's own list, for the box under Tools in the bar: where a pointer can
-    hover (a laptop), pointing at Tools or tabbing to it shows them, and Tools itself still opens /tools."""
+    """Each free tool by its short name, under its heading (free_tools.MENU), for the box under Playground in the bar:
+    where a pointer can hover (a laptop), pointing at it or tabbing to it shows them, and Playground still opens /tools."""
     from workshop import free_tools  # it imports this module, so not at the top
-    return "".join(f'<a href="{path}">{html.escape(name)}</a>' for path, name, *_ in free_tools.TOOLS)
+    return "".join(f'<small class="bl-dd-h">{html.escape(head)}</small>' + "".join(
+        f'<a href="{path}">{html.escape(name)}</a>' for path, name in items) for head, items in free_tools.MENU)
 
 
 def _bar(active: str = "", extra: str = "", hub: bool = False) -> str:

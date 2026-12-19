@@ -38,6 +38,13 @@ TOOLS = [(rag_sim.PATH, "RAG simulator", "Ask a store's help center a question a
          (chef.PATH, "Context Chef", "A game: pack an AI agent's context window with just what each customer's question "
           "needs. Leave out a fact and she guesses. Put in too much and the oldest part spills out.", "Play the game", "chef")]
 
+# The Playground menu in every bar (seo._tools_menu, and the home page's box and phone menu, which say the same): short
+# names under two headings, the owner's (2026-12-19); each card, its page's heading and its title keep the full names
+# people search. tests/test_free_tools.py checks it holds every tool once.
+MENU = [("Simulators", [(rag_sim.PATH, "RAG"), (trace_sim.PATH, "Trace"), (redteam.PATH, "Red team"),
+                        (decide_sim.PATH, "Decision model"), (roi_calc.PATH, "ROI")]),
+        ("Games", [(detective.PATH, "Trace Detective"), (chef.PATH, "Context Chef")])]
+
 # Each tool's share picture (seo.tool_card; scripts/make_og.py draws web/og/tool-<key>.jpg): its print, a line that
 # says what you get, and a chip for what it is. A change here makes the picture stale until make_og redraws it.
 CARDS = {"rag": ("RAG simulator: watch every step, then break it", "Free tool"),
