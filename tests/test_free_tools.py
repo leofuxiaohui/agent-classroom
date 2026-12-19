@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 import seo
 import server
 from agent.config import ROOT
-from workshop import chef, decide_sim, detective, free_tools, gesture_tree, rag_sim, redteam, roi_calc, trace_sim
+from workshop import chef, decide_sim, detective, free_tools, gesture_tree, popup_card, rag_sim, redteam, roi_calc, trace_sim
 
 client = TestClient(server.app)
 
@@ -63,7 +63,7 @@ def test_each_card_has_an_open_button():
     assert re.findall(r'<a class="bl-btn" href="([^"]+)">([^<]+) <span', page) == [
         (rag_sim.PATH, "Try the simulator"), (roi_calc.PATH, "Open the calculator"), (trace_sim.PATH, "Try the simulator"),
         (redteam.PATH, "Try the simulator"), (decide_sim.PATH, "Try the simulator"), (detective.PATH, "Play the game"), (chef.PATH, "Play the game"),
-        (gesture_tree.PATH, "Play with it")]  # the holiday toy, after the tools (tests/test_gesture_tree.py)
+        (gesture_tree.PATH, "Play with it"), (popup_card.PATH, "Make a card")]  # the holiday toys, after the tools
 
 
 def test_the_footer_links_tools_on_every_blog_page():

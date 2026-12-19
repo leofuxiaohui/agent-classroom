@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 
 import seo
 from workshop import chef, decide_sim, detective, rag_sim, redteam, roi_calc, trace_sim
-from workshop import gesture_tree  # a holiday toy: its own card on /tools, not in the menus
+from workshop import gesture_tree, popup_card  # holiday toys: their own cards on /tools, not in the menus
 
 router = APIRouter()
 PATH = "/tools"
@@ -65,12 +65,14 @@ CARDS = {"rag": ("RAG simulator: watch every step, then break it", "Free tool"),
 # (like the Christmas card and the Starlight Tree by the heading). Each brings its own share picture.
 TOYS = [(gesture_tree.PATH, "Gesture Tree", "A Christmas tree of 8,000 lights you steer with your hand in front of your "
          "camera. Open your palm to scatter them, make a fist to gather them, point at a gift to open its photo.",
-         "Play with it", "tree")]
+         "Play with it", "tree"),
+        (popup_card.PATH, "Pop-up Tree Card", "Pick a tree, decorate it with stickers, and fold it into a 3D card that "
+         "snows and lights up. Save it as a picture or send it as a link.", "Make a card", "popup")]
 
 def _pic(key: str) -> str:
     """The card's print: a card catalog lifting one gold card (RAG), a coin plant beside an hourglass (ROI), a seismograph
     drum drawing a turn's spans (Trace simulator), a gold padlock in a ring of keys that don't fit (Red-team simulator), a brass gauge with green ends and a gold middle band, the blog post's print (Decision model simulator), a lens over a trace's span strips with one strip gold (Trace Detective), a glass jug filled in layers to one gold line
-    (Context Chef), a tree of lights over gifts (Gesture Tree). alt is empty: the card's title, in the same link, says where it goes."""
+    (Context Chef), a tree of lights over gifts (Gesture Tree), an open pop-up card with a pink tree (Pop-up Tree Card). alt is empty: the card's title, in the same link, says where it goes."""
     small, big = (seo.stamp_art(f"/static/art/tools-{key}-hero{w}.webp") for w in ("-720", ""))
     return (f'<img class="bl-pic" alt="" src="{small}" srcset="{small} 720w, {big} 1440w" '
             'sizes="(max-width: 700px) calc(100vw - 32px), 520px" width="720" height="240" decoding="async">')

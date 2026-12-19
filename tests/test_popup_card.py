@@ -80,3 +80,24 @@ def test_a_card_never_reaches_the_server():
     js = (TOOLS / "popup.js").read_text(encoding="utf-8")
     assert not re.search(r"\bfetch\(|XMLHttpRequest|sendBeacon|<form", js)
     assert "location.hash" in js and "localStorage" in js
+
+
+def test_it_has_its_own_card_on_tools_but_stays_out_of_the_menus():
+    """The owner's "Yes, list it" (2026-12-19): a card on /tools after the Gesture Tree, marked bl-toy, in the sitemap,
+    with its own share picture; like the other holiday toys it isn't in the Playground menus or on the home page."""
+    import seo
+    from agent.config import ROOT
+    from workshop import free_tools
+    page = client.get("/tools").text
+    cards = re.findall(r'<li(?: class="([^"]+)")?><a href="([^"]+)">', page)
+    assert cards[-1] == ("bl-toy", popup_card.PATH) and len(cards) == len(free_tools.TOOLS) + len(free_tools.TOYS)
+    assert "tools-popup-hero-720.webp?v=" in page and ">Make a card <" in page
+    for pic in ("tools-popup-hero-720.webp", "tools-popup-hero.webp", "popup-card-og.jpg"):
+        assert client.get(f"/static/art/{pic}").status_code == 200, pic
+    assert popup_card.PATH not in [p for _, items in free_tools.MENU for p, *_ in items]
+    assert popup_card.PATH not in (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
+    assert popup_card.PATH in seo.public_pages() and f"{popup_card.PATH}</loc>" in client.get("/sitemap.xml").text
+    head = _page()
+    src = re.search(r'property="og:image" content="([^"]+)"', head)[1]
+    assert "popup-card-og.jpg?v=" in src and 'content="summary_large_image"' in head
+    assert client.get(src.removeprefix("http://testserver")).status_code == 200

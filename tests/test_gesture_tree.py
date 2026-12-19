@@ -101,7 +101,7 @@ def test_it_has_its_own_card_on_tools_but_stays_out_of_the_menus():
     from workshop import free_tools
     page = client.get("/tools").text
     cards = re.findall(r'<li(?: class="([^"]+)")?><a href="([^"]+)">', page)
-    assert cards[-1] == ("bl-toy", gesture_tree.PATH) and len(cards) == len(free_tools.TOOLS) + 1
+    assert cards[len(free_tools.TOOLS)] == ("bl-toy", gesture_tree.PATH) and len(cards) == len(free_tools.TOOLS) + len(free_tools.TOYS)
     assert "tools-tree-hero-720.webp?v=" in page and ">Play with it <" in page
     assert gesture_tree.PATH not in [p for _, items in free_tools.MENU for p, *_ in items]
     assert gesture_tree.PATH not in (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
