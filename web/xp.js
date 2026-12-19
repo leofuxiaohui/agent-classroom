@@ -173,9 +173,16 @@ window.XP = (() => {
     if (new URLSearchParams(location.search).get("from") === "blog") localStorage.setItem(`later.${key}`, "1");
     if (!main || !a || seen(unit) || (at && seen(at)) || localStorage.getItem(`later.${key}`)) return;
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    const units = [...document.querySelectorAll(".side [data-lesson]")], go = next();
+    const units = [...document.querySelectorAll(".side [data-lesson]")];
     const n = (el) => el.querySelector(".side-n")?.textContent.trim();
     const name = (el) => [...el.childNodes].filter((x) => !x.classList?.contains("side-n")).map((x) => x.textContent).join("").trim();
+    // The button opens the first unit not done up to `unit`, the one the card waits for, and is your next unit only
+    // when that's the same one: a student who opened Unit 1 before finishing Unit 0 read "Opens after Unit 0" over
+    // "Continue Unit 1" (the mobile UAT, 2026-12-18).
+    const need = units.slice(0, units.indexOf(a) + 1).find((el) => !seen(el.dataset.lesson) && !el.hasAttribute("data-optional"));
+    let go = next();
+    if (need && (!go || go.page !== need.getAttribute("href")))
+      go = { kind: "start", href: need.getAttribute("href"), page: need.getAttribute("href"), title: `Unit ${n(need)} · ${name(need)}` };
     // How far you are: required units done of the required ones (the Grow units, data-optional, don't count, as in
     // goal()), and how many of them are left before this page opens. The pill names the unit it opens after, `unit`,
     // so its number and the "more to open it" always agree (Unit 0 counts: "after Unit 4" is 5 more). `at` only hides

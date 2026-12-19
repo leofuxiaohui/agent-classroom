@@ -42,7 +42,7 @@ def show(status: str, name: str, detail: str = "", fix: str = "") -> None:
 
 def run(*args: str) -> subprocess.CompletedProcess:
     env = {**os.environ, "NO_COLOR": "1"}
-    return subprocess.run([sys.executable, *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
+    return subprocess.run([sys.executable, *args], cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
 
 
 def check_tests() -> None:
@@ -109,7 +109,7 @@ def check_evals() -> None:
 
 
 def check_secrets() -> None:
-    tracked = subprocess.run(["git", "ls-files", ".env", "*.env"], cwd=ROOT, capture_output=True, text=True)
+    tracked = subprocess.run(["git", "ls-files", ".env", "*.env"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if tracked.returncode != 0:
         show("warn", "Secrets", "not a git repo, so I can't check what you'd commit")
         return
@@ -120,7 +120,7 @@ def check_secrets() -> None:
     key = LLM.api_key
     leaked = []
     if len(key) >= 12:
-        grep = subprocess.run(["git", "grep", "-l", "-F", key], cwd=ROOT, capture_output=True, text=True)
+        grep = subprocess.run(["git", "grep", "-l", "-F", key], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
         leaked = grep.stdout.split()
     if leaked:
         show("fail", "Secrets", "your key is in a tracked file: " + ", ".join(leaked[:3]), fix="Remove it, then make a new key.")

@@ -366,7 +366,7 @@ def challenge_results(use_cache: bool = True) -> dict[int, dict]:
     with tempfile.TemporaryDirectory() as tmp:
         xml_path = Path(tmp) / "results.xml"
         subprocess.run([sys.executable, "-m", "pytest", str(CHALLENGES_DIR), "-q", "-p", "no:cacheprovider",
-                        f"--junitxml={xml_path}"], cwd=ROOT, capture_output=True, text=True, timeout=300)
+                        f"--junitxml={xml_path}"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
         results: dict[int, dict] = {}
         if xml_path.exists():
             for case in ET.parse(xml_path).getroot().iter("testcase"):

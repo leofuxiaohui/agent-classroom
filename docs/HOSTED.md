@@ -75,6 +75,8 @@ Row-level security is on for every table with no policies, so only the server's 
 
 **Sign in with Google** (`agent/accounts.py`, with `GOOGLE_OAUTH_CLIENT_ID` set): the home page's bar opens `/signin`, which says what this browser holds and what we keep, and the course's sidebar and *Your progress* offer it too. Signing in ties this browser's copy to the account, and another browser that signs in to the same account gets the same copy. The course's progress, kept in the browser, is saved to the account too (`/api/me/progress`), merged so nothing earned is lost, and so is the face you picked. Google sends the student back to `/auth/google` with a token, and Supabase checks it. Signed in, *Your progress* shows a chip with the Google photo (loaded from Google with no referrer; the initial if it won't load), the name and *Progress saved*; its menu has **Edit name** (`PUT /api/me/name`, at most 40 characters), one name the Help desk uses too. We keep the email, name, chosen name and photo address only to find the account again and show who's signed in: see `/privacy`.
 
+**Sign in with email** (`EMAIL_SIGNIN=1`): the sign-in box offers *Continue with email* too. Supabase sends one email with a link (`<SITE_URL>/auth/email?t=...`) and a 6-digit code, both good once for 15 minutes; the student uses either. An email sign-in keeps a Google name and photo the account already has. Each visitor can ask for 5 emails a day and the site 400 (`signin_email` in the counts). Supabase's own mailer sends 2 an hour and won't take a template, so set it up first: in Supabase, Authentication, SMTP, send through Resend (`smtp.resend.com`, port 465, user `resend`, the Resend API key as the password, from an address on your domain once Resend has checked its DNS records), set the email OTP length to 6 and its expiry to 900 s, and make the Magic Link and Confirm signup emails link to `{{ .SiteURL }}/auth/email?t={{ .TokenHash }}` and show `{{ .Token }}`. Then set `EMAIL_SIGNIN=1`. Unset, the box offers Google only.
+
 ### 6. Usage telemetry
 
 With Supabase on, the site counts how it's used (`agent/telemetry.py`), with no third-party tracker and no cookie of its own:
@@ -98,6 +100,7 @@ Set these in the host's secret settings (they're in `.env.example`):
 | `LLM_MODELS` | The model the Pick a model Run compares with (agentclassroom.dev: Luna answers, Haiku is compared) |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Section 5. Apply `agent/hosted.sql` to the project once |
 | `GOOGLE_OAUTH_CLIENT_ID` | Sign in with Google. The client's redirect is `<SITE_URL>/auth/google`; give the same client to Supabase's Google provider |
+| `EMAIL_SIGNIN=1` | Sign in with email too, once Supabase sends through your own SMTP (section above) |
 
 Then start one worker:
 

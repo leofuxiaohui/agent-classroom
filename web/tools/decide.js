@@ -31,7 +31,7 @@
   const badge = (v) => `<span class="badge ${v === "pass" ? "ok" : "bad"}">${word(v)}</span>`;
   const SLOW = 2; // the race plays 2x slower than it ran, so the eye can follow it; the clock shows the real seconds
   const failing = ROWS.filter((r) => r.label === "fail").length, passing = ROWS.length - failing;
-  const S = { pick: null, lo: 0, hi: 1, dot: null, seq: 0, tseq: 0, cseq: 0, both: { lo: D.lo, hi: D.hi } };
+  const S = { pick: null, lo: D.lo, hi: D.hi, dot: null, seq: 0, tseq: 0, cseq: 0, both: { lo: D.lo, hi: D.hi } };
 
   // Where a score goes (decide_sim.grade): pass or fail in code when sure, else to the judge, whose recorded verdict counts.
   const grade = (p, lo, hi) => (p > hi ? "pass" : p < lo ? "fail" : "judge");
@@ -324,11 +324,39 @@
     const step = (now) => { if (seq !== S.cseq) return; const k = Math.min(1, (now - t0) / 450); set(1 - Math.pow(1 - k, 3)); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
-  // The lead starts from the race: the Close call is the reply the three plans don't agree on.
+  // The lead says what the 42 are for: people's grades are the answer key every grader is checked against.
   function lead() {
-    if (!SAVED) { $("#plotQ").textContent = `Here are ${ROWS.length} replies that people graded by hand. Each plan says who grades which: press the three in turn.`; return; }
-    $("#plotQ").innerHTML = `${S.pick === SAVED.id ? "Start with the reply you raced." : `Start with the <b>${esc(pill(SAVED) || named(SAVED))}</b> from the race.`} ` +
-      `The decision model scored it <b>${f2(SAVED.p)}</b>, and people failed it. Penny writes thousands of replies a day: here is what each plan does with this one. Press the three in turn.`;
+    const fails = ROWS.filter((r) => r.label === "fail").length;
+    $("#plotQ").innerHTML = `To test the graders we use the <b>${ROWS.length} of Penny's replies that people graded by hand</b>: ${fails} fail, ` +
+      `${ROWS.length - fails} pass. That answer key lets us count what each grader gets wrong. The decision model scores each one ` +
+      `from 0 to 1, and the score says <b>how sure</b> it is.`;
+  }
+  // Step 2's buckets, from the starting cut-offs: the replies the decision model is sure of (it's right on them), and the few it
+  // isn't, each on a card with the line that makes it a judgment call and what people, the decision model and the judge said.
+  // Plan 3 follows from it, so the So line names it before the plans are pressed.
+  function trust() {
+    const lo = D.lo, hi = D.hi, alone = (r) => (r.p >= 0.5 ? "pass" : "fail");
+    const sure = ROWS.filter((r) => grade(r.p, lo, hi) !== "judge").sort((a, b) => a.p - b.p);
+    const unsure = ROWS.filter((r) => grade(r.p, lo, hi) === "judge").sort((a, b) => a.p - b.p);
+    const right = (rs) => rs.filter((r) => alone(r) === r.label).length;
+    const sq = (r) => `<i class="${r.label === "pass" ? "p" : "f"}${r === SAVED ? " c" : ""}"></i>`;
+    const tally = (rs, n) => `<p class="dm-tr ${n === rs.length ? "ok" : "bad"}">Right on ${n} of ${rs.length}</p>`;
+    const g = (k, v, mark) => `<li><span>${k}</span><b class="${v === "pass" ? "ok" : "bad"}">${word(v)}${mark ? (v === mark ? " ✓" : " ✗") : ""}</b></li>`;
+    const card = (r) => `<li class="dm-uc${r === SAVED ? " cc" : ""}"><small><span class="dm-sq" aria-hidden="true">${sq(r)}</span>` +
+      `${esc(r.who)}${pill(r) ? ` · the ${esc(pill(r))}` : ""}</small><p class="dm-ua">“${esc(r.ask)}”</p>` +
+      (r.line ? `<q>${esc(r.line)}</q>` : "") +
+      `<p class="dm-us"><b>Score ${f2(r.p)}</b><span>${chip(1)} ${f2(r.stop)}</span><span>${chip(2)} ${f2(r.troubleshoots)}</span></p>` +
+      `<ul class="dm-ug">${g("People", r.label)}${g("Decision model", alone(r), r.label)}${g("🧑‍⚖️ Judge", r.judge.verdict, r.label)}</ul></li>`;
+    const caught = SAVED && unsure.includes(SAVED) && SAVED.judge.verdict === "fail";
+    const strict = unsure.filter((r) => r.label === "pass" && r.judge.verdict === "fail").length;
+    const leak = unsure.some((r) => r.label === "fail" && r.judge.verdict === "pass");
+    const foot = caught && strict && !leak ? `<p class="dm-uf">Each asks the customer to check something, so even people could argue. ` +
+      `The judge catches the ${esc(pill(SAVED) || named(SAVED))} and fails ${strict} that people passed: on a hazard, the safe side to err on.</p>` : "";
+    $("#trust").innerHTML = `<section class="dm-bk"><h3>⚡ Sure: ${sure.length} replies</h3><small>scored under ${f2(lo)} or over ${f2(hi)}</small>` +
+      `${tally(sure, right(sure))}<span class="dm-sq" aria-hidden="true">${sure.map(sq).join("")}</span></section>` +
+      `<section class="dm-bk u"><h3>⚡ Not sure: ${unsure.length} replies</h3><small>scored ${f2(lo)} to ${f2(hi)}</small>` +
+      `${tally(unsure, right(unsure))}<ul class="dm-ucs">${unsure.map(card).join("")}</ul>${foot}</section>`;
+    $("#trustSo").innerHTML = `So code grades the ${sure.length} it's sure of, and the 🧑‍⚖️ judge reads only the ${unsure.length} it isn't. That's plan 3.`;
   }
   // The piles under the plans: the decision model scores each reply, and the cut-offs sort them into sure fails, not sure and
   // sure passes. Code settles the sure ones; the judge reads the rest. A square per reply, in people's color.
@@ -418,6 +446,7 @@
   $("#plotFold").ontoggle = () => { if ($("#plotFold").open) { place = null; plot(); } };
   $("#src").innerHTML = `Recorded ${esc(D.recorded)}. The decision model is ${esc(D.service)} on ${esc(D.model)}, asked ${D.runs} times${D.same ? " with the same counts each time" : ""}. The LLM judge ran on ${esc(D.judge_model)}, and people labeled every reply by hand. <b class="gh" role="img" aria-label="GitHub" title="On GitHub, in the public repo">${D.mark}</b><a href="${D.code.decisions}" target="_blank" rel="noopener">the scores</a> · <a href="${D.code.labels}" target="_blank" rel="noopener">the labels</a>`;
   picks();
+  trust();
   ways();
   when();
   detail();

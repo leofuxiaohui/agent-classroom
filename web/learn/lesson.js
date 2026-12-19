@@ -1768,6 +1768,7 @@
       markCheck();
       foot();
       just = false;
+      if (ok) window.Account?.ask?.(root.querySelector("#du-check"));  // the hosted site, signed out: save this XP? (once)
       streak = ok ? streak + 1 : 0;
       // A lesson is done once its quick check is answered: say so, and how many are left. Three right in a row adds 🔥.
       const doneN = kind(at) === "step" ? L.steps.filter((_, i) => ans[keyOf(i)] !== undefined).length : 0;

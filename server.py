@@ -316,6 +316,7 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
     script += f'<script src="{asset("faces.js")}"></script>'  # face(): the same picture for a person on every page
     script += f'<script src="{asset("icons.js")}"></script>'  # icon(): the drawn icons for labels, in place of emoji
     script += f'<script src="{asset("xp.js")}"></script>'     # XP and levels from the units
+    script += f'<script src="{asset("signin-box.js")}"></script>'  # the hosted site's sign-in box: Google or email
     script += f'<script src="{asset("account.js")}"></script>'  # the hosted site: sign in, and your progress follows you
     script += f'<script src="{asset("waterfall.js")}"></script>'  # a trace drawn as a waterfall (Traces, Unit 8)
     script += f'<script src="{asset("switches.js")}"></script>'  # switch parts of the agent off (Agent page; a banner on Traces)
@@ -381,13 +382,18 @@ def _shop_header(b: dict, search: bool = True) -> str:
            'aria-label="Search the help center"></form>') if search else ""
     bag = (f'<a class="shop-ico" href="/cart" aria-label="Cart"><svg viewBox="0 0 24 24" aria-hidden="true">{_ICON["store"]}</svg>{n}</a>'
            if has_shop else "")
+    # On a phone the links and the search sit behind a menu button by the bag, so the store starts a row higher (the
+    # owner picked it from the mobile UAT's mocks; UAT row 753). A laptop keeps the links in a row and hides the button.
+    lines = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+    menu = f'<button type="button" class="shop-ico shop-menu" id="shop-menu" aria-label="Store menu" aria-controls="shop-nav" aria-expanded="false">{lines}</button>'
+    look = f'<button type="button" class="shop-nav-find" data-find>{glass}Search help</button>'
     # A "Demo store" pill right after the name, on every store page: hover it, or tap it on a phone, for what that means.
     name = html.escape(b["name"])
     demo = (f'<button type="button" class="shop-pill" id="shop-pill" aria-expanded="false" aria-controls="shop-pill-tip">Demo store</button>'
             f'<span class="shop-pill-tip" id="shop-pill-tip" role="note">{name} is made up for the Agent Classroom: a demo store with demo '
             f'customers and demo orders, and nothing is ever charged.</span>')
-    return f"""<header class="shop-head"><div class="shop-brand"><a class="shop-logo" href="/shop">{mark}{name}</a>{demo}</div><p class="shop-icons{"" if search else " go"}">{find}{bag}</p>
-<nav aria-label="Store">{shop}<a href="/shop#help">Help center</a></nav>
+    return f"""<header class="shop-head"><div class="shop-brand"><a class="shop-logo" href="/shop">{mark}{name}</a>{demo}</div><p class="shop-icons{"" if search else " go"}">{find}{menu}{bag}</p>
+<nav aria-label="Store" id="shop-nav">{shop}<a href="/shop#help">Help center</a>{look}</nav>
 {box}<script src="{asset("shop.js")}" defer></script></header>"""
 
 
@@ -480,7 +486,7 @@ def _buy_box(p: dict, bot: str) -> str:
 <p class="pp-add"><label>Qty <select name="quantity" aria-label="How many">{qty}</select></label>
 <button class="shop-btn"{" disabled" if sold_out else ""}>{"Sold out" if sold_out else "Add to cart"}</button></p>
 <p class="pp-added" id="pp-added" role="status"></p>
-<div class="pp-bar" id="pp-bar" hidden><p><b>{_price(p["price"])}</b><small id="pp-bar-opt"></small></p>
+<div class="pp-bar" id="pp-bar" hidden><button type="button" class="pp-penny" id="pp-penny" aria-label="Ask {bot}" hidden></button><p><b>{_price(p["price"])}</b><small id="pp-bar-opt"></small></p>
 <button type="submit" class="shop-btn"{" disabled" if sold_out else ""}>{"Sold out" if sold_out else "Add to cart"}</button></div></form>"""
 
 

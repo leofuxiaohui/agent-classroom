@@ -81,7 +81,24 @@ def google_user(id_token: str, nonce: str) -> dict:
     """Check a Google sign-in with Supabase Auth: it verifies the token Google signed (and the nonce we sent), makes the
     account the first time, and gives back the user: {"id", "email", "user_metadata": {"full_name", ...}}.
     Raises CloudError when the token isn't good."""
-    anon = _env("SUPABASE_ANON_KEY")
-    r = _send("POST", "/auth/v1/token", params={"grant_type": "id_token"}, headers={"apikey": anon, "Authorization": f"Bearer {anon}"},
+    r = _send("POST", "/auth/v1/token", params={"grant_type": "id_token"}, headers=_anon(),
               json={"provider": "google", "id_token": id_token, "nonce": nonce})
     return r.json()["user"]
+
+
+def _anon() -> dict:
+    anon = _env("SUPABASE_ANON_KEY")
+    return {"apikey": anon, "Authorization": f"Bearer {anon}"}
+
+
+def email_code(email: str) -> None:
+    """Ask Supabase Auth to email a sign-in: one email with a link and a 6-digit code (its template is in
+    docs/HOSTED.md), making the account the first time. Raises CloudError when it won't (too many, a bad address)."""
+    _send("POST", "/auth/v1/otp", headers=_anon(), json={"email": email, "create_user": True})
+
+
+def email_user(email: str = "", code: str = "", token_hash: str = "") -> dict:
+    """Check an email sign-in, by the code typed in (with its email) or the link's token, and give back the user, as
+    google_user does. Raises CloudError when it's wrong or used up."""
+    body = {"type": "email", "token_hash": token_hash} if token_hash else {"type": "email", "email": email, "token": code}
+    return _send("POST", "/auth/v1/verify", headers=_anon(), json=body).json()["user"]

@@ -8,6 +8,9 @@ Only on the hosted site, with Supabase (agent/cloud.py) and a Google client set 
     POST /api/auth/google                     that sign-in, checked: your copy is now your account's
     GET  /api/me                              signed in or not, and as whom (name, email, Google photo)
     PUT  /api/me/name                         the name you go by (Edit name); blank goes back to Google's
+    POST /api/auth/email                      email me a sign-in: one email with a link and a 6-digit code
+    POST /api/auth/email/verify               the code, typed in
+    GET  /auth/email?t=...                    the email's link
     POST /api/auth/signout                    this browser starts a fresh copy; your account keeps its own
     GET  /api/me/progress                     your course progress, as saved for your account
     PUT  /api/me/progress                     save it (web/account.js sends the browser's own, merged)
@@ -54,6 +57,12 @@ MAX_KEYS, MAX_VALUE, MAX_BYTES = 5000, 20_000, 1_000_000
 
 def client_id() -> str:
     return os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+
+
+def email_on() -> bool:
+    """Sign-in by email is offered: EMAIL_SIGNIN=1, set once the emails go out through our own sender (Resend), with
+    the template that has the code (docs/HOSTED.md). Supabase's stock email has only a link, to the wrong page."""
+    return os.environ.get("EMAIL_SIGNIN", "").strip() == "1"
 
 
 def enabled() -> bool:
@@ -157,13 +166,105 @@ def sign_in(body: SignIn, request: Request):
     meta = user.get("user_metadata") or {}
     who = {"email": user.get("email") or "", "name": (meta.get("full_name") or meta.get("name") or "")[:80],
            "picture": photo(meta.get("avatar_url") or meta.get("picture") or "")}
+    _attach(v, user, who, request)
+    resp = JSONResponse({"next": sealed["next"], **who})
+    resp.delete_cookie(COOKIE)
+    return resp
+
+
+def _attach(v: hosted.Visitor, user: dict, who: dict, request: Request) -> None:
+    """This browser is now the account's: its copy becomes the account's, or, when the account has one already, the
+    browser switches to that one (hosted.middleware). `who` is what the sign-in told us (an email sign-in knows only
+    the email, so it leaves a name and photo from Google as they are)."""
     theirs = cloud.select("visitors", user_id=f"eq.{user['id']}", select="id")
     if theirs and theirs[0]["id"] != v.id:
-        request.state.visitor_id = theirs[0]["id"]  # this browser switches to the account's copy (hosted.middleware)
+        request.state.visitor_id = theirs[0]["id"]
         cloud.update("visitors", {**who, "seen_at": datetime.now(timezone.utc).isoformat()}, id=f"eq.{theirs[0]['id']}")
     else:
         cloud.upsert("visitors", {"id": v.id, "user_id": user["id"], **who}, on_conflict="id")
-    resp = JSONResponse({"next": sealed["next"], **who})
+
+
+# ---- Sign in with email: one email with a link and a 6-digit code, no password --------------------------------------
+EMAIL = re.compile(r"[^@\s<>\"']{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+")
+EMAILS_A_DAY = 5      # sign-in emails one browser may ask for in a day
+EMAILS_ALL_DAY = 400  # and the whole site (Resend's free plan sends 3,000 a month)
+
+
+class EmailStart(BaseModel):
+    email: str = Field(max_length=254)
+    next: str = Field(default="/", max_length=500)
+
+
+class EmailCode(BaseModel):
+    email: str = Field(max_length=254)
+    code: str = Field(max_length=12)
+
+
+def _need_email() -> hosted.Visitor:
+    v = _need()
+    if not email_on():
+        raise HTTPException(404, "Sign-in by email isn't on here.")
+    return v
+
+
+def _cookie(resp, request: Request, data: dict) -> None:
+    resp.set_cookie(COOKIE, _seal({**data, "at": time.time()}), max_age=SIGNIN_SECONDS, httponly=True, samesite="lax",
+                    secure=request.url.scheme == "https" or bool(os.environ.get("TRUST_PROXY")))
+
+
+@router.post("/api/auth/email")
+def email_start(body: EmailStart, request: Request):
+    """Send the sign-in email. It says the same whether or not the address has an account."""
+    v = _need_email()
+    email = body.email.strip().lower()
+    if not EMAIL.fullmatch(email):
+        raise HTTPException(400, "That doesn't look like an email address.")
+    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    if cloud.rpc("bump", p_day=day, p_kind="signin_email", p_who=v.id, p_n=1) > EMAILS_A_DAY or \
+            cloud.rpc("bump", p_day=day, p_kind="signin_email", p_who="all", p_n=1) > EMAILS_ALL_DAY:
+        raise HTTPException(429, "That's a lot of sign-in emails for one day. Try Google, or come back tomorrow.")
+    try:
+        cloud.email_code(email)
+    except cloud.CloudError as exc:
+        if " 429 " in str(exc):
+            raise HTTPException(429, "Wait a minute before asking for another email.")
+        raise HTTPException(502, "We couldn't send the email just now. Try again, or use Google.")
+    resp = JSONResponse({"sent": True})
+    _cookie(resp, request, {"email": email, "next": _local(body.next)})  # the link opens /auth/email in this browser
+    return resp
+
+
+@router.post("/api/auth/email/verify")
+def email_verify(body: EmailCode, request: Request):
+    """The 6-digit code from the email, typed in."""
+    v = _need_email()
+    email, code = body.email.strip().lower(), re.sub(r"\D", "", body.code)
+    if len(code) != 6:
+        raise HTTPException(400, "The code has 6 digits.")
+    try:
+        user = cloud.email_user(email=email, code=code)
+    except cloud.CloudError:
+        raise HTTPException(401, "That code didn't work. Check it, or send a new one.")
+    _attach(v, user, {"email": user.get("email") or email}, request)
+    sealed = _open(request.cookies.get(COOKIE, "")) or {}
+    resp = JSONResponse({"next": sealed.get("next") or "/", "email": user.get("email") or email})
+    resp.delete_cookie(COOKIE)
+    return resp
+
+
+@router.get("/auth/email")
+def email_link(request: Request, t: str = ""):
+    """The link in the email: signs in the browser that opens it, then back to where the sign-in started."""
+    v = _need_email()
+    sealed = _open(request.cookies.get(COOKIE, "")) or {}
+    try:
+        if not re.fullmatch(r"[\w-]{10,200}", t):
+            raise cloud.CloudError("no token")
+        user = cloud.email_user(token_hash=t)
+    except cloud.CloudError:
+        return RedirectResponse("/signin?error=expired", status_code=303)
+    _attach(v, user, {"email": user.get("email") or ""}, request)
+    resp = RedirectResponse(sealed.get("next") or "/units", status_code=303)
     resp.delete_cookie(COOKIE)
     return resp
 
@@ -189,9 +290,9 @@ def me():
     rows = cloud.select("visitors", id=f"eq.{v.id}", select="email,name,user_id,picture,display_name") if v else []
     if rows and rows[0]["user_id"]:
         r = rows[0]
-        return {"offered": True, "signed_in": True, "email": r["email"], "name": r.get("display_name") or r["name"],
-                "google_name": r["name"], "picture": photo(r.get("picture") or "")}
-    return {"offered": True, "signed_in": False}
+        return {"offered": True, "signed_in": True, "email": r["email"], "name": r.get("display_name") or r["name"] or "",
+                "google_name": r["name"] or "", "picture": photo(r.get("picture") or "")}
+    return {"offered": True, "signed_in": False, "email": email_on()}
 
 
 class Name(BaseModel):
@@ -207,7 +308,7 @@ def set_name(body: Name):
         raise HTTPException(401, "Sign in first.")
     name = clean_name(body.name)
     cloud.update("visitors", {"display_name": name or None}, id=f"eq.{v.id}")
-    return {"name": name or rows[0]["name"]}
+    return {"name": name or rows[0]["name"] or ""}
 
 
 @router.post("/api/auth/signout")

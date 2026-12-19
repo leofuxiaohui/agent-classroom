@@ -164,7 +164,7 @@ def test_step_two_asks_who_should_grade_and_offers_three_plans():
     assert ('const W = [["judge", "🧑‍⚖️ The judge reads all 42", 0, 1], ["decide", "⚡ The decision model alone", 0.5, 0.5], '
             '["both", "🧑‍⚖️ The judge reads only the unsure", D.lo, D.hi]];') in JS and n == 42
     assert "<small>Plan ${i + 1}</small>${name}" in JS
-    assert "const S = { pick: null, lo: 0, hi: 1," in JS  # it opens on plan 1, the judge reads all
+    assert "const S = { pick: null, lo: D.lo, hi: D.hi," in JS  # it opens on plan 3, the plan the buckets lead to
     # the plot says what each end means and who acts in each zone
     assert "<span>← sure it fails</span><span>not sure</span><span>sure it passes →</span>" in page
     assert all(z in page for z in ("Code fails these", "The judge reads these", "Code passes these"))
@@ -289,11 +289,9 @@ def test_the_stamp_names_the_rule_and_the_key_says_why_the_decision_model_was_wr
     assert 'col("⚡ Decision model", dv, false, why(r))' in JS, "only the decision model gets a why: the judge writes its own"
 
 
-def test_step_two_opens_on_the_race_and_names_the_close_call_by_its_pill():
-    # The owner: "i still don't understand Who should grade all 42 part". It opened on 42 dots with no tie to the one reply
-    # just raced, and its tag said "Sam's reply" where the pills say Close call. Now its lead starts from the race, and the
-    # reply you can race goes by its pill's name on the tag and in the result box.
-    assert '"Start with the reply you raced." : `Start with the <b>${esc(pill(SAVED) || named(SAVED))}</b> from the race.`' in JS
+def test_step_two_names_the_close_call_by_its_pill():
+    # Its tag said "Sam's reply" where the pills say Close call: the reply you can race goes by its pill's name on the tag
+    # and in the result box.
     assert "const named = (r) => (pill(r) ? `the ${pill(r)}` : `${r.who}'s reply`);" in JS
     assert "${esc(pill(SAVED) || named(SAVED))} · ${" in JS and "The judge catches ${esc(named(SAVED))}: no failing reply gets through." in JS
     assert "scored ${f2(r.p)}, so it gets through, though people failed it" in JS
@@ -320,3 +318,30 @@ def test_step_two_shows_each_plan_on_the_close_call_then_the_piles_and_folds_the
     lo, hi = _blob()["lo"], _blob()["hi"]
     assert saved["judge"]["verdict"] == "fail" and saved["p"] >= 0.5 and lo <= saved["p"] <= hi  # caught, gets through, caught
     assert w["judge"]["missed"] == 0 and w["decide"]["missed"] == 1 and w["both"]["missed"] == 0
+
+
+def test_step_two_says_what_the_42_are_for_then_shows_what_the_decision_model_is_sure_of():
+    # The owner: "what is 42 for? ... still don't follow this step 2 ... why plan 3 has 3 not sure?" The lead now says the 42
+    # are an answer key people graded, and two buckets show the decision model right on all it's sure of and wrong on most of
+    # the 3 it isn't, each on a card with the line that makes it a judgment call. Then plan 3, then the plans to compare.
+    page, rows, lo, hi = _page(), _blob()["rows"], _blob()["lo"], _blob()["hi"]
+    assert "To test the graders we use the <b>${ROWS.length} of Penny's replies that people graded by hand</b>" in JS
+    assert "That answer key lets us count what each grader gets wrong." in JS and "Start with the reply you raced." not in JS
+    assert "To test the graders we use the 42 of Penny's replies that people graded by hand: 10 fail, 32 pass." in page  # the no-script lead
+    assert page.index('id="plotQ"') < page.index('id="trust"') < page.index('id="trustSo"') < page.index('id="waysH"') < page.index('id="wayBtns"')
+    assert "That's plan 3." in JS and "  trust();\n" in JS
+    sure = [r for r in rows if r["p"] < lo or r["p"] > hi]
+    unsure = sorted((r for r in rows if lo <= r["p"] <= hi), key=lambda r: r["p"])
+    alone = lambda r: "pass" if r["p"] >= 0.5 else "fail"  # noqa: E731
+    assert len(sure) == 39 and all(alone(r) == r["label"] for r in sure), "sure: right on 39 of 39"
+    assert [r["id"] for r in unsure] == ["h20_day_one", "h12_day_one", "h11_full_prompt"] and sum(alone(r) == r["label"] for r in unsure) == 1
+    assert all(r["judge"]["verdict"] == "fail" for r in unsure), "the judge fails all 3: the foot line says it errs on the safe side"
+    assert ".dm-trust, .dm-ucs { grid-template-columns: 1fr; }" in (ROOT / "web" / "tools" / "decide.css").read_text(encoding="utf-8")
+
+
+def test_every_unsure_reply_names_its_tricky_line_from_the_reply_itself():
+    rows, lo, hi = _blob()["rows"], _blob()["lo"], _blob()["hi"]
+    for r in rows:
+        if lo <= r["p"] <= hi:
+            assert r["line"] and r["line"] in r["reply"], r["id"]
+    assert set(decide_sim.LINES) == {r["id"] for r in rows if lo <= r["p"] <= hi}, "a line for each unsure reply, and only those"

@@ -59,6 +59,8 @@ Open http://localhost:8800/shop, click the chat bubble, and ask *"My kettle's li
 
 **Kai, your coach.** Kai opens each unit. Press **Ask Kai** at the bottom of the sidebar on any workshop page to ask about agents or this workshop, by text or voice; paste a screenshot to show him a page. On the store it's a short **Store tour** instead. Kai runs on `KAI_MODEL` in `.env` (a small model is fine), or your main model if that's blank (`workshop/coach.py`).
 
+**Or take it with your coding agent.** Open this folder in Claude Code or Codex and ask *"Where do I start?"*. [AGENTS.md](AGENTS.md) tells it to coach rather than do the work for you: hints before answers on the challenges, and it never touches your key. For a whole session, ask for the `coach` skill (`/coach` in Claude Code, `$coach` in Codex).
+
 Run the behavior tests against the real model:
 
 ```bash

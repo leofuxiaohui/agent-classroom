@@ -1117,7 +1117,7 @@ def test_a_product_page_picks_the_only_color_in_stock_and_has_a_bar_for_phones(a
     assert "hidden" in bar and 'type="submit"' in bar and "$89" in bar  # inside the same form: one Add to cart
     css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
     assert ".pp-bar { display: none !important; }" in css  # never on a wide screen
-    assert "body.pp-bar-on #cl-launch" in css  # Penny's bubble moves up out of its way
+    assert "body.pp-bar-on:has(#pp-penny:not([hidden])) :is(#cl-launch:not(.is-open), #cl-hello)" in css  # Penny sits in the bar, her bubble steps aside (row 753)
 
 
 def test_the_store_header_is_one_row_on_a_phone_with_search_behind_a_button(api):

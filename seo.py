@@ -3043,55 +3043,41 @@ def terms(request: Request):
 # The home bar's Sign in pill opens it (web/landing.html), on the hosted site only; your own copy says why it has none.
 GOOGLE_G = '<svg viewBox="0 0 18 18" aria-hidden="true" width="16" height="16"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.33-1.58-5.04-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.96 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3 2.33C4.67 5.16 6.66 3.58 9 3.58z"/></svg>'
 SIGNIN_CSS = """<style>
-.si-wrap { display: grid; place-items: start center; padding-top: 48px; min-height: 60vh; }
-.si-card { width: 100%; max-width: 460px; box-sizing: border-box; padding: 32px 32px 24px; background: #fff; border: 2.5px solid var(--ink); border-radius: 20px; box-shadow: 5px 6px 0 var(--ink); text-align: center; }
-.si-kai { width: 64px; height: 64px; display: block; margin: 0 auto 10px; }
+.si-wrap { display: grid; place-items: start center; padding-top: 40px; min-height: 60vh; }
+.si-card { width: 100%; max-width: 460px; box-sizing: border-box; }
+.si-card.in { padding: 32px 32px 24px; background: #fff; border: 2.5px solid var(--ink); border-radius: 20px; box-shadow: 5px 6px 0 var(--ink); text-align: center; }
 .si-card h1 { margin: 0 0 8px; font-size: 30px; line-height: 1.15; }
 .si-lead { margin: 0 0 16px; font-size: 17px; line-height: 1.5; color: #3b3e3b; }
-.si-here { margin: 0 0 18px; padding: 10px 14px; border-radius: 12px; background: #fff6e0; font-size: 15px; line-height: 1.45; color: #3b3e3b; }
-.si-err { margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; background: #fdecea; color: #8a1c12; font-size: 15px; line-height: 1.45; text-align: left; }
-.si-google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; box-sizing: border-box; padding: 0 18px; border: 1.5px solid #747775; border-radius: 999px; background: #fff; color: #1f1f1f; font: 600 16px/1.2 system-ui, sans-serif; text-decoration: none; }
-.si-google svg { width: 20px; height: 20px; flex: none; }
-.si-google:hover { background: #f6f8fc; } .si-google:focus-visible { outline: 2px solid #4285f4; outline-offset: 2px; }
 .si-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; box-sizing: border-box; margin: 0 0 10px; border-radius: 999px; font-size: 16px; font-weight: 650; text-decoration: none; }
 .si-btn.main { background: var(--brand, #0f7a6a); color: #fff; border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
 .si-btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
-.si-keep { margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid #e7e2d6; list-style: none; text-align: left; font-size: 14px; line-height: 1.5; color: #4e514e; }
+.si-keep { margin: 22px auto 0; padding: 0; max-width: 420px; list-style: none; text-align: left; font-size: 14px; line-height: 1.5; color: #4e514e; }
 .si-keep li { position: relative; padding-left: 22px; margin: 0 0 6px; }
 .si-keep li::before { content: "✓"; position: absolute; left: 0; color: var(--brand, #0f7a6a); font-weight: 700; }
-.si-alt { margin: 14px 0 0; font-size: 15px; color: #3b3e3b; }
-.si-alt a, .si-legal a, .si-out { color: var(--brand, #0f7a6a); font-weight: 650; }
-.si-legal { margin: 14px 0 0; font-size: 13px; color: #6b6e6b; }
+.si-alt { margin: 14px 0 0; font-size: 15px; color: #3b3e3b; text-align: center; }
+.si-alt a, .si-out { color: var(--brand, #0f7a6a); font-weight: 650; }
 .si-out { border: 0; background: none; padding: 8px; font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
 .si-face { width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--ink); background: #fde9c8; display: block; margin: 0 auto 12px; }
-@media (max-width: 520px) { .si-wrap { padding-top: 20px; } .si-card { padding: 24px 18px 18px; border-radius: 16px; } .si-card h1 { font-size: 26px; } }
+.si-noscript { padding: 24px; border: 2px solid var(--ink); border-radius: 16px; background: #fff; text-align: center; }
+@media (max-width: 520px) { .si-wrap { padding-top: 16px; } .si-card.in { padding: 24px 18px 18px; border-radius: 16px; } .si-card h1 { font-size: 26px; } }
 </style>"""
-SIGNIN_JS = r"""<script>
+SIGNIN_JS = r"""<script src="/static/signin-box.js"></script><script>
 (() => {
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const q = new URLSearchParams(location.search);
   const next = /^\/(?!\/)[\w\-./?=&%#]*$/.test(q.get("next") || "") ? q.get("next") : "/units";
-  $("#si-go").href = "/auth/google/start?next=" + encodeURIComponent(next);
-  const why = { cancelled: "You closed Google's sign-in, so nothing changed.", expired: "That sign-in took too long or started in another tab.",
+  const why = { cancelled: "You closed Google's sign-in, so nothing changed.", expired: "That sign-in link has run out or was used already. Try again below.",
                 failed: "Google's sign-in didn't go through." }[q.get("error")];
-  if (why) { $("#si-err").innerHTML = esc(why) + " Try again below."; $("#si-err").hidden = false; }
-  // What this browser holds now: the units done and the XP, so you know what signing in keeps.
-  let units = 0, xp = 0;
-  try {
-    for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i).startsWith("learn.done.")) units++;
-    xp = Object.values(JSON.parse(localStorage.getItem("learn.xp") || "{}")).reduce((a, n) => a + (Number(n) || 0), 0);
-  } catch {}
-  const parts = [units && `<b>${units} unit${units > 1 ? "s" : ""}</b>`, xp && `<b>${xp} XP</b>`].filter(Boolean);
-  $("#si-here").innerHTML = parts.length ? `In this browser: ${parts.join(" and ")}. Sign in to keep it.`
-    : "Sign in now, and every lesson you finish from here on is kept.";
+  // The sign-in box's steps, on this page: Google, or email with a link and a code (web/signin-box.js).
   fetch("/api/me").then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((me) => {
-    if (!me.signed_in) return;
+    if (!me.signed_in) return window.SignInBox.mount($("#si-box"), { next, error: why, email: !!me.email });
     let look = ""; try { look = localStorage.getItem("cl.face") || ""; } catch {}
     if (!/^you(-[a-z]+)?$/.test(look)) look = "you";
     const face = `/static/art/${look}-paper.svg`;  // your Google photo, else the face you picked on Your progress
+    $("#si-card").classList.add("in");
     $("#si-card").innerHTML = `<img class="si-face" src="${esc(me.picture || face)}" referrerpolicy="no-referrer" alt="" width="72" height="72"><h1 id="si-h">You're signed in</h1>`
-      + `<p class="si-lead">Your progress is saved to ${esc(me.name || "your account")} <span style="white-space:nowrap">(${esc(me.email)})</span>. Sign in with the same Google account on another browser and it's there too.</p>`
+      + `<p class="si-lead">Your progress is saved to ${esc(me.name || "your account")} <span style="white-space:nowrap">(${esc(me.email)})</span>. Sign in with the same account on another browser and it's there too.</p>`
       + `<a class="si-btn main" href="${esc(next)}">Continue the course</a><a class="si-btn ghost" href="/you">Your progress</a>`
       + `<button type="button" class="si-out" id="si-out">Sign out</button>`;
     $(".si-face").addEventListener("error", (e) => { e.target.src = face; }, { once: true });
@@ -3102,19 +3088,13 @@ SIGNIN_JS = r"""<script>
 
 
 def render_signin(base: str) -> str:
-    head = _head(f"Sign in | {SITE_NAME}", "Sign in with Google to keep your course progress on any browser or phone.",
+    head = _head(f"Sign in | {SITE_NAME}", "Sign in with Google or email to keep your course progress on any browser or phone.",
                  f"{base}/signin").replace("index, follow, max-snippet:-1, max-image-preview:large", "noindex")
     return (head + SIGNIN_CSS + f"""<body>{_bar()}<main class="bl-wrap si-wrap">
-<section class="si-card" id="si-card" aria-labelledby="si-h">
-<img class="si-kai" src="/static/art/kai-paper.svg" alt="" width="64" height="64">
-<h1 id="si-h">Save your progress</h1>
-<p class="si-lead">Sign in and your lessons, XP and streak follow you to any browser or phone.</p>
-<p class="si-err" id="si-err" role="alert" hidden></p>
-<p class="si-here" id="si-here">Sign in now, and every lesson you finish from here on is kept.</p>
-<a class="si-google" id="si-go" href="/auth/google/start?next=%2Funits">{GOOGLE_G}<span>Sign in with Google</span></a>
-<ul class="si-keep"><li>We keep your email, name and Google photo, only to find your progress again and show who's signed in.</li><li>Nothing is posted to your Google account, and Google never sees your lessons.</li></ul>
+<section class="si-card" id="si-card" aria-labelledby="sbx-h">
+<div id="si-box"><div class="si-noscript"><h1 id="sbx-h">Save your progress</h1><p>Sign in needs JavaScript on. <a href="/auth/google/start?next=%2Funits">Sign in with Google</a></p><p><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p></div></div>
+<ul class="si-keep"><li>We keep your email, and from Google your name and photo, only to find your progress again and show who's signed in.</li><li>Nothing is posted to your Google account, and no one else sees your lessons.</li></ul>
 <p class="si-alt">No account needed to learn. <a href="/units">Start the free course →</a></p>
-<p class="si-legal"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
 </section></main>{FOOT}{SIGNIN_JS}</body></html>""")
 
 

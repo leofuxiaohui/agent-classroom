@@ -27,6 +27,7 @@ class FakeCloud:
         self.users = {}  # id_token -> the user Supabase Auth would give back
         self.calls = []
         self.turns = {}  # visitor -> (holder, until): the turns table
+        self.mail = {}  # email -> (code, link token): the sign-in emails Supabase sent
         self.lock = threading.Lock()
 
     @staticmethod
@@ -127,6 +128,18 @@ class FakeCloud:
         return {"id": user["id"], "email": user["email"],
                 "user_metadata": {"full_name": user["name"], "avatar_url": user.get("picture", PHOTO)}}
 
+    def email_code(self, email):
+        """Supabase Auth's email: a code and the link's token for this address (the account comes with them)."""
+        self.mail[email] = ("482913", f"hash-{abs(hash(email)) % 10**12:012d}")
+        self.users.setdefault("email:" + email, {"id": "u-" + email, "email": email})
+
+    def email_user(self, email="", code="", token_hash=""):
+        for addr, (c, h) in self.mail.items():
+            if (token_hash and token_hash == h) or (not token_hash and addr == email and code == c):
+                del self.mail[addr]  # once
+                return self.users["email:" + addr]
+        raise cloud.CloudError("bad code")
+
     def files(self, vid):
         return {r["path"]: r["body"] for r in self.t["visitor_files"] if r["visitor"] == vid}
 
@@ -143,7 +156,7 @@ def fake(tmp_path, monkeypatch):
     monkeypatch.setattr(hosted, "_seen", {})
     monkeypatch.setattr(hosted, "_last_sweep", [time.time()])
     monkeypatch.setattr(cloud, "on", lambda: True)
-    for name in ("select", "upsert", "update", "delete", "rpc", "google_user"):
+    for name in ("select", "upsert", "update", "delete", "rpc", "google_user", "email_code", "email_user"):
         monkeypatch.setattr(cloud, name, getattr(f, name))
     monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_ID", "test-client.apps.googleusercontent.com")
     monkeypatch.setenv("SITE_URL", "https://agentclassroom.dev")
@@ -424,10 +437,11 @@ def test_the_hosted_scorecard_runs_no_code_challenges(monkeypatch, tmp_path):
 def test_the_signin_page_offers_google_says_what_we_keep_and_needs_no_account(fake):
     c = TestClient(server.app)
     page = c.get("/signin").text
-    assert "Save your progress" in page and 'id="si-go" href="/auth/google/start?next=%2Funits"' in page
-    assert "We keep your email, name and Google photo" in page and "No account needed to learn" in page and 'href="/units"' in page
+    assert '<script src="/static/signin-box.js">' in page and "SignInBox.mount(" in page  # the box's steps, on a page
+    assert 'href="/auth/google/start?next=%2Funits"' in page  # with scripts off, Google still works
+    assert "We keep your email, and from Google your name and photo" in page and "No account needed to learn" in page and 'href="/units"' in page
     assert 'href="/privacy"' in page and 'href="/terms"' in page and 'content="noindex"' in page
-    assert "cancelled:" in page  # Google's window closed: the page says so (the return page sends ?error=cancelled)
+    assert "cancelled:" in page and "expired:" in page  # Google's window closed, or an email link used up: the page says so
 
 
 def test_your_own_copy_has_no_signin_but_says_why():
@@ -481,6 +495,92 @@ def test_a_photo_that_isnt_googles_is_never_shown(fake):
     fake.users[token] = {"id": "u-9", "email": "x@example.com", "name": "X", "nonce": sealed["nonce"], "picture": "https://evil.example/p.png"}
     c.post("/api/auth/google", json={"id_token": token, "state": sealed["state"]})
     assert c.get("/api/me").json()["picture"] == ""
+
+
+# ---- Sign in with email: one email with a link and a code ------------------------------------------------------------
+
+@pytest.fixture
+def mail(fake, monkeypatch):
+    monkeypatch.setenv("EMAIL_SIGNIN", "1")
+    return fake
+
+
+def test_email_sign_in_is_off_until_its_sender_is_set(fake):
+    c = TestClient(server.app)
+    c.get("/health")
+    assert c.get("/api/me").json() == {"offered": True, "signed_in": False, "email": False}
+    assert c.post("/api/auth/email", json={"email": "riley@example.com"}).status_code == 404
+    assert c.post("/api/auth/email/verify", json={"email": "riley@example.com", "code": "482913"}).status_code == 404
+    assert not fake.mail
+
+
+def test_a_code_from_the_email_signs_you_in_and_comes_back_to_your_lesson(mail):
+    c = TestClient(server.app)
+    c.get("/health")
+    me = vid(c)
+    assert c.get("/api/me").json()["email"] is True
+    assert c.post("/api/auth/email", json={"email": "not-an-email", "next": "/x"}).status_code == 400
+    assert c.post("/api/auth/email", json={"email": " Riley@Example.com ", "next": "/learn/prompt"}).json() == {"sent": True}
+    assert "riley@example.com" in mail.mail  # lower case, trimmed
+    assert c.post("/api/auth/email/verify", json={"email": "riley@example.com", "code": "000000"}).status_code == 401
+    assert c.post("/api/auth/email/verify", json={"email": "riley@example.com", "code": "12"}).status_code == 400
+    r = c.post("/api/auth/email/verify", json={"email": "riley@example.com", "code": "482 913"})
+    assert r.status_code == 200 and r.json()["next"] == "/learn/prompt"
+    got = c.get("/api/me").json()
+    assert got["signed_in"] and got["email"] == "riley@example.com" and got["name"] == "" and got["picture"] == ""
+    assert next(v for v in mail.t["visitors"] if v["id"] == me)["user_id"] == "u-riley@example.com"
+    assert c.post("/api/auth/email/verify", json={"email": "riley@example.com", "code": "482913"}).status_code == 401  # once
+
+
+def test_the_emails_link_signs_in_the_browser_that_opens_it(mail):
+    c = TestClient(server.app)
+    c.get("/health")
+    c.post("/api/auth/email", json={"email": "riley@example.com", "next": "/learn/tools"})
+    token = mail.mail["riley@example.com"][1]
+    r = c.get("/auth/email", params={"t": token}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/learn/tools"
+    assert c.get("/api/me").json()["signed_in"] is True
+    r = c.get("/auth/email", params={"t": token}, follow_redirects=False)  # used already
+    assert r.headers["location"] == "/signin?error=expired"
+    assert c.get("/auth/email", params={"t": "<script>"}, follow_redirects=False).headers["location"] == "/signin?error=expired"
+
+
+def test_an_email_sign_in_keeps_the_name_and_photo_google_gave(mail):
+    c = TestClient(server.app)
+    c.get("/health")
+    signed_in(c, mail)  # Google: Riley Park, with a photo, as u-1
+    mail.users["email:riley@example.com"] = {"id": "u-1", "email": "riley@example.com"}  # Supabase links one email to one user
+    b = TestClient(server.app)
+    b.get("/health")
+    b.post("/api/auth/email", json={"email": "riley@example.com"})
+    mail.users["email:riley@example.com"] = {"id": "u-1", "email": "riley@example.com"}
+    b.post("/api/auth/email/verify", json={"email": "riley@example.com", "code": "482913"})
+    got = b.get("/api/me").json()
+    assert vid(b) == vid(c) and got["name"] == "Riley Park" and got["picture"] == PHOTO
+
+
+def test_one_browser_can_ask_for_only_so_many_sign_in_emails_a_day(mail):
+    c = TestClient(server.app)
+    c.get("/health")
+    codes = [c.post("/api/auth/email", json={"email": f"r{i}@example.com"}).status_code for i in range(accounts.EMAILS_A_DAY + 1)]
+    assert codes == [200] * accounts.EMAILS_A_DAY + [429]
+
+
+def test_an_email_code_sign_in_counts_as_a_sign_in():
+    from agent import telemetry
+    assert telemetry.server_event("POST", "/api/auth/email/verify", 200) == ("signin", "")
+    assert telemetry.server_event("POST", "/api/auth/email", 200) is None  # asking for the email isn't one
+
+
+def test_the_sign_in_box_offers_google_and_email_with_the_home_pages_words():
+    js = (Path(__file__).parent.parent / "web" / "signin-box.js").read_text(encoding="utf-8")
+    assert "<span>Build it.</span><span class=\"bk\">Break it.</span><span class=\"kp\">Keep it.</span>" in js
+    assert "Continue with Google" in js and "Continue with email" in js and 'autocomplete="one-time-code"' in js
+    assert '"/api/auth/email"' in js and '"/api/auth/email/verify"' in js and 'aria-modal' in js
+    acct = (Path(__file__).parent.parent / "web" / "account.js").read_text(encoding="utf-8")
+    assert "Save your ${n} XP" in acct and "signin.asked" in acct and "SignInBox.open({ email: !!me.email })" in acct
+    lesson = (Path(__file__).parent.parent / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
+    assert "window.Account?.ask?.(" in lesson
 
 
 def test_the_account_chip_shows_your_photo_and_lets_you_edit_your_name():

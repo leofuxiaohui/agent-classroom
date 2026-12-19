@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 import yaml  # noqa: E402
 
-DOCS = ["README.md", "WORKSHOP.md", "UAT.md", "MAKE_IT_YOURS.md", "GO_LIVE.md", "GLOSSARY.md", "CLAUDE.md", "COURSE_SOP.md", "COURSE_SOP_LOG.md", "COURSE_REVIEW.md", "COURSE_SCORECARD.md", "BLOG_SOP.md", "BLOG_SOP_LOG.md", "BLOG_REVIEW.md", "BLOG_SCORECARD.md", "HOME_SOP.md", "USAGE_SOP.md", "blog/README.md", "docs/HOSTED.md", "VOICE.md", "ROADMAP.md",
+DOCS = ["README.md", "AGENTS.md", "workshop/agent_skills/coach/SKILL.md", "WORKSHOP.md", "UAT.md", "MAKE_IT_YOURS.md", "GO_LIVE.md", "GLOSSARY.md", "CLAUDE.md", "COURSE_SOP.md", "COURSE_SOP_LOG.md", "COURSE_REVIEW.md", "COURSE_SCORECARD.md", "BLOG_SOP.md", "BLOG_SOP_LOG.md", "BLOG_REVIEW.md", "BLOG_SCORECARD.md", "HOME_SOP.md", "USAGE_SOP.md", "blog/README.md", "docs/HOSTED.md", "VOICE.md", "ROADMAP.md",
         "benchmarks/README.md", "benchmarks/LOG.md"]
 HISTORY = ["docs/GOAL.md"]  # links and paths only
 # The maintainer's docs stay out of the public copy (scripts/publish.py): checked where they are, skipped where not.

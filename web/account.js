@@ -1,4 +1,7 @@
-// Sign in with Google on the hosted site, so your course progress follows you to any browser (agent/accounts.py).
+// Sign in (Google, or email with a link and a code) on the hosted site, so your course progress follows you to any
+// browser (agent/accounts.py). The box itself is web/signin-box.js; this file decides when it's offered: the
+// sidebar's "Save your N XP" once you have some, a card under your first right answer (ask(), from lesson.js), and
+// Your progress.
 // On a laptop /api/me says offered: false, and this draws nothing: progress stays in this browser, as it always did.
 //
 // What follows you: the course's own keys in localStorage (learn.*, kai.*, later.*: lessons done, XP, days, answers),
@@ -57,6 +60,7 @@ window.Account = (() => {
     set.call(this, k, v);
     if (this !== localStorage) return;
     if (SYNC.test(k)) later();
+    if (k === "learn.xp" && me.offered && !me.signed_in) drawSide();  // the sidebar's "Save your N XP" counts up
     if (k === "cl.agent" && me.signed_in && String(v).trim() && String(v).trim() !== me.name) rename(String(v));  // named on the Help desk
   };
   Storage.prototype.removeItem = function (k) { remove.call(this, k); if (this === localStorage && SYNC.test(k)) later(); };
@@ -76,24 +80,55 @@ window.Account = (() => {
   }
 
   const G = '<svg viewBox="0 0 18 18" aria-hidden="true" width="16" height="16"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.33-1.58-5.04-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.96 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3 2.33C4.67 5.16 6.66 3.58 9 3.58z"/></svg>';
-  const start = () => `/auth/google/start?next=${encodeURIComponent(location.pathname + location.search)}`;
+
+  const xp = () => { try { return Object.values(JSON.parse(localStorage.getItem("learn.xp") || "{}")).reduce((a, n) => a + (Number(n) || 0), 0); } catch { return 0; } };
+  const open = () => (window.SignInBox ? window.SignInBox.open({ email: !!me.email }) : location.assign(`/signin?next=${encodeURIComponent(location.pathname + location.search)}`));
+
+  // The sidebar: signed out, a "Save your N XP" row in the level card once you have some (none before: nothing to
+  // lose yet); signed in, where it's saved, and Sign out.
+  function drawSide() {
+    const side = document.getElementById("side-acct"), card = document.getElementById("side-xp");
+    if (!side) return;
+    const n = me.offered && !me.signed_in ? xp() : 0;
+    side.hidden = !me.offered || (!me.signed_in && !n);
+    side.classList.toggle("save", !!n);
+    card?.classList.toggle("save", !!n);
+    side.innerHTML = !me.offered ? "" : me.signed_in
+      ? `<span class="acct-in" title="${esc(me.email)}">Saved to ${esc(me.name || me.email)}</span><button type="button" class="acct-out" data-signout>Sign out</button>`
+      : n ? `<button type="button" class="acct-keep" data-signin>${G}<span>Save your ${n} XP</span></button>` : "";
+  }
 
   function draw() {
-    const side = document.getElementById("side-acct");
-    if (side) {
-      side.hidden = !me.offered;
-      side.innerHTML = !me.offered ? "" : me.signed_in
-        ? `<span class="acct-in" title="${esc(me.email)}">Saved to ${esc(me.name || me.email)}</span><button type="button" class="acct-out" data-signout>Sign out</button>`
-        : `<a class="acct-btn" href="${start()}">${G}<span>Sign in to save progress</span></a>`;
-    }
+    drawSide();
     for (const box of document.querySelectorAll("[data-account]")) {
       box.hidden = !me.offered;
       box.classList.toggle("in", !!me.signed_in);
       box.innerHTML = !me.offered ? "" : me.signed_in ? chip()
-        : `<p class="acct-card"><b>Your progress lives in this browser.</b> Sign in to keep it, and to pick it up on another device. <a class="acct-btn" href="${start()}">${G}<span>Sign in with Google</span></a> <a class="acct-priv" href="/privacy">What we keep</a></p>`;
+        : `<p class="acct-card"><b>Your progress lives in this browser.</b> Sign in to keep it, and to pick it up on another device. <button type="button" class="acct-btn" data-signin>${G}<span>Sign in to keep it</span></button> <a class="acct-priv" href="/privacy">What we keep</a></p>`;
     }
-    for (const b of document.querySelectorAll("[data-signout]")) b.addEventListener("click", signOut);
     for (const d of document.querySelectorAll(".acct-chip")) wire(d);
+  }
+  // One listener for the buttons drawn above, however often they're drawn again.
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-signin]")) { e.preventDefault(); open(); }
+    else if (e.target.closest("[data-signout]")) signOut();
+  });
+
+  // Under your first right answer in a lesson (lesson.js), once: what you'd keep, and the box one press away.
+  // Not now, or any later answer, and it doesn't come back (signin.asked, this browser only).
+  function ask(into) {
+    if (!me.offered || me.signed_in || !into || localStorage.getItem("signin.asked")) return;
+    set.call(localStorage, "signin.asked", "1");
+    const n = xp(), card = document.createElement("div");
+    card.className = "acct-ask";
+    card.innerHTML = `<img src="/static/art/kai-paper.svg" alt="" width="52" height="52"><b>Save your ${n} XP</b>
+      <p>Sign in and it's on your phone tomorrow too. Google or email, no password.</p>
+      <span class="acct-ask-go"><button type="button" class="acct-ask-yes" data-signin>Save my progress</button><button type="button" class="acct-ask-no">Not now</button></span>`;
+    card.querySelector(".acct-ask-no").addEventListener("click", () => card.remove());
+    into.append(card);
+    // Above the lesson's answer bar (sticky at the foot), so a phone sees it before Continue.
+    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => card.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" }), 250);
   }
 
   // Signed in on Your progress: your Google photo, your name and "Progress saved", in one chip. Its menu has your email
@@ -153,5 +188,5 @@ window.Account = (() => {
     if (me.signed_in) await sync();
   })();
 
-  return { merge, pick, me: () => me };
+  return { merge, pick, me: () => me, open, ask };
 })();

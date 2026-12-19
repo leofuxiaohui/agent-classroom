@@ -12,9 +12,10 @@ Agent Classroom (agentclassroom.dev) is a free course run by Ran Fu. It keeps as
 - **Your progress** (lessons done, XP, your answers) stays in your own browser, not on our servers.
 - **Unit feedback**, if you send it at the end of a unit: the face, the chips and any words you type.
 
-## If you sign in with Google
+## If you sign in
 
-- From Google we get your **email address, your name, the address of your Google profile photo and a Google account id**. We use them only to recognize you when you sign in again and to show who's signed in. The photo loads from Google, and we don't send Google the page you're on. We never see your Google password, and we ask Google for nothing else.
+- With **email**: we keep your **email address**. Supabase emails you a sign-in link and code, sent through Resend, and we use the address only to recognize you when you sign in again.
+- With **Google**: from Google we get your **email address, your name, the address of your Google profile photo and a Google account id**. We use them only to recognize you when you sign in again and to show who's signed in. The photo loads from Google, and we don't send Google the page you're on. We never see your Google password, and we ask Google for nothing else.
 - If you **change your display name**, we keep the name you chose. It shows on Your progress and the Help desk, in place of your Google name; clear it to go back.
 - Your **course progress** and your practice copy are then kept with your account, so they follow you to another browser. They stay until you ask us to delete them.
 
@@ -36,6 +37,7 @@ To keep the free course free, each day we count the tokens and live runs used pe
 - **Vercel** hosts the site.
 - **Supabase** keeps the practice copies, the counts and the sign-in accounts.
 - **Google** signs you in, if you choose to.
+- **Resend** sends the sign-in email, if you sign in with email.
 - **OpenRouter** runs the AI models.
 
 Each one handles the data only to provide its part of the service.

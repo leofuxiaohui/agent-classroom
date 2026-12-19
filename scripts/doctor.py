@@ -140,7 +140,7 @@ def check_uv() -> bool:
     if not path:
         show("warn", "uv", "not on PATH", fix="Install it: https://docs.astral.sh/uv/getting-started/installation/")
         return True
-    version = subprocess.run([path, "--version"], capture_output=True, text=True).stdout.strip()
+    version = subprocess.run([path, "--version"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()
     show("ok", "uv", version)
     return True
 
@@ -211,7 +211,7 @@ def check_tests() -> bool:
     import importlib.util
     fast = ["-n", "auto", "--dist", "worksteal"] if importlib.util.find_spec("xdist") else []  # a process per core: about 3 times faster
     result = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *fast],
-                            cwd=ROOT, capture_output=True, text=True)
+                            cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")  # not the Windows code page
     last = (result.stdout.strip().splitlines() or ["no output"])[-1]
     if result.returncode != 0:
         show("fail", "Tests", last, fix="Run `uv run pytest -q` to see which test fails and why.")

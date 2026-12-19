@@ -52,6 +52,18 @@
     if (open) head.querySelector(".shop-search input").focus();
   });
 
+  // On a phone the store's links and its search open from a menu button by the bag. Search help in it does what the
+  // search button did (that button is hidden there): opens the header's box, or takes you to the help center's.
+  const menu = document.getElementById("shop-menu");
+  const shut = (open) => { head.classList.toggle("menu-open", open); menu.setAttribute("aria-expanded", open); };
+  if (menu) {
+    menu.addEventListener("click", (e) => { e.stopPropagation(); shut(!head.classList.contains("menu-open")); });
+    head.querySelector("[data-find]")?.addEventListener("click", () => { shut(false); find?.click(); });
+    head.querySelectorAll("nav a").forEach((a) => a.addEventListener("click", () => shut(false)));
+    document.addEventListener("click", (e) => { if (!e.target.closest("#shop-nav")) shut(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && head.classList.contains("menu-open")) { shut(false); menu.focus(); } });
+  }
+
   // The "Demo store" pill: hovering shows what it means (CSS); a tap or a click keeps it open until you tap elsewhere.
   const pill = document.getElementById("shop-pill");
   const tip = (open) => { head.classList.toggle("demo-open", open); pill.setAttribute("aria-expanded", open); };
@@ -109,12 +121,29 @@
         setTimeout(() => { btn.textContent = "Add to cart"; }, 1800);
       } else opt.textContent = ` · ${r.reason.replace(/^\w+: /, "")}`;
     };
+    // Penny's button, in the bar: on a phone her bubble floated over the words above it. It wears the bubble's own
+    // face (web/widget.js draws it) and opens the same chat; the bubble steps aside while the bar shows (CSS).
+    const pen = document.getElementById("pp-penny");
+    const dress = () => {
+      const launch = document.getElementById("cl-launch"), face = launch?.querySelector(".face");
+      if (!pen || !face) return;
+      pen.innerHTML = face.outerHTML + (launch.querySelector(".cl-on")?.outerHTML || "");
+      pen.hidden = false;
+    };
+    pen?.addEventListener("click", () => document.getElementById("cl-launch")?.click());
+    // The chat draws its bubble after this file runs, and redraws it as it opens and shuts: follow it.
+    addEventListener("load", () => {
+      dress();
+      const launch = document.getElementById("cl-launch");
+      if (launch) new MutationObserver(dress).observe(launch, { childList: true });
+    });
     new IntersectionObserver(([e]) => {
       // Whenever the page's own Add button is out of view, above or below: on a phone it starts below the picture
       // and the tabs, so the bar is there from the first second. The bottom 120px, where the bar and the tabs sit,
       // counts as out of view.
       const gone = !e.isIntersecting;
       bar.hidden = !gone;
+      if (gone) dress();
       document.body.classList.toggle("pp-bar-on", gone);
     }, { rootMargin: "0px 0px -120px 0px" }).observe(add);
   }

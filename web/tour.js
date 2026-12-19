@@ -32,7 +32,8 @@
   // What each step points at: a list of elements, which the tour lights up as one spot.
   const $ = (sel) => document.querySelector(sel);
   // Penny's chat when it's open, or the button that opens it.
-  const chat = () => [$("#cl-panel.open") || $("#cl-launch")].filter(Boolean);
+  // Penny: her open chat, or her bubble, or on a phone's product page her button in the buy bar, where the bubble steps aside
+  const chat = () => [$("#cl-panel.open") || [$("#cl-launch"), $("#pp-penny")].find((el) => el?.offsetWidth) || $("#cl-launch")].filter(Boolean);
   // An element and the siblings after it, up to and including the first one that matches `last`.
   function through(first, last) {
     const out = [];

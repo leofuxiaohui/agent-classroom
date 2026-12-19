@@ -47,3 +47,48 @@ def test_a_long_new_reply_opens_at_its_first_line():
     js = read("web/widget.js")
     push = js[js.index("function push(e)"):js.index("function push(e)") + 700]
     assert "scrollPaddingTop" in push and 'e.kind !== "user"' in push and "getBoundingClientRect().top" in push
+
+
+def media_of(rule_start, css):
+    """The @media query a rule sits in (by counting braces), or "" at the top level."""
+    i = css.index(rule_start)
+    depth, stack = 0, []
+    for m in re.finditer(r"@media[^{]*\{|\{|\}", re.sub(r"/\*.*?\*/", lambda c: " " * len(c.group()), css[:i], flags=re.S)):
+        if m.group().startswith("@media"):
+            stack.append((depth, m.group()[:-1].strip())); depth += 1
+        elif m.group() == "{":
+            depth += 1
+        else:
+            depth -= 1
+            if stack and stack[-1][0] == depth:
+                stack.pop()
+    return stack[-1][1] if stack else ""
+
+
+def test_on_a_phone_the_store_links_and_search_open_from_a_menu():
+    from server import _shop_header
+    for search in (True, False):
+        head = _shop_header({"name": "Copper Pot", "shop": {}}, search=search)
+        assert 'id="shop-menu"' in head and 'aria-controls="shop-nav"' in head and 'aria-expanded="false"' in head
+        assert '<nav aria-label="Store" id="shop-nav">' in head and "data-find" in head and "Search help" in head
+    css = read("web/style.css")
+    assert media_of(".shop-head.menu-open nav { display: flex; }", css) == "@media (max-width: 860px)"
+    assert media_of(".shop-ico.shop-menu, .shop-nav-find { display: none; }", css) == "", "a laptop never shows the menu"
+    js = read("web/shop.js")
+    assert "menu-open" in js and 'e.key === "Escape"' in js and "find?.click()" in js
+
+
+def test_the_phone_rules_stay_in_the_phone_block():
+    # A narrow-phone block once closed the 860 block early: the buy bar's rules fell under 340 and it never showed
+    css = read("web/style.css")
+    for rule in (".pp-bar { display: flex !important;", ".shop-head nav { display: none; position: absolute;",
+                 "body.pp-bar-on:has(#pp-penny:not([hidden]))"):
+        assert media_of(rule, css) == "@media (max-width: 860px)", rule
+    assert media_of(".shop-brand { gap: 6px; }", css) == "@media (max-width: 380px)"
+
+
+def test_on_a_phone_penny_sits_in_the_buy_bar():
+    assert '<button type="button" class="pp-penny" id="pp-penny" aria-label="Ask {bot}" hidden></button>' in read("server.py")
+    js = read("web/shop.js")
+    assert 'getElementById("cl-launch")?.click()' in js and "MutationObserver(dress)" in js
+    assert '$("#pp-penny")' in read("web/tour.js"), "the tour points at her button there, as the bubble steps aside"

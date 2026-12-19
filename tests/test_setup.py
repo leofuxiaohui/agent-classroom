@@ -119,6 +119,21 @@ def test_every_text_file_read_and_write_names_its_encoding():
     assert not offenders, "add encoding='utf-8' at: " + ", ".join(offenders)
 
 
+def test_every_subprocess_read_as_text_names_its_encoding():
+    """subprocess.run(text=True) decodes with the Windows code page too: doctor.py died reading pytest's output (2026-12-18)."""
+    offenders = []
+    files = [ROOT / "server.py", *ROOT.glob("agent/*.py"), *ROOT.glob("workshop/*.py"), *ROOT.glob("scripts/*.py"), *ROOT.glob("evals/*.py")]
+    for path in files:
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ("run", "check_output", "Popen")
+                    and getattr(node.func.value, "id", "") == "subprocess"):
+                continue
+            words = {k.arg: k.value for k in node.keywords}
+            if isinstance(words.get("text"), ast.Constant) and words["text"].value is True and "encoding" not in words:
+                offenders.append(f"{path.relative_to(ROOT)}:{node.lineno}")
+    assert not offenders, "add encoding='utf-8' at: " + ", ".join(offenders)
+
+
 def test_doctor_warns_about_site_url_only_where_it_matters(capsys):
     """SITE_URL feeds canonicals, the sitemap and llms.txt (seo.base_url). A laptop needs none; a hosted site does."""
     for env, want in (({}, ""), ({"HOSTED": "1"}, "WARN"), ({"SITE_URL": "http://x.example"}, "WARN"),

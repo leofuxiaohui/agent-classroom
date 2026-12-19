@@ -236,7 +236,11 @@
   .ld-chips:empty + .ld-form { border-top: 1px solid var(--line); }
   /* one box, the icons inside (the store's and the course's chat): the words, the mic, then a round send arrow */
   .ld-box { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 4px; border: 1.5px solid var(--ink); border-radius: 999px; background: #fff; }
-  .ld-box:focus-within { outline: 2px solid #99d5cf; border-color: var(--brand); }
+  /* one round ring while you type, in the page's focus blue: the input's own square one (line 23) sat inside it, and the
+     pale #99d5cf ring was too faint on cream to show focus. Only the input rings the box, so a focused button has one ring. */
+  .ld-box:focus-within { border-color: var(--brand); }
+  .ld .ld-box input:focus-visible { outline: 0; }
+  .ld-box:has(> input:focus-visible) { outline: 3px solid #1c83c7; outline-offset: 2px; }
   .ld-form input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 7px 4px 7px 12px; border: 0; outline: 0; background: transparent; color: var(--ink); }
   .ld-send { position: relative; flex: none; width: 36px; height: 36px; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: 50%; background: var(--brand); color: #fff; cursor: pointer; transition: background-color 150ms, color 150ms; }
   .ld-send svg { width: 18px; height: 18px; }
@@ -735,7 +739,7 @@
   .ld-foot .ld-foot-in { display: block; padding: 0; }
   .ld-foot nav { justify-content: center; gap: 4px 22px; margin: 0 0 10px; font-size: 15px; font-weight: 400; }
   .ld-foot nav a { color: var(--ink); display: inline-flex; align-items: center; min-height: 32px; }
-  @media (max-width: 760px) { .ld-foot nav { row-gap: 0; } .ld-foot nav a { min-height: 44px; } .ld-top .ld-brand { padding: 8px 0; margin: -8px 0; } .ld-menu summary { width: 44px; height: 44px; } }  /* a phone's taps are 44 px (HOME_SOP D2) */
+  @media (max-width: 760px) { .ld-foot nav { row-gap: 0; } .ld-foot nav a { min-height: 44px; } .ld-top .ld-brand { padding: 8px 0; margin-block: -8px; } .ld-menu summary { width: 44px; height: 44px; } }  /* a phone's taps are 44 px (HOME_SOP D2) */
   @media (hover: hover) { .ld-foot nav a:hover { color: var(--brand); text-decoration: underline; } }
   .ld-foot p { margin: 0 auto; max-width: 720px; color: var(--muted); }
   /* its edges are the page's own (.ld-wrap), so the brand starts where the headings do (HOME_SOP D9) */
