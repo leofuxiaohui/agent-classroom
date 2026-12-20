@@ -64,9 +64,9 @@ def test_a_counted_page_loads_the_script_and_vercels_only_on_vercel(saved, monke
     c = TestClient(server.app)
     for path in ("/learn/loop", "/", "/blog"):
         page = c.get(path, headers=BROWSER).text
-        assert re.search(r'<script src="/static/telemetry\.js\?v=\d+"></script></head>', page), path
+        assert re.search(r'<script src="/static/telemetry\.js\?v=[0-9a-f]{10}"></script>(<script type="speculationrules">[^<]*</script>)?</head>', page), path  # its sha1, as asset() stamps a file (2026-12-20)
     monkeypatch.setenv("VERCEL", "1")
-    assert re.search(r'telemetry\.js\?v=\d+" data-vercel>', c.get("/learn/loop", headers=BROWSER).text)
+    assert re.search(r'telemetry\.js\?v=[0-9a-f]{10}" data-vercel>', c.get("/learn/loop", headers=BROWSER).text)
 
 
 def test_the_owner_and_crawlers_get_no_script_and_add_no_events(saved, monkeypatch):
@@ -187,6 +187,8 @@ def test_the_middleware_saves_server_events_and_errors(saved, monkeypatch):
 def test_the_script_stays_quiet_in_a_test_browser_and_keeps_no_id():
     js = (ROOT / "web" / "telemetry.js").read_text(encoding="utf-8")
     assert "if (navigator.webdriver" in js
+    # the help desk and the Gesture Tree have an element id="track", which the browser makes window.track (2026-12-20)
+    assert 'typeof window.track === "function") return;' in js
     assert "localStorage" not in js and "document.cookie" not in js
     sent = set(re.findall(r'send\("([a-z_]+)"', js))
     lesson = (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
@@ -251,3 +253,31 @@ def test_the_claude_apps_browser_is_a_test_browser(saved):
     c = visit(headers=ua)
     send(c, {"n": "page", "d": "/"}, headers=ua)
     assert saved == []
+
+
+# ---- the Art pieces (web/tools/art-track.js; the owner, 2026-12-20: track the art, visits and actions) ----------
+
+ART = {"/art/gesture-tree": "gesture-tree", "/art/christmas-card": "christmas-card",
+       "/art/christmas-card/for-you": "christmas-card", "/art/paper-wonderland": "paper-wonderland"}
+
+
+@pytest.mark.art
+def test_every_art_piece_is_counted_with_its_actions(saved):
+    c = TestClient(server.app)
+    for path, piece in ART.items():
+        page = c.get(path, headers=BROWSER).text
+        assert re.search(r'<script src="/static/telemetry\.js\?v=[0-9a-f]{10}"></script>(<script type="speculationrules">[^<]*</script>)?</head>', page), path
+        assert re.search(rf'<script src="/static/tools/art-track\.js\?v=\w+" data-piece="{piece}"></script>', page), path
+    c = visit("/art/gesture-tree")
+    assert send(c, {"n": "art", "u": "gesture-tree", "d": "camera-on"}).status_code == 204
+    assert [(r["name"], r["unit"], r["detail"]) for r in saved if r["name"] == "art"] == [("art", "gesture-tree", "camera-on")]
+
+
+@pytest.mark.art
+def test_the_art_script_sends_only_action_names():
+    js = (ROOT / "web" / "tools" / "art-track.js").read_text(encoding="utf-8")
+    assert "localStorage" not in js and "document.cookie" not in js and "fetch(" not in js
+    assert re.findall(r'window\.track\("([a-z_]+)"', js) == ["art"]  # through web/telemetry.js, as one named event
+    assert 'typeof window.track === "function"' in js  # the tree has an element id="track", which is window.track too
+    assert "location.hash.length" in js and not re.search(r"location\.hash(?!\.length)", js)  # whether, never what
+    assert ".value" not in js and "textContent" not in js and "srcObject" not in js  # nothing anyone wrote or filmed

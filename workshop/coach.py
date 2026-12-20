@@ -116,22 +116,46 @@ def lesson_title(unit: str, lesson: str) -> str:
     return next((_field(b, "title") for sid, b in _lesson_blocks(path.read_text(encoding="utf-8")) if sid == lesson), "")
 
 
+def _unit_file(unit: str) -> tuple[str, int, int]:
+    """A unit's file and its stamp: what the numbers below are kept by. Learn and You list all 24 units' minutes on
+    every load, and parsing them each time took 110 to 160 ms here and most of the page's 420 ms on the hosted site
+    (2026-12-20); a changed unit file has a new stamp, so it is read again."""
+    path = ROOT / "web" / "learn" / f"{unit}.html"
+    st = path.stat()
+    return str(path), st.st_mtime_ns, st.st_size
+
+
 def unit_minutes(unit: str) -> int:
     """About how long a unit takes, by the rule web/learn/lesson.js uses once you open it: a lesson's words at 200 a
     minute, +2 for a Try it that runs on the page, +2 for a task, +0.5 for its quick check; then a minute for every two
     final-check questions. The path shows this before you've opened the unit; after that, the browser's own count."""
-    source = (ROOT / "web" / "learn" / f"{unit}.html").read_text(encoding="utf-8")
-    return sum(lesson_minutes(unit)) + -(-len(re.findall(r"\{ q: ", source.split("\n    quiz:", 1)[-1])) // 2)
+    return _unit_minutes(*_unit_file(unit))
+
+
+@lru_cache(maxsize=128)
+def _unit_minutes(path: str, _mtime: int, _size: int) -> int:
+    source = Path(path).read_text(encoding="utf-8")
+    return sum(_lesson_minutes(path, _mtime, _size)) + -(-len(re.findall(r"\{ q: ", source.split("\n    quiz:", 1)[-1])) // 2)
 
 
 def lesson_ids(unit: str) -> list[str]:
     """A unit's lesson ids in order: lesson 1 is the first."""
-    return [sid for sid, _ in _lesson_blocks((ROOT / "web" / "learn" / f"{unit}.html").read_text(encoding="utf-8"))]
+    return list(_lesson_ids(*_unit_file(unit)))
+
+
+@lru_cache(maxsize=128)
+def _lesson_ids(path: str, _mtime: int, _size: int) -> tuple[str, ...]:
+    return tuple(sid for sid, _ in _lesson_blocks(Path(path).read_text(encoding="utf-8")))
 
 
 def lesson_minutes(unit: str) -> list[int]:
     """About how long each lesson of a unit takes, in order, by the same rule (the final check not counted)."""
-    source = (ROOT / "web" / "learn" / f"{unit}.html").read_text(encoding="utf-8")
+    return list(_lesson_minutes(*_unit_file(unit)))
+
+
+@lru_cache(maxsize=128)
+def _lesson_minutes(path: str, _mtime: int, _size: int) -> tuple[int, ...]:
+    source = Path(path).read_text(encoding="utf-8")
     out = []
     for _, b in _lesson_blocks(source):
         m = re.search(r"\bmins:\s*(\d+)", b)
@@ -141,7 +165,7 @@ def lesson_minutes(unit: str) -> list[int]:
         words = len(" ".join(_field(b, f) for f in ("body", "do", "note", "idea")).split())
         out.append(max(1, round(words / 200 + (2 if re.search(r"\bmount[:(]", b) else 0) + (2 if re.search(r"\btask:", b) else 0)
                                 + (.5 if re.search(r"\bcheck:", b) else 0))))
-    return out
+    return tuple(out)
 
 
 def _doc_chunks(path: Path) -> list[Chunk]:

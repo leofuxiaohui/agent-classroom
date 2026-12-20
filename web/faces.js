@@ -46,6 +46,12 @@ window.pennyIdle = (sleep) => {
       timer = setTimeout(sleep, delay);
     }
   }
+  // A tap wakes her: peek again, with a fresh 20 seconds before the next nap.
+  function wake() {
+    clearTimeout(timer);
+    deadline = 0;
+    wait(true);
+  }
   // Catch up if the browser suspended the timer in a background tab.
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && pose() === "doze") {
@@ -53,7 +59,7 @@ window.pennyIdle = (sleep) => {
       sleep();
     }
   });
-  return { wait, pose };
+  return { wait, pose, wake };
 };
 
 // The greeting and the smaller smile have the same eyes and can share one pair of eyelids.

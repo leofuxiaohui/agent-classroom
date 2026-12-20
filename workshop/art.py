@@ -1,12 +1,12 @@
 """Art: pieces that aren't about agents, at /art (the owner, 2026-12-19: "a new tab called Art where we can store art
-work which is not very agent related"): the Starlight Tree (/art/starlight-tree), the Christmas card maker (/art/christmas-card) and Alice's Paper Wonderland
+work which is not very agent related"): the Gesture Tree (/art/gesture-tree; the Starlight Tree until 2026-12-20), the Christmas card maker (/art/christmas-card) and Alice's Paper Wonderland
 (/art/paper-wonderland), a papercut world to walk that came from the owner's Saylia app with no sign-in (the owner,
 2026-12-19). The first three opened under /tools first, and those
 addresses redirect here, keeping a shared card's #hash (the owner moved the last two here the same day: "Move them to
 Art"). The Pop-up Tree Card that stood beside them came off the site the same day (the owner: "remove this from the
-website"); its addresses land on /art. The Gesture Tree came off on 2026-12-20 (the owner: "remove this art,
-because we have starlight tree"); its addresses land on the Starlight Tree, which keeps its six gift pictures
-(web/tools/tree/).
+website"); its addresses land on /art. The first Gesture Tree came off on 2026-12-20 (the owner: "remove this art,
+because we have starlight tree"); the Starlight Tree kept its six gift pictures (web/tools/tree/) and, the same day, took
+its name (the owner: "rename starlight tree to be gesture tree ... because it's more about gesture").
 
 Art sits beside Playground in every bar (seo._bar, web/landing.html): where a pointer can hover, a box under it names
 each piece with a small tile and a line, and the phone menu folds them under it, as Playground's tools are. Unlike the
@@ -14,39 +14,60 @@ tools' engraved prints, each piece shows how it really looks (the owner): web/ar
 art-<key>-thumb.webp in the menus and art-<key>-og.jpg when its link is shared, all three screenshots of the live
 page taken by scripts/uat/art_shots.py.
 """
+import hashlib
+import importlib
 import html
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 import seo
-from workshop import holiday_card, paper_wonderland, starlight
+
+def _piece(name: str):
+    """A piece's module, or None where it isn't here: the public copy of the course leaves the pieces out,
+    as each has its own repo (scripts/art_export.py). Any other missing import still fails."""
+    try:
+        return importlib.import_module(f"workshop.{name}")
+    except ModuleNotFoundError as e:
+        if e.name != f"workshop.{name}":
+            raise
+        return None
+
+
+starlight, holiday_card, paper_wonderland = (_piece(n) for n in ("starlight", "holiday_card", "paper_wonderland"))
 
 router = APIRouter()
-router.include_router(starlight.router)
-router.include_router(holiday_card.router)
-router.include_router(paper_wonderland.router)
+for _piece in (starlight, holiday_card, paper_wonderland):
+    if _piece:
+        router.include_router(_piece.router)
 PATH = "/art"
+LIVE = "https://agentclassroom.dev"
+# Each piece's address: its page here, or on the live site where this copy hasn't got it.
+TREE = starlight.PATH if starlight else LIVE + "/art/gesture-tree"
+CARD = holiday_card.PATH if holiday_card else LIVE + "/art/christmas-card"
+WONDERLAND = paper_wonderland.PATH if paper_wonderland else LIVE + "/art/paper-wonderland"
 TITLE = "Art: holiday toys and a papercut world you play in the browser"
 DESCRIPTION = ("Free pieces to play with, not about agents: a Christmas tree you can steer with your hand, a "
                "pop-up card you decorate, fold and send, and a papercut Wonderland to walk.")
 # (path, name, what it is, its open button, its key, the menu's short line). The key names its pictures, web/art/art-<key>*.
-PIECES = [(starlight.PATH, "Starlight Tree", "A sparkling tree under the northern lights. Turn it, scatter its lights into "
+PIECES = [(TREE, "Gesture Tree", "A sparkling tree under the northern lights. Turn it, scatter its lights into "
            "stars and open six gifts, with touch, a mouse or hand gestures. It plays its own music.", "Play with it",
            "starlight", "Scatter a tree into stars"),
-          (holiday_card.PATH, "Christmas card maker", "Pick a tree and a design, hang ornaments, leave a note in each "
+          (CARD, "Christmas card maker", "Pick a tree and a design, hang ornaments, leave a note in each "
            "gift, and watch your card fold open. Save a picture or share a link.", "Design a card", "card",
            "Notes in gifts, a card that opens"),
-          (paper_wonderland.PATH, paper_wonderland.NAME, "Walk Alice through a world of folded paper that rises "
+          (WONDERLAND, "Alice's Paper Wonderland", "Walk Alice through a world of folded paper that rises "
            "around her. Collect tokens, open 25 doors to scenes from the book and fill your album. No sign-in.",
            "Play it", "wonderland", "Walk a papercut Wonderland")]
 # Where each piece lived before (2026-12-19): a 301 to its new address. A browser keeps the #hash a shared card is in.
-OLD = {"/tools/starlight-tree": starlight.PATH,
-       "/tools/christmas-card": holiday_card.PATH,
+OLD = {"/tools/starlight-tree": TREE,
+       # the Gesture Tree was the Starlight Tree until 2026-12-20; a shared tree's #hash rides along
+       "/art/starlight-tree": TREE,
+       "/tools/christmas-card": CARD,
        # the Pop-up Tree Card, taken off the site (2026-12-19): both its addresses land on Art
        "/tools/popup-card": PATH, "/art/popup-card": PATH,
-       # the Gesture Tree, taken off the site (2026-12-20): both its addresses land on the Starlight Tree
-       "/tools/gesture-tree": starlight.PATH, "/art/gesture-tree": starlight.PATH}
+       # the first Gesture Tree's old /tools address (it came off the site on 2026-12-20)
+       "/tools/gesture-tree": TREE}
 
 
 def thumb(key: str) -> str:
@@ -62,11 +83,21 @@ def og(key: str, base: str, alt: str) -> str:
             f'<meta name="twitter:image" content="{src}">')
 
 
+def track(piece: str) -> str:
+    """The <head> tag that counts what people do in a piece (web/tools/art-track.js, for scripts/art_report.py). It
+    sends through web/telemetry.js, so on a laptop, for the owner or for a crawler it loads but sends nothing."""
+    stamp = hashlib.sha256((seo.ROOT / "web" / "tools" / "art-track.js").read_bytes()).hexdigest()[:10]
+    return f'<script src="/static/tools/art-track.js?v={stamp}" data-piece="{html.escape(piece)}"></script>'
+
+
 def _card(path: str, name: str, desc: str, go: str, key: str, _line: str) -> str:
     small, big = (seo.stamp_art(f"/static/art/art-{key}{w}.webp") for w in ("-600", ""))
     pic = (f'<img class="bl-pic" alt="" src="{small}" srcset="{small} 600w, {big} 1200w" '
            'sizes="(max-width: 700px) calc(100vw - 32px), 520px" width="600" height="450" decoding="async">')
-    return (f'<li><a href="{path}">{pic}<span><b>{html.escape(name)}</b><span class="bl-stat">{html.escape(desc)}</span></span></a>'
+    # Each piece's tile carries its name as an id, so a piece's ‹ Art lands back on it (/art#christmas-card), under
+    # the site bar, not at the top of the page (the owner, 2026-12-20).
+    slug = path.rsplit("/", 1)[1]
+    return (f'<li id="{slug}" style="scroll-margin-top:84px"><a href="{path}">{pic}<span><b>{html.escape(name)}</b><span class="bl-stat">{html.escape(desc)}</span></span></a>'
             f'<p class="bl-open"><a class="bl-btn" href="{path}">{html.escape(go)} <span aria-hidden="true">→</span></a></p></li>')
 
 
@@ -75,7 +106,7 @@ def render(base: str) -> str:
     ld = seo._ld(
         {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Art", "url": url, "description": DESCRIPTION,
          "publisher": seo.publisher(base), "mainEntity": {"@type": "ItemList", "itemListElement": [
-             {"@type": "ListItem", "position": n, "url": f"{base}{path}", "name": name}
+             {"@type": "ListItem", "position": n, "url": path if "://" in path else f"{base}{path}", "name": name}
              for n, (path, name, *_) in enumerate(PIECES, 1)]}},
         seo._crumbs(base, ("Home", "/"), ("Art", PATH)))
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="",
@@ -93,10 +124,16 @@ def page(request: Request):
 
 
 @router.get("/tools/gesture-tree")
-@router.get("/art/gesture-tree")
+@router.get("/art/starlight-tree")
 @router.get("/tools/popup-card")
 @router.get("/art/popup-card")
 @router.get("/tools/starlight-tree")
 @router.get("/tools/christmas-card")
 def moved(request: Request):
     return RedirectResponse(OLD[request.url.path], status_code=301)
+
+
+if not starlight:  # the public copy of the course: a piece's own address opens it on the live site
+    @router.get("/art/{piece}")
+    def elsewhere(piece: str):
+        return RedirectResponse(f"{LIVE}/art/{piece}", status_code=307)

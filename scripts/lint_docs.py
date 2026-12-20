@@ -28,6 +28,12 @@ HISTORY = ["docs/GOAL.md"]  # links and paths only
 MAINTAINER = {"CLAUDE.md", "COURSE_SOP.md", "COURSE_SOP_LOG.md", "COURSE_REVIEW.md", "COURSE_SCORECARD.md", "BLOG_SOP.md", "BLOG_SOP_LOG.md", "BLOG_REVIEW.md", "BLOG_SCORECARD.md", "HOME_SOP.md", "USAGE_SOP.md", "blog/README.md", "ROADMAP.md", "docs/GOAL.md"}
 TOP = ("agent/", "evals/", "scripts/", "data/", "web/", "tests/", "challenges/", "solutions/", "workshop/",
        "docs/", ".github/", "stores/_starter", "benchmarks/")
+# The Art pieces have their own public repos, so the course's public copy leaves their files out (scripts/publish.py):
+# a doc may name one, checked where it is, skipped where not.
+ART = ("workshop/starlight.py", "workshop/holiday_card.py", "workshop/paper_wonderland.py", "web/tools/starlight",
+       "web/tools/card", "web/tools/popup", "web/tools/tree", "web/tools/wonderland", "web/tools/vendor", "web/tools/fonts",
+       "web/tools/great-vibes", "web/tools/art-track.js", "web/art/starlight-", "docs/GESTURE_TREE.md")
+PIECES_HERE = (ROOT / "workshop" / "starlight.py").exists()
 PLACEHOLDER = re.compile(r"[<>*{}]|\.\.\.|my-store|my-bakery|my_|stores/<")
 SKIP_DIRS = {".venv", ".git", "__pycache__", "node_modules", ".pytest_cache"}
 # Made while you work (and gitignored), so a fresh clone doesn't have them yet.
@@ -75,7 +81,7 @@ def check_paths(text: str) -> list[str]:
             if PLACEHOLDER.search(word) or "://" in word or "=" in word:
                 continue
             if word.startswith(TOP):
-                if word.rstrip("/") not in RUNTIME and not (ROOT / word.rstrip("/")).exists():
+                if word.rstrip("/") not in RUNTIME and not (ROOT / word.rstrip("/")).exists() and not (word.startswith(ART) and not PIECES_HERE):
                     out.append(f"`{word}`: no such file or folder")
             elif re.fullmatch(r"[\w-]+\.(py|md|yaml|json|jsonl|csv|patch|html|js|css)", word):
                 if word not in {Path(r).name for r in RUNTIME} and not files_named(word):

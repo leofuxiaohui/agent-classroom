@@ -3,7 +3,7 @@
 // on LinkedIn, Post on X, Post on Bluesky. Each is a plain link to that site's own share page, so no script of theirs
 // runs on ours, and a post shows its share picture there (web/og, scripts/make_og.py). The blog inlines this file
 // (seo.SHARE_JS); a unit page loads it (server.py). seo.share_links draws the same links for the post's end row.
-// A page may add its own items at the top (opt.more: [{icon, label, run}], the Starlight Tree's Save picture): then a
+// A page may add its own items at the top (opt.more: [{icon, label, run}], the Gesture Tree's Save picture): then a
 // phone opens the menu too, with Share link… for its sheet.
 (() => {
   if (window.Share) return;

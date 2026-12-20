@@ -2617,10 +2617,10 @@ def blog_post(slug: str, request: Request):
 # Pages worth finding, besides the blog: the front door, the course map, each unit, the glossary and the free tools.
 # The Help desk, CRM, Traces, Monitor and Review are tools with made-up data, so they stay out of the sitemap.
 def public_pages() -> list[str]:
-    from workshop import learn  # here, so this module loads without the course
+    from workshop import art, learn  # here, so this module loads without the course
     return ["/", "/units", "/learn/plan", *(f"/learn/{k}" for k, _ in learn.LESSONS), "/agent",
             *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/detective", "/tools/chef",
-            "/art", "/art/starlight-tree", "/art/christmas-card", "/art/paper-wonderland"]
+            "/art", *(p for p, *_ in art.PIECES if p.startswith("/"))]
 
 
 # The store (Copper Pot, made up) and its help articles: crawlers may read them and follow their links, but they stay

@@ -18,9 +18,12 @@ The events are kept 90 days; then the sweep folds them into daily totals with no
 The owner reads it all, with Vercel's numbers, in one report (a private script, like the playbooks).
 """
 import contextvars
+import hashlib
 import os
 import re
 from datetime import datetime, timezone
+from functools import lru_cache
+from pathlib import Path
 
 from . import cloud, hosted
 from .config import ROOT
@@ -34,6 +37,7 @@ CLIENT = {
     "unit_done": "a unit's final check passed for the first time",
     "js_error": "an error in the page's script: the message and where, cut short",
     "vitals": "page speed, for 1 load in 4: lcp=<ms> cls=<score>",
+    "art": "an action in an Art piece (web/tools/art-track.js): unit is the piece, detail the action's name",
 }
 # What the server adds by itself, from the request it answered: (method, path pattern, name, which statuses count).
 SERVER = [
@@ -78,8 +82,16 @@ def tags() -> str:
     if not COUNTED.get():
         return ""
     vercel = ' data-vercel' if os.environ.get("VERCEL") else ""
-    v = int((ROOT / "web" / "telemetry.js").stat().st_mtime)
-    return f'<script src="/static/telemetry.js?v={v}"{vercel}></script>'
+    f = ROOT / "web" / "telemetry.js"
+    st = f.stat()
+    return f'<script src="/static/telemetry.js?v={_sha1(str(f), st.st_mtime_ns, st.st_size)[:10]}"{vercel}></script>'
+
+
+@lru_cache(maxsize=8)
+def _sha1(path: str, _mtime: int, _size: int) -> str:
+    """The file's sha1, as server.asset() stamps a file: its time was the same for every file on Vercel (?v=1540000000),
+    so the script was never kept and every page asked the function for it again (2026-12-20)."""
+    return hashlib.sha1(Path(path).read_bytes()).hexdigest()
 
 
 def _who(request) -> str:

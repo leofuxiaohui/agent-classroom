@@ -208,8 +208,11 @@ def test_each_path_has_the_home_pages_icon_and_says_who_its_for_on_hover():
 
 def test_a_first_visit_gets_kais_tour():  # the owner, 2026-12-20: the store's tour look on the Roadmap, on a first visit
     tour = SRC.split("window.PAGE_TOUR = {", 1)[1].split("] };", 1)[0]
-    assert '"tour.units"' in tour and tour.count("title:") == 4, "four cards: the path, Start, the roadmap, Ask Kai"
-    assert '{ at: "#un-path"' in tour and '[$(".un-next")]' in tour and '#un-list .un-stop' in tour and '[$("#kai-open")]' in tour
+    assert '"tour.units"' in tour and tour.count("title:") == 3, "three cards: Start, the roadmap, Ask Kai"
+    assert '"#un-path"' not in tour and '[$(".un-next")]' in tour and '#un-list .un-stop' in tour and '[$("#kai-open")]' in tour
+    assert tour.index('[$(".un-next")]') < tour.index("#un-list .un-stop") < tour.index('[$("#kai-open")]'), \
+        "Start first (the owner, 2026-12-20): the visitor pressed Start, and the path is a line on that card"
+    assert "path()" in tour, "the Start card names the path that's picked, not a fixed one"
     assert SRC.index("window.PAGE_TOUR") < SRC.index("const P = window.PATH"), "set before tour.js loads"
     seen = SRC.split("window.PAGE_TOUR", 1)[0]
     assert '"learn.last"' in seen and '"learn.done."' in seen and 'localStorage.setItem("tour.units", "1")' in seen, \

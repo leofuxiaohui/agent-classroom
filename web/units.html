@@ -221,11 +221,12 @@
     if (localStorage.getItem("learn.last") || Object.keys(localStorage).some((k) => k.startsWith("learn.done."))) localStorage.setItem("tour.units", "1");
   } catch {}
   const $ = (s) => document.querySelector(s);
+  // Start comes first: the visitor pressed Start the free course, and the path is already picked for them, so it's one
+  // line on that card, not a card of its own (the owner, 2026-12-20: "Start first", three cards).
+  const path = () => $("#un-path [aria-checked='true'] .un-pn b")?.textContent || "AI Product Builder";
   window.PAGE_TOUR = { key: "tour.units", name: "Roadmap tour", steps: [
-    { at: "#un-path", point: "Pick your path", title: "Your path",
-      say: "Three paths, from about 2 hours to about 11. <b>AI Product Builder</b> is picked for you: change it any time." },
     { at: () => [$(".un-next")], point: "Start here", title: "Your first unit",
-      say: "Press <b>Start</b>. Each lesson is a short read, a try and a check." },
+      say: () => `Press <b>Start</b>. Each lesson is a short read, a try and a check. You're on the <b>${path()}</b> path: change it above any time.` },
     // the five stages' headings on a laptop, so the card has room beside them; a phone's folded groups have none
     { at: () => { const st = [...document.querySelectorAll("#un-list .un-stop")].filter((e) => e.offsetWidth); return st.length ? st : [$("#un-list")]; },
       point: "Every unit, in order", title: "Your roadmap",

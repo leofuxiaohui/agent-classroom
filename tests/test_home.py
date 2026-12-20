@@ -74,7 +74,12 @@ def test_internal_links_resolve():  # D1
     client = TestClient(server.app)
     paths = sorted({p for p in re.findall(r'href="(/[^"#?]*)', WORDS)})
     assert paths, "the page links into the site"
-    bad = [p for p in paths if client.get(p).status_code != 200]
+    def opens(path):  # here, or on another site: the course's public copy sends an Art piece to agentclassroom.dev
+        r = client.get(path, follow_redirects=False)
+        while r.is_redirect and r.headers["location"].startswith("/"):
+            r = client.get(r.headers["location"], follow_redirects=False)
+        return r.status_code == 200 or (r.is_redirect and "://" in r.headers["location"])
+    bad = [p for p in paths if not opens(p)]
     assert not bad, f"HOME_SOP D1: these links don't open: {bad}"
 
 
@@ -630,7 +635,7 @@ def test_a_tap_on_penny_gets_a_move_and_a_line():  # D11: the owner, 2026-12-20 
     assert '<small class="ld-poke" id="ld-poke" hidden></small></span>' in HTML, "the bubble sits inside her face, beside her"
     tap = HTML.split('face.addEventListener("click", () => {', 1)[1].split("\n  });", 1)[0]
     assert "if (busy || talking) return;" in tap, "she doesn't play while she answers"
-    assert 'if (dozing) setPose("wave", 0, true);' in tap and "Oh! I'm awake." in tap
+    assert 'if (dozing) { idle.wake(); setPose("wave", 0, true); }' in tap and "Oh! I'm awake." in tap  # wake(): a fresh nap deadline
     assert "if (!still.matches) {" in tap, "less motion: the bubble only"
     assert 'MOVES = ["g-hop", "g-tilt", "g-wiggle", "g-squish"]' in HTML and "taps >= 5" in tap and '"g-spin"' in tap
     for g in ("g-squish", "g-spin"):
@@ -685,8 +690,8 @@ def test_the_path_hours_add_up():  # B4: each path's time is worked out from the
         assert abs(lo - want[0] / 60) <= 0.5 and abs(hi - want[1] / 60) <= 0.5, \
             f"HOME_SOP B4: {name} says {said!r}; the units add up to {want[0] / 60:.1f} to {want[1] / 60:.1f} h"
     times = {re.sub(r"<[^>]+>", "", t): h for t, h in re.findall(r"<div><dt>(.*?)</dt><dd>([^<]+)</dd></div>", section("curriculum"))}
-    assert times == {"★ Core path": "About 2 hours", "Basic certificate · Units 0 to 15": "About 5½ hours",
-                     "Advanced certificate · all 25 units": "About 11 hours"}, times
+    assert times == {"★ Core path 11 ★ units": "About 2 hours", "Basic certificate Units 0 to 15": "About 5½ hours",
+                     "Advanced certificate Units 0 to 24": "About 11 hours"}, times
     assert abs(basic / 60 - 5.5) <= 0.5 and abs(core / 60 - 2) <= 0.5
     assert [t for t, _ in PATHS] == list(times.values()), "HOME_SOP B4: each path's time is one of the journey's three (2026-12-11)"
 
@@ -769,7 +774,7 @@ def test_headings_share_one_edge():  # G7
 def test_the_top_bar_links_the_site_pages():  # D7: one section link, then Playground, Art, Blog, About me and the GitHub mark; the rest in the menu and the footer
     import seo
     site = re.search(r'<span class="ld-site">(.*?)</span></nav>', HTML, re.S).group(1)
-    assert re.findall(r'<a [^>]*href="([^"]+)"', site) == ["/tools", "/tools/rag", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/roi", "/tools/detective", "/tools/chef", "/art", "/art/starlight-tree", "/art/christmas-card", "/art/paper-wonderland", "/blog", "/about", seo.REPO], \
+    assert re.findall(r'<a [^>]*href="([^"]+)"', site) == ["/tools", "/tools/rag", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/roi", "/tools/detective", "/tools/chef", "/art", "/art/gesture-tree", "/art/christmas-card", "/art/paper-wonderland", "/blog", "/about", seo.REPO], \
         "HOME_SOP D7: Playground and Art (each with its box), Blog, About me, then the course's code"
     assert '<a href="/about">About me</a>' in site, "HOME_SOP D7: the link says About me (the owner's words)"
     gh = re.search(r'<a class="ld-gh"[^>]*>(.*?)</a>', site, re.S)
@@ -777,7 +782,7 @@ def test_the_top_bar_links_the_site_pages():  # D7: one section link, then Playg
         "HOME_SOP D7: the GitHub mark alone, with a name a screen reader says (the owner, 2026-12-11)"
     assert '<symbol id="i-github" viewBox="0 0 16 16">' in HTML and ".ld-ghi { width: 20px; height: 20px; fill: currentColor; stroke: none; }" in HTML
     menu = re.search(r'<details class="ld-menu"[^>]*>(.*?)</details>', HTML, re.S).group(1)
-    assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/tools", "/tools/rag", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/roi", "/tools/detective", "/tools/chef", "/art", "/art/starlight-tree", "/art/christmas-card", "/art/paper-wonderland", "/blog", "/about", "/units"], \
+    assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/tools", "/tools/rag", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/roi", "/tools/detective", "/tools/chef", "/art", "/art/gesture-tree", "/art/christmas-card", "/art/paper-wonderland", "/blog", "/about", "/units"], \
         "HOME_SOP D7: the phone menu: Playground and Art (each list folded), Blog, About me and the mark in one row, then the course button (the owner, 2026-12-19: no Glossary)"
     foot = re.search(r'<footer class="ld-foot">(.*?)</footer>', HTML, re.S).group(1)
     assert re.findall(r'<a [^>]*href="([^"]+)"', foot)[:6] == ["#how-it-works", "/tools", "/art", "/blog", "/about", seo.REPO], \
@@ -803,7 +808,7 @@ def test_the_ui_review_fixes_hold():  # Known traps, D2: a p's own class outrank
     phone = css[css.index("@media (max-width: 760px)"):]
     assert ".ld-chips button, .ld-chips.more button { min-height: 44px; }" in phone and ".ld .ld-units a { min-height: 44px; }" in phone, "taps of 44 px on a phone"
     assert "min-height: 44px; padding: 0 12px; font-size: 15px" in css, "the menu's links are 44 px"
-    assert '<span class="ld-nw">· all 25 units</span>' in HTML and "text-wrap: balance; } .ld-nw { white-space: nowrap; }" in css  # hands-on's line was cut (2026-12-20)
+    assert '<span class="ld-nw">Units 0 to 24</span>' in HTML and ".ld-times .ld-nw { display: block;" in css  # hands-on's line was cut (2026-12-20)
 
 
 def test_the_papercut_review_fixes_hold():  # G8, G9, D2, D6, D8, D9: the second UI review (2026-12-11)
@@ -859,8 +864,8 @@ def test_a_tablet_gets_the_phone_layout():  # D6, G8, A6 (2026-12-14): 761 to 10
     assert ".ld-try-head { display: grid;" in tab and ".ld-try-head .ld-who small { grid-column: 2 / 4; grid-row: 2;" in tab, \
         "HOME_SOP G8: below 1000 Service agent at Copper Pot gets its own line, under her name and pill"
     times = re.search(r"\.ld-times div \{[^}]*\}", css).group(0)
-    assert "flex-wrap: wrap" in times and ".ld-times dd { margin: 0 0 0 auto;" in css, \
-        "HOME_SOP G8: at any width a certificate's hours go under its name when they don't fit, never its '· Units' half"
+    assert "flex-wrap: nowrap" in times and ".ld-times dd { margin: 0 0 0 auto;" in css, \
+        "HOME_SOP G8: every pace row keeps its hours on its name's line, its units on a line under the name"
 
 
 
@@ -894,3 +899,21 @@ def test_the_corner_names_the_site_and_the_page_the_course():  # C4
     assert f"<p>{line}</p>" in foot, \
         "HOME_SOP C4: the footer names the course, in the blog foot's words (the owner, 2026-12-11)"
     assert line.startswith(f"{seo.COURSE_NAME} is a free, hands-on course:") and "home of" not in line
+
+
+def test_the_phone_papercuts_hold():  # A7, D12, G8, G9: the phone review (the owner, 2026-12-20: "all. but no 3A.")
+    from workshop import learn
+    css = HTML[HTML.index("<style>"):HTML.index("</style>")]
+    bar = HTML[HTML.index('<div class="ld-bar" id="ld-bar">'):HTML.index('<header class="ld-top">')]
+    assert 'if ("IntersectionObserver" in window) document.getElementById("ld-bar").classList.add("watch");' in bar \
+        and 'bar.classList.add("watch")' not in HTML, "HOME_SOP A7: the bar waits for the hero's button from the first paint, not after a flash"
+    phone = css[css.index("@media (max-width: 760px)"):]
+    assert ".ld .lv-tline { min-height: 3em; display: grid; align-content: center; }" in phone, \
+        "HOME_SOP D12: on a phone the tabs' line keeps room for two lines, so the window holds still"
+    card = re.search(r"\.ld-path \{[^}]*\}", css).group(0)
+    assert "box-shadow: none" in card and "solid #d8d2c2" in card and "var(--ink)" not in card, "HOME_SOP G9: the path cards are flat, nothing to tap"
+    rows = re.findall(r'<div><dt>([^<]*)<span class="ld-nw">([^<]+)</span></dt><dd>', section("curriculum"))
+    assert rows == [("★ Core path ", f"{len(learn.CORE)} ★ units"), ("Basic certificate ", "Units 0 to 15"),
+                    ("Advanced certificate ", f"Units 0 to {len(learn.UNITS)}")], rows
+    assert ".ld-times .ld-nw { display: block;" in css and "flex-wrap: nowrap" in re.search(r"\.ld-times div \{[^}]*\}", css).group(0), \
+        "HOME_SOP G8: every pace row keeps its hours on its name's line, its units under the name"

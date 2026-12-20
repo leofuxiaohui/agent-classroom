@@ -18,7 +18,7 @@ The poses come in two groups, `IDLE` and `WORKING` in `web/widget.js`, and the c
 |---|---|---|
 | idle | `wave` | a brief reaction to a plain text answer |
 | idle | `peek` | rests her paws and watches with a small smile from the first frame of each idle period |
-| idle | `doze` | sleeps against a red clock after 20 seconds of idle time, until typing or a new request |
+| idle | `doze` | sleeps against a red clock after 20 seconds of idle time, until a tap on her, typing or a new request |
 | idle | `glance` | while the mic listens, during a spoken reply or while she gets you a person |
 | idle | `thumbs-up` | an answer that looked up your orders or returns |
 | idle | `bulb-wave` | an answer from the help center (it blinks: `bulb-wave-blink.webp`, and the bulb glows) |
@@ -39,8 +39,10 @@ means it. Where a pose says nothing, she varies it so the others get seen too: `
 them for a plain text answer (`done`), the guess for anything else (`working`) and a plain spoken answer (`rest`).
 
 On the home page, chat button and open chat, `pennyIdle` in `web/faces.js` keeps Penny in `peek`
-for 20 seconds before switching to `doze`. Her sleep has no timer. Opening or closing the
-chat, focusing the empty input and switching tabs all preserve that wait. Typing wakes her to read.
+for 20 seconds before switching to `doze`. Her sleep has no timer. Closing the chat, focusing
+the empty input and switching tabs all preserve that wait. Typing wakes her to read. A tap on her
+wakes her with a hop and a fresh 20 seconds (`wake()`): on the home page, on her chat button (which
+opens the chat with her awake), on the Agent page's Test pill and at the top of the open chat.
 Starting a request or a voice chat also takes priority. With reduced motion the portrait changes
 once at the deadline, without the blinks or small movements.
 

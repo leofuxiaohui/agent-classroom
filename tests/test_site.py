@@ -1605,6 +1605,29 @@ def test_penny_comes_alive_while_she_waits(api):
         assert f".cl-owl.{g}[data-motion=\"idle\"] .cl-owl-b" in moving, g
     assert '.cl-owl[data-motion="read"] .cl-owl-b { animation: owl-lean' in moving
 
+
+def test_a_tap_wakes_penny_from_her_nap():
+    """The owner, 2026-12-20: "when penny sleeps, users tap her and wake her up". pennyIdle's wake() starts a fresh
+    20 seconds; without it the nap's deadline stayed past and idle.pose() kept saying doze, so on the home page she
+    said "Oh! I'm awake." and slept on. On the store her button, the bench's button and the top of the chat wake her
+    with a hop (none with less motion), and each still does its own job: open the chat, or show how she decided."""
+    faces = (ROOT / "web" / "faces.js").read_text(encoding="utf-8")
+    wake = faces.split("function wake() {")[1].split("\n  }")[0]
+    assert "clearTimeout(timer)" in wake and "deadline = 0" in wake and "wait(true)" in wake
+    assert "return { wait, pose, wake };" in faces
+    widget = (ROOT / "web" / "widget.js").read_text(encoding="utf-8")
+    assert 'const asleep = (el) => !!eyes && el?.dataset.pose === "doze";' in widget
+    hop = widget.split("const hop = () => {")[1].split("\n  };")[0]
+    assert "prefers-reduced-motion: reduce" in hop and 'owl.classList.add("g-hop")' in hop
+    launch = widget.split('launch.addEventListener("click", () => {')[1].split("\n  });")[0]
+    assert "open && asleep(launch)" in launch and "idle.wake()" in launch and "toggle(open)" in launch
+    assert launch.index("idle.wake()") < launch.index("toggle(open)"), "awake before the chat opens, so it opens on peek"
+    me = widget.split('me.addEventListener("click", (e) => {')[1].split("\n  });")[0]
+    assert "if (asleep(owl)) { idle.wake(); rest(); hop(); }" in me and "openHow()" in me
+    fab = widget.split('fab.addEventListener("click", () => {')[1].split("\n    });")[0]
+    assert "asleep(fab)" in fab and "idle.wake()" in fab and "toggle(true)" in fab
+
+
 def test_penny_shrinks_to_one_row_once_you_scroll_into_the_chat():
     """The chat's header: Penny is full size at the top of the conversation and one small row (owl beside the pill)
     once you've scrolled into it, so answers get the room. The log keeps the full header's padding (--cl-top isn't

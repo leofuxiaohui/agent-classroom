@@ -27,10 +27,14 @@ import pytest
 # The maintainer's playbooks and UAT scripts (COURSE_SOP.md, scripts/uat/, ...) aren't in the public copy of the course
 # (scripts/publish.py). A test marked private reads one of them, so it runs only where they are.
 MAINTAINER = (Path(__file__).resolve().parent.parent / "COURSE_SOP.md").exists()
+# The Art pieces (the Gesture Tree, the card maker, Paper Wonderland) have their own public repos, so the public copy of the
+# course leaves them out (scripts/publish.py). A test marked art opens one of them, so it runs only where they are.
+ART = (Path(__file__).resolve().parent.parent / "workshop" / "starlight.py").exists()
 
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "private: reads a maintainer-only file; skipped in the public copy")
+    config.addinivalue_line("markers", "art: opens an Art piece, which has its own repo; skipped in the public copy")
 
 
 # The slowest tests, by --durations (2026-12-15): first in line, so a parallel run (`-n auto`, as the pre-push hook
@@ -45,6 +49,11 @@ def pytest_collection_modifyitems(config, items):
         skip = pytest.mark.skip(reason="reads a maintainer-only file (not in the public copy)")
         for item in items:
             if "private" in item.keywords:
+                item.add_marker(skip)
+    if not ART:
+        skip = pytest.mark.skip(reason="opens an Art piece (each has its own repo, not the course's copy)")
+        for item in items:
+            if "art" in item.keywords:
                 item.add_marker(skip)
 
 

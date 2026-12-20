@@ -280,6 +280,12 @@
     else if (canIdle()) rest();
   });
   idle.wait(!!eyes && !bench);
+  // Tap her while she sleeps, on her button or at the top of the chat, and she wakes with a hop: a fresh 20 seconds.
+  const asleep = (el) => !!eyes && el?.dataset.pose === "doze";
+  const hop = () => {
+    if (!owl || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    owl.classList.remove(...GESTURES); void owl.offsetWidth; owl.classList.add("g-hop");
+  };
   // Only the awake, idle portrait takes a small gesture.
   owl?.addEventListener("animationend", () => owl?.classList.remove(...GESTURES));
   (function gesture() {
@@ -558,7 +564,12 @@
     window.dispatchEvent(new CustomEvent("chat-toggle", { detail: { open } }));  // the Help desk's You / Support switch follows it
   }
   function showMenu(open) { menu.hidden = !open; $("cl-more").setAttribute("aria-expanded", open); }
-  launch.addEventListener("click", () => toggle(!panel.classList.contains("open")));
+  launch.addEventListener("click", () => {
+    const open = !panel.classList.contains("open"), woke = open && asleep(launch);
+    if (woke) idle.wake();
+    toggle(open);
+    if (woke) hop();
+  });
   $("cl-close").addEventListener("click", () => toggle(false));
   $("cl-more").addEventListener("click", (e) => { e.stopPropagation(); showMenu(menu.hidden); });
   document.addEventListener("click", (e) => { if (!menu.contains(e.target)) showMenu(false); });
@@ -634,6 +645,7 @@
   }
   me.addEventListener("click", (e) => {  // open on her latest answer; open on an older one: switch to the latest
     e.stopPropagation();
+    if (asleep(owl)) { idle.wake(); rest(); hop(); }
     if (howOpen !== null && howOpen === latest()) closeHow(); else openHow();
   });
   // Add to cart on a product card: the product page's own button, for the customer you're signed in as.
@@ -870,7 +882,12 @@
     // On a phone the bench card sits below the lesson, so a pill with her face floats above the tabs and opens her
     // from anywhere on the page. It steps aside while the card's own Test button is in view.
     fab.innerHTML = `${face(bot, { size: "xs", pose: greeting })}<span>Test ${esc(bot)}</span>`;
-    fab.addEventListener("click", () => { checkSwitches(); toggle(true); });
+    fab.addEventListener("click", () => {
+      const woke = asleep(fab);
+      if (woke) idle.wake();
+      checkSwitches(); toggle(true);
+      if (woke) hop();
+    });
     document.body.append(fab);
     if (go) new IntersectionObserver(([e]) => fab.classList.toggle("near", e.isIntersecting)).observe(go);
     matchMedia(FULL).addEventListener("change", () => toggle(!Sheet.covers(FULL), false));

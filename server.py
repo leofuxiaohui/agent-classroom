@@ -92,6 +92,11 @@ def dark_sheet(name: Literal["dark.css", "skins.css"], v: str = ""):
 # this, every page checked each of its 20 to 60 files again with the Python function: the Dark sheet alone held up
 # a lesson's first paint by half a second on agentclassroom.dev (2026-12-18).
 KEEP = "public, max-age=31536000, s-maxage=31536000, immutable"
+EDGE = "max-age=31536000"  # Vercel's CDN alone reads Vercel-CDN-Cache-Control; the browser never sees it
+# The phone's tab bar and a tab's pages (Website, CRM, Help desk): Chrome fetches the page the moment a finger lands on
+# its link (eagerness moderate), not when it lifts, so the page is on its way before the tap ends. Others ignore it.
+PREFETCH = ('<script type="speculationrules">{"prefetch": [{"where": {"selector_matches": ".tabs a, .seg a"}, '
+            '"eagerness": "moderate"}]}</script>')
 
 
 @functools.lru_cache(maxsize=1024)
@@ -129,6 +134,11 @@ async def fresh_static(request, call_next):
             resp.headers["Cache-Control"] = KEEP
         else:
             resp.headers.setdefault("Cache-Control", "no-cache")
+            if resp.status_code in (200, 304):
+                # The browser still checks it on every load, but against Vercel's CDN, which keeps it for this deploy
+                # (each deploy has its own cache): Penny's 17 poses, the faces and the badges each asked the Python
+                # function on every page, 100 to 200 ms apiece, behind every tap on a phone's tab bar (2026-12-20).
+                resp.headers["Vercel-CDN-Cache-Control"] = EDGE
     if seo.kept_out(request.url.path):  # the made-up store: read, followed, never listed (seo.STORE)
         resp.headers["X-Robots-Tag"] = seo.NOINDEX
     return resp
@@ -422,7 +432,7 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
     return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>{html.escape(title)} · {store if active == "/shop" else APP_NAME}</title>{meta}
-{SHOP_ICON if active == "/shop" else seo.FAVICON}{SSR}<link rel="stylesheet" href="{asset("style.css")}">{script}{telemetry.tags()}</head><body class="{body_class}">
+{SHOP_ICON if active == "/shop" else seo.FAVICON}{SSR}<link rel="stylesheet" href="{asset("style.css")}">{script}{telemetry.tags()}{PREFETCH}</head><body class="{body_class}">
 <aside class="side"><div class="side-top"><a class="side-brand" href="/" title="Home">{APP_NAME}</a>
 <button type="button" class="side-look" id="look-open" aria-pressed="false" title="Dark look"><svg viewBox="0 0 24 24" aria-hidden="true">{_ICON["look"]}</svg><span class="sr">Dark look</span></button></div>
 <a class="side-xp" id="side-xp" href="/you" title="Your progress"></a>
@@ -963,7 +973,8 @@ def scorecard_page():
 # Short links for the owner's profiles: each one opens the home page tagged with its channel, so the usage report can
 # tell those visits apart (web/telemetry.js reads utm_source; an app's own browser often sends no referrer). A 302, not
 # a 301, so a browser never keeps the target and a link can point somewhere else later. /reel is the Instagram bio's.
-SHORT_LINKS = {"reel": "instagram", "ig": "instagram", "xhs": "rednote", "x": "x", "li": "linkedin", "yt": "youtube"}
+SHORT_LINKS = {"reel": "instagram", "ig": "instagram", "xhs": "rednote", "x": "x", "li": "linkedin", "yt": "youtube",
+               "tt": "tiktok", "tiktok": "tiktok"}
 
 
 def _short_link(source: str):

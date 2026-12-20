@@ -34,6 +34,7 @@ the tools, the guardrails) so a unit shows what really happens, one part at a ti
 """
 import ast
 import dataclasses
+import fnmatch
 import functools
 import json
 import re
@@ -548,6 +549,12 @@ def _release() -> str:
     return out.strip() if out and out.strip() else "main"
 
 
+def _matches(rel: str, pattern: str) -> bool:
+    """publish.py's rule for an entry with a * in it: the path's first parts match it (web/tools/card* takes
+    web/tools/card.js and anything in a folder web/tools/card-notes/)."""
+    return fnmatch.fnmatchcase("/".join(rel.split("/")[:pattern.count("/") + 1]), pattern)
+
+
 @functools.lru_cache(maxsize=1)
 def _published() -> frozenset[str] | None:
     """The files the public repo holds, as far as this copy can tell: what git tracks, less what scripts/publish.py
@@ -569,7 +576,7 @@ def _published() -> frozenset[str] | None:
     for rel in tracked.split("\0"):
         if not rel or (keep is not None and rel.split("/")[0] not in keep):
             continue
-        if not any(rel == p or rel.startswith(p + "/") for p in private):
+        if not any(rel == p or rel.startswith(p + "/") or ("*" in p and _matches(rel, p)) for p in private):
             out.add(rel)
     return frozenset(out)
 

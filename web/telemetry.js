@@ -4,7 +4,8 @@
 // waits, never retries, and keeps no cookie or id of its own. The events are named in telemetry.CLIENT on the server.
 // On Vercel (data-vercel) it also loads Vercel Web Analytics' page-view script, which keeps no cookies either.
 (() => {
-  if (navigator.webdriver || window.track) return;
+  // A page with an element id="track" (the tree's song name, the help desk) has a window.track of its own: that's not us.
+  if (navigator.webdriver || typeof window.track === "function") return;
   const me = document.currentScript;
   const send = (n, p = {}) => {
     try {
