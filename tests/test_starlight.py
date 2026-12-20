@@ -76,11 +76,14 @@ def test_a_shared_link_carries_the_tree_and_only_plain_words():
     got = mine_in_node("""
       const url = m.link({theme: "berry", count: 9, words: "Merry Christmas, Mom", density: 2000});
       const fw = m.link({theme: "pine", count: 6, words: "", fireworks: 75});
-      return {url, fw, fwBack: m.fromLink(fw.split("#")[1]), back: m.fromLink(url.split("#")[1]), bad: m.fromLink("#c=red&g=13&m=%0A%0A&f=60"),
+      const off = m.link({theme: "pine", count: 6, words: "", fireworks: 0}), few = m.link({theme: "pine", count: 6, words: "", fireworks: 25});
+      return {url, fw, off, few, offBack: m.fromLink(off.split("#")[1]), fwBack: m.fromLink(fw.split("#")[1]), back: m.fromLink(url.split("#")[1]), bad: m.fromLink("#c=red&g=13&m=%0A%0A&f=60"),
               long: m.clean("x".repeat(60)), lines: m.clean("  Merry\\n\\tChristmas  "), plain: m.link({theme: "pine", count: 6, words: ""})};""")
     assert got["url"] == "https://agentclassroom.dev/art/starlight-tree#c=berry&g=9&m=Merry+Christmas%2C+Mom"
     assert got["back"] == {"theme": "berry", "count": 9, "words": "Merry Christmas, Mom"}
-    assert got["fw"].endswith("#c=pine&g=6&f=75") and got["fwBack"]["fireworks"] == 75, "fireworks ride along when on"
+    assert got["fw"].endswith("#c=pine&g=6&f=75") and got["fwBack"]["fireworks"] == 75, "fireworks ride along"
+    assert got["few"].endswith("#c=pine&g=6"), "the usual Few needs no f="
+    assert got["off"].endswith("#c=pine&g=6&f=0") and got["offBack"]["fireworks"] == 0, "Off travels too"
     assert got["bad"] == {}, "a color, count, fireworks step or greeting the tree doesn't have is left out"
     assert got["long"] == "x" * 40 and got["lines"] == "Merry Christmas"
     assert got["plain"].endswith("#c=pine&g=6"), "no greeting, no m="
@@ -97,9 +100,11 @@ def test_the_title_is_merry_christmas_until_6_january_then_let_it_snow():
 def test_the_page_has_share_save_picture_the_star_and_a_greeting():
     page = client.get(starlight.PATH).text
     assert "window.Share = {" in page, "the site's share menu is on the page (web/share.js)"
-    for needle in ('id="share"', 'id="star"', 'id="greet"', '<dialog id="greeting-box"', 'maxlength="40"',
-                   '<input id="ownWords" type="text" maxlength="40"', 'id="fireworks" type="range" min="0" max="100" step="25" value="0"'):
+    for needle in ('id="share"', 'id="star"', '<span id="words" role="button" tabindex="0"', '<dialog id="greeting-box"', 'maxlength="40"',
+                   '<input id="ownWords" type="text" maxlength="40"', 'id="fireworks" type="range" min="0" max="100" step="25" value="25"',
+                   '<select id="tune">'):
         assert needle in page, needle
+    assert 'id="greet"' not in page, "no pencil: the title itself opens the greeting (the owner, 2026-12-20)"
     assert 'id="snap"' not in page, "Save picture lives in the Share menu, not a button of its own (the owner, 2026-12-20)"
     js = (TOOLS / "starlight.js").read_text(encoding="utf-8")
     assert 'more: [save]' in js and 'label: "Save picture"' in js
@@ -141,3 +146,37 @@ def test_fireworks_go_off_behind_the_tree_and_on_a_tap():
     js = (TOOLS / "starlight.js").read_text(encoding="utf-8")
     assert "redraw.launch(event.clientX - r.left, event.clientY - r.top);" in js
     assert '"fireworks"' in js.split("const RANGES")[1].split("\n")[0], "kept with the other settings"
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node to read the carols")
+def test_the_music_box_plays_six_carols_in_whole_bars():
+    """The owner picked the classic five and Joy to the World (2026-12-20): every bar but a pickup fills its meter."""
+    out = subprocess.run(["node", "--input-type=module", "-e",
+        f"const m = await import({json.dumps((TOOLS / 'starlight-music.js').as_uri())});"
+        "console.log(JSON.stringify(m.SONGS.map(s => [s.name, m.bars(s).map(b => b.length)])));"],
+        capture_output=True, text=True, encoding="utf-8", check=True)
+    songs = json.loads(out.stdout)
+    assert [n for n, _ in songs] == ["Jingle Bells", "We Wish You a Merry Christmas", "Deck the Halls", "O Christmas Tree",
+                                     "Silent Night", "Joy to the World"]
+    for name, lengths in songs:
+        meter = max(lengths)
+        assert meter in (3, 4) and all(n == meter for n in lengths if n != 1), (name, lengths)   # 1: a pickup bar
+    js = (TOOLS / "starlight.js").read_text(encoding="utf-8")
+    assert '<option value="-1">All carols, in turn</option>' in js and "tree.tune = Number" in js
+
+
+def test_few_fireworks_only_where_tapped_and_the_picture_has_no_credit_line():
+    scene = (TOOLS / "starlight-scene.js").read_text(encoding="utf-8")
+    assert "if (moving && state.fireworks > 25 && elapsed >= nextShell)" in scene, "Few: none go off on their own"
+    mine = (TOOLS / "starlight-mine.js").read_text(encoding="utf-8")
+    assert "agentclassroom.dev" not in mine, "a saved picture carries no watermark (the owner, 2026-12-20)"
+    assert "if (s.v !== 2) delete s.fireworks;" in mine, "an old saved Off was only the old start, so Few wins"
+
+
+def test_on_a_tv_the_buttons_fade_and_full_screen_hides_them_at_once():
+    css = (TOOLS / "starlight.css").read_text(encoding="utf-8")
+    assert "#night.idle :is(.top, .bottom) { opacity: 0; pointer-events: none; }" in css
+    assert "#night.idle, #night.idle * { cursor: none; }" in css
+    js = (TOOLS / "starlight.js").read_text(encoding="utf-8")
+    assert "idleTimer = setTimeout(rest, 5000);" in js
+    assert "await $(\"night\").requestFullscreen(); rest(true);" in js

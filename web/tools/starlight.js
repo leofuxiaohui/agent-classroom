@@ -1,12 +1,12 @@
 import {scene} from "./starlight-scene.js";
-import {music} from "./starlight-music.js";
+import {music, SONGS} from "./starlight-music.js";
 import {handControls} from "./starlight-hands.js";
 import {boxes} from "./starlight-boxes.js";
-import {THEMES, season, greetingFor, clean, saved, keep, fromLink, link, picture} from "./starlight-mine.js";
+import {THEMES, FIREWORKS, season, greetingFor, clean, saved, keep, fromLink, link, picture} from "./starlight-mine.js";
 
 const $ = id => document.getElementById(id);
 const state = {angle:0, theme:"pine", paused:matchMedia("(prefers-reduced-motion: reduce)").matches,
-               hold:false, scattered:false, zoom:100, spin:18, snow:120, density:8000, count:6, fireworks:0, turn:0};
+               hold:false, scattered:false, zoom:100, spin:18, snow:120, density:8000, count:6, fireworks:25, turn:0};
 // Gifts 1 to 6 hold the Gesture Tree's pictures and wear its box colors (tree.js; captions as in
 // workshop/gesture_tree.GIFTS). Gifts 7 to 12, added with the Gifts slider, hold the Starlight Tree's own.
 const fromGestureTree = [
@@ -105,11 +105,33 @@ if (document.fullscreenEnabled) {
   $("expand").onclick = async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
-      else await $("night").requestFullscreen();
+      else { await $("night").requestFullscreen(); rest(true); }   // just the tree, until the mouse moves or a key is pressed
     } catch { say("Full screen isn’t available here."); }
   };
   document.onfullscreenchange = () => label($("expand"), document.fullscreenElement ? "Exit full screen" : "Full screen");
 }
+
+// On a TV: after 5 s with no mouse, touch or key, the buttons, the hint and the cursor fade (starlight.css).
+// A move of a few pixels counts, not the still pointer a browser reports when the page changes under it.
+let idleTimer, quietUntil = 0, lastX, lastY;
+function wake() {
+  $("night").classList.remove("idle");
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(rest, 5000);
+}
+function rest(now) {
+  const busy = document.querySelector("#night dialog[open], .sh-pop") || document.activeElement?.matches("input, select, textarea");
+  if (busy && !now) return wake();
+  if (now) quietUntil = performance.now() + 700;
+  $("night").classList.add("idle");
+}
+addEventListener("pointermove", event => {
+  const moved = lastX === undefined || Math.hypot(event.clientX - lastX, event.clientY - lastY) > 6;
+  lastX = event.clientX; lastY = event.clientY;
+  if (moved && performance.now() > quietUntil) wake();
+}, {capture: true, passive: true});
+for (const type of ["pointerdown", "keydown", "wheel"]) addEventListener(type, wake, {capture: true, passive: true});
+wake();
 
 function zoom(value) {
   $("zoom").value = value;
@@ -184,11 +206,20 @@ const sound = music((playing,error) => {
     $("track").textContent = error;
     if (!$("controls").open) say(error);
   }
-});
+}, name => { if (!$("revert").hidden) return; $("track").textContent = "Music box: " + name; });
+// The music box's carols: all of them in turn, or one again and again (kept with the other settings).
+$("tune").innerHTML = '<option value="-1">All carols, in turn</option>' +
+  SONGS.map((song, i) => `<option value="${i}">${song.name}</option>`).join("");
+$("tune").onchange = () => {
+  sound.choose(Number($("tune").value));
+  if ($("revert").hidden) $("track").textContent = "Music box: " + SONGS[Math.max(0, Number($("tune").value))].name;
+  persist();
+};
 $("music").onclick = $("play").onclick = sound.toggle;
 $("song").onclick = () => $("audioFile").click();
 function setSong(file) {
-  $("track").textContent = file?.name || "Music box";
+  $("track").textContent = file?.name || "Music box: " + SONGS[Math.max(0, Number($("tune").value))].name;
+  $("tune").disabled = !!file;
   $("revert").hidden = !file;
   $("audioFile").value = "";
   sound.setFile(file);
@@ -219,6 +250,8 @@ $("reset").onclick = () => {
     input.value = input.defaultValue;
     input.oninput();
   }
+  $("tune").value = -1;
+  sound.choose(-1);
   setSong(null);
   setWords("");
   persist();
@@ -232,6 +265,7 @@ let restoring = true;
 function myTree() {
   const tree = {theme: state.theme, words: state.words};
   for (const id of RANGES) tree[id] = $(id).valueAsNumber;
+  tree.tune = Number($("tune").value);
   return tree;
 }
 // Any change is kept; a tree opened from someone's link becomes the visitor's own from then on.
@@ -260,8 +294,8 @@ $("ownWords").oninput = () => { setWords($("ownWords").value, true); persist(); 
 $("ownWords").onkeydown = event => { if (event.key === "Enter") $("ownWords").blur(); };
 addEventListener("resize", fitTitle);
 document.fonts?.ready.then(fitTitle);
-$("words").onclick = () => $("greet").click();
-$("greet").onclick = () => {
+$("words").onkeydown = event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); $("words").click(); } };
+$("words").onclick = () => {
   $("greetText").value = state.words;
   $("greetText").placeholder = usual;
   $("greeting-box").showModal();
@@ -276,11 +310,13 @@ function openTree(tree) {
   restoring = true;
   if (THEMES.includes(tree.theme)) theme(tree.theme);
   for (const id of RANGES) if (Number.isFinite(tree[id])) { $(id).value = tree[id]; $(id).oninput(); }
+  if (Number.isInteger(tree.tune) && tree.tune >= -1 && tree.tune < SONGS.length) { $("tune").value = tree.tune; sound.choose(tree.tune); }
+  if ($("revert").hidden) $("track").textContent = "Music box: " + SONGS[Math.max(0, Number($("tune").value))].name;
   setWords(tree.words || "");
   restoring = false;
 }
 openTree({...saved(), ...fromLink()});
-addEventListener("hashchange", () => location.hash && openTree({theme: "pine", count: 6, fireworks: 0, ...fromLink()}));
+addEventListener("hashchange", () => location.hash && openTree({theme: "pine", count: 6, fireworks: FIREWORKS, ...fromLink()}));
 
 // The tree as a picture: the phone's share sheet takes the file, a laptop downloads it.
 async function savePicture() {

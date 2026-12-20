@@ -323,6 +323,7 @@ html[data-kept] body { margin: 0; }
 #maker #letterPreview p:not(:empty) { margin: 12px 0; }
 #maker #backToTree { flex-shrink: 0; font-size: 14px; color: var(--brand); text-decoration: underline; }
 /* Eight styles in two rows of four. */
+#maker #letteringTitle { margin: 14px 0 0; }
 #maker #fonts { margin-top: 8px; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
 #maker #fonts button { min-width: 0; padding-inline: 2px; }
 #maker #fonts span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -714,7 +715,23 @@ body.is-playing { overflow: hidden; overscroll-behavior: none; background: #f5bd
 #playTop > div { display: flex; gap: 10px; align-items: center; pointer-events: auto; }
 #maker #playTop button.cream { padding: 0 17px; height: 44px; white-space: nowrap; }
 #maker #playTop button.cream svg { width: 18px; }
-#maker #playTop #shareCard { background: var(--jam); border-color: var(--jam); color: white; }
+#maker #playTop #sendKeep { background: var(--jam); border-color: var(--jam); color: white; }
+/* The Share menu: everything to send or keep, under the button (the owner, 2026-12-20). */
+#maker .share-hold { position: relative; }
+#maker #shareMenu {
+  position: absolute; z-index: 6; top: calc(100% + 8px); right: 0; width: 238px; padding: 6px;
+  display: grid; gap: 2px; background: #fffaf3; border-radius: 18px;
+  box-shadow: 0 0 0 1px #ecd9cc, 0 14px 34px #5a1a2a33;
+}
+#maker #shareMenu[hidden] { display: none; }
+#maker #shareMenu button {
+  justify-content: flex-start; gap: 11px; width: 100%; height: 46px; padding: 0 12px; border: 0; border-radius: 12px;
+  background: none; color: var(--plum); font: 600 15px/1.1 var(--round); text-align: left; box-shadow: none;
+}
+#maker #shareMenu button:not(:disabled):hover, #maker #shareMenu button:focus-visible { background: #f6e4da; }
+#maker #shareMenu button svg { width: 19px; height: 19px; flex: none; }
+#keepStatus { margin: 2px 0 4px; padding: 0 12px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+#keepStatus:empty { display: none; }
 #maker #themes { display: flex; padding: 4px; gap: 2px; }
 #maker #changeLook { display: none; }
 #maker #themes button { height: 42px; padding: 0 11px 0 8px; gap: 5px; border-radius: 32px; font-size: 13px; white-space: nowrap; }
@@ -728,7 +745,7 @@ body.is-playing { overflow: hidden; overscroll-behavior: none; background: #f5bd
 }
 /* A friend opens the card before anything else; the sender trying Recipient view keeps Back (2026-12-20: a phone had
    no way back until the card was opened). */
-body.awaiting #maker #playTop :is(#shareCard,#download), body.awaiting:not(.sender-view) #maker #playTop #personal { display: none; }
+body.awaiting #maker #playTop .share-hold, body.awaiting:not(.sender-view) #maker #playTop #personal { display: none; }
 body.awaiting #playBottom { bottom: max(22px,env(safe-area-inset-bottom)); }
 #maker #openHint {
   pointer-events: auto; color: white; background: var(--jam); font-size: 16px;
@@ -927,8 +944,6 @@ body.awaiting #playBottom { bottom: max(22px,env(safe-area-inset-bottom)); }
 }
 @media (max-width: 440px) {
   #playTop { left: 8px; right: 8px; }
-  body:not(.visiting) #maker #playTop #download { width: 40px; padding: 0; }
-  body:not(.visiting) #maker #download span { display: none; }
   #maker #dock #replay { width: 44px; }
   #maker #dock #replay span { display: none; }
   #maker #dock #turnPad button { padding: 0 8px; }
@@ -939,8 +954,8 @@ body.awaiting #playBottom { bottom: max(22px,env(safe-area-inset-bottom)); }
   body.visiting #maker #playTop #personal svg { display: none; }
 }
 @media (max-width: 374px) {
-  #maker #playTop #shareCard { width: 40px; padding: 0; }
-  #maker #shareCard span { display: none; }
+  #maker #playTop #sendKeep { width: 40px; padding: 0; }
+  #maker #sendKeep span { display: none; }
 }
 @media (max-width: 360px) {
   #maker #playTop .play-right { gap: 4px; }

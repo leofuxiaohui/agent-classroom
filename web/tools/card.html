@@ -43,8 +43,17 @@
     </div>
     <div class="play-right">
       <button id="sound" aria-label="Sound" aria-pressed="false" title="Turn on chimes" class="round-control"><svg><use href="#muted"/></svg></button>
-      <button id="shareCard" class="cream" aria-label="Share card" aria-haspopup="dialog" title="Share card"><svg><use href="#send"/></svg><span>Share</span></button>
-      <button id="download" aria-label="Save" title="Save picture or playable card" class="cream" disabled aria-haspopup="dialog"><svg><use href="#save"/></svg><span>Save</span></button>
+      <!-- One Share button holds everything to send or keep, like the Starlight Tree (the owner, 2026-12-20). -->
+      <div class="share-hold">
+        <button id="sendKeep" class="cream" aria-haspopup="menu" aria-expanded="false" aria-controls="shareMenu"><svg><use href="#send"/></svg><span>Share</span></button>
+        <div id="shareMenu" role="menu" aria-labelledby="sendKeep" hidden>
+          <button id="shareCard" role="menuitem" aria-haspopup="dialog"><svg><use href="#link"/></svg><span>Send card link</span></button>
+          <button id="download" role="menuitem" aria-haspopup="dialog" disabled><svg><use href="#save"/></svg><span>Save picture</span></button>
+          <button id="keepsake" role="menuitem"><svg><use href="#open-book"/></svg><span>Save playable card</span></button>
+          <button id="seeRecipient" role="menuitem"><svg><use href="#eye"/></svg><span>Recipient view</span></button>
+          <p id="keepStatus" role="status"></p>
+        </div>
+      </div>
     </div>
   </div>
   <div class="studio">
@@ -130,6 +139,8 @@
       </div>
       <div class="panel" id="message" hidden>
         <label>Greeting<input id="greeting" maxlength="32" placeholder="Merry Christmas" autocomplete="off"></label>
+        <h2 id="letteringTitle">Greeting lettering</h2>
+        <div class="choices" id="fonts" role="group" aria-labelledby="letteringTitle"></div>
         <div class="names">
           <label>To<input id="to" maxlength="24" placeholder="Their name" autocomplete="off"></label>
           <label>From<input id="from" maxlength="24" placeholder="Your name" autocomplete="off"></label>
@@ -140,8 +151,6 @@
           <input id="note" aria-label="Inside note" aria-describedby="noteCount" maxlength="100" autocomplete="off" placeholder="A note for the card">
           <button id="giftNotes" aria-haspopup="dialog"><svg viewBox="0 0 100 100"><use href="#gift"/></svg>Gift notes<span hidden></span></button>
         </div>
-        <h2>Lettering</h2>
-        <div class="choices" id="fonts"></div>
         <p class="tip">Your greeting goes on the cover. Hide a different note in each gift for your friend to find.</p>
       </div>
       <div class="actions">
@@ -206,13 +215,11 @@
     </div>
   </dialog>
   <dialog id="saveDialog" aria-labelledby="saveTitle" class="card-dialog">
-    <div class="save-top"><h2 id="saveTitle">Keep this card</h2><button class="round-control" id="cancelSave" aria-label="Close"><svg><use href="#cross"/></svg></button></div>
+    <div class="save-top"><h2 id="saveTitle">Save a picture</h2><button class="round-control" id="cancelSave" aria-label="Close"><svg><use href="#cross"/></svg></button></div>
     <img alt="Picture of your card at this angle" id="printPreview">
     <div class="save-actions">
       <button id="picture" class="accent"><svg><use href="#save"/></svg>Save picture</button>
       <button id="sendPicture" hidden><svg><use href="#send"/></svg>Share picture</button>
-      <button id="keepsake"><svg><use href="#open-book"/></svg>Save playable card</button>
-      <button id="seeRecipient"><svg><use href="#eye"/></svg>Recipient view</button>
     </div>
     <p class="save-tip">On a phone, you can also touch and hold the picture to save it.</p>
     <p id="saveDetail" role="status"></p>
@@ -229,7 +236,7 @@
       <button id="copyLink" class="accent"><svg><use href="#link"/></svg>Copy card link</button>
       <input id="manual" aria-label="Card link" readonly hidden>
     </div>
-    <p id="localShare" class="save-tip" hidden>This preview link only works on this computer. Save the playable file to send the card now.</p>
+    <p id="localShare" class="save-tip" hidden>This preview link only works on this computer. Save the playable card from the Share menu to send it now.</p>
     <p id="shareStatus" role="status"></p>
   </dialog>
 </main>

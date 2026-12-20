@@ -1,6 +1,7 @@
 """Alice's Paper Wonderland at /art/paper-wonderland (workshop/paper_wonderland.py): the papercut game from the owner's
 Saylia app, open to everyone on the Art page with no sign-in (the owner, 2026-12-19). scripts/uat/paper_wonderland.py
 plays it in a browser (UAT row 784)."""
+import json
 import pathlib
 import re
 
@@ -114,3 +115,29 @@ def test_the_map_names_lands_by_their_doors_in_the_source():
     picks = (SRC.parent / "music.py").read_text(encoding="utf-8")
     ids = re.findall(r"id: '([a-z-]+)'", tracks)
     assert ids[-1] == "piano" and all(f'"{i}":' in picks for i in ids[:-1]), "tracks.js and music.py list the same pieces"
+
+
+def test_the_phone_gets_a_thumb_stick_and_a_sharper_picture():
+    # the owner's iPhone recording (2026-12-20): a thumb stick walks Alice, and Alice and the Rabbit read soft
+    js = GAME.read_text(encoding="utf-8")
+    for tid in ("wonderland-stick", "wonderland-stick-knob", "Move the stick to walk"):
+        assert tid in js, tid
+    atlas = json.loads((pw.DIR / "atlas" / "atlas-alice.json").read_text(encoding="utf-8"))
+    assert atlas["size"][0] == 4096, "the full-size atlas: every pixel of the sprite sheets"
+    assert atlas["sprites"]["alice_stand"]["rect"][3] >= 370 and atlas["sprites"]["rabbit_sit"]["rect"][3] >= 320
+    assert 1_000_000 < (pw.DIR / "atlas" / "atlas-alice.webp").stat().st_size < 2_000_000
+
+
+@pytest.mark.private
+def test_the_phone_ring_stick_and_sharpness_in_the_source():
+    shared = (ENGINE / "core" / "config" / "shared.js").read_text(encoding="utf-8")
+    assert "REVEAL_RADIUS = LANDSCAPE ? 2.0 : 1.6;" in shared, "a phone frame is ~1.4 tiles wide: a 3-tile ring stood every tile on it"
+    render = (ENGINE / "core" / "config" / "render.js").read_text(encoding="utf-8")
+    low = next(line for line in render.splitlines() if line.strip().startswith("low: {"))
+    assert "maxDpr: 3" in low and "sharpen: true" in low
+    gov = (ENGINE / "render" / "governor.js").read_text(encoding="utf-8")
+    assert "SHARP_STEPS = [3, 2, 1.5, 1]" in gov and "START_STEP = 2" in gov, "3x only after a fast sample"
+    controls = (ENGINE / "player" / "controls.js").read_text(encoding="utf-8")
+    assert "setStick(x, y)" in controls and "stickRun" in controls
+    tool = (SRC.parent / "atlas.cjs").read_text(encoding="utf-8")
+    assert "process.env.SCALE || 1" in tool and "process.env.ATLAS_W || 4096" in tool

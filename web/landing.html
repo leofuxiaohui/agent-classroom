@@ -765,6 +765,7 @@
     .ld-pp { height: 32px; }
     .ld .ld-open, .ld-pp { position: relative; } .ld .ld-open::after, .ld-pp::after { content: ""; position: absolute; inset: -7px -3px; }  /* a 44 px tap in a 32 px pill: it starts inside the 1 px border */
     .ld-link { min-height: 44px; }  /* Open all 25 units, Ask Kai ↑ */
+    .ld .ld-who small a { position: relative; } .ld .ld-who small a::after { content: ""; position: absolute; inset: -14px -6px; }  /* Penny's Copper Pot link: a 44 px tap round its 17 px line (HOME_SOP D2) */
     .ld-journey { grid-template-columns: minmax(0, 1fr); gap: 22px; }
     .ld-aside { position: static; padding: 20px; order: 2; }
     .ld-stage { grid-template-columns: 40px minmax(0, 1fr); gap: 11px; } .ld-stage:not(:last-child)::before { left: 19px; }
@@ -817,6 +818,7 @@
   .ld-foot nav { justify-content: center; gap: 4px 22px; margin: 0 0 10px; font-size: 15px; font-weight: 400; }
   .ld-foot nav a { color: var(--ink); display: inline-flex; align-items: center; min-height: 32px; }
   @media (max-width: 760px) { .ld-foot nav { row-gap: 0; } .ld-foot nav a { min-height: 44px; } .ld-foot nav .ld-ghl { min-width: 44px; } .ld-top .ld-brand { padding: 8px 0; margin-block: -8px; } .ld-menu summary { width: 44px; height: 44px; } }  /* a phone's taps are 44 px (HOME_SOP D2) */
+  @media (max-width: 480px) { .ld-foot nav { max-width: 260px; margin-inline: auto; } }  /* six links break three and three on a phone, not four and two */
   @media (hover: hover) { .ld-foot nav a:hover { color: var(--brand); text-decoration: underline; } }
   .ld-foot p { margin: 0 auto; max-width: 720px; color: var(--muted); }
   /* its edges are the page's own (.ld-wrap), so the brand starts where the headings do (HOME_SOP D9) */
@@ -898,8 +900,7 @@
 
   <!-- 2 · what you'll learn: the skills, in the words people search for -->
   <section class="ld-sec white" id="outcomes"><div class="ld-wrap">
-    <div class="ld-head"><p class="ld-eye">What you'll learn</p><h2>Build the skills behind real AI products.</h2>
-      <p>Each skill carries over to other agents, businesses, models and platforms.</p></div>
+    <div class="ld-head"><p class="ld-eye">What you'll learn</p><h2>Build the skills behind real AI products.</h2></div>
     <ul class="ld-skills">
       <li><span class="ld-tile mint"><svg class="ld-ico"><use href="#i-brain"/></svg></span><div><h3>Understand AI</h3><p>LLMs, prompts, context engineering and conversation memory.</p></div></li>
       <li><span class="ld-tile sun"><svg class="ld-ico"><use href="#i-tool"/></svg></span><div><h3>Build AI agents</h3><p>Knowledge retrieval (RAG), tool calling and agent loops.</p></div></li>
@@ -914,7 +915,7 @@
        in one app frame, with the one moment to see in a callout. Every reply and number is a recorded one. -->
   <section class="ld-sec ld-dots" id="how-it-works"><div class="ld-wrap">
     <div class="ld-head"><p class="ld-eye">The workshop</p><h2>Learn by doing.</h2>
-      <p>You work inside Copper Pot, a made-up kitchen store with its own customers, orders and rules. Try things, look at what happened, make it better.</p></div>
+      <p>Work inside Copper Pot, a made-up kitchen store: try things, see what happens, make it better.</p></div>
     <div class="lv" id="lv">
       <div class="lv-stage" id="lv-panel" role="tabpanel" aria-label="The workshop, page by page">
         <div class="lv-win"><div class="ld-wbar"><span class="ld-wdots" aria-hidden="true"><i></i><i></i><i></i></span><strong id="lv-name">Agent</strong><a class="ld-open" id="lv-open" href="/agent">Unit 7 · The whole agent →</a><button type="button" class="ld-pp" id="lv-pp" hidden><svg class="pp-pause" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="currentColor"/></svg><svg class="pp-play" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" hidden><path d="M3 1.6v8.8L10.2 6z" fill="currentColor"/></svg><span>Pause</span></button></div>
@@ -975,8 +976,7 @@
 
   <!-- 4 · the learning journey: five stages, every unit -->
   <section class="ld-sec white" id="curriculum"><div class="ld-wrap">
-    <div class="ld-head"><p class="ld-eye">Your learning journey</p><h2>From your first prompt to launch.</h2>
-      <p>Five stages, the same as a real launch. Open a stage to see its units.</p></div>
+    <div class="ld-head"><p class="ld-eye">Your learning journey</p><h2>From your first prompt to launch.</h2></div>
     <div class="ld-journey">
       <aside class="ld-aside">
         <h3>One project. Your pace.</h3>
@@ -987,7 +987,6 @@
           <div><dt>Advanced certificate <span class="ld-nw">· all 25 units</span></dt><dd>About 11 hours</dd></div>
         </dl>
         <a class="ld-btn" href="/learn/plan">Try the first lesson <svg class="ld-ico"><use href="#i-arrow"/></svg></a>
-        <p class="ld-micro">Self-paced. A laptop is best for the <span class="ld-nw">hands-on</span> parts.</p>
       </aside>
       <div>
         <ol class="ld-stages" id="ld-stages">
@@ -1078,7 +1077,7 @@
   </div></section>
 </main>
 <footer class="ld-foot"><div class="ld-wrap ld-foot-in">
-  <nav aria-label="More"><a href="/units">All units</a><a href="#paths">Your path</a><a href="#coach">Meet Kai</a><a href="/blog">Blog</a><a href="/about">About me</a><a class="ld-ghl" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub"><svg class="ld-ico ld-ghi" aria-hidden="true"><use href="#i-github"/></svg></a></nav>
+  <nav aria-label="More"><a href="#how-it-works">How it works</a><a href="/tools">Playground</a><a href="/art">Art</a><a href="/blog">Blog</a><a href="/about">About me</a><a class="ld-ghl" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub"><svg class="ld-ico ld-ghi" aria-hidden="true"><use href="#i-github"/></svg></a></nav>
   <p>Agent Classroom is a free, hands-on course: build an AI service agent, break it, and prove it works.</p>
 </div></footer>
 

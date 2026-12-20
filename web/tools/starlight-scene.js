@@ -147,6 +147,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
 
   // Fireworks (Tree settings): a rocket climbs from the snow and bursts into sparks in the tree's colors that
   // drift down and fade, behind the tree. With less motion a burst is a soft bloom that swells and fades in place.
+  // Few (25, the start) goes off only where the sky is tapped; Some, More and Many also go off on their own.
   const shells = [];
   let nextShell = 0;
   function launch(x, y) {
@@ -161,8 +162,8 @@ export function scene(canvas, gifts, state, paint, starButton) {
                  reach: Math.min(width, height) * (.16 + .08*Math.random())});
   }
   function fireworks(dt, moving) {
-    if (moving && state.fireworks > 0 && elapsed >= nextShell) {
-      const rate = state.fireworks / 100 * 1.1 * (calm ? .5 : 1);   // bursts a second, at Many
+    if (moving && state.fireworks > 25 && elapsed >= nextShell) {
+      const rate = (state.fireworks - 25) / 75 * 1.1 * (calm ? .5 : 1);   // bursts a second: .37 at Some, 1.1 at Many
       if (nextShell) {
         let x = width * (.08 + .84*Math.random());
         if (Math.abs(x - width/2) < span*.3) x += Math.sign(x - width/2 || 1) * span*.3;   // beside the tree, not behind its middle
@@ -170,7 +171,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
       }
       nextShell = elapsed + (.5 + Math.random()) / rate;
     }
-    if (!state.fireworks) nextShell = 0;
+    if (state.fireworks <= 25) nextShell = 0;
     for (let i = shells.length - 1; i >= 0; i--) {
       const s = shells[i];
       s.t += dt;

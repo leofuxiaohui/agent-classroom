@@ -145,14 +145,12 @@ const CardShare = (() => {
     };
 
     const sendPicture = $("sendPicture"), image = $("printPreview");
-    let file, imageURL, snapshot, captureId = 0;
+    let file, imageURL, captureId = 0;
     $("download").onclick = () => {
       const id = ++captureId;
       const canvas = capture();
-      snapshot = structuredClone(getCard());
       $("picture").disabled = true;
       sendPicture.hidden = true;
-      $("keepsake").hidden = Boolean(kept);
       $("saveDetail").textContent = "";
       save.showModal();
       // Prepare the file before the user's tap so the OS share sheet opens directly.
@@ -184,24 +182,73 @@ const CardShare = (() => {
         if (error.name!=="AbortError") $("saveDetail").textContent = "Use Save picture or touch and hold the picture.";
       }
     };
-    $("keepsake").onclick = async () => {
-      $("keepsake").disabled = true;
+    // The playable card is a web page file. A phone's files app shows one without running it (an iPhone's Files
+    // does), and on a phone the link already does the job, so it's offered on a laptop only (the owner, 2026-12-20).
+    const keepsake = $("keepsake"), keepStatus = $("keepStatus");
+    keepsake.hidden = Boolean(kept) || matchMedia("(hover: none) and (pointer: coarse)").matches;
+    keepsake.onclick = async () => {
+      keepsake.disabled = true;
+      keepStatus.textContent = "Making your playable card…";
       try {
-        const html = await offlineFile(snapshot);
+        const html = await offlineFile(structuredClone(getCard()));
         download(html,"a-christmas-card.html");
-        $("saveDetail").textContent = "Open the saved file in a browser to play with your card offline.";
+        keepStatus.textContent = "Saved. Open the file in a browser to play your card offline.";
       } catch {
         assets = null;
-        $("saveDetail").textContent = "Check your connection and try saving the playable card again.";
+        keepStatus.textContent = "Check your connection and try again.";
       } finally {
-        $("keepsake").disabled = false;
+        keepsake.disabled = false;
       }
     };
     $("cancelSave").onclick = () => save.close();
-    $("seeRecipient").onclick = () => {
-      save.close();
-      previewRecipient();
+    $("seeRecipient").onclick = () => previewRecipient();
+    menu();
+  }
+  // The Share button opens a menu: the card link, a picture, the playable card and Recipient view. With one choice
+  // left (the playable file itself offers only a picture), the button is that choice.
+  function menu() {
+    const button = $("sendKeep"), list = $("shareMenu");
+    const items = () => [...list.querySelectorAll("[role=menuitem]")].filter(b => !b.hidden);
+    const close = (focus) => {
+      if (list.hidden) return;
+      list.hidden = true;
+      button.setAttribute("aria-expanded","false");
+      if (focus) button.focus();
     };
+    const only = () => items().length === 1 ? items()[0] : null;
+    if (kept) {
+      button.querySelector("use").setAttribute("href","#save");
+      button.querySelector("span").textContent = "Save";
+      button.setAttribute("aria-haspopup","dialog");
+    }
+    button.onclick = () => {
+      if (only()) return only().click();
+      if (!list.hidden) return close(true);
+      $("keepStatus").textContent = "";
+      list.hidden = false;
+      button.setAttribute("aria-expanded","true");
+      items().find(b => !b.disabled)?.focus();
+    };
+    // Close before an item runs, so a dialog it opens hands focus back to the Share button.
+    list.addEventListener("click",event => {
+      const item = event.target.closest("[role=menuitem]");
+      if (item && item.id !== "keepsake") close(true);
+    },true);
+    list.addEventListener("keydown",event => {
+      const all = items().filter(b => !b.disabled), at = all.indexOf(document.activeElement);
+      const to = {ArrowDown: at+1, ArrowUp: at-1, Home: 0, End: all.length-1}[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      all[(to+all.length)%all.length]?.focus();
+    });
+    document.addEventListener("keydown",event => {
+      if (event.key === "Escape" && !list.hidden) { event.preventDefault(); event.stopPropagation(); close(true); }
+    },true);
+    document.addEventListener("pointerdown",event => {
+      if (!list.hidden && !event.target.closest(".share-hold")) close(false);
+    });
+    addEventListener("resize",() => close(false));
+    return close;
   }
   return {read,setup,offline:Boolean(kept),maxItems};
 })();

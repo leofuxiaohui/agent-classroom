@@ -129,6 +129,15 @@ def test_the_card_makers_tabs_looks_snow_and_lettering():
     sizes = [float(x) for x in re.search(r"const snowSizes = \[([^\]]+)\]", art_js).group(1).split(",")]
     assert sizes[:2] == [.55, 1] and sizes[2] >= 4.8 and sizes[3] < sizes[0] and sizes[4] > 1.4 * sizes[2]  # Large doubled again, 2026-12-20
     assert re.search(r"const snowAmounts = \[1,", art_js), "an old link, with no amount, reads as Steady"
+    assert "snow: true, snowSize: 0, snowAmount: 0," in js, "a new card starts with Small, Steady snow (the owner, 2026-12-20)"
+    html = (tools / "card.html").read_text(encoding="utf-8")
+    # the lettering sits right under the greeting it styles; one Share menu holds the link, the picture, the playable
+    # card and Recipient view; a phone isn't offered the playable file, which it can't run (UAT row 798)
+    assert re.search(r'id="greeting"[^>]*></label>\s*<h2 id="letteringTitle">Greeting lettering</h2>\s*<div class="choices" id="fonts"', html)
+    menu = re.search(r'<div id="shareMenu".*?</div>', html, re.S).group(0)
+    assert re.findall(r'<button id="(\w+)" role="menuitem"', menu) == ["shareCard", "download", "keepsake", "seeRecipient"]
+    assert 'id="keepsake"' not in html.split('id="saveDialog"')[1], "the picture dialog only saves the picture"
+    assert 'matchMedia("(hover: none) and (pointer: coarse)")' in share
     assert "const data = [7," in share and "snowAmount=0] = data" in share and "(data[0]>=7 ? 1 : 0)" in share
     page = client.get(holiday_card.PATH).text
     assert page.index("card-fonts.js") < page.index("card-art.js"), "the font loader comes first"

@@ -17,31 +17,39 @@ export function clean(words) {
     .slice(0, MAX).join("").trim();
 }
 
+// Version 2 starts fireworks at Few (on a tap); a tree kept before it had Off only because Off was the start then.
 export function saved() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); return s && typeof s === "object" ? s : {}; } catch { return {}; }
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (!s || typeof s !== "object") return {};
+    if (s.v !== 2) delete s.fireworks;
+    return s;
+  } catch { return {}; }
 }
 export function keep(tree) {
-  try { localStorage.setItem(KEY, JSON.stringify(tree)); return true; } catch { return false; }
+  try { localStorage.setItem(KEY, JSON.stringify({...tree, v: 2})); return true; } catch { return false; }
 }
 export function forget() {
   try { localStorage.removeItem(KEY); } catch { /* private mode */ }
 }
 
-// A shared tree travels in the address's #: colors, gifts, fireworks and greeting. Photos never do.
+// A shared tree travels in the address's #: colors, gifts, fireworks (when not the usual Few) and greeting.
+// Photos never do.
+export const FIREWORKS = 25;
 export function fromLink(hash = location.hash) {
   const q = new URLSearchParams(hash.replace(/^#/, "")), out = {};
   if (THEMES.includes(q.get("c"))) out.theme = q.get("c");
   const g = Number(q.get("g"));
   if (Number.isInteger(g) && g >= 6 && g <= 12) out.count = g;
   const f = Number(q.get("f"));
-  if ([25, 50, 75, 100].includes(f)) out.fireworks = f;
+  if (q.has("f") && [0, 25, 50, 75, 100].includes(f)) out.fireworks = f;
   const m = clean(q.get("m"));
   if (m) out.words = m;
   return out;
 }
 export function link(tree) {
   const q = new URLSearchParams({c: tree.theme, g: String(tree.count)});
-  if (tree.fireworks) q.set("f", String(tree.fireworks));
+  if (tree.fireworks !== undefined && tree.fireworks !== FIREWORKS) q.set("f", String(tree.fireworks));
   if (tree.words) q.set("m", tree.words);
   return location.origin + location.pathname + "#" + q;
 }
@@ -81,8 +89,6 @@ export async function picture(night, lights, title) {
     g.shadowBlur = blur; g.shadowColor = color;
     g.fillText(title.textContent, t.left - r.left + t.width / 2, t.top - r.top + t.height / 2);
   }
-  g.shadowBlur = 0;
-  g.font = "500 13px system-ui, sans-serif"; g.textAlign = "right"; g.textBaseline = "alphabetic"; g.fillStyle = "#ffe3a4b0";
-  g.fillText("agentclassroom.dev/art/starlight-tree", r.width - 14, r.height - 12);
+  g.shadowBlur = 0;   // no credit line: the picture is the visitor's own (the owner, 2026-12-20)
   return new Promise((done, fail) => c.toBlob(b => b ? done(b) : fail(new Error("no picture")), "image/png"));
 }

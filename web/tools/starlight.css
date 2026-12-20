@@ -101,6 +101,7 @@ body { background: #020c1d; color: #fffbef; }
 #countShown, #fireworksShown { display: inline-block; min-width: 2.2ch; margin-left: 4px; padding: 1px 7px; border-radius: 9px; background: #ffe6a833; color: var(--cream); font-weight: 700; text-align: center; }
 #controls input { margin: 0; width: 65%; min-height: 43px; cursor: pointer; accent-color: var(--cream); }
 #controls label > span { white-space: nowrap; }
+#night #controls select { width: 65%; min-height: 40px; padding: 0 8px; border-radius: 12px; border: 1px solid var(--line); background: #fff9ee; color: #1f2b3a; font: 500 15px system-ui, sans-serif; cursor: pointer; }
 #controls input[type=range] { width: auto; flex: 0 1 65%; min-width: 0; }
 #night #controls #ownWords { min-height: 40px; margin-bottom: 10px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: #fff9ee; color: #1f2b3a; font: 500 16px system-ui, sans-serif; cursor: text; }
 #ownWords::placeholder { color: #7b8794; }
@@ -189,10 +190,15 @@ body { background: #020c1d; color: #fffbef; }
 #night .print .close:hover { background-color: #f3ecd9; border-color: #2b2a24; }
 
 /* your greeting: the pencil after the title opens it, and so do the words (only them: the row holds the top bar) */
-#greet { pointer-events: auto; position: static; display: inline-grid; place-items: center; width: .42em; height: .42em; margin-left: .08em; vertical-align: .62em; color: #ffe3a4; opacity: .6; border-radius: 50%; }
-#words { pointer-events: auto; cursor: pointer; }
-#greet svg { width: 100%; height: 100%; stroke-width: 2.2; }
-#greet:hover, #greet:focus-visible { opacity: 1; }
+/* the title is the way to write your own greeting: no pencil, a soft glow on hover (the owner, 2026-12-20) */
+#words { pointer-events: auto; cursor: text; border-radius: 12px; outline-offset: 4px; transition: text-shadow .2s; }
+#words:hover { text-shadow: 0 0 18px #ffd77acc; }
+#words:focus-visible { outline: 2px solid #ffe3a4; }
+/* On a TV: after 5 s with no mouse, touch or key, the buttons, the hint and the cursor fade; Full screen hides them
+   at once. The title, the tree and the fireworks stay. */
+#night .top, #night .bottom { transition: opacity .6s; }
+#night.idle :is(.top, .bottom) { opacity: 0; pointer-events: none; }
+#night.idle, #night.idle * { cursor: none; }
 #greetForm { display: flex; gap: 8px; }
 #greetText { flex: 1; min-width: 0; min-height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: #fff9ee; color: #1f2b3a; font: 500 17px system-ui, sans-serif; }
 #greetText::placeholder { color: #7b8794; }

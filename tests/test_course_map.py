@@ -206,17 +206,17 @@ def test_each_path_has_the_home_pages_icon_and_says_who_its_for_on_hover():
     assert "visibility: hidden" in tip_css and "font-size: 13px" in tip_css
 
 
-def test_a_first_visit_gets_kais_hello():  # the owner, 2026-12-20: the Roadmap with a brief onboarding from Kai
-    assert SRC.index('id="kh"') < SRC.index('id="un-path"'), "the hello sits above the path"
-    assert '<section class="kh" id="kh" aria-label="How the course works" hidden>' in SRC, "hidden until the script says it's a first visit"
-    hi = SRC.split("// A first visit (nothing opened", 1)[1].split("})();", 1)[0]
-    for key in ('"learn.kaiHi"', '"learn.last"', '"learn.done."'):
-        assert key in hi, f"{key}: seen once, opened or done, it never shows again"
-    assert 'localStorage.setItem("learn.kaiHi", "1")' in hi and 'document.body.classList.add("kh-on")' in hi
-    lines = re.findall(r'<span class="kh-n" aria-hidden="true">(\d)</span>', SRC)
-    assert lines == ["1", "2", "3"], "three short lines, numbered"
-    for n, sel in (("1", "#un-path"), ("2", ".un-next"), ("3", "#kai-open")):
-        assert f'body.kh-on {sel}::after {{ content: "{n}"; }}' in SRC, f"{n} sits on {sel}"
+def test_a_first_visit_gets_kais_tour():  # the owner, 2026-12-20: the store's tour look on the Roadmap, on a first visit
+    tour = SRC.split("window.PAGE_TOUR = {", 1)[1].split("] };", 1)[0]
+    assert '"tour.units"' in tour and tour.count("title:") == 4, "four cards: the path, Start, the roadmap, Ask Kai"
+    assert '{ at: "#un-path"' in tour and '[$(".un-next")]' in tour and '#un-list .un-stop' in tour and '[$("#kai-open")]' in tour
+    assert SRC.index("window.PAGE_TOUR") < SRC.index("const P = window.PATH"), "set before tour.js loads"
+    seen = SRC.split("window.PAGE_TOUR", 1)[0]
+    assert '"learn.last"' in seen and '"learn.done."' in seen and 'localStorage.setItem("tour.units", "1")' in seen, \
+        "someone already in the course never gets it"
+    assert 'id="kh"' not in SRC and "learn.kaiHi" not in SRC, "the text card it replaced is gone"
+    page = TestClient(server.app).get("/units").text
+    assert "tour.js" in page and "Tour or a question" in page, "the server loads the tour, and Ask Kai offers it"
 
 
 def test_the_continue_card_is_slim():  # the owner, 2026-12-20: make this green pill smaller

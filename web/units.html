@@ -195,25 +195,6 @@
     .un-path button b { font-size: 14px; }
     .un-path .un-path-x { display: none; }
   }
-  /* A first visit: Kai's hello, three lines, each number also on the thing it names (the owner, 2026-12-20) */
-  .kh { display: flex; gap: 14px; align-items: flex-start; margin: 4px 0 18px; padding: 14px 16px; border: 2px solid var(--ink, #23262b); border-radius: 16px;
-    background: #fffdf6; box-shadow: 4px 5px 0 #f3d36b, 5px 6px 0 var(--ink, #23262b); font-size: 15px; line-height: 1.45; }
-  .kh[hidden] { display: none; }
-  .kh img { width: 46px; height: 46px; flex: none; border-radius: 50%; }
-  .kh-t { flex: 1; min-width: 0; }
-  .kh-t b { display: block; font-size: 16px; margin-bottom: 6px; }
-  .kh ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
-  .kh li { display: flex; gap: 8px; align-items: baseline; }
-  .kh-n, body.kh-on #un-path::after, body.kh-on .un-next::after, body.kh-on #kai-open::after { display: inline-grid; place-items: center; width: 22px; height: 22px;
-    flex: none; border-radius: 50%; background: var(--brand); color: #fff; font: 800 13px/1 system-ui, sans-serif; }
-  body.kh-on #un-path, body.kh-on .un-next { position: relative; }  /* Ask Kai is sticky on a laptop, which holds its dot already */
-  @media (max-width: 860px) { body.kh-on #kai-open { position: relative; } }
-  body.kh-on #un-path::after, body.kh-on .un-next::after, body.kh-on #kai-open::after { position: absolute; z-index: 2; top: -9px; right: -9px; box-shadow: 0 0 0 2px #fff; }
-  body.kh-on #un-path::after { content: "1"; } body.kh-on .un-next::after { content: "2"; } body.kh-on #kai-open::after { content: "3"; }
-  .kh-x { align-self: flex-start; flex: none; border: 1.5px solid var(--ink, #23262b); border-radius: 999px; background: #fff; color: var(--ink, #23262b);
-    padding: 6px 14px; font: 700 14px system-ui, sans-serif; cursor: pointer; min-height: 36px; }
-  @media (max-width: 860px) { .kh { gap: 10px; padding: 12px; font-size: 14px; } .kh img { width: 38px; height: 38px; } .kh-x { min-height: 44px; } }
-  @media (max-width: 520px) { .kh { flex-wrap: wrap; } .kh-t { flex-basis: calc(100% - 48px); } .kh-x { margin-left: 48px; } }  /* Got it goes under the lines */
   /* No words under 13px on the hub (UAT.md row 486), the floor the lessons keep: lesson times, the Advanced tag and
      unit numbers. The You tab keeps the same floor for its own (web/you.html). */
   .un-next small, .un-prog, .un-dot span, .un-row .mn, .un-row .nm small, .un-stop small, .un-stop p, .un-stop .un-adv,
@@ -221,12 +202,6 @@
 </style>
 <div class="un">
   <h1 class="sr">Learn</h1><!-- the tab under your thumb already says Learn; on a wide screen Continue is the top -->
-  <section class="kh" id="kh" aria-label="How the course works" hidden><img src="/static/art/kai.svg" alt="" width="46" height="46"><div class="kh-t">
-    <b>Hi, I'm Kai, your coach. Here's how it works:</b><ol>
-    <li><span class="kh-n" aria-hidden="true">1</span><span>Pick a path. You can change it any time.</span></li>
-    <li><span class="kh-n" aria-hidden="true">2</span><span>Press <strong>Start</strong>. Each lesson is a short read, a try and a check.</span></li>
-    <li><span class="kh-n" aria-hidden="true">3</span><span>Stuck? Ask me. I'm on every page.</span></li></ol></div>
-    <button type="button" class="kh-x" id="kh-x">Got it</button></section>
   <div class="un-path" id="un-path" role="radiogroup" aria-labelledby="un-path-l"><span class="un-path-l" id="un-path-l">Your path</span>
     <button type="button" role="radio" data-path="explorer" aria-labelledby="un-pn-explorer" aria-describedby="un-pt-explorer"><span class="un-tile sun" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></span><span class="un-pn" id="un-pn-explorer"><b>AI Explorer</b><small>About 2 hours<span class="un-path-x"> · 11 ★ units</span></small></span><span class="un-path-tip" id="un-pt-explorer"><strong>For</strong> anyone new to AI agents.<br><strong>You'll learn to</strong> explain how AI agents work and recognize their limits.</span></button>
     <button type="button" role="radio" data-path="builder" aria-labelledby="un-pn-builder" aria-describedby="un-pt-builder"><span class="un-tile mint" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><path d="M13 7h5a3 3 0 0 1 3 3M11 17H6a3 3 0 0 1-3-3"/></svg></span><span class="un-pn" id="un-pn-builder"><b>AI Product Builder</b><small>About 5½ hours<span class="un-path-x"> · 16 units · Basic</span></small></span><span class="un-path-tip" id="un-pt-builder"><strong>For</strong> PMs, designers, founders and solution engineers.<br><strong>You'll learn to</strong> take an agent from idea to launch, and earn the Basic certificate.</span></button>
@@ -237,6 +212,29 @@
   <div id="un-list" class="un-map" aria-labelledby="un-map-h" aria-live="polite"></div>
 
 </div>
+<script>
+// A first visit: Kai's short tour of the Roadmap, in the store's look (web/tour.js: the page dims, a spot on each part,
+// an arrow and a label; the owner, 2026-12-20). Someone already in the course never gets it; Ask Kai's Show me around
+// opens it any time.
+(() => {
+  try {
+    if (localStorage.getItem("learn.last") || Object.keys(localStorage).some((k) => k.startsWith("learn.done."))) localStorage.setItem("tour.units", "1");
+  } catch {}
+  const $ = (s) => document.querySelector(s);
+  window.PAGE_TOUR = { key: "tour.units", name: "Roadmap tour", steps: [
+    { at: "#un-path", point: "Pick your path", title: "Your path",
+      say: "Three paths, from about 2 hours to about 11. <b>AI Product Builder</b> is picked for you: change it any time." },
+    { at: () => [$(".un-next")], point: "Start here", title: "Your first unit",
+      say: "Press <b>Start</b>. Each lesson is a short read, a try and a check." },
+    // the five stages' headings on a laptop, so the card has room beside them; a phone's folded groups have none
+    { at: () => { const st = [...document.querySelectorAll("#un-list .un-stop")].filter((e) => e.offsetWidth); return st.length ? st : [$("#un-list")]; },
+      point: "Every unit, in order", title: "Your roadmap",
+      say: "Five stages, from planning Penny to launching her. ★ marks the core path." },
+    { at: () => [$("#kai-open")], point: "Ask Kai lives here 💬", title: "Stuck? Ask me!", end: true,
+      say: "I'm Kai, your coach. This button is on every page: ask what a word means, get a hint, or find out what to do next." },
+  ] };
+})();
+</script>
 <script>
 (() => {
   const P = window.PATH, ico = window.icon || (() => "");
@@ -253,19 +251,6 @@
   // learn.path (web/xp.js reads it too, so Continue follows it); none saved is AI Product Builder, the Basic certificate.
   const PATHS = { explorer: ["AI Explorer", (l) => !!l.core], builder: ["AI Product Builder", (l) => !l.optional], engineer: ["AI Engineer", () => true] };
   const pathKey = () => { let k; try { k = localStorage.getItem("learn.path"); } catch {} return Object.hasOwn(PATHS, k || "") ? k : "builder"; };
-  // A first visit (nothing opened, nothing done, never closed): Kai's hello, and the numbers on the path, Start and Ask Kai.
-  // Got it closes it for good (learn.kaiHi).
-  (() => {
-    let seen = true;
-    try { seen = !!localStorage.getItem("learn.kaiHi") || !!localStorage.getItem("learn.last") || Object.keys(localStorage).some((k) => k.startsWith("learn.done.")); } catch {}
-    if (seen) return;
-    const kh = document.getElementById("kh");
-    kh.hidden = false; document.body.classList.add("kh-on");
-    document.getElementById("kh-x").addEventListener("click", () => {
-      try { localStorage.setItem("learn.kaiHi", "1"); } catch {}
-      kh.hidden = true; document.body.classList.remove("kh-on");
-    });
-  })();
   const picker = document.getElementById("un-path"), choices = [...picker.querySelectorAll("[data-path]")];
   function drawPath() {
     const k = pathKey();

@@ -149,10 +149,15 @@ def test_the_hero_is_the_heading_the_line_and_one_button():  # D5, A2: no kicker
     assert "ld-promise" not in hero and "No coding to start" not in HTML, "HOME_SOP A1: the owner cut No coding to start. (2026-12-20)"
 
 
-def test_the_skills_line_does_not_name_penny():  # A1: the owner's line under What you'll learn (2026-12-10)
+def test_the_section_heads_keep_only_the_owners_lines():  # A1, D3: the owner cut three lines and trimmed one (2026-12-20)
     head = re.search(r'<section class="ld-sec white" id="outcomes">(.*?)<ul class="ld-skills">', HTML, re.S).group(1)
-    assert "<p>Each skill carries over to other agents, businesses, models and platforms.</p>" in head
-    assert "Penny" not in head, "HOME_SOP A1: the skills line is about what carries over, not the practice project"
+    assert "<p>" not in head and "carries over to other agents" not in HTML, "HOME_SOP A1: What you'll learn has no line under its heading"
+    head = re.search(r'<section class="ld-sec white" id="curriculum">(.*?)<div class="ld-journey">', HTML, re.S).group(1)
+    assert "<p>" not in head and "Five stages, the same as a real launch" not in HTML, "HOME_SOP A1: the journey has no line under its heading"
+    assert "Self-paced." not in HTML and '<p class="ld-micro">' not in HTML, "HOME_SOP A1: no line under Try the first lesson"
+    assert "A laptop is best for the hands-on parts" in HTML, "the FAQ's What do I need? still says a laptop is best"
+    assert "<p>Work inside Copper Pot, a made-up kitchen store: try things, see what happens, make it better.</p>" in HTML, \
+        "HOME_SOP A1: the workshop's line, the owner's shorter one"
 
 
 def test_the_bar_button_has_no_underline():  # D7: the bar sits outside main.ld, so .ld a's rule never reaches its button
@@ -763,7 +768,10 @@ def test_the_top_bar_links_the_site_pages():  # D7: one section link, then Playg
     assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/tools", "/tools/rag", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/roi", "/tools/detective", "/tools/chef", "/art", "/art/gesture-tree", "/art/starlight-tree", "/art/christmas-card", "/art/paper-wonderland", "/blog", "/about", "/units"], \
         "HOME_SOP D7: the phone menu: Playground and Art (each list folded), Blog, About me and the mark in one row, then the course button (the owner, 2026-12-19: no Glossary)"
     foot = re.search(r'<footer class="ld-foot">(.*?)</footer>', HTML, re.S).group(1)
-    assert all(f'href="{h}"' in foot for h in ("/units", "/blog", "/about")), "the footer links the site pages"
+    assert re.findall(r'<a [^>]*href="([^"]+)"', foot)[:6] == ["#how-it-works", "/tools", "/art", "/blog", "/about", seo.REPO], \
+        "HOME_SOP D7: the footer links what the bar links, in its order: How it works, Playground, Art, Blog, About me, the mark (the owner, 2026-12-20)"
+    assert "All units" not in foot and "Your path" not in foot and "Meet Kai" not in foot
+    assert "@media (max-width: 480px) { .ld-foot nav { max-width: 260px; margin-inline: auto; } }" in HTML, "on a phone the six break three and three"
     assert "/glossary" not in foot and "Glossary" not in foot, "HOME_SOP D7: no Glossary in the footer (the owner, 2026-12-20)"
     row = re.search(r'<div class="ld-mrow">(.*?)</div>', menu, re.S).group(1)
     assert re.findall(r'<a [^>]*href="([^"]+)"', row) == ["/blog", "/about", seo.REPO] and 'aria-label="The course\'s code on GitHub"' in row \
@@ -783,7 +791,7 @@ def test_the_ui_review_fixes_hold():  # Known traps, D2: a p's own class outrank
     phone = css[css.index("@media (max-width: 760px)"):]
     assert ".ld-chips button, .ld-chips.more button { min-height: 44px; }" in phone and ".ld .ld-units a { min-height: 44px; }" in phone, "taps of 44 px on a phone"
     assert "min-height: 44px; padding: 0 12px; font-size: 15px" in css, "the menu's links are 44 px"
-    assert '<span class="ld-nw">hands-on</span>' in HTML and "text-wrap: balance; } .ld-nw { white-space: nowrap; }" in css
+    assert '<span class="ld-nw">· all 25 units</span>' in HTML and "text-wrap: balance; } .ld-nw { white-space: nowrap; }" in css  # hands-on's line was cut (2026-12-20)
 
 
 def test_the_papercut_review_fixes_hold():  # G8, G9, D2, D6, D8, D9: the second UI review (2026-12-11)
