@@ -757,14 +757,15 @@ def test_the_top_bar_links_the_site_pages():  # D7: one section link, then Playg
     assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/tools", "/tools/rag", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/roi", "/tools/detective", "/tools/chef", "/art", "/art/gesture-tree", "/art/starlight-tree", "/art/christmas-card", "/art/paper-wonderland", "/blog", "/about", "/units"], \
         "HOME_SOP D7: the phone menu: Playground and Art (each list folded), Blog, About me and the mark in one row, then the course button (the owner, 2026-12-19: no Glossary)"
     foot = re.search(r'<footer class="ld-foot">(.*?)</footer>', HTML, re.S).group(1)
-    assert all(f'href="{h}"' in foot for h in ("/units", "/blog", "/glossary", "/about")), "the footer links the site pages"
-    # the phone menu and the footer say it in words, as the blog's foot does; the footer puts the mark before them
+    assert all(f'href="{h}"' in foot for h in ("/units", "/blog", "/about")), "the footer links the site pages"
+    assert "/glossary" not in foot and "Glossary" not in foot, "HOME_SOP D7: no Glossary in the footer (the owner, 2026-12-20)"
     row = re.search(r'<div class="ld-mrow">(.*?)</div>', menu, re.S).group(1)
     assert re.findall(r'<a [^>]*href="([^"]+)"', row) == ["/blog", "/about", seo.REPO] and 'aria-label="The course\'s code on GitHub"' in row \
         and '<use href="#i-github"/>' in row and "Code on GitHub" not in menu, "HOME_SOP D7: the menu's GitHub link is the mark alone, in one row with Blog and About me"
-    assert (f'<a class="ld-ghl" href="{seo.REPO}" rel="noopener"><svg class="ld-ico ld-ghi" aria-hidden="true">'
-            '<use href="#i-github"/></svg>Code on GitHub</a></nav>') in foot, "HOME_SOP D7: the mark, then Code on GitHub, last (the owner, 2026-12-11)"
-    assert ".ld-foot .ld-ghi { width: 16px; height: 16px; }" in HTML
+    assert (f'<a class="ld-ghl" href="{seo.REPO}" rel="noopener" aria-label="The course\'s code on GitHub" title="The course\'s code on GitHub">'
+            '<svg class="ld-ico ld-ghi" aria-hidden="true"><use href="#i-github"/></svg></a></nav>') in foot and "Code on GitHub" not in foot, \
+        "HOME_SOP D7: the footer ends on the GitHub mark alone, as the blog's foot does (the owner, 2026-12-20)"
+    assert ".ld-foot .ld-ghi { width: 20px; height: 20px; }" in HTML and ".ld-foot nav .ld-ghl { min-width: 44px; }" in HTML
 
 
 def test_the_ui_review_fixes_hold():  # Known traps, D2: a p's own class outranks .ld p and the line under a heading
