@@ -2,7 +2,8 @@
 // code, no password), then "You're in". It opens over the page where you are, as a box on a laptop and a sheet from the
 // bottom on a phone, so you stay in your lesson: the first-XP card in a lesson and the sidebar's "Save your XP" open it
 // (web/account.js). /signin shows the same steps on a page of their own (seo.py). Its words echo the home page's
-// hero: Build it. Break it. Keep it. The server side is agent/accounts.py; UAT.md row 749.
+// hero: Build it. Break it. Keep it. A page may give its own title and last button (o.title, o.back: the Gesture Tree's
+// Sign in to send your photos). The server side is agent/accounts.py; UAT.md row 749.
 window.SignInBox = (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const G = '<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.33-1.58-5.04-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.96 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3 2.33C4.67 5.16 6.66 3.58 9 3.58z"/></svg>';
@@ -29,6 +30,8 @@ window.SignInBox = (() => {
 .sbx .sbx-hero :is(h1, h2) .bk, .sbx .sbx-hero :is(h1, h2) .kp { padding: 1px 10px 5px; border: 2.2px solid var(--ink); border-radius: 9px; box-shadow: 2px 3px 0 var(--ink); }
 .sbx .sbx-hero :is(h1, h2) .bk { background: #f9c5c9; } .sbx .sbx-hero :is(h1, h2) .kp { background: #a7e8c5; margin-bottom: 0; }
 .sbx-hero img { position: absolute; right: 14px; bottom: -6px; width: 120px; height: 120px; object-fit: contain; pointer-events: none; }
+/* a page's own title (o.title) is longer: it wraps beside the picture */
+.sbx .sbx-hero :is(h1, h2) span.own { white-space: normal; width: auto; max-width: calc(100% - 118px); font-size: 30px; line-height: 1.08; }
 .sbx-body { padding: 22px 26px 18px; }
 .sbx h3 { margin: 0 0 6px; font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; color: var(--ink); text-transform: none; }
 .sbx-sub { margin: 0 0 14px; font-size: 16px; line-height: 1.45; color: #4e514e; }
@@ -106,7 +109,7 @@ window.SignInBox = (() => {
     const H = o.inline ? "h1" : "h2";
     return `${o.inline ? "" : '<span class="sbx-grab" aria-hidden="true"></span><button type="button" class="sbx-x" data-close aria-label="Close">×</button>'}
 <section data-step="pick">
-  <div class="sbx-hero"><${H} id="sbx-h"><span>Build it.</span><span class="bk">Break it.</span><span class="kp">Keep it.</span></${H}>
+  <div class="sbx-hero"><${H} id="sbx-h">${o.title ? `<span class="kp own">${esc(o.title)}</span>` : '<span>Build it.</span><span class="bk">Break it.</span><span class="kp">Keep it.</span>'}</${H}>
     <img src="/static/art/penny/wave.webp" alt="" width="120" height="120"></div>
   <div class="sbx-body">
     ${o.error ? `<p class="sbx-err" role="alert">${esc(o.error)}</p>` : ""}
@@ -140,7 +143,7 @@ window.SignInBox = (() => {
   <h3 id="sbx-done-t" data-hi>You're in!</h3>
   <form data-form="done" novalidate><span data-ask hidden><label for="sbx-name">What should Kai call you?</label>
     <input id="sbx-name" name="name" maxlength="40" autocomplete="given-name" placeholder="Your first name"></span>
-    <button type="submit" class="sbx-go g">${o.inline ? "Continue the course" : "Back to the lesson"}</button></form>
+    <button type="submit" class="sbx-go g">${esc(o.back || (o.inline ? "Continue the course" : "Back to the lesson"))}</button></form>
 </div></section>`;
   }
 
