@@ -1,0 +1,118 @@
+<body>
+<main id="night" data-theme="pine" aria-label="Starlight Tree">
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <path id="cross" d="M6 6l12 12M6 18 18 6"/>
+      <path id="back" d="m15 5-7 7 7 7"/>
+      <path id="spark" d="M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM18 1v7m-3.5-3.5h7M20 17v5m-2.5-2.5h5"/>
+      <path id="hand" d="M6 13V6a1.55 1.55 0 0 1 3.1 0v5-8a1.55 1.55 0 0 1 3.1 0v8-7a1.55 1.55 0 0 1 3.1 0v7-4a1.55 1.55 0 0 1 3.1 0v8c0 10-10 9-13 4L1.6 13q-.9-3.6 2.2-2Z"/>
+      <linearGradient id="foil"><stop stop-color="#b6641a"/><stop offset=".27" stop-color="#ffd571"/><stop offset=".5" stop-color="#fffac7"/><stop offset=".74" stop-color="#f9b640"/><stop offset="1" stop-color="#a95810"/></linearGradient>
+      <linearGradient id="paper" x2=".3" y2="1"><stop stop-color="white" stop-opacity=".5"/><stop offset=".5" stop-opacity="0"/><stop offset="1" stop-opacity=".3"/></linearGradient>
+      <pattern id="stars" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M4 1 5 4 8 5 5 6 4 9 3 6 0 5 3 4ZM10 10h2v2h-2Z" fill="#fff0bc" opacity=".8"/></pattern>
+      <symbol id="parcel" viewBox="0 0 80 86">
+        <g fill="currentColor" stroke="#ffd785" stroke-width="1.4" stroke-linejoin="round">
+          <path d="M8 31 51 38 72 29V70L51 81 8 74Z"/>
+          <path d="M4 25 31 18 76 24V37L52 47 4 39Z"/>
+        </g>
+        <path fill="url(#paper)" d="M8 40 51 47V81L8 74ZM4 25 52 33V47L4 39Z"/>
+        <path fill="url(#stars)" d="M8 41 51 48V81L8 74Z"/>
+        <path fill="#120520" opacity=".4" d="M51 47 72 39V70L51 81ZM52 33 76 24V37L52 47Z"/>
+        <path fill="#fff6d8" opacity=".45" d="M4 25 31 18 76 24 52 33Z"/>
+        <path fill="url(#foil)" d="M21 28 33 30V78L21 76Z"/>
+        <path fill="#fdb843" d="M59 30 67 27V73L59 77Z"/>
+        <path d="M27 29 51 20M63 29 24 20" stroke="#ffdf80" stroke-width="7"/>
+        <g fill="none" stroke="url(#foil)" stroke-width="6">
+          <path d="M39 23C-5 26 18-15 39 23ZM39 23C78 21 57-16 39 23Z"/>
+          <path d="M16 35Q28 29 38 21Q49 27 56 41"/>
+        </g>
+        <ellipse cx="39" cy="22" rx="7" ry="6" fill="url(#foil)"/>
+        <path d="M5 25 52 33 75 24M5 39 52 47 75 37" fill="none" stroke="#fff0b5" stroke-width="1.5"/>
+      </symbol>
+    </defs>
+  </svg>
+  <div id="scene">
+    <canvas id="lights" aria-hidden="true"></canvas>
+    <div id="gifts" role="group" aria-label="Six gifts"></div>
+    <div id="pointer" hidden></div>
+  </div>
+  <div class="top">
+    <a href="/tools" class="pill"><svg viewBox="0 0 24 24"><use href="#back"/></svg>Playground</a>
+    <button class="round" id="music" title="Play music" aria-label="Play music" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9 20 7"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></svg>
+    </button>
+    <button class="round" id="pause" title="Pause motion" aria-label="Pause motion">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/><path d="M7 4v16l13-8Z" fill="currentColor"/></svg>
+    </button>
+    <button class="round" id="settings" title="Tree settings" aria-label="Tree settings" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
+    </button>
+    <button class="round" id="expand" title="Full screen" aria-label="Full screen" hidden>
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M4 15v5h5"/></svg>
+    </button>
+  </div>
+  <h1>Merry Christmas</h1>
+  <div class="bottom">
+    <p id="hint">Drag to turn <span>✦</span> Tap a gift to open it</p>
+    <div class="actions">
+      <button class="pill gold" id="scatter"><svg viewBox="0 0 24 24"><use href="#spark"/></svg><span>Scatter stars</span></button>
+      <button class="pill" id="camera"><svg viewBox="0 0 24 24"><use href="#hand"/></svg><span>Hand gestures</span></button>
+    </div>
+  </div>
+  <aside id="monitor" hidden>
+    <video playsinline muted></video>
+    <span id="pose"></span>
+  </aside>
+  <div id="notice" role="status"></div>
+  <dialog id="controls" aria-labelledby="settingsTitle">
+    <header><h2 id="settingsTitle">Tree settings</h2><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button></header>
+    <div id="themes" class="actions" role="group" aria-label="Colors">
+      <button data-color="pine" aria-pressed="true">Pine</button>
+      <button data-color="berry" aria-pressed="false">Berry</button>
+      <button data-color="ice" aria-pressed="false">Frost</button>
+    </div>
+    <label>Lights<input id="density" type="range" min="2000" max="12000" step="500" value="8000"></label>
+    <label>Snow<input id="snow" type="range" min="0" max="300" value="120"></label>
+    <label>Spin<input id="spin" type="range" min="0" max="100" value="18"></label>
+    <label>Zoom<input id="zoom" type="range" min="65" max="125" value="100"></label>
+    <label>Volume<input id="volume" type="range" min="0" max="100" value="40"></label>
+    <div class="actions">
+      <button class="pill" id="song">Choose music</button>
+      <button class="pill" id="play">Play</button>
+      <input type="file" accept="audio/*" id="audioFile" hidden>
+    </div>
+    <div class="track"><span id="track">Music box</span><button id="revert" hidden>Use music box</button></div>
+    <p>Use the arrow keys to turn the tree and + or − to zoom. Tab through gifts and press Enter to open one.</p>
+    <button id="reset">Reset settings</button>
+  </dialog>
+  <dialog id="intro" aria-labelledby="introTitle">
+    <header><h2 id="introTitle">Hand gestures</h2><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button></header>
+    <p>Face the camera and hold one hand up where you can see it in the preview.</p>
+    <dl>
+      <dt>Open palm</dt><dd>Scatter the stars</dd>
+      <dt>Fist</dt><dd>Bring back the tree</dd>
+      <dt>Two fingers in a V</dt><dd>Move left or right to turn</dd>
+      <dt>Point</dt><dd>Hold over a gift to open it</dd>
+      <dt>Pinch</dt><dd>Open or close a gift</dd>
+    </dl>
+    <p>Hand tracking downloads once you allow camera access. Video stays on your device. Stop the camera anytime.</p>
+    <button class="pill gold" id="start">Turn on camera</button>
+  </dialog>
+  <dialog id="present" aria-labelledby="greeting">
+    <div class="print">
+      <div id="picture" role="img"></div>
+      <h2 id="greeting"></h2>
+      <button class="round close" aria-label="Close gift"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button>
+    </div>
+    <div class="actions">
+      <button id="prev" class="round" aria-label="Previous gift"><svg viewBox="0 0 24 24"><use href="#back"/></svg></button>
+      <button class="pill" id="photo">Add my photo</button>
+      <input type="file" id="photoFile" accept="image/*" hidden>
+      <button id="next" class="round" aria-label="Next gift"><svg viewBox="0 0 24 24"><use href="#back"/></svg></button>
+    </div>
+    <button id="remove" hidden>Remove photo</button>
+    <p id="photoStatus" role="status">Photos stay in this browser.</p>
+  </dialog>
+  <noscript>Enable JavaScript to play with the Starlight Tree.</noscript>
+</main>
+<script type="module" src="/static/tools/starlight.js"></script>
+</body></html>

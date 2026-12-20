@@ -1,0 +1,338 @@
+import {scene} from "./starlight-scene.js";
+import {music} from "./starlight-music.js";
+import {handControls} from "./starlight-hands.js";
+
+const $ = id => document.getElementById(id);
+const state = {angle:0, theme:"pine", paused:matchMedia("(prefers-reduced-motion: reduce)").matches,
+               hold:false, scattered:false, zoom:100, spin:18, snow:120, density:8000};
+const surprises = [
+  ["#e72f42", "A long winter nap", "A kitten asleep on presents"],
+  ["#159b8c", "A little world of snow", "A village in a snow globe"],
+  ["#ec9627", "Make a wish", "A fox looking up at a star"],
+  ["#e22237", "A song for you", "A robin perched on holly"],
+  ["#188aac", "Something warm", "Hot chocolate and gingerbread"],
+  ["#d9224c", "Northern lights", "A polar bear beneath the aurora"],
+];
+const gifts = surprises.map(([color], i) => {
+  const el = document.createElement("button");
+  el.className = "gift";
+  el.setAttribute("aria-label","Open gift " + (i+1) + " of 6");
+  el.setAttribute("aria-haspopup","dialog");
+  el.style.color = color;
+  el.innerHTML = '<svg viewBox="0 0 80 86" aria-hidden="true"><use href="#parcel"/></svg>';
+  el.onclick = () => openGift(i);
+  $("gifts").append(el);
+  return el;
+});
+const redraw = scene($("lights"), gifts, state);
+const stage = $("scene");
+const present = $("present");
+const pointers = new Map();
+let messageTimer;
+function say(text) {
+  clearTimeout(messageTimer);
+  $("notice").textContent = text;
+  messageTimer = setTimeout(() => $("notice").textContent = "", 5000);
+}
+function label(button, text) {
+  button.title = text;
+  button.setAttribute("aria-label", text);
+}
+function scatter(out) {
+  if (state.scattered === out) return;
+  state.scattered = out;
+  if (out) {
+    pointer.hidden = true;
+    aim(null);
+    if (!pointers.size) state.hold = false;
+  }
+  $("gifts").inert = out;
+  $("scatter").querySelector("span").textContent = out ? "Gather stars" : "Scatter stars";
+  $("hint").innerHTML = out ? "Drag to turn <span>✦</span> Gather to open gifts" : "Drag to turn <span>✦</span> Tap a gift to open it";
+  redraw();
+}
+$("scatter").onclick = () => scatter(!state.scattered);
+
+function pause(value) {
+  state.paused = value;
+  $("pause").setAttribute("aria-pressed", value);
+  label($("pause"), value ? "Resume motion" : "Pause motion");
+  redraw();
+}
+pause(state.paused);
+$("pause").onclick = () => pause(!state.paused);
+
+for (const dialog of document.querySelectorAll("#night dialog")) {
+  dialog.querySelector(".close").onclick = () => dialog.close();
+  dialog.addEventListener("click", event => {
+    if (event.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+  });
+}
+$("settings").onclick = () => $("controls").showModal();
+if (document.fullscreenEnabled) {
+  $("expand").hidden = false;
+  $("expand").onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await $("night").requestFullscreen();
+    } catch { say("Full screen isn’t available here."); }
+  };
+  document.onfullscreenchange = () => label($("expand"), document.fullscreenElement ? "Exit full screen" : "Full screen");
+}
+
+function zoom(value) {
+  $("zoom").value = value;
+  state.zoom = $("zoom").valueAsNumber;
+  redraw();
+}
+
+// Pointer capture keeps a drag going beyond the canvas. A short stationary tap
+// still follows the button's normal click path, including keyboard activation.
+let dragged = false;
+const distance = () => {
+  const [a,b] = pointers.values();
+  return Math.max(1, Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
+};
+stage.onpointerdown = event => {
+  if (event.button !== 0) return;
+  event.target.setPointerCapture(event.pointerId);
+  if (!pointers.size) dragged = false;
+  pointers.set(event.pointerId, event);
+  state.hold = true;
+};
+stage.onpointermove = event => {
+  const old = pointers.get(event.pointerId);
+  if (!old) return;
+  if (pointers.size === 2) {
+    const before = distance();
+    pointers.set(event.pointerId,event);
+    zoom(state.zoom * distance() / before);
+  } else {
+    const dx = event.clientX-old.clientX;
+    if (!dragged && Math.abs(dx) < 4) return;
+    state.angle += dx * 5 / Math.min(stage.clientWidth,650);
+    pointers.set(event.pointerId,event);
+    redraw();
+  }
+  dragged = true;
+};
+stage.onpointerup = stage.onpointercancel = event => {
+  pointers.delete(event.pointerId);
+  state.hold = pointers.size > 0;
+};
+stage.addEventListener("click", event => {
+  if (event.detail && dragged) event.stopPropagation();
+}, true);
+stage.addEventListener("wheel", event => {
+  if (event.ctrlKey || event.metaKey) return;
+  event.preventDefault();
+  zoom(state.zoom - Math.sign(event.deltaY)*4);
+}, {passive:false});
+document.addEventListener("keydown", event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog[open]")) return;
+  if (["ArrowLeft","ArrowRight"].includes(event.key)) {
+    state.angle += event.key === "ArrowRight" ? .23 : -.23;
+    redraw();
+  } else if (["+", "=", "-"].includes(event.key)) {
+    zoom(state.zoom + (event.key === "-" ? -5 : 5));
+  } else return;
+  event.preventDefault();
+});
+
+const sound = music((playing,error) => {
+  label($("music"), playing ? "Pause music" : "Play music");
+  $("music").setAttribute("aria-pressed", playing);
+  $("play").textContent = playing ? "Pause" : "Play";
+  if (error) {
+    $("track").textContent = error;
+    if (!$("controls").open) say(error);
+  }
+});
+$("music").onclick = $("play").onclick = sound.toggle;
+$("song").onclick = () => $("audioFile").click();
+function setSong(file) {
+  $("track").textContent = file?.name || "Music box";
+  $("revert").hidden = !file;
+  $("audioFile").value = "";
+  sound.setFile(file);
+}
+$("audioFile").onchange = event => setSong(event.target.files[0]);
+$("revert").onclick = () => setSong(null);
+for (const input of document.querySelectorAll("#controls input[type=range]")) {
+  input.oninput = () => {
+    if (input.id === "volume") sound.setVolume(input.valueAsNumber/100);
+    else state[input.id] = input.valueAsNumber;
+    redraw();
+  };
+}
+function theme(value) {
+  state.theme = $("night").dataset.theme = value;
+  for (const button of $("themes").children) button.setAttribute("aria-pressed", button.dataset.color === value);
+  redraw();
+}
+for (const button of $("themes").children) button.onclick = () => theme(button.dataset.color);
+$("reset").onclick = () => {
+  theme("pine");
+  state.angle = 0;
+  for (const input of document.querySelectorAll("#controls input[type=range]")) {
+    input.value = input.defaultValue;
+    input.oninput();
+  }
+  setSong(null);
+};
+
+// Keep only a small, re-encoded copy of each photo, without its file metadata.
+// If storage is disabled the current tab can still show the visitor's photo.
+const photoKey = i => "starlight.photo." + i;
+const photos = gifts.map((_,i) => {
+  try {
+    const src = localStorage.getItem(photoKey(i));
+    if (src?.startsWith("data:image/jpeg;base64,")) return src;
+  } catch { /* Private storage can be disabled. */ }
+  return null;
+});
+let current = 0;
+function showPhoto(message) {
+  const pic = $("picture"), photo = photos[current];
+  pic.replaceChildren();
+  pic.style.backgroundPosition = (current%3)*50 + "% " + Math.floor(current/3)*100 + "%";
+  pic.setAttribute("aria-label", photo ? "Your photo" : surprises[current][2]);
+  if (photo) {
+    const img = new Image();
+    img.alt = "";
+    img.src = photo;
+    pic.append(img);
+  }
+  $("greeting").textContent = photo ? "Merry Christmas" : surprises[current][1];
+  $("photo").textContent = photo ? "Change photo" : "Add my photo";
+  $("remove").hidden = !photo;
+  $("photoStatus").textContent = message || "Gift " + (current+1) + " of 6 · Photos stay in this browser.";
+}
+function openGift(i) {
+  if (state.scattered) return;
+  current = (i+6)%6;
+  showPhoto();
+  sound.chime();
+  if (!present.open) present.showModal();
+}
+$("prev").onclick = () => openGift(current-1);
+$("next").onclick = () => openGift(current+1);
+$("photo").onclick = () => $("photoFile").click();
+function savePhoto(i, photo) {
+  photos[i] = photo;
+  let note;
+  try {
+    if (photo) localStorage.setItem(photoKey(i),photo);
+    else localStorage.removeItem(photoKey(i));
+  } catch { note = "This change lasts only until you reload the page."; }
+  if (i === current) showPhoto(note);
+}
+$("remove").onclick = () => savePhoto(current, null);
+$("photoFile").onchange = async event => {
+  const file = event.target.files[0], i = current;
+  if (!file) return;
+  event.target.value = "";
+  const url = URL.createObjectURL(file);
+  try {
+    if (!file.type.startsWith("image/") || file.type === "image/svg+xml") throw Error();
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const c = document.createElement("canvas");
+    const scale = Math.min(1, 720/Math.max(image.naturalWidth,image.naturalHeight));
+    c.width = Math.max(1, image.naturalWidth*scale);
+    c.height = Math.max(1, image.naturalHeight*scale);
+    c.getContext("2d").drawImage(image,0,0,c.width,c.height);
+    savePhoto(i,c.toDataURL("image/jpeg",.85));
+  } catch {
+    if (current === i) $("photoStatus").textContent = "That image didn’t open. Try a JPEG or PNG.";
+  } finally { URL.revokeObjectURL(url); }
+};
+
+// Apply stable poses only. A pinch acts once until the fingers separate.
+const pointer = $("pointer");
+let pose, since, latched, hovering, hoverStart, usingCamera = false, lastAim, lastAimTime;
+function aim(button) {
+  if (hovering === button) return;
+  hovering?.classList.remove("aim");
+  hovering = button;
+  button?.classList.add("aim");
+  hoverStart = performance.now();
+}
+function gesture(kind, x, y) {
+  const now = performance.now();
+  if (pose !== kind) {
+    pose = kind;
+    since = now;
+    pointer.hidden = true;
+    aim(null);
+    if (!pointers.size) state.hold = false;
+  }
+  if (now-since < 125 || $("controls").open || $("intro").open) return;
+  const labels = {palm:"Scatter", fist:"Gather", none:"Show a hand", point:"Point", victory:"Turn", pinch:"Pinch"};
+  $("pose").textContent = labels[kind];
+  if (kind !== "pinch") latched = false;
+  if (kind === "pinch" && !latched) {
+    latched = true;
+    if (present.open) present.close();
+    else openGift(now-lastAimTime < 650 ? lastAim : current);
+  }
+  if (present.open || pointers.size) return;
+  if (kind === "palm" || kind === "fist") scatter(kind === "palm");
+  if (kind === "victory") {
+    state.hold = true;
+    state.angle += (x-.5)*.36;
+    redraw();
+  }
+  if (kind !== "point" || state.scattered) return;
+  state.hold = true;
+  const clamp = n => Math.min(.98,Math.max(.02,n));
+  const px = clamp((x-.5)*1.45+.5)*stage.clientWidth;
+  const py = clamp((y-.38)*1.4+.5)*stage.clientHeight;
+  pointer.hidden = false;
+  pointer.style.left = px+"px";
+  pointer.style.top = py+"px";
+  let best, nearest = Infinity;
+  for (const gift of gifts) {
+    const box = gift.getBoundingClientRect();
+    const d = Math.hypot(px-box.x-box.width/2, py-box.y-box.height/2);
+    if (d < nearest && d < box.width*.88) { nearest = d; best = gift; }
+  }
+  aim(best);
+  if (best) {
+    lastAim = gifts.indexOf(best);
+    lastAimTime = now;
+  }
+  const dwell = best ? (now-hoverStart)/800 : 0;
+  pointer.style.setProperty("--progress", 100*dwell+"%");
+  if (dwell >= 1) {
+    openGift(gifts.indexOf(best));
+    aim(null);
+    pointer.hidden = true;
+  }
+}
+
+const hands = handControls(document.querySelector("#monitor video"),gesture,(status,message) => {
+  usingCamera = status === "loading" || status === "active";
+  $("monitor").hidden = !usingCamera;
+  $("camera").setAttribute("aria-pressed", usingCamera);
+  $("camera").querySelector("span").textContent = usingCamera ? "Stop camera" : "Hand gestures";
+  $("pose").textContent = message;
+  if (status === "error") say(message);
+});
+$("camera").onclick = () => usingCamera ? hands.stop() : $("intro").showModal();
+$("start").onclick = () => {
+  $("intro").close();
+  hands.start();
+};
+function leave() {
+  hands.stop();
+  sound.pause();
+}
+window.addEventListener("pagehide",leave);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) leave();
+  else redraw();
+});

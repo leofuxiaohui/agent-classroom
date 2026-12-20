@@ -1,4 +1,4 @@
-/* Pop-up Tree Card (/tools/popup-card). Pick a tree, decorate it, fold it into a 3D pop-up card, then save a picture
+/* Pop-up Tree Card (/art/popup-card). Pick a tree, decorate it, fold it into a 3D pop-up card, then save a picture
    or share a link. All of it runs here: the page's pc-data script holds the art's catalog (web/tools/popup/items.json),
    a card travels in the link's #c= (base64url JSON, which the server never sees), and the card you're making is kept
    in localStorage as pc-draft.
@@ -712,7 +712,7 @@
     const line = [S.to && `To ${S.to}`, S.fr && `with love, ${S.fr}`].filter(Boolean).join("   ·   ");
     if (line) { fitText(x, line, (px) => `${style}${px}px ${f.css}`, 52, W - 120); x.fillText(line, W / 2, H - 70); }
     x.font = "600 22px ui-rounded, system-ui, sans-serif"; x.globalAlpha = 0.7; x.textAlign = "right";
-    x.fillText(`${location.host}/tools/popup-card`, W - 32, H - 22); x.globalAlpha = 1;
+    x.fillText(`${location.host}/art/popup-card`, W - 32, H - 22); x.globalAlpha = 1;
     return new Promise((ok) => c.toBlob(ok, "image/png"));
   }
   async function savePicture(btn) {

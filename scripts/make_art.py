@@ -4,8 +4,8 @@
 
 The files are committed, so you only need this if you change the cast or the badges in workshop/story.py.
 Everything is drawn from simple shapes here: no fonts, no images, no outside assets.
-Penny is the one exception: she is a picture of the owl, not drawn here. web/art/penny.svg holds her head
-and web/art/penny/ her poses for the chat header (web/widget.js).
+Penny uses separate artwork. web/art/penny.svg holds her yellow puppet portrait and web/art/penny/ holds
+her poses for the chat header (web/widget.js).
 """
 import sys
 from pathlib import Path

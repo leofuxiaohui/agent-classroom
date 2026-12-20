@@ -1,0 +1,198 @@
+// Each URL holds a snapshot. Only the browser reads the portion after #card=.
+const CardShare = (() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const kept = document.documentElement.dataset.kept;
+  const share = $("shareDialog"), save = $("saveDialog");
+  const maxItems = 40;
+
+  function encode(d) {
+    const data = [5,d.tree,d.paper,d.scene,d.font,d.lights,d.snow,d.greeting,d.to,d.from,d.items,d.garland,d.note,d.cover,d.snowSize];
+    const bytes = new TextEncoder().encode(JSON.stringify(data));
+    return btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
+  }
+
+  function read() {
+    if (!kept && !location.hash.startsWith("#card=")) return null;
+    const hash = kept || location.hash.slice(6);
+    // Allow up to 40 gifts with 100 characters each, including UTF-8 and base64 overhead.
+    if (!/^[\w-]{1,24576}$/.test(hash)) throw Error("Invalid card link");
+    const bytes = Uint8Array.from(atob(hash.replaceAll("-","+").replaceAll("_","/")), c=>c.charCodeAt(0));
+    const data = JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+    // Version 2 added notes, 3 added covers and 4 introduced new tree slots and snow sizes.
+    // Version 5 lets each present carry a note in the sixth item slot.
+    if (!Array.isArray(data) || ![1,2,3,4,5].includes(data[0]) || data.length !== 11 + Math.min(4,data[0])) {
+      throw Error("Unknown card format");
+    }
+    const [version,slot,paper,scene,font,lights,snow,greeting,to,from,items,garland,note="",cover=0,snowSize=1] = data;
+    if (!Number.isInteger(slot) || slot<0 || (version<4 && slot>16)) throw Error("Invalid tree");
+    const tree = version<4 && slot>=12 ? 24+(slot-12) : slot;
+    const d = {tree,paper,scene,font,lights,snow,greeting,to,from,items,garland,note,cover,snowSize};
+    const A = CardArt;
+    if (!A.forests[tree] && !CardGallery.treeImage(tree)) throw Error("Invalid tree");
+    const options = {paper:A.papers, scene:A.scenes, font:A.fonts, garland:A.garlands, cover:A.covers, snowSize:A.snowSizes};
+    for (const [key,palette] of Object.entries(options)) {
+      if (!Number.isInteger(d[key]) || d[key]<0 || d[key]>=palette.length) throw Error("Invalid style");
+    }
+    for (const key of ["greeting","to","from","note"]) {
+      const s = d[key];
+      if (typeof s!=="string" || s.length>$(key).maxLength || /[\x00-\x1f\uD800-\uDFFF\uFFFE\uFFFF]/u.test(s)) throw Error("Invalid greeting");
+    }
+    if (typeof lights!=="boolean" || typeof snow!=="boolean" || !Array.isArray(items) || items.length>maxItems) throw Error("Invalid card");
+    for (const item of items) {
+      if (!Array.isArray(item) || typeof item[0]!=="string" ||
+          !Object.hasOwn(A.stickers,item[0]) || !item.slice(1,5).every(Number.isInteger)) throw Error("Invalid decoration");
+      if (item.length!==5 && !(version>=5 && item.length===6 && A.isGift(item[0]) &&
+          typeof item[5]==="string" && item[5].length<=$("note").maxLength &&
+          !/[\x00-\x09\x0b-\x1f\uD800-\uDFFF\uFFFE\uFFFF]/u.test(item[5]))) throw Error("Invalid gift note");
+      const [,x,y,w,a] = item;
+      if (x<0 || x>360 || y<0 || y>480 || w<20 || w>A.maxSize(item[0]) || Math.abs(a)>360) throw Error("Invalid position");
+    }
+    return d;
+  }
+
+  // Take a pristine copy before the editor or a personal message is rendered.
+  // The downloadable card uses the same versioned scripts, art and CSS as this page.
+  function blankCard() {
+    const main = $("maker").cloneNode(true);
+    main.querySelector(".bl-crumb")?.remove();
+    main.querySelector(".notes")?.remove();
+    return main.outerHTML;
+  }
+  const markup = kept ? "" : blankCard();
+  let assets;
+  async function offlineFile(d) {
+    const token = encode(d);
+    if (!assets) {
+      const files = document.querySelectorAll("[data-card-asset]");
+      assets = Promise.all(Array.from(files,async el=>{
+        const response = await fetch(el.src || el.href, {cache:"force-cache"});
+        if (!response.ok) throw Error("Missing card asset");
+        const source = await response.text();
+        return el.src ? `<script>${source}<\/script>` : `<style>${source}</style>`;
+      }));
+    }
+    const [css,...scripts] = await assets;
+    const doc = `<!doctype html><html lang="en" data-kept="${token}"><head><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+      <meta name="color-scheme" content="light"><title>A Christmas card for you</title>
+      ${css}</head><body>${CardGallery.archive(d)}${markup}${scripts.join("\n")}</body></html>`;
+    return new Blob([doc],{type:"text/html;charset=utf-8"});
+  }
+  function download(blob,name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }
+  function canShare(data) {
+    try {
+      return typeof navigator.share==="function" && (!navigator.canShare || navigator.canShare(data));
+    } catch {
+      return false;
+    }
+  }
+  function setup(getCard, capture, previewRecipient) {
+    const isLocal = ["localhost","127.0.0.1","[::1]","0.0.0.0"].includes(location.hostname);
+    const status = $("shareStatus"), manual = $("manual"), send = $("sendCard");
+    let url;
+    $("shareCard").hidden = Boolean(kept);
+    $("shareCard").onclick = () => {
+      url = location.origin + location.pathname + "#card=" + encode(getCard());
+      status.textContent = "";
+      manual.value = url;
+      manual.hidden = true;
+      $("localShare").hidden = !isLocal;
+      send.hidden = isLocal || !canShare({url});
+      $("copyLink").classList.toggle("accent",send.hidden);
+      share.showModal();
+    };
+    $("cancelShare").onclick = () => share.close();
+    function manualCopy() {
+      manual.hidden = false;
+      manual.focus();
+      manual.select();
+      manual.setSelectionRange(0,manual.value.length);
+      status.textContent = "Select and copy the link above.";
+    }
+    $("copyLink").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        manual.hidden = true;
+        status.textContent = isLocal ? "Local link copied." : "Link copied. Paste it into a message.";
+      } catch {
+        manualCopy();
+      }
+    };
+    send.onclick = async () => {
+      try {
+        await navigator.share({url,title:"A Christmas card for you"});
+      } catch (error) {
+        if (error.name!=="AbortError") manualCopy();
+      }
+    };
+
+    const sendPicture = $("sendPicture"), image = $("printPreview");
+    let file, imageURL, snapshot, captureId = 0;
+    $("download").onclick = () => {
+      const id = ++captureId;
+      const canvas = capture();
+      snapshot = structuredClone(getCard());
+      $("picture").disabled = true;
+      sendPicture.hidden = true;
+      $("keepsake").hidden = Boolean(kept);
+      $("saveDetail").textContent = "";
+      save.showModal();
+      // Prepare the file before the user's tap so the OS share sheet opens directly.
+      canvas.toBlob(blob=>{
+        // A quick close and reopen may leave the previous PNG still encoding.
+        if (!save.open || id !== captureId) return;
+        if (!blob) {
+          $("saveDetail").textContent = "The picture couldn’t be saved. Please try again.";
+          return;
+        }
+        file = new File([blob],"my-christmas-card.png",{type:"image/png"});
+        imageURL = URL.createObjectURL(blob);
+        image.src = imageURL;
+        $("picture").disabled = false;
+        sendPicture.hidden = !navigator.canShare || !canShare({files:[file]});
+      },"image/png");
+    };
+    save.addEventListener("close",()=>{
+      if (save.open) return;
+      image.removeAttribute("src");
+      if (imageURL) URL.revokeObjectURL(imageURL);
+      imageURL = file = null;
+    });
+    $("picture").onclick = () => download(file,file.name);
+    sendPicture.onclick = async () => {
+      try {
+        await navigator.share({files:[file],title:"Christmas card"});
+      } catch (error) {
+        if (error.name!=="AbortError") $("saveDetail").textContent = "Use Save picture or touch and hold the picture.";
+      }
+    };
+    $("keepsake").onclick = async () => {
+      $("keepsake").disabled = true;
+      try {
+        const html = await offlineFile(snapshot);
+        download(html,"a-christmas-card.html");
+        $("saveDetail").textContent = "Open the saved file in a browser to play with your card offline.";
+      } catch {
+        assets = null;
+        $("saveDetail").textContent = "Check your connection and try saving the playable card again.";
+      } finally {
+        $("keepsake").disabled = false;
+      }
+    };
+    $("cancelSave").onclick = () => save.close();
+    $("seeRecipient").onclick = () => {
+      save.close();
+      previewRecipient();
+    };
+  }
+  return {read,setup,offline:Boolean(kept),maxItems};
+})();

@@ -1,6 +1,6 @@
 # Gesture Tree: spec
 
-A free holiday toy on the Playground at `/tools/gesture-tree`: a 3D Christmas tree made of glowing points that you
+A free holiday toy on the Art page at `/art/gesture-tree`: a 3D Christmas tree made of glowing points that you
 steer with your hand in front of the camera, or with a mouse or a finger. Open your hand and the tree bursts into a
 cloud of stars; close it and the stars fly back into a tree. Point at a gift to open it and a photo pops out.
 
@@ -100,9 +100,9 @@ keeps to its own files and its own path, so the two never edit each other's code
 - `web/tools/tree.html`, `tree.css`, `tree.js` (the scene and controls), `tree-hands.js` (the camera and poses),
   `tree-music.js` (the carol and your own song).
 - `web/tools/tree/`: the six photos (`gift-1.webp` to `gift-6.webp`).
-- `web/art/tools-tree-hero.webp` and `-720.webp`: the card's print. `web/og/tool-tree.jpg`: its share picture, drawn by
-  `scripts/make_og.py`.
-- Its card goes last in `TOOLS` in `workshop/free_tools.py`, with its share line in `CARDS`.
+- `web/art/art-tree.webp` (its card on the Art page), `art-tree-thumb.webp` (the menus) and `art-tree-og.jpg` (its
+  shared link): screenshots of the tree itself.
+- Its card is in `PIECES` in `workshop/art.py`; its old address, `/tools/gesture-tree`, redirects here.
 
 ## Done when
 

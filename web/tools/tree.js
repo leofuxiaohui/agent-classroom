@@ -1,4 +1,4 @@
-// Gesture Tree (/tools/gesture-tree): a tree of glowing points drawn with three.js. Open hand or Scatter bursts it
+// Gesture Tree (/art/gesture-tree): a tree of glowing points drawn with three.js. Open hand or Scatter bursts it
 // into stars, a fist or Gather brings it back, a gift opens a polaroid. The hand comes from tree_hands.js (loaded only
 // when you press Use my hand), the carol from tree_music.js. The spec is docs/GESTURE_TREE.md.
 const D = JSON.parse(document.getElementById("tr-data").textContent);

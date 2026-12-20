@@ -1,5 +1,9 @@
 # Penny's avatar
 
+Penny is a shaggy yellow puppet with a cobalt blue headset. The round face in `../penny.svg` and the
+greeting in `wave.webp` use the same portrait. Keep the eyes aligned with the matching blink frame for
+both `wave` and `bulb-wave`. If the laptop or bulb moves, update its glow in `web/style.css`.
+
 The avatar at the top of the chat (`web/widget.js`, styles in `web/style.css`) is one of twelve poses. She floats
 with no frame: each picture is cut out of its background (transparent around her), so the frosted header shows
 through. Tap her and a card shows how she decided her last answer. Scroll down into a chat and she shrinks to
@@ -36,7 +40,7 @@ fallback, so a missing or broken video never shows a blank space.
 
 ## Make a loop
 
-1. Start from the full-size picture of the owl in that pose, not the small `.webp` here.
+1. Start from the full-size picture of the puppet in that pose.
 2. In your AI video tool, use image-to-video with that picture as the first frame, and a prompt like the ones below.
 3. Keep it to 3 to 5 seconds, square, at least 384 × 384, with a plain white background and the camera
    locked (no zoom, no pan). Ask for a seamless loop: the last frame should match the first.
@@ -57,12 +61,12 @@ bottom, and the mask softens the edges.
 
 ## Prompts to start from
 
-- **wave:** The teal plush owl stands still and breathes gently, blinks once, and gives a small friendly wave with
-  its wing, then returns to exactly the starting pose. Camera locked, plain white background, soft studio light.
+- **wave:** The shaggy yellow puppet in a blue headset breathes gently, blinks once, and gives a small friendly
+  nod, then returns to exactly the starting pose. Camera locked, plain white background, soft studio light.
   Seamless loop.
-- **laptop:** The owl sits with the laptop and types happily, head bobbing a little to the music in its
-  headphones, while the logo on the screen glows softly. Camera locked, plain white background. Seamless loop,
+- **laptop:** Penny types happily at the laptop, head bobbing a little to the music in her blue
+  headphones, while the laptop glows softly. Camera locked, plain white background. Seamless loop,
   ending on the starting pose.
-- **bulb-wave:** The light bulb above the owl's head flickers on brightly, the owl's eyes light up and it gives a
+- **bulb-wave:** The light bulb beside Penny's head flickers on brightly, her eyes light up and she gives a
   happy little bounce, then settles back into the starting pose. Camera locked, plain white background.
   Seamless loop.

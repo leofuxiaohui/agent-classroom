@@ -94,25 +94,6 @@ def test_the_season_turns_after_twelfth_night():
     assert "month === 11 || (month === 0 && day <= 6)" in js and '"Let it snow"' in js and 'get("season")' in js
 
 
-def test_it_has_its_own_card_on_tools_but_stays_out_of_the_menus():
-    """The owner's pick (2026-12-19): its own card on /tools, after the course tools and marked bl-toy, so row 671
-    still counts seven. Like the other holiday toys it isn't in the Playground menus, and it has its own share picture."""
-    import seo
-    from workshop import free_tools
-    page = client.get("/tools").text
-    cards = re.findall(r'<li(?: class="([^"]+)")?><a href="([^"]+)">', page)
-    assert cards[len(free_tools.TOOLS)] == ("bl-toy", gesture_tree.PATH) and len(cards) == len(free_tools.TOOLS) + len(free_tools.TOYS)
-    assert "tools-tree-hero-720.webp?v=" in page and ">Play with it <" in page
-    assert gesture_tree.PATH not in [p for _, items in free_tools.MENU for p, *_ in items]
-    assert gesture_tree.PATH not in (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
-    assert gesture_tree.PATH in seo.public_pages()
-    head = _get().text
-    src = re.search(r'property="og:image" content="([^"]+)"', head)[1]
-    assert "gesture-tree-og.jpg?v=" in src and 'content="summary_large_image"' in head
-    assert client.get(src.removeprefix("http://testserver")).status_code == 200
-    for href in re.findall(r'<link rel="alternate"[^>]*href="(/[^"]+)"', head):  # every copy it points to opens
-        assert client.get(href).status_code == 200, href
-
 
 def test_esc_closes_the_photo_even_from_use_my_photo():
     """UAT row 779 found Esc did nothing once Tab reached Use my photo: the key handler skipped every key on an input

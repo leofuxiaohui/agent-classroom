@@ -306,8 +306,6 @@ img { max-width: 100%; }
   .bl-dd-menu b { font-weight: inherit; line-height: 1.25; }
   .bl-dd-menu a small { font-size: 13px; font-weight: 500; line-height: 1.25; color: var(--muted); }
   .bl-top nav .bl-dd-menu a:hover, .bl-top nav .bl-dd-menu a:focus-visible { background: #f6efdc; }
-  .bl-dd-h { padding: 12px 12px 3px; font-size: 12px; font-weight: 700; line-height: 1.3; letter-spacing: .07em; text-transform: uppercase;
-    color: var(--muted); } .bl-dd-h:first-child { padding-top: 6px; }  /* Simulators, Games: a heading, not a link */
 }
 .bl-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: var(--brand);
   border: var(--pw) solid var(--ink); box-shadow: var(--sd2); color: #fff; font-weight: 650; text-decoration: none; white-space: nowrap; }
@@ -496,7 +494,21 @@ article td code { overflow-wrap: anywhere; }
 .bl-track { font-size: 22px; margin: 34px 0 2px; scroll-margin-top: 76px; }
 .bl-track + p { color: var(--muted); margin: 0 0 14px; }
 .bl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tools-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.tools-heading h1 { margin: 0; }
+.tools-holiday { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 8px; border-radius: 14px;
+  color: #781e30; font: 700 clamp(14px, 3.8vw, 16px)/1.25 var(--round); background: #ffdfdf; text-decoration: none;
+  border: 2px solid var(--ink); box-shadow: var(--sd2); }
+.tools-holiday:hover { background: #ffcaca; }
+.tools-starlight { background: #d5f5eb; color: #105449; }
+.tools-starlight:hover { background: #abebd7; }
+@media (min-width: 980px) { .tools-starlight { margin-left: auto; } }
+@media (max-width: 979px) { .tools-heading { justify-content: flex-start; } .tools-heading h1 { width: 100%; } }
+@media (min-width: 561px) and (max-width: 785px) {
+  body:has(.tools-heading, #maker) .bl-top nav { display: none; }
+}
 .bl-tools > .bl-grid { margin-top: 24px; }  /* the free tools page (/tools): its cards under the title */
+.bl-art .bl-grid .bl-pic { aspect-ratio: 4 / 3; }  /* the Art page (/art): each piece as it really looks, a screenshot */
 .bl-tools .bl-open { margin: auto 0 0; padding-top: 16px; }  /* its open button at the card's foot */
 .bl-tools .bl-open .bl-btn, .bl-tools .bl-open .bl-btn span { color: #fff; }  /* over .bl-list a and .bl-list span */
 .bl-tools .bl-open .bl-btn span { font-size: inherit; }
@@ -1003,7 +1015,7 @@ def _og_tags(card: dict, base: str) -> str:
 
 
 def _head(title: str, description: str, canonical: str, *, kind: str = "website", extra: str = "", ld: str = "",
-          image: str = "") -> str:
+          image: str = "", telemetry: bool = True) -> str:
     t, d = html.escape(title), html.escape(description)
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1015,7 +1027,7 @@ def _head(title: str, description: str, canonical: str, *, kind: str = "website"
 <meta property="og:title" content="{t}"><meta property="og:description" content="{d}"><meta property="og:url" content="{canonical}">
 <meta name="twitter:card" content="{"summary_large_image" if image else "summary"}">{image}<meta name="twitter:title" content="{t}"><meta name="twitter:description" content="{d}">
 <link rel="alternate" type="application/atom+xml" title="{SITE_NAME} blog" href="/blog/feed.xml">
-{extra}{FAVICON}<style>{CSS}</style>{ld}{_telemetry()}</head>"""
+{extra}{FAVICON}<style>{CSS}</style>{ld}{_telemetry() if telemetry else ""}</head>"""
 
 
 def _telemetry() -> str:
@@ -1024,7 +1036,7 @@ def _telemetry() -> str:
 
 
 def _tools_menu() -> str:
-    """Each free tool by its short name, its tile and a line of what you do there, under its heading (free_tools.MENU), for
+    """Each free tool by its short name, its tile and a line of what you do there, in one list (free_tools.MENU), for
     the box under Playground in the bar: where a pointer can hover (a laptop), pointing at it or tabbing to it shows them,
     and Playground still opens /tools. The tile's alt is empty: the name beside it, in the same link, says where it goes."""
     from workshop import free_tools  # it imports this module, so not at the top
@@ -1033,8 +1045,14 @@ def _tools_menu() -> str:
         pic = stamp_art(f"/static/art/tools-{path.rsplit('/', 1)[-1]}-thumb.webp")
         return (f'<a href="{path}"><img class="bl-dd-t" src="{pic}" alt="" width="36" height="36"><b>{html.escape(name)}</b>'
                 f'<small>{html.escape(line)}</small></a>')
-    return "".join(f'<small class="bl-dd-h">{html.escape(head)}</small>' + "".join(item(*i) for i in items)
-                   for head, items in free_tools.MENU)
+    return "".join(item(*i) for i in free_tools.MENU)
+
+
+def _art_menu() -> str:
+    """Each piece on the Art page (workshop/art.py) with its tile, a screenshot of it, and a line, for the box under Art."""
+    from workshop import art  # it imports this module, so not at the top
+    return "".join(f'<a href="{path}"><img class="bl-dd-t" src="{art.thumb(key)}" alt="" width="36" height="36"><b>{html.escape(name)}</b>'
+                   f'<small>{html.escape(line)}</small></a>' for path, name, _, _, key, line in art.PIECES)
 
 
 def _bar(active: str = "", extra: str = "", hub: bool = False) -> str:
@@ -1042,7 +1060,7 @@ def _bar(active: str = "", extra: str = "", hub: bool = False) -> str:
     blog's front page) keeps the links on a phone, as a row of their own."""
     cur = ' aria-current="page"'
     return f"""<header class="bl-bar{' bl-hub' if hub else ''}"><div class="bl-top"><a class="bl-brand" href="/"><img src="/static/art/kai-paper.svg" alt="" width="28" height="28">{SITE_NAME}</a>
-<nav aria-label="Site"><a href="/"{cur if active == "home" else ""}>Home</a><a href="/blog"{cur if active == "blog" else ""}>Blog</a><span class="bl-dd"><a href="/tools"{cur if active == "tools" else ""}>Playground</a><span class="bl-dd-menu">{_tools_menu()}</span></span><a href="/about"{cur if active == "about" else ""}>About me</a><a class="bl-gh" href="{REPO}" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub">{GH_MARK}</a></nav>
+<nav aria-label="Site"><a href="/"{cur if active == "home" else ""}>Home</a><span class="bl-dd"><a href="/tools"{cur if active == "tools" else ""}>Playground</a><span class="bl-dd-menu">{_tools_menu()}</span></span><span class="bl-dd"><a href="/art"{cur if active == "art" else ""}>Art</a><span class="bl-dd-menu">{_art_menu()}</span></span><a href="/blog"{cur if active == "blog" else ""}>Blog</a><a href="/about"{cur if active == "about" else ""}>About me</a><a class="bl-gh" href="{REPO}" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub">{GH_MARK}</a></nav>
 <a class="bl-btn" href="/learn/plan" aria-label="Start the free course">Start<span class="bl-rest">&nbsp;the <span class="bl-free">free </span>course</span></a></div>{extra}</header>"""
 
 
@@ -1070,7 +1088,7 @@ REPO = "https://github.com/leofuxiaohui/agent-classroom"  # the course's code, o
 # The GitHub mark (16 by 16, in the text's colour), beside the word GitHub on a code figure's bar, as on the course's code
 # boxes (web/learn/code.js) and the home page's bar (web/landing.html).
 GH_MARK = '<svg class="vz-gitmark" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>'
-FOOT = (f'<footer class="bl-foot"><nav aria-label="Footer"><a href="/">Home</a><a href="/units">Course</a><a href="/tools">Playground</a><a href="/glossary">Glossary</a>'
+FOOT = (f'<footer class="bl-foot"><nav aria-label="Footer"><a href="/">Home</a><a href="/units">Course</a><a href="/tools">Playground</a><a href="/art">Art</a><a href="/glossary">Glossary</a>'
         f'<a href="/about">About me</a><a class="bl-ghl" href="{REPO}" rel="noopener">{GH_MARK}Code on GitHub</a><a href="/blog/feed.xml">RSS feed</a></nav><p>{COURSE_NAME} is {html.escape(SITE_LINE[0].lower() + SITE_LINE[1:])}</p></footer>')
 # (the foot no longer says Copper Pot is made up, the owner 2026-12-14: the store's Demo store pill and Penny say so)
 
@@ -2603,7 +2621,7 @@ def public_pages() -> list[str]:
     from workshop import learn  # here, so this module loads without the course
     return ["/", "/units", "/learn/plan", *(f"/learn/{k}" for k, _ in learn.LESSONS), "/agent",
             *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/detective", "/tools/chef",
-            "/tools/gesture-tree", "/tools/popup-card"]
+            "/tools/christmas-card", "/tools/starlight-tree", "/art", "/art/gesture-tree", "/art/popup-card"]
 
 
 # The store (Copper Pot, made up) and its help articles: crawlers may read them and follow their links, but they stay

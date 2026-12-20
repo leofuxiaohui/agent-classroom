@@ -1,4 +1,4 @@
-"""Pop-up Tree Card: a free toy at /tools/popup-card. Pick a tree, decorate it with stickers, and fold it into a 3D
+"""Pop-up Tree Card: a free toy at /art/popup-card (on the Art page, workshop/art.py). Pick a tree, decorate it with stickers, and fold it into a 3D
 pop-up card that opens, turns when you drag it, and snows or lights up when you pull its two strings. Save it as a
 picture or share a link that rebuilds it.
 
@@ -20,7 +20,7 @@ from agent.config import ROOT
 router = APIRouter()
 TOOLS = ROOT / "web" / "tools"
 ART = TOOLS / "popup"
-PATH = "/tools/popup-card"
+PATH = "/art/popup-card"
 NAME = "Pop-up Tree Card"
 TITLE = "Pop-up Tree Card: decorate a tree, fold it into a 3D card"
 DESCRIPTION = ("Free holiday card maker: pick a tree, decorate it with 79 stickers, then fold it into a 3D pop-up "
@@ -59,13 +59,9 @@ def art_version() -> str:
 
 
 def og(base: str) -> str:
-    """og:image and twitter:image: the open card with its pink tree under a row of bulbs, on cream (1200 x 630). It and
-    the /tools print (web/art/tools-popup-hero*.webp) are cut from one Codex print in the blog's style, like the
-    Gesture Tree's: scripts/make_og.py draws only the course tools' pictures."""
-    src = base + seo.stamp_art("/static/art/popup-card-og.jpg")
-    return (f'<meta property="og:image" content="{src}"><meta property="og:image:width" content="1200">'
-            '<meta property="og:image:height" content="630"><meta property="og:image:alt" content="An open pop-up '
-            f'Christmas card: a pink tree with gold and red baubles under an arch of bulbs"><meta name="twitter:image" content="{src}">')
+    """og:image and twitter:image: a screenshot of the open card, lit, with snow (1200 x 630, workshop/art.py)."""
+    from workshop import art  # it imports this module
+    return art.og("popup", base, "An open pop-up Christmas card with a pink tree under an arch of lit bulbs")
 
 
 def render(base: str) -> str:
@@ -77,14 +73,14 @@ def render(base: str) -> str:
          "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
-        seo._crumbs(base, ("Home", "/"), ("Playground", "/tools"), (NAME, PATH)))
+        seo._crumbs(base, ("Home", "/"), ("Art", "/art"), (NAME, PATH)))
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, image=og(base),
                      ld=ld + f'<link rel="stylesheet" href="{_v("popup.css")}">')
     body = (TOOLS / "popup.html").read_text(encoding="utf-8")
     body = body[body.index("-->") + 3:].lstrip() if body.startswith("<!--") else body
     body = body.replace("{FAQ}", "\n".join(f'<div class="qa"><h3>{html.escape(q)}</h3><p>{html.escape(a)}</p></div>' for q, a in FAQ))
     data = json.dumps({"art": f"/static/tools/popup/", "v": art_version(), "items": items()}).replace("</", "<\\/")
-    return (head + f"""<body>{seo._bar("tools")}<main class="pc-page">
+    return (head + f"""<body>{seo._bar("art")}<main class="pc-page">
 {body}</main>{seo.FOOT}
 <script id="pc-data" type="application/json">{data}</script>
 <script src="{_v("popup.js")}" defer></script></body></html>""")

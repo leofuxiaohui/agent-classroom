@@ -91,7 +91,9 @@ body.kai-open #cl-hello { display: none; }
 .cl-me:active .cl-owl { transform: scale(.96); }
 .cl-me > .face { width: 72px; height: 72px; }
 .cl-owl-b { position: absolute; inset: 0; transform-origin: 50% 92%; filter: drop-shadow(0 6px 8px rgba(60, 40, 120, .16)); }
-.cl-owl img { position: absolute; left: 50%; bottom: 0; height: 100%; width: auto; max-width: none; transform: translateX(-50%); opacity: 0; transition: opacity .25s; }
+.cl-owl img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .25s; }
+/* Only the greeting portrait ends at the chest. Round that edge under Penny's name, including during a blink. */
+.cl-owl img[data-pose="wave"], .cl-owl img[data-lid="wave"] { border-radius: 0 0 50% 50%; }
 .cl-owl video { position: absolute; inset: -8% -14%; width: 128%; height: 116%; object-fit: cover; opacity: 0; transition: opacity .25s;
   -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
 .cl-owl img.on, .cl-owl video.on { opacity: 1; }
@@ -99,8 +101,8 @@ body.kai-open #cl-hello { display: none; }
 .cl-owl.blink[data-pose="wave"] img[data-lid="wave"], .cl-owl.blink[data-pose="bulb-wave"] img[data-lid="bulb-wave"] { opacity: 1; }
 .cl-owl-glow { position: absolute; width: 26%; height: 24%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(rgba(190, 245, 255, .95), rgba(120, 220, 255, 0) 70%); opacity: 0; pointer-events: none; }
 /* The laptop's screen glows while she types, and the light bulb once she's found it */
-.cl-owl[data-pose="laptop"] .cl-owl-glow { left: 66%; top: 70%; animation: owl-glow 1.4s ease-in-out infinite; }
-.cl-owl[data-pose="bulb-wave"] .cl-owl-glow { left: 79%; top: 23%; width: 30%; height: 28%; background: radial-gradient(rgba(255, 236, 140, .95), rgba(255, 220, 80, 0) 70%); animation: owl-glow 1.8s ease-in-out infinite; }
+.cl-owl[data-pose="laptop"] .cl-owl-glow { left: 50%; top: 80%; animation: owl-glow 1.4s ease-in-out infinite; }
+.cl-owl[data-pose="bulb-wave"] .cl-owl-glow { left: 84%; top: 23%; width: 30%; height: 28%; background: radial-gradient(rgba(255, 236, 140, .95), rgba(255, 220, 80, 0) 70%); animation: owl-glow 1.8s ease-in-out infinite; }
 .cl-owl[data-motion="idle"] .cl-owl-b { animation: owl-breathe 3.6s ease-in-out infinite; }
 .cl-owl[data-motion="wait"] .cl-owl-b { animation: owl-breathe 5.5s ease-in-out infinite; }
 .cl-owl[data-motion="working"] .cl-owl-b { animation: owl-type .34s ease-in-out infinite alternate; }

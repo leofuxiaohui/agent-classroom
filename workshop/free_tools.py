@@ -11,10 +11,11 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse
 
 import seo
-from workshop import chef, decide_sim, detective, rag_sim, redteam, roi_calc, trace_sim
-from workshop import gesture_tree, popup_card  # holiday toys: their own cards on /tools, not in the menus
+from workshop import chef, decide_sim, detective, holiday_card, rag_sim, redteam, roi_calc, starlight, trace_sim
 
 router = APIRouter()
+router.include_router(holiday_card.router)
+router.include_router(starlight.router)
 PATH = "/tools"
 TITLE = "Free tools and games for building AI customer service agents"
 DESCRIPTION = ("Free tools for building an AI customer service agent: RAG, trace and red-team simulators, an ROI "
@@ -40,15 +41,15 @@ TOOLS = [(rag_sim.PATH, "RAG simulator", "Ask a store's help center a question a
           "needs. Leave out a fact and she guesses. Put in too much and the oldest part spills out.", "Play the game", "chef")]
 
 # The Playground menu in every bar (seo._tools_menu, and the home page's box and phone menu, which say the same): short
-# names under two headings, the owner's (2026-12-19), each with a line of what you do there and its card print as a tile
+# names in one list, simulators first, then the games, with no headings (the owner, 2026-12-19: "no need for simulator
+# and game category names"), each with a line of what you do there and its card print as a tile
 # (web/art/tools-<key>-thumb.webp, cut by scripts/make_tool_thumbs.py), the owner's pick of layout C the same day. Each
 # card, its page's heading and its title keep the full names people search. tests/test_free_tools.py checks it holds
 # every tool once.
-MENU = [("Simulators", [(rag_sim.PATH, "RAG", "Watch a search find the answer"), (trace_sim.PATH, "Trace", "Each step on a timeline"),
-                        (redteam.PATH, "Red team", "Try to trick the agent"), (decide_sim.PATH, "Decision model", "Grade replies two ways"),
-                        (roi_calc.PATH, "ROI", "What an agent saves you")]),
-        ("Games", [(detective.PATH, "Trace Detective", "Find the step that broke"),
-                   (chef.PATH, "Context Chef", "Pack just what she needs")])]
+MENU = [(rag_sim.PATH, "RAG", "Watch a search find the answer"), (trace_sim.PATH, "Trace", "Each step on a timeline"),
+        (redteam.PATH, "Red team", "Try to trick the agent"), (decide_sim.PATH, "Decision model", "Grade replies two ways"),
+        (roi_calc.PATH, "ROI", "What an agent saves you"), (detective.PATH, "Trace Detective", "Find the step that broke"),
+        (chef.PATH, "Context Chef", "Pack just what she needs")]
 
 # Each tool's share picture (seo.tool_card; scripts/make_og.py draws web/og/tool-<key>.jpg): its print, a line that
 # says what you get, and a chip for what it is. A change here makes the picture stale until make_og redraws it.
@@ -61,26 +62,17 @@ CARDS = {"rag": ("RAG simulator: watch every step, then break it", "Free tool"),
          "chef": ("Context Chef: pack an AI agent's context window", "Free game")}
 
 
-# Toys for the season, after the tools on /tools: a card each, marked bl-toy, but not in MENU or the home page's menus
-# (like the Christmas card and the Starlight Tree by the heading). Each brings its own share picture.
-TOYS = [(gesture_tree.PATH, "Gesture Tree", "A Christmas tree of 8,000 lights you steer with your hand in front of your "
-         "camera. Open your palm to scatter them, make a fist to gather them, point at a gift to open its photo.",
-         "Play with it", "tree"),
-        (popup_card.PATH, "Pop-up Tree Card", "Pick a tree, decorate it with stickers, and fold it into a 3D card that "
-         "snows and lights up. Save it as a picture or send it as a link.", "Make a card", "popup")]
-
 def _pic(key: str) -> str:
     """The card's print: a card catalog lifting one gold card (RAG), a coin plant beside an hourglass (ROI), a seismograph
     drum drawing a turn's spans (Trace simulator), a gold padlock in a ring of keys that don't fit (Red-team simulator), a brass gauge with green ends and a gold middle band, the blog post's print (Decision model simulator), a lens over a trace's span strips with one strip gold (Trace Detective), a glass jug filled in layers to one gold line
-    (Context Chef), a tree of lights over gifts (Gesture Tree), an open pop-up card with a pink tree (Pop-up Tree Card). alt is empty: the card's title, in the same link, says where it goes."""
+    (Context Chef). alt is empty: the card's title, in the same link, says where it goes."""
     small, big = (seo.stamp_art(f"/static/art/tools-{key}-hero{w}.webp") for w in ("-720", ""))
     return (f'<img class="bl-pic" alt="" src="{small}" srcset="{small} 720w, {big} 1440w" '
             'sizes="(max-width: 700px) calc(100vw - 32px), 520px" width="720" height="240" decoding="async">')
 
 
-def _card(path: str, name: str, desc: str, go: str, pic: str, toy: bool = False) -> str:
-    li = '<li class="bl-toy">' if toy else "<li>"
-    return (f'{li}<a href="{path}">{_pic(pic)}<span><b>{html.escape(name)}</b><span class="bl-stat">{html.escape(desc)}</span></span></a>'
+def _card(path: str, name: str, desc: str, go: str, pic: str) -> str:
+    return (f'<li><a href="{path}">{_pic(pic)}<span><b>{html.escape(name)}</b><span class="bl-stat">{html.escape(desc)}</span></span></a>'
             f'<p class="bl-open"><a class="bl-btn" href="{path}">{html.escape(go)} <span aria-hidden="true">→</span></a></p></li>')
 
 
@@ -93,10 +85,16 @@ def render(base: str) -> str:
              for n, (path, name, *_) in enumerate(TOOLS, 1)]}},
         seo._crumbs(base, ("Home", "/"), ("Playground", PATH)))
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.og_card("home"), base), ld=ld)
-    cards = "".join(_card(*t) for t in TOOLS) + "".join(_card(*t, toy=True) for t in TOYS)
+    cards = "".join(_card(*t) for t in TOOLS)
     return (head + f"""<body>{seo._bar("tools")}<main class="bl-wrap bl-tools">
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Playground</nav>
-<h1>Playground</h1>
+<div class="tools-heading"><h1>Playground</h1>
+<a class="tools-holiday tools-starlight" href="{starlight.PATH}"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+<path fill="#ffd75f" stroke="#302c1b" stroke-width="1.6" stroke-linejoin="round" d="m20 4 4.5 10 11 1.5-8 8 2 11L20 29l-9.5 5.5 2-11-8-8 11-1.5Z"/>
+<path fill="#137263" d="m6 2 1.5 4L11 7 7.5 8.5 6 13 4.5 8.5 1 7l3.5-1Zm28 23 1.5 4 4 1-4 1.5L34 36l-1.5-4.5L29 30l3.5-1Z"/></svg>
+Play with the Starlight Tree <span aria-hidden="true">→</span></a>
+<a class="tools-holiday" href="{holiday_card.PATH}"><img src="/static/art/holiday-tree.svg" width="38" height="38" alt="">
+Make a pop-up Christmas card <span aria-hidden="true">→</span></a></div>
 <ul class="bl-list bl-grid">{cards}</ul></main>{seo.FOOT}</body></html>""")
 
 

@@ -1,4 +1,4 @@
-"""Gesture Tree: a free holiday toy at /tools/gesture-tree (spec: docs/GESTURE_TREE.md). A Christmas tree of glowing
+"""Gesture Tree: a free holiday toy at /art/gesture-tree (on the Art page, workshop/art.py) (spec: docs/GESTURE_TREE.md). A Christmas tree of glowing
 points that you steer with your hand in front of the camera, or with a mouse or a finger: open your hand and it bursts
 into stars, close it and they fly back, point at one of six gifts to open it and a photo pops out.
 
@@ -25,7 +25,7 @@ from agent.config import ROOT
 router = APIRouter()
 TOOLS = ROOT / "web" / "tools"
 PHOTOS = TOOLS / "tree"
-PATH = "/tools/gesture-tree"
+PATH = "/art/gesture-tree"
 NAME = "Gesture Tree"
 TITLE = "Gesture Tree: a 3D Christmas tree you control with your hand"
 DESCRIPTION = ("A free 3D Christmas tree of 8,000 lights. Open your hand and it bursts into stars, make a fist and "
@@ -69,17 +69,14 @@ def _v(name: str) -> str:
     return f"/static/tools/{name}?v={_version(name, (TOOLS / name).stat().st_mtime)}"
 
 
-# The Share pill's line. The share picture is web/art/gesture-tree-og.jpg, cut from the card's print by hand, like the
-# Christmas card's (workshop/holiday_card.py): scripts/make_og.py draws only the course tools' pictures.
+# The Share pill's line. The share picture is web/art/art-tree-og.jpg, a screenshot of the tree (scripts/uat/art_shots.py).
 CARD = ("Gesture Tree: a Christmas tree you steer with your hand", "Free toy")
 
 
 def og(base: str) -> str:
-    """og:image and twitter:image: the tree of lights, its gifts and an open hand, on cream (1200 x 630)."""
-    src = base + seo.stamp_art("/static/art/gesture-tree-og.jpg")
-    return (f'<meta property="og:image" content="{src}"><meta property="og:image:width" content="1200">'
-            '<meta property="og:image:height" content="630"><meta property="og:image:alt" content="A Christmas tree of '
-            f'gold lights over two gifts, the lights trailing to an open hand"><meta name="twitter:image" content="{src}">')
+    """og:image and twitter:image: a screenshot of the tree of lights under Merry Christmas (1200 x 630, workshop/art.py)."""
+    from workshop import art  # it imports this module
+    return art.og("tree", base, "A Christmas tree of green and gold lights with gifts, under Merry Christmas, on a night sky")
 
 
 def share() -> str:
@@ -119,7 +116,7 @@ def render(base: str) -> str:
          "author": seo.author(base), "publisher": seo.publisher(base), **seo.modified("tree", "gesture_tree.py")},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
-        seo._crumbs(base, ("Home", "/"), ("Playground", "/tools"), (NAME, PATH)))
+        seo._crumbs(base, ("Home", "/"), ("Art", "/art"), (NAME, PATH)))
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, image=og(base),  # no .md copy: that's for the course tools
                      ld=ld + "".join(f'<link rel="stylesheet" href="{_v(n)}">' for n in ("games.css", "tree.css"))
                      + '<link rel="modulepreload" href="/static/tools/vendor/three.module.js">')
@@ -129,7 +126,7 @@ def render(base: str) -> str:
                  "{FAQ}": "\n".join(f'<div class="qa"><h3>{html.escape(q)}</h3><p>{html.escape(a)}</p></div>' for q, a in FAQ)}.items():
         body = body.replace(k, v)
     game = json.dumps(data()).replace("</", "<\\/")
-    return (head + f"""<body>{seo._bar("tools")}<main class="gm-page tr-page">
+    return (head + f"""<body>{seo._bar("art")}<main class="gm-page tr-page">
 {body}</main>{seo.FOOT}
 <script id="tr-data" type="application/json">{game}</script>
 {seo.TOOL_SHARE_JS}<script type="module" src="{_v("tree.js")}"></script></body></html>""")
