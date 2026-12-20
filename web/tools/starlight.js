@@ -6,7 +6,7 @@ import {THEMES, season, greetingFor, clean, saved, keep, fromLink, link, picture
 
 const $ = id => document.getElementById(id);
 const state = {angle:0, theme:"pine", paused:matchMedia("(prefers-reduced-motion: reduce)").matches,
-               hold:false, scattered:false, zoom:100, spin:18, snow:120, density:8000, count:6};
+               hold:false, scattered:false, zoom:100, spin:18, snow:120, density:8000, count:6, fireworks:0, turn:0};
 // Gifts 1 to 6 hold the Gesture Tree's pictures and wear its box colors (tree.js; captions as in
 // workshop/gesture_tree.GIFTS). Gifts 7 to 12, added with the Gifts slider, hold the Starlight Tree's own.
 const fromGestureTree = [
@@ -154,6 +154,12 @@ stage.onpointerup = stage.onpointercancel = event => {
 stage.addEventListener("click", event => {
   if (event.detail && dragged) event.stopPropagation();
 }, true);
+// With fireworks on, a tap on the sky (not a gift or the star) sends one up to where it landed.
+stage.addEventListener("click", event => {
+  if (!state.fireworks || (event.target !== $("lights") && event.target !== $("gifts"))) return;
+  const r = $("lights").getBoundingClientRect();
+  redraw.launch(event.clientX - r.left, event.clientY - r.top);
+});
 stage.addEventListener("wheel", event => {
   if (event.ctrlKey || event.metaKey) return;
   event.preventDefault();
@@ -194,6 +200,7 @@ for (const input of document.querySelectorAll("#controls input[type=range]")) {
     if (input.id === "volume") sound.setVolume(input.valueAsNumber/100);
     else state[input.id] = input.valueAsNumber;
     if (input.id === "count") countGifts();
+    if (input.id === "fireworks") $("fireworksShown").value = ["Off", "Few", "Some", "More", "Many"][input.valueAsNumber/25];
     redraw();
     persist();
   };
@@ -213,10 +220,12 @@ $("reset").onclick = () => {
     input.oninput();
   }
   setSong(null);
+  setWords("");
+  persist();
 };
 
 // Your tree: its greeting, its settings kept on this device, a link that opens it, a picture of it, and the star.
-const RANGES = ["count", "density", "snow", "spin", "zoom", "volume"];
+const RANGES = ["count", "density", "snow", "fireworks", "spin", "zoom", "volume"];
 const usual = greetingFor(season());
 state.words = "";
 let restoring = true;
@@ -239,11 +248,16 @@ function fitTitle() {
   if (h.scrollWidth > room) h.style.fontSize = parseFloat(getComputedStyle(h).fontSize) * room / h.scrollWidth + "px";
   redraw.measure();
 }
-function setWords(words) {
+function setWords(words, typing) {
   state.words = clean(words);
   $("words").textContent = state.words || usual;
+  if (!typing) $("ownWords").value = state.words;
   fitTitle();
 }
+// The greeting can be written in Tree settings too, and the tree's title follows each letter.
+$("ownWords").placeholder = usual;
+$("ownWords").oninput = () => { setWords($("ownWords").value, true); persist(); };
+$("ownWords").onkeydown = event => { if (event.key === "Enter") $("ownWords").blur(); };
 addEventListener("resize", fitTitle);
 document.fonts?.ready.then(fitTitle);
 $("words").onclick = () => $("greet").click();
@@ -266,19 +280,10 @@ function openTree(tree) {
   restoring = false;
 }
 openTree({...saved(), ...fromLink()});
-addEventListener("hashchange", () => location.hash && openTree({theme: "pine", count: 6, ...fromLink()}));
+addEventListener("hashchange", () => location.hash && openTree({theme: "pine", count: 6, fireworks: 0, ...fromLink()}));
 
-if (window.Share) {
-  Share.button($("share"), () => ({url: link(myTree()), title: "Starlight Tree",
-                                    text: $("words").textContent + ": a Starlight Tree for you"}));
-  // In full screen only the tree shows, so the menu goes into it
-  $("share").addEventListener("click", () => {
-    const pop = document.querySelector(".sh-pop");
-    if (document.fullscreenElement && pop) document.fullscreenElement.append(pop);
-  });
-} else $("share").hidden = true;
-
-$("snap").onclick = async () => {
+// The tree as a picture: the phone's share sheet takes the file, a laptop downloads it.
+async function savePicture() {
   try {
     const blob = await picture($("night"), $("lights"), $("words"));
     const file = new File([blob], "starlight-tree.png", {type: "image/png"});
@@ -295,7 +300,22 @@ $("snap").onclick = async () => {
   } catch (e) {
     if (e?.name !== "AbortError") say("The picture couldn’t be made in this browser.");
   }
-};
+}
+// One Share button: Save picture first, then the link (Copy link and the posts on a laptop, the sheet on a phone).
+if (window.Share) {
+  const save = {label: "Save picture", run: savePicture,
+                icon: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-4-4 4 4 4-4M5 19h14"/></svg>'};
+  Share.button($("share"), () => ({url: link(myTree()), title: "Starlight Tree", more: [save],
+                                    text: $("words").textContent + ": a Starlight Tree for you"}));
+  // In full screen only the tree shows, so the menu goes into it
+  $("share").addEventListener("click", () => {
+    const pop = document.querySelector(".sh-pop");
+    if (document.fullscreenElement && pop) document.fullscreenElement.append(pop);
+  });
+} else {
+  label($("share"), "Save a picture of your tree");
+  $("share").onclick = savePicture;
+}
 
 $("star").onclick = () => {
   state.wave = performance.now();
@@ -391,6 +411,9 @@ function aim(button) {
   hoverStart = performance.now();
   redraw();
 }
+// How long a pose must last before it acts, in ms: scatter, gather and pinch wait out a one-frame misread; turning
+// and pointing follow the hand at once. The camera answers about 20 times a second (starlight-hands.js).
+const HOLD = {palm: 60, fist: 60, pinch: 90};
 function gesture(kind, x, y) {
   const now = performance.now();
   if (pose !== kind) {
@@ -398,9 +421,10 @@ function gesture(kind, x, y) {
     since = now;
     pointer.hidden = true;
     aim(null);
+    state.turn = 0;
     if (!pointers.size) state.hold = false;
   }
-  if (now-since < 125 || $("controls").open || $("intro").open) return;
+  if (now-since < (HOLD[kind] || 0) || $("controls").open || $("intro").open) return;
   const labels = {palm:"Scatter", fist:"Gather", none:"Show a hand", point:"Point", victory:"Turn", pinch:"Pinch"};
   $("pose").textContent = labels[kind];
   if (kind !== "pinch") latched = false;
@@ -411,9 +435,10 @@ function gesture(kind, x, y) {
   }
   if (present.open || pointers.size) return;
   if (kind === "palm" || kind === "fist") scatter(kind === "palm");
-  if (kind === "victory") {
+  if (kind === "victory") {   // the farther from the middle, the faster it turns, drawn smoothly every frame
     state.hold = true;
-    state.angle += (x-.5)*.36;
+    const off = x-.5;
+    state.turn = Math.abs(off) < .05 ? 0 : (off - Math.sign(off)*.05)*2.9;
     redraw();
   }
   if (kind !== "point" || state.scattered) return;
@@ -436,7 +461,7 @@ function gesture(kind, x, y) {
     lastAim = gifts.indexOf(best);
     lastAimTime = now;
   }
-  const dwell = best ? (now-hoverStart)/800 : 0;
+  const dwell = best ? (now-hoverStart)/600 : 0;
   pointer.style.setProperty("--progress", 100*dwell+"%");
   if (dwell >= 1) {
     openGift(gifts.indexOf(best));

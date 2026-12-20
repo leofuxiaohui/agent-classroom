@@ -38,7 +38,12 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
   let glintTimer;
   const offsets = [0, 0], wobbles = [0, 0];
   const hash = i => Math.abs(Math.sin(i * 16807.316) * 20315.917) % 1;
-  const dust = Array.from({ length: 220 }, (_, i) => [hash(i + 9), hash(i + 300), hash(i + 720), hash(i + 80)]);
+  const dust = Array.from({ length: 65 }, (_, i) => [hash(i + 9), hash(i + 300), hash(i + 720), hash(i + 80)]);
+  const flakes = [];
+  // Reuse the soft edge instead of making a gradient for every grain on every frame.
+  const powder = document.createElement("canvas");
+  powder.width = powder.height = 32;
+  haze(powder.getContext("2d"), 16, 16, 16, 16, "#fffdf6");
   const branchTips = A.tiers.map(([tip]) => tip);
   const blushTree = 1;
   // Front dimensions in the 100-unit sticker artwork, measured from its centre.
@@ -168,17 +173,19 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
       if (pending !== key) return;
       const artwork = A.scenes[d.scene][3];
       const evening = A.evenings[d.scene];
-      const [front, back, stickers, branches, backdrop, illumination] = await Promise.all([
+      const [front, back, stickers, branches, backdrop, illumination, crystals, flurry] = await Promise.all([
         printLayer(A.cover(d)),
         printLayer(A.paper({ ...d, to: "", from: "" })),
         cutouts(d),
         assets?.tree === d.tree ? assets.branches : treeLayers(d.tree),
         assets?.scene === d.scene ? assets.backdrop : artwork && raster(artwork, "0 0 800 700", 1600, 1400),
         assets?.scene === d.scene ? assets.illumination : evening && raster(evening, "0 0 800 700", 1600, 1400),
+        assets?.crystals ?? Promise.all(A.snowCrystals.map(art => raster(art, "-20 -20 40 40", 256, 256))),
+        assets?.flurry ?? raster(A.flurry, "0 0 448 448", 896, 896).then(tile => ctx.createPattern(tile, "repeat")),
       ]);
       // A later style choice may have overtaken this decode.
       if (pending !== key) return;
-      assets = { front, back, stickers, branches, backdrop, illumination, scene: d.scene, tree: d.tree, lights: d.lights };
+      assets = { front, back, stickers, branches, backdrop, illumination, crystals, flurry, scene: d.scene, tree: d.tree, lights: d.lights };
       sceneKey = key;
       pending = null;
       canvas.dataset.ready = "true";
@@ -352,6 +359,48 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
     c.globalAlpha = 1;
   }
 
+  // As the card unfolds, let snow drift into view behind the cut paper.
+  function snowfall(c, w, h, t) {
+    const size = A.snowSizes[design.snowSize], scale = Math.min(1, w * 0.0018);
+    const density = A.snowAmounts[design.snowAmount ?? 0], storm = density > 1;
+    const count = Math.round(Math.max(37, Math.min(83, w / 13)) * density);
+    while (flakes.length < count) flakes.push(A.snowflake(flakes.length));
+    const fade = ease((amount - 0.45) / 0.55);
+    const wind = storm ? Math.min(h * 0.1, w * 0.09) : 0;
+    const powderWind = storm ? Math.min(h * 0.22, w * 0.24) : 0;
+    c.save();
+    if (storm) {
+      // Match the two wind speeds in the editor. One repeating print per layer.
+      const gust = -Math.cos(pi * t / 2.4);
+      c.globalAlpha = fade * (0.735 + 0.215 * gust);
+      for (const [tile, period] of [[448, 4.5], [644, 3.1]]) {
+        const offset = tile * (t / period % 1);
+        assets.flurry.setTransform(new DOMMatrix().translate(offset + 36 * gust, offset).scale(tile / 896));
+        c.fillStyle = assets.flurry;
+        c.fillRect(0, 0, w, h);
+      }
+      t /= 0.34;
+    }
+    c.imageSmoothingQuality = "medium";
+    const crystalSize = size * Math.max(0.68, scale), grainSize = Math.min(1.85, Math.sqrt(size));
+    for (let i = 0; i < count; i++) {
+      const f = flakes[i], age = t + f.y * f.fall;
+      const sway = Math.cos(2 * pi * age / f.sway), progress = (age / f.fall) % 1;
+      const r = f.width * (f.crystal >= 0 ? crystalSize : grainSize) / 2;
+      const dx = f.crystal < 0 ? 2 * powderWind * (f.x + progress - 1) : wind * (2 * progress - 1);
+      const x = f.x * w + dx - f.drift * scale * sway;
+      const y = (h + 2 * r) * progress - r;
+      c.globalAlpha = fade * f.opacity * (0.85 - 0.15 * sway);
+      if (f.crystal < 0) c.drawImage(powder, x - r, y - r, 2 * r, 2 * r);
+      else {
+        c.save(); c.translate(x, y); c.rotate(2 * pi * age / f.spin);
+        c.drawImage(assets.crystals[f.crystal], -r, -r, 2 * r, 2 * r);
+        c.restore();
+      }
+    }
+    c.restore();
+  }
+
   function render(c, w, h, t, save = false) {
     if (!assets || pending || w <= 0 || h <= 0) return;
     const d = design;
@@ -364,6 +413,7 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
     const Z = 482 * sf;
     const night = ease(light) * ease((amount - 0.37) / 0.54);
     scenery(c, w, h, night, t);
+    if (d.snow && amount > 0.45) snowfall(c, w, h, t);
     // Fit the projected back and folding cover at every angle. Match the dock
     // and charm margins in CSS. A printed picture needs only the signature.
     const xspan = 360 * ca + Z * Math.abs(sa), yspan = 480 * cp + sp * (Z * ca + 360 * Math.abs(sa));
@@ -816,18 +866,6 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
           c.drawImage(assets.stickers[i ? "heart" : "flake"], bx - 20, y + 23, 40, 40);
         }
       });
-    }
-    if (d.snow && amount > 0.45) {
-      const size = A.snowSizes[d.snowSize], count = Math.round(83 * A.snowAmounts[d.snowAmount ?? 0]);
-      for (let i = 0; i < count; i++) {
-        const [x, y, r, speed] = dust[i];
-        const px = x * w + Math.sin(t * 0.85 + y * 15) * (6 + r * 14),
-          py = (h + 24) * ((y + t * (0.045 + speed * 0.085)) % 1) - 12;
-        c.globalAlpha = (0.32 + r * 0.46) * ease((amount - 0.45) / 0.55);
-        if (i % 13 === 0) sparkle(c, px, py, 4.5 * size, "#fffdec");
-        else dot(c, px, py, (.6 + 2 * r) * size, "#fffdf8");
-      }
-      c.globalAlpha = 1;
     }
 
     if (save && amount > 0.68 && signatures.length) {

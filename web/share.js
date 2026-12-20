@@ -3,6 +3,8 @@
 // on LinkedIn, Post on X, Post on Bluesky. Each is a plain link to that site's own share page, so no script of theirs
 // runs on ours, and a post shows its share picture there (web/og, scripts/make_og.py). The blog inlines this file
 // (seo.SHARE_JS); a unit page loads it (server.py). seo.share_links draws the same links for the post's end row.
+// A page may add its own items at the top (opt.more: [{icon, label, run}], the Starlight Tree's Save picture): then a
+// phone opens the menu too, with Share link… for its sheet.
 (() => {
   if (window.Share) return;
   const enc = encodeURIComponent;
@@ -13,6 +15,7 @@
     copy: svg("M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"),
     li: '<span class="sh-in" aria-hidden="true">in</span>', x: '<b class="sh-gl" aria-hidden="true">𝕏</b>',
     bsky: '<span class="sh-gl" aria-hidden="true">🦋</span>',
+    sheet: svg("M12 15V4m-4 4 4-4 4 4M6 12v7h12v-7"),
   };
   // With words drafted (a finished unit), each post starts with them; a post's own link has only its title.
   function links({ url, title, text }) {
@@ -60,8 +63,11 @@
   function menu(btn, opt) {
     const pop = document.createElement("div");
     pop.className = "sh-pop"; pop.setAttribute("role", "menu"); pop.setAttribute("aria-label", "Share");
-    pop.innerHTML = `<button type="button" role="menuitem" data-copy><span class="sh-ic">${ICON.copy}</span>Copy link</button>`
-      + links(opt).map(([k, label, href]) => `<a role="menuitem" data-to="${k}" href="${href}" target="_blank" rel="noopener nofollow">${ICON[k]}${label}</a>`).join("");
+    const more = opt.more || [];
+    pop.innerHTML = more.map((m, i) => `<button type="button" role="menuitem" data-more="${i}"><span class="sh-ic">${m.icon}</span>${m.label}</button>`).join("")
+      + (sys() && more.length ? `<button type="button" role="menuitem" data-sheet><span class="sh-ic">${ICON.sheet}</span>Share link…</button>`
+      : `<button type="button" role="menuitem" data-copy><span class="sh-ic">${ICON.copy}</span>Copy link</button>`
+      + links(opt).map(([k, label, href]) => `<a role="menuitem" data-to="${k}" href="${href}" target="_blank" rel="noopener nofollow">${ICON[k]}${label}</a>`).join(""));
     document.body.append(pop);
     const r = btn.getBoundingClientRect(), w = pop.offsetWidth;
     // under the button, from its left edge, kept on screen; above it when there's no room below
@@ -78,7 +84,9 @@
       } else if (e.key === "Home" || e.key === "End") { e.preventDefault(); items[e.key === "Home" ? 0 : items.length - 1].focus(); }
       else if (e.key === "Tab") close(false);
     });
-    pop.querySelector("[data-copy]").addEventListener("click", (e) => copy(opt.url, e.currentTarget, () => close(true)));
+    pop.querySelector("[data-copy]")?.addEventListener("click", (e) => copy(opt.url, e.currentTarget, () => close(true)));
+    pop.querySelector("[data-sheet]")?.addEventListener("click", () => { close(false); sheet(btn, opt); });
+    pop.querySelectorAll("[data-more]").forEach((b) => b.addEventListener("click", () => { close(false); more[b.dataset.more].run(); }));
     pop.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setTimeout(() => close(false))));
     open = { btn, pop };
     btn.setAttribute("aria-expanded", "true");
@@ -86,19 +94,21 @@
     items[0].focus({ preventScroll: true });
   }
 
+  // The phone's sheet; if it fails, the laptop's menu
+  async function sheet(btn, opt) {
+    try { await navigator.share({ title: opt.title, text: opt.text, url: opt.url }); }
+    catch (e) { if (e?.name !== "AbortError") menu(btn, { ...opt, more: [] }); }
+  }
   // Press Share: the phone's sheet, else the menu (pressed again, the menu closes)
   async function press(btn, opt) {
-    if (sys()) {
-      try { await navigator.share({ title: opt.title, text: opt.text, url: opt.url }); }
-      catch (e) { if (e?.name !== "AbortError") menu(btn, opt); }
-      return;
-    }
+    if (sys() && !opt.more?.length) return sheet(btn, opt);
     if (open && open.btn === btn) { close(true); return; }
     close(false); menu(btn, opt);
   }
   // A Share button: a menu on a laptop, the sheet on a phone (so it doesn't say it opens a menu there)
   function button(btn, opt) {
-    if (sys()) btn.removeAttribute("aria-haspopup"); else { btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false"); }
+    const more = (typeof opt === "function" ? opt() : opt).more?.length;
+    if (sys() && !more) btn.removeAttribute("aria-haspopup"); else { btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false"); }
     btn.addEventListener("click", () => press(btn, typeof opt === "function" ? opt() : opt));
   }
   addEventListener("resize", () => close(false));

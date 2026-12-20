@@ -146,7 +146,7 @@ def test_the_hero_is_the_heading_the_line_and_one_button():  # D5, A2: no kicker
     lede = re.search(r'<p class="ld-lede" id="ld-lede">([^<]+)</p>', hero).group(1)
     assert lede == "Learn AI by building it. Follow one working agent from its first prompt to tools, knowledge, evals and launch.", \
         "HOME_SOP D5: the owner's line, word for word (2026-12-10; evals for testing, 2026-12-11)"
-    assert '<p class="ld-promise">No coding to start.</p>' in hero, "HOME_SOP A1: the owner cut Go as deep as the source code (2026-12-10)"
+    assert "ld-promise" not in hero and "No coding to start" not in HTML, "HOME_SOP A1: the owner cut No coding to start. (2026-12-20)"
 
 
 def test_the_skills_line_does_not_name_penny():  # A1: the owner's line under What you'll learn (2026-12-10)
@@ -175,19 +175,10 @@ def test_numbers_name_their_year():  # B2: "this year" goes stale the day the ye
     assert not stale, f"HOME_SOP B2: name the year, not {stale}"
 
 
-def test_the_line_under_continue_shows_every_unit():  # A5: a block per unit, the count, and Up next with its label
-    assert '<p class="ld-prog" id="ld-prog" hidden><span class="ld-track" aria-hidden="true"></span><span class="ld-prog-t"></span></p>' in HTML
-    assert ".ld-prog-t { text-wrap: pretty; }" in HTML  # no last word alone on a phone's second line
-    js = HTML.split("const prog = $(\"#ld-prog\")", 1)[1].split("prog.hidden = false", 1)[0]
-    assert "${req.map(block).join(\"\")}<em></em>${adv.map(block).join(\"\")}" in js  # 16 core, a gap, 9 Advanced
-    # Basic done: each half of the track says its own count under it, and Up next has a line of its own (2026-12-11)
-    assert 'half(req, "<b>Basic ✓</b>") + half(adv, `Advanced <b>${adv.filter(isDone).length} of ${adv.length}</b>`)' in js
-    assert "line.innerHTML = next; line.hidden = !next;" in js and "certificate" not in js, "A6: no link and no empty line under the halves"
-    assert "of ${req.length}</b> units done${next ? ` · ${next}` : \"\"}" in js and "`Up next: <span class=\"ld-nw\">${esc(last.where)}</span>${left}`" in js
-    assert "about\\u00a0${esc(last.left)}\\u00a0min\\u00a0left" in js  # the time never splits
-    assert ".ld-half { flex: 16 1 0; } .ld-half + .ld-half { flex: 9 1 0; }" in HTML, "on a phone the halves keep the blocks one width"
-    assert ".ld-track i.at {" in HTML and "animation: ld-at 1.6s ease-in-out 3" in HTML
-    assert ".ld-msg.in, .ld-track i.at { animation: none !important; }" in HTML  # less motion: yours doesn't nod
+def test_no_progress_bar_under_the_button():  # A6: the owner cut the track and its count (2026-12-20); the button says Continue
+    for gone in ('id="ld-prog"', "ld-track", "ld-half", "units done", "@keyframes ld-at"):
+        assert gone not in HTML, f"HOME_SOP A6: {gone} was cut with the progress bar"
+    assert "Continue Unit\\u00a0${last.n}" in HTML and "Continue the course" in HTML
 
 
 def test_the_closing_card_greets_a_returning_student():  # A6: says it in the heading; a new visitor's card is unchanged
@@ -618,6 +609,19 @@ def test_penny_and_kai_talk_out_loud_one_at_a_time():  # D10 (2026-12-14): one b
     assert ".ld-mic.on:not(.speaking) { animation: none; }" in calm, "no pulse with less motion"
 
 
+def test_a_tap_on_penny_gets_a_move_and_a_line():  # D11: the owner, 2026-12-20 ("when i tap penny, any motion")
+    assert '<small class="ld-poke" id="ld-poke" hidden></small></span>' in HTML, "the bubble sits inside her face, beside her"
+    tap = HTML.split('face.addEventListener("click", () => {', 1)[1].split("\n  });", 1)[0]
+    assert "if (busy || talking) return;" in tap, "she doesn't play while she answers"
+    assert 'if (dozing) setPose("wave", 0, true);' in tap and "Oh! I'm awake." in tap
+    assert "if (!still.matches) {" in tap, "less motion: the bubble only"
+    assert 'MOVES = ["g-hop", "g-tilt", "g-wiggle", "g-squish"]' in HTML and "taps >= 5" in tap and '"g-spin"' in tap
+    for g in ("g-squish", "g-spin"):
+        assert f".ld-face.{g} > span {{ animation:" in HTML, g
+    assert '"reading", "g-squish", "g-spin", ...GESTURES].some(' in HTML, "her idle gestures wait for a tap's move to end"
+    assert "pokeT = setTimeout(() => { poke.hidden = true; }, 2400)" in tap
+
+
 def test_penny_types_her_hello_and_can_be_seen():  # D11 (2026-12-14): a 66 px face, a typed hello, air before the questions
     css = re.search(r"<style>(.*?)</style>", HTML, re.S).group(1)
     assert re.search(r"\.ld-face \{[^}]*width: 66px; height: 66px", css), "D11: at 50 px her moves read as a wobble"
@@ -632,7 +636,7 @@ def test_penny_types_her_hello_and_can_be_seen():  # D11 (2026-12-14): a 66 px f
     calm = re.search(r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n  \}", HTML, re.S).group(1)
     assert ".ld-chips.landing button { animation: none !important; }" in calm, "less motion: the questions are there at once"
     # Only a gesture's own end clears it: her breathing restarts with every gesture, and its old end used to cut the wave.
-    assert 'if (e.animationName !== "ld-breathe") face.classList.remove("hello", "pop", ...GESTURES)' in js, "her wave and hops play to their end"
+    assert 'if (e.animationName !== "ld-breathe") face.classList.remove("hello", "pop", "g-squish", "g-spin", ...GESTURES)' in js, "her wave and hops play to their end"
 
 
 def test_the_faq_points_to_kai():  # D8: the FAQ's left column, empty before, sends you to Meet Kai
@@ -679,7 +683,9 @@ def test_each_path_says_what_its_units_do():  # B7: who types the code, what Eng
     cards = {name: (desc, gain) for name, desc, gain in CARDS}
     assert list(cards) == ["AI Explorer", "AI Product Builder", "AI Engineer"], cards
     (bu_desc, bu_gain), (en_desc, en_gain) = cards["AI Product Builder"], cards["AI Engineer"]
-    assert bu_desc.endswith("No coding needed."), "HOME_SOP B7: Units 0 to 15 send no one to a terminal (COURSE_SOP C11)"
+    line = re.search(r'<section[^>]*id="paths".*?<div class="ld-head">.*?<p>([^<]+)</p>', HTML, re.S).group(1)
+    assert line == "Everyone starts in the same place, with no coding. Go as deep as you need.", "HOME_SOP V2: said once, over the paths"
+    assert not any("no coding" in d.lower() for d, _ in cards.values()), "HOME_SOP B7: a card doesn't repeat it (the owner, 2026-12-20)"
     assert en_desc.startswith("Everything in Product Builder"), "HOME_SOP B7: AI Engineer is all of Builder, then Grow"
     count = "zero one two three four five six seven eight nine ten".split()[len(learn.CHALLENGE)]
     assert f"a coding agent makes {count} fixes" in en_desc, "HOME_SOP B7, B3: a coding agent types each challenge's fix (COURSE_SOP G20)"
@@ -835,7 +841,6 @@ def test_a_tablet_gets_the_phone_layout():  # D6, G8, A6 (2026-12-14): 761 to 10
     times = re.search(r"\.ld-times div \{[^}]*\}", css).group(0)
     assert "flex-wrap: wrap" in times and ".ld-times dd { margin: 0 0 0 auto;" in css, \
         "HOME_SOP G8: at any width a certificate's hours go under its name when they don't fit, never its '· Units' half"
-    assert 'Up next: <span class="ld-nw">${esc(last.where)}</span>' in HTML, "HOME_SOP A6: the Up next line never splits the lesson's name"
 
 
 

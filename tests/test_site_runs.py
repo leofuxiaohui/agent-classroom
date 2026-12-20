@@ -6,6 +6,7 @@ its file lands where the lesson's check reads it; the prompt line is a switch, s
 your copy of an article is read in place of the shipped one, never written over it.
 """
 import json
+import threading
 import time
 from pathlib import Path
 
@@ -151,13 +152,16 @@ def test_break_it_runs_both_sides_in_one_press(site):
 
 
 def test_one_run_at_a_time(site, monkeypatch):
-    gate = []
-    monkeypatch.setattr(run_evals, "run", lambda *a, **k: (gate.append(1), time.sleep(0.3), [])[2])
+    # the stand-in run holds until the test lets it go: a 0.3 s sleep finished before the checks on a loaded machine
+    # (the pre-push hook, every core busy), so "running" was already None (2026-12-20)
+    gate = threading.Event()
+    monkeypatch.setattr(run_evals, "run", lambda *a, **k: (gate.wait(10), [])[1])
     first = site.post("/api/learn/evals", json={"preset": "bosses"})
     assert first.status_code == 202
     busy = site.post("/api/learn/evals", json={"preset": "guardrails"})
     assert busy.status_code == 409 and "Another run" in busy.json()["detail"]
     assert site.get("/api/learn/evals").json()["running"]["id"] == first.json()["id"]
+    gate.set()
     wait(site, first.json()["id"])
     assert site.post("/api/learn/evals", json={"preset": "bosses"}).status_code == 202
 

@@ -103,8 +103,7 @@
     stage.classList.toggle("snowy",card.snow && !preview);
     $("snowLabel").textContent = snowNames[card.snowSize];
     all("[data-snow]").forEach(b => b.setAttribute("aria-pressed",String(card[b.dataset.snow] === +b.dataset.value)));
-    $("snowfall").style.setProperty("--size",A.snowSizes[card.snowSize]);
-    flakes(A.snowAmounts[card.snowAmount ?? 0]);
+    if (card.snow && !preview) flakes(A.snowSizes[card.snowSize],A.snowAmounts[card.snowAmount ?? 0]);
     // A web font is measured to fit the arch, so draw again once it has loaded.
     const lettering = A.fonts[card.font][1];
     if (!CardFonts.ready(lettering)) CardFonts.load(lettering).then(() => CardFonts.ready(lettering) && render());
@@ -545,12 +544,27 @@
   const stage = $("stage");
   const hangers = stage.querySelector(".hangers");
   $("sky").innerHTML = A.svg(A.sparkles(),"0 0 600 550");
-  // Steady snow is 46 flakes; Light and Blizzard scale it.
-  function flakes(amount) {
+  // Keep the flakes already in flight when changing size or amount.
+  function flakes(size,amount) {
     const snowfall = $("snowfall"), count = Math.round(46*amount);
-    if (snowfall.childElementCount===count) return;
-    snowfall.innerHTML = Array.from({length:count}, (_,i) =>
-      `<i style="left:${i*41%100}%;width:calc(${2+i%5}px * var(--size));animation-duration:${5+i%7}s;animation-delay:-${i*1.7}s;--rest:${(i*i*19+i*51+7)%101}%"></i>`).join("");
+    snowfall.style.setProperty("--size",size);
+    snowfall.style.setProperty("--powder",Math.min(1.85,Math.sqrt(size)));
+    snowfall.classList.toggle("blizzard",amount>1);
+    if (amount>1 && !snowfall.style.getPropertyValue("--flurry")) {
+      snowfall.style.setProperty("--flurry",`url("data:image/svg+xml,${encodeURIComponent(A.svg(A.flurry,"0 0 448 448"))}")`);
+    }
+    while (snowfall.childElementCount>count) snowfall.lastElementChild.remove();
+    for (let i=snowfall.childElementCount; i<count; i++) {
+      const f = A.snowflake(i), flake = document.createElement("i");
+      flake.style.cssText = `--x:${f.x}; --rest:${100*f.y}%; --width:${f.width}; --alpha:${f.opacity};
+        --fall:${f.fall}s; --delay:${-f.y*f.fall}s; --sway:${f.sway/2}s; --drift:${f.drift}`;
+      if (f.crystal>=0) {
+        flake.style.setProperty("--spin",Math.abs(f.spin)+"s");
+        flake.style.setProperty("--turn",Math.sign(f.spin)+"turn");
+        flake.innerHTML = A.svg(A.snowCrystals[f.crystal],"-20 -20 40 40");
+      }
+      snowfall.append(flake);
+    }
   }
   // The Snow button opens the flake sizes and amounts (the owner, 2026-12-20: "more options for snowfall"). It floats
   // above the editor's scrolling panel: under the button on a laptop, over the card above the sheet on a phone.

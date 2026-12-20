@@ -56,10 +56,41 @@ html[data-kept] body { margin: 0; }
 @media (prefers-reduced-motion: no-preference) {
   #sky::before { transition: opacity .48s ease; }
 }
-#snowfall { display: none; z-index: 1; }
+/* The snow falls between the sky and the paper, clear of the greeting. */
+#snowfall { display: none; right: var(--side,0px); bottom: var(--bottom,0px); container-type: size; }
 .snowy #snowfall { display: block; }
-#snowfall i { position: absolute; top: var(--rest); aspect-ratio: 1; background: white; border-radius: 50%; opacity: .82; }
-@keyframes fall { from { transform: translateY(-8px); } to { transform: translate(20px,75vh); } }
+.snowy #sky svg { opacity: .36; }
+#snowfall i {
+  --swing: calc(var(--drift) * min(.18cqw,1px));
+  position: absolute; top: var(--rest); left: calc(var(--x) * 100%); aspect-ratio: 1;
+  width: calc(var(--width) * var(--size) * clamp(.68px,.18cqw,1px));
+  translate: -50% -50%; opacity: var(--alpha);
+}
+#snowfall i:empty {
+  width: calc(var(--width) * var(--powder) * 1px);
+  background: radial-gradient(closest-side,#fffdf6 12%,#fffdf6b0 40%,#fffdf600);
+}
+#snowfall svg { display: block; rotate: calc(var(--turn) * var(--alpha)); }
+/* Wind carries fine snow through the gaps between the large flakes. Move each
+   layer exactly one tile per cycle so the gusts can pass without a jump. */
+#snowfall.blizzard::before, #snowfall.blizzard::after {
+  --tile: 448px; --period: 4.5s;
+  content: ""; position: absolute;
+  inset: 0 calc(-1 * var(--side,0px) - 40px) calc(-1 * var(--bottom,0px)) -40px;
+  background: var(--flurry) repeat 0 0 / var(--tile) var(--tile);
+}
+#snowfall.blizzard::after { --tile: 644px; --period: 3.1s; opacity: .7; }
+@keyframes snow-squall { to { transform: translate(var(--tile),var(--tile)); } }
+@keyframes snow-gust { from { translate: -36px 0; opacity: .52; } to { translate: 36px 0; opacity: .95; } }
+@keyframes snow-fall {
+  from { translate: calc(-50% - var(--wind)) -100%; }
+  to { translate: calc(-50% + var(--wind)) 100cqh; }
+}
+@keyframes snow-sway {
+  from { transform: translateX(calc(-1 * var(--swing))); opacity: calc(.7 * var(--alpha)); }
+  to { transform: translateX(var(--swing)); opacity: var(--alpha); }
+}
+@keyframes snow-turn { from { rotate: 0turn; } to { rotate: var(--turn); } }
 
 /* The editor and the draggable decorations share a single 3:4 drawing surface. */
 #stage .space { position: absolute; inset: 6% 0; display: grid; place-items: center; }
@@ -307,7 +338,24 @@ html[data-kept] body { margin: 0; }
   #looks button:hover .look-sample svg { transform: rotate(-4deg) scale(1.06); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .snowy #snowfall i { top: 0; animation: fall linear infinite; }
+  .snowy #snowfall i {
+    --pace: 1; --wind: 0px; top: 0;
+    animation: snow-fall calc(var(--fall) * var(--pace)) linear infinite,
+      snow-sway calc(var(--sway) * var(--pace)) ease-in-out infinite alternate;
+    animation-delay: calc(var(--delay) * var(--pace));
+  }
+  .snowy #snowfall svg {
+    animation: snow-turn calc(var(--spin) * var(--pace)) linear calc(var(--delay) * var(--pace)) infinite;
+  }
+  .snowy #snowfall.blizzard i { --pace: .34; --wind: min(10cqh,9cqw); }
+  .snowy #snowfall.blizzard i:empty {
+    --wind: min(22cqh,24cqw);
+    left: calc(var(--x) * (100% + 2 * var(--wind)) - var(--wind));
+  }
+  .snowy #snowfall.blizzard::before, .snowy #snowfall.blizzard::after {
+    top: calc(-1 * var(--tile)); left: calc(-1 * var(--tile) - 40px);
+    animation: snow-squall var(--period) linear infinite, snow-gust 2.4s ease-in-out infinite alternate;
+  }
   #tray button svg, .look-sample svg { transition: transform .17s cubic-bezier(.17,.5,.25,1.45); }
   @keyframes hung {
     0% { transform: translateY(-9px) scale(.7) rotate(-13deg); opacity: .55; }

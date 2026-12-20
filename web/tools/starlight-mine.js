@@ -27,18 +27,21 @@ export function forget() {
   try { localStorage.removeItem(KEY); } catch { /* private mode */ }
 }
 
-// A shared tree travels in the address's #: colors, gifts and greeting. Photos never do.
+// A shared tree travels in the address's #: colors, gifts, fireworks and greeting. Photos never do.
 export function fromLink(hash = location.hash) {
   const q = new URLSearchParams(hash.replace(/^#/, "")), out = {};
   if (THEMES.includes(q.get("c"))) out.theme = q.get("c");
   const g = Number(q.get("g"));
   if (Number.isInteger(g) && g >= 6 && g <= 12) out.count = g;
+  const f = Number(q.get("f"));
+  if ([25, 50, 75, 100].includes(f)) out.fireworks = f;
   const m = clean(q.get("m"));
   if (m) out.words = m;
   return out;
 }
 export function link(tree) {
   const q = new URLSearchParams({c: tree.theme, g: String(tree.count)});
+  if (tree.fireworks) q.set("f", String(tree.fireworks));
   if (tree.words) q.set("m", tree.words);
   return location.origin + location.pathname + "#" + q;
 }

@@ -1588,7 +1588,7 @@ def test_penny_comes_alive_while_she_waits(api):
     assert 'setPose(on ? "reading" : "wave", 0, true)' in page and 'face.classList.remove("reading", ...GESTURES)' in page
     for g in ("g-tilt", "g-hop", "g-wiggle", "reading"):
         assert f".ld-face.{g} > span {{ animation:" in page, g
-    assert ".ld-face > span, .ld-live i::after, .ld-msg.in, .ld-track i.at { animation: none !important; }" in page  # less motion
+    assert ".ld-face > span, .ld-live i::after, .ld-msg.in, .ld-poke, .ld-face.g-spin::after { animation: none !important; }" in page  # less motion
 
     widget = (ROOT / "web" / "widget.js").read_text(encoding="utf-8")
     assert all(g in widget for g in gestures)

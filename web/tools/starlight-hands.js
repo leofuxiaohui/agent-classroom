@@ -31,16 +31,27 @@ function gesture(result) {
 async function listen() {
   const {FilesetResolver, GestureRecognizer} = await import(VISION + "/vision_bundle.mjs");
   const files = await FilesetResolver.forVisionTasks(VISION + "/wasm", true);
-  const model = await GestureRecognizer.createFromOptions(files, {
-    baseOptions: {modelAssetPath: MODEL}, runningMode: "VIDEO", numHands: 1
+  // A real GPU answers a frame several times faster than the CPU, but a software one (no graphics driver for
+  // the browser) is slower: time the first 8 frames on the GPU, and if they took over 45 ms the page starts this
+  // worker again on the CPU (a second model in the same worker doesn't load).
+  let delegate = self.location.hash === "#cpu" ? "CPU" : "GPU", times = delegate === "GPU" ? [] : null, model;
+  const make = () => GestureRecognizer.createFromOptions(files, {
+    baseOptions: {modelAssetPath: MODEL, delegate}, runningMode: "VIDEO", numHands: 1
   });
+  try { model = await make(); } catch { delegate = "CPU"; times = null; model = await make(); }
   self.onmessage = ({data: frame}) => {
     try {
-      self.postMessage(gesture(model.recognizeForVideo(frame, performance.now())));
+      const start = performance.now();
+      self.postMessage(gesture(model.recognizeForVideo(frame, start)));
+      if (times?.push(performance.now() - start) === 8) {
+        if (times.sort((a, b) => a - b)[4] > 45) self.postMessage("slow");
+        times = null;
+      }
     } finally {
       frame.close();
     }
   };
+  self.postMessage({delegate});
   self.postMessage("ready");
 }
 
@@ -69,7 +80,7 @@ export function handControls(video, onGesture, onStatus) {
     onStatus("loading", "Waiting for camera access…");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: {facingMode: "user", width: {ideal: 640}, height: {ideal: 480}, frameRate: {ideal: 20}}, audio: false
+        video: {facingMode: "user", width: {ideal: 640}, height: {ideal: 480}, frameRate: {ideal: 30}}, audio: false
       });
       // A permission prompt can outlive Stop, even across another Start.
       if (current !== session) {
@@ -86,35 +97,44 @@ export function handControls(video, onGesture, onStatus) {
       await video.play();
       if (current !== session) return;
 
-      const worker = session.worker = new Worker(import.meta.url, {type: "module"});
-      worker.onerror = worker.onmessageerror = fail;
-      let lastFrame = -1, lastTime = 0;
+      function hire(hash) {
+        const worker = session.worker = new Worker(import.meta.url + hash, {type: "module"});
+        worker.onerror = worker.onmessageerror = fail;
+        worker.onmessage = answer;
+        return worker;
+      }
+      let lastFrame = -1;
       // At most one frame in flight. A slower phone skips frames instead of
       // responding to an old pose, and the tree can keep drawing throughout.
+      // The next frame goes as soon as the camera has one: no wait in between.
+      const next = () => video.requestVideoFrameCallback ? video.requestVideoFrameCallback(send) : (session.timer = setTimeout(send, 16));
       async function send() {
         if (current !== session) return;
-        if (video.readyState < 2 || lastFrame === video.currentTime) {
-          session.timer = setTimeout(send, 32);
-          return;
-        }
+        if (video.readyState < 2 || lastFrame === video.currentTime) return next();
         lastFrame = video.currentTime;
-        lastTime = performance.now();
         try {
           const frame = await createImageBitmap(video);
           if (current !== session) return frame.close();
-          worker.postMessage(frame, [frame]);
+          session.worker.postMessage(frame, [frame]);
         } catch {
           fail();
         }
       }
-      worker.onmessage = ({data}) => {
+      function answer({data}) {
         if (current !== session) return;
         if (data === "error") return fail();
         clearTimeout(session.timer);
-        if (data === "ready") onStatus("active", "Show an open palm.");
+        if (data === "slow") {   // the tree keeps its last pose while the CPU's model loads (it's cached by now)
+          session.worker.terminate();
+          hire("#cpu");
+          return;
+        }
+        if (data?.delegate) return;
+        if (data === "ready") { if (!session.ready) onStatus("active", "Show an open palm."); session.ready = true; }
         else onGesture(...data);
-        session.timer = setTimeout(send, Math.max(0, lastTime + 66 - performance.now()));
-      };
+        send();
+      }
+      hire("");
     } catch (error) {
       close(session, error.name === "NotAllowedError"
         ? "Camera access blocked. Allow it in your browser or use the buttons."

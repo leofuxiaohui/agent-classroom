@@ -98,8 +98,12 @@ body { background: #020c1d; color: #fffbef; }
 #night #controls { width: min(350px,94vw); margin-right: max(3vw,env(safe-area-inset-right)); }
 #night #controls::backdrop { background: #03152d30; backdrop-filter: none; }
 #controls label { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-#countShown { display: inline-block; min-width: 2.2ch; margin-left: 4px; padding: 1px 7px; border-radius: 9px; background: #ffe6a833; color: var(--cream); font-weight: 700; text-align: center; }
+#countShown, #fireworksShown { display: inline-block; min-width: 2.2ch; margin-left: 4px; padding: 1px 7px; border-radius: 9px; background: #ffe6a833; color: var(--cream); font-weight: 700; text-align: center; }
 #controls input { margin: 0; width: 65%; min-height: 43px; cursor: pointer; accent-color: var(--cream); }
+#controls label > span { white-space: nowrap; }
+#controls input[type=range] { width: auto; flex: 0 1 65%; min-width: 0; }
+#night #controls #ownWords { min-height: 40px; margin-bottom: 10px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: #fff9ee; color: #1f2b3a; font: 500 16px system-ui, sans-serif; cursor: text; }
+#ownWords::placeholder { color: #7b8794; }
 #night #themes button { border: 1px solid var(--line); border-radius: 12px; flex: 1; font-size: 14px; padding: 7px; margin-bottom: 10px; }
 #night #themes [aria-pressed=true] { box-shadow: 0 0 0 1px var(--cream); color: var(--cream); }
 #themes button::before { content: ""; display: block; height: 24px; border-radius: 6px; background: linear-gradient(145deg,#112d43,#129579,#ffdf93); margin-bottom: 5px; }
@@ -125,7 +129,7 @@ body { background: #020c1d; color: #fffbef; }
 #monitor video { transform: scaleX(-1); width: 100%; display: block; }
 #pose { display: block; padding: 7px; }
 #night #camera[aria-pressed=true] { background: #732831; border-color: #ff9f99; }
-#pointer { position: absolute; border-radius: 50%; width: 28px; height: 28px; border: 2px solid white; box-shadow: 0 0 8px #fece74; background: conic-gradient(#ffe09b var(--progress,0%),#0004 0); pointer-events: none; transform: translate(-50%,-50%); }
+#pointer { transition: left .05s linear, top .05s linear; position: absolute; border-radius: 50%; width: 28px; height: 28px; border: 2px solid white; box-shadow: 0 0 8px #fece74; background: conic-gradient(#ffe09b var(--progress,0%),#0004 0); pointer-events: none; transform: translate(-50%,-50%); }
 #notice:not(:empty), #night noscript { position: absolute; background: #0a2035f5; padding: 12px 20px; text-align: center; top: 23%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 84%; border: 1px solid var(--line); border-radius: 12px; }
 @media (hover:hover) {
   #night :is(.round,.pill):hover { border-color: var(--cream); transform: translateY(-2px); background-color: #184563; }
@@ -196,7 +200,4 @@ body { background: #020c1d; color: #fffbef; }
 /* the star is a button: it lights the tree from the top down */
 #star { position: absolute; top: 0; left: 0; z-index: 5; border-radius: 50%; touch-action: none; }
 #star:hover { background: radial-gradient(#ffe7a333, transparent 70%); }
-@media (max-width: 600px) {
-  #night #snap { width: 44px; padding: 0; flex: none; }
-  #snap span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
+

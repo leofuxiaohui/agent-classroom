@@ -36,7 +36,7 @@ def test_the_gifts_setting_runs_from_six_to_twelve_and_starts_at_six():
     for attr in ('min="6"', 'max="12"', 'value="6"', 'type="range"'):
         assert attr in slider
     js = (TOOLS / "starlight.js").read_text(encoding="utf-8")
-    assert "count:6}" in js
+    assert "count:6," in js
     scene = (TOOLS / "starlight-scene.js").read_text(encoding="utf-8")
     assert "const PLACES = Array.from({length: 12}" in scene, "a place on the tree for each of 12 gifts"
     # they hang inside the branches: smaller near the top, and in by their own half width
@@ -75,11 +75,13 @@ def test_a_shared_link_carries_the_tree_and_only_plain_words():
     """Share your tree (the owner, 2026-12-20): the link's # holds the colors, gifts and greeting, never more."""
     got = mine_in_node("""
       const url = m.link({theme: "berry", count: 9, words: "Merry Christmas, Mom", density: 2000});
-      return {url, back: m.fromLink(url.split("#")[1]), bad: m.fromLink("#c=red&g=13&m=%0A%0A"),
+      const fw = m.link({theme: "pine", count: 6, words: "", fireworks: 75});
+      return {url, fw, fwBack: m.fromLink(fw.split("#")[1]), back: m.fromLink(url.split("#")[1]), bad: m.fromLink("#c=red&g=13&m=%0A%0A&f=60"),
               long: m.clean("x".repeat(60)), lines: m.clean("  Merry\\n\\tChristmas  "), plain: m.link({theme: "pine", count: 6, words: ""})};""")
     assert got["url"] == "https://agentclassroom.dev/art/starlight-tree#c=berry&g=9&m=Merry+Christmas%2C+Mom"
     assert got["back"] == {"theme": "berry", "count": 9, "words": "Merry Christmas, Mom"}
-    assert got["bad"] == {}, "a color, count or greeting the tree doesn't have is left out"
+    assert got["fw"].endswith("#c=pine&g=6&f=75") and got["fwBack"]["fireworks"] == 75, "fireworks ride along when on"
+    assert got["bad"] == {}, "a color, count, fireworks step or greeting the tree doesn't have is left out"
     assert got["long"] == "x" * 40 and got["lines"] == "Merry Christmas"
     assert got["plain"].endswith("#c=pine&g=6"), "no greeting, no m="
 
@@ -95,9 +97,47 @@ def test_the_title_is_merry_christmas_until_6_january_then_let_it_snow():
 def test_the_page_has_share_save_picture_the_star_and_a_greeting():
     page = client.get(starlight.PATH).text
     assert "window.Share = {" in page, "the site's share menu is on the page (web/share.js)"
-    for needle in ('id="share"', 'id="snap"', 'id="star"', 'id="greet"', '<dialog id="greeting-box"', 'maxlength="40"'):
+    for needle in ('id="share"', 'id="star"', 'id="greet"', '<dialog id="greeting-box"', 'maxlength="40"',
+                   '<input id="ownWords" type="text" maxlength="40"', 'id="fireworks" type="range" min="0" max="100" step="25" value="0"'):
         assert needle in page, needle
+    assert 'id="snap"' not in page, "Save picture lives in the Share menu, not a button of its own (the owner, 2026-12-20)"
     js = (TOOLS / "starlight.js").read_text(encoding="utf-8")
+    assert 'more: [save]' in js and 'label: "Save picture"' in js
+    assert 'if (!typing) $("ownWords").value = state.words;' in js, "the settings' greeting and the title's stay the same"
     assert 'addEventListener("hashchange"' in js, "a link pasted into an open tab opens its tree"
     assert "if (location.hash) history.replaceState" in js, "once you change it, the tree is yours, not the link's"
     assert '$("words").textContent = state.words || usual;' in js, "the greeting is text, never HTML"
+
+
+def test_the_share_menu_takes_a_page_s_own_items_first():
+    """Save picture sits in the Starlight Tree's Share menu; on a phone that menu offers Share link… for the sheet,
+    and a page without items of its own still goes straight to the sheet (the blog, a unit's end)."""
+    js = (ROOT / "web" / "share.js").read_text(encoding="utf-8")
+    assert 'data-more="${i}"' in js and "sys() && more.length ?" in js and "Share link…" in js
+    assert "if (sys() && !opt.more?.length) return sheet(btn, opt);" in js
+
+
+def test_hand_gestures_answer_quickly():
+    """The lag the owner felt (2026-12-20): a frame goes as soon as the last answer is back, the GPU is tried
+    first and left for the CPU when it's slow, short holds, a smooth two-finger turn and a scatter that starts at once."""
+    hands = (TOOLS / "starlight-hands.js").read_text(encoding="utf-8")
+    assert "frameRate: {ideal: 30}" in hands and "requestVideoFrameCallback" in hands
+    assert "lastTime + 66" not in hands, "no fixed wait between frames"
+    assert '"#cpu"' in hands and '[4] > 45) self.postMessage("slow")' in hands
+    js = (TOOLS / "starlight.js").read_text(encoding="utf-8")
+    assert "const HOLD = {palm: 60, fist: 60, pinch: 90};" in js and "now-since < 125" not in js
+    assert "state.turn = Math.abs(off) < .05 ? 0" in js and "state.angle += (x-.5)*.36" not in js
+    scene = (TOOLS / "starlight-scene.js").read_text(encoding="utf-8")
+    assert "if (state.turn) state.angle += state.turn * dt;" in scene
+    assert "mix + (target-mix)*(1-Math.exp(-dt*4.2))" in scene, "the lights leave at once and slow as they land"
+
+
+def test_fireworks_go_off_behind_the_tree_and_on_a_tap():
+    scene = (TOOLS / "starlight-scene.js").read_text(encoding="utf-8")
+    body = scene[scene.index("  function draw(now)"):]
+    assert body.index("fireworks(dt, moving);") < body.index("layer("), "drawn before the tree, so behind it"
+    assert "if (calm) {" in scene[scene.index("function fireworks"):], "with less motion, a bloom in place"
+    assert "invalidate.launch" in scene
+    js = (TOOLS / "starlight.js").read_text(encoding="utf-8")
+    assert "redraw.launch(event.clientX - r.left, event.clientY - r.top);" in js
+    assert '"fireworks"' in js.split("const RANGES")[1].split("\n")[0], "kept with the other settings"

@@ -76,7 +76,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
   const ctx = canvas.getContext("2d");
   const {points, flakes} = cloud();
   let width, height, span, center, giftSize, theme, lights, halos, balls, ratio = 1;
-  let elapsed = 0, spread = 0, last = 0, pending = 0;
+  let elapsed = 0, mix = 0, last = 0, pending = 0;
   const white = sprite("#fffefa"), gold = sprite("#ffbc45","halo");
 
   function resize() {
@@ -145,6 +145,66 @@ export function scene(canvas, gifts, state, paint, starButton) {
     glow(white,x,y,r*.63,.86);
   }
 
+  // Fireworks (Tree settings): a rocket climbs from the snow and bursts into sparks in the tree's colors that
+  // drift down and fade, behind the tree. With less motion a burst is a soft bloom that swells and fades in place.
+  const shells = [];
+  let nextShell = 0;
+  function launch(x, y) {
+    if (shells.length > 8) shells.shift();
+    const floor = center + .502*span*state.zoom/100;
+    const tint = [1, 2, 3, 4, 5][Math.floor(Math.random()*5)];
+    const sparks = Array.from({length: 72}, (_, i) => {
+      const a = (i + Math.random()*.6) / 72 * tau;
+      return {dx: Math.cos(a), dy: Math.sin(a), v: .3 + .7*Math.sqrt(Math.random()), alt: Math.random() < .25};
+    });
+    shells.push({x, y: Math.min(y, floor - 40), from: Math.min(height*.94, floor + 20), t: 0, tint, sparks,
+                 reach: Math.min(width, height) * (.16 + .08*Math.random())});
+  }
+  function fireworks(dt, moving) {
+    if (moving && state.fireworks > 0 && elapsed >= nextShell) {
+      const rate = state.fireworks / 100 * 1.1 * (calm ? .5 : 1);   // bursts a second, at Many
+      if (nextShell) {
+        let x = width * (.08 + .84*Math.random());
+        if (Math.abs(x - width/2) < span*.3) x += Math.sign(x - width/2 || 1) * span*.3;   // beside the tree, not behind its middle
+        launch(x, height * (.1 + .3*Math.random()));
+      }
+      nextShell = elapsed + (.5 + Math.random()) / rate;
+    }
+    if (!state.fireworks) nextShell = 0;
+    for (let i = shells.length - 1; i >= 0; i--) {
+      const s = shells[i];
+      s.t += dt;
+      if (calm) {
+        const k = s.t / 2.2;
+        if (k >= 1) { shells.splice(i, 1); continue; }
+        glow(halos[s.tint], s.x, s.y, s.reach*.6, Math.sin(Math.PI*k)*.45);
+        continue;
+      }
+      const rise = .85, t = s.t - rise;
+      if (t < 0) {   // the rocket: fast off the ground, slowing as it nears the top
+        const k = 1 - (1 - s.t/rise)**2;
+        const y = s.from + (s.y - s.from)*k;
+        for (let j = 0; j < 5; j++) glow(lights[4], s.x, y + j*7*(1-k*.6), 2.6 - j*.4, .8 - j*.15);
+        continue;
+      }
+      const life = 1.8;
+      if (t > life) { shells.splice(i, 1); continue; }
+      if (t < .35) glow(halos[s.tint], s.x, s.y, s.reach*.7, .4*(1 - t/.35));
+      const fade = (1 - t/life)**1.4;
+      // Each spark draws its last 0.12 s as a fading streak: drag slows it, gravity bends it down.
+      const at = u => [1 - Math.exp(-3.2*u), 26*u*u];
+      for (const p of s.sparks) {
+        const flicker = p.alt ? .5 + .5*Math.sin(t*38 + p.v*20) : 1;
+        for (let k = 0; k < 4; k++) {
+          const u = Math.max(0, t - k*.04), [out, fall] = at(u);
+          const x = s.x + p.dx*p.v*s.reach*out, y = s.y + p.dy*p.v*s.reach*out + fall;
+          glow(lights[p.alt ? 4 : s.tint], x, y, (5.2 - k*.8)*(1 - .35*t/life), fade*flicker*(1 - k*.2));
+          if (!k) glow(lights[3], x, y, 2.4, fade);
+        }
+      }
+    }
+  }
+
   function draw(now) {
     pending = 0;
     const dt = last ? Math.min((now - last)/1000, .06) : 0;
@@ -154,10 +214,12 @@ export function scene(canvas, gifts, state, paint, starButton) {
       elapsed += dt;
       if (!state.hold) state.angle += dt * state.spin / 100;
     }
-    // Reversing partway through the flight keeps every light on its own arc.
+    if (state.turn) state.angle += state.turn * dt;   // two fingers up turn the tree (starlight.js)
+    // The lights leave at once and slow as they land (most of the way in 0.9 s). Reversing partway through the
+    // flight keeps every light on its own arc.
     const target = state.scattered ? 1 : 0;
-    spread += moving ? Math.sign(target-spread)*Math.min(Math.abs(target-spread),dt/1.32) : target-spread;
-    const mix = spread * spread * (3 - 2 * spread);
+    mix = moving ? mix + (target-mix)*(1-Math.exp(-dt*4.2)) : target;
+    if (Math.abs(target-mix) < .002) mix = target;
     const tree = 1-mix;
     // The wave from the star: a band of light from top to bottom in 1.4 s; with less motion the tree glows at once.
     const w = state.wave ? (now - state.wave)/1400 : 2;
@@ -181,6 +243,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
       const y = ((f.y + elapsed*(.012 + f.speed*.048)) % 1) * height;
       glow(white,x,y,1.7 + 5 * f.speed**3,.42 + .45*f.speed);
     }
+    fireworks(dt, moving);
     const floor = cy + .502*size;
     glow(halos[1],cx,floor,size*.62,.53*tree,size*.11);
     glow(halos[2],cx,floor,size*.38,.38*tree,size*.05);
@@ -297,7 +360,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
       starButton.style.transform = 'translate('+cx+'px,'+starY+'px) translate(-50%,-50%)';
       starButton.style.width = starButton.style.height = Math.max(44, starR*2.6) + 'px';
     }
-    if (moving || state.wave) invalidate();
+    if (moving || state.wave || state.turn || shells.length) invalidate();
   }
 
   function invalidate() {
@@ -305,6 +368,7 @@ export function scene(canvas, gifts, state, paint, starButton) {
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
-  invalidate.measure = resize;   // the title changed size: find the space between it and the hint again
+  invalidate.measure = resize;
+  invalidate.launch = (x, y) => { launch(x, y); invalidate(); };   // a tap on the sky (starlight.js)   // the title changed size: find the space between it and the hint again
   return invalidate;
 }

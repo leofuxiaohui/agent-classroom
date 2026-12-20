@@ -83,3 +83,34 @@ def test_the_source_keeps_the_clip_review_fixes():
     assert "near?.id !== nextDoor.id" in client_src and "!(rabbitSay && rabbitAt)" in client_src
     doors = (ENGINE / "world" / "doors.js").read_text(encoding="utf-8")
     assert "export const NEAR_RING" in doors, "doors scatter at random; the near-start ring is its own constant"
+
+
+def test_the_game_saves_pictures_names_lands_by_their_doors_and_plays_saylias_music():
+    """The owner's asks of 2026-12-20 (UAT row 792): Save on a scene, land names among their doors, the music list."""
+    js = GAME.read_text(encoding="utf-8")
+    for tid in ("wonderland-quote-save", "wonderland-map-lands", "wonderland-btn-music", "wonderland-music-sheet", "wonderland-music-now"):
+        assert tid in js, tid
+    assert "image/jpeg" in js and "alice-paper-wonderland-" in js, "Save writes the scene as a JPEG named for the game"
+    # every piece the list names has its file, served as audio, and the list names no file that isn't there
+    music = pw.DIR / "music"
+    files = sorted(p.stem for p in music.glob("*.m4a"))
+    assert len(files) == 12, files
+    for name in files:
+        assert f"{name}" in js, f"the list doesn't name {name}"
+        r = client.get(f"/static/tools/wonderland/music/{name}.m4a")
+        assert r.status_code == 200 and r.headers["content-type"].startswith("audio/"), name
+        assert 150_000 < len(r.content) < 600_000, (name, len(r.content))
+    assert "/static/tools/wonderland/music/" in js, "the music path points at the game's assets"
+    assert "Paper Piano" in js, "the game's own piano stays in the list"
+
+
+@pytest.mark.private
+def test_the_map_names_lands_by_their_doors_in_the_source():
+    over = (SRC / "app" / "game" / "wonderland" / "wonderland-overlays.tsx").read_text(encoding="utf-8")
+    # a name sat above the land's explored cells and was pushed to the map's edge when that spot was off it
+    assert "const a = acc.get(b) ?? { x: 0, z: Infinity, n: 0 };" not in over
+    assert "doors > 0" in over and "l.doors > o.doors" in over, "one name per land, on the patch with most of its doors"
+    tracks = (ENGINE / "audio" / "tracks.js").read_text(encoding="utf-8")
+    picks = (SRC.parent / "music.py").read_text(encoding="utf-8")
+    ids = re.findall(r"id: '([a-z-]+)'", tracks)
+    assert ids[-1] == "piano" and all(f'"{i}":' in picks for i in ids[:-1]), "tracks.js and music.py list the same pieces"

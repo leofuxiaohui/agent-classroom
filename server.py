@@ -17,6 +17,7 @@ import functools
 import html
 import inspect
 import json
+import mimetypes
 import os
 import queue
 import re
@@ -57,6 +58,9 @@ from workshop import art, challenges, chef, coach, dark, decide_sim, detective, 
 app = FastAPI(title="Agent Classroom", **({"docs_url": None, "redoc_url": None, "openapi_url": None} if hosted.HOSTED else {}))
 app.middleware("http")(hosted.middleware)  # the hosted site: a cookie per visitor and a folder each (agent/hosted.py); off on a laptop
 app.middleware("http")(telemetry.middleware)  # the hosted site's usage events (agent/telemetry.py); off on a laptop
+# Linux's mimetypes doesn't know .m4a (Windows's registry does): Paper Wonderland's music is AAC in .m4a, and the
+# site sends nosniff, so without this Vercel served it as application/octet-stream
+mimetypes.add_type("audio/mp4", ".m4a")
 app.mount("/static", StaticFiles(directory=ROOT / "web"), name="static")
 
 

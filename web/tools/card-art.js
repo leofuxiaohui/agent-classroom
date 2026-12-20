@@ -51,9 +51,8 @@ const CardArt = (() => {
   ];
   // The caption and signature sit near the bottom, over the water or snow.
   const darkScene = i => [2,7,8,10,12,13,14,16].includes(i);
-  // Flake sizes by link index: Small, Medium, Large, then Tiny and Huge (2026-12-20, when Large grew from 1.85 to a
-  // really large 2.4). The amount of snow: Steady, Light, Blizzard.
-  const snowSizes = [.55,1,2.4,.32,3.4];
+  // Link order is permanent: Small, Medium, Large, Tiny, Huge and Steady, Light, Blizzard.
+  const snowSizes = [.55,1,4.8,.32,7.2];
   const snowAmounts = [1,.45,2.6];
   // A transparent evening print shades the sky and adds the lights painted
   // for this particular landscape. Editor and player fade in the same print.
@@ -97,6 +96,41 @@ const CardArt = (() => {
   const shine = (x, y, r, color) => `<path transform="translate(${x} ${y}) scale(${r / 10})" fill="${color}" d="M0-12Q1-1 9 0Q1 1 0 12Q-1 1-9 0Q-1-1 0-12Z"/>`;
   const use = (id,x,y,w) => `<use href="#${id}" x="${x-w/2}" y="${y-w/2}" width="${w}" height="${w}"/>`;
   const repeat = (n, fn) => Array.from({length:n}, (_,i) => fn(i)).join("");
+
+  // Repeat one cut six ways, with a fleck of gold foil in the middle.
+  const snowCrystals = [
+    '<path d="M0-2V-18M-5-14L0-9 5-14M-3-8L0-5 3-8M0-6L5.2-3"/>',
+    '<path d="M0-3V-16M-4-11L0-7 4-11"/><path fill="#fffdf6" d="M0-18L1.7-15 0-12-1.7-15Z"/>',
+    '<path d="M0-2V-9L-2.5-12 0-18 2.5-12 0-9M0-5L5-8.66 4.33-2.5"/>',
+    // Tiny heart-shaped tips, like the charm hanging from the card.
+    '<path d="M0-2V-13M-4-11L0-7 4-11"/><path fill="#fffdf6" stroke="none" d="M0-11C-9-17-2-20 0-17C2-20 9-17 0-11"/>'
+  ].map(arm => `<g fill="none" stroke="#fffdf6" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    ${repeat(6,i => `<g transform="rotate(${i*60})">${arm}</g>`)}
+    <circle r="2.6" fill="#ffe7a5" stroke-width="1.2"/></g>`);
+
+  // Repeat two scales of windblown powder behind the individual crystals.
+  // Both drawings use the same seamless tile, including in a saved picture.
+  const flurry = `<g stroke="#fffdf6" stroke-linecap="round">${repeat(148,i => {
+    const rand = n => Math.abs(Math.sin(i*43+n)*15731) % 1;
+    const x = 2+Math.floor(440*rand(1)), y = 2+Math.floor(440*rand(2));
+    const dx = Math.round(3*rand(3)**3), dy = dx+1;
+    return `<path d="M${x} ${y}l${dx} ${dy}" stroke-width="${1+i%5*.5}" opacity="${.4+i%7*.09}"/>`;
+  })}</g>`;
+
+  // Stable positions for reduced motion and saved pictures. Three soft grains
+  // of powder per crystal, with nearer flakes falling faster and swaying farther.
+  function snowflake(i) {
+    const seed = n => Math.abs(Math.sin((i+1)*16807.316 + n*73) * 20315.917) % 1;
+    const crystal = i%4===0 ? (i/4)%snowCrystals.length : -1;
+    const depth = seed(1);
+    return {
+      crystal, x: (i*.5701+.069)%1, y: (i*.153+.196+.12*seed(2))%1,
+      width: crystal>=0 ? (6+depth*8)*(i<48 ? 1 : .72) : 4+depth*5,
+      opacity: crystal>=0 ? .65+depth*.35 : .54+depth*.45,
+      fall: 24-depth*9+seed(3)*4, sway: 4+seed(4)*5, drift: 8+depth*20,
+      spin: (seed(5)>.5 ? 1 : -1)*(24+seed(6)*26)
+    };
+  }
   // Fit a long greeting to the arch, preserving non-Latin lettering and emoji.
   const ctx = document.createElement("canvas").getContext("2d");
   function text(s, font, size, max, pos, path = "") {
@@ -401,5 +435,5 @@ const CardArt = (() => {
   }
   return {stickers,forests,papers,scenes,fonts,garlands,svg,paper,fir,ornaments,lights,cover,sparkles,tiers,strands,
     covers,classic,isGift,isStar,isStrand,hasLit,maxSize,swatch,bulb,ready:gallery.ready,backgrounds,darkScene,snowSizes,snowAmounts,fontStyle,
-    evenings,backgroundLayer,bulbCount,pendant};
+    snowflake,snowCrystals,flurry,evenings,backgroundLayer,bulbCount,pendant};
 })();

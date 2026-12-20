@@ -204,3 +204,22 @@ def test_each_path_has_the_home_pages_icon_and_says_who_its_for_on_hover():
     assert '.un-path [data-path="builder"] .un-path-tip { left: 50%; transform: translateX(-50%); }' in SRC
     tip_css = re.search(r"\.un-path-tip \{([^}]+)\}", SRC).group(1)
     assert "visibility: hidden" in tip_css and "font-size: 13px" in tip_css
+
+
+def test_a_first_visit_gets_kais_hello():  # the owner, 2026-12-20: the Roadmap with a brief onboarding from Kai
+    assert SRC.index('id="kh"') < SRC.index('id="un-path"'), "the hello sits above the path"
+    assert '<section class="kh" id="kh" aria-label="How the course works" hidden>' in SRC, "hidden until the script says it's a first visit"
+    hi = SRC.split("// A first visit (nothing opened", 1)[1].split("})();", 1)[0]
+    for key in ('"learn.kaiHi"', '"learn.last"', '"learn.done."'):
+        assert key in hi, f"{key}: seen once, opened or done, it never shows again"
+    assert 'localStorage.setItem("learn.kaiHi", "1")' in hi and 'document.body.classList.add("kh-on")' in hi
+    lines = re.findall(r'<span class="kh-n" aria-hidden="true">(\d)</span>', SRC)
+    assert lines == ["1", "2", "3"], "three short lines, numbered"
+    for n, sel in (("1", "#un-path"), ("2", ".un-next"), ("3", "#kai-open")):
+        assert f'body.kh-on {sel}::after {{ content: "{n}"; }}' in SRC, f"{n} sits on {sel}"
+
+
+def test_the_continue_card_is_slim():  # the owner, 2026-12-20: make this green pill smaller
+    assert "border-radius: 18px; padding: 12px 22px; }" in SRC
+    skins = (ROOT / "web" / "skins.css").read_text(encoding="utf-8")
+    assert ":where([data-skin]) body .un-next b { font-size: 1.3rem; }" in skins and "body .un-next b { font-size: 1.2rem; } }" in skins

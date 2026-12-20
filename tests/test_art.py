@@ -127,7 +127,7 @@ def test_the_card_makers_tabs_looks_snow_and_lettering():
     assert re.findall(r'name: "([^"]+)"', looks) == ["Sugarplum", "Evergreen", "Midnight", "Winterberry", "Gingerbread", "Nutcracker"]
     # flake sizes and amounts keep their link indexes: Small, Medium, Large stay 0 to 2, so old links still open
     sizes = [float(x) for x in re.search(r"const snowSizes = \[([^\]]+)\]", art_js).group(1).split(",")]
-    assert sizes[:2] == [.55, 1] and sizes[2] >= 2.4 and sizes[3] < sizes[0] and sizes[4] >= 3 * sizes[1]
+    assert sizes[:2] == [.55, 1] and sizes[2] >= 4.8 and sizes[3] < sizes[0] and sizes[4] > 1.4 * sizes[2]  # Large doubled again, 2026-12-20
     assert re.search(r"const snowAmounts = \[1,", art_js), "an old link, with no amount, reads as Steady"
     assert "const data = [7," in share and "snowAmount=0] = data" in share and "(data[0]>=7 ? 1 : 0)" in share
     page = client.get(holiday_card.PATH).text

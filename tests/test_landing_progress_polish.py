@@ -29,10 +29,10 @@ def test_returning_student_continues_where_they_left_off():
     assert "a[data-go]" in LANDING and "Continue Unit" in LANDING and "Continue the course" in LANDING
     # A finished or stale "last" falls back to the map, never to a dead link.
     assert "!last.done" in LANDING and "learn.done.${last.id}" in LANDING
-    # A thin progress line under the hero button: required units done, out of the required ones (as the sidebar
-    # counts them; the optional Grow units come after).
-    assert 'id="ld-prog" hidden' in LANDING and "units done" in LANDING
-    assert "L.units.filter((u) => !u.optional)" in LANDING and "of ${req.length}</b> units done" in LANDING
+    # The closing card counts the required units as the sidebar does; the progress bar under the hero's button is
+    # gone (the owner, 2026-12-20).
+    assert 'id="ld-prog"' not in LANDING and "units done" not in LANDING
+    assert "L.units.filter((u) => !u.optional)" in LANDING and "You've done ${done} of ${req.length} units." in LANDING
 
 
 def test_header_button_waits_for_the_hero_button_to_scroll_off():
