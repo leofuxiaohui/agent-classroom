@@ -7,8 +7,8 @@ import {THEMES, FIREWORKS, season, greetingFor, clean, saved, keep, fromLink, li
 const $ = id => document.getElementById(id);
 const state = {angle:0, theme:"pine", paused:matchMedia("(prefers-reduced-motion: reduce)").matches,
                hold:false, scattered:false, zoom:100, spin:18, snow:120, density:8000, count:6, fireworks:25, turn:0};
-// Gifts 1 to 6 hold the Gesture Tree's pictures and wear its box colors (tree.js; captions as in
-// workshop/gesture_tree.GIFTS). Gifts 7 to 12, added with the Gifts slider, hold the Starlight Tree's own.
+// Gifts 1 to 6 hold the pictures made for the Gesture Tree (off the site since 2026-12-20) in its box colors
+// (captions as in workshop/starlight.GIFTS). Gifts 7 to 12, added with the Gifts slider, hold the Starlight Tree's own.
 const fromGestureTree = [
   ["#c8343b", "Cocoa by a frosty window"],
   ["#2f7d4a", "A gingerbread house"],

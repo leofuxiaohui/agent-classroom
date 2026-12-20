@@ -4,7 +4,7 @@ export const THEMES = ["pine", "berry", "ice"];
 const KEY = "starlight.settings";
 const MAX = 40;   // a greeting's length, so it fits on one line on a phone
 
-// Christmas from 1 December to 6 January, winter the rest of the year (as on the Gesture Tree); ?season= overrides.
+// Christmas from 1 December to 6 January, winter the rest of the year (as on the Gesture Tree, off the site since 2026-12-20); ?season= overrides.
 export function season(now = new Date(), asked = new URLSearchParams(location.search).get("season")) {
   if (asked === "winter" || asked === "christmas") return asked;
   return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6) ? "christmas" : "winter";

@@ -160,6 +160,18 @@ def test_the_section_heads_keep_only_the_owners_lines():  # A1, D3: the owner cu
         "HOME_SOP A1: the workshop's line, the owner's shorter one"
 
 
+def test_a_phone_page_is_shorter():  # D3: the owner's three cuts from the phone review (2026-12-20)
+    css = re.search(r"<style.*?</style>", HTML, re.S).group(0)
+    phone = css[css.index("@media (max-width: 760px)"):]
+    assert ".ld .ld-path .ld-gain { display: none; }" in phone and ".ld .ld-path .ld-gain { display: none; }" not in css[:css.index("@media (max-width: 760px)")], \
+        "HOME_SOP D3: on a phone a path card ends on what you do; a laptop keeps You'll learn to"
+    assert 'if (matchMedia("(max-width: 760px)").matches) stageBoxes.forEach((d) => { d.open = false; });' in HTML, \
+        "HOME_SOP D3: on a phone every journey stage starts closed"
+    assert HTML.index("d.open = false; });") < HTML.index('li.querySelector("details").open = true;'), "a returning student's stage still opens after"
+    assert "ld-princ" not in HTML and "Hands-on experiments" not in HTML and "Evals from Unit 0" not in HTML, \
+        "HOME_SOP D3: Why learn this way ends on its two boxes (the workshop's tabs show the two lines it had)"
+
+
 def test_the_bar_button_has_no_underline():  # D7: the bar sits outside main.ld, so .ld a's rule never reaches its button
     assert HTML.index('<div class="ld-bar"') < HTML.index('<main class="ld"'), "the bar is outside main.ld"
     assert ".ld-top a.ld-btn { text-decoration: none; }" in HTML
@@ -757,7 +769,7 @@ def test_headings_share_one_edge():  # G7
 def test_the_top_bar_links_the_site_pages():  # D7: one section link, then Playground, Art, Blog, About me and the GitHub mark; the rest in the menu and the footer
     import seo
     site = re.search(r'<span class="ld-site">(.*?)</span></nav>', HTML, re.S).group(1)
-    assert re.findall(r'<a [^>]*href="([^"]+)"', site) == ["/tools", "/tools/rag", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/roi", "/tools/detective", "/tools/chef", "/art", "/art/gesture-tree", "/art/starlight-tree", "/art/christmas-card", "/art/paper-wonderland", "/blog", "/about", seo.REPO], \
+    assert re.findall(r'<a [^>]*href="([^"]+)"', site) == ["/tools", "/tools/rag", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/roi", "/tools/detective", "/tools/chef", "/art", "/art/starlight-tree", "/art/christmas-card", "/art/paper-wonderland", "/blog", "/about", seo.REPO], \
         "HOME_SOP D7: Playground and Art (each with its box), Blog, About me, then the course's code"
     assert '<a href="/about">About me</a>' in site, "HOME_SOP D7: the link says About me (the owner's words)"
     gh = re.search(r'<a class="ld-gh"[^>]*>(.*?)</a>', site, re.S)
@@ -765,7 +777,7 @@ def test_the_top_bar_links_the_site_pages():  # D7: one section link, then Playg
         "HOME_SOP D7: the GitHub mark alone, with a name a screen reader says (the owner, 2026-12-11)"
     assert '<symbol id="i-github" viewBox="0 0 16 16">' in HTML and ".ld-ghi { width: 20px; height: 20px; fill: currentColor; stroke: none; }" in HTML
     menu = re.search(r'<details class="ld-menu"[^>]*>(.*?)</details>', HTML, re.S).group(1)
-    assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/tools", "/tools/rag", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/roi", "/tools/detective", "/tools/chef", "/art", "/art/gesture-tree", "/art/starlight-tree", "/art/christmas-card", "/art/paper-wonderland", "/blog", "/about", "/units"], \
+    assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/tools", "/tools/rag", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/roi", "/tools/detective", "/tools/chef", "/art", "/art/starlight-tree", "/art/christmas-card", "/art/paper-wonderland", "/blog", "/about", "/units"], \
         "HOME_SOP D7: the phone menu: Playground and Art (each list folded), Blog, About me and the mark in one row, then the course button (the owner, 2026-12-19: no Glossary)"
     foot = re.search(r'<footer class="ld-foot">(.*?)</footer>', HTML, re.S).group(1)
     assert re.findall(r'<a [^>]*href="([^"]+)"', foot)[:6] == ["#how-it-works", "/tools", "/art", "/blog", "/about", seo.REPO], \
@@ -799,7 +811,7 @@ def test_the_papercut_review_fixes_hold():  # G8, G9, D2, D6, D8, D9: the second
     sizes = [float(x) for x in re.findall(r"font-size: ([\d.]+)px", css)]
     assert min(sizes) >= 12, f"HOME_SOP G8: no words under 12 px, labels included: {sorted(sizes)[:5]}"
     for rule in (".ld-micro { font-size: 14px;", ".lv-tab small { display: block; font-size: 14px;", ".ld .ld-path .ld-for { font-size: 14px;",
-                 ".ld .ld-stage summary p { font-size: 14px;", ".ld-kai .ld-msg { font-size: 14px; }", ".ld .ld-princ p { font-size: 14px;"):
+                 ".ld .ld-stage summary p { font-size: 14px;", ".ld-kai .ld-msg { font-size: 14px; }"):
         assert rule in css, f"HOME_SOP G8: reading text is 14 px or more: {rule}"
     phone = css[css.index("@media (max-width: 760px)"):]
     assert ".ld .lv-tline { display: block; font-size: 14px;" in narrow() and ".ld .ld-skills p { font-size: 14px; }" in phone, \

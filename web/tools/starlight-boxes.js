@@ -1,4 +1,4 @@
-// The gifts as 3D boxes in the Gesture Tree's colors (tree.js), polished: rounded paper boxes in mixed shapes and
+// The gifts as 3D boxes in the Gesture Tree's colors (the tree that came off the site on 2026-12-20), polished: rounded paper boxes in mixed shapes and
 // prints, a raised ribbon, a two-loop bow with tails and a string, gold that reflects a warm room, lit from the
 // star. three.js draws each box alone into its own tile of an off-screen atlas; starlight-scene.js then paints
 // each tile into the tree's canvas in depth order, so lights in front of a box glow over it and a box at the back

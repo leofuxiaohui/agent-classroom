@@ -2620,7 +2620,7 @@ def public_pages() -> list[str]:
     from workshop import learn  # here, so this module loads without the course
     return ["/", "/units", "/learn/plan", *(f"/learn/{k}" for k, _ in learn.LESSONS), "/agent",
             *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/detective", "/tools/chef",
-            "/art", "/art/gesture-tree", "/art/starlight-tree", "/art/christmas-card", "/art/paper-wonderland"]
+            "/art", "/art/starlight-tree", "/art/christmas-card", "/art/paper-wonderland"]
 
 
 # The store (Copper Pot, made up) and its help articles: crawlers may read them and follow their links, but they stay

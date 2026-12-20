@@ -1,5 +1,5 @@
-"""Starlight Tree (/art/starlight-tree, workshop/starlight.py): its gifts are the Gesture Tree's 3D boxes
-(web/tools/starlight-boxes.js) holding the Gesture Tree's six pictures, and its Gifts setting adds the Starlight Tree's
+"""Starlight Tree (/art/starlight-tree, workshop/starlight.py): its gifts are 3D boxes
+(web/tools/starlight-boxes.js) holding the six pictures made for the Gesture Tree (off the site since 2026-12-20), and its Gifts setting adds the Starlight Tree's
 own six as gifts 7 to 12 (the owner, 2026-12-19). scripts/uat/starlight.py plays it in a browser."""
 import json
 import re
@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 import server
 from agent.config import ROOT
-from workshop import gesture_tree, starlight
+from workshop import starlight
 
 TOOLS = ROOT / "web" / "tools"
 client = TestClient(server.app)
@@ -20,13 +20,12 @@ client = TestClient(server.app)
 def test_gifts_one_to_six_hold_the_gesture_trees_pictures_and_captions():
     js = (TOOLS / "starlight.js").read_text(encoding="utf-8")
     block = js[js.index("const fromGestureTree"):js.index("const starlight")]
-    assert re.findall(r'\["#[0-9a-f]{6}", "([^"]+)"\]', block) == gesture_tree.GIFTS
+    assert re.findall(r'\["#[0-9a-f]{6}", "([^"]+)"\]', block) == starlight.GIFTS
     assert '"/static/tools/tree/gift-" + (i+1) + ".webp"' in block
     for n in range(1, 7):
         assert (TOOLS / "tree" / f"gift-{n}.webp").exists()
     # the box colors are the Gesture Tree's, in its order
-    tree = (TOOLS / "tree.js").read_text(encoding="utf-8")
-    colors = re.search(r"const BOX = \[(.*?)\]", tree)[1].replace('"', "").replace(" ", "").split(",")
+    colors = ["#c8343b", "#2f7d4a", "#d9a62e", "#3a6fb0", "#a24a8f", "#efe6d2"]
     assert re.findall(r'\["(#[0-9a-f]{6})"', block) == colors
 
 

@@ -9,6 +9,10 @@ from agent.config import ROOT
 router = APIRouter()
 PATH = "/art/starlight-tree"
 TITLE = "Starlight Tree"
+# Gifts 1 to 6: their pictures (web/tools/tree/gift-<n>.webp, drawn with Codex in the blog's print style, made for the
+# Gesture Tree, which came off the site on 2026-12-20) and captions. No "Made with AI" label: the owner's call (CLAUDE.md).
+GIFTS = ["Cocoa by a frosty window", "A gingerbread house", "Sled day", "A wreath on the door",
+         "Stockings by the fire", "A cabin in the snow"]
 DESCRIPTION = ("Turn a sparkling Christmas tree, scatter its lights into stars and open six gifts. "
                "Play with touch, a mouse or optional hand gestures.")
 
@@ -24,7 +28,7 @@ def page(request: Request):
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, base + PATH, telemetry=False,
                      image=art.og("starlight", base, "A sparkling Christmas tree with gifts under the northern lights"),
                      ld=ld + '<link rel="stylesheet" href="/static/tools/starlight.css">'
-                     # the gifts are the Gesture Tree's 3D boxes (starlight-boxes.js), so fetch three.js early
+                     # the gifts are 3D boxes (starlight-boxes.js), so fetch three.js early
                      '<link rel="modulepreload" href="/static/tools/vendor/three.module.js">'
                      # Share your tree: the site's menu, or the phone's share sheet (web/share.js)
                      f'<script>{seo.SHARE_JS}</script>')

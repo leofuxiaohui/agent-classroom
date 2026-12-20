@@ -51,7 +51,7 @@ from agent import loop as agent_loop
 from evals import code_checks, monitor, online
 from evals import report as eval_report
 from evals import review
-from workshop import art, challenges, chef, coach, dark, decide_sim, detective, feedback, free_tools, gesture_tree, learn, mcp_server, meaning, observe_lab, progress, rag_sim, redteam, roi_calc, runs, skill_lab, story, trace_sim
+from workshop import art, challenges, chef, coach, dark, decide_sim, detective, feedback, free_tools, learn, mcp_server, meaning, observe_lab, progress, rag_sim, redteam, roi_calc, runs, skill_lab, story, trace_sim
 
 # The hosted site lists no API map (/docs, /redoc, /openapi.json): it served every route to anyone (security review,
 # 2026-12-18). On a laptop /docs stays, for a student exploring the API.
@@ -190,7 +190,6 @@ app.include_router(trace_sim.router)  # the free trace simulator at /tools/trace
 app.include_router(roi_calc.router)  # the free ROI calculator at /tools/roi (workshop/roi_calc.py)
 app.include_router(detective.router)  # Trace Detective, the free game at /tools/detective (workshop/detective.py)
 app.include_router(chef.router)  # Context Chef, the free game at /tools/chef (workshop/chef.py)
-app.include_router(gesture_tree.router)  # Gesture Tree, a 3D Christmas tree you steer with your hand, at /art/gesture-tree (workshop/gesture_tree.py)
 app.include_router(art.router)  # the Art page at /art, and the two pieces' old /tools addresses (workshop/art.py)
 app.include_router(redteam.router)  # the free red-team simulator at /tools/redteam, on recorded runs (workshop/redteam.py)
 app.include_router(decide_sim.router)  # the free decision model simulator at /tools/decide, on recorded grades (workshop/decide_sim.py)
