@@ -2,6 +2,7 @@ import {scene} from "./starlight-scene.js";
 import {music} from "./starlight-music.js";
 import {handControls} from "./starlight-hands.js";
 import {boxes} from "./starlight-boxes.js";
+import {THEMES, season, greetingFor, clean, saved, keep, fromLink, link, picture} from "./starlight-mine.js";
 
 const $ = id => document.getElementById(id);
 const state = {angle:0, theme:"pine", paused:matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -36,7 +37,7 @@ const gifts = surprises.map(([color], i) => {
   return el;
 });
 let drawBoxes;
-const redraw = scene($("lights"), gifts, state, (places, ratio) => drawBoxes?.(places, ratio));
+const redraw = scene($("lights"), gifts, state, (places, ratio) => drawBoxes?.(places, ratio), $("star"));
 const giftCount = () => state.count;
 function countGifts() {
   gifts.forEach((el,i) => el.setAttribute("aria-label","Open gift " + (i+1) + " of " + giftCount()));
@@ -194,12 +195,14 @@ for (const input of document.querySelectorAll("#controls input[type=range]")) {
     else state[input.id] = input.valueAsNumber;
     if (input.id === "count") countGifts();
     redraw();
+    persist();
   };
 }
 function theme(value) {
   state.theme = $("night").dataset.theme = value;
   for (const button of $("themes").children) button.setAttribute("aria-pressed", button.dataset.color === value);
   redraw();
+  persist();
 }
 for (const button of $("themes").children) button.onclick = () => theme(button.dataset.color);
 $("reset").onclick = () => {
@@ -210,6 +213,94 @@ $("reset").onclick = () => {
     input.oninput();
   }
   setSong(null);
+};
+
+// Your tree: its greeting, its settings kept on this device, a link that opens it, a picture of it, and the star.
+const RANGES = ["count", "density", "snow", "spin", "zoom", "volume"];
+const usual = greetingFor(season());
+state.words = "";
+let restoring = true;
+function myTree() {
+  const tree = {theme: state.theme, words: state.words};
+  for (const id of RANGES) tree[id] = $(id).valueAsNumber;
+  return tree;
+}
+// Any change is kept; a tree opened from someone's link becomes the visitor's own from then on.
+function persist() {
+  if (restoring) return;
+  keep(myTree());
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+}
+// A long greeting shrinks to fit the width, and the tree fits itself to the room left under it.
+function fitTitle() {
+  const h = document.querySelector("#night h1");
+  h.style.fontSize = "";
+  const room = h.clientWidth * .94;
+  if (h.scrollWidth > room) h.style.fontSize = parseFloat(getComputedStyle(h).fontSize) * room / h.scrollWidth + "px";
+  redraw.measure();
+}
+function setWords(words) {
+  state.words = clean(words);
+  $("words").textContent = state.words || usual;
+  fitTitle();
+}
+addEventListener("resize", fitTitle);
+document.fonts?.ready.then(fitTitle);
+$("words").onclick = () => $("greet").click();
+$("greet").onclick = () => {
+  $("greetText").value = state.words;
+  $("greetText").placeholder = usual;
+  $("greeting-box").showModal();
+};
+$("greetForm").addEventListener("submit", () => {
+  setWords($("greetText").value);
+  persist();
+});
+// Open a tree: this device's own, with a shared link's colors, gifts and greeting over it. A link pasted into this
+// tab changes only the address's #, so it is opened the same way.
+function openTree(tree) {
+  restoring = true;
+  if (THEMES.includes(tree.theme)) theme(tree.theme);
+  for (const id of RANGES) if (Number.isFinite(tree[id])) { $(id).value = tree[id]; $(id).oninput(); }
+  setWords(tree.words || "");
+  restoring = false;
+}
+openTree({...saved(), ...fromLink()});
+addEventListener("hashchange", () => location.hash && openTree({theme: "pine", count: 6, ...fromLink()}));
+
+if (window.Share) {
+  Share.button($("share"), () => ({url: link(myTree()), title: "Starlight Tree",
+                                    text: $("words").textContent + ": a Starlight Tree for you"}));
+  // In full screen only the tree shows, so the menu goes into it
+  $("share").addEventListener("click", () => {
+    const pop = document.querySelector(".sh-pop");
+    if (document.fullscreenElement && pop) document.fullscreenElement.append(pop);
+  });
+} else $("share").hidden = true;
+
+$("snap").onclick = async () => {
+  try {
+    const blob = await picture($("night"), $("lights"), $("words"));
+    const file = new File([blob], "starlight-tree.png", {type: "image/png"});
+    if (window.Share?.sys() && navigator.canShare?.({files: [file]})) {
+      await navigator.share({files: [file], title: $("words").textContent});
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = file.name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    say("Saved starlight-tree.png");
+  } catch (e) {
+    if (e?.name !== "AbortError") say("The picture couldn’t be made in this browser.");
+  }
+};
+
+$("star").onclick = () => {
+  state.wave = performance.now();
+  sound.chime();
+  redraw();
 };
 
 // Keep only a small, re-encoded copy of each photo, without its file metadata.
@@ -246,7 +337,14 @@ function openGift(i) {
   current = (i+giftCount())%giftCount();
   showPhoto();
   sound.chime();
-  if (!present.open) present.showModal();
+  if (present.open) return;
+  present.showModal();
+  // The polaroid rises out of the box it came from (as on the Gesture Tree): start the unwrap there.
+  const box = gifts[current].getBoundingClientRect(), print = present.querySelector(".print"), at = print.getBoundingClientRect();
+  if (!box.width) return;
+  print.style.setProperty("--fx", (box.x + box.width/2 - at.x - at.width/2) + "px");
+  print.style.setProperty("--fy", (box.y + box.height/2 - at.y - at.height/2) + "px");
+  print.style.animation = "none"; void print.offsetWidth; print.style.animation = "";
 }
 $("prev").onclick = () => openGift(current-1);
 $("next").onclick = () => openGift(current+1);

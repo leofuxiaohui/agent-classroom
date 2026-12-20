@@ -206,8 +206,11 @@ def test_the_bar_marks_the_section_you_are_reading():  # D7: one link per sectio
         at = HTML.index(f'id="{h}"')
         owners.append(re.findall(r'<section class="ld-[^"]*" id="([^"]+)"', HTML[:at + len(h) + 5])[-1])
     assert len(set(owners)) == len(owners), f"HOME_SOP D7: two links land on one section: {owners}"
-    assert owners == ["how-it-works", "curriculum"], f"HOME_SOP D7: each link has its section, in the page's order: {owners}"
-    assert re.findall(r'href="#[^"]+">([^<]+)</a>', nav) == ["How it works", "Curriculum"], "HOME_SOP D7: the owner's two (2026-12-19: Your path and Meet Kai dropped)"
+    assert owners == ["how-it-works"], f"HOME_SOP D7: each link has its section, in the page's order: {owners}"
+    assert re.findall(r'href="#[^"]+">([^<]+)</a>', nav) == ["How it works"], \
+        "HOME_SOP D7: the owner's one (2026-12-19: Your path and Meet Kai dropped; 2026-12-20: Curriculum too)"
+    menu = re.search(r'<details class="ld-menu"[^>]*>(.*?)</details>', HTML, re.S).group(1)
+    assert 'href="#curriculum"' not in nav + menu, "HOME_SOP D7: Curriculum is off the bar and the phone menu (2026-12-20)"
     css = re.search(r"<style.*?</style>", HTML, re.S).group(0)
     assert '.ld-nav a[aria-current="location"] { color: var(--ink); text-decoration-color: var(--brand); }' in css, \
         "HOME_SOP D7: the section you're reading is ink with a teal underline, not a pill (the owner, 2026-12-11)"
@@ -740,7 +743,7 @@ def test_headings_share_one_edge():  # G7
     assert "ld-center" not in HTML and not centered, f"HOME_SOP G7: every section heading starts at the page's left edge: {centered}"
 
 
-def test_the_top_bar_links_the_site_pages():  # D7: two section links, then Playground, Art, Blog, About me and the GitHub mark; the rest in the menu and the footer
+def test_the_top_bar_links_the_site_pages():  # D7: one section link, then Playground, Art, Blog, About me and the GitHub mark; the rest in the menu and the footer
     import seo
     site = re.search(r'<span class="ld-site">(.*?)</span></nav>', HTML, re.S).group(1)
     assert re.findall(r'<a [^>]*href="([^"]+)"', site) == ["/tools", "/tools/rag", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/roi", "/tools/detective", "/tools/chef", "/art", "/art/gesture-tree", "/art/starlight-tree", "/art/christmas-card", "/art/paper-wonderland", "/blog", "/about", seo.REPO], \

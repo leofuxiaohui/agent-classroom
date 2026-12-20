@@ -9,7 +9,7 @@
   const maxItems = CardShare.maxItems;
   const original = {
     tree: 1, paper: 1, scene: 0, font: 0, greeting: "Merry Christmas", to: "", from: "", note: "",
-    lights: true, snow: false, snowSize: 1, garland: 0, cover: 0,
+    lights: true, snow: false, snowSize: 1, snowAmount: 0, garland: 0, cover: 0,
     items: [
       ["star",180,124,50,0],["bow",180,168,41,0],
       ["ruby",142,218,28,-14],["gold",213,216,32,12],
@@ -24,6 +24,7 @@
   let senderView = null;
   let past = [], future = [];
   const fields = ["greeting","to","from","note"];
+  const snowNames = ["Small","Medium","Large","Tiny","Huge"];  // by A.snowSizes index
   const options = {tree: A.forests, paper: A.papers, scene: A.scenes, font: A.fonts, garland: A.garlands,
     cover: A.covers.map(({name})=>[name])};
   // Card links store permanent artwork numbers. Keep the display order separate
@@ -100,8 +101,13 @@
     }
     $("sky").classList.toggle("lit",card.lights);
     stage.classList.toggle("snowy",card.snow && !preview);
-    $("snowSize").value = card.snowSize;
+    $("snowLabel").textContent = snowNames[card.snowSize];
+    all("[data-snow]").forEach(b => b.setAttribute("aria-pressed",String(card[b.dataset.snow] === +b.dataset.value)));
     $("snowfall").style.setProperty("--size",A.snowSizes[card.snowSize]);
+    flakes(A.snowAmounts[card.snowAmount ?? 0]);
+    // A web font is measured to fit the arch, so draw again once it has loaded.
+    const lettering = A.fonts[card.font][1];
+    if (!CardFonts.ready(lettering)) CardFonts.load(lettering).then(() => CardFonts.ready(lettering) && render());
     // The player loads just the illustrated layers it needs. Avoid downloading
     // a second copy for the hidden editor when a friend opens their link.
     if (!preview) {
@@ -151,6 +157,9 @@
   function choose(tab) {
     editorTab = tab;
     showLetter(false);
+    $("snowOptions").hidden = true;
+    $("snowMenu").setAttribute("aria-expanded","false");
+    if (tab==="message") A.fonts.forEach(([,stack]) => CardFonts.load(stack));  // each button shows its lettering
     all("[data-tab]").forEach(btn => {
       btn.setAttribute("aria-pressed",btn.dataset.tab === tab);
       $(btn.dataset.tab).hidden = btn.dataset.tab !== tab;
@@ -180,7 +189,7 @@
         const proof = i===0 ? art.replaceAll("sl-","proof-sl-") : art;
         return `<button data-key="cover" data-value="${i}" title="${label}"><span aria-hidden="true">${A.svg(proof)}</span>${label}</button>`;
       }
-      if (key==="font") art = `<span style="font-family:${a}">${label}</span>`;
+      if (key==="font") art = `<span style="font-family:${a};font-style:${A.fontStyle(i)}">${label}</span>`;
       if (key==="garland") art = `<span>${label}</span>`;
       return `<button data-key="${key}" data-value="${i}" aria-label="${label}" title="${label}">${art}</button>`;
     }).join("");
@@ -536,14 +545,46 @@
   const stage = $("stage");
   const hangers = stage.querySelector(".hangers");
   $("sky").innerHTML = A.svg(A.sparkles(),"0 0 600 550");
-  $("snowfall").innerHTML = Array.from({length:46}, (_,i) =>
-    `<i style="left:${i*41%100}%;width:calc(${2+i%5}px * var(--size));animation-duration:${5+i%7}s;animation-delay:-${i*1.7}s;--rest:${(i*i*19+i*51+7)%101}%"></i>`).join("");
-  $("snowSize").onchange = e => {
+  // Steady snow is 46 flakes; Light and Blizzard scale it.
+  function flakes(amount) {
+    const snowfall = $("snowfall"), count = Math.round(46*amount);
+    if (snowfall.childElementCount===count) return;
+    snowfall.innerHTML = Array.from({length:count}, (_,i) =>
+      `<i style="left:${i*41%100}%;width:calc(${2+i%5}px * var(--size));animation-duration:${5+i%7}s;animation-delay:-${i*1.7}s;--rest:${(i*i*19+i*51+7)%101}%"></i>`).join("");
+  }
+  // The Snow button opens the flake sizes and amounts (the owner, 2026-12-20: "more options for snowfall"). It floats
+  // above the editor's scrolling panel: under the button on a laptop, over the card above the sheet on a phone.
+  const snowMenu = $("snowMenu"), snowOptions = $("snowOptions");
+  function showSnow(show) {
+    snowOptions.hidden = !show;
+    snowMenu.setAttribute("aria-expanded",String(show));
+    if (!show) return;
+    const button = snowMenu.getBoundingClientRect(), editor = $("edit").getBoundingClientRect();
+    const sheet = editor.left < 20 && editor.bottom > innerHeight - 30 && editor.top > innerHeight*.3;
+    Object.assign(snowOptions.style, sheet ?
+      {left:editor.left+"px", right:(innerWidth-editor.right)+"px", top:"auto", bottom:(innerHeight-editor.top+8)+"px", width:"auto"} :
+      {left:"auto", right:(innerWidth-button.right)+"px", top:(button.bottom+6)+"px", bottom:"auto", width:""});
+  }
+  snowMenu.onclick = () => showSnow(snowOptions.hidden);
+  all("[data-snow]").forEach(b => b.onclick = () => {
+    const key = b.dataset.snow, value = +b.dataset.value;
+    if (card[key] === value && card.snow) return;
     remember();
     card.snow = true;
-    card.snowSize = +e.target.value;
+    card[key] = value;
     render();
-  };
+  });
+  document.addEventListener("pointerdown", e => {
+    if (!snowOptions.hidden && !e.target.closest("#snowOptions,#snowMenu")) showSnow(false);
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key==="Escape" && !snowOptions.hidden) {
+      showSnow(false);
+      snowMenu.focus();
+    }
+  }, true);
+  addEventListener("resize", () => showSnow(false));
+  all("#edit .panel").forEach(panel => panel.addEventListener("scroll", () => showSnow(false), {passive:true}));
 
   // Keep the printed details visible on the new trees. A personal arrangement,
   // including a cleared tree, always travels with its owner between designs.
@@ -586,15 +627,14 @@
   const starters = new Set([original.items,...Object.values(arrangements)].map(items=>JSON.stringify(items)));
   const untouchedDecorations = () => starters.has(JSON.stringify(card.items));
 
+  // Six ready-made looks (the owner, 2026-12-20, took out Woodland, Blue hour and Polar night); their trees,
+  // backdrops and covers stay in the pickers, and cards made with them still open.
   const designs = [
     { name: "Sugarplum", tree: 1, paper: 1, scene: 0, garland: 0, cover: 0 },
     { name: "Evergreen", tree: 0, paper: 0, scene: 0, garland: 10, cover: 14 },
     { name: "Midnight", tree: 2, paper: 3, scene: 4, garland: 11, cover: 13 },
-    { name: "Woodland", tree: 24, paper: 0, scene: 15, garland: 0, cover: 17 },
-    { name: "Blue hour", tree: 25, paper: 3, scene: 16, garland: 7, cover: 19 },
     { name: "Winterberry", tree: 26, paper: 0, scene: 17, garland: 8, cover: 18 },
     { name: "Gingerbread", tree: 12, paper: 12, scene: 12, garland: 4, cover: 6 },
-    { name: "Polar night", tree: 13, paper: 13, scene: 13, garland: 7, cover: 16 },
     { name: "Nutcracker", tree: 14, paper: 14, scene: 14, garland: 9, cover: 8 }
   ];
   const extras = [
@@ -937,6 +977,7 @@
     guest = recipient;
     selected = -1;
     $("maker").classList.toggle("preview",play);
+    $("snowOptions").hidden = true;
     document.body.classList.toggle("is-playing",play);
     document.body.classList.toggle("expanded",!play);
     document.body.classList.toggle("visiting",guest);
@@ -951,6 +992,7 @@
     personal.setAttribute("aria-label",label);
     personal.title = label;
     symbol(personal,guest&&senderView?"back":"pencil");
+    document.body.classList.toggle("sender-view",Boolean(guest&&senderView));
     $("seeRecipient").hidden = guest;
     showLetter(false);
     invitation(guest);

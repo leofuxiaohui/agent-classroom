@@ -38,7 +38,7 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
   let glintTimer;
   const offsets = [0, 0], wobbles = [0, 0];
   const hash = i => Math.abs(Math.sin(i * 16807.316) * 20315.917) % 1;
-  const dust = Array.from({ length: 100 }, (_, i) => [hash(i + 9), hash(i + 300), hash(i + 720), hash(i + 80)]);
+  const dust = Array.from({ length: 220 }, (_, i) => [hash(i + 9), hash(i + 300), hash(i + 720), hash(i + 80)]);
   const branchTips = A.tiers.map(([tip]) => tip);
   const blushTree = 1;
   // Front dimensions in the 100-unit sticker artwork, measured from its centre.
@@ -57,7 +57,9 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
     // Input may include a partial emoji at the text limit. Replace invalid XML
     // characters before URI encoding, preserving complete Unicode characters.
     const xml = body.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\uD800-\uDFFF\uFFFE\uFFFF]/gu, "\uFFFD");
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${box}">${xml}</svg>`;
+    // An SVG image can't use the page's fonts: pack in the web lettering it names (card-fonts.js).
+    const faces = CardFonts.faces(xml);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${box}">${faces ? `<style>${faces}</style>` : ""}${xml}</svg>`;
     image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     await image.decode();
     const layer = document.createElement("canvas");
@@ -148,6 +150,7 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
   // Automatic lights and snow affect only the live drawing. Some moveable
   // lights have separate artwork for their on and off states.
   async function prepare(d) {
+    await CardFonts.load(CardArt.fonts[d.font][1]);  // measured and packed into the pictures, so loaded first
     const lit = d.lights && d.items.some(([id]) => A.hasLit(id));
     const key = JSON.stringify([d.tree, d.paper, d.scene, d.cover, d.font, d.greeting, d.to, d.from, d.items, lit]);
     if (key === pending) return;
@@ -815,8 +818,8 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
       });
     }
     if (d.snow && amount > 0.45) {
-      const size = A.snowSizes[d.snowSize];
-      for (let i = 0; i < 83; i++) {
+      const size = A.snowSizes[d.snowSize], count = Math.round(83 * A.snowAmounts[d.snowAmount ?? 0]);
+      for (let i = 0; i < count; i++) {
         const [x, y, r, speed] = dust[i];
         const px = x * w + Math.sin(t * 0.85 + y * 15) * (6 + r * 14),
           py = (h + 24) * ((y + t * (0.045 + speed * 0.085)) % 1) - 12;

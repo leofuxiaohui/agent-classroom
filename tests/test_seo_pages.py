@@ -105,7 +105,7 @@ def test_the_about_page():
     assert f'href="{seo.LINKEDIN}"' in page and "not a Salesforce product" in page
     assert not re.search(r"[\w.]+@[\w.]+\.\w+", page.split("</head>", 1)[1]), "no email on the page"
     person = of(page, "ProfilePage")["mainEntity"]
-    assert person["@type"] == "Person" and person["sameAs"] == [seo.LINKEDIN, seo.SF_AUTHOR]
+    assert person["@type"] == "Person" and person["sameAs"] == [seo.LINKEDIN, seo.X_URL, seo.GITHUB_ME, seo.SF_AUTHOR]
 
 
 def test_about_tells_why_and_lists_the_work():
@@ -143,8 +143,8 @@ def test_about_makes_evals_stand_out():
 
 def test_about_says_what_ran_works_on():
     page = client.get("/about").text
-    assert "Testing Center" not in seo.ABOUT_LINE and of(page, "ProfilePage")["mainEntity"]["jobTitle"] == "Product leader and builder"
-    assert "Director" not in page and "a product leader and builder at Salesforce" in seo.ABOUT_LINE  # Ran's words, not the full title
+    assert "Testing Center" not in seo.ABOUT_LINE and of(page, "ProfilePage")["mainEntity"]["jobTitle"] == "Product builder and leader"
+    assert "Director" not in page and "a product builder and leader at Salesforce" in seo.ABOUT_LINE  # Ran's words, not the full title
     body = page.split('<div class="ab-body">', 1)[1].split("<h2>", 1)[0]
     assert "Testing Center" not in body and "evals" in body and "real customers" in body
 
@@ -153,14 +153,17 @@ def test_about_me_opens_short_and_asks_for_feedback_on_linkedin():
     page = client.get("/about").text
     head = page.split('<div class="ab-head">', 1)[1].split('<div class="ab-body">', 1)[0]
     assert "<p>I make AI agents work after the demo. This course shows you how.</p>" in head
-    say = re.search(r'<p class="ab-say"><span>(.*?)</span><a class="ab-in" href="([^"]+)" rel="me noopener">'
-                    r'<svg[^>]*aria-hidden="true">.*?</svg>([^<]+)</a></p>', head, re.S)
-    assert say and say.group(1) == "I'd love to hear what you think of the course.", "the reason comes first, then the button"
-    assert say.group(2) == seo.LINKEDIN and say.group(3) == "Find me on LinkedIn", "the pill says where it goes, by the in mark"
+    say = re.search(r'<p class="ab-say"><span>(.*?)</span><span class="ab-find">(.*?)</span></p>', head, re.S)
+    assert say and say.group(1) == "I'd love to hear what you think of the course.", "the reason comes first, then the pills"
+    pills = re.findall(r'<a class="ab-in [^"]+" href="([^"]+)" rel="me noopener"><svg[^>]*aria-hidden="true">.*?</svg>([^<]+)</a>', say.group(2))
+    assert pills == [(seo.LINKEDIN, "LinkedIn"), (seo.X_URL, "X"), (seo.INSTAGRAM, "Instagram"), (seo.GITHUB_ME, "GitHub")], \
+        "four named pills, each with its logo (the owner, 2026-12-20)"
+    assert seo.X_URL == "https://x.com/ran_fu_builder" and seo.INSTAGRAM == "https://www.instagram.com/agent.classroom/" \
+        and seo.GITHUB_ME == "https://github.com/leofuxiaohui"
     css = re.search(r"\.ab-head \.ab-say \{([^}]*)\}", seo.ABOUT_CSS).group(1)
     assert "border: 2px solid var(--ink)" in css and "background: #fff" in css and ".ab-head .ab-say::before" in seo.ABOUT_CSS, "a speech bubble from Ran"
     assert head.count(f'href="{seo.LINKEDIN}"') == 1 and page.count(f'href="{seo.LINKEDIN}"') == 1, "one way to LinkedIn on the page"
-    assert "<p>By day I'm a product leader and builder at Salesforce." in page
+    assert "<p>By day I'm a product builder and leader at Salesforce." in page
     assert '<a href="/">Home</a> › About me</nav>' in page and of(page, "BreadcrumbList")["itemListElement"][-1]["name"] == "About me"
 
 

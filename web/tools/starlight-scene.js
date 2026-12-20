@@ -62,11 +62,17 @@ function cloud() {
 }
 
 // Where each gift hangs: its height down the tree (0 top, 1 bottom) and its angle around it.
-const PLACES = [[.23,-1.05],[.37,1.35],[.495,-1.66],[.635,.61],[.77,-.82],[.89,1.85],
-                [.30,2.2],[.43,-2.05],[.565,1.75],[.70,-2.6],[.83,2.6],[.6,-.1]];
+// Twelve spots down a golden-angle spiral, top to bottom, so neighbors sit far apart around the tree. Gifts 1 to 6
+// take every other spot and gifts 7 to 12 the ones between, so six or twelve spread over the whole tree.
+const PLACES = Array.from({length: 12}, (_, i) => {
+  const k = i < 6 ? i * 2 : (i - 6) * 2 + 1;
+  return [.27 + k * .052, k * 2.4 + .5];
+});
 
 // paint, when set, draws the boxes for each frame's gift places (starlight-boxes.js) and says where each one is.
-export function scene(canvas, gifts, state, paint) {
+// starButton, when set, is kept over the star: pressing it sets state.wave, and a band of light runs down the tree.
+export function scene(canvas, gifts, state, paint, starButton) {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ctx = canvas.getContext("2d");
   const {points, flakes} = cloud();
   let width, height, span, center, giftSize, theme, lights, halos, balls, ratio = 1;
@@ -153,6 +159,11 @@ export function scene(canvas, gifts, state, paint) {
     spread += moving ? Math.sign(target-spread)*Math.min(Math.abs(target-spread),dt/1.32) : target-spread;
     const mix = spread * spread * (3 - 2 * spread);
     const tree = 1-mix;
+    // The wave from the star: a band of light from top to bottom in 1.4 s; with less motion the tree glows at once.
+    const w = state.wave ? (now - state.wave)/1400 : 2;
+    if (w > 1.2) state.wave = 0;
+    const front = w*1.3 - .15;
+    const lit = h => w > 1.2 ? 0 : calm ? Math.max(0, 1-w)*.9 : Math.exp(-(((h-front)/.08)**2));
     const size = span * state.zoom/100;
     const cx = width/2, cy = center;
     const sin = Math.sin(state.angle), cos = Math.cos(state.angle);
@@ -193,9 +204,11 @@ export function scene(canvas, gifts, state, paint) {
       const px = cx + size*(tree*x + swirl*p.w*.46) + radius*mix*gx;
       const py = cy + size*(tree*y + mix*gy + .35*swirl*(p.u-.5*p.v));
       const flicker = .78 + .22 * Math.sin(elapsed*2.5+p.phase);
+      const boost = lit(p.y)*tree;
       const alpha = (tree*near + mix*.88) * flicker;
       const r = Math.max(1.1, p.size * size * perspective * (1-.26*mix));
       glow(lights[p.tint], px, py, r, alpha);
+      if (boost > .1) glow(lights[4], px, py, r*1.25, boost*.5);   // the band of light from the star: the lights turn gold
       if (i%83===0) sparkle(px,py,r*1.54,alpha * flicker**4);
     }
 
@@ -210,7 +223,7 @@ export function scene(canvas, gifts, state, paint) {
         const depth = 1/(1-z*r*.37);
         const x = cx + Math.sin(a)*r*size*depth;
         const y = cy + (t-.512 + z*r*.025)*size*depth;
-        const bright = (.09 + .88*Math.max(0,z+.14))*tree*Math.min(1,t*3.8);
+        const bright = (.09 + .88*Math.max(0,z+.14))*tree*Math.min(1,t*3.8) + lit(t)*tree;
         glow(lights[4],x,y,size*.008,bright*.78);
         if (i%7===0) {
           glow(gold,x,y,size*.043,bright*.84);
@@ -236,7 +249,8 @@ export function scene(canvas, gifts, state, paint) {
     }
     };
 
-    // Each gift hangs just inside the outer branches at its height, projected exactly as a light there would be.
+    // Each gift hangs inside the outer branches at its height, projected exactly as a light there would be: smaller
+    // near the narrow top, as real ornaments are, and far enough in that its sides stay within the tree.
     // Gifts 7 to 12 sit across the tree from the first six; only the first state.count show.
     const few = state.count > 8 ? .88 : 1;
     const places = gifts.map((button,i) => {
@@ -245,17 +259,19 @@ export function scene(canvas, gifts, state, paint) {
       if (!shown) return {shown};
       const [h, at] = PLACES[i];
       const a = state.angle + at;
-      const r = (.394*h + .011) * .8;
+      const grow = .62 + .45*h;
+      const half = giftSize*.56*grow*few*.6/size;
+      const r = Math.max(.015, (.394*h + .011)*.92 - half);
       const z = Math.cos(a)*r;
       const perspective = 1/(1-z*.37);
       const limit = cx - giftSize*.62;
       const x = cx + Math.min(limit, Math.max(-limit, Math.sin(a)*r*size*perspective));
       const y = cy + (h-.507 + z*.025)*size*perspective;
-      const scale = perspective * Math.max(0,1-mix*2) * few;
+      const scale = perspective * Math.max(0,1-mix*2) * few * grow;
       const lift = button.matches(":hover,:focus-visible,.aim") ? 1.22 : 1;
       button.style.transform = 'translate('+x+'px,'+y+'px) translate(-50%,-50%) scale('+scale+') rotate('+(Math.sin(a)*9)+'deg)';
       button.style.zIndex = Math.round(50 + z*100);
-      return {shown, x, y, z, scale, lift, size: giftSize*.56, turn: a, tilt: -Math.sin(a)*.12,
+      return {shown, x, y, z, scale, lift, size: giftSize*.56, turn: a, swing: Math.sin(elapsed*1.6 + i*1.7)*.07,
               shade: .5 + .5*Math.max(0, Math.min(1, .5 + z/r*.6))};
     });
     const tiles = tree > 0 ? paint?.(places, ratio) : null;
@@ -273,8 +289,15 @@ export function scene(canvas, gifts, state, paint) {
       ctx.globalCompositeOperation = "lighter";
     }
     ctx.globalCompositeOperation = "source-over";
-    star(cx, cy-size*(.542*tree), Math.max(15,size*.063), elapsed);
-    if (moving) invalidate();
+    const starY = cy-size*(.542*tree), starR = Math.max(15,size*.063);
+    if (w < .3) glow(gold, cx, starY, starR*(3.4 + 4*(.3-w)), (.3-w)*3);
+    star(cx, starY, starR, elapsed);
+    if (starButton) {
+      starButton.hidden = tree < .5;
+      starButton.style.transform = 'translate('+cx+'px,'+starY+'px) translate(-50%,-50%)';
+      starButton.style.width = starButton.style.height = Math.max(44, starR*2.6) + 'px';
+    }
+    if (moving || state.wave) invalidate();
   }
 
   function invalidate() {
@@ -282,5 +305,6 @@ export function scene(canvas, gifts, state, paint) {
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
+  invalidate.measure = resize;   // the title changed size: find the space between it and the hint again
   return invalidate;
 }

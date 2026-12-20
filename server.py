@@ -957,6 +957,20 @@ def scorecard_page():
     return RedirectResponse("/you", status_code=301)
 
 
+# Short links for the owner's profiles: each one opens the home page tagged with its channel, so the usage report can
+# tell those visits apart (web/telemetry.js reads utm_source; an app's own browser often sends no referrer). A 302, not
+# a 301, so a browser never keeps the target and a link can point somewhere else later. /reel is the Instagram bio's.
+SHORT_LINKS = {"reel": "instagram", "ig": "instagram", "xhs": "rednote", "x": "x", "li": "linkedin", "yt": "youtube"}
+
+
+def _short_link(source: str):
+    return lambda: RedirectResponse(f"/?utm_source={source}", status_code=302)
+
+
+for _path, _source in SHORT_LINKS.items():
+    app.get(f"/{_path}", include_in_schema=False)(_short_link(_source))
+
+
 @app.get("/units", response_class=HTMLResponse)
 def units_page(request: Request):
     """Learn, the Learn tab on a phone: your path, what's up next, then every unit as a checklist by group, like the

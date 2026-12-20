@@ -590,13 +590,16 @@ def test_a_share_picture_names_the_kind_once():  # T1: "Case studies", not "Case
 
 
 @pytest.mark.parametrize("path", ["/blog", f"/blog/{POSTS[0]['slug']}"])
-def test_every_blog_page_links_home_course_glossary_about_the_code_and_the_feed(path):  # F7
+def test_every_blog_page_links_home_course_about_and_the_code(path):  # F7
     foot = re.search(r'<footer class="bl-foot">(.*?)</footer>', client.get(path).text, re.S).group(1)
-    assert re.findall(r'href="([^"]+)"', foot) == ["/", "/units", "/tools", "/art", "/glossary", "/about", seo.REPO, "/blog/feed.xml"]
+    assert re.findall(r'href="([^"]+)"', foot) == ["/", "/units", "/tools", "/art", "/about", seo.REPO]
     assert '<a href="/about">About me</a>' in foot
-    # the owner, 2026-12-11: the GitHub mark, then the words, as on the home page's foot (and the About page, which shares it)
-    assert f'<a class="bl-ghl" href="{seo.REPO}" rel="noopener">{seo.GH_MARK}Code on GitHub</a>' in foot
-    assert ".bl-foot .bl-ghl { gap: 6px; } .bl-foot .vz-gitmark { width: 16px; height: 16px; }" in seo.CSS
+    # the owner, 2026-12-20: no Glossary or RSS feed, and GitHub is its mark alone, named for screen readers
+    assert "Glossary" not in foot and "RSS" not in foot and "Code on GitHub" not in foot
+    assert (f'<a class="bl-ghl" href="{seo.REPO}" rel="noopener" aria-label="The course&#39;s code on GitHub" '
+            f'title="The course&#39;s code on GitHub">{seo.GH_MARK}</a></nav>') in foot
+    assert ".bl-foot .bl-ghl { justify-content: center; min-width: 32px; } .bl-foot .vz-gitmark { width: 20px; height: 20px; }" in seo.CSS
+    assert 'type="application/atom+xml"' in client.get(path).text, "the feed stays findable from the page's head"
 
 
 def test_the_list_chips_say_how_many_posts_and_that_they_jump_down():  # F7, row 539

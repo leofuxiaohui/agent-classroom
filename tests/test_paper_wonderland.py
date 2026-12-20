@@ -1,8 +1,10 @@
 """Alice's Paper Wonderland at /art/paper-wonderland (workshop/paper_wonderland.py): the papercut game from the owner's
 Saylia app, open to everyone on the Art page with no sign-in (the owner, 2026-12-19). scripts/uat/paper_wonderland.py
 plays it in a browser (UAT row 784)."""
+import pathlib
 import re
 
+import pytest
 from fastapi.testclient import TestClient
 
 import server
@@ -48,3 +50,36 @@ def test_every_scene_and_texture_the_game_names_is_here():
 
 def test_the_engine_keeps_its_licence():
     assert "MIT License" in (pw.DIR / "LICENSE-PAPERTRAILS.txt").read_text(encoding="utf-8")
+
+
+def test_the_bundle_carries_the_door_finding_aids():
+    """The owner's clip review (2026-12-19, UAT row 787): the shipped bundle was rebuilt with the aids that find doors."""
+    js = GAME.read_text(encoding="utf-8")
+    for tid in ("paper-hint", "wonderland-next-door", "wonderland-door-nearby", "wonderland-rabbit-bubble", "wonderland-map-route"):
+        assert tid in js, tid
+    for words in ("Find the 25 doors to fill your album", "This way, Alice!", "Follow me to the next door!", "Door nearby"):
+        assert words in js, words
+
+
+SRC = pathlib.Path(__file__).resolve().parents[1] / "scripts" / "wonderland" / "src"
+ENGINE = SRC / "game-engines" / "paper"
+
+
+@pytest.mark.private
+def test_the_source_keeps_the_clip_review_fixes():
+    """Each bug from the owner's clip, held in the game's private source (scripts/wonderland/src)."""
+    walk = (ENGINE / "player" / "traveller.js").read_text(encoding="utf-8")
+    # the walk drawings face right: the mirrored (_m) frames are for walking left, never right
+    assert "let lastSide = 1;" in walk and "(lastSide < 0 ? '_m' : '')" in walk, "Alice walked backwards"
+    book = (ENGINE / "world" / "book.js").read_text(encoding="utf-8")
+    # the meadows sort after the VAR_N dry models: their hay twins must still be baked, or they print black
+    assert "const hayTwin = VAR_N > 0 && (modelIds[i] === 'meadow' || modelIds[i] === 'meadow_flowers');" in book
+    assert "i < VAR_N || hayTwin" in book, "black squares: the meadows' hay twins weren't baked"
+    over = (SRC / "app" / "game" / "wonderland" / "wonderland-overlays.tsx").read_text(encoding="utf-8")
+    # the edge chip slides along its anchor so all of it stays on screen (it spilled 10 to 14 px off the side)
+    assert "translate(-${slide}%, -50%)" in over and "const box = { l: 14, r: w - 14," in over
+    client_src = (SRC / "app" / "game" / "wonderland" / "wonderland-client.tsx").read_text(encoding="utf-8")
+    # beside a door already opened the pointer still shows the next one; it hides only at the door it points to
+    assert "near?.id !== nextDoor.id" in client_src and "!(rabbitSay && rabbitAt)" in client_src
+    doors = (ENGINE / "world" / "doors.js").read_text(encoding="utf-8")
+    assert "export const NEAR_RING" in doors, "doors scatter at random; the near-start ring is its own constant"

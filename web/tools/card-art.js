@@ -51,7 +51,10 @@ const CardArt = (() => {
   ];
   // The caption and signature sit near the bottom, over the water or snow.
   const darkScene = i => [2,7,8,10,12,13,14,16].includes(i);
-  const snowSizes = [.55,1,1.85];
+  // Flake sizes by link index: Small, Medium, Large, then Tiny and Huge (2026-12-20, when Large grew from 1.85 to a
+  // really large 2.4). The amount of snow: Steady, Light, Blizzard.
+  const snowSizes = [.55,1,2.4,.32,3.4];
+  const snowAmounts = [1,.45,2.6];
   // A transparent evening print shades the sky and adds the lights painted
   // for this particular landscape. Editor and player fade in the same print.
   const evenings = scenes.map(([, , , , lights],i)=>{
@@ -72,8 +75,15 @@ const CardArt = (() => {
   const fonts = [
     ["Script", "'Snell Roundhand', 'Brush Script MT', 'Apple Chancery', 'URW Chancery L', Georgia, serif"],
     ["Classic", "Georgia, 'Times New Roman', serif"],
-    ["Round", "ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif"]
+    ["Round", "ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif"],
+    // Free web fonts (card-fonts.js), the same on every device (the owner, 2026-12-20: "add more lettering options")
+    ["Flourish", "'Great Vibes', 'Snell Roundhand', 'Brush Script MT', cursive"],
+    ["Festive", "'Mountains of Christmas', Georgia, serif"],
+    ["Retro", "'Pacifico', 'Brush Script MT', cursive"],
+    ["Elegant", "'Playfair Display', Georgia, serif", "italic"],
+    ["Handwritten", "'Caveat', 'Segoe Print', cursive"]
   ];
+  const fontStyle = i => fonts[i][2] || (i === 1 ? "italic" : "normal");
   const garlands = [
     ["Warm white", "#fffed9"], ["Multicolor", "#ff6457", "#6ef4df", "#ffdc62", "#ffc1e0"], ["Gold stars", "#ffdd7a"],
     ["Holly red","#ff3155","#ff8091"], ["Pearls","#fff9e8","#f1dfba"], ["Pom-poms","#ff8a9f","#7bd9c0","#ffdb7c","#fff4d7"],
@@ -90,7 +100,7 @@ const CardArt = (() => {
   // Fit a long greeting to the arch, preserving non-Latin lettering and emoji.
   const ctx = document.createElement("canvas").getContext("2d");
   function text(s, font, size, max, pos, path = "") {
-    const style = font === 1 ? "italic" : "normal";
+    const style = fontStyle(font);
     const family = fonts[font][1];
     ctx.font = `${style} bold ${size}px ${family}`;
     const fitted = Math.min(size, size * max / Math.max(1, ctx.measureText(s).width));
@@ -156,7 +166,7 @@ const CardArt = (() => {
       <path d="${arch(14)}" fill="none" stroke="${foil}" stroke-width="1" stroke-dasharray="1 4" stroke-linecap="round"/>
       ${print?"":dust}<g opacity="${soften ? .66 : 1}">${sides}</g>
       <g fill="${ink}">
-      ${text(greeting,d.font,d.font===0?43:33,330,"",id+"-curve")}
+      ${text(greeting,d.font,[0,3].includes(d.font)?43:33,330,"",id+"-curve")}
       ${d.to.trim() ? text("To "+d.to.trim(),1,18,114,'x="180" y="95"') : shine(180,84,6,foil)}
       ${d.from.trim() ? text("From "+d.from.trim(),1,21,225,'x="180" y="454"') :
         shine(180,448,8,foil)+`<path d="M125 448h42m26 0h42" stroke="${foil}"/>`}
@@ -367,7 +377,7 @@ const CardArt = (() => {
       <path d="M10 467V180A168 168 0 0 1 346 180V467Z" stroke="${foil}" stroke-width="1.5" fill="none"/>
       <path d="M16 202V180A162 162 0 0 1 340 180V202" stroke="#d4a754" stroke-dasharray=".5 5" stroke-linecap="round" stroke-width="1.5" fill="none"/>
       <g fill="${ink}">
-        ${text(title,d.font,d.font===0?45:34,283,"","sl-greeting")}
+        ${text(title,d.font,[0,3].includes(d.font)?45:34,283,"","sl-greeting")}
         ${d.to.trim() ? text("To "+d.to.trim(),1,22,158,'x="178" y="113"') : use("heart",178,103,16)}
         ${d.from.trim() ? text("From "+d.from.trim(),1,24,242,'x="178" y="449"') : shine(178,442,9,"#bd8139")+'<path stroke="#bd8139" d="M124 442h38m32 0h38"/>'}
       </g>
@@ -390,6 +400,6 @@ const CardArt = (() => {
     return repeat(35, i => shine((i*167+13)%596, (i*i*31+5*i+44)%548, [4,7,11,3,6][i%5], "#fffaf1"));
   }
   return {stickers,forests,papers,scenes,fonts,garlands,svg,paper,fir,ornaments,lights,cover,sparkles,tiers,strands,
-    covers,classic,isGift,isStar,isStrand,hasLit,maxSize,swatch,bulb,ready:gallery.ready,backgrounds,darkScene,snowSizes,
+    covers,classic,isGift,isStar,isStrand,hasLit,maxSize,swatch,bulb,ready:gallery.ready,backgrounds,darkScene,snowSizes,snowAmounts,fontStyle,
     evenings,backgroundLayer,bulbCount,pendant};
 })();

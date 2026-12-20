@@ -93,12 +93,20 @@
         <div class="effects">
           <button data-toggle="lights">Fairy lights</button>
           <button data-toggle="snow">Snowfall</button>
-          <label class="flake-size" title="Snowflake size">
+          <span class="flake-size">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.34 7l17.32 10m0-10L3.34 17M9 4l3 3 3-3M9 20l3-3 3 3M3 11l4.7-1.6L6.5 5M21 13l-4.7 1.6 1.2 4.4M6.5 19l1.2-4.4L3 13M17.5 5l-1.2 4.4L21 11"/></svg>
-            <select id="snowSize" aria-label="Snowflake size">
-              <option value="0">Small</option><option value="1" selected>Medium</option><option value="2">Large</option>
-            </select>
-          </label>
+            <button id="snowMenu" title="Snow options" aria-haspopup="true" aria-expanded="false" aria-controls="snowOptions"><span class="sr">Snow: </span><span id="snowLabel">Medium</span></button>
+          </span>
+          <div id="snowOptions" role="group" aria-label="Snow options" hidden>
+            <p id="flakesLabel">Flakes</p>
+            <div class="snow-row" role="group" aria-labelledby="flakesLabel">
+              <button data-snow="snowSize" data-value="3">Tiny</button><button data-snow="snowSize" data-value="0">Small</button><button data-snow="snowSize" data-value="1">Medium</button><button data-snow="snowSize" data-value="2">Large</button><button data-snow="snowSize" data-value="4">Huge</button>
+            </div>
+            <p id="amountLabel">Amount</p>
+            <div class="snow-row" role="group" aria-labelledby="amountLabel">
+              <button data-snow="snowAmount" data-value="1">Light</button><button data-snow="snowAmount" data-value="0">Steady</button><button data-snow="snowAmount" data-value="2">Blizzard</button>
+            </div>
+          </div>
         </div>
         <h2>Tree</h2>
         <div class="choices" id="trees"></div>

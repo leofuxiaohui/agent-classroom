@@ -7,7 +7,7 @@ const CardShare = (() => {
   const maxItems = 40;
 
   function encode(d) {
-    const data = [6,d.tree,d.paper,d.scene,d.font,d.lights,d.snow,d.greeting,d.to,d.from,d.items,d.garland,d.note,d.cover,d.snowSize];
+    const data = [7,d.tree,d.paper,d.scene,d.font,d.lights,d.snow,d.greeting,d.to,d.from,d.items,d.garland,d.note,d.cover,d.snowSize,d.snowAmount ?? 0];
     const bytes = new TextEncoder().encode(JSON.stringify(data));
     return btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   }
@@ -20,20 +20,21 @@ const CardShare = (() => {
     const bytes = Uint8Array.from(atob(hash.replaceAll("-","+").replaceAll("_","/")), c=>c.charCodeAt(0));
     const data = JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
     // Version 2 added notes, 3 added covers and 4 introduced new tree slots and snow sizes.
-    // Version 5 lets each present carry a note in the sixth item slot.
-    if (!Array.isArray(data) || ![1,2,3,4,5,6].includes(data[0]) || data.length !== 11 + Math.min(4,data[0])) {
+    // Version 5 lets each present carry a note in the sixth item slot. Version 7 adds the amount of snow.
+    if (!Array.isArray(data) || ![1,2,3,4,5,6,7].includes(data[0]) || data.length !== 11 + Math.min(4,data[0]) + (data[0]>=7 ? 1 : 0)) {
       throw Error("Unknown card format");
     }
-    const [version,slot,paper,scene,font,lights,snow,greeting,to,from,items,garland,note="",cover=0,snowSize=1] = data;
+    const [version,slot,paper,scene,font,lights,snow,greeting,to,from,items,garland,note="",cover=0,snowSize=1,snowAmount=0] = data;
     if (!Number.isInteger(slot) || slot<0) throw Error("Invalid tree");
     const A = CardArt;
     // The five retired trees follow the picker in each format. Version 6
     // added the woodland trees where versions 4 and 5 stored retired ones.
     const firstRetired = version<4 ? 12 : version<6 ? 24 : 27;
     const tree = slot<firstRetired ? slot : A.forests.length+(slot-firstRetired);
-    const d = {tree,paper,scene,font,lights,snow,greeting,to,from,items,garland,note,cover,snowSize};
+    const d = {tree,paper,scene,font,lights,snow,greeting,to,from,items,garland,note,cover,snowSize,snowAmount};
     if (!A.forests[tree] && !CardGallery.treeImage(tree)) throw Error("Invalid tree");
-    const options = {paper:A.papers, scene:A.scenes, font:A.fonts, garland:A.garlands, cover:A.covers, snowSize:A.snowSizes};
+    const options = {paper:A.papers, scene:A.scenes, font:A.fonts, garland:A.garlands, cover:A.covers, snowSize:A.snowSizes,
+      snowAmount:A.snowAmounts};
     for (const [key,palette] of Object.entries(options)) {
       if (!Number.isInteger(d[key]) || d[key]<0 || d[key]>=palette.length) throw Error("Invalid style");
     }
@@ -64,6 +65,11 @@ const CardShare = (() => {
   }
   const markup = kept ? "" : blankCard();
   let assets;
+  // A saved card opens without the site, so it carries its web font, if it has one (card-fonts.js).
+  function fontData(d) {
+    const font = CardFonts.keep(CardArt.fonts[d.font][1]);
+    return Object.keys(font).length ? `<script>window.CardFontData=${JSON.stringify(font)}<\/script>` : "";
+  }
   async function offlineFile(d) {
     const token = encode(d);
     if (!assets) {
@@ -79,7 +85,7 @@ const CardShare = (() => {
     const doc = `<!doctype html><html lang="en" data-kept="${token}"><head><meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
       <meta name="color-scheme" content="light"><title>A Christmas card for you</title>
-      ${css}</head><body>${CardGallery.archive(d)}${markup}${scripts.join("\n")}</body></html>`;
+      ${css}</head><body>${CardGallery.archive(d)}${markup}${fontData(d)}${scripts.join("\n")}</body></html>`;
     return new Blob([doc],{type:"text/html;charset=utf-8"});
   }
   function download(blob,name) {

@@ -39,6 +39,14 @@ def test_the_old_pages_go_to_learn(old, new):
     assert r.status_code == 301 and r.headers["location"] == new
 
 
+@pytest.mark.parametrize("path,source", [("/reel", "instagram"), ("/ig", "instagram"), ("/xhs", "rednote"),
+                                         ("/x", "x"), ("/li", "linkedin"), ("/yt", "youtube")])
+def test_a_profile_short_link_opens_home_tagged_with_its_channel(path, source):
+    r = client.get(path, follow_redirects=False)
+    assert r.status_code == 302 and r.headers["location"] == f"/?utm_source={source}"
+    assert client.get(path).status_code == 200  # the home page it lands on
+
+
 def test_learn_lists_25_units_and_marks_the_optional_ones():
     r = client.get("/units")
     assert r.status_code == 200

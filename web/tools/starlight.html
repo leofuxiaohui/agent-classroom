@@ -32,6 +32,7 @@
   </svg>
   <div id="scene">
     <canvas id="lights" aria-hidden="true"></canvas>
+    <button id="star" title="Light up the tree" aria-label="Light up the tree"></button>
     <div id="gifts" role="group" aria-label="6 gifts"></div>
     <div id="pointer" hidden></div>
   </div>
@@ -43,6 +44,9 @@
     <button class="round" id="pause" title="Pause motion" aria-label="Pause motion">
       <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/><path d="M7 4v16l13-8Z" fill="currentColor"/></svg>
     </button>
+    <button class="round" id="share" title="Share your tree" aria-label="Share your tree">
+      <svg viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M6 12v7h12v-7"/></svg>
+    </button>
     <button class="round" id="settings" title="Tree settings" aria-label="Tree settings" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
     </button>
@@ -50,12 +54,13 @@
       <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M4 15v5h5"/></svg>
     </button>
   </div>
-  <h1>Merry Christmas</h1>
+  <h1><span id="words">Merry Christmas</span><button id="greet" title="Write your own greeting" aria-label="Write your own greeting" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="m4 20 4.5-1L19 8.5 15.5 5 5 15.5ZM13.5 7l3.5 3.5"/></svg></button></h1>
   <div class="bottom">
     <p id="hint">Drag to turn <span>✦</span> Tap a gift to open it</p>
     <div class="actions">
       <button class="pill gold" id="scatter"><svg viewBox="0 0 24 24"><use href="#spark"/></svg><span>Scatter stars</span></button>
       <button class="pill" id="camera"><svg viewBox="0 0 24 24"><use href="#hand"/></svg><span>Hand gestures</span></button>
+      <button class="pill" id="snap" title="Save a picture of the tree" aria-label="Save picture"><svg viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 19h14"/></svg><span>Save picture</span></button>
     </div>
   </div>
   <aside id="monitor" hidden>
@@ -84,6 +89,14 @@
     <div class="track"><span id="track">Music box</span><button id="revert" hidden>Use music box</button></div>
     <p>Use the arrow keys to turn the tree and + or − to zoom. Tab through gifts and press Enter to open one.</p>
     <button id="reset">Reset settings</button>
+  </dialog>
+  <dialog id="greeting-box" aria-labelledby="greetTitle">
+    <header><h2 id="greetTitle">Your greeting</h2><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button></header>
+    <form method="dialog" id="greetForm">
+      <input id="greetText" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="Your greeting">
+      <button class="pill gold" id="greetDone">Done</button>
+    </form>
+    <p id="greetNote">It shows on the tree, in a saved picture and in the link when you share. Leave it empty for the usual words.</p>
   </dialog>
   <dialog id="intro" aria-labelledby="introTitle">
     <header><h2 id="introTitle">Hand gestures</h2><button class="round close" aria-label="Close"><svg viewBox="0 0 24 24"><use href="#cross"/></svg></button></header>

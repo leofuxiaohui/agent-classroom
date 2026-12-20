@@ -17,7 +17,7 @@ DESCRIPTION = ("Decorate a tree, write a greeting and watch your Christmas card 
                "Save a picture or share a link that anyone can open. No sign-in needed.")
 TOOLS = ROOT / "web" / "tools"
 ART = TOOLS / "popup"  # the trees and ornaments, drawn by scripts/make_popup_art.py with their catalog, items.json
-SCRIPTS = ("card-paper-ornaments.js", "card-trimmings.js", "card-woodland.js", "card-north-pole.js",
+SCRIPTS = ("card-fonts.js", "card-paper-ornaments.js", "card-trimmings.js", "card-woodland.js", "card-north-pole.js",
            "card-winter-trees.js", "card-gallery.js", "card-keepsake-covers.js", "card-covers.js",
            "card-story-trees.js", "card-atelier-trees.js", "card-backdrops.js", "card-seasons.js",
            "card-art.js", "card-chimes.js", "card-stage.js", "card-share.js", "card.js")

@@ -44,6 +44,14 @@ SITE_LINE = "A free, hands-on course: build an AI service agent, break it, and p
 PUBLISHER = {"@type": "Organization", "name": SITE_NAME}
 OWNER, LINKEDIN = "Ran Fu", "https://www.linkedin.com/in/ran-fu/"  # who writes the posts and made the course: /about
 SF_AUTHOR = "https://www.salesforce.com/blog/author/ran-fu/"  # Ran's posts on the Salesforce blog
+X_URL, INSTAGRAM, GITHUB_ME = "https://x.com/ran_fu_builder", "https://www.instagram.com/agent.classroom/", "https://github.com/leofuxiaohui"
+# About me's four named pills (the owner, 2026-12-20: LinkedIn, X, Instagram, GitHub): name, address, class (the logo's color), logo
+FIND_ME = [
+    ("LinkedIn", LINKEDIN, "ab-li", "M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.730v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"),
+    ("X", X_URL, "ab-x", "M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.25 6.93zm-1.29 19.49h2.04L6.49 3.24H4.3z"),
+    ("Instagram", INSTAGRAM, "ab-ig", "M12 2.16c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.17 8.8 2.16 12 2.16zM12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.2-4.35-2.62-6.78-6.98-6.98C15.67.01 15.26 0 12 0zm0 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.41-11.85a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88z"),
+    ("GitHub", GITHUB_ME, "ab-gh", "M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.6-2.67-.31-5.47-1.34-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.62-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .32.21.7.82.58A12 12 0 0 0 12 .3"),
+]
 HOME_LINE = ("Build an AI service agent in plain Python, break it on purpose, and prove it works with evals and traces. "
              "A free, hands-on course.")  # the home page's description, in the owner's words (HOME_SOP.md)
 # Kai, the coach, on every page's tab: the default Look's (Cream paper) face. A browser takes the SVG; the .ico is for
@@ -135,7 +143,7 @@ def new_posts(today: date | None = None) -> set[str]:
 
 def author(base: str) -> dict:
     """The person behind every post, for JSON-LD: a name, the About page and LinkedIn, so search and AI answers can tell who wrote it."""
-    return {"@type": "Person", "name": OWNER, "url": f"{base}/about", "sameAs": [LINKEDIN, SF_AUTHOR]}
+    return {"@type": "Person", "name": OWNER, "url": f"{base}/about", "sameAs": [LINKEDIN, X_URL, GITHUB_ME, SF_AUTHOR]}
 
 
 def publisher(base: str) -> dict:
@@ -581,7 +589,7 @@ a.bl-file::after { content: " ↗"; font-size: 12px; }
 .bl-foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; margin: 0 0 10px; font-size: 15px; }
 .bl-foot nav a { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; min-height: 32px; }
 .bl-foot nav a:hover { color: var(--brand); text-decoration: underline; }
-.bl-foot .bl-ghl { gap: 6px; } .bl-foot .vz-gitmark { width: 16px; height: 16px; }  /* the GitHub mark, then Code on GitHub, as the home foot (BLOG_SOP F7) */
+.bl-foot .bl-ghl { justify-content: center; min-width: 32px; } .bl-foot .vz-gitmark { width: 20px; height: 20px; }  /* the GitHub mark alone, named for screen readers (the owner, 2026-12-20) */
 .bl-foot p { margin: 0 auto; max-width: 720px; }
 /* Pictures in a post (FIG, figure_html): plain HTML and CSS, so the words stay text on a phone and to a crawler */
 .vz-fig { margin: 24px 0 28px; padding: 16px 18px 14px; }
@@ -1078,8 +1086,9 @@ REPO = "https://github.com/leofuxiaohui/agent-classroom"  # the course's code, o
 # The GitHub mark (16 by 16, in the text's colour), beside the word GitHub on a code figure's bar, as on the course's code
 # boxes (web/learn/code.js) and the home page's bar (web/landing.html).
 GH_MARK = '<svg class="vz-gitmark" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>'
-FOOT = (f'<footer class="bl-foot"><nav aria-label="Footer"><a href="/">Home</a><a href="/units">Course</a><a href="/tools">Playground</a><a href="/art">Art</a><a href="/glossary">Glossary</a>'
-        f'<a href="/about">About me</a><a class="bl-ghl" href="{REPO}" rel="noopener">{GH_MARK}Code on GitHub</a><a href="/blog/feed.xml">RSS feed</a></nav><p>{COURSE_NAME} is {html.escape(SITE_LINE[0].lower() + SITE_LINE[1:])}</p></footer>')
+FOOT = (f'<footer class="bl-foot"><nav aria-label="Footer"><a href="/">Home</a><a href="/units">Course</a><a href="/tools">Playground</a><a href="/art">Art</a>'
+        f'<a href="/about">About me</a><a class="bl-ghl" href="{REPO}" rel="noopener" aria-label="The course&#39;s code on GitHub" title="The course&#39;s code on GitHub">{GH_MARK}</a></nav><p>{COURSE_NAME} is {html.escape(SITE_LINE[0].lower() + SITE_LINE[1:])}</p></footer>')
+# (the owner, 2026-12-20: no Glossary or RSS feed in the foot, and GitHub is its mark alone; the feed stays in each page's head)
 # (the foot no longer says Copper Pot is made up, the owner 2026-12-14: the store's Demo store pill and Penny say so)
 
 
@@ -2923,7 +2932,7 @@ def glossary_list(words: list[dict]) -> str:
 # ---- About: who made the course -------------------------------------------------------------------------------------
 
 ABOUT_LINE = ("Ran Fu made Agent Classroom, a free course on building and testing an AI service agent, "
-              "and is a product leader and builder at Salesforce, working on building agents, evals and "
+              "and is a product builder and leader at Salesforce, working on building agents, evals and "
               "making agents better in production.")
 # Ran's public talks and posts, newest first: (kind, title, where, url). A recording on Salesforce+ where there is
 # one, else the session page.
@@ -2952,7 +2961,7 @@ ABOUT_CSS = """
 .ab-head h1 { margin: 0; }
 .ab-head p { margin: 6px 0 0; color: var(--muted); }
 .ab-head .ab-say { position: relative; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 10px;
-  max-width: 440px; margin: 16px 0 0; padding: 14px 18px 16px; border: 2px solid var(--ink); border-radius: 18px;
+  max-width: 520px; margin: 16px 0 0; padding: 14px 18px 16px; border: 2px solid var(--ink); border-radius: 18px;
   background: #fff; box-shadow: 4px 4px 0 var(--ink); }
 .ab-head .ab-say::before { content: ""; position: absolute; left: -12px; top: 18px; width: 18px; height: 18px; background: #fff;
   border-left: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(45deg); }
@@ -2961,6 +2970,8 @@ ABOUT_CSS = """
   text-decoration: none; box-shadow: 2px 2px 0 var(--ink); transition: background .15s, transform .15s, box-shadow .15s; }
 .ab-in:hover { background: #f3eee3; transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
 .ab-in svg { width: 18px; height: 18px; fill: #0a66c2; flex: none; }
+.ab-in.ab-x svg, .ab-in.ab-gh svg { fill: var(--ink); } .ab-in.ab-ig svg { fill: #d62976; }
+.ab-find { display: flex; flex-wrap: wrap; gap: 10px; }
 .ab-head .ab-say span { margin: 0; font-size: 1rem; color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .ab-in, .ab-in:hover { transition: none; transform: none; } }
 .ab-body { max-width: 680px; }
@@ -2979,7 +2990,7 @@ ABOUT_CSS = """
 .ab-more a:hover { background: #f3eee3; }
 .ab-go { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 6px; }
 .ab-go .bl-ghost { background: #fff; color: var(--ink); } .ab-go .bl-ghost:hover { background: #f3eee3; }
-@media (max-width: 560px) { .ab-in { min-height: 44px; padding: 0 18px 0 14px; } .ab-head { flex-direction: column; align-items: flex-start; gap: 14px; } .ab-head img { width: 112px; height: 112px; }
+@media (max-width: 560px) { .ab-in { min-height: 44px; padding: 0 18px 0 14px; } .ab-find { display: grid; grid-template-columns: 1fr 1fr; align-self: stretch; } .ab-head { flex-direction: column; align-items: flex-start; gap: 14px; } .ab-head img { width: 112px; height: 112px; }
   .ab-head .ab-say::before { left: 26px; top: -11px; transform: rotate(135deg); }
   .ab-work li { grid-template-columns: 1fr; } .ab-work span { grid-column: 1; } }
 """
@@ -2996,7 +3007,7 @@ ABOUT_TERMS = ("Eval", "Trace")
 
 def _about_story() -> tuple[str, str]:
     """About's story, writing and buttons, with its words' cards (the dotted words, as in a post)."""
-    story = f"""<p>By day I'm a product leader and builder at Salesforce. I work across the whole life of an AI agent: building it,
+    story = f"""<p>By day I'm a product builder and leader at Salesforce. I work across the whole life of an AI agent: building it,
 writing the evals that check it, and making it better once real customers are talking to it. Sooner or later, almost every
 team I meet asks me the same thing: how do we know it works? <b>My answer is always the same: evals.</b></p>
 <p>If you've built an agent, you've probably had this moment. The demo goes great. It answers questions, looks up orders and
@@ -3022,9 +3033,11 @@ proving the fix will still be the job.</b></p>
 
 
 def render_about(base: str) -> str:
+    find_me = "".join(f'<a class="ab-in {cls}" href="{href}" rel="me noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg>{name}</a>'
+                      for name, href, cls, d in FIND_ME)
     story, pops = _about_story()
     url = f"{base}/about"
-    person = {**author(base), "@id": f"{url}#ran", "image": f"{base}/static/art/ran.jpg", "jobTitle": "Product leader and builder",
+    person = {**author(base), "@id": f"{url}#ran", "image": f"{base}/static/art/ran.jpg", "jobTitle": "Product builder and leader",
               "worksFor": {"@type": "Organization", "name": "Salesforce"}, "description": ABOUT_LINE}
     ld = _ld({"@context": "https://schema.org", "@type": "ProfilePage", "url": url, "name": f"About {OWNER}",
               "mainEntity": person, "isPartOf": {"@type": "WebSite", "name": SITE_NAME, "url": f"{base}/"}},
@@ -3035,7 +3048,7 @@ def render_about(base: str) -> str:
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › About me</nav>
 <div class="ab-head"><img src="/static/art/ran.jpg" alt="Ran Fu" width="400" height="400">
 <div><h1>Hey, I'm Ran 👋</h1><p>I make AI agents work after the demo. This course shows you how.</p>
-<p class="ab-say"><span>I'd love to hear what you think of the course.</span><a class="ab-in" href="{LINKEDIN}" rel="me noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>Find me on LinkedIn</a></p></div></div>
+<p class="ab-say"><span>I'd love to hear what you think of the course.</span><span class="ab-find">{find_me}</span></p></div></div>
 <div class="ab-body">{story}
 </div>{pops}</main>{FOOT}</body></html>""")
 

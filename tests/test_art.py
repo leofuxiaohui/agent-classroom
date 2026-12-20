@@ -116,6 +116,38 @@ def test_the_card_maker_is_full_screen_like_the_starlight_tree():
     assert "body.expanded #edit {\n  position: absolute;" in css, "the editor floats on the scene"
 
 
+def test_the_card_makers_tabs_looks_snow_and_lettering():
+    """The owner, 2026-12-20: a clearer open tab, six ready-made looks, more snowfall with a really large flake, and
+    more lettering that looks the same everywhere (UAT row 789)."""
+    tools = ROOT / "web/tools"
+    js, art_js, css, share, stage, fonts = ((tools / f).read_text(encoding="utf-8") for f in
+                                            ("card.js", "card-art.js", "card.css", "card-share.js", "card-stage.js", "card-fonts.js"))
+    assert "#maker .tabs button[aria-pressed=true] { background: #116556; color: #fff;" in css, "the open tab is solid green"
+    looks = re.search(r"const designs = \[(.*?)\];", js, re.S).group(1)
+    assert re.findall(r'name: "([^"]+)"', looks) == ["Sugarplum", "Evergreen", "Midnight", "Winterberry", "Gingerbread", "Nutcracker"]
+    # flake sizes and amounts keep their link indexes: Small, Medium, Large stay 0 to 2, so old links still open
+    sizes = [float(x) for x in re.search(r"const snowSizes = \[([^\]]+)\]", art_js).group(1).split(",")]
+    assert sizes[:2] == [.55, 1] and sizes[2] >= 2.4 and sizes[3] < sizes[0] and sizes[4] >= 3 * sizes[1]
+    assert re.search(r"const snowAmounts = \[1,", art_js), "an old link, with no amount, reads as Steady"
+    assert "const data = [7," in share and "snowAmount=0] = data" in share and "(data[0]>=7 ? 1 : 0)" in share
+    page = client.get(holiday_card.PATH).text
+    assert page.index("card-fonts.js") < page.index("card-art.js"), "the font loader comes first"
+    assert page.count('data-snow="snowSize"') == 5 and page.count('data-snow="snowAmount"') == 3 and 'id="snowSize"' not in page
+    # the web lettering: each font named in card-art.js is a woff2 in web/tools/fonts, with its license beside it
+    files = dict(re.findall(r'"([A-Z][\w ]+)": "([a-z-]+)"', fonts.split("const styles")[0]))
+    stacks = re.findall(r"\[\"\w+\", \"'([^']+)'", art_js)
+    assert set(files) == {f for f in stacks if f in files} and len(files) == 5, (files, stacks)
+    licence = (tools / "fonts/OFL.txt").read_text(encoding="utf-8")
+    for name, stem in files.items():
+        assert (tools / f"fonts/{stem}.woff2").read_bytes()[:4] == b"wOF2", stem
+        assert f"{stem}.woff2: Copyright" in licence
+    assert "SIL OPEN FONT LICENSE Version 1.1" in licence
+    assert "await CardFonts.load(" in stage and "CardFonts.faces(xml)" in stage, "the 3D card and pictures carry the font"
+    assert "window.CardFontData=" in share, "a saved, playable card carries its font"
+    # the sender trying Recipient view keeps Back on a phone
+    assert "body.awaiting:not(.sender-view) #maker #playTop #personal" in css and '"sender-view"' in js
+
+
 def test_every_bar_has_art_with_a_box_of_its_pieces():
     want = [p for p, *_ in art.PIECES]
     for page in ("/blog", "/tools", art.PATH, gesture_tree.PATH):

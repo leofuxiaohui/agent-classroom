@@ -5,7 +5,7 @@
 // sits behind the branches. The gift buttons stay the click targets; if three.js or WebGL can't load, the page
 // keeps its flat parcels (#gifts.flat).
 const COLS = 4, ROWS = 3;          // the atlas: one tile per gift, 12 at most
-const E = 1.7, MID = .38;          // a tile shows x in [-E, E] and y in [MID-E, MID+E] around the box's center
+const E = 1.3, MID = .2;           // a tile shows x in [-E, E] and y in [MID-E, MID+E] around the box's center
 export const TOP = (MID + E) / (2 * E);   // where the box's center sits, down from the top of its tile
 
 // Each box's shape, print and ribbon: [width, height, depth], a print, a ribbon color (gold, silver, red, cream).
@@ -113,15 +113,18 @@ export async function boxes(colors) {
       box.add(tail);
     }
     const k = new THREE.Mesh(knot, ribbon); k.scale.set(1, .8, .9); k.position.y = top + .05; box.add(k);
-    const string = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, 1.05, 6), ribbon.metalness > .5 ? ribbon : new THREE.MeshStandardMaterial({color: 0xf2c75c, metalness: .9, roughness: .3}));
-    string.position.y = top + .2 + .52; box.add(string);
-    box.visible = false;
-    scene.add(box);
-    return {box, wrap, ribbon};
+    // a short string, so its end stays in the branches; the box swings from its top
+    const string = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .55, 6), ribbon.metalness > .5 ? ribbon : new THREE.MeshStandardMaterial({color: 0xf2c75c, metalness: .9, roughness: .3}));
+    string.position.y = top + .2 + .27; box.add(string);
+    const hook = top + .74, hang = new THREE.Group();
+    hang.position.y = hook; box.position.y = -hook; hang.add(box);
+    hang.visible = false;
+    scene.add(hang);
+    return {box, hang, wrap, ribbon};
   });
 
   let tile = 0;
-  // places: one per gift, {shown, scale, size, lift, turn, tilt, shade} (size in CSS pixels per unit at scale 1).
+  // places: one per gift, {shown, scale, size, lift, turn, swing, shade} (size in CSS pixels per unit at scale 1).
   // Returns where each box's picture is in the atlas, in device pixels, and how big to paint it, in CSS pixels.
   return function draw(places, ratio) {
     const largest = Math.max(1, ...places.map(p => p.shown ? 2 * E * p.size * p.scale * p.lift : 0));
@@ -134,19 +137,20 @@ export async function boxes(colors) {
     renderer.setScissorTest(false);
     renderer.clear();
     renderer.setScissorTest(true);
-    for (const b of list) b.box.visible = false;
+    for (const b of list) b.hang.visible = false;
     const out = places.map((p, i) => {
       const b = list[i];
       if (!b || !p.shown || p.scale <= .01) return null;
       const col = i % COLS, row = Math.floor(i / COLS);
-      b.box.visible = true;
-      b.box.rotation.set(.3, p.turn, p.tilt, "ZXY");   // turn with the tree, lean to show the lid, then sway
+      b.hang.visible = true;
+      b.box.rotation.set(.3, p.turn, 0, "ZXY");   // turn with the tree and lean to show the lid
+      b.hang.rotation.z = p.swing;                 // and swing a little on the string
       b.wrap.color.setScalar(p.shade);
       b.ribbon.envMapIntensity = p.shade;
       renderer.setViewport(col * tile, (ROWS - 1 - row) * tile, tile, tile);
       renderer.setScissor(col * tile, (ROWS - 1 - row) * tile, tile, tile);
       renderer.render(scene, camera);
-      b.box.visible = false;
+      b.hang.visible = false;
       return {canvas, sx: col * tile, sy: row * tile, s: tile, d: 2 * E * p.size * p.scale * p.lift};
     });
     return out;

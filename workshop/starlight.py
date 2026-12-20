@@ -25,7 +25,9 @@ def page(request: Request):
                      image=art.og("starlight", base, "A sparkling Christmas tree with gifts under the northern lights"),
                      ld=ld + '<link rel="stylesheet" href="/static/tools/starlight.css">'
                      # the gifts are the Gesture Tree's 3D boxes (starlight-boxes.js), so fetch three.js early
-                     '<link rel="modulepreload" href="/static/tools/vendor/three.module.js">')
+                     '<link rel="modulepreload" href="/static/tools/vendor/three.module.js">'
+                     # Share your tree: the site's menu, or the phone's share sheet (web/share.js)
+                     f'<script>{seo.SHARE_JS}</script>')
     body = (ROOT / "web/tools/starlight.html").read_text(encoding="utf-8")
     # Override the site's camera denial only for this page. The browser still asks the visitor first.
     return HTMLResponse(head + body, headers={
