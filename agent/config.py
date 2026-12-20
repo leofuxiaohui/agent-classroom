@@ -10,6 +10,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
+# The keys this process took from .env, not from the real environment: doctor hands the tests an environment
+# without them (scripts/doctor.py), so a test sees the same settings on every machine, .env or not.
+FROM_DOTENV: set[str] = set()
+
+
 def _load_env(path: Path) -> None:
     """Tiny .env reader (KEY=value lines). Real environment variables win."""
     if not path.exists():
@@ -19,10 +24,15 @@ def _load_env(path: Path) -> None:
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip())
+        if key.strip() not in os.environ:
+            os.environ[key.strip()] = value.strip()
+            FROM_DOTENV.add(key.strip())
 
 
-_load_env(ROOT / ".env")
+# The tests set IGNORE_DOTENV=1 (tests/conftest.py), and every process they start inherits it: they never read .env,
+# so it can't change a result. That is why the pre-push hook runs the suite once, not again after setup writes a .env.
+if os.environ.get("IGNORE_DOTENV") != "1":
+    _load_env(ROOT / ".env")
 
 
 @dataclass(frozen=True)

@@ -2,9 +2,12 @@
 
 Penny is a shaggy yellow puppet with a cobalt blue headset. The round face in `../penny.svg` and the
 greeting in `wave.webp` use the same portrait. Keep the eyes aligned with the matching blink frame for
-both `wave` and `bulb-wave`. If the laptop or bulb moves, update its glow in `web/style.css`.
+both `wave` and `bulb-wave`. The smaller smile in `peek` shares the greeting's eyes and blink.
+For a new greeting portrait, realign the two pupils in `.penny-eyes` and
+the blink crop in `web/style.css`. The home page, chat button and chat header share those coordinates.
+If the laptop or bulb moves, update its glow in the same file.
 
-The avatar at the top of the chat (`web/widget.js`, styles in `web/style.css`) is one of twelve poses. She floats
+The avatar at the top of the chat (`web/widget.js`, styles in `web/style.css`) is one of fourteen poses. She floats
 with no frame: each picture is cut out of its background (transparent around her), so the frosted header shows
 through. Tap her and a card shows how she decided her last answer. Scroll down into a chat and she shrinks to
 half size beside her pill, so the answers get the room; at the top of the chat she's full size again.
@@ -14,6 +17,8 @@ The poses come in two groups, `IDLE` and `WORKING` in `web/widget.js`, and the c
 | Group | Pose | When |
 |---|---|---|
 | idle | `wave` | between turns (it blinks: `wave-blink.webp`), and half the time after a plain answer |
+| idle | `peek` | rests her paws and watches with a small smile after a few seconds |
+| idle | `doze` | sleeps against a red clock after 20 seconds of idle time, until typing or a new request |
 | idle | `glance` | while the mic listens, while she gets you a person, and now and then for a few seconds while she rests |
 | idle | `thumbs-up` | an answer that looked up your orders or returns |
 | idle | `bulb-wave` | an answer from the help center (it blinks: `bulb-wave-blink.webp`, and the bulb glows) |
@@ -31,11 +36,17 @@ pose is a guess from your words. The pose after the answer comes from the tools 
 
 A pose that says what she did (celebrate, thumbs-up, bulb-wave, binoculars, reading, meditating, wonder) always
 means it. Where a pose says nothing, she varies it so the others get seen too: `NEUTRAL` in `web/widget.js` lists
-them for a plain answer (`done`), the guess for anything else (`working`) and the few seconds of something else
-every 20 to 30 seconds while she rests (`rest`).
+them for a plain answer (`done`), the guess for anything else (`working`) and an occasional extra gesture (`rest`).
 
-Each pose is a still picture that moves a little in CSS (breathing, a tilt, a pop), and two blink now and then.
-A pose can play a short video loop instead, which is what makes her feel alive. The picture stays as the
+On the home page, chat button and open chat, `pennyIdle` in `web/faces.js` gives Penny 20 seconds to
+peek and check her headset before she falls asleep. Her sleep has no timer. Opening or closing the
+chat, focusing the empty input and switching tabs all preserve that wait. Typing wakes her to read.
+Starting a request or a voice chat also takes priority. With reduced motion the portrait changes
+once at the deadline, without the intermediate gestures.
+
+While she waits, `pennyGaze` in `web/faces.js` picks a direction and then brings her gaze back.
+Her head follows a moment after her eyes. Tilts and little hops leave her breathing uninterrupted.
+With reduced motion she keeps the original still eyes. A pose can also play a short video loop. The picture stays as the
 fallback, so a missing or broken video never shows a blank space.
 
 ## Make a loop

@@ -1,4 +1,5 @@
-"""A seasonal extra on /tools. The browser assembles the card, including any personal message in a shared link."""
+"""A seasonal piece on the Art page (workshop/art.py; it opened at /tools/christmas-card, which redirects here, keeping
+a shared card's #hash). The browser assembles the card, including any personal message in a shared link."""
 import hashlib
 import json
 from functools import lru_cache
@@ -8,23 +9,35 @@ from fastapi.responses import HTMLResponse
 
 import seo
 from agent.config import ROOT
-from workshop import popup_card
 
 router = APIRouter()
-PATH = "/tools/christmas-card"
+PATH = "/art/christmas-card"
 TITLE = "Pop-up Christmas card maker"
 DESCRIPTION = ("Decorate a tree, write a greeting and watch your Christmas card fold open. "
                "Save a picture or share a link that anyone can open. No sign-in needed.")
 TOOLS = ROOT / "web" / "tools"
+ART = TOOLS / "popup"  # the trees and ornaments, drawn by scripts/make_popup_art.py with their catalog, items.json
 SCRIPTS = ("card-paper-ornaments.js", "card-trimmings.js", "card-woodland.js",
            "card-gallery.js", "card-covers.js", "card-story-trees.js", "card-atelier-trees.js",
            "card-backdrops.js", "card-art.js", "card-chimes.js", "card-stage.js", "card-share.js", "card.js")
 
 
+def items() -> dict:
+    return json.loads((ART / "items.json").read_text(encoding="utf-8"))
+
+
+def art_version() -> str:
+    """One stamp for all the art, so a redrawn tree or ornament gets a new address."""
+    h = hashlib.sha256()
+    for p in sorted(ART.iterdir()):
+        h.update(p.name.encode() + p.read_bytes())
+    return h.hexdigest()[:10]
+
+
 @lru_cache(maxsize=1)
 def _catalog() -> str:
-    """Reuse the tree and ornament files from Pop-up Tree Card, including its cache stamp."""
-    catalog = {"items": popup_card.items(), "v": popup_card.art_version()}
+    """The tree and ornament files in web/tools/popup/, with one cache stamp for them all."""
+    catalog = {"items": items(), "v": art_version()}
     return json.dumps(catalog, separators=(",", ":")).replace("<", "\\u003c")
 
 
@@ -40,7 +53,7 @@ def page(request: Request):
     ld = seo._ld({"@context": "https://schema.org", "@type": "WebApplication", "name": TITLE, "url": url,
                   "description": DESCRIPTION, "applicationCategory": "DesignApplication", "operatingSystem": "Any",
                   "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"}},
-                 seo._crumbs(base, ("Home", "/"), ("Playground", "/tools"), (TITLE, PATH)))
+                 seo._crumbs(base, ("Home", "/"), ("Art", "/art"), (TITLE, PATH)))
     # Shared links can contain names. Use a generic picture for social previews and leave out analytics scripts.
     picture = base + seo.stamp_art("/static/art/holiday-cards.jpg")
     image = (f'<meta property="og:image" content="{picture}"><meta name="twitter:image" content="{picture}">'
@@ -58,5 +71,5 @@ def page(request: Request):
     symbols = (TOOLS / "card-stickers.svg").read_text(encoding="utf-8")
     scripts = "".join(f'<script data-card-asset src="{_asset(name)}" defer></script>' for name in SCRIPTS)
     gallery = f'<script type="application/json" id="card-gallery">{_catalog()}</script>'
-    return (head + f'<body>{seo._bar("tools")}' + gallery + body.replace("{STICKERS}", symbols)
+    return (head + f'<body>{seo._bar("art")}' + gallery + body.replace("{STICKERS}", symbols)
             + seo.FOOT + scripts + '</body></html>')

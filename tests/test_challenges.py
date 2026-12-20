@@ -120,9 +120,11 @@ def test_each_challenge_fails_before_its_own_patch(copy):
             assert run_challenges(copy)[int(day)]["failed"] == 0, f"Day {day}'s patch doesn't make its tests pass"
 
 
-# The rerun below is the slowest test there is (100 s alone). pytest-xdist (in the dev group) spreads it over
-# 4 processes, 45 s; more buys little. Without it, it runs as before.
-PARALLEL = ["-n", "4"] if importlib.util.find_spec("xdist") else []
+# The rerun below is the slowest test there is: the whole suite again, in a copy with every solution applied. It starts
+# first (SLOW_FIRST in tests/conftest.py) and the rest of the suite is done long before it, so it sets how long the
+# suite takes. On every core, with idle processes taking queued tests, it took 90 s on the 20-core PC against 132 s on
+# 4, and the full suite 179 s against 208 (2026-12-19). Without pytest-xdist (the dev group), it runs as before.
+PARALLEL = ["-n", "auto", "--dist", "worksteal"] if importlib.util.find_spec("xdist") else []
 
 
 def test_the_agent_tests_still_pass_with_every_solution(copy):

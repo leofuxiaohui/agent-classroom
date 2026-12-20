@@ -3,7 +3,10 @@ import types
 import sys
 from pathlib import Path
 
-# The tests are about Copper Pot, so they ignore STORE in your .env (a real env var wins over .env).
+# The tests never read your .env (agent/config.py), nor does any process they start: a result can't depend on it, so
+# the pre-push hook runs the suite once. A real environment variable still reaches them, hence the blanks below.
+os.environ["IGNORE_DOTENV"] = "1"
+# The tests are about Copper Pot, so they ignore STORE (a real env var would win otherwise).
 # Your own store has its own check: uv run python scripts/check_store.py
 os.environ["STORE"] = ""
 # Nor do they send traces to the tracing tool your .env names (agent/otel.py): tests/test_otel.py turns it on itself.

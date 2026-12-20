@@ -31,7 +31,7 @@ article code { background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
 #cl-launch:not(.is-open) { background: #fff; padding: 0; box-shadow: 0 0 0 3px var(--brand), 0 8px 22px rgba(15,118,110,.35); animation: cl-hop 9s ease-in-out 3s infinite; }
 #cl-launch .face.lg { width: 58px; height: 58px; background: #e6f4f1; }
 #cl-launch .cl-on { position: absolute; right: 1px; bottom: 3px; width: 14px; height: 14px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px #fff; }
-@keyframes cl-hop { 0%, 88%, 100% { transform: none; } 91% { transform: translateY(-9px) scale(1.04, .97); } 94% { transform: translateY(0) scale(1.05, .94); } 97% { transform: translateY(-3px); } }
+@keyframes cl-hop { 0%, 86%, 100% { transform: none; } 88% { transform: translateY(1px); } 92% { transform: translateY(-5px); } 96% { transform: translateY(.7px); } }
 #cl-hello { position: fixed; right: 24px; bottom: 96px; z-index: 51; display: flex; align-items: flex-start; gap: 4px; max-width: 260px; background: #fff; color: var(--ink);
   border: 1px solid var(--line); border-radius: 16px 16px 4px 16px; box-shadow: 0 12px 30px rgba(15, 23, 42, .18); padding: 4px; animation: cl-hello .35s cubic-bezier(.2, .9, .3, 1.3); }
 #cl-hello[hidden] { display: none; }
@@ -41,6 +41,7 @@ article code { background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
 .cl-hello-x { padding: 6px 8px; color: var(--muted) !important; font-size: 13px; }
 @keyframes cl-hello { from { opacity: 0; transform: translateY(10px) scale(.92); transform-origin: bottom right; } }
 #cl-launch:not(.is-open):hover { animation: none; }
+#cl-launch[data-pose="doze"] { animation: none; }
 body.kai-open #cl-hello { display: none; }
 @media (prefers-reduced-motion: reduce) { #cl-launch:not(.is-open), #cl-hello { animation: none; } }
 #cl-panel { position: fixed; right: 24px; bottom: 96px; width: min(400px, calc(100vw - 48px)); height: min(680px, calc(100vh - 120px)); display: none; flex-direction: column; background: var(--card); border-radius: 18px; box-shadow: 0 16px 48px rgba(20,33,61,.22); overflow: hidden; z-index: 50; transition: width .2s, height .2s; }
@@ -100,16 +101,6 @@ body.kai-open #cl-hello { display: none; }
 .cl-owl img[data-lid] { transition: none; }
 .cl-owl.blink[data-pose="wave"] img[data-lid="wave"], .cl-owl.blink[data-pose="bulb-wave"] img[data-lid="bulb-wave"] { opacity: 1; }
 .cl-owl-glow { position: absolute; width: 26%; height: 24%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(rgba(190, 245, 255, .95), rgba(120, 220, 255, 0) 70%); opacity: 0; pointer-events: none; }
-/* The laptop's screen glows while she types, and the light bulb once she's found it */
-.cl-owl[data-pose="laptop"] .cl-owl-glow { left: 50%; top: 80%; animation: owl-glow 1.4s ease-in-out infinite; }
-.cl-owl[data-pose="bulb-wave"] .cl-owl-glow { left: 84%; top: 23%; width: 30%; height: 28%; background: radial-gradient(rgba(255, 236, 140, .95), rgba(255, 220, 80, 0) 70%); animation: owl-glow 1.8s ease-in-out infinite; }
-.cl-owl[data-motion="idle"] .cl-owl-b { animation: owl-breathe 3.6s ease-in-out infinite; }
-.cl-owl[data-motion="wait"] .cl-owl-b { animation: owl-breathe 5.5s ease-in-out infinite; }
-.cl-owl[data-motion="working"] .cl-owl-b { animation: owl-type .34s ease-in-out infinite alternate; }
-.cl-owl[data-motion="done"] .cl-owl-b { animation: owl-pop .5s cubic-bezier(.3, 1.6, .5, 1), owl-breathe 3.6s ease-in-out .5s infinite; }
-.cl-owl:is([data-motion="listen"], [data-motion="ponder"]) .cl-owl-b { animation: owl-tilt 2.4s ease-in-out infinite; }
-.cl-owl[data-motion="talk"] .cl-owl-b { animation: owl-talk .42s ease-in-out infinite; }
-.cl-owl[data-motion="shake"] .cl-owl-b { animation: owl-shake .5s; }
 /* A video loop brings its own motion and blinks */
 .cl-owl.video:is([data-motion="idle"], [data-motion="wait"], [data-motion="working"], [data-motion="done"]) .cl-owl-b { animation: none; }
 .cl-owl.video .cl-owl-glow, .cl-owl.video img[data-lid] { display: none; }
@@ -117,14 +108,25 @@ body.kai-open #cl-hello { display: none; }
 @keyframes owl-breathe { 50% { transform: translateY(-1%) scale(1.04, 1.025); } }
 /* While she waits: now and then a small gesture (web/widget.js), and she leans in to read what you type. Not with less motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .cl-owl.g-tilt[data-motion="idle"] .cl-owl-b { animation: owl-tilt-once 1.1s ease-in-out, owl-breathe 3.6s ease-in-out 1.1s infinite; }
-  .cl-owl.g-hop[data-motion="idle"] .cl-owl-b { animation: owl-hop .7s cubic-bezier(.3, 1.5, .5, 1), owl-breathe 3.6s ease-in-out .7s infinite; }
-  .cl-owl.g-wiggle[data-motion="idle"] .cl-owl-b { animation: owl-wiggle .9s ease-in-out, owl-breathe 3.6s ease-in-out .9s infinite; }
+  /* The laptop's screen glows while she types, and the light bulb once she's found it */
+  .cl-owl[data-pose="laptop"] .cl-owl-glow { left: 50%; top: 80%; animation: owl-glow 1.4s ease-in-out infinite; }
+  .cl-owl[data-pose="bulb-wave"] .cl-owl-glow { left: 84%; top: 23%; width: 30%; height: 28%; background: radial-gradient(rgba(255, 236, 140, .95), rgba(255, 220, 80, 0) 70%); animation: owl-glow 1.8s ease-in-out infinite; }
+  .cl-owl[data-motion="idle"] .cl-owl-b { animation: owl-breathe 3.6s ease-in-out infinite; }
+  .cl-owl[data-motion="wait"] .cl-owl-b { animation: owl-breathe 5.5s ease-in-out infinite; }
+  .cl-owl[data-motion="working"] .cl-owl-b { animation: owl-type .34s ease-in-out infinite alternate; }
+  .cl-owl[data-motion="done"] .cl-owl-b { animation: owl-pop .5s cubic-bezier(.3, 1.6, .5, 1), owl-breathe 3.6s ease-in-out .5s infinite; }
+  .cl-owl:is([data-motion="listen"], [data-motion="ponder"]) .cl-owl-b { animation: owl-tilt 2.4s ease-in-out infinite; }
+  .cl-owl[data-motion="talk"] .cl-owl-b { animation: owl-talk .42s ease-in-out infinite; }
+  .cl-owl[data-motion="shake"] .cl-owl-b { animation: owl-shake .5s; }
+  .cl-owl.g-tilt[data-motion="idle"] .cl-owl-b { animation: owl-tilt-once 1.15s ease-in-out, owl-breathe 3.6s ease-in-out infinite; }
+  .cl-owl.g-hop[data-motion="idle"] .cl-owl-b { animation: owl-hop .88s ease-in-out, owl-breathe 3.6s ease-in-out infinite; }
+  .cl-owl.g-wiggle[data-motion="idle"] .cl-owl-b { animation: owl-wiggle 1.15s ease-in-out, owl-breathe 3.6s ease-in-out infinite; }
   .cl-owl[data-motion="read"] .cl-owl-b { animation: owl-lean 2.4s ease-in-out infinite; }
 }
-@keyframes owl-tilt-once { 40%, 60% { transform: rotate(-8deg); } }
-@keyframes owl-hop { 40% { transform: translateY(-7%) scale(.98, 1.04); } 70% { transform: translateY(0) scale(1.04, .96); } }
-@keyframes owl-wiggle { 20% { transform: rotate(5deg); } 45% { transform: rotate(-5deg); } 70% { transform: rotate(3deg); } }
+/* Individual axes let a gesture ride the same breath from start to finish. */
+@keyframes owl-tilt-once { 38% { rotate: -4.5deg; } 58% { rotate: -4deg; } 85% { rotate: .4deg; } }
+@keyframes owl-hop { 16% { translate: 0 1%; } 46% { translate: 0 -4%; } 73% { translate: 0 .7%; } }
+@keyframes owl-wiggle { 26% { rotate: 3.5deg; } 57% { rotate: -2.5deg; } 82% { rotate: .7deg; } }
 @keyframes owl-lean { 50% { transform: rotate(4deg) translateY(-1%); } }
 @keyframes owl-type { to { transform: translateY(1.2px); } }
 @keyframes owl-glow { 50% { opacity: .85; } }
@@ -132,6 +134,51 @@ body.kai-open #cl-hello { display: none; }
 @keyframes owl-pop { from { transform: scale(.85); } }
 @keyframes owl-talk { 50% { transform: translateY(-1.5px) scale(1.01, .99); } }
 @keyframes owl-shake { 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
+/* The greeting in all three places uses the same square portrait. Keep the eyes registered to that
+   square even when the store header shrinks. Only the pupils move, the light on the eyes stays put. */
+.penny-head { position: absolute; inset: 0; transform-origin: 50% 77%; transition: none; }
+.penny-eyes, #cl-launch .lid { display: none; }
+/* Keep the microphone on the same side while she hugs the clock. */
+.penny-head img[src$="/doze.webp"] { scale: -1 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .penny-head { transition: transform .56s cubic-bezier(.32,0,.22,1) .09s, translate .62s ease, rotate .68s ease; }
+  :is(.ld-face, .cl-owl, #cl-launch)[data-pose="peek"] .penny-head { translate: 0 -2.5%; }
+  :is(.ld-face, .cl-owl[data-motion="idle"], #cl-launch)[data-pose="glance"] .penny-head { rotate: -4deg; }
+  :is(.ld-face, .cl-owl, #cl-launch)[data-pose="doze"] .penny-head {
+    rotate: 5deg; translate: 0 3%; transition-duration: .56s, 1s, 1.3s;
+  }
+  .penny-head[data-look="right"] { --gaze: 3.3% .6%; --follow: translate(1.1%, -.6%) rotate(3deg); }
+  .penny-head[data-look="down"] { --gaze: .8% 3.6%; --follow: translate(.3%, 2.1%) rotate(1.6deg); }
+  .penny-head[data-look="left"] { --gaze: -3.6% -1.3%; --follow: translate(-1%, -.8%) rotate(-3.4deg); }
+  :is(.ld-face, .cl-owl[data-motion="idle"]:not(.video), #cl-launch):is([data-pose="wave"], [data-pose="peek"]) .penny-head {
+    transform: var(--follow, none);
+  }
+  /* At rest use the original eyes. Bring in the moving pupils only for a glance, through the return trip. */
+  .penny-eyes { opacity: 0; transition: opacity .08s .19s; }
+  .penny-head[data-look] .penny-eyes { opacity: 1; transition-delay: 0s; }
+  :is(.ld-face, .cl-owl[data-motion="idle"]:not(.video), #cl-launch:has(.face img)):is([data-pose="wave"], [data-pose="peek"]) .penny-eyes {
+    display: block; position: absolute; pointer-events: none; width: 100%; aspect-ratio: 1; left: 0; top: 50%; translate: 0 -50%;
+    background: radial-gradient(ellipse 5% 5% at 44.3% 50.4%, #ebc6ac 57%, transparent),
+      radial-gradient(ellipse 5% 5% at 60.5% 50%, #e9c4a9 57%, transparent);
+  }
+  .penny-eyes::after {
+    content: ""; position: absolute; inset: 0; translate: var(--gaze, 0 0); transition: translate .19s cubic-bezier(.23,.68,.25,1);
+    background: radial-gradient(ellipse .83% .7% at 43.7% 49.3%, white, transparent),
+      radial-gradient(ellipse .83% .7% at 59.9% 48.9%, white, transparent),
+      radial-gradient(ellipse 2.9% 3% at 44.3% 50.4%, #100907 56%, #3c2011 78%, transparent),
+      radial-gradient(ellipse 2.9% 3% at 60.5% 50%, #100907 56%, #3c2011 78%, transparent);
+  }
+  /* Reveal the actual blink frame from the top lid down, then open a little more slowly. */
+  #cl-launch:is([data-pose="wave"], [data-pose="peek"]) .face:has(img) ~ .lid {
+    display: block; position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%;
+  }
+  :is(#cl-launch, .ld-face, .cl-owl):is([data-pose="wave"], [data-pose="peek"]) :is(.lid, img[data-lid="wave"]) {
+    opacity: 1; clip-path: inset(36% 25% 64% 29%); transition: clip-path .12s ease-out;
+  }
+  :is(#cl-launch, .ld-face, .cl-owl).blink:is([data-pose="wave"], [data-pose="peek"]) :is(.lid, img[data-lid="wave"]) {
+    clip-path: inset(36% 25% 38% 29%); transition-duration: .085s;
+  }
+}
 /* How she decided: a card that drops from her pill over the top of the chat, one line per step of her loop. */
 .cl-how { position: absolute; left: 12px; right: 12px; top: calc(100% - 4px); z-index: 4; max-height: min(400px, 58vh); overflow: auto; padding: 14px 16px 12px; border-radius: 14px;
   background: var(--card); box-shadow: 0 14px 40px rgba(20,33,61,.24), 0 0 0 1px rgba(20,33,61,.05); font-size: 13px;

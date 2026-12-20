@@ -2,6 +2,7 @@
 
     uv run python scripts/doctor.py            # all checks, including one real model call
     uv run python scripts/doctor.py --offline  # skip the model call (no key needed)
+    uv run python scripts/doctor.py --offline --skip-tests  # also skip the tests, which just ran (the pre-push hook)
 
 Each line is OK, WARN or FAIL. Fix the first FAIL, then run it again.
 """
@@ -210,7 +211,10 @@ def check_store() -> bool:
 def check_tests() -> bool:
     import importlib.util
     fast = ["-n", "auto", "--dist", "worksteal"] if importlib.util.find_spec("xdist") else []  # a process per core: about 3 times faster
-    result = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *fast],
+    # without what this process read from .env: the tests never read it (tests/conftest.py), so they see what CI sees
+    from agent.config import FROM_DOTENV
+    env = {k: v for k, v in os.environ.items() if k not in FROM_DOTENV} | {"IGNORE_DOTENV": "1"}
+    result = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *fast], env=env,
                             cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")  # not the Windows code page
     last = (result.stdout.strip().splitlines() or ["no output"])[-1]
     if result.returncode != 0:
@@ -257,12 +261,18 @@ def check_port() -> bool:
 
 def main() -> int:
     offline = "--offline" in sys.argv
+    # The pre-push hook and publish.py have just run the suite on this commit; the tests ignore .env, so the .env setup
+    # wrote can't change it, and running it again would only take minutes
+    skip_tests = "--skip-tests" in sys.argv
     print(f"Checking the workshop in {ROOT}\n")
     ok = check_python() and check_packages()
     ok = check_uv() and ok
     if ok:
         ok = check_store() and ok
-        ok = check_tests() and ok
+        if skip_tests:
+            show("warn", "Tests", "skipped (--skip-tests: they just ran)")
+        else:
+            ok = check_tests() and ok
         env_ok = check_env()
         ok = env_ok and ok
         if offline:

@@ -11,11 +11,9 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse
 
 import seo
-from workshop import chef, decide_sim, detective, holiday_card, rag_sim, redteam, roi_calc, starlight, trace_sim
+from workshop import chef, decide_sim, detective, rag_sim, redteam, roi_calc, trace_sim
 
 router = APIRouter()
-router.include_router(holiday_card.router)
-router.include_router(starlight.router)
 PATH = "/tools"
 TITLE = "Free tools and games for building AI customer service agents"
 DESCRIPTION = ("Free tools for building an AI customer service agent: RAG, trace and red-team simulators, an ROI "
@@ -88,13 +86,7 @@ def render(base: str) -> str:
     cards = "".join(_card(*t) for t in TOOLS)
     return (head + f"""<body>{seo._bar("tools")}<main class="bl-wrap bl-tools">
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Playground</nav>
-<div class="tools-heading"><h1>Playground</h1>
-<a class="tools-holiday tools-starlight" href="{starlight.PATH}"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
-<path fill="#ffd75f" stroke="#302c1b" stroke-width="1.6" stroke-linejoin="round" d="m20 4 4.5 10 11 1.5-8 8 2 11L20 29l-9.5 5.5 2-11-8-8 11-1.5Z"/>
-<path fill="#137263" d="m6 2 1.5 4L11 7 7.5 8.5 6 13 4.5 8.5 1 7l3.5-1Zm28 23 1.5 4 4 1-4 1.5L34 36l-1.5-4.5L29 30l3.5-1Z"/></svg>
-Play with the Starlight Tree <span aria-hidden="true">→</span></a>
-<a class="tools-holiday" href="{holiday_card.PATH}"><img src="/static/art/holiday-tree.svg" width="38" height="38" alt="">
-Make a pop-up Christmas card <span aria-hidden="true">→</span></a></div>
+<h1>Playground</h1>
 <ul class="bl-list bl-grid">{cards}</ul></main>{seo.FOOT}</body></html>""")
 
 

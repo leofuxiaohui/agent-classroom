@@ -494,18 +494,8 @@ article td code { overflow-wrap: anywhere; }
 .bl-track { font-size: 22px; margin: 34px 0 2px; scroll-margin-top: 76px; }
 .bl-track + p { color: var(--muted); margin: 0 0 14px; }
 .bl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.tools-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.tools-heading h1 { margin: 0; }
-.tools-holiday { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 8px; border-radius: 14px;
-  color: #781e30; font: 700 clamp(14px, 3.8vw, 16px)/1.25 var(--round); background: #ffdfdf; text-decoration: none;
-  border: 2px solid var(--ink); box-shadow: var(--sd2); }
-.tools-holiday:hover { background: #ffcaca; }
-.tools-starlight { background: #d5f5eb; color: #105449; }
-.tools-starlight:hover { background: #abebd7; }
-@media (min-width: 980px) { .tools-starlight { margin-left: auto; } }
-@media (max-width: 979px) { .tools-heading { justify-content: flex-start; } .tools-heading h1 { width: 100%; } }
-@media (min-width: 561px) and (max-width: 785px) {
-  body:has(.tools-heading, #maker) .bl-top nav { display: none; }
+@media (min-width: 561px) and (max-width: 785px) {  /* the Christmas card maker (/art/christmas-card): its editor needs the bar's room */
+  body:has(#maker) .bl-top nav { display: none; }
 }
 .bl-tools > .bl-grid { margin-top: 24px; }  /* the free tools page (/tools): its cards under the title */
 .bl-art .bl-grid .bl-pic { aspect-ratio: 4 / 3; }  /* the Art page (/art): each piece as it really looks, a screenshot */
@@ -2621,7 +2611,7 @@ def public_pages() -> list[str]:
     from workshop import learn  # here, so this module loads without the course
     return ["/", "/units", "/learn/plan", *(f"/learn/{k}" for k, _ in learn.LESSONS), "/agent",
             *(f"/learn/{k}" for k, _ in learn.AFTER_LAUNCH + learn.LAUNCH + learn.GROW), "/glossary", "/about", "/tools", "/tools/rag", "/tools/roi", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/detective", "/tools/chef",
-            "/tools/christmas-card", "/tools/starlight-tree", "/art", "/art/gesture-tree", "/art/popup-card"]
+            "/art", "/art/gesture-tree", "/art/starlight-tree", "/art/christmas-card"]
 
 
 # The store (Copper Pot, made up) and its help articles: crawlers may read them and follow their links, but they stay

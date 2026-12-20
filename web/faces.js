@@ -27,6 +27,82 @@ window.face = (name, { size = "sm", art } = {}) => {
   const pic = /^[a-z][a-z0-9-]*$/.test(file) ? `<img src="${window.artSrc(`${file}.svg`)}" alt="" onerror="this.remove()">` : "";
   return `<span class="face ${size}" aria-hidden="true">${esc(String(name || "?").trim()[0] || "?")}${pic}</span>`;
 };
+// One idle period spans the greeting, the little gestures and opening or closing the chat.
+// Only leaving idle cancels the deadline. The sleep portrait has no automatic return.
+window.pennyIdle = (play) => {
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const delay = 20000;
+  let deadline = 0, timers = [];
+  const asleep = () => deadline > 0 && Date.now() >= deadline;
+  function wait(ready) {
+    if (!ready) {
+      timers.forEach(clearTimeout);
+      timers = [];
+      deadline = 0;
+      return;
+    }
+    if (deadline) return;
+    deadline = Date.now() + delay;
+    const gesture = (after, pose, hold) => setTimeout(() => {
+      if (!document.hidden && !still.matches && !asleep()) play(pose, hold);
+    }, after + Math.random() * 700);
+    timers = [
+      gesture(3600, "peek", 4600 + Math.random() * 700),
+      gesture(10600, "glance", 3000),
+      // Time the last gesture to lead straight into sleep, without a flash of the greeting.
+      Math.random() < .75 ? gesture(16000, "peek", 4200) : gesture(delay - 3000, "extra", 3000),
+      setTimeout(() => play("doze", 0), delay),
+    ];
+  }
+  // Background tabs can defer timers. Catch up without replaying the greeting.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && asleep()) play("doze", 0);
+  });
+  still.addEventListener("change", () => {
+    if (deadline && still.matches && !asleep()) play("wave", 0);
+  });
+  return { wait, asleep };
+};
+
+// The greeting and the smaller smile have the same eyes and can share one pair of eyelids.
+window.pennyFront = (face) => ["wave", "peek"].includes(face.dataset.pose);
+
+// Keep the last portrait visible until its replacement is ready, even on a slow connection.
+window.pennyPortrait = (image, src, fade) => {
+  image.parentElement.querySelector(".penny-previous")?.remove();
+  if (image.getAttribute("src") === src) return;
+  const old = fade && image.complete && image.naturalWidth ? image.cloneNode() : null;
+  image.src = src;
+  if (!old) return;
+  old.removeAttribute("id");
+  old.classList.add("penny-previous");
+  image.after(old);
+  image.decode().then(() => {
+    if (!old.isConnected) return;
+    const fadeOut = old.animate({ opacity: [1, 0] }, { duration: 210, easing: "ease-in-out", fill: "forwards" });
+    fadeOut.onfinish = () => old.remove();
+  }).catch(() => old.remove());
+};
+
+// One glance at a time, with a pause for eye contact. The CSS lets her head catch up to her eyes.
+// Ask for the visible, resting portrait each time, since the chat button and the open chat trade places.
+window.pennyGaze = (restingFace, delay = 900) => {
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const looks = ["right", "down", "left"];
+  let last;
+  function glance() {
+    const face = !still.matches && !document.hidden && restingFace();
+    const head = face && face.querySelector(".penny-head");
+    if (head && head.getClientRects().length) {
+      const next = looks.filter((look) => look !== last);
+      last = next[Math.floor(Math.random() * next.length)];
+      head.dataset.look = last;
+      setTimeout(() => { delete head.dataset.look; }, 950 + Math.random() * 750);
+    }
+    setTimeout(glance, 3100 + Math.random() * 2100);
+  }
+  setTimeout(glance, delay + Math.random() * 650);
+};
 // The picture for whoever answers on the Help desk: the look you picked there (press your face), saved in cl.face.
 // The store's chat and your card on Learn read it too. The list matches LOOKS in scripts/make_art.py.
 window.TEAM_LOOKS = { you: "Short hair", "you-long": "Long hair", "you-puff": "Curly hair", "you-scarf": "Headscarf",

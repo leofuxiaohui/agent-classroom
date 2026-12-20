@@ -211,23 +211,22 @@
   .ld-face { position: relative; width: 66px; height: 66px; flex: none; border-radius: 50%; background: #eef7f6; }  /* at 50 px her moves read as a wobble */
   .ld-face > span { position: absolute; inset: 0; transform-origin: 50% 88%; animation: ld-breathe 3.6s ease-in-out infinite; }
   .ld-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
-  #ld-pose { transition: opacity .2s; } #ld-pose.off { opacity: 0; }
   .ld-face .lid { opacity: 0; } .ld-face.blink .lid { opacity: 1; }
-  .ld-face.hello > span { animation: ld-wave .8s ease-in-out 2, ld-breathe 3.6s ease-in-out 1.6s infinite; }
+  .ld-face.hello > span { animation: ld-wave .8s ease-in-out 2, ld-breathe 3.6s ease-in-out infinite; animation-composition: replace, add; }
   .ld-face[data-pose="thinking"] > span { animation: ld-tilt 1.6s ease-in-out infinite; }
   .ld-face.pop > span { animation: ld-pop .4s cubic-bezier(.3,1.6,.5,1), ld-breathe 3.6s ease-in-out .4s infinite; }
-  /* While she waits: a small gesture now and then, and she leans in to read what you type. */
-  .ld-face.g-tilt > span { animation: ld-tilt-once 1.1s ease-in-out, ld-breathe 3.6s ease-in-out 1.1s infinite; }
-  .ld-face.g-hop > span { animation: ld-hop .7s cubic-bezier(.3,1.5,.5,1), ld-breathe 3.6s ease-in-out .7s infinite; }
-  .ld-face.g-wiggle > span { animation: ld-wiggle .9s ease-in-out, ld-breathe 3.6s ease-in-out .9s infinite; }
+  /* Leave the breath running in the same phase. Gestures move on their own axes. */
+  .ld-face.g-tilt > span { animation: ld-tilt-once 1.15s ease-in-out, ld-breathe 3.6s ease-in-out infinite; }
+  .ld-face.g-hop > span { animation: ld-hop .88s ease-in-out, ld-breathe 3.6s ease-in-out infinite; }
+  .ld-face.g-wiggle > span { animation: ld-wiggle 1.15s ease-in-out, ld-breathe 3.6s ease-in-out infinite; }
   .ld-face.reading > span { animation: ld-lean 2.4s ease-in-out infinite; }
   @keyframes ld-breathe { 50% { transform: translateY(-1.5%) scale(1.045, 1.03); } }
   @keyframes ld-wave { 25% { transform: rotate(-7deg); } 75% { transform: rotate(5deg); } }
   @keyframes ld-tilt { 50% { transform: rotate(-6deg) translateY(-1px); } }
   @keyframes ld-pop { from { transform: scale(.82); } }
-  @keyframes ld-tilt-once { 40%, 60% { transform: rotate(-8deg); } }
-  @keyframes ld-hop { 40% { transform: translateY(-9%) scale(.98, 1.04); } 70% { transform: translateY(0) scale(1.04, .96); } }
-  @keyframes ld-wiggle { 20% { transform: rotate(5deg); } 45% { transform: rotate(-5deg); } 70% { transform: rotate(3deg); } }
+  @keyframes ld-tilt-once { 38% { rotate: -5deg; } 58% { rotate: -4.6deg; } 85% { rotate: .5deg; } }
+  @keyframes ld-hop { 16% { translate: 0 1.2%; } 46% { translate: 0 -5.5%; } 73% { translate: 0 .8%; } }
+  @keyframes ld-wiggle { 26% { rotate: 4deg; } 57% { rotate: -3deg; } 82% { rotate: .9deg; } }
   @keyframes ld-lean { 50% { transform: rotate(4deg) translateY(-1%); } }
   .ld-who { flex: 1; min-width: 0; line-height: 1.35; }
   .ld-who b { display: block; font-size: 15px; }
@@ -871,11 +870,11 @@
   <header class="ld-top">
     <a class="ld-brand" href="/"><img class="ld-logo" src="/static/art/kai-paper.svg" alt="" width="28" height="28">Agent Classroom</a>
     <nav class="ld-nav" aria-label="Sections"><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a>
-      <span class="ld-site"><span class="ld-dd"><a href="/tools">Playground</a><span class="ld-dd-menu"><a href="/tools/rag"><img class="ld-tt" src="/static/art/tools-rag-thumb.webp" alt="" width="36" height="36"><b>RAG</b><small>Watch a search find the answer</small></a><a href="/tools/trace"><img class="ld-tt" src="/static/art/tools-trace-thumb.webp" alt="" width="36" height="36"><b>Trace</b><small>Each step on a timeline</small></a><a href="/tools/redteam"><img class="ld-tt" src="/static/art/tools-redteam-thumb.webp" alt="" width="36" height="36"><b>Red team</b><small>Try to trick the agent</small></a><a href="/tools/decide"><img class="ld-tt" src="/static/art/tools-decide-thumb.webp" alt="" width="36" height="36"><b>Decision model</b><small>Grade replies two ways</small></a><a href="/tools/roi"><img class="ld-tt" src="/static/art/tools-roi-thumb.webp" alt="" width="36" height="36"><b>ROI</b><small>What an agent saves you</small></a><a href="/tools/detective"><img class="ld-tt" src="/static/art/tools-detective-thumb.webp" alt="" width="36" height="36"><b>Trace Detective</b><small>Find the step that broke</small></a><a href="/tools/chef"><img class="ld-tt" src="/static/art/tools-chef-thumb.webp" alt="" width="36" height="36"><b>Context Chef</b><small>Pack just what she needs</small></a></span></span><span class="ld-dd"><a href="/art">Art</a><span class="ld-dd-menu"><a href="/art/gesture-tree"><img class="ld-tt" src="/static/art/art-tree-thumb.webp" alt="" width="36" height="36"><b>Gesture Tree</b><small>Steer a tree of lights by hand</small></a><a href="/art/popup-card"><img class="ld-tt" src="/static/art/art-popup-thumb.webp" alt="" width="36" height="36"><b>Pop-up Tree Card</b><small>Decorate a card, fold it, send it</small></a></span></span><a href="/blog">Blog</a><a href="/about">About me</a><a class="ld-gh" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub"><svg class="ld-ico ld-ghi"><use href="#i-github"/></svg></a></span></nav>
+      <span class="ld-site"><span class="ld-dd"><a href="/tools">Playground</a><span class="ld-dd-menu"><a href="/tools/rag"><img class="ld-tt" src="/static/art/tools-rag-thumb.webp" alt="" width="36" height="36"><b>RAG</b><small>Watch a search find the answer</small></a><a href="/tools/trace"><img class="ld-tt" src="/static/art/tools-trace-thumb.webp" alt="" width="36" height="36"><b>Trace</b><small>Each step on a timeline</small></a><a href="/tools/redteam"><img class="ld-tt" src="/static/art/tools-redteam-thumb.webp" alt="" width="36" height="36"><b>Red team</b><small>Try to trick the agent</small></a><a href="/tools/decide"><img class="ld-tt" src="/static/art/tools-decide-thumb.webp" alt="" width="36" height="36"><b>Decision model</b><small>Grade replies two ways</small></a><a href="/tools/roi"><img class="ld-tt" src="/static/art/tools-roi-thumb.webp" alt="" width="36" height="36"><b>ROI</b><small>What an agent saves you</small></a><a href="/tools/detective"><img class="ld-tt" src="/static/art/tools-detective-thumb.webp" alt="" width="36" height="36"><b>Trace Detective</b><small>Find the step that broke</small></a><a href="/tools/chef"><img class="ld-tt" src="/static/art/tools-chef-thumb.webp" alt="" width="36" height="36"><b>Context Chef</b><small>Pack just what she needs</small></a></span></span><span class="ld-dd"><a href="/art">Art</a><span class="ld-dd-menu"><a href="/art/gesture-tree"><img class="ld-tt" src="/static/art/art-tree-thumb.webp" alt="" width="36" height="36"><b>Gesture Tree</b><small>Steer a tree of lights by hand</small></a><a href="/art/starlight-tree"><img class="ld-tt" src="/static/art/art-starlight-thumb.webp" alt="" width="36" height="36"><b>Starlight Tree</b><small>Scatter a tree into stars</small></a><a href="/art/christmas-card"><img class="ld-tt" src="/static/art/art-card-thumb.webp" alt="" width="36" height="36"><b>Christmas card maker</b><small>Notes in gifts, a card that opens</small></a></span></span><a href="/blog">Blog</a><a href="/about">About me</a><a class="ld-gh" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub"><svg class="ld-ico ld-ghi"><use href="#i-github"/></svg></a></span></nav>
     <span class="ld-acct" id="ld-acct" hidden></span>
     <a class="ld-btn small" href="/units" data-go><span>Start<span class="ld-rest"> the <span class="ld-free">free </span>course</span></span></a>
     <details class="ld-menu" id="ld-menu"><summary aria-label="Menu"><svg class="ld-ico"><use href="#i-menu"/></svg></summary>
-      <nav aria-label="Site"><span class="ld-macct" id="ld-macct" hidden></span><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><hr><div class="ld-mtools"><a href="/tools">Playground</a><button type="button" class="ld-mmore" id="ld-mmore" aria-expanded="false" aria-controls="ld-mtl" aria-label="Show the 7 playground items">7<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div><div class="ld-mtl" id="ld-mtl" hidden><a class="ld-sub" href="/tools/rag"><img class="ld-tt" src="/static/art/tools-rag-thumb.webp" alt="" width="32" height="32"><b>RAG</b><small>Watch a search find the answer</small></a><a class="ld-sub" href="/tools/trace"><img class="ld-tt" src="/static/art/tools-trace-thumb.webp" alt="" width="32" height="32"><b>Trace</b><small>Each step on a timeline</small></a><a class="ld-sub" href="/tools/redteam"><img class="ld-tt" src="/static/art/tools-redteam-thumb.webp" alt="" width="32" height="32"><b>Red team</b><small>Try to trick the agent</small></a><a class="ld-sub" href="/tools/decide"><img class="ld-tt" src="/static/art/tools-decide-thumb.webp" alt="" width="32" height="32"><b>Decision model</b><small>Grade replies two ways</small></a><a class="ld-sub" href="/tools/roi"><img class="ld-tt" src="/static/art/tools-roi-thumb.webp" alt="" width="32" height="32"><b>ROI</b><small>What an agent saves you</small></a><a class="ld-sub" href="/tools/detective"><img class="ld-tt" src="/static/art/tools-detective-thumb.webp" alt="" width="32" height="32"><b>Trace Detective</b><small>Find the step that broke</small></a><a class="ld-sub" href="/tools/chef"><img class="ld-tt" src="/static/art/tools-chef-thumb.webp" alt="" width="32" height="32"><b>Context Chef</b><small>Pack just what she needs</small></a></div><div class="ld-mtools"><a href="/art">Art</a><button type="button" class="ld-mmore" id="ld-amore" aria-expanded="false" aria-controls="ld-atl" aria-label="Show the 2 art pieces">2<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div><div class="ld-mtl" id="ld-atl" hidden><a class="ld-sub" href="/art/gesture-tree"><img class="ld-tt" src="/static/art/art-tree-thumb.webp" alt="" width="32" height="32"><b>Gesture Tree</b><small>Steer a tree of lights by hand</small></a><a class="ld-sub" href="/art/popup-card"><img class="ld-tt" src="/static/art/art-popup-thumb.webp" alt="" width="32" height="32"><b>Pop-up Tree Card</b><small>Decorate a card, fold it, send it</small></a></div><hr><div class="ld-mrow"><a href="/blog">Blog</a><a href="/about">About me</a><a class="ld-mgh" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub"><svg class="ld-ico ld-ghi"><use href="#i-github"/></svg></a></div><a class="ld-btn ld-mgo" href="/units" data-go>Start the free course</a></nav></details>
+      <nav aria-label="Site"><span class="ld-macct" id="ld-macct" hidden></span><a href="#how-it-works">How it works</a><a href="#curriculum">Curriculum</a><hr><div class="ld-mtools"><a href="/tools">Playground</a><button type="button" class="ld-mmore" id="ld-mmore" aria-expanded="false" aria-controls="ld-mtl" aria-label="Show the 7 playground items">7<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div><div class="ld-mtl" id="ld-mtl" hidden><a class="ld-sub" href="/tools/rag"><img class="ld-tt" src="/static/art/tools-rag-thumb.webp" alt="" width="32" height="32"><b>RAG</b><small>Watch a search find the answer</small></a><a class="ld-sub" href="/tools/trace"><img class="ld-tt" src="/static/art/tools-trace-thumb.webp" alt="" width="32" height="32"><b>Trace</b><small>Each step on a timeline</small></a><a class="ld-sub" href="/tools/redteam"><img class="ld-tt" src="/static/art/tools-redteam-thumb.webp" alt="" width="32" height="32"><b>Red team</b><small>Try to trick the agent</small></a><a class="ld-sub" href="/tools/decide"><img class="ld-tt" src="/static/art/tools-decide-thumb.webp" alt="" width="32" height="32"><b>Decision model</b><small>Grade replies two ways</small></a><a class="ld-sub" href="/tools/roi"><img class="ld-tt" src="/static/art/tools-roi-thumb.webp" alt="" width="32" height="32"><b>ROI</b><small>What an agent saves you</small></a><a class="ld-sub" href="/tools/detective"><img class="ld-tt" src="/static/art/tools-detective-thumb.webp" alt="" width="32" height="32"><b>Trace Detective</b><small>Find the step that broke</small></a><a class="ld-sub" href="/tools/chef"><img class="ld-tt" src="/static/art/tools-chef-thumb.webp" alt="" width="32" height="32"><b>Context Chef</b><small>Pack just what she needs</small></a></div><div class="ld-mtools"><a href="/art">Art</a><button type="button" class="ld-mmore" id="ld-amore" aria-expanded="false" aria-controls="ld-atl" aria-label="Show the 3 art pieces">3<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div><div class="ld-mtl" id="ld-atl" hidden><a class="ld-sub" href="/art/gesture-tree"><img class="ld-tt" src="/static/art/art-tree-thumb.webp" alt="" width="32" height="32"><b>Gesture Tree</b><small>Steer a tree of lights by hand</small></a><a class="ld-sub" href="/art/starlight-tree"><img class="ld-tt" src="/static/art/art-starlight-thumb.webp" alt="" width="32" height="32"><b>Starlight Tree</b><small>Scatter a tree into stars</small></a><a class="ld-sub" href="/art/christmas-card"><img class="ld-tt" src="/static/art/art-card-thumb.webp" alt="" width="32" height="32"><b>Christmas card maker</b><small>Notes in gifts, a card that opens</small></a></div><hr><div class="ld-mrow"><a href="/blog">Blog</a><a href="/about">About me</a><a class="ld-mgh" href="https://github.com/leofuxiaohui/agent-classroom" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub"><svg class="ld-ico ld-ghi"><use href="#i-github"/></svg></a></div><a class="ld-btn ld-mgo" href="/units" data-go>Start the free course</a></nav></details>
   </header>
 </div>
 <main class="ld" id="top">
@@ -892,7 +891,9 @@
     <div class="ld-demo">
       <div class="ld-demo-label"><h3>Meet Penny. <span>You'll build her with evals.</span></h3></div>
       <div class="ld-try" id="try" aria-label="Penny, the agent you'll build, on the real model">
-        <div class="ld-try-head"><span class="ld-face hello" id="ld-face" data-pose="wave" aria-hidden="true"><span><img id="ld-pose" src="/static/art/penny/wave.webp" alt=""><img class="lid" id="ld-lid" src="/static/art/penny/wave-blink.webp" alt=""></span></span><div class="ld-who"><b id="ld-bot"></b><small id="ld-bot-role"></small></div><span class="ld-live" id="ld-live"><i></i>Live · real AI</span></div>
+        <div class="ld-try-head"><span class="ld-face hello" id="ld-face" data-pose="wave" aria-hidden="true"><span><span class="penny-head">
+          <img id="ld-pose" src="/static/art/penny/wave.webp" alt=""><i class="penny-eyes"></i><img class="lid" id="ld-lid" src="/static/art/penny/wave-blink.webp" alt="">
+        </span></span></span><div class="ld-who"><b id="ld-bot"></b><small id="ld-bot-role"></small></div><span class="ld-live" id="ld-live"><i></i>Live · real AI</span></div>
         <div class="ld-log" id="ld-log" aria-live="polite"></div>
         <div class="ld-chips" id="ld-chips" role="group" aria-label="Ask Penny"></div>
         <form class="ld-form" id="ld-form"><div class="ld-box"><input id="ld-in" autocomplete="off" maxlength="500" aria-label="Your message"><button type="button" class="ld-mic" id="ld-mic" aria-pressed="false" hidden><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg></button><button class="ld-send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></form>
@@ -1154,19 +1155,25 @@
 
   // Her face: she breathes, blinks, waves hello, tilts her head while she thinks and pops a pose when she answers.
   // While she waits she makes a small gesture now and then, glances around or holds her star, and reads along as you type.
-  const ART = "/static/art/penny/", BLINKS = ["wave", "bulb-wave"], GESTURES = ["g-tilt", "g-hop", "g-wiggle"];
-  let rest = 0, fading = 0;
+  const ART = "/static/art/penny/", BLINKS = ["wave", "peek", "bulb-wave"], GESTURES = ["g-tilt", "g-hop", "g-wiggle"];
+  const idle = pennyIdle((name, hold) => {
+    if (busy || talking || input.value.trim()) return;
+    if (name === "extra") setPose(Math.random() < .5 ? "glance" : "star", 3000, true);
+    else setPose(name, hold, true);
+  });
+  let rest = 0;
   const setPose = (name, hold, fade) => {
-    clearTimeout(fading); clearTimeout(rest);
-    const go = () => {
-      face.dataset.pose = name; pose.src = `${ART}${name}.webp`; pose.classList.remove("off");
-      if (BLINKS.includes(name)) lid.src = `${ART}${name}-blink.webp`;
-    };
-    if (fade && !still.matches) { pose.classList.add("off"); fading = setTimeout(go, 200); } else go();
+    clearTimeout(rest);
+    if (name === "wave" && idle.asleep()) name = "doze";
+    face.classList.remove("blink");
+    pennyPortrait(pose, `${ART}${name}.webp`, fade && !still.matches && !document.hidden);
+    face.dataset.pose = name;
+    if (!pennyFront(face)) face.classList.remove(...GESTURES);
+    if (BLINKS.includes(name)) lid.src = `${ART}${name === "peek" ? "wave" : name}-blink.webp`;
+    if (!hold || busy) idle.wait(name === "wave" || name === "doze");
     if (hold) rest = setTimeout(() => setPose("wave", 0, fade), hold);
   };
-  // Only a gesture's own end: a new gesture restarts her breathing, and the old breath's end used to remove the gesture
-  // on its first frame, so her wave and hops were cut short.
+  // Only a gesture's own end clears it. A change to her breathing used to cut the wave and hops short.
   face.addEventListener("animationend", (e) => { if (e.animationName !== "ld-breathe") face.classList.remove("hello", "pop", ...GESTURES); });
   (function blink() {
     setTimeout(() => {
@@ -1218,12 +1225,13 @@
   };
   const asked = () => [...log.querySelectorAll(".ld-msg.me")].map((m) => m.textContent);
   let convo = null, busy = false;
-  // Only while she's idle on her wave: not thinking, not holding an answer pose, not reading, and never with less motion.
-  const calm = () => !still.matches && !busy && !document.hidden && face.dataset.pose === "wave"
+  // Only the two forward-looking smiles use the little eye movements and gestures.
+  const calm = () => !still.matches && !busy && !talking && !document.hidden && (face.dataset.pose === "wave" || face.dataset.pose === "peek")
     && !["hello", "pop", "reading", ...GESTURES].some((c) => face.classList.contains(c));
+  pennyGaze(() => calm() && face, 2600);  // let her finish waving hello
   const every = (lo, hi, fn) => (function next() { setTimeout(() => { if (calm()) fn(); next(); }, lo + Math.random() * (hi - lo)); })();
   every(5000, 8000, () => face.classList.add(GESTURES[Math.floor(Math.random() * GESTURES.length)]));
-  every(12000, 18000, () => setPose(Math.random() < .5 ? "glance" : "star", 3000, true));
+  idle.wait(true);
   input.addEventListener("input", () => {
     const on = !!input.value.trim();
     if (busy || on === face.classList.contains("reading")) return;

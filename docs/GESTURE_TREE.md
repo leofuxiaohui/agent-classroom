@@ -12,13 +12,13 @@ and no one's code, art or prompt is copied.
 
 | Question | Answer |
 |---|---|
-| Tie to the course? | No: a pure holiday toy, like the Pop-up Tree Card |
+| Tie to the course? | No: a pure holiday toy, like the Christmas card maker |
 | Where on /tools? | Its own card in the grid, with its own print and share picture |
 | Photos in the gifts | AI prints, with no "Made with AI" label |
 | Season | Christmas until 6 January, then a winter tree that stays all year |
 
-A second tree, the Starlight Tree at `/tools/starlight-tree`, is built in another session at the same time. This one
-keeps to its own files and its own path, so the two never edit each other's code.
+A second tree, the Starlight Tree, was built in another session at the same time, and sits beside this one on the Art
+page at `/art/starlight-tree`. Each keeps to its own files and its own path, so the two never edit each other's code.
 
 ## What you see
 

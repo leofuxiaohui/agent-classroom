@@ -1,6 +1,7 @@
-"""The Art page (/art, workshop/art.py): the pieces that aren't about agents, the Gesture Tree and the Pop-up Tree Card,
-moved off /tools (the owner, 2026-12-19). Art sits beside Playground in every bar with a box of its pieces, each shows
-a screenshot of itself, and the old addresses redirect. scripts/uat/art.py checks it in a browser (UAT row 783)."""
+"""The Art page (/art, workshop/art.py): the pieces that aren't about agents, the Gesture Tree, the Starlight Tree, the
+Christmas card maker, moved off /tools (the owner, 2026-12-19; the last two the same evening). Art sits beside Playground in every bar with a box of its pieces, each shows
+a screenshot of itself, and the old addresses redirect. The Pop-up Tree Card came off the site the same day (the owner:
+"remove this from the website"): its addresses land on /art. scripts/uat/art.py checks it in a browser (UAT row 783)."""
 import re
 
 from fastapi.testclient import TestClient
@@ -8,7 +9,7 @@ from fastapi.testclient import TestClient
 import seo
 import server
 from agent.config import ROOT
-from workshop import art, free_tools, gesture_tree, popup_card
+from workshop import art, free_tools, gesture_tree, holiday_card, starlight
 
 client = TestClient(server.app)
 LANDING = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
@@ -18,18 +19,22 @@ def test_the_art_page_lists_each_piece_with_a_screenshot():
     page = client.get(art.PATH).text
     assert page.count("<h1>") == 1 and "<h1>Art</h1>" in page and '<main class="bl-wrap bl-tools bl-art">' in page
     cards = re.findall(r'<li><a href="([^"]+)">', page)
-    assert cards == [gesture_tree.PATH, popup_card.PATH]
-    assert re.findall(r'<a class="bl-btn" href="([^"]+)">([^<]+) <span', page) == [(gesture_tree.PATH, "Play with it"), (popup_card.PATH, "Make a card")]
-    for key in ("tree", "popup"):
+    assert cards == [gesture_tree.PATH, starlight.PATH, holiday_card.PATH], "the two trees, then the card maker"
+    assert re.findall(r'<a class="bl-btn" href="([^"]+)">([^<]+) <span', page) == [
+        (gesture_tree.PATH, "Play with it"), (starlight.PATH, "Play with it"), (holiday_card.PATH, "Design a card")]
+    assert "art-starlight-og.jpg?v=" in re.search(r'property="og:image" content="([^"]+)"', page)[1]
+    for key in ("tree", "starlight", "card"):
         assert f"art-{key}-600.webp?v=" in page
-        for pic in (f"art-{key}.webp", f"art-{key}-600.webp", f"art-{key}-thumb.webp", f"art-{key}-og.jpg"):
+        own = ("holiday-cards.jpg",) if key == "card" else (f"art-{key}-og.jpg",)  # the card maker keeps its own share picture
+        for pic in (f"art-{key}.webp", f"art-{key}-600.webp", f"art-{key}-thumb.webp", *own):
             assert client.get(f"/static/art/{pic}").status_code == 200, pic
     assert '<nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Art</nav>' in page
     assert '<a href="/art" aria-current="page">Art</a>' in page
 
 
 def test_the_pieces_moved_off_tools_and_their_old_addresses_redirect():
-    assert gesture_tree.PATH == "/art/gesture-tree" and popup_card.PATH == "/art/popup-card"
+    assert gesture_tree.PATH == "/art/gesture-tree" and starlight.PATH == "/art/starlight-tree" and holiday_card.PATH == "/art/christmas-card"
+    assert set(art.OLD) == {"/tools/gesture-tree", "/tools/popup-card", "/art/popup-card", "/tools/starlight-tree", "/tools/christmas-card"}
     tools = client.get("/tools").text
     assert 'href="/art/' not in re.search(r'<main class="bl-wrap bl-tools">.*?</main>', tools, re.S).group(0)
     assert len(re.findall(r"<li><a href=", tools)) == len(free_tools.TOOLS) == 7
@@ -37,24 +42,63 @@ def test_the_pieces_moved_off_tools_and_their_old_addresses_redirect():
         r = client.get(old, follow_redirects=False)
         assert r.status_code == 301 and r.headers["location"] == new, old
     # a shared card lives after the #, which the browser keeps across the redirect: the server never sees it
-    assert client.get("/tools/popup-card", follow_redirects=True).url.path == popup_card.PATH
+    assert client.get("/tools/christmas-card", follow_redirects=True).url.path == holiday_card.PATH
+    main = re.search(r'<main class="bl-wrap bl-tools">.*?</main>', tools, re.S).group(0)
+    assert 'class="tools-heading"' not in main and "Starlight" not in main, "the Playground's title has no holiday buttons now"
+
+
+def test_the_pop_up_tree_card_is_gone_and_its_addresses_land_on_art():
+    for old in ("/art/popup-card", "/tools/popup-card"):
+        assert client.get(old, follow_redirects=False).headers["location"] == art.PATH, old
+        assert client.get(old).text.count("<h1>Art</h1>") == 1, old
+    assert not (ROOT / "web" / "tools" / "popup.js").exists() and not (ROOT / "web" / "art" / "art-popup.webp").exists()
+    assert "Pop-up Tree Card" not in client.get(art.PATH).text and "/art/popup-card" not in LANDING
+    assert "/art/popup-card" not in client.get("/sitemap.xml").text
+
+
+def test_the_card_makers_catalog_names_only_files_that_exist():
+    """The card maker draws its trees and ornaments from web/tools/popup/ (scripts/make_popup_art.py), which outlived
+    the Pop-up Tree Card that first used them."""
+    items = holiday_card.items()
+    trees, cats, stickers = items["trees"], items["categories"], items["stickers"]
+    assert len(trees) >= 10 and len(cats) >= 8
+    ids = [x["id"] for x in trees + stickers]
+    assert len(ids) == len(set(ids)), "an id is used twice"
+    for x in trees + stickers:
+        assert (holiday_card.ART / x["src"]).is_file(), x["src"]
+        if x.get("lit"):
+            assert (holiday_card.ART / x["lit"]).is_file(), x["lit"]
+    first = trees[0]["src"]
+    assert client.get(f"/static/tools/popup/{first}?v={holiday_card.art_version()}").status_code == 200
+    assert f'"v":"{holiday_card.art_version()}"' in client.get(holiday_card.PATH).text
 
 
 def test_each_piece_says_it_is_on_art():
-    for m in (gesture_tree, popup_card):
+    for m in (gesture_tree,):
         page = client.get(m.PATH).text
         assert '<a href="/art" aria-current="page">Art</a>' in page and 'href="/tools" aria-current' not in page, m.PATH
         assert f'<a href="/">Home</a> › <a href="/art">Art</a> › {m.NAME}</nav>' in page, m.PATH
         crumbs = re.search(r'"@type": "BreadcrumbList".*?\]', page, re.S).group(0)
         assert '"name": "Art"' in crumbs and "/art" in crumbs and "Playground" not in crumbs, m.PATH
         src = re.search(r'property="og:image" content="([^"]+)"', page)[1]
-        key = "tree" if m is gesture_tree else "popup"
-        assert f"art-{key}-og.jpg?v=" in src and 'content="summary_large_image"' in page, m.PATH
+        assert "art-tree-og.jpg?v=" in src and 'content="summary_large_image"' in page, m.PATH
         assert client.get(src.removeprefix("http://testserver")).status_code == 200
         for href in re.findall(r'<link rel="alternate"[^>]*href="(/[^"]+)"', page):  # every copy it points to opens
             assert client.get(href).status_code == 200, href
     assert client.get(gesture_tree.PATH).headers["permissions-policy"].startswith("camera=(self)"), "the tree still may ask for the camera"
-    assert "/art/popup-card" in (ROOT / "web" / "tools" / "popup.js").read_text(encoding="utf-8"), "the saved picture's address"
+
+
+def test_the_starlight_tree_and_the_card_maker_say_they_are_on_art():
+    tree, card = client.get(starlight.PATH).text, client.get(holiday_card.PATH).text
+    for page in (tree, card):
+        crumbs = re.search(r'"@type": "BreadcrumbList".*?\]', page, re.S).group(0)
+        assert '"name": "Art"' in crumbs and "Playground" not in crumbs
+    assert '<a href="/art" class="pill">' in tree and 'href="/tools"' not in tree, "the tree's back button goes to Art"
+    assert "art-starlight-og.jpg?v=" in tree and 'content="summary_large_image"' in tree
+    assert client.get(starlight.PATH).headers["permissions-policy"].startswith("camera=(self)"), "it still may ask for the camera"
+    assert '<a href="/art" aria-current="page">Art</a>' in card and 'href="/tools" aria-current' not in card
+    assert '<a href="/">Home</a> › <a href="/art">Art</a> › Christmas card maker</nav>' in card
+    assert "holiday-cards.jpg?v=" in card, "a generic share picture: a shared card's link can hold names"
 
 
 def test_every_bar_has_art_with_a_box_of_its_pieces():
@@ -62,12 +106,12 @@ def test_every_bar_has_art_with_a_box_of_its_pieces():
     for page in ("/blog", "/tools", art.PATH, gesture_tree.PATH):
         box = re.search(r'<span class="bl-dd"><a href="/art"[^>]*>Art</a><span class="bl-dd-menu">(.*?)</span></span>', client.get(page).text)
         assert box and re.findall(r'<a href="([^"]+)">', box.group(1)) == want, page
-        assert box.group(1).count('class="bl-dd-t"') == 2 and "art-tree-thumb.webp?v=" in box.group(1)
+        assert box.group(1).count('class="bl-dd-t"') == len(art.PIECES) == 3 and "art-tree-thumb.webp?v=" in box.group(1)
     home = re.search(r'<span class="ld-dd"><a href="/art">Art</a><span class="ld-dd-menu">(.*?)</span></span>', LANDING)
     assert home and re.findall(r'<a href="([^"]+)">', home.group(1)) == want
     phone = re.search(r'<div class="ld-mtl" id="ld-atl" hidden>(.*?)</div>', LANDING)
     assert phone and re.findall(r'href="([^"]+)"', phone.group(1)) == want
-    assert 'aria-controls="ld-atl" aria-label="Show the 2 art pieces">2<' in LANDING
+    assert 'aria-controls="ld-atl" aria-label="Show the 3 art pieces">3<' in LANDING
     for p, name, _, _, key, line in art.PIECES:  # the home page says what the bar says
         assert f'<b>{name}</b><small>{line}</small>' in home.group(1) and f"art-{key}-thumb.webp" in home.group(1)
     assert all(p not in [q for q, *_ in free_tools.MENU] for p in want), "not in Playground's box"
@@ -76,6 +120,6 @@ def test_every_bar_has_art_with_a_box_of_its_pieces():
 
 def test_art_is_in_the_sitemap_and_the_old_addresses_are_not():
     pages = seo.public_pages()
-    assert {art.PATH, gesture_tree.PATH, popup_card.PATH} <= set(pages)
-    assert not {"/tools/gesture-tree", "/tools/popup-card"} & set(pages)
-    assert f"{popup_card.PATH}</loc>" in client.get("/sitemap.xml").text
+    assert {art.PATH, gesture_tree.PATH, starlight.PATH, holiday_card.PATH} <= set(pages)
+    assert not {"/tools/gesture-tree", "/tools/popup-card", "/art/popup-card"} & set(pages)
+    assert f"{holiday_card.PATH}</loc>" in client.get("/sitemap.xml").text

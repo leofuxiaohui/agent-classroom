@@ -5,7 +5,9 @@
 # It checks the commit being pushed, in a fresh clone: not this folder, so uncommitted edits
 # (yours or another session's) can't fail it or hide a problem, and neither can the gitignored
 # files this machine has (.env, traces/, data/conversations.json, ...).
-# It runs the tests, the doc lint, a piped setup and the doctor, which runs the tests again with the .env setup wrote.
+# It runs the tests, the doc lint, a piped setup and the doctor. The doctor skips the tests: they ignore .env
+# (tests/conftest.py), so the .env setup wrote can't change them, and a second run took 3 minutes for nothing.
+# An older commit's doctor doesn't know --skip-tests and runs them, as before.
 # Turn it on once per clone:  git config core.hooksPath .githooks
 # Skip it once (not recommended):  git push --no-verify
 set -euo pipefail
@@ -30,7 +32,7 @@ while read -r _local_ref local_sha _remote_ref _remote_sha; do
   uv run python scripts/lint_docs.py
   printf '3\nqwen2.5:7b\n' | uv run python scripts/setup.py --no-check > /dev/null
   grep -q '^LLM_MODEL=qwen2.5:7b$' .env
-  uv run python scripts/doctor.py --offline > /dev/null
+  uv run python scripts/doctor.py --offline --skip-tests > /dev/null
   cd "$root"
   rm -rf "$tmp"
   trap - EXIT
