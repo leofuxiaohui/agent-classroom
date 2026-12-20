@@ -21,12 +21,19 @@
   };
   let card = structuredClone(original), selected = -1;
   let preview = false, guest = false, editorTab = "design", lastTarget = 0;
-  let expanded = false;
   let senderView = null;
   let past = [], future = [];
   const fields = ["greeting","to","from","note"];
   const options = {tree: A.forests, paper: A.papers, scene: A.scenes, font: A.fonts, garland: A.garlands,
     cover: A.covers.map(({name})=>[name])};
+  // Card links store permanent artwork numbers. Keep the display order separate
+  // so retiring a design never changes a card that someone already sent.
+  const choices = {
+    tree: A.forests.map((_,i)=>i).filter(i=>i!==20),
+    scene: [0,1,2,3,4,5,12,13,14,15,16,17],
+    cover: [0,1,12,13,14,15,6,16,8,17,18,19],
+    garland: [0,1,2,3,4,5,6,7,9,10,11,8]
+  };
   let detailId = "trees";
 
   function notice(msg) {
@@ -85,10 +92,13 @@
     if (stage.dataset.scene!==String(card.scene)) {
       stage.dataset.scene = card.scene;
       $("sky").style.background = A.backgrounds[card.scene];
+      const evening = A.evenings[card.scene];
+      $("sky").style.setProperty("--evening",evening ? A.backgroundLayer(evening) : "none");
       const [,a,b] = A.scenes[card.scene];
       stage.style.setProperty("--sky",a);
       stage.style.setProperty("--horizon",b);
     }
+    $("sky").classList.toggle("lit",card.lights);
     stage.classList.toggle("snowy",card.snow && !preview);
     $("snowSize").value = card.snowSize;
     $("snowfall").style.setProperty("--size",A.snowSizes[card.snowSize]);
@@ -104,8 +114,10 @@
     all("[data-key]").forEach(b => b.setAttribute("aria-pressed",card[b.dataset.key] === +b.dataset.value));
     for (const key of ["tree","paper","scene"]) {
       const i = card[key];
-      $(key+"-caption").textContent = options[key][i] ?
-        `${options[key][i][0]} · ${i+1} of ${options[key].length}` : gallery.treeImage(i).label;
+      const pos = choices[key] ? choices[key].indexOf(i) : i;
+      const label = options[key][i]?.[0] ?? gallery.treeImage(i).label;
+      $(key+"-caption").textContent = pos<0 ? label :
+        `${label} · ${pos+1} of ${(choices[key] || options[key]).length}`;
     }
     for (const f of fields) if ($(f).value!==card[f]) $(f).value = card[f];
     syncLetter();
@@ -123,7 +135,7 @@
       configureSurprise();
     }
   }
-  // Expand the same studio so selection, undo and each tool's position stay intact.
+  // On a phone the tools fold down to their tabs, so the card grows for fine adjustments.
   function showTools(show) {
     const button = $("toggleTools");
     button.setAttribute("aria-expanded",String(show));
@@ -133,18 +145,9 @@
     if (show && editorTab==="decorate") reveal($("categories").querySelector('[aria-pressed="true"]'));
   }
   $("toggleTools").onclick = e => showTools(e.currentTarget.getAttribute("aria-expanded")==="false");
-  function expandWorkspace(on) {
-    expanded = on;
-    document.body.classList.toggle("expanded",on);
-    const button = $("expand");
-    button.title = on ? "Exit expanded workspace" : "Expand workspace";
-    button.setAttribute("aria-pressed",String(on));
-    button.setAttribute("aria-label",button.title);
-    button.querySelector("span").textContent = on ? "Exit" : "Expand";
-    symbol(button,on ? "shrink" : "enlarge");
-    showTools(true);
-  }
-  $("expand").onclick = () => expandWorkspace(!expanded);
+  // The editor is always full screen (body.expanded). On a phone it is a sheet over the card's scene, and the card
+  // keeps clear of it: the sheet's height, which changes as the tools fold away, is --sheet for card.css.
+  new ResizeObserver(() => $("maker").style.setProperty("--sheet",$("edit").offsetHeight+"px")).observe($("edit"));
   function choose(tab) {
     editorTab = tab;
     showLetter(false);
@@ -162,7 +165,9 @@
     else choose(b.dataset.tab);
   });
   for (const [key,palette] of Object.entries(options)) {
-    $(key+"s").innerHTML = palette.map(([label,a,b],i) => {
+    const order = choices[key] || palette.map((_,i)=>i);
+    $(key+"s").innerHTML = order.map(i => {
+      const [label,a,b] = palette[i];
       let art = `<span style="background:linear-gradient(140deg,${a},${b})"></span>`;
       if (key==="tree") {
         const image = gallery.treeImage(i);
@@ -180,7 +185,7 @@
       return `<button data-key="${key}" data-value="${i}" aria-label="${label}" title="${label}">${art}</button>`;
     }).join("");
   }
-  all("#scenes button span").forEach((span,i)=>span.style.background = A.backgrounds[i]);
+  all("#scenes button").forEach(b=>b.firstElementChild.style.background = A.backgrounds[b.dataset.value]);
   all("[data-key]").forEach(b => b.onclick = () => {
     const {key,value} = b.dataset;
     if (card[key] === +value) return;
@@ -210,10 +215,6 @@
       drawPieces();
       syncLetter();
       $("letterPreview").querySelector(".letter-text").scrollTop = 0;
-      // A short landscape phone can have the site header above the workspace.
-      if (!expanded && stage.offsetHeight < innerHeight && stage.getBoundingClientRect().bottom > innerHeight) {
-        stage.scrollIntoView({block:"nearest",behavior:"instant"});
-      }
     }
   }
   $("note").onfocus = () => showLetter(true);
@@ -338,9 +339,10 @@
     return piece;
   }
   const collections = [
-    {id:"mix",label:"Mix",ids:["ruby","o-t-candy-bow","o-p-sleepy","p-snow-globe","o-w-mouse","o-t-night",
-      "o-p-village","p-bells","o-w-train","p-fox","o-w-pudding","o-p-woven",
-      "p-penguin","o-p-horse","p-stocking","o-w-mushrooms","o-p-comet","p-w-joy"]},
+    {id:"mix",label:"Mix",ids:["ruby","o-n-santa-gift","o-n-reindeer-lights","o-n-snowman","o-t-candy-bow","o-t-spruce",
+      "o-n-wreath","p-bells","o-w-train","p-fox","o-t-fire","o-p-woven",
+      "o-n-seal","o-p-horse","p-stocking","o-n-sleigh","p-snow-globe","p-w-joy"]},
+    {id:"pole",label:"North Pole",ids:NorthPoleOrnaments.filter(item=>item.cat==="pole").map(item=>item.id)},
     ...[{id:"classic",label:"Paper cuts"},...gallery.categories].map(({id,label})=>{
       const ids = Object.keys(gallery.pieces).filter(key=>gallery.pieces[key].cat===id);
       const existing = id==="classic" ? A.classic : ids.filter(key=>gallery.pieces[key].src);
@@ -397,7 +399,8 @@
   const groups = collections.slice(1);
   const find = $("findArt"), search = $("searchDialog");
   function showMatches() {
-    const query = find.value.trim().toLowerCase();
+    const query = find.value.trim().toLowerCase().replace(/\bringdeer\b/g,"reindeer")
+      .replace(/\bsnowmen\b/g,"snowman").replace(/\bboxes\b/g,"box").replace(/['’]s\b/g,"");
     const words = query.split(/\s+/).map(word=>word.length>3 ? word.replace(/s$/,"") : word);
     const results = $("matches");
     let count = 0;
@@ -406,7 +409,8 @@
       // In a mixed collection, "snow" should find snowflakes without the hearts.
       const collection = group.label.includes(" & ") && !query.includes("&") ? "" : group.label;
       const ids = group.ids.filter(id=>{
-        const extra = A.isGift(id) ? "gift present" : A.isStrand(id) ? "light garland string" : "";
+        const extra = A.isGift(id) ? "gift box present" : A.isStrand(id) ? "light garland string" :
+          id.startsWith("o-n-reindeer") ? "red nose flying deer" : id.startsWith("o-n-santa") ? "father christmas" : "";
         const terms = (collection+" "+A.stickers[id]+" "+id.replaceAll("-"," ")+" "+extra).toLowerCase();
         return words.every(word=>terms.includes(word));
       });
@@ -521,10 +525,6 @@
         showLetter(false);
         $("note").blur();
       } else if (selected>=0) update("done");
-      else if (expanded) {
-        expandWorkspace(false);
-        $("expand").focus({preventScroll:true});
-      }
     }
     if (e.target.matches("input")) return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="z") {
@@ -563,6 +563,22 @@
       ["p-bells",180,347,48,0],["p-nutcracker",96,373,80,0],["p-gift-red",154,399,62,0],
       ["p-gift-stripes",222,394,57,-4],["p-gift-stack",272,392,60,0]
     ],
+    // Leave most of the winter boughs bare. Use light ornaments and a few presents.
+    24: [
+      ["star",180,121,35,0],["o-t-candy-bow",180,162,33,0],["ruby",146,226,25,-8],
+      ["gold",219,228,23,9],["o-t-sleigh",172,251,29,-4],["gold",112,304,25,-4],
+      ["ruby",235,308,24,9],["o-p-woven",163,316,32,-7],
+      ["o-t-tartan",136,394,54,-3],["p-gift-cream",194,398,48,0],["p-gift-red",239,401,41,0]
+    ],
+    25: [
+      ["o-p-moravian",180,120,39,0],["o-p-delft",158,228,31,-5],["o-p-village",224,290,35,6],
+      ["o-p-crystal",129,312,32,-8],["o-t-night",143,396,55,0],["o-t-chalet",208,394,59,0]
+    ],
+    26: [
+      ["o-p-crane",173,136,41,-8],["o-p-woven",155,230,29,-6],["o-t-sleigh",218,254,29,8],
+      ["ruby",138,307,22,4],["o-p-horse",199,344,39,-6],["p-gift-cream",146,394,51,0],
+      ["o-t-tartan",201,401,50,0]
+    ],
     // The detailed paper sculptures need just a few presents at the base.
     sculpture: [["p-gift-green",133,399,52,0],["p-gift-cream",186,395,58,0],["p-gift-red",232,402,42,0]]
   };
@@ -572,11 +588,14 @@
 
   const designs = [
     { name: "Sugarplum", tree: 1, paper: 1, scene: 0, garland: 0, cover: 0 },
-    { name: "Evergreen", tree: 0, paper: 0, scene: 0, garland: 0, cover: 4 },
-    { name: "Midnight", tree: 2, paper: 3, scene: 4, garland: 2, cover: 3 },
-    { name: "Gingerbread", tree: 12, paper: 12, scene: 6, garland: 4, cover: 6 },
-    { name: "Polar night", tree: 13, paper: 13, scene: 7, garland: 7, cover: 7 },
-    { name: "Nutcracker", tree: 14, paper: 14, scene: 8, garland: 2, cover: 8 }
+    { name: "Evergreen", tree: 0, paper: 0, scene: 0, garland: 10, cover: 14 },
+    { name: "Midnight", tree: 2, paper: 3, scene: 4, garland: 11, cover: 13 },
+    { name: "Woodland", tree: 24, paper: 0, scene: 15, garland: 0, cover: 17 },
+    { name: "Blue hour", tree: 25, paper: 3, scene: 16, garland: 7, cover: 19 },
+    { name: "Winterberry", tree: 26, paper: 0, scene: 17, garland: 8, cover: 18 },
+    { name: "Gingerbread", tree: 12, paper: 12, scene: 12, garland: 4, cover: 6 },
+    { name: "Polar night", tree: 13, paper: 13, scene: 13, garland: 7, cover: 16 },
+    { name: "Nutcracker", tree: 14, paper: 14, scene: 14, garland: 9, cover: 8 }
   ];
   const extras = [
     { tree: 3, paper: 0, scene: 3, garland: 2 },
@@ -590,14 +609,13 @@
     { tree: 9, paper: 0, scene: 1, garland: 5 },
     { tree: 10, paper: 10, scene: 0, garland: 4 },
     { tree: 11, paper: 0, scene: 1, garland: 4 },
-    { tree: 15, paper: 3, scene: 6, garland: 0 },
+    { tree: 15, paper: 3, scene: 12, garland: 9 },
     { tree: 16, paper: 11, scene: 2, garland: 6 },
     { tree: 17, paper: 2, scene: 0, garland: 4 },
-    { tree: 18, paper: 2, scene: 6, garland: 0 },
-    { tree: 19, paper: 5, scene: 7, garland: 4 },
-    { tree: 20, paper: 0, scene: 1, garland: 3 },
-    { tree: 21, paper: 3, scene: 2, garland: 2 },
-    { tree: 22, paper: 11, scene: 8, garland: 6 },
+    { tree: 18, paper: 2, scene: 12, garland: 0 },
+    { tree: 19, paper: 5, scene: 13, garland: 4 },
+    { tree: 21, paper: 3, scene: 2, garland: 11 },
+    { tree: 22, paper: 11, scene: 14, garland: 6 },
     { tree: 23, paper: 9, scene: 5, garland: 4 }
   ];
   const keys = ["tree", "paper", "scene", "garland", "cover"];
@@ -622,10 +640,12 @@
     applyStyle(others[Math.floor(Math.random() * others.length)]);
   };
 
-  function illustratedStyle({name,tree,paper,scene}, i) {
+  function illustratedStyle({name,tree,paper,scene,garland}, i) {
     const [,light,base] = A.papers[paper];
-    const [,sky,glow] = A.scenes[scene];
     const star = (x,y,r) => `<path d="M0 -12Q1 0 9 0Q1 0 0 12Q-1 0 -9 0Q-1 0 0 -12" transform="translate(${x} ${y}) scale(${r})" fill="#fffbf1"/>`;
+    const details = tree>=24 ? A.ornaments({items:decorationSet(tree)}) : `
+        <use href="#star" x="136" y="77" width="88" height="88"/>
+        <use href="#gift" x="116" y="337" width="89" height="89"/><use href="#parcel" x="186" y="359" width="63" height="63"/>`;
     const miniature = `<defs><linearGradient id="look-${i}" x2=".15" y2="1">
         <stop stop-color="${light}"/><stop offset="1" stop-color="${base}"/></linearGradient></defs>
       ${star(17,50,.62)}${star(82,9,.43)}${star(11,25,.3)}${star(88,38,.67)}
@@ -634,18 +654,17 @@
         <path d="M0 58V22A22 22 0 0 1 44 22V58Z" fill="url(#look-${i})"/>
         <path d="M2 56V22A20 20 0 0 1 42 22V56Z" fill="none" stroke="#d89c40" stroke-width=".7"/>
         <g transform="translate(-1.4 -3.2) scale(.13)">${A.fir(tree,"schemeFir"+i)}
-          <use href="#star" x="136" y="77" width="88" height="88"/>
-          <path d="M122 209Q184 239 238 209M84 299Q172 343 275 299" fill="none" stroke="#f1ad2e" stroke-width="10"/>
-          <path d="M122 209Q184 239 238 209M84 299Q172 343 275 299" fill="none" stroke="#fffde0" stroke-width="12" stroke-dasharray="13 19" stroke-linecap="round"/>
-          <use href="#gift" x="116" y="337" width="89" height="89"/><use href="#parcel" x="186" y="359" width="63" height="63"/>
+          ${details}${garland===8 ? "" : `<path d="M122 209Q184 239 238 209M84 299Q172 343 275 299" fill="none" stroke="#f1ad2e" stroke-width="10"/>
+          <path d="M122 209Q184 239 238 209M84 299Q172 343 275 299" fill="none" stroke="#fffde0" stroke-width="12" stroke-dasharray="13 19" stroke-linecap="round"/>`}
         </g>
       </g>`;
     return `<button type="button" data-look="${i}" aria-pressed="false" title="${name}" aria-label="${name}">
-      <span aria-hidden="true" class="look-sample" style="background:linear-gradient(140deg,${sky},${glow})">${A.svg(miniature,"0 0 100 70")}</span>
+      <span aria-hidden="true" class="look-sample">${A.svg(miniature,"0 0 100 70")}</span>
       <span class="look-name">${name}</span></button>`;
   }
   const looks = $("looks");
   looks.innerHTML = designs.map(illustratedStyle).join("");
+  all(".look-sample").forEach((el,i)=>el.style.background = A.backgrounds[designs[i].scene]);
   strip(looks);
   const buttons = Array.from(looks.children);
   buttons.forEach((b, i) => b.onclick = () => {
@@ -674,8 +693,9 @@
   });
 
   // Draw each garland in the palette, including the shape of its bulbs.
-  all("#garlands button").forEach((button, kind) => {
-    const count = kind===4 ? 13 : 7;
+  all("#garlands button").forEach(button => {
+    const kind = +button.dataset.value;
+    const count = kind===4 ? 13 : kind>=9 ? 5 : 7;
     let strand = '<path d="M0 3Q50 27 100 3" stroke="#e2b979" stroke-width="1.6" fill="none"/>';
     for (let i=0; i<count && kind!==8; i++) {
       const x=100*(i+.5)/count, y=3+48*(x/100)*(1-x/100);
@@ -918,7 +938,7 @@
     selected = -1;
     $("maker").classList.toggle("preview",play);
     document.body.classList.toggle("is-playing",play);
-    document.body.classList.toggle("expanded",expanded && !play);
+    document.body.classList.toggle("expanded",!play);
     document.body.classList.toggle("visiting",guest);
     document.body.classList.toggle("sealed",CardShare.offline);
     $("edit").hidden = play;
@@ -1070,7 +1090,6 @@
     past = [];
     future = [];
     editorTab = "design";
-    if (expanded) expandWorkspace(false);
     mode(Boolean(received),Boolean(received));
     fold(0,true);
     theatre.restore(closed.yaw,closed.pitch);

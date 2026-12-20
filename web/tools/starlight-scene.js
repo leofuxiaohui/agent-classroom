@@ -1,5 +1,7 @@
 // The tree and the galaxy share one point cloud. Rotate in 3D and project onto
-// the canvas, using the same projection for the six focusable gift buttons.
+// the canvas, using the same projection for the focusable gift buttons (6 to 12).
+import {TOP} from "./starlight-boxes.js";
+
 const tau = Math.PI * 2;
 const palettes = {
   pine:  ["#138c76", "#21df9a", "#6effd4", "#e0fff3", "#ffdc85", "#ef2344"],
@@ -59,17 +61,22 @@ function cloud() {
   return {points, flakes};
 }
 
-export function scene(canvas, gifts, state) {
+// Where each gift hangs: its height down the tree (0 top, 1 bottom) and its angle around it.
+const PLACES = [[.23,-1.05],[.37,1.35],[.495,-1.66],[.635,.61],[.77,-.82],[.89,1.85],
+                [.30,2.2],[.43,-2.05],[.565,1.75],[.70,-2.6],[.83,2.6],[.6,-.1]];
+
+// paint, when set, draws the boxes for each frame's gift places (starlight-boxes.js) and says where each one is.
+export function scene(canvas, gifts, state, paint) {
   const ctx = canvas.getContext("2d");
   const {points, flakes} = cloud();
-  let width, height, span, center, giftSize, theme, lights, halos, balls;
+  let width, height, span, center, giftSize, theme, lights, halos, balls, ratio = 1;
   let elapsed = 0, spread = 0, last = 0, pending = 0;
   const white = sprite("#fffefa"), gold = sprite("#ffbc45","halo");
 
   function resize() {
     width = canvas.clientWidth;
     height = canvas.clientHeight;
-    const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(3200000 / (width * height)));
+    ratio = Math.min(devicePixelRatio, 2, Math.sqrt(3200000 / (width * height)));
     canvas.width = width * ratio;
     canvas.height = height * ratio;
     ctx.setTransform(ratio,0,0,ratio,0,0);
@@ -170,9 +177,13 @@ export function scene(canvas, gifts, state) {
     glow(halos[1],cx,cy,size*.94,.56*mix,size*.52);
     const radius = Math.min(width*.46, size*1.02);
     const swirl = Math.sin(mix*Math.PI);
+    // Everything on the tree is drawn in layers between the gifts' depths: a gift covers what's behind it and the
+    // lights in front of it glow over it. Lights, garland and baubles share the tree's units for depth (z).
+    const layer = (lo, hi) => {
     for (let i = 0; i < state.density; i++) {
       const p = points[i];
       const z = p.z*cos - p.x*sin;
+      if (z <= lo || z > hi) continue;
       const perspective = 1 / (1 - z*.37);
       const near = Math.max(.1, Math.min(1,.58 + z*2.25));
       const x = (p.x*cos+p.z*sin)*perspective;
@@ -195,6 +206,7 @@ export function scene(canvas, gifts, state) {
         const a = state.angle + t*4.3*tau;
         const z = Math.cos(a);
         const r = t*.373+.012;
+        if (z*r <= lo || z*r > hi) continue;
         const depth = 1/(1-z*r*.37);
         const x = cx + Math.sin(a)*r*size*depth;
         const y = cy + (t-.512 + z*r*.025)*size*depth;
@@ -211,6 +223,7 @@ export function scene(canvas, gifts, state) {
         const a = state.angle + i*2.4;
         if (Math.cos(a)<-.12) continue;
         const z = Math.cos(a)*t*.35, d = 1/(1-z*.37);
+        if (z <= lo || z > hi) continue;
         const x = cx + Math.sin(a)*size*t*.36*d;
         const y = cy + (t-.52+z*.025)*size*d;
         const tint = [5,4,5,3,1][i%5];
@@ -221,21 +234,46 @@ export function scene(canvas, gifts, state) {
         ctx.globalCompositeOperation = "lighter";
       }
     }
+    };
+
+    // Each gift hangs just inside the outer branches at its height, projected exactly as a light there would be.
+    // Gifts 7 to 12 sit across the tree from the first six; only the first state.count show.
+    const few = state.count > 8 ? .88 : 1;
+    const places = gifts.map((button,i) => {
+      const shown = i < state.count;
+      button.hidden = !shown;
+      if (!shown) return {shown};
+      const [h, at] = PLACES[i];
+      const a = state.angle + at;
+      const r = (.394*h + .011) * .8;
+      const z = Math.cos(a)*r;
+      const perspective = 1/(1-z*.37);
+      const limit = cx - giftSize*.62;
+      const x = cx + Math.min(limit, Math.max(-limit, Math.sin(a)*r*size*perspective));
+      const y = cy + (h-.507 + z*.025)*size*perspective;
+      const scale = perspective * Math.max(0,1-mix*2) * few;
+      const lift = button.matches(":hover,:focus-visible,.aim") ? 1.22 : 1;
+      button.style.transform = 'translate('+x+'px,'+y+'px) translate(-50%,-50%) scale('+scale+') rotate('+(Math.sin(a)*9)+'deg)';
+      button.style.zIndex = Math.round(50 + z*100);
+      return {shown, x, y, z, scale, lift, size: giftSize*.56, turn: a, tilt: -Math.sin(a)*.12,
+              shade: .5 + .5*Math.max(0, Math.min(1, .5 + z/r*.6))};
+    });
+    const tiles = tree > 0 ? paint?.(places, ratio) : null;
+    const order = tiles ? places.map((_,i) => i).filter(i => tiles[i]).sort((a,b) => places[a].z - places[b].z) : [];
+    let lo = -Infinity;
+    for (const i of [...order, -1]) {
+      const hi = i < 0 ? Infinity : places[i].z;
+      layer(lo, hi);
+      lo = hi;
+      if (i < 0) continue;
+      const t = tiles[i], p = places[i];
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      ctx.drawImage(t.canvas, t.sx, t.sy, t.s, t.s, p.x - t.d/2, p.y - t.d*TOP, t.d, t.d);
+      ctx.globalCompositeOperation = "lighter";
+    }
     ctx.globalCompositeOperation = "source-over";
     star(cx, cy-size*(.542*tree), Math.max(15,size*.063), elapsed);
-    // Stagger height and angle so gifts remain distinct as they rotate.
-    gifts.forEach((button,i) => {
-      const t = [.23,.37,.495,.635,.77,.89][i];
-      const a = state.angle + [-1.05,1.35,-1.66,.61,-.82,1.85][i];
-      const r = t*.37 + .045;
-      const z = Math.cos(a)*r;
-      const offset = Math.sin(a)*r*size/(1-z*.37);
-      const limit = cx - giftSize*.62;
-      const x = cx + Math.min(limit,Math.max(-limit,offset));
-      const y = cy+(t-.49 + z*.065)*size;
-      const scale = (1 + z*.42) * Math.max(0,1-mix*2);
-      button.style.transform = 'translate('+x+'px,'+y+'px) translate(-50%,-50%) scale('+scale+') rotate('+(Math.sin(a)*9)+'deg)';
-    });
     if (moving) invalidate();
   }
 

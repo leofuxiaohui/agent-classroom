@@ -1,5 +1,4 @@
-// The two holiday tools share one illustration catalog. Card links carry only
-// the selections. A downloaded card embeds its own illustrations for offline play.
+// Links carry only the selections. A downloaded card embeds its own illustrations for offline play.
 const CardGallery = (() => {
   "use strict";
   const catalog = JSON.parse(document.getElementById("card-gallery").textContent);
@@ -9,13 +8,13 @@ const CardGallery = (() => {
   const illustrated = trees.slice(0,7);
   const retired = trees.slice(7);
   function treeImage(index) {
-    return index>=24 ? retired[index-24] : illustrated[index-5];
+    return index>=CardArt.forests.length ? retired[index-CardArt.forests.length] : illustrated[index-5];
   }
   const pieces = Object.fromEntries(stickers.map(item => ["p-"+item.id,item]));
   const library = document.querySelector("#art-library svg");
   // Keep artwork in the same coordinate system as the original paper cuts.
   // Install once after the blank offline template has been captured.
-  const ornaments = [...PaperOrnaments,...CardTrimmings,...WoodlandOrnaments];
+  const ornaments = [...PaperOrnaments,...CardTrimmings,...NorthPoleOrnaments,...WoodlandOrnaments];
   for (const {id,cat,label,size,ratio} of ornaments) {
     pieces[id] = {cat,label,w:size/330,ratio};
   }

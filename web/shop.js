@@ -127,15 +127,20 @@
     const dress = () => {
       const launch = document.getElementById("cl-launch"), face = launch?.querySelector(".face");
       if (!pen || !face) return;
+      const current = pen.querySelector(".face img"), next = face.querySelector("img");
+      if (current && next) {
+        pennyPortrait(current, next.getAttribute("src"), !matchMedia("(prefers-reduced-motion: reduce)").matches);
+        return;
+      }
       pen.innerHTML = face.outerHTML + (launch.querySelector(".cl-on")?.outerHTML || "");
       pen.hidden = false;
     };
     pen?.addEventListener("click", () => document.getElementById("cl-launch")?.click());
-    // The chat draws its bubble after this file runs, and redraws it as it opens and shuts: follow it.
+    // Follow the chat button when it opens, closes or falls asleep.
     addEventListener("load", () => {
       dress();
       const launch = document.getElementById("cl-launch");
-      if (launch) new MutationObserver(dress).observe(launch, { childList: true });
+      if (launch) new MutationObserver(dress).observe(launch, { childList: true, attributeFilter: ["data-pose"] });
     });
     // Once the page's own Add button has gone by, up off the screen: the first screen is the picture, the name and
     // the price, with no bar saying the price again over your color (the iOS Simulator pass, 2026-12-18). Below it

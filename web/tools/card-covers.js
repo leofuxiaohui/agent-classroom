@@ -450,6 +450,256 @@ function cardCovers({arch, text, use, gradient, shine, repeat}) {
     ${border(9,"#f2bd58")}${border(14,"#ffd782","1 6")}`;
   }
 
+  // In the landscape covers the same cut edge becomes a distant treeline,
+  // a stand of trees in mist, or individual boughs carrying the weight of snow.
+  function forest(id) {
+    const boughs = `M0-109L-2-95 -4-93 -3-93 -6-87 -2-89Q-5-81-9-80L-5-80 -9-75 -3-77
+      Q-5-72-12-69L-9-69 -13-65 -7-66 -12-62 -2-66Q-6-60-18-55L-13-55 -16-52 -9-53 -13-49 -4-53
+      Q-8-46-19-43L-16-42 -21-38 -13-40 -16-36 -5-40Q-11-33-24-31L-21-29 -26-26 -16-27 -20-23 -5-29
+      Q-11-23-25-20L-23-18 -32-14 -21-15 -24-11 -12-15 -16-12 -4-16 -5-13 0-16Z`;
+    return `<defs>
+      <path id="${id}-branch" d="${boughs}"/>
+      <path id="${id}-cap" d="M0-105L-4-93 -3-93 -6-87 0-91M-1-82L-8-80 -5-80 -9-75 -2-77
+        M-3-70L-11-69 -10-68 -14-65 -6-66M-4-56Q-12-56-18-55L-14-54 -17-52 -8-53
+        M-3-46L-19-43 -17-42 -22-38 -12-40M-7-32L-24-31 -21-29 -26-26 -16-27
+        M-12-20L-26-20 -24-18 -32-14 -20-15"/>
+      <g id="${id}-fir">
+        <path d="M-2 0L0-103 2 0Z"/>
+        <use href="#${id}-branch"/><use href="#${id}-branch" transform="translate(0 -4) scale(-.94 .95)"/>
+      </g>
+      <g id="${id}-iced">
+        <use href="#${id}-fir"/>
+        <use href="#${id}-cap" fill="#fcfcf4" opacity=".85"/>
+        <use href="#${id}-cap" transform="translate(0 -4) scale(-.94 .95)" fill="#dce5ed" opacity=".6"/>
+      </g>
+    </defs>`;
+  }
+  function wood(id,ink,trees,type="fir") {
+    return `<g fill="${ink}">${trees.map(([x,y,h,w=h])=>
+      `<use href="#${id}-${type}" transform="translate(${x} ${y}) scale(${w} ${h})"/>`).join("")}</g>`;
+  }
+
+  function winterStag(id) {
+    return `<defs>
+      <linearGradient id="${id}-dawn" x2="0" y2="1">
+        <stop stop-color="#244351"/><stop offset=".27" stop-color="#719b9f"/>
+        <stop offset=".54" stop-color="#e1ddd0"/><stop offset="1" stop-color="#f6f5ec"/>
+      </linearGradient>
+      <radialGradient id="${id}-light">
+        <stop stop-color="#ffdfa6"/><stop offset="1" stop-color="#f9dc97" stop-opacity="0"/>
+      </radialGradient>
+      ${gradient(id+"-hide","#a16840","#402f2e")}
+      ${gradient(id+"-snow","#c8d9d8","#fcf8ed")}
+    </defs>
+    <path d="${arch()}" fill="url(#${id}-dawn)"/>
+    <circle cx="157" cy="218" r="122" fill="url(#${id}-light)"/>
+    <circle cx="157" cy="218" r="76" fill="#fff2cd"/>
+    <path fill="#f2e9d0" d="M78 234Q125 228 156 232T255 229Q208 236 155 234T78 234"/>
+    ${forest(id)}
+    <path d="M0 199Q47 213 118 262T253 238Q321 191 360 186V368H0Z" fill="#aec1ba"/>
+    ${wood(id,"#93ada9",Array.from({length:24},(_,i)=>[16*i,282+Math.round(19*Math.sin(i*.18)),[.38,.59,.53,.32,.64][i%5],.4]))}
+    <path fill="#d8e0d9" d="M0 251Q58 254 155 286Q264 242 360 240V370H0Z"/>
+    ${wood(id,"#759895",[[10,337,1.8],[53,320,1.2,.88],[83,313,.74],[99,320,.59],[113,332,.75],[260,304,.68],[286,328,1.08,.8],[314,310,1.4],[332,292,.78]])}
+    <path fill="#ccd9d4" d="M0 291Q131 346 239 294T360 278V427H0Z"/>
+    ${wood(id,"#466f70",[[0,340,1.28],[51,360,1.25],[73,358,.84],[280,354,.83],[310,331,1.57],[352,336,1.15]])}
+    <path d="M0 354Q82 311 157 332T360 303V480H0Z" fill="#f7f6eb"/>
+    ${wood(id,"#224852",[[26,388,2.1,1.74],[342,382,2.24,1.78],[307,388,1.01,.89]],"iced")}
+    <path fill="url(#${id}-snow)" d="M0 355Q155 329 360 374V480H0Z"/>
+    <path fill="#fcfbf2" d="M0 355Q81 331 289 360Q94 340 0 385"/>
+    <path fill="#93b2b3" opacity=".67" d="M110 380L224 375 175 381 293 379 347 398 184 391 232 389 111 391 149 386Z"/>
+    <g transform="translate(0 135)">${snow(135,360,235)}</g>
+
+    <g fill="#422f2a">
+      <path d="M144 298Q171 307 177 323L184 341Q181 362 188 379L182 378 176 348Q162 316 144 314Z"/>
+      <path d="M206 293L217 332 228 346 212 378 206 381 213 381 235 345Q223 323 243 307L237 288Z"/>
+      <path d="M122 201C114 182 95 182 96 147Q100 159 103 161Q103 149 110 141Q106 156 108 166
+        Q115 178 121 177Q114 166 121 155Q119 177 132 186L140 202Z"/>
+      <path d="M146 207Q144 192 136 185Q122 167 134 139Q131 160 137 168Q138 153 148 144Q140 158 141 173
+        Q151 180 163 174Q177 164 180 139Q183 154 177 167Q196 165 204 144Q205 157 197 164
+        Q218 156 223 137Q223 156 211 164Q226 159 234 147Q233 163 209 169C194 174 178 172 164 182
+        Q151 190 153 211Z"/>
+      <path d="M123 206Q101 197 109 180Q108 191 119 194L137 199ZM130 201Q126 191 134 176Q136 193 145 200Z"/>
+      <path d="M134 205Q122 188 110 190Q115 205 132 209M144 203Q155 189 173 191Q164 208 146 206Z"/>
+    </g>
+    <path fill="url(#${id}-hide)" d="M88 204L110 204Q123 193 145 199Q154 207 159 222
+      C174 270 205 254 239 263Q254 265 265 281L261 282 254 276C261 298 249 312 258 335
+      L245 376 239 385H248L251 378 265 336Q257 321 260 297Q252 316 224 315
+      Q202 309 168 322L157 336 137 344 114 366 107 366 109 359 114 360 132 338 141 332
+      Q148 322 148 312C140 300 135 286 137 258L134 263 133 250 130 254Q124 240 125 221
+      L105 221 90 214Z"/>
+    <path fill="#d79650" d="M96 205H110Q123 193 145 199Q154 210 155 213Q139 197 124 203L111 209Z
+      M162 231C188 273 218 247 250 267C216 253 180 277 162 231"/>
+    <path fill="#edc78a" d="M154 200Q163 193 170 193Q162 202 154 200M255 276Q263 287 253 304L250 293Z"/>
+    <path fill="#efe5cc" d="M91 214Q109 220 121 214L117 218 130 216Q128 225 137 236Q132 235 129 232L132 242Q125 235 125 221L104 222Z"/>
+    <path fill="#452e2a" d="M124 214Q143 216 146 204Q144 216 124 214M149 251Q144 279 169 301
+      L154 323 143 331 148 311Q134 288 149 251M181 305Q193 310 210 304L208 309 218 308 209 314
+      172 320 184 315 172 309Z"/>
+    <path fill="#251f21" d="M87 204L90 202 99 205 95 213 89 212ZM119 207Q124 202 130 206Q124 211 119 207"/>
+    <circle cx="123" cy="206" r="1.1" fill="#fff3d7"/>
+    <g fill="#fffcf2" opacity=".88">
+      <circle cx="182" cy="301" r="1.6"/><circle cx="216" cy="279" r="1.2"/><circle cx="164" cy="259" r="1"/>
+      <circle cx="150" cy="234" r="1.2"/><circle cx="252" cy="317" r="1.2"/><circle cx="155" cy="286" r="1"/>
+    </g>
+    <path fill="#fffdf4" d="M0 367Q106 399 310 383Q252 390 171 396Q47 404 0 392"/>
+    <path fill="#fbfcf4" d="M360 359Q308 367 253 385Q312 378 360 389Z"/>
+    ${border(10,"#dfbc81")}`;
+  }
+
+
+  function evergreen(id) {
+    // A cut sprig is made of two rows of tapered needles, with a little
+    // curvature and a paler tip on the lit side. Reuse it for the side shoots.
+    const twig = (x,y,angle,s) =>
+      `<use href="#${id}-twig" transform="translate(${x} ${y}) rotate(${angle}) scale(${s})"/>`;
+    const leaves = (x,y,angle,s) =>
+      `<use href="#${id}-leaves" transform="translate(${x} ${y}) rotate(${angle}) scale(${s})"/>`;
+    const fruit = (x,y,s=1) =>
+      `<use href="#${id}-berries" transform="translate(${x} ${y}) scale(${s})"/>`;
+    const sprig = `<g id="${id}-twig">
+      <path fill="#705239" d="M-1 0L0-82 1 0Z"/>
+      ${repeat(17,i=>{
+        const y=11+4*i, w=Math.min(17,6+(16-i)*2)+(i*5)%4;
+        return `<path d="M0-${y}q-${w-6}-6 -${w}-19Q-6-${y+13} 0-${y+4}" fill="${["#487364","#315844","#214637"][i%3]}"/>
+          <path d="M0-${y}q${w-8}-8 ${w-3}-19Q8-${y+9} 0-${y+3}" fill="${["#839976","#5f8869","#487364"][i%3]}"/>`;
+      })}
+      <path stroke="#cfb66f" opacity=".6" d="M0-11V-82"/>
+      <path fill="#356855" d="M0-75Q-6-85 0-99Q5-85 0-75"/>
+    </g>`;
+    const cone = `<g id="${id}-cone">
+      <path fill="#583320" d="M0 0C-22-3-23-54 0-59C22-53 22-1 0 0"/>
+      ${repeat(7,i=>{
+        const n=[1,2,3,4,3,2,1][i],y=-49+i*8;
+        return repeat(n,j=>`<path transform="translate(${(j-(n-1)/2)*9} ${y})" fill="url(#${id}-scale)"
+          d="M0 0Q-4-11-8-15Q0-19 8-15Q5-6 0 0"/>`);
+      })}
+    </g>`;
+    const ribbon = `<g transform="translate(180 320) rotate(-4)">
+      <path fill="#861f30" d="M-4-3C-32 26-22 47-71 63L-54 67 -54 77Q-6 60 0 7Z"/>
+      <path fill="#bf4851" d="M-55 66C-25 53-26 25-3 0Q-12 46-55 66"/>
+      <path fill="url(#${id}-silk)" d="M-4-4C18 37 24 67 71 75L67 64 84 57C41 58 29 16 4-6Z"/>
+      <path fill="#872332" d="M8 2C16 24 42 55 70 57Q25 53 8 2"/>
+      <path fill="#752432" d="M0-5C-24-23-60-4-69 6Q-45 34 4 4
+        M0-4C49-27 79-20 82 3Q55 21 0 5"/>
+      <path fill="url(#${id}-silk)" d="M1 0C-48-43-73-29-71 4C-62 24-57-14-6 6Z
+        M1-1C51-58 78-36 84-1C78 15 49-22 7 6Z"/>
+      <path fill="#e37360" d="M-62-19Q-35-32-6-2Q-46-24-62-19M18-11Q48-41 67-25Q47-33 18-11"/>
+      <path fill="#91212d" d="M-7-2Q-22-4-31-13Q-14-10-7-2M10-2L34-17Q25-6 10-2"/>
+      <path fill="url(#${id}-silk)" d="M-10-11Q-2-14 10-9Q14 2 8 11Q-2 14-10 9Q-15-4-10-11"/>
+      <path fill="#f3ad80" d="M-7-9L-3-10Q-6-5-6 6Q-10-4-7-9"/>
+    </g>`;
+    return `<defs>
+      ${gradient(id+"-ivory","#fffcf2","#f1e3c9")}
+      ${gradient(id+"-sage","#8a9f79","#1d5142")}
+      ${gradient(id+"-scale","#dca462","#6a3a20")}
+      ${gradient(id+"-silk","#cc5450","#8e162e")}
+      <radialGradient id="${id}-red" cx=".32" cy=".25" r=".75">
+        <stop stop-color="#f28d61"/><stop offset=".5" stop-color="#cb3d2f"/><stop offset="1" stop-color="#951a22"/>
+      </radialGradient>
+      ${sprig}${cone}
+      <g id="${id}-leaves">
+        <path fill="#877444" d="M0 0Q-10-51 1-84Q-7-48 2 1"/>
+        ${[[0,-70,13],[-4,-52,-36],[-5,-39,53],[-5,-21,-54],[-2,-10,62]].map(([x,y,r])=>
+          `<g transform="translate(${x} ${y}) rotate(${r})">
+            <path d="M0 0Q-27-20 1-52Q21-20 0 0" fill="url(#${id}-sage)"/>
+            <path d="M0 0Q-2-25 1-52Q21-20 0 0" fill="#174c42" opacity=".34"/>
+            <path d="M0 0Q-2-25 1-48" fill="none" stroke="#dfbe72" stroke-width=".8"/>
+          </g>`).join("")}
+      </g>
+      <g id="${id}-berries">
+        <path stroke="#75412b" stroke-width="1.7" fill="none" d="M0 14L-4-19M0 7L15-10M0 2L-15-8M-1-7L7-27"/>
+        ${[[-5,-19,7],[6,-25,6.5],[14,-10,7.2],[-17,-10,7],[-5,-7,6.5],[6,-1,8],[-9,3,7]].map(([x,y,r],i)=>
+          `<g transform="translate(${x} ${y})"><circle fill="url(#${id}-red)" r="${r}"/>
+            <circle cx="${2-i%4}" cy="-4" r="1.2" fill="#642322"/><circle cx="-3" cy="-2" r="1" fill="#fff4d5"/></g>`).join("")}
+      </g>
+    </defs>
+    <path d="${arch()}" fill="url(#${id}-ivory)"/>
+    ${border(10,"#b89356")}${border(14,"#d9c7a4")}
+    <circle cx="180" cy="258" r="114" fill="none" stroke="#c09d60"/>
+    <path d="M194 383L147 184M160 379L214 191M175 384L184 202M191 381L106 248" stroke="#8b6043" stroke-width="3.4"/>
+    ${leaves(178,302,-51,1.18)}${leaves(177,303,29,1.34)}
+    ${twig(179,323,-6,1.35)}${twig(163,245,-31,1.1)}${twig(168,239,5,1.09)}
+    ${twig(177,318,-41,1.24)}${twig(140,273,-46,1.17)}${twig(129,260,-78,.99)}
+    ${twig(177,321,46,1.26)}${twig(218,275,34,1.16)}${twig(231,265,72,1.06)}
+    ${leaves(170,321,-70,1.02)}${leaves(177,320,66,1.22)}
+    ${fruit(125,230,1.1)}${fruit(200,188,.9)}${fruit(262,256,1.11)}
+    ${twig(182,307,7,.98)}${twig(182,319,-17,.83)}
+    <use href="#${id}-cone" transform="translate(167 304) rotate(-32) scale(1.31)"/>
+    <use href="#${id}-cone" transform="translate(191 304) rotate(27) scale(1.2)"/>
+    ${fruit(122,293,.93)}${fruit(183,301,1.1)}
+    ${ribbon}`;
+  }
+
+
+  function snowCottage(id) {
+    const window = (x,y,r) => `<g transform="translate(${x} ${y}) scale(${r})">
+      <circle r="35" fill="url(#${id}-glow)"/>
+      <path fill="url(#${id}-hearth)" stroke="#f5d8b4" stroke-width="2" d="M-11-15H11V15H-11Z"/>
+      <path stroke="#76474b" stroke-width="1.8" d="M0-15V15M-11-4H11M-11 6H11"/>
+      <path stroke="#fff8f0" stroke-width="4" stroke-linecap="round" d="M-13 17H13"/>
+    </g>`;
+    return `<defs>
+      <linearGradient id="${id}-sky" x2="0" y2="1">
+        <stop stop-color="#302e50"/><stop offset=".33" stop-color="#806985"/>
+        <stop offset=".5" stop-color="#f6b498"/><stop offset=".65" stop-color="#ffe4ae"/>
+      </linearGradient>
+      <radialGradient id="${id}-glow">
+        <stop stop-color="#ffcd76" stop-opacity=".9"/><stop offset="1" stop-color="#ff9c56" stop-opacity="0"/>
+      </radialGradient>
+      ${gradient(id+"-snow","#aab2d2","#fff5eb")}
+      ${gradient(id+"-hearth","#fffac6","#ffad4d")}
+      ${gradient(id+"-home","#773939","#c16a42")}
+    </defs>
+    <path d="${arch()}" fill="url(#${id}-sky)"/>
+    <path d="M0 181Q99 184 170 203Q49 189 0 192M318 177Q228 189 176 216Q243 191 318 177M360 192L264 218 360 198" fill="#f6bbad" opacity=".5"/>
+    <circle cx="111" cy="169" r="46" fill="url(#${id}-glow)"/>
+    <circle cx="111" cy="169" r="21" fill="#ffefbf"/>
+    ${stars("#fffbe6",[[77,149,3],[142,127,4],[202,167,3],[270,145,4],[304,170,3]])}
+    <path fill="#aa8291" d="M0 216L50 248 104 227 185 269 217 248 267 256 323 221 360 223V343H0Z"/>
+    <path fill="#8f7790" d="M0 208L168 269 360 209V345H0Z"/>
+    ${forest(id)}
+    ${wood(id,"#675d79",Array.from({length:19},(_,i)=>[20*i,279+Math.round(32*Math.sin(i*.18)),[.55,.74,.41,.61][i%4],.45]))}
+    <path fill="#c4bdd2" d="M0 261Q141 321 360 258V373H0Z"/>
+    ${wood(id,"#46415c",[[33,309,1.3],[68,311,.76],[94,304,1.03],[124,302,.8],[260,300,1.11],[303,299,.92],[327,314,1.73]])}
+    <path fill="#fcf2e5" d="M0 292Q69 315 202 295T360 301V385H0Z"/>
+    ${wood(id,"#30324d",[[27,366,2.03,1.7],[72,338,1.16],[290,337,1.16,.89],[334,354,1.94,1.48]],"iced")}
+    <path fill="url(#${id}-snow)" d="M0 329Q112 301 232 323T360 319V480H0Z"/>
+
+    <path fill="#fff4e6" opacity=".55" d="M230 186C221 167 273 180 259 159S242 142 275 122C246 146 263 149 268 162C277 179 241 171 230 186"/>
+    <path fill="url(#${id}-home)" d="M106 334V269L153 215H243L271 260V329L200 340Z"/>
+    <path fill="#672f35" d="M198 266H271V329L198 340Z"/>
+    <path fill="#4a2b38" d="M106 283V268L153 217H247L276 266V290H198V284L152 236Z"/>
+    <path fill="#a55040" d="M218 234V184H241V234"/>
+    <path fill="#66303a" d="M231 184V234H241V184Z"/>
+    <path stroke="#fff1e3" stroke-width="6" stroke-linecap="round" d="M216 185H243"/>
+    <path fill="#302d43" d="M86 272L148 208H238L283 268V277H193L149 222L86 282Z"/>
+    <path fill="#ddd9e6" d="M148 209L237 210L281 268H197Z"/>
+    <path fill="#fff6eb" d="M88 261L140 205Q144 200 157 202H230Q243 202 249 214L283 261
+      C264 277 240 254 226 261S201 273 192 261L149 219L100 273Q80 283 88 261"/>
+    <path fill="#b5b5d0" d="M195 268Q228 248 244 251Q226 246 195 268M238 262L273 260L252 247Z"/>
+    <path d="M142 341V295Q142 278 154 278Q166 278 166 295V341" fill="#2f353c" stroke="#f9cb8c" stroke-width="3"/>
+    <path d="M145 293Q154 270 163 293Z" fill="#ffe9a4"/>
+    <circle cx="154" cy="306" r="7" fill="none" stroke="#758359" stroke-width="4"/>
+    <path fill="#d54338" d="M149 296L154 298 159 296V302L154 300 149 302Z"/>
+    <circle cx="161" cy="318" r="1.5" fill="#faca5d"/>
+    ${window(123,304,.85)}${window(183,304,.85)}${window(151,255,.65)}
+    ${window(216,303,.9)}${window(253,301,.9)}
+    <path d="M210 245H251V264H210Z" fill="#853e3f"/>
+    <path d="M206 249L224 226H242L259 248H243L225 233L206 254Z" fill="#393449"/>
+    <path stroke="#fff1dd" stroke-width="6" fill="none" stroke-linecap="round" d="M206 247L224 226H242L256 244"/>
+    ${window(225,249,.55)}
+    <path d="M206 264H253" stroke="#fff6f0" stroke-width="4" stroke-linecap="round"/>
+    <path fill="#fbf5f2" d="M0 325Q77 317 152 335Q226 331 268 323T360 345V374H0Z"/>
+    <path fill="url(#${id}-snow)" d="M0 334Q59 320 154 339Q307 319 360 349V480H0Z"/>
+    <path fill="#ffddab" opacity=".7" d="M115 327L103 345 137 333 132 329M174 332L206 348 187 330M208 332L250 349 225 329M243 328L277 338 255 326"/>
+    <path d="M154 335C229 351 84 358 103 406C34 363 223 358 154 335" fill="#898bab" opacity=".72"/>
+    <path d="M0 371Q72 378 140 419Q46 390 0 406M360 354Q257 366 187 413Q291 376 360 393" fill="#fff6ec"/>
+    ${wood(id,"#272d46",[[57,375,.84],[308,376,1.02],[346,384,1.36]],"iced")}
+    <path fill="#e5e5ef" d="M274 373Q307 352 360 361V379Q309 367 274 373M0 384Q50 353 92 367Q53 365 0 384"/>
+    <g transform="translate(0 130)">${snow(116,358,258)}</g>
+    ${border(10,"#dcbf94")}`;
+  }
+
+
   return [
     edition("Peppermint","mint","#a41435","#b4782f",peppermint),
     edition("Gold star","star","#fff3ca","#f7c15f",goldStar),
@@ -458,6 +708,10 @@ function cardCovers({arch, text, use, gradient, shine, repeat}) {
     edition("Snow globe","globe","#fff3d8","#ffc673",globe),
     edition("Gingerbread","cottage","#a02236","#bf593c",gingerbread),
     edition("Polar night","polar","#fff5d5","#ffc975",polarNight,"#154467"),
-    edition("Nutcracker","soldier","#ffecbc","#ffc975",nutcracker)
+    edition("Nutcracker","soldier","#ffecbc","#ffc975",nutcracker),
+    edition("Winter stag","stag","#fff9e8","#e5c683",winterStag,"#2a484e"),
+    edition("Evergreen","wintergreen","#294e45","#ad754b",evergreen),
+    edition("Cottage","haven","#fff7e9","#edc67e",snowCottage,"#464160"),
+    ...keepsakeCovers({edition,border,pair,stars,snow,gradient,repeat,shine})
   ];
 }

@@ -22,7 +22,8 @@ const CardArt = (() => {
     ["Juniper", "#8bd4d4", "#318797", "#105265", "#d6ffff"],
     ...gallery.trees.map(tree=>[tree.label]),
     ...CardStoryTrees.names.map(name=>[name]),
-    ...CardAtelierTrees.names.map(name=>[name])
+    ...CardAtelierTrees.names.map(name=>[name]),
+    ...WinterTrees.names.map(name=>[name])
   ];
   const papers = [
     ["Ivory", "#fff6df", "#fbe1bb", "#992b3e", "#c68832"],
@@ -45,16 +46,29 @@ const CardArt = (() => {
     ["Candy floss", "#ffddd4", "#ee91a7"], ["Mint", "#daefe1", "#80bdb1"],
     ["Twilight", "#524762", "#241934"], ["Honey", "#fff1b9", "#f8b785"],
     ["Lilac", "#f6dcfb", "#b39ad5"], ["Sky", "#d7ecff", "#84b6e3"],
-    ...CardBackdrops
+    ...CardBackdrops, // Original prints, still used by saved cards.
+    ...CardSeasons
   ];
-  const darkScene = i => [2,7,8].includes(i);
+  // The caption and signature sit near the bottom, over the water or snow.
+  const darkScene = i => [2,7,8,10,12,13,14,16].includes(i);
   const snowSizes = [.55,1,1.85];
-  // Cache the miniature and editor backgrounds. The player uses the same drawing.
-  const backgrounds = scenes.map(([,sky,horizon,art])=>{
-    const drawing = art && `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 700" preserveAspectRatio="none">${art}</svg>`;
-    const layer = drawing ? `url("data:image/svg+xml,${encodeURIComponent(drawing)}") center/100% 100% no-repeat,` : "";
-    return layer+`linear-gradient(145deg,${sky},${horizon})`;
+  // A transparent evening print shades the sky and adds the lights painted
+  // for this particular landscape. Editor and player fade in the same print.
+  const evenings = scenes.map(([, , , , lights],i)=>{
+    if (!lights) return "";
+    const dark = [13,14,16].includes(i); // The canal has dark water but a bright sky.
+    return `<defs><linearGradient id="dusk-veil" x2="0" y2="1">
+      <stop stop-color="#08132f" stop-opacity="${dark ? .57 : .81}"/>
+      <stop offset=".55" stop-color="${i===14?"#2f0c26":"#25193d"}" stop-opacity="${dark ? .34 : .52}"/>
+      <stop offset="1" stop-color="#08162f" stop-opacity="${dark ? .57 : .69}"/>
+    </linearGradient></defs><path fill="url(#dusk-veil)" d="M0 0H800V700H0Z"/>${lights}`;
   });
+  function backgroundLayer(art) {
+    const drawing = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 700" preserveAspectRatio="none">${art}</svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(drawing)}") center/100% 100% no-repeat`;
+  }
+  const backgrounds = scenes.map(([,sky,horizon,art])=>
+    (art ? backgroundLayer(art)+"," : "")+`linear-gradient(145deg,${sky},${horizon})`);
   const fonts = [
     ["Script", "'Snell Roundhand', 'Brush Script MT', 'Apple Chancery', 'URW Chancery L', Georgia, serif"],
     ["Classic", "Georgia, 'Times New Roman', serif"],
@@ -63,7 +77,8 @@ const CardArt = (() => {
   const garlands = [
     ["Warm white", "#fffed9"], ["Multicolor", "#ff6457", "#6ef4df", "#ffdc62", "#ffc1e0"], ["Gold stars", "#ffdd7a"],
     ["Holly red","#ff3155","#ff8091"], ["Pearls","#fff9e8","#f1dfba"], ["Pom-poms","#ff8a9f","#7bd9c0","#ffdb7c","#fff4d7"],
-    ["Star drops","#ffc341","#fff1b0"], ["Icicles","#c0faff","#f4ffff","#8cd8ff"], ["No string"]
+    ["Star drops","#ffc341","#fff1b0"], ["Icicles","#c0faff","#f4ffff","#8cd8ff"], ["No string"],
+    ["Lanterns","#ffac58","#ff8052","#ffda8e"], ["Snowdrops","#fffde4","#c0f6d7"], ["Moonlight","#ffe292","#fffae3"]
   ];
   const escape = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const svg = (s, box = "0 0 360 480") => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="100%" height="100%">${s}</svg>`;
@@ -153,6 +168,7 @@ const CardArt = (() => {
   function fir(index, id, only = null) {
     if (index>=12 && index<18) return CardStoryTrees.draw(index-12,id,tiers,only);
     if (index>=18 && index<24) return CardAtelierTrees.draw(index-18,id,tiers,only);
+    if (index>=24 && index<forests.length) return WinterTrees.draw(index-24,id,tiers,only);
     if (index>=5) {
       const url = gallery.source(gallery.treeImage(index).src);
       return `<image x="40" y="116" width="280" height="296" preserveAspectRatio="none" href="${url}"/>`;
@@ -219,9 +235,39 @@ const CardArt = (() => {
     return `<defs>${gradient(id,dark,mid)}</defs>${trunk}${branches}`;
   }
 
+  // Wider pendants need a little extra breathing room at the crown of a tree.
+  const bulbCount = (kind,row) => kind>=9 ? 3+4*row : (6+4*row)*(kind===4 ? 2 : 1);
+  // The paper preview and moving canvas use the very same brass fittings,
+  // silhouettes and glass highlights. Each pair is a fill and an SVG path.
+  function pendant(kind,odd,on,color) {
+    const foil = on ? "#ffe4a2" : "#bc8e53", light = on ? "#fffde6" : "#e6d4aa";
+    const hook = [foil,"M-.65 0H.65V5H-.65Z"];
+    if (kind===9) return [
+      hook, ["#954027","M-3 3H3V5C9 7 8 15 3 16H-3C-8 15-9 7-3 5Z"],
+      [on ? color : "#b94734","M-3 5H3C8 7 8 13 3 15H-3C-8 13-8 7-3 5Z"],
+      [on ? "#ffed9e" : "#d56846","M-.6 5H.6Q5 10 .6 15H-.6Q-5 10-.6 5"],
+      ["#76281c70","M-6 8Q0 9 6 8V8.8Q0 10-6 8.8ZM-6 11Q0 12 6 11V11.8Q0 13-6 11.8Z"],
+      [foil,"M-3.5 3H3.5V5H-3.5ZM-3 15H3V17H-3ZM0 16L1.3 21H-1.3Z"]
+    ];
+    if (kind===10) return [
+      hook, ["#659f88","M0 6Q-6 7-8 1Q-1 1 0 6Q1 0 8 2Q6 7 0 6Z"],
+      [foil,"M0 9A1.5 3 0 1 0 .01 9"],
+      [on ? color : "#a9c5b9","M0 4C-5 4-4 10-7 14Q-4 16-1 13Q3 16 7 14C4 10 5 4 0 4Z"],
+      [light,"M0 4C-3 7-2 11-3 14L0 17L3 14C2 11 3 6 0 4Z"],
+      [foil,"M-2 4Q0 2 2 4L0 7Z"]
+    ];
+    if (odd) return [hook,[foil,"M0 3L2 8L7 10L2 12L0 17L-2 12L-7 10L-2 8Z"],
+      [light,"M0 5L.7 10L0 14L-1 10Z"]];
+    return [hook,[on ? color : "#c49358","M3 3A7.5 7.5 0 1 0 7 14C-1 17-4 7 3 3Z"],
+      [light,"M-4 7Q-7 14 1 17Q-6 17-4 7M4 5L5 8L8 9L5 10L4 13L3 10L.5 9L3 8Z"]];
+  }
   function bulb(kind,i,on,small=false) {
     const colors = garlands[kind];
     const color = on ? colors[1+i%(colors.length-1)] : "#d78e43";
+    if (kind>=9) {
+      const halo = on ? `<circle cy="10" fill="${color}" r="${small?9:12}" opacity=".24"/>` : "";
+      return halo+pendant(kind,i%2,on,color).map(([fill,d])=>`<path fill="${fill}" d="${d}"/>`).join("");
+    }
     if (kind>=3) {
       const shape = [
         '<ellipse cy="8" rx="4" ry="6"/><ellipse cy="6" cx="-1" rx="1" ry="2" fill="white"/>',
@@ -255,7 +301,10 @@ const CardArt = (() => {
     20: [[197,41,11],[274,77,18],[349,101,24]], // Quilt
     21: [[207,43,11],[274,76,18],[359,102,24]], // Glass
     22: [[202,46,11],[284,83,18],[339,112,24]], // Cranes
-    23: [[212,40,11],[274,79,18],[365,105,20]]  // Porcelain
+    23: [[212,40,11],[274,79,18],[365,105,20]], // Porcelain
+    24: [[191,28,21],[275,71,22],[365,111,13]], // Forest fir
+    25: [[191,28,21],[275,63,22],[373,108,12]], // Silver spruce
+    26: [[186,23,21],[275,72,28],[365,111,15]]  // Nordic pine
   };
   function strands(tree,folded=false) {
     if (fitted[tree]) return fitted[tree];
@@ -266,7 +315,7 @@ const CardArt = (() => {
     return `<defs><radialGradient id="glow"><stop stop-color="#fffcc0"/><stop offset=".35" stop-color="#ffcf55" stop-opacity=".6"/><stop offset="1" stop-color="#ffae39" stop-opacity="0"/></radialGradient></defs>` +
       (kind===8?"":strands(tree).map(([y,w,dy],k) => {
         const wire = `M${180-w} ${y-dy}q${w} ${dy*2} ${2*w} 0`;
-        const n = (6+4*k)*(kind===4 ? 2 : 1);
+        const n = bulbCount(kind,k);
         return `<path d="${wire}" stroke="#573618" stroke-width="2.6" fill="none"/><path d="${wire}" stroke="#fed285" stroke-width="1.4" fill="none"/>` +
           repeat(n,i=>{
             const t = (i+.5)/n*2-1, x = Math.round(180+w*t), b = Math.round(y-dy*t*t);
@@ -341,5 +390,6 @@ const CardArt = (() => {
     return repeat(35, i => shine((i*167+13)%596, (i*i*31+5*i+44)%548, [4,7,11,3,6][i%5], "#fffaf1"));
   }
   return {stickers,forests,papers,scenes,fonts,garlands,svg,paper,fir,ornaments,lights,cover,sparkles,tiers,strands,
-    covers,classic,isGift,isStar,isStrand,hasLit,maxSize,swatch,bulb,ready:gallery.ready,backgrounds,darkScene,snowSizes};
+    covers,classic,isGift,isStar,isStrand,hasLit,maxSize,swatch,bulb,ready:gallery.ready,backgrounds,darkScene,snowSizes,
+    evenings,backgroundLayer,bulbCount,pendant};
 })();

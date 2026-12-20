@@ -54,41 +54,43 @@
   // Penny floats at the top of the chat, over the conversation, with a pill under her that says what she's doing. Each
   // pose is a cut-out picture, web/art/penny/<pose>.webp, with a little motion (style.css). She knows only what this
   // page knows, so the pose follows what the page can see:
-  //   idle, between turns: wave, peek, the headset check and sleep. Glance also fits a live mic and a handoff.
+  //   idle, between turns: peek, then sleep. The headset check is for a live mic or a handoff.
   //   working, while /api/chat runs the loop: thinking at first (the model reads your message), then a guess from your
   //     words at what she'll look up (guess() below), meditating if it takes a while, and wonder if it goes wrong.
   //   done, for a few seconds after an answer: what the loop did, from its tools and sources: celebrate (the cart),
   //     thumbs-up (your orders), bulb-wave (the help center), star or wave (an answer of her own).
   // A pose that says what she did always means it. Where a pose means nothing in particular, she varies it (NEUTRAL):
-  // a plain answer, the guess for "anything else", and now and then while she rests, a few seconds of star or glance.
+  // plain replies in text or voice, and the guess for "anything else". No random poses while idle.
   // Every few seconds she blinks: a <pose>-blink.webp frame shows for a moment. A pose listed in LOOPS plays
   // web/art/penny/<pose>.mp4 instead, a short video that loops (web/art/penny/README.md); if it won't play, the picture stays.
   const IDLE = ["wave", "peek", "glance", "doze", "celebrate", "thumbs-up", "bulb-wave", "star"];  // resting, or just done
   const WORKING = ["thinking", "binoculars", "reading", "laptop", "meditating", "wonder"];  // while the loop runs
   const WORDS = { idle: "", working: "is working", done: "has an answer" };  // the pill under her name; idle: just her name
-  const FIRST = { idle: "wave", working: "thinking", done: "star" };  // the pose for a state when none is given
+  const FIRST = { idle: "peek", working: "thinking", done: "star" };  // the pose for a state when none is given
   const BLINKS = ["wave", "bulb-wave"];  // peek shares the wave eyelids
   const GESTURES = ["g-tilt", "g-hop", "g-wiggle"];
   const NEUTRAL = { done: ["star", "wave"], working: ["laptop", "thinking"], rest: ["star", "glance"] };  // say nothing
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const LOOPS = new Set([]);  // e.g. new Set(["wave"]) once web/art/penny/wave.mp4 is there
   const ART = `/static/art/${encodeURIComponent(bot.split(" ")[0].toLowerCase())}/`;  // an assistant without these keeps its face
-  const src = (name) => (name === "wave" ? `src="${ART}${name}.webp"` : `data-src="${ART}${name}.webp"`);  // the rest load when the chat opens
   const eyes = ART === "/static/art/penny/" ? '<i class="penny-eyes"></i>' : "";
-  const owlHTML = `<span class="cl-owl" id="cl-owl" data-state="idle" data-pose="wave" data-motion="idle" aria-hidden="true"><span class="cl-owl-b"><span class="penny-head">` +
-    [...IDLE, ...WORKING].map((p) => `<img ${src(p)} alt="" data-pose="${p}"${p === "wave" ? ' class="on"' : ""}>` +
+  const greeting = eyes ? FIRST.idle : "wave";
+  const src = (name) => (name === greeting ? `src="${ART}${name}.webp"` : `data-src="${ART}${name}.webp"`);  // the rest load when the chat opens
+  const owlHTML = `<span class="cl-owl" id="cl-owl" data-state="idle" data-pose="${greeting}" data-motion="idle" aria-hidden="true"><span class="cl-owl-b"><span class="penny-head">` +
+    [...IDLE, ...WORKING].map((p) => `<img ${src(p)} alt="" data-pose="${p}"${p === greeting ? ' class="on"' : ""}>` +
       (LOOPS.has(p) ? `<video data-src="${ART}${p}.mp4" data-pose="${p}" muted loop playsinline preload="auto" aria-hidden="true"></video>` : "")).join("") +
     eyes + BLINKS.map((p) => `<img ${src(p + "-blink")} alt="" data-lid="${p}">`).join("") +
     '<i class="cl-owl-glow"></i></span></span></span>';
 
   // The button that opens the chat is Penny herself, with a green dot: she's here. Now and then she hops (style.css).
-  const closedFace = () => {
-    const portrait = face(bot, { size: "lg" });
+  const closedFace = (pose = greeting) => {
+    const portrait = eyes ? face(bot, { size: "lg", pose }) : face(bot, { size: "lg" });
     const head = eyes ? `<span class="penny-head" aria-hidden="true">${portrait}${eyes}<img class="lid" src="${ART}wave-blink.webp" alt=""></span>` : portrait;
     return head + '<i class="cl-on" aria-hidden="true"></i>';
   };
   const launch = Object.assign(document.createElement("button"), { id: "cl-launch", title: `Chat with ${bot}`, innerHTML: closedFace() });
-  launch.dataset.pose = "wave";
+  const fab = bench && Object.assign(document.createElement("button"), { type: "button", id: "bench-fab", className: "bench-fab" });
+  launch.dataset.pose = greeting;
   launch.setAttribute("aria-label", `Chat with ${bot}`);
   const panel = Object.assign(document.createElement("div"), { id: "cl-panel" });
   panel.setAttribute("role", "dialog");
@@ -181,7 +183,7 @@
   // ---- Penny's avatar --------------------------------------------------------------
   let owl = $("cl-owl"), owlTimer = null;
   const status = $("cl-status"), me = $("cl-me");
-  owl.querySelector("img").addEventListener("error", () => { owl.outerHTML = face(bot); owl = null; });
+  owl.querySelector("img.on").addEventListener("error", () => { owl.outerHTML = face(bot); owl = null; });
   owl.querySelectorAll("video").forEach((v) => v.addEventListener("error", () => {  // the loop won't play: the picture stays
     LOOPS.delete(v.dataset.pose);
     v.remove();
@@ -214,7 +216,7 @@
     if (chat?.mode === "human") return show("idle", { words: `passed you to ${person} from Support`, motion: "wait" });
     if (chat?.mode === "waiting") return show("idle", { pose: "glance", words: "is getting you a person", motion: "wait" });
     if (owl && input.value.trim()) return show("idle", { pose: "reading", motion: "read" });  // you're still typing: she reads along
-    show("idle", { pose: idle.asleep() ? "doze" : "wave" });
+    show("idle", { pose: eyes ? idle.pose() : greeting });
   }
   const resting = () => owl && owl.dataset.state === "idle" && !["listen", "talk"].includes(owl.dataset.motion);
   // While the loop runs the server says each tool she picks, as she picks it (ask() below, web/stream.js). Until the
@@ -242,8 +244,11 @@
     const [pose, words] = changed && used.includes("add_to_cart") ? ["celebrate", "added it to your cart"]
       : changed && used.some((t) => CART_TOOLS.includes(t)) ? ["celebrate", "updated your cart"]
       : used.some((t) => /order|return/.test(t)) ? ["thumbs-up", "checked your orders"]
-      : data.sources?.length ? ["bulb-wave", "found it in the help center"] : [pick(NEUTRAL.done), WORDS.done];
+      : data.sources?.length ? ["bulb-wave", "found it in the help center"] : [fidget(), WORDS.done];
     show("done", { pose, words, hold: 6000 });
+  }
+  function fidget() {  // Keep the headset and star for spoken replies.
+    return talking ? pick(NEUTRAL.rest) : pick(NEUTRAL.done);
   }
   (function blink() {  // now and then, not on a beat; not with less motion
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -262,32 +267,27 @@
   });
   const canIdle = () => !!eyes && owl && owl.dataset.state === "idle" && owl.dataset.motion === "idle"
     && !owl.classList.contains("video") && status.textContent === WORDS.idle && !input.value.trim();
-  let buttonTimer;
-  const idle = pennyIdle(fidget);
-  function fidget(name, hold) {
-    const pose = name === "extra" ? pick(NEUTRAL.rest) : name;
-    if (panel.classList.contains("open")) {
-      if (canIdle()) show("idle", { pose, hold });
-      return;
-    }
-    const portrait = launch.querySelector(".face img");
-    if (!portrait || !eyes || bench) return;
-    clearTimeout(buttonTimer);
-    launch.classList.remove("blink");
-    launch.dataset.pose = pose;
-    pennyPortrait(portrait, pose === "wave" ? artSrc("penny.svg") : `${ART}${pose}.webp`,
+  function setButtonPose(button, pose) {
+    const portrait = button.querySelector(".face img");
+    if (!portrait || !eyes) return;
+    button.classList.remove("blink");
+    button.dataset.pose = pose;
+    pennyPortrait(portrait, `${ART}${pose}.webp`,
       !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches);
-    if (hold) buttonTimer = setTimeout(() => fidget("wave", 0), hold);
   }
+  const idle = pennyIdle(() => {
+    if (!panel.classList.contains("open")) setButtonPose(fab || launch, "doze");
+    else if (canIdle()) rest();
+  });
   idle.wait(!!eyes && !bench);
-  // Only the forward-facing poses and the neutral headset check take a small gesture.
+  // Only the awake, idle portrait takes a small gesture.
   owl?.addEventListener("animationend", () => owl?.classList.remove(...GESTURES));
   (function gesture() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setTimeout(() => {
-      if (resting() && (pennyFront(owl) || owl.dataset.pose === "glance") && owl.dataset.motion === "idle" && !status.textContent && !document.hidden
+      if (resting() && pennyFront(owl) && owl.dataset.motion === "idle" && !status.textContent && !document.hidden
         && panel.classList.contains("open") && !owl.classList.contains("video") && !GESTURES.some((g) => owl.classList.contains(g)))
-        owl.classList.add(pennyFront(owl) ? pick(GESTURES) : "g-tilt");
+        owl.classList.add(pick(GESTURES));
       gesture();
     }, 8000 + Math.random() * 4000);
   })();
@@ -542,15 +542,14 @@
   function toggle(open, focus = true) {
     if (bench && !Sheet.covers(FULL)) open = true;  // on the bench she's always there; only a phone opens and closes her
     if (!open && talking) setTalking(false);
-    clearTimeout(buttonTimer);
-    if (!open && canIdle()) rest();
     panel.classList.toggle("open", open);
-    launch.dataset.pose = "wave";
-    launch.innerHTML = open ? icon.down : closedFace();
+    idle.wait(!!eyes && (!open || canIdle()));
+    launch.dataset.pose = eyes ? idle.pose() : greeting;
+    launch.innerHTML = open ? icon.down : closedFace(launch.dataset.pose);
     launch.classList.toggle("is-open", open);
+    if (!open && fab) setButtonPose(fab, idle.pose());
+    if (open && canIdle()) rest();
     if (open) { hello(false); wake(); fit(); }
-    idle.wait(!!eyes && (open ? canIdle() : !bench));
-    if (idle.asleep()) fidget("doze", 0);
     launch.setAttribute("aria-label", open ? "Close chat" : `Chat with ${bot}`);
     if (!bench) localStorage.setItem("cl.open", open ? "1" : "");  // the bench doesn't open the store's bubble
     if (open) Sheet.open({ name: "penny", el: panel, close: () => toggle(false), media: FULL });
@@ -870,8 +869,7 @@
     go?.addEventListener("click", () => { checkSwitches(); toggle(true); });
     // On a phone the bench card sits below the lesson, so a pill with her face floats above the tabs and opens her
     // from anywhere on the page. It steps aside while the card's own Test button is in view.
-    const fab = Object.assign(document.createElement("button"), { type: "button", id: "bench-fab", className: "bench-fab" });
-    fab.innerHTML = `${face(bot, { size: "xs" })}<span>Test ${esc(bot)}</span>`;
+    fab.innerHTML = `${face(bot, { size: "xs", pose: greeting })}<span>Test ${esc(bot)}</span>`;
     fab.addEventListener("click", () => { checkSwitches(); toggle(true); });
     document.body.append(fab);
     if (go) new IntersectionObserver(([e]) => fab.classList.toggle("near", e.isIntersecting)).observe(go);

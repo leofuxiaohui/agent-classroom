@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 import seo
 import server
 from agent.config import ROOT
-from workshop import art, free_tools, gesture_tree, holiday_card, starlight
+from workshop import art, free_tools, gesture_tree, holiday_card, paper_wonderland, starlight
 
 client = TestClient(server.app)
 LANDING = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
@@ -19,11 +19,11 @@ def test_the_art_page_lists_each_piece_with_a_screenshot():
     page = client.get(art.PATH).text
     assert page.count("<h1>") == 1 and "<h1>Art</h1>" in page and '<main class="bl-wrap bl-tools bl-art">' in page
     cards = re.findall(r'<li><a href="([^"]+)">', page)
-    assert cards == [gesture_tree.PATH, starlight.PATH, holiday_card.PATH], "the two trees, then the card maker"
+    assert cards == [gesture_tree.PATH, starlight.PATH, holiday_card.PATH, paper_wonderland.PATH], "the two trees, the card maker, then Wonderland"
     assert re.findall(r'<a class="bl-btn" href="([^"]+)">([^<]+) <span', page) == [
-        (gesture_tree.PATH, "Play with it"), (starlight.PATH, "Play with it"), (holiday_card.PATH, "Design a card")]
+        (gesture_tree.PATH, "Play with it"), (starlight.PATH, "Play with it"), (holiday_card.PATH, "Design a card"), (paper_wonderland.PATH, "Play it")]
     assert "art-starlight-og.jpg?v=" in re.search(r'property="og:image" content="([^"]+)"', page)[1]
-    for key in ("tree", "starlight", "card"):
+    for key in ("tree", "starlight", "card", "wonderland"):
         assert f"art-{key}-600.webp?v=" in page
         own = ("holiday-cards.jpg",) if key == "card" else (f"art-{key}-og.jpg",)  # the card maker keeps its own share picture
         for pic in (f"art-{key}.webp", f"art-{key}-600.webp", f"art-{key}-thumb.webp", *own):
@@ -96,9 +96,24 @@ def test_the_starlight_tree_and_the_card_maker_say_they_are_on_art():
     assert '<a href="/art" class="pill">' in tree and 'href="/tools"' not in tree, "the tree's back button goes to Art"
     assert "art-starlight-og.jpg?v=" in tree and 'content="summary_large_image"' in tree
     assert client.get(starlight.PATH).headers["permissions-policy"].startswith("camera=(self)"), "it still may ask for the camera"
-    assert '<a href="/art" aria-current="page">Art</a>' in card and 'href="/tools" aria-current' not in card
-    assert '<a href="/">Home</a> › <a href="/art">Art</a> › Christmas card maker</nav>' in card
+    assert '<a href="/art" class="art-back"' in card and 'href="/tools"' not in card, "the card maker's back button goes to Art"
     assert "holiday-cards.jpg?v=" in card, "a generic share picture: a shared card's link can hold names"
+
+
+def test_the_card_maker_is_full_screen_like_the_starlight_tree():
+    """The owner, 2026-12-19: the editor opens expanded, with no site bar, crumb, title, FAQ or Expand button; Art,
+    Undo and Redo float on the card's scene (UAT row 785)."""
+    card = client.get(holiday_card.PATH).text
+    assert '<body class="expanded">' in card, "expanded before the scripts run, so nothing jumps"
+    for gone in ('class="bl-bar', 'class="bl-foot', 'class="bl-crumb', 'class="notes"', 'id="expand"', "<details>"):
+        assert gone not in card, gone
+    assert '<h1 class="sr">Pop-up Christmas card maker</h1>' in card, "a name for screen readers and search, not seen"
+    head = re.search(r'<header class="maker-head">(.*?)</header>', card, re.S).group(1)
+    assert head.index('class="art-back"') < head.index('id="undoBtn"') < head.index('id="redoBtn"')
+    js, css = ((ROOT / "web/tools" / f).read_text(encoding="utf-8") for f in ("card.js", "card.css"))
+    assert "expandWorkspace" not in js and 'classList.toggle("expanded",!play)' in js, "always expanded while editing"
+    assert '"--sheet"' in js and "var(--sheet" in css, "a phone's card keeps clear of the editor sheet"
+    assert "body.expanded #edit {\n  position: absolute;" in css, "the editor floats on the scene"
 
 
 def test_every_bar_has_art_with_a_box_of_its_pieces():
@@ -106,12 +121,12 @@ def test_every_bar_has_art_with_a_box_of_its_pieces():
     for page in ("/blog", "/tools", art.PATH, gesture_tree.PATH):
         box = re.search(r'<span class="bl-dd"><a href="/art"[^>]*>Art</a><span class="bl-dd-menu">(.*?)</span></span>', client.get(page).text)
         assert box and re.findall(r'<a href="([^"]+)">', box.group(1)) == want, page
-        assert box.group(1).count('class="bl-dd-t"') == len(art.PIECES) == 3 and "art-tree-thumb.webp?v=" in box.group(1)
+        assert box.group(1).count('class="bl-dd-t"') == len(art.PIECES) == 4 and "art-tree-thumb.webp?v=" in box.group(1)
     home = re.search(r'<span class="ld-dd"><a href="/art">Art</a><span class="ld-dd-menu">(.*?)</span></span>', LANDING)
     assert home and re.findall(r'<a href="([^"]+)">', home.group(1)) == want
     phone = re.search(r'<div class="ld-mtl" id="ld-atl" hidden>(.*?)</div>', LANDING)
     assert phone and re.findall(r'href="([^"]+)"', phone.group(1)) == want
-    assert 'aria-controls="ld-atl" aria-label="Show the 3 art pieces">3<' in LANDING
+    assert 'aria-controls="ld-atl" aria-label="Show the 4 art pieces">4<' in LANDING
     for p, name, _, _, key, line in art.PIECES:  # the home page says what the bar says
         assert f'<b>{name}</b><small>{line}</small>' in home.group(1) and f"art-{key}-thumb.webp" in home.group(1)
     assert all(p not in [q for q, *_ in free_tools.MENU] for p in want), "not in Playground's box"
@@ -120,6 +135,6 @@ def test_every_bar_has_art_with_a_box_of_its_pieces():
 
 def test_art_is_in_the_sitemap_and_the_old_addresses_are_not():
     pages = seo.public_pages()
-    assert {art.PATH, gesture_tree.PATH, starlight.PATH, holiday_card.PATH} <= set(pages)
+    assert {art.PATH, gesture_tree.PATH, starlight.PATH, holiday_card.PATH, paper_wonderland.PATH} <= set(pages)
     assert not {"/tools/gesture-tree", "/tools/popup-card", "/art/popup-card"} & set(pages)
     assert f"{holiday_card.PATH}</loc>" in client.get("/sitemap.xml").text

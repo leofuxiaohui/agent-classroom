@@ -17,9 +17,10 @@ DESCRIPTION = ("Decorate a tree, write a greeting and watch your Christmas card 
                "Save a picture or share a link that anyone can open. No sign-in needed.")
 TOOLS = ROOT / "web" / "tools"
 ART = TOOLS / "popup"  # the trees and ornaments, drawn by scripts/make_popup_art.py with their catalog, items.json
-SCRIPTS = ("card-paper-ornaments.js", "card-trimmings.js", "card-woodland.js",
-           "card-gallery.js", "card-covers.js", "card-story-trees.js", "card-atelier-trees.js",
-           "card-backdrops.js", "card-art.js", "card-chimes.js", "card-stage.js", "card-share.js", "card.js")
+SCRIPTS = ("card-paper-ornaments.js", "card-trimmings.js", "card-woodland.js", "card-north-pole.js",
+           "card-winter-trees.js", "card-gallery.js", "card-keepsake-covers.js", "card-covers.js",
+           "card-story-trees.js", "card-atelier-trees.js", "card-backdrops.js", "card-seasons.js",
+           "card-art.js", "card-chimes.js", "card-stage.js", "card-share.js", "card.js")
 
 
 def items() -> dict:
@@ -71,5 +72,7 @@ def page(request: Request):
     symbols = (TOOLS / "card-stickers.svg").read_text(encoding="utf-8")
     scripts = "".join(f'<script data-card-asset src="{_asset(name)}" defer></script>' for name in SCRIPTS)
     gallery = f'<script type="application/json" id="card-gallery">{_catalog()}</script>'
-    return (head + f'<body>{seo._bar("art")}' + gallery + body.replace("{STICKERS}", symbols)
-            + seo.FOOT + scripts + '</body></html>')
+    # Full screen like the Starlight Tree: no site bar or footer, and the editor opens expanded (card.css), so the
+    # class is on the body before the scripts run and nothing jumps.
+    return (head + '<body class="expanded">' + gallery + body.replace("{STICKERS}", symbols)
+            + scripts + '</body></html>')

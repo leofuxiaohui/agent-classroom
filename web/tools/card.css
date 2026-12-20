@@ -1,4 +1,4 @@
-/* The editor uses the site's navigation. Keep all holiday typography and colors inside the card maker. */
+/* The card maker fills the window, like the Starlight Tree. Keep all holiday typography and colors inside it. */
 #maker {
   --ink: #401b2b; --brand: #116556; --muted: #6e5255; --line: #dfd2c4; --jam: #941836; --plum: #681730;
   --round: "Avenir Next", ui-rounded, system-ui, sans-serif;
@@ -30,14 +30,11 @@ html[data-kept] body { margin: 0; }
 #maker :is(.maker-head, .history, .row, .actions, .tabs, .effects, .choices, .names) {
   display: flex; align-items: center; gap: 10px;
 }
-#maker .bl-crumb { margin: 0 0 9px; }
 #maker .maker-head, #maker .row { justify-content: space-between; }
 .maker-head { margin-bottom: 15px; }
-#maker h1 { margin: 0; font: italic 700 clamp(26px,4vw,36px)/1.22 Georgia,serif; color: #831931; }
 #maker .history { gap: 4px; }
 #maker .history button { padding: 0 10px; border-radius: 10px; font-size: 14px; }
 #maker .history button:not(:disabled):hover { background: #eee7d9; }
-#maker #expand { color: var(--brand); border: 1px solid #1165564d; margin-left: 6px; }
 #maker #toggleTools { display: none; }
 #maker .studio {
   display: grid; grid-template-columns: minmax(0,1fr) max(385px,41%); overflow: hidden;
@@ -54,6 +51,11 @@ html[data-kept] body { margin: 0; }
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.9' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
 }
 #sky svg { position: absolute; inset: 0; opacity: .88; }
+#sky::before { content: ""; position: absolute; inset: 0; background: var(--evening,none); opacity: 0; }
+#sky.lit::before { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  #sky::before { transition: opacity .48s ease; }
+}
 #snowfall { display: none; z-index: 1; }
 .snowy #snowfall { display: block; }
 #snowfall i { position: absolute; top: var(--rest); aspect-ratio: 1; background: white; border-radius: 50%; opacity: .82; }
@@ -131,7 +133,7 @@ html[data-kept] body { margin: 0; }
   content: ""; position: absolute; top: 5px; right: 5px; width: 16px; height: 16px; border-radius: 50%;
   background: #006b5e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 10 3 3 7-7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain;
 }
-.look-sample { display: block; height: clamp(40px,calc(12svh - 50px),62px); width: 100%; }
+.look-sample { display: block; height: clamp(34px,calc(10svh - 35px),62px); width: 100%; }
 .look-sample svg { display: block; }
 /* Design previews use the same SVGs as the full card. */
 #book.show-cover :is(#paper, #tree, #pieces) { display: none; }
@@ -161,6 +163,25 @@ html[data-kept] body { margin: 0; }
 }
 #maker #covers button span { width: 100%; height: clamp(46px,calc(16svh - 86px),62px); }
 #maker #covers button svg { filter: drop-shadow(1px 2px 2px #41162233); }
+@media (min-width: 1051px), (min-width: 801px) and (min-height: 511px) and (aspect-ratio > 4/5) {
+  #maker #trees { grid-template-columns: repeat(7,minmax(0,1fr)); }
+  #maker #papers button { min-height: 31px; }
+  #maker #papers span { height: clamp(31px,calc(8svh - 29px),42px); }
+  #maker :is(#scenes,#covers,#garlands) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #maker #covers button { font-size: 12px; gap: 2px; padding: 3px 0; }
+  #maker #covers button span { height: clamp(39px,calc(15svh - 68px),62px); }
+  #maker #scenes span { height: clamp(47px,calc(13svh - 37px),77px); }
+  /* Keep all nine starters and the play button together on a laptop. */
+  @media (max-height: 900px) {
+    #maker #looks { row-gap: 4px; }
+    #maker #looks button { font-size: 13px; padding-bottom: 2px; }
+    #maker #choose-detail button { min-height: 32px; }
+    #maker #trees button { height: clamp(37px,calc(11svh - 40px),57px); }
+    #maker #design .part-detail .choices { gap: 5px; }
+    #maker #design .part-detail { margin-top: 5px; }
+    #maker #design .effects { margin: 0; }
+  }
+}
 #maker #garlands button { font-size: 13px; }
 #maker #garlands button svg {
   width: 100%; height: clamp(27px,4svh,37px); background: linear-gradient(140deg,#3c344c,#302638); fill: none; stroke: none;
@@ -262,10 +283,6 @@ html[data-kept] body { margin: 0; }
 #fonts button:nth-child(2) span { font-style: italic; }
 #maker #feedback { color: #22594f; font-weight: 600; margin: 16px 0; font-size: 15px; }
 #feedback:empty { display: none; }
-#maker .notes { margin-top: 32px; max-width: 810px; color: var(--muted); }
-.notes details { border-top: 1px solid var(--line); font-size: 15px; padding: 10px 0; }
-.notes summary { color: var(--ink); font-weight: 650; cursor: pointer; }
-#maker .notes p { margin-top: 5px; }
 
 
 @media (hover: hover) {
@@ -293,20 +310,16 @@ html[data-kept] body { margin: 0; }
 }
 @media (max-height: 800px) {
   #maker { padding-top: 10px; }
-  #maker .bl-crumb { margin-bottom: 4px; }
   .maker-head { margin-bottom: 9px; }
 }
 
 /* A fixed allowance for each tab keeps the artwork still when the user changes tools. */
 @media (max-width: 800px), (max-height: 510px) and (max-width: 1050px), (max-aspect-ratio: 4/5) and (max-width: 1050px) {
   #maker { max-width: 555px; padding: 8px 12px 26px; --panel: 233px; --tray-size: 44px; }
-  #maker .bl-crumb { font-size: 13px; margin-bottom: 3px; }
   #maker .maker-head { gap: 0; margin-bottom: 6px; }
-  #maker h1 { font-size: clamp(17px,5vw,25px); }
   #maker .history { gap: 0; }
   #maker .history button { width: 38px; padding: 0; }
   #maker .history span { display: none; }
-  #maker #expand { margin-left: 1px; }
   #maker button > svg { width: 17px; height: 17px; }
   #maker .studio {
     grid-template-columns: 100%; grid-template-rows: minmax(180px,1fr) auto;
@@ -391,13 +404,10 @@ html[data-kept] body { margin: 0; }
   #maker .names, #maker #noteLine, #maker #fonts { margin: 4px 0 0; }
   #maker #fonts button { min-height: 36px; height: 36px; font-size: 15px; }
   #maker #fonts button:first-child span { font-size: 20px; }
-  #maker .notes { margin-top: 22px; }
 }
 @media (min-width: 801px) and (max-width: 1050px) and (max-aspect-ratio: 4/5) {
   #maker { max-width: 740px; }
   #maker .studio { min-height: min(1080px,calc(100svh - 170px)); }
-  #maker #expand { width: auto; padding: 0 10px; }
-  #maker #expand span { display: inline; }
 }
 @media (max-width: 800px) and (max-height: 740px), (max-height: 510px) and (max-width: 1050px) {
   #maker { --panel: 206px; --tray-size: 38px; padding-top: 4px; }
@@ -447,12 +457,7 @@ html[data-kept] body { margin: 0; }
   #letterPreview { padding-block: 12px; }
 }
 @media (min-width: 560px) and (max-width: 1050px) and (max-height: 510px) {
-  /* The trail already names the tool. Put the history controls beside it in landscape. */
-  body:has(#maker) .bl-bar { position: relative; }
   #maker { max-width: 880px; padding: 0 max(10px,env(safe-area-inset-right)) 20px max(10px,env(safe-area-inset-left)); }
-  #maker .bl-crumb { float: left; margin: 8px 0 0; }
-  body:not(.expanded) #maker h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-  body:not(.expanded) #maker .maker-head { justify-content: flex-end; margin: 0; }
   #maker .studio { grid-template-columns: minmax(0,1fr) clamp(300px,50vw,390px); grid-template-rows: auto; }
   #edit { border: 0; border-left: 1px solid #dfc8bf; padding-inline: 8px; }
   #maker .tabs button, #maker #choose-detail button { padding-inline: 2px; font-size: 13px; }
@@ -462,7 +467,6 @@ html[data-kept] body { margin: 0; }
   #maker, #edit { padding-inline: 8px; }
   #maker .tabs button, #maker #choose-detail button { padding-inline: 2px; font-size: 12px; }
   #maker .history button { width: 33px; }
-  #maker h1 span { display: none; }
 }
 @media (max-width: 370px), (min-width: 560px) and (max-height: 510px) {
   #maker .effects button { gap: 2px; font-size: 12px; }
@@ -471,14 +475,11 @@ html[data-kept] body { margin: 0; }
 }
 @media (min-width: 670px) and (orientation: portrait) and (max-width: 1050px) {
   body.expanded #maker #looks button { flex-basis: calc((100% - 35px) / 6); }
-  body.expanded #maker #design > .option-strip { display: block; margin: 0; }
-  body.expanded #maker #design > .option-strip .browse { display: none; }
   body.expanded #maker .effects { justify-content: center; gap: 25px; }
 }
 
 /* Expanded editor. Keep the canvas still while longer tool panels scroll independently. */
 body.expanded { overflow: hidden; overscroll-behavior: none; }
-body.expanded :is(.bl-bar,.bl-foot), body.expanded #maker :is(.bl-crumb,.notes) { display: none; }
 body.expanded #maker {
   width: 100%; height: 100vh; height: 100dvh; max-width: none; padding: 0; margin: 0;
   display: grid; grid-template-rows: auto minmax(0,1fr);
@@ -486,9 +487,6 @@ body.expanded #maker {
 body.expanded #maker .maker-head {
   margin: 0; padding: calc(6px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left));
 }
-body.expanded #maker h1 { font-size: clamp(19px,2.4vw,26px); }
-body.expanded #maker #expand { width: auto; padding-inline: 12px; color: white; background: var(--brand); }
-body.expanded #expand span { display: inline; }
 body.expanded #maker .studio {
   grid-template-columns: minmax(0,1fr) clamp(365px,36vw,455px); grid-template-rows: minmax(0,1fr);
   min-height: 0; border-radius: 0; border: 0; border-top: 1px solid var(--line); box-shadow: none;
@@ -521,7 +519,6 @@ body.expanded #maker #feedback:not(:empty) {
 @media (max-width: 800px), (max-height: 510px) and (max-width: 1050px) {
   body.expanded #maker .maker-head { padding: calc(3px + env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) 3px max(11px,env(safe-area-inset-left)); }
   body.expanded #maker .studio { grid-template-columns: minmax(0,1fr) clamp(306px,45vw,380px); }
-  body.expanded #maker h1 span { display: none; }
   body.expanded #edit { padding: 5px max(11px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) 10px; }
   body.expanded #maker #adjust button { min-width: min(11.5cqw,40px); padding-inline: 2px; }
 }
@@ -547,16 +544,71 @@ body.expanded #maker #feedback:not(:empty) {
   body.expanded #maker .actions { padding-top: 2px; }
 }
 @media (max-width: 370px) {
-  body.expanded #maker h1 { font-size: 17px; }
-  body.expanded #maker #expand { padding-inline: 8px; }
   body.expanded #maker .tabs button[data-tab] svg { display: none; }
   body.expanded #edit { padding-inline: 8px; }
+}
+
+/* Full screen, like the Starlight Tree (the owner, 2026-12-19): the card's scene fills the window and the editor and
+   the top buttons float on it. On a laptop the editor is a panel at the right; on a phone, a sheet at the bottom whose
+   height card.js keeps in --sheet. --top, --side and --bottom keep the card, its adjust bar and its notes clear of them. */
+body.expanded #maker {
+  display: block; position: relative; overflow: hidden;
+  --float: clamp(365px,34vw,440px); --gap: 16px; --top: calc(64px + env(safe-area-inset-top));
+  --side: calc(var(--float) + 2 * var(--gap)); --bottom: 0px;
+}
+body.expanded #maker .maker-head {
+  position: absolute; inset: 0 0 auto; z-index: 6; pointer-events: none;
+  padding: calc(11px + env(safe-area-inset-top)) max(var(--gap),env(safe-area-inset-right)) 0 max(var(--gap),env(safe-area-inset-left));
+}
+body.expanded #maker .maker-head > * { pointer-events: auto; }
+body.expanded #maker .history { gap: 8px; }
+#maker .art-back, body.expanded #maker .history button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 16px 0 12px; border-radius: 999px;
+  background: #fffaf2eb; color: var(--ink); box-shadow: 0 2px 10px #4a102624; font: 700 15px/1 var(--round); text-decoration: none;
+}
+#maker .art-back svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#maker .art-back:hover, body.expanded #maker .history button:not(:disabled):hover { background: #fffdf9; }
+/* A see-through pill would turn grey on a dark scene: keep it solid and fade only its words. */
+body.expanded #maker .history button:disabled { opacity: 1; color: #401b2b66; }
+body.expanded #maker .studio { position: absolute; inset: 0; display: block; border: 0; border-radius: 0; background: none; }
+body.expanded #stage { position: absolute; inset: 0; }
+body.expanded #stage .space { inset: var(--top) var(--side) calc(var(--bottom) + 24px) 0; }
+body.expanded #adjust { left: calc((100% - var(--side)) / 2); bottom: calc(var(--bottom) + 11px); }
+body.expanded #adjust.above { top: var(--top); bottom: auto; }
+@container (min-aspect-ratio: 1/1) and (min-height: 460px) {
+  body.expanded #adjust { left: auto; bottom: auto; right: calc(var(--side) + 12px); }
+}
+body.expanded #letterPreview {
+  left: calc((100% - var(--side)) / 2); top: calc(var(--top) + (100% - var(--top) - var(--bottom)) / 2);
+  max-height: calc(100% - var(--top) - var(--bottom) - 24px);
+}
+body.expanded #maker #feedback:not(:empty) { left: calc((100% - var(--side)) / 2); top: calc(var(--top) + 8px); }
+body.expanded #edit {
+  position: absolute; z-index: 5; top: var(--top); right: max(var(--gap),env(safe-area-inset-right));
+  bottom: max(var(--gap),env(safe-area-inset-bottom)); width: var(--float); padding: 14px 16px;
+  border: 0; border-radius: 22px; background: #fffaf3f5; box-shadow: 0 18px 50px #4a102638, 0 2px 8px #4a10261a;
+}
+@media (max-width: 800px), (max-height: 510px) and (max-width: 1050px) {
+  body.expanded #maker { --float: clamp(300px,44vw,380px); --gap: 8px; --top: calc(54px + env(safe-area-inset-top)); }
+  body.expanded #maker .maker-head { padding-top: calc(7px + env(safe-area-inset-top)); }
+  body.expanded #maker .history button { width: 42px; padding: 0; }
+  body.expanded #edit { padding: 6px 10px 8px; border-radius: 18px; }
+}
+@media (max-width: 559px), (max-width: 800px) and (orientation: portrait), (max-aspect-ratio: 4/5) and (max-width: 1050px) {
+  body.expanded #maker { --side: 0px; --bottom: calc(var(--sheet, 0px) + var(--gap)); }
+  body.expanded #edit { top: auto; left: max(var(--gap),env(safe-area-inset-left)); width: auto; }
+}
+@media (max-height: 340px) and (min-width: 560px) {
+  body.expanded #maker { --top: calc(46px + env(safe-area-inset-top)); }
+  body.expanded #maker .maker-head { padding-top: calc(4px + env(safe-area-inset-top)); }
+  #maker .art-back, body.expanded #maker .history button { min-height: 38px; }
+  body.expanded #maker .history button { width: 38px; }
 }
 
 /* The canvas projects the card between the top bar and the fold controls.
    The stage padding tells the renderer how much room to leave for those controls. */
 body.is-playing { overflow: hidden; overscroll-behavior: none; background: #f5bdc2; }
-body.is-playing :is(.bl-bar, .bl-foot), #maker.preview :is(.bl-crumb, .maker-head, .notes, .space, #sky, #snowfall) { display: none; }
+#maker.preview :is(.maker-head, .space, #sky, #snowfall) { display: none; }
 #maker.preview, #maker.preview .studio {
   display: block; width: 100%; max-width: none; margin: 0; padding: 0;
   border: 0; box-shadow: none; border-radius: 0; min-height: 0;
@@ -625,9 +677,9 @@ body.awaiting #playBottom { bottom: max(22px,env(safe-area-inset-bottom)); }
 }
 #tip {
   font-size: 15px; color: #531124; font-weight: 600; line-height: 1.32;
-  text-align: center; text-shadow: 0 1px 10px #fff5d988; text-wrap: balance;
+  text-align: center; text-shadow: 0 0 3px #fff5d9, 0 1px 10px #fff5d9; text-wrap: balance;
 }
-#maker:has(#stage.dark) #tip { color: #fff4de; text-shadow: 0 1px 7px #4a0e26a8; }
+#maker:has(#stage.dark) #tip { color: #fff4de; text-shadow: 0 1px 3px #301325, 0 1px 7px #301325; }
 #dock { display: flex; align-items: center; gap: 16px; padding: 9px 12px; pointer-events: auto; }
 #dock .folding, #dock .turning, #turnPad { display: flex; align-items: center; gap: 6px; }
 #maker #dock button { border-radius: 40px; padding: 0 14px; min-height: 42px; }
@@ -758,9 +810,9 @@ body.awaiting #playBottom { bottom: max(22px,env(safe-area-inset-bottom)); }
   #maker #playTop button.cream { padding: 0 14px; }
   #dock { gap: 5px; }
 }
-@media (min-width: 761px) and (max-width: 1220px) {
+@media (min-width: 761px) and (max-width: 1500px) {
   #maker #themes button span { display: none; }
-  #maker #themes button { padding: 0; width: 43px; }
+  #maker #themes button { padding: 0; width: clamp(32px,4.3vw,43px); }
 }
 @media (max-width: 760px) {
   #maker #playTop #changeLook { display: inline-flex; gap: 2px; padding-inline: 10px; }

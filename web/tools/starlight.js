@@ -1,11 +1,22 @@
 import {scene} from "./starlight-scene.js";
 import {music} from "./starlight-music.js";
 import {handControls} from "./starlight-hands.js";
+import {boxes} from "./starlight-boxes.js";
 
 const $ = id => document.getElementById(id);
 const state = {angle:0, theme:"pine", paused:matchMedia("(prefers-reduced-motion: reduce)").matches,
-               hold:false, scattered:false, zoom:100, spin:18, snow:120, density:8000};
-const surprises = [
+               hold:false, scattered:false, zoom:100, spin:18, snow:120, density:8000, count:6};
+// Gifts 1 to 6 hold the Gesture Tree's pictures and wear its box colors (tree.js; captions as in
+// workshop/gesture_tree.GIFTS). Gifts 7 to 12, added with the Gifts slider, hold the Starlight Tree's own.
+const fromGestureTree = [
+  ["#c8343b", "Cocoa by a frosty window"],
+  ["#2f7d4a", "A gingerbread house"],
+  ["#d9a62e", "Sled day"],
+  ["#3a6fb0", "A wreath on the door"],
+  ["#a24a8f", "Stockings by the fire"],
+  ["#efe6d2", "A cabin in the snow"],
+].map(([color, caption], i) => [color, caption, caption, "/static/tools/tree/gift-" + (i+1) + ".webp"]);
+const starlight = [
   ["#e72f42", "A long winter nap", "A kitten asleep on presents"],
   ["#159b8c", "A little world of snow", "A village in a snow globe"],
   ["#ec9627", "Make a wish", "A fox looking up at a star"],
@@ -13,10 +24,10 @@ const surprises = [
   ["#188aac", "Something warm", "Hot chocolate and gingerbread"],
   ["#d9224c", "Northern lights", "A polar bear beneath the aurora"],
 ];
+const surprises = [...fromGestureTree, ...starlight];
 const gifts = surprises.map(([color], i) => {
   const el = document.createElement("button");
   el.className = "gift";
-  el.setAttribute("aria-label","Open gift " + (i+1) + " of 6");
   el.setAttribute("aria-haspopup","dialog");
   el.style.color = color;
   el.innerHTML = '<svg viewBox="0 0 80 86" aria-hidden="true"><use href="#parcel"/></svg>';
@@ -24,7 +35,24 @@ const gifts = surprises.map(([color], i) => {
   $("gifts").append(el);
   return el;
 });
-const redraw = scene($("lights"), gifts, state);
+let drawBoxes;
+const redraw = scene($("lights"), gifts, state, (places, ratio) => drawBoxes?.(places, ratio));
+const giftCount = () => state.count;
+function countGifts() {
+  gifts.forEach((el,i) => el.setAttribute("aria-label","Open gift " + (i+1) + " of " + giftCount()));
+  $("gifts").setAttribute("aria-label", giftCount() + " gifts");
+  $("countShown").value = giftCount();
+}
+countGifts();
+for (const el of gifts) el.onpointerenter = el.onpointerleave = el.onfocus = el.onblur = () => redraw();
+// The boxes take a moment to load; the flat parcels show only if they can't.
+boxes(surprises.map(([color]) => color)).then(draw => {
+  drawBoxes = draw;
+  $("gifts").classList.add("boxed");
+  $("gifts").classList.remove("flat");
+  redraw();
+}).catch(() => $("gifts").classList.add("flat"));
+setTimeout(() => drawBoxes || $("gifts").classList.add("flat"), 4000);
 const stage = $("scene");
 const present = $("present");
 const pointers = new Map();
@@ -164,6 +192,7 @@ for (const input of document.querySelectorAll("#controls input[type=range]")) {
   input.oninput = () => {
     if (input.id === "volume") sound.setVolume(input.valueAsNumber/100);
     else state[input.id] = input.valueAsNumber;
+    if (input.id === "count") countGifts();
     redraw();
   };
 }
@@ -197,22 +226,24 @@ let current = 0;
 function showPhoto(message) {
   const pic = $("picture"), photo = photos[current];
   pic.replaceChildren();
-  pic.style.backgroundPosition = (current%3)*50 + "% " + Math.floor(current/3)*100 + "%";
-  pic.setAttribute("aria-label", photo ? "Your photo" : surprises[current][2]);
-  if (photo) {
+  const [, , description, src] = surprises[current], sheet = current - fromGestureTree.length;
+  pic.style.backgroundPosition = (sheet%3)*50 + "% " + Math.floor(sheet/3)*100 + "%";
+  pic.classList.toggle("sheet", !photo && !src);
+  pic.setAttribute("aria-label", photo ? "Your photo" : description);
+  if (photo || src) {
     const img = new Image();
     img.alt = "";
-    img.src = photo;
+    img.src = photo || src;
     pic.append(img);
   }
   $("greeting").textContent = photo ? "Merry Christmas" : surprises[current][1];
   $("photo").textContent = photo ? "Change photo" : "Add my photo";
   $("remove").hidden = !photo;
-  $("photoStatus").textContent = message || "Gift " + (current+1) + " of 6 · Photos stay in this browser.";
+  $("photoStatus").textContent = message || "Gift " + (current+1) + " of " + giftCount() + " · Photos stay in this browser.";
 }
 function openGift(i) {
   if (state.scattered) return;
-  current = (i+6)%6;
+  current = (i+giftCount())%giftCount();
   showPhoto();
   sound.chime();
   if (!present.open) present.showModal();
@@ -260,6 +291,7 @@ function aim(button) {
   hovering = button;
   button?.classList.add("aim");
   hoverStart = performance.now();
+  redraw();
 }
 function gesture(kind, x, y) {
   const now = performance.now();
@@ -296,6 +328,7 @@ function gesture(kind, x, y) {
   pointer.style.top = py+"px";
   let best, nearest = Infinity;
   for (const gift of gifts) {
+    if (gift.hidden) continue;
     const box = gift.getBoundingClientRect();
     const d = Math.hypot(px-box.x-box.width/2, py-box.y-box.height/2);
     if (d < nearest && d < box.width*.88) { nearest = d; best = gift; }

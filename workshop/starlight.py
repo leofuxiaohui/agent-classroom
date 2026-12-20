@@ -23,7 +23,9 @@ def page(request: Request):
     from workshop import art  # it imports this module, so not at the top
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, base + PATH, telemetry=False,
                      image=art.og("starlight", base, "A sparkling Christmas tree with gifts under the northern lights"),
-                     ld=ld + '<link rel="stylesheet" href="/static/tools/starlight.css">')
+                     ld=ld + '<link rel="stylesheet" href="/static/tools/starlight.css">'
+                     # the gifts are the Gesture Tree's 3D boxes (starlight-boxes.js), so fetch three.js early
+                     '<link rel="modulepreload" href="/static/tools/vendor/three.module.js">')
     body = (ROOT / "web/tools/starlight.html").read_text(encoding="utf-8")
     # Override the site's camera denial only for this page. The browser still asks the visitor first.
     return HTMLResponse(head + body, headers={

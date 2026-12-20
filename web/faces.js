@@ -20,48 +20,40 @@ window.artSrc = (file) => {
   }
   return `/static/art/${file}${/^you(?:-[a-z]+)*\.svg$/.test(file) ? `?v=${FACE_V}` : ""}`;
 };
-window.face = (name, { size = "sm", art } = {}) => {
+window.face = (name, { size = "sm", art, pose } = {}) => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const file = window.skinArt(art || String(name || "").trim().split(" ")[0].toLowerCase());
   // Only a name-like word looks for a picture: a "?" or a blank name would ask for /static/art/%3F.svg and 404.
-  const pic = /^[a-z][a-z0-9-]*$/.test(file) ? `<img src="${window.artSrc(`${file}.svg`)}" alt="" onerror="this.remove()">` : "";
+  let pic = "";
+  if (/^[a-z][a-z0-9-]*$/.test(file)) {
+    const src = file === "penny" && ["peek", "doze"].includes(pose)
+      ? window.artSrc(`penny/${pose}.webp`) : window.artSrc(`${file}.svg`);
+    pic = `<img src="${src}" alt="" onerror="this.remove()">`;
+  }
   return `<span class="face ${size}" aria-hidden="true">${esc(String(name || "?").trim()[0] || "?")}${pic}</span>`;
 };
-// One idle period spans the greeting, the little gestures and opening or closing the chat.
-// Only leaving idle cancels the deadline. The sleep portrait has no automatic return.
-window.pennyIdle = (play) => {
-  const still = matchMedia("(prefers-reduced-motion: reduce)");
+// Peek from the first frame until sleep. Opening or closing chat keeps the same deadline.
+window.pennyIdle = (sleep) => {
   const delay = 20000;
-  let deadline = 0, timers = [];
-  const asleep = () => deadline > 0 && Date.now() >= deadline;
+  let deadline = 0, timer;
+  const pose = () => deadline && Date.now() >= deadline ? "doze" : "peek";
   function wait(ready) {
     if (!ready) {
-      timers.forEach(clearTimeout);
-      timers = [];
+      clearTimeout(timer);
       deadline = 0;
-      return;
+    } else if (!deadline) {
+      deadline = Date.now() + delay;
+      timer = setTimeout(sleep, delay);
     }
-    if (deadline) return;
-    deadline = Date.now() + delay;
-    const gesture = (after, pose, hold) => setTimeout(() => {
-      if (!document.hidden && !still.matches && !asleep()) play(pose, hold);
-    }, after + Math.random() * 700);
-    timers = [
-      gesture(3600, "peek", 4600 + Math.random() * 700),
-      gesture(10600, "glance", 3000),
-      // Time the last gesture to lead straight into sleep, without a flash of the greeting.
-      Math.random() < .75 ? gesture(16000, "peek", 4200) : gesture(delay - 3000, "extra", 3000),
-      setTimeout(() => play("doze", 0), delay),
-    ];
   }
-  // Background tabs can defer timers. Catch up without replaying the greeting.
+  // Catch up if the browser suspended the timer in a background tab.
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && asleep()) play("doze", 0);
+    if (!document.hidden && pose() === "doze") {
+      clearTimeout(timer);
+      sleep();
+    }
   });
-  still.addEventListener("change", () => {
-    if (deadline && still.matches && !asleep()) play("wave", 0);
-  });
-  return { wait, asleep };
+  return { wait, pose };
 };
 
 // The greeting and the smaller smile have the same eyes and can share one pair of eyelids.

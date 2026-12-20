@@ -7,7 +7,7 @@ const CardShare = (() => {
   const maxItems = 40;
 
   function encode(d) {
-    const data = [5,d.tree,d.paper,d.scene,d.font,d.lights,d.snow,d.greeting,d.to,d.from,d.items,d.garland,d.note,d.cover,d.snowSize];
+    const data = [6,d.tree,d.paper,d.scene,d.font,d.lights,d.snow,d.greeting,d.to,d.from,d.items,d.garland,d.note,d.cover,d.snowSize];
     const bytes = new TextEncoder().encode(JSON.stringify(data));
     return btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
   }
@@ -21,14 +21,17 @@ const CardShare = (() => {
     const data = JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
     // Version 2 added notes, 3 added covers and 4 introduced new tree slots and snow sizes.
     // Version 5 lets each present carry a note in the sixth item slot.
-    if (!Array.isArray(data) || ![1,2,3,4,5].includes(data[0]) || data.length !== 11 + Math.min(4,data[0])) {
+    if (!Array.isArray(data) || ![1,2,3,4,5,6].includes(data[0]) || data.length !== 11 + Math.min(4,data[0])) {
       throw Error("Unknown card format");
     }
     const [version,slot,paper,scene,font,lights,snow,greeting,to,from,items,garland,note="",cover=0,snowSize=1] = data;
-    if (!Number.isInteger(slot) || slot<0 || (version<4 && slot>16)) throw Error("Invalid tree");
-    const tree = version<4 && slot>=12 ? 24+(slot-12) : slot;
-    const d = {tree,paper,scene,font,lights,snow,greeting,to,from,items,garland,note,cover,snowSize};
+    if (!Number.isInteger(slot) || slot<0) throw Error("Invalid tree");
     const A = CardArt;
+    // The five retired trees follow the picker in each format. Version 6
+    // added the woodland trees where versions 4 and 5 stored retired ones.
+    const firstRetired = version<4 ? 12 : version<6 ? 24 : 27;
+    const tree = slot<firstRetired ? slot : A.forests.length+(slot-firstRetired);
+    const d = {tree,paper,scene,font,lights,snow,greeting,to,from,items,garland,note,cover,snowSize};
     if (!A.forests[tree] && !CardGallery.treeImage(tree)) throw Error("Invalid tree");
     const options = {paper:A.papers, scene:A.scenes, font:A.fonts, garland:A.garlands, cover:A.covers, snowSize:A.snowSizes};
     for (const [key,palette] of Object.entries(options)) {

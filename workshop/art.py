@@ -1,6 +1,8 @@
 """Art: pieces that aren't about agents, at /art (the owner, 2026-12-19: "a new tab called Art where we can store art
 work which is not very agent related"): two trees, the Gesture Tree (/art/gesture-tree) and the Starlight Tree
-(/art/starlight-tree), and the Christmas card maker (/art/christmas-card). Each opened under /tools first, and those
+(/art/starlight-tree), the Christmas card maker (/art/christmas-card) and Alice's Paper Wonderland
+(/art/paper-wonderland), a papercut world to walk that came from the owner's Saylia app with no sign-in (the owner,
+2026-12-19). The first three opened under /tools first, and those
 addresses redirect here, keeping a shared card's #hash (the owner moved the last two here the same day: "Move them to
 Art"). The Pop-up Tree Card that stood beside them came off the site the same day (the owner: "remove this from the
 website"); its addresses land on /art.
@@ -17,15 +19,16 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 import seo
-from workshop import gesture_tree, holiday_card, starlight
+from workshop import gesture_tree, holiday_card, paper_wonderland, starlight
 
 router = APIRouter()
 router.include_router(starlight.router)
 router.include_router(holiday_card.router)
+router.include_router(paper_wonderland.router)
 PATH = "/art"
-TITLE = "Art: holiday toys you play with in the browser"
-DESCRIPTION = ("Free pieces to play with, not about agents: two Christmas trees you can steer with your hand, and a "
-               "pop-up card you decorate, fold and send.")
+TITLE = "Art: holiday toys and a papercut world you play in the browser"
+DESCRIPTION = ("Free pieces to play with, not about agents: two Christmas trees you can steer with your hand, a "
+               "pop-up card you decorate, fold and send, and a papercut Wonderland to walk.")
 # (path, name, what it is, its open button, its key, the menu's short line). The key names its pictures, web/art/art-<key>*.
 PIECES = [(gesture_tree.PATH, "Gesture Tree", "A Christmas tree of 8,000 lights you steer with your hand in front of your "
            "camera. Open your palm to scatter them, make a fist to gather them, point at a gift to open its photo.",
@@ -35,7 +38,10 @@ PIECES = [(gesture_tree.PATH, "Gesture Tree", "A Christmas tree of 8,000 lights 
            "starlight", "Scatter a tree into stars"),
           (holiday_card.PATH, "Christmas card maker", "Pick a tree and a design, hang ornaments, leave a note in each "
            "gift, and watch your card fold open. Save a picture or share a link.", "Design a card", "card",
-           "Notes in gifts, a card that opens")]
+           "Notes in gifts, a card that opens"),
+          (paper_wonderland.PATH, paper_wonderland.NAME, "Walk Alice through a world of folded paper that rises "
+           "around her. Collect tokens, open 25 doors to scenes from the book and fill your album. No sign-in.",
+           "Play it", "wonderland", "Walk a papercut Wonderland")]
 # Where each piece lived before (2026-12-19): a 301 to its new address. A browser keeps the #hash a shared card is in.
 OLD = {"/tools/gesture-tree": gesture_tree.PATH, "/tools/starlight-tree": starlight.PATH,
        "/tools/christmas-card": holiday_card.PATH,

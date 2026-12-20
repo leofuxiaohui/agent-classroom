@@ -164,16 +164,18 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
       await A.ready(d);
       if (pending !== key) return;
       const artwork = A.scenes[d.scene][3];
-      const [front, back, stickers, branches, backdrop] = await Promise.all([
+      const evening = A.evenings[d.scene];
+      const [front, back, stickers, branches, backdrop, illumination] = await Promise.all([
         printLayer(A.cover(d)),
         printLayer(A.paper({ ...d, to: "", from: "" })),
         cutouts(d),
         assets?.tree === d.tree ? assets.branches : treeLayers(d.tree),
         assets?.scene === d.scene ? assets.backdrop : artwork && raster(artwork, "0 0 800 700", 1600, 1400),
+        assets?.scene === d.scene ? assets.illumination : evening && raster(evening, "0 0 800 700", 1600, 1400),
       ]);
       // A later style choice may have overtaken this decode.
       if (pending !== key) return;
-      assets = { front, back, stickers, branches, backdrop, scene: d.scene, tree: d.tree, lights: d.lights };
+      assets = { front, back, stickers, branches, backdrop, illumination, scene: d.scene, tree: d.tree, lights: d.lights };
       sceneKey = key;
       pending = null;
       canvas.dataset.ready = "true";
@@ -234,7 +236,19 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
   }
 
   // Each light hangs from the origin in its own local coordinates.
+  const pendants = new Map();
   function bulb(c, kind, color, on, odd) {
+    if (kind>=9) {
+      const key = [kind,color,on,odd].join();
+      if (!pendants.has(key)) {
+        pendants.set(key,A.pendant(kind,odd,on,color).map(([fill,d])=>[fill,new Path2D(d)]));
+      }
+      for (const [fill,path] of pendants.get(key)) {
+        c.fillStyle = fill;
+        c.fill(path);
+      }
+      return;
+    }
     if (kind === 4) {
       const r = odd ? 3.3 : 4.7;
       dot(c, 0.6, 0.9, r + 0.7, "#906039");
@@ -298,9 +312,17 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
         c.fillRect(0, 0, w, h);
       }
       c.drawImage(assets.backdrop, 0, 0, w, h);
-      // Keep the painted scenery visible as the lights dim.
-      c.fillStyle = `rgba(12,8,40,${night*.22})`;
-      c.fillRect(0, 0, w, h);
+      if (assets.illumination) {
+        if (night > 0) {
+          c.globalAlpha = night;
+          c.drawImage(assets.illumination, 0, 0, w, h);
+          c.globalAlpha = 1;
+        }
+      } else {
+        // Keep the older shared scenes as they were printed.
+        c.fillStyle = `rgba(12,8,40,${night*.22})`;
+        c.fillRect(0, 0, w, h);
+      }
     } else {
       haze(c, w * 0.8, h * 0.14, w * 0.67, h * 0.64, "#fff4c285");
       haze(c, w * 0.08, h * 0.55, w * 0.7, h * 0.96, "#f5649370");
@@ -639,7 +661,7 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
           dot(c, ...p(sign), 3.1 * s, "#bd6c28");
           dot(c, ...p(sign), 2.1 * s, "#fff0ac");
         }
-        const n = (6 + k * 4) * (d.garland === 4 ? 2 : 1);
+        const n = A.bulbCount(d.garland,k);
         for (let i = 0; i < n; i++) {
           const b = ((i + 0.5) * 2) / n - 1;
           const [x1, y1] = p(b), on = sparkleAt((2 - k + i / n) / 3);
@@ -653,7 +675,8 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
             const pearl = d.garland === 4;
             const size = (pearl ? 10 : 21) + flash * 23;
             const tint = d.garland === 1 || d.garland >= 3 ? col : "#ff9c40";
-            c.globalCompositeOperation = "screen"; c.globalAlpha = unit(intensity) * (d.garland >= 3 ? 0.64 : 1);
+            c.globalCompositeOperation = "screen";
+            c.globalAlpha = unit(intensity) * (d.garland >= 9 ? 0.42 : d.garland >= 3 ? 0.64 : 1);
             haze(c, 0, pearl ? 0 : 9, size, size, tint);
             if (!pearl) haze(c, 0, 9, 10, 10, col);
           }
@@ -807,8 +830,9 @@ function PaperStage(stage, A, onFold, onGift, onEffect, onFrame) {
     if (save && amount > 0.68 && signatures.length) {
       c.save(); c.font = "italic bold 26px Georgia,serif"; c.textAlign = "center";
       c.textBaseline = "middle";
-      c.fillStyle = night > 0.5 || A.darkScene(design.scene) ? "#fff4db" : "#78112e";
-      c.shadowColor = night > 0.5 ? "#20091e" : "#fff3d6"; c.shadowBlur = 8;
+      const dark = night > 0.5 || A.darkScene(design.scene);
+      c.fillStyle = dark ? "#fff4db" : "#78112e";
+      c.shadowColor = dark ? "#20091e" : "#fff3d6"; c.shadowBlur = 8;
       const text = signatures.join("   ·   ");
       const split = c.measureText(text).width > w - 90;
       const lines = split ? signatures : [text];

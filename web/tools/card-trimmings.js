@@ -288,5 +288,163 @@ const CardTrimmings = (() => {
       ${pair(`<path fill="#ffcd76" d="M14 55C4 47 11 44 14 48C17 44 22 48 14 55Z"/>`)}`;
   },.45);
 
+  // Winter parcels and things to come home to. All the new parcels are
+  // note-bearing gifts, even when the lid is open or the box is round.
+  const cut = (fill,d)=>`<path fill="${fill}" d="${d}"/>`;
+  const seam = (stroke,width,d)=>`<path fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`;
+  const at = (transform,art)=>`<g transform="${transform}">${art}</g>`;
+  const round = (fill,x,y,w,h,r=2)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
+  const wool="#fff1d2", coal="#412a2d", fir="#174d46", ruby="#b32b40";
+  const sprig = at("rotate(-25)", seam("#56432a",2,"M0 0V-31")+
+    repeat(6,i=>cut(i%2?"#3d805f":fir,`M0 ${-i*4}q-9-3 -10-12q9 3 10 9q4-10 10-10q-1 8-10 13`))+
+    cut("#599362","M0-21Q-6-29 0-38Q5-30 0-21Z"));
+  const berryCluster = dot(0,0,4,ruby)+dot(5,3,4,"#e34d3e")+dot(-2,5,3.6,"#cf3134")+dot(4,1,1,"#ffda99");
+  add("gifts","spruce","Citrus & spruce parcel",59,ink=>{
+    const kraft=ink("#e9bc82 #be7f4f",true), velvet=ink("#123c38 #31695a #0d3c3c");
+    const orange=dot(0,0,13,"#b35225")+dot(0,-1,12,"#ffe095")+repeat(8,i=>
+      at(`rotate(${i*45} 0 -1)`,cut(i%2?"#ef8927":"#dc5b1f","M0-3L-3.5-10Q0-12 3.5-10Z")));
+    return cut("#945b39","M9 38H93V83L73 94H9Z")+round(kraft,9,39,64,55)+
+      cut("#ebbf85","M6 32L24 22H94L74 33Z")+cut("#ae7243","M74 33L94 22V38L74 49Z")+
+      round("#eac591",6,32,69,16)+seam("#89562e",1.8,"M8 49H74L93 39")+
+      cut(velvet,"M28 94V32L47 22H59L42 33V94ZM82 89V29L14 27L21 23L88 26V86Z")+
+      seam("#fff0c1",1.5,"M8 58H73L92 49M8 61H73L92 52")+
+      at("translate(38 36) rotate(-22)",sprig)+at("translate(38 34) rotate(72) scale(.9)",sprig)+
+      at("translate(38 36) rotate(122) scale(.93)",sprig)+at("translate(33 34)",berryCluster)+
+      seam("#fff0b5",2,"M38 37Q59 31 57 59")+at("translate(56 64)",orange);
+  });
+  add("gifts","swan","Blue swan hatbox",58,ink=>{
+    const china=ink("#24496a #769bc1 #3d6f9a #163753"), silk=ink("#b67e46 #ffdda0 #fff4db #d5945f");
+    return cut(china,"M12 42H88V83C88 99 12 99 12 83Z")+
+      seam("#f7ce85",2,"M13 81C18 94 82 94 87 81M13 46C18 60 82 60 87 46")+
+      cut(china,"M8 30H92V43C92 59 8 59 8 43Z")+
+      `<ellipse cx="50" cy="30" rx="42" ry="11" fill="#92b9d5"/>`+
+      pair(cut(silk,"M15 86V37L46 22L50 27L23 40V90Z")+spark(30,64,4)+spark(36,77,2.5))+
+      cut(wool,"M31 70C42 74 42 59 56 70C62 77 66 54 57 60C52 64 51 56 58 56C70 55 65 82 51 82Q38 82 31 70Z")+
+      cut("#cadbec","M34 68Q43 69 51 74Q43 78 34 68")+cut("#ee9744","M55 59L49 60L54 57Z")+
+      dot(56,58,.9,coal)+at("translate(0 4)",knot(silk,"#ab6236","#c88850"));
+  });
+  add("gifts","post","Air mail gift box",57,ink=>{
+    const box=ink("#fff7d7 #e8c095",true);
+    return at("rotate(-8 50 50)",round("#90533d",10,21,80,69,4)+round(box,8,16,81,68,4)+
+      repeat(9,i=>at(`translate(${12+8*i} 0)`,cut(i%2?"#34597a":ruby,"M0 17H5L1 22H-4ZM0 78H5L1 83H-4Z")))+
+      round("#c84740",65,25,18,20)+round(wool,67,27,14,16)+star(74,35,7,"#ce4836")+
+      seam("#725449",1.5,"M49 32Q53 30 58 33T69 32M49 36Q53 34 58 37T69 36M48 62H72M48 67H66")+
+      seam("#a9723f",3,"M34 16V86M8 51H89")+seam("#fff3be",1,"M33 16V86M8 50H89")+
+      at("translate(33 51) rotate(95) scale(.63)",sprig)+
+      dot(34,52,12,"#771e23")+dot(34,51,11,"#cc3c35")+dot(34,51,8.5,"#9d2331")+
+      cut("#f7be91","M34 57C18 47 34 42 34 49C38 42 47 49 34 57Z"));
+  });
+  add("gifts","macaron","Macaron gift stack",58,ink=>{
+    const satin=ink("#c78c48 #fff4c2 #efbe65");
+    const box=(x,y,w,c,shade)=>round(shade,x,y,w,22)+round(c,x,y,w,19)+
+      round(shade,x-2,y-3,w+4,9)+round(c,x-2,y-4,w+4,7)+round(satin,x+w*.55,y-4,8,26)+
+      repeat(3,i=>spark(x+6+i*w*.15,y+10+(i%2)*4,2.7));
+    return box(9,74,82,"#588780","#1b504d")+box(22,49,65,"#d27c82","#934453")+
+      box(25,24,48,"#9c88ac","#635175")+at("translate(10 -3) scale(.8)",knot(satin,"#925435","#c99c57"));
+  });
+  add("gifts","bear","Teddy surprise box",58,ink=>{
+    const fur=ink("#f2c183 #b36536",true), wrap=ink("#9b1735 #d74046 #9b1735");
+    return round("#6f2632",12,44,76,28)+pair(dot(27,21,12,"#b7673b")+dot(27,21,7,"#f3ac7f"))+
+      dot(50,35,27,fur)+pair(dot(38,32,3,coal)+dot(37,31,1,"white")+dot(33,42,4,"#e69367"))+
+      `<ellipse cx="50" cy="44" rx="12" ry="10" fill="#ffdfab"/>`+round(coal,45,37,10,7,4)+
+      seam(coal,1.6,"M50 43V46Q47 50 45 47M50 46Q53 50 55 47")+
+      round(wrap,12,54,76,41)+round("#f8d795",44,55,12,40)+
+      pair(dot(22,55,10,fur)+seam("#845035",1.5,"M18 58V61M22 59V62")+star(28,78,7,"#ffdb84"))+
+      at("translate(11 50) scale(.78)",knot(ink(gold),"#b66827","#b56b2c"));
+  });
+  add("gifts","gingham","Gingham gift tin",57,ink=>{
+    const wine=ink("#6b1634 #ca3e4e #8a193a");
+    return round(wine,12,31,76,61,11)+round("#fff1cd",13,44,74,38)+
+      `<g opacity=".49" stroke="#cb292f" stroke-width="7"><path d="M13 53H87M13 67H87"/>
+        <path d="M18 44V82M32 44V82M46 44V82M60 44V82M74 44V82"/></g>`+
+      round(wine,8,26,84,20,6)+seam("#f6ba57",2,"M12 41H88M19 86H81")+
+      round(fir,44,34,12,57)+dot(50,62,17,fir)+dot(50,62,14,wool)+
+      cut(fir,"M50 50L44 60H47L40 69H60L53 60H56Z")+star(50,53,4,"#e9aa40")+
+      at("translate(0 6)",knot(ink("#124440 #689680 #185348"),"#153f3d",fir));
+  });
+
+  const flake = (x,y,size,color)=>at(`translate(${x} ${y}) scale(${size})`,
+    repeat(6,i=>at(`rotate(${i*60})`,seam(color,1.7,"M0 0V10M-3 5L0 7L3 5"))));
+  add("cozy","fire","Fireside stockings",56,ink=>{
+    const clay=ink("#d08157 #a74b40",true), oak=ink("#995537 #713436",true);
+    return round(clay,13,22,74,66)+repeat(5,i=>seam("#efba9080",2,
+      `M13 ${36+i*10}h74M${i%2?18:25} ${26+i*10}v10m49 0v-10`))+
+      cut("#602838","M26 88V59A24 24 0 0 1 74 59V88Z")+
+      cut(ink("#351f31 #a03b2c",true),"M31 88V60A19 19 0 0 1 69 60V88Z")+
+      cut("#ed6a30","M50 84Q28 83 38 60Q41 73 45 61L51 43Q52 56 59 66L62 57Q73 83 50 84")+
+      cut("#ffdc64","M50 84Q37 81 45 67L48 73L53 60Q54 71 58 74Q62 82 50 84")+
+      seam("#602e2b",6,"M36 86L63 81M37 80L62 86")+round(oak,6,86,88,8)+round(oak,6,17,88,11)+
+      repeat(7,i=>at(`translate(${14+i*12} 21) rotate(${i%2?65:0}) scale(.41)`,sprig))+
+      pair(at("translate(23 17)",berryCluster)+at("rotate(12 24 31)",
+        cut(ruby,"M17 29H30V40Q41 43 36 50Q29 56 17 48Z")+round(wool,15,27,17,7)+
+        cut(wool,"M17 42Q24 42 24 51L17 48ZM34 42Q28 47 33 52Q43 48 34 42")))+at("translate(50 17)",berryCluster);
+  });
+  add("cozy","mittens","Snowflake mittens",51,ink=>{
+    const yarn=ink("#2f546d #5986a1 #294963");
+    const mitten=cut(yarn,"M5 69V39C5 14 35 14 35 39V46Q43 32 48 41Q52 49 35 64V69Z")+
+      seam("#9fc2ce",2,"M8 56L13 60L18 56L23 60L28 56L33 60")+
+      flake(20,41,1,wool)+round("#e2b998",3,65,34,13,5)+round(wool,3,64,34,11,4)+
+      repeat(6,i=>seam("#cfab88",1,`M${8+i*5} 66v7`));
+    return seam("#9c4350",2,"M22 70C42 108 83 101 77 64")+
+      at("rotate(-17 22 46)",mitten)+at("translate(101 -9) scale(-1 1) rotate(-12 22 46)",mitten);
+  });
+  add("cozy","knit","Fair Isle sweater",54,ink=>{
+    const knit=ink("#8b2236 #cf4043 #9b2038");
+    return pair(cut(knit,"M38 16L19 24Q14 26 11 39L1 69L16 75L27 51V90H51V16Z")+
+      seam(wool,3,"M6 55L19 60M4 61L17 66")+seam("#71192c",1.5,"M27 39V76")+
+      at("rotate(20 10 70)",round("#6f2531",2,68,16,8)))+
+      round(knit,27,30,46,55)+cut(wool,"M19 26Q50 48 81 26L86 38Q50 63 14 38Z")+
+      repeat(7,i=>at(`translate(${20+i*10} ${45-(3-i)**2*1.22})`,cut(fir,"M0-4L4 0L0 4L-4 0Z")))+
+      cut("#6e1b32","M35 12H65V19Q50 38 35 19Z")+cut(wool,"M35 12H65Q50 24 35 12")+
+      round("#7b2032",26,83,48,9)+seam(wool,2,"M27 79H73")+
+      flake(50,65,1,wool)+pair(dot(33,59,2,wool)+dot(33,71,2,wool));
+  });
+  add("cozy","window","Cat at a snowy window",54,ink=>{
+    const frame=ink("#88402c #523034",true);
+    return cut(frame,"M12 88V44A38 38 0 0 1 88 44V88Z")+
+      cut(ink("#294163 #81a8c4 #ffdfa1",true),"M18 85V44A32 32 0 0 1 82 44V85Z")+
+      repeat(13,i=>dot(21+i*17%58,32+i*13%47,1+i%2,"#fff"))+
+      seam("#e7b16f",3,"M50 14V86M18 45H82")+round(frame,5,83,90,10)+
+      seam("#fff6de",5,"M12 34Q27-5 69 10M78 17L84 26")+
+      seam("#7f3a24",8,"M42 82Q16 82 24 69Q30 64 31 73")+
+      cut(ink("#db903f #a34b23"),"M32 84Q30 69 40 58Q34 53 34 48L33 35L44 43Q50 41 56 43L67 35L66 48Q66 54 60 58Q70 69 68 84Z")+
+      cut("#73361f","M44 43L47 50L48 42H53L54 50L57 43M34 69L43 71L32 73M68 75L55 77L68 80")+
+      seam(ruby,6,"M39 59Q50 63 61 59M57 62L63 73")+at("translate(20 88) rotate(86) scale(.59)",sprig)+
+      at("translate(19 87)",berryCluster);
+  });
+  add("cozy","tea","Holly teapot",53,ink=>{
+    const glaze=ink("#dbb995 #fff4da #f9e6ca #ce9870");
+    return seam(fir,8,"M75 46C104 25 103 71 73 69")+
+      cut(glaze,"M26 56Q14 53 14 40L1 37Q6 43 7 55Q9 71 26 70Z")+
+      seam("#b38241",3,"M3 37L14 39")+cut(glaze,"M28 36H71C96 65 77 88 50 88S6 65 28 36")+
+      round(fir,32,83,36,5)+dot(50,18,6,"#b57435")+
+      cut(ink("#256258 #4d937d #164940"),"M22 36Q50 4 78 36Z")+
+      seam("#daa54e",3,"M23 35H77M24 75Q50 85 76 75")+
+      at("translate(48 62) rotate(-25) scale(.68)",sprig)+at("translate(48 61) rotate(91) scale(.65)",sprig)+
+      at("translate(49 61) scale(1.25)",berryCluster)+pair(spark(30,62,4,"#c99741"));
+  });
+  add("cozy","lantern","Candle lantern",52,ink=>{
+    const brass=ink("#865221 #ffdf90 #b17531"), iron=ink("#143936 #397067 #0e3a3d");
+    return seam(fir,4,"M43 21C31-2 68-2 57 21")+
+      cut(iron,"M25 34H75V84H25Z")+round(ink("#ec8950 #ffec9e #edb85f",true),31,37,38,43)+
+      cut("#fff8c8","M50 61Q39 57 50 41Q62 56 50 61")+seam(coal,1.6,"M50 55V62")+
+      round(wool,40,60,20,20)+seam(fir,2,"M30 39L46 80M70 39L54 80")+
+      cut(iron,"M17 36L39 19H61L83 36Z")+round(brass,18,33,64,4)+round(brass,38,17,24,5)+
+      round(iron,19,79,62,12,4)+round(brass,20,87,60,4)+
+      at("translate(67 80) rotate(83) scale(.9)",sprig)+at("translate(69 82) rotate(-65) scale(.68)",sprig)+
+      at("translate(66 81) scale(1.45)",berryCluster);
+  });
+  add("cozy","gramophone","Christmas gramophone",53,ink=>{
+    const brass=ink(gold), walnut=ink("#592633 #a84637 #622a26");
+    return seam("#8a5026",9,"M70 45Q95 53 80 81")+seam("#f2b861",4,"M70 45Q95 53 80 81")+
+      cut(brass,"M42 7Q48 31 78 40L72 53Q46 43 13 55Z")+
+      at("rotate(34 28 31)",`<ellipse cx="28" cy="31" rx="18" ry="30" fill="#fbcd77"/>
+        <ellipse cx="28" cy="31" rx="15" ry="26" fill="${ink("#a54c20 #f5b953 #81381f",true)}"/>`+
+        dot(32,35,8,"#733824")+dot(33,35,5,"#492322"))+
+      round(walnut,15,70,67,23,4)+round(brass,11,67,75,5)+
+      `<ellipse cx="46" cy="65" rx="30" ry="5" fill="#262136"/>`+round("#c53734",37,63,18,4)+
+      seam("#b58145",3,"M76 64L61 58L54 62M19 93H77")+round(brass,36,77,25,10,3)+
+      at("translate(80 18) rotate(12)",seam(ruby,3,"M-6 10V-6L7-11V4")+dot(-9,10,4,ruby)+dot(4,4,4,ruby));
+  });
   return pieces;
 })();
