@@ -27,7 +27,7 @@ Penny and Kai are AI models. To answer you, what you type goes to the model prov
 
 - **Visits**, with Vercel Web Analytics: which pages are read, the site you came from, your country and kind of device. It works without cookies and keeps no id that follows you from day to day.
 - **How the course is used**: a page opened, a lesson opened, a check answered (right or wrong), a unit finished, a message to Penny or Kai, a Run button, a sign-in, and errors on a page. Each is kept with the scrambled (hashed) form of your id, never with your name, email or what you type. We keep them for 90 days; after that only the day's totals stay, with no id in them.
-- **How the Art pieces are used**, kept the same way: a piece opened on a phone or a laptop, and from a shared link or not, the buttons pressed (such as Hand gestures, Share or sending a card), whether you let the camera on, and roughly how long the page was open. Never your card's words, your photos, your tree's link or the camera's picture: those stay in your browser, unless you share a short link (below).
+- **How the Art pieces are used**, kept the same way: a piece opened on a phone or a laptop, and from a shared link or not, the buttons pressed (such as Hand gestures, Share or sending a card), whether you let the camera on, and roughly how long the page was open. Never your card's words, your photos, your tree's link or the camera's picture: those stay in your browser, unless you share a short link (below). The one exception is a photo you send from your phone to your Gesture Tree with its code to scan: it passes through our server, made small on your phone first and with nothing else attached, and is deleted as soon as your tree picks it up, or after 10 minutes.
 
 ## Short links
 

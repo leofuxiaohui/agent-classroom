@@ -76,7 +76,7 @@ CODE = {"starlight": "gesture-tree", "card": "christmas-card-maker", "wonderland
 CLIPS = {"starlight": [("looks", "Colors"), ("gifts", "Gifts"), ("sky", "Snow")],
          "card": [("design", "Design"), ("decorate", "Decorate"), ("message", "Write")],
          "wonderland": [("lands", "Five lands"), ("door", "Doors"), ("map", "Map")],
-         "jazz": [("play", "Play"), ("views", "Views"), ("solo", "Solo")]}
+         "jazz": [("play", "Play"), ("views", "Views"), ("presents", "Presents")]}
 CLIP_DIR = seo.ROOT / "web" / "art" / "clips"
 CLIP_MS = 120  # scripts/uat/art_demos.py's STEP: each frame's time
 

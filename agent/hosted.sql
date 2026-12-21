@@ -192,3 +192,15 @@ create table if not exists links (
 alter table links add column if not exists owner boolean not null default false;
 alter table links enable row level security;
 revoke all on links from anon, authenticated;
+
+-- Photos from a phone for the Gesture Tree (workshop/starlight_drop.py): row 0 opens a drop for 10 minutes, and each photo
+-- the phone sends waits in its own row until the tree picks it up, which deletes it. A new drop deletes the old ones.
+create table if not exists drops (
+  code text not null,
+  n bigint not null,
+  photo text not null default '',
+  made timestamptz not null default now(),
+  primary key (code, n)
+);
+alter table drops enable row level security;
+revoke all on drops from anon, authenticated;
