@@ -79,3 +79,21 @@ def test_every_share_that_carries_its_thing_asks_for_a_short_link():
     export = (ROOT / "scripts" / "art_export.py").read_text(encoding="utf-8")
     assert export.count("""('const SHORT = "/api/link";', 'const SHORT = "";')""") == 2, "the art repos share the long link"
     assert """("const SHORT = '/api/link';", "const SHORT = '';")""" in export
+
+
+def test_a_link_made_by_the_owner_is_marked_and_a_students_never_unmarks_it(monkeypatch):
+    """The Art numbers leave the owner's own cards out (the owner, 2026-12-21: "mark mine"): the owner's link says so,
+    a student's sends no mark at all, so sharing the same card later can't take the owner's mark off."""
+    from agent import cloud, hosted
+    rows = []
+    monkeypatch.setattr(cloud, "on", lambda: True)
+    monkeypatch.setattr(cloud, "rpc", lambda name, **a: 1)
+    monkeypatch.setattr(cloud, "upsert", lambda table, row, on_conflict="": rows.append((table, row, on_conflict)))
+    c = TestClient(server.app)
+    for owner in (True, False):
+        monkeypatch.setattr(hosted, "is_owner", lambda request, owner=owner: owner)
+        assert c.post("/api/link", json={"url": CARD}).status_code == 200
+    code = links.code_of(CARD)
+    assert rows == [("links", {"code": code, "path": CARD, "owner": True}, "code"), ("links", {"code": code, "path": CARD}, "code")]
+    from agent.config import ROOT
+    assert "alter table links add column if not exists owner boolean not null default false;" in (ROOT / "agent" / "hosted.sql").read_text(encoding="utf-8")

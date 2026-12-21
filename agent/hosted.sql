@@ -188,5 +188,7 @@ create table if not exists links (
   path text not null,
   made date not null default current_date
 );
+-- Made from a browser with the owner cookie (workshop/links.py): the Art numbers leave the owner's own cards out.
+alter table links add column if not exists owner boolean not null default false;
 alter table links enable row level security;
 revoke all on links from anon, authenticated;

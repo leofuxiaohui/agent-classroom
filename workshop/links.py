@@ -7,7 +7,7 @@ colors, gifts and words after the #) and the ROI calculator (its numbers after t
 sends that address here first (POST /api/link) and shares /s/<code> instead; opening it sends the browser on to the
 long address, # and all, so a chat's preview still shows the page's own title. The code is the address's own hash, so
 the same card always gets the same link and saving it twice keeps one row. It holds what the long link held, never who
-made it. Only those three kinds of address are kept, so it can't be used to point anywhere else.
+made it: only whether the owner did (a browser with the owner cookie), so the Art numbers can leave the owner's own out. Only those three kinds of address are kept, so it can't be used to point anywhere else.
 
 A share that can't reach this (the card's own public repo, a saved card file, the server down) shares the long link.
 Kept in Supabase's links table on the hosted site (agent/hosted.sql), in data/links.json on a laptop."""
@@ -58,9 +58,10 @@ def _load() -> dict:
         return {}
 
 
-def _keep(code: str, path: str) -> None:
+def _keep(code: str, path: str, owner: bool = False) -> None:
     if cloud.on():
-        cloud.upsert("links", {"code": code, "path": path}, on_conflict="code")
+        # The owner's mark is sent only when it's the owner: a student sharing the same card later leaves it as it was.
+        cloud.upsert("links", {"code": code, "path": path, **({"owner": True} if owner else {})}, on_conflict="code")
         return
     links = _load()
     if links.get(code) == path:
@@ -92,7 +93,7 @@ def make(body: Long, request: Request):
                 or cloud.rpc("bump", p_day=day, p_kind="link", p_who="all", p_n=1) > ALL_A_DAY:
             raise HTTPException(429, "That's a lot of links for one day. Share the long one.")
     try:
-        _keep(code, path)
+        _keep(code, path, owner=hosted.is_owner(request))
     except (cloud.CloudError, OSError):
         raise HTTPException(503, "The short link couldn't be saved. Share the long one.")
     return JSONResponse({"code": code, "url": "/s/" + code}, headers={"Cache-Control": "no-store"})
