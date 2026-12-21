@@ -297,6 +297,26 @@ img { max-width: 100%; }
 .bl-brand img { width: 28px; height: 28px; flex: none; display: block; }
 .bl-top nav { display: flex; gap: 18px; font-size: 15px; }
 .bl-top nav a { color: var(--muted); text-decoration: none; } .bl-top nav a:hover, .bl-top nav a[aria-current] { color: var(--ink); }
+/* The fold: a chevron at the bar's end hides the bar, for room to read or play; a tab at the top brings it back. The
+   choice is kept (localStorage bl-fold) on every page with this bar. A post's progress line stays. */
+.bl-fold, .bl-unfold { display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--ink);
+  background: #fffdf8; color: var(--ink); cursor: pointer; padding: 0; }
+.bl-fold { width: 34px; height: 34px; flex: none; border-radius: 10px; margin-left: -6px; }
+.bl-fold:hover, .bl-unfold:hover { background: #f6efdc; }
+.bl-fold svg, .bl-unfold svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.bl-unfold { display: none; position: fixed; top: 0; right: 18px; z-index: 6; gap: 6px; height: 30px; padding: 0 12px 0 8px;
+  border-top: 0; border-radius: 0 0 12px 12px; box-shadow: var(--sd2); font: 700 13px/1 var(--round); }
+.bl-unfold img { width: 18px; height: 18px; }
+.bl-folded .bl-bar { border-bottom: 0; } .bl-folded .bl-bar .bl-top { display: none; }
+.bl-folded .bl-unfold { display: inline-flex; }
+@media (pointer: coarse) { .bl-unfold { height: 40px; } }
+/* On a phone the chevron is a 28px mark with a 40x44 tap, so logo, button and chevron fit from 320 up (UAT rows 701, 848) */
+@media (max-width: 560px) { .bl-fold { width: 28px; height: 28px; margin-left: -6px; position: relative; }
+  .bl-fold::after { content: ""; position: absolute; left: -6px; right: -6px; top: 50%; height: 44px; transform: translateY(-50%); }
+  .bl-top .bl-btn { padding: 0 9px; }
+  /* folded, the tab sits above the page's first row (a tool's Share pill) instead of on it */
+  .bl-unfold { height: 36px; right: 12px; } .bl-unfold::after { content: ""; position: absolute; inset: 0 0 auto; height: 44px; }
+  .bl-folded body { padding-top: 10px; } }
 .bl-top nav .bl-gh { display: inline-flex; align-items: center; } .bl-top nav .bl-gh .vz-gitmark { width: 20px; height: 20px; }  /* the GitHub mark after About me, as the home bar (BLOG_SOP F7) */
 /* Tools opens a box of the tools where a pointer can hover; a phone's tap opens /tools, which lists them */
 .bl-dd { position: relative; } .bl-dd-menu { display: none; }
@@ -923,9 +943,9 @@ article h2 { scroll-margin-top: 76px; }
   .bl-stack td[data-k]:not([class])::before { border: 0; padding: 0; font-size: 12px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
 }
 /* The bar's button gets shorter on a narrow phone, as the home page's does, so logo and button fit without a sideways
-   scroll: "Start the course" at 375, "Start" at 360 and under (its aria-label keeps the whole name) */
+   scroll: "Start the course" at 390, "Start" under 390 (its aria-label keeps the whole name) */
 @media (max-width: 400px) { .bl-top .bl-btn .bl-free { display: none; } }
-@media (max-width: 370px) { .bl-top .bl-btn .bl-rest { display: none; } }
+@media (max-width: 389px) { .bl-top .bl-btn .bl-rest { display: none; } }  /* 389: room for the fold chevron */
 /* The same cross-fade as the app's pages on a phone (web/style.css), so a link from the landing page into the blog
    finishes its transition instead of aborting it. */
 @media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
@@ -1075,13 +1095,23 @@ def _art_menu() -> str:
                    f'<small>{html.escape(line)}</small></a>' for path, name, _, _, key, line in art.PIECES)
 
 
+# The bar's fold (.bl-fold): set before the page paints, so a folded bar never flashes open on the next page.
+FOLD_JS = """<script>(function(){var d=document.documentElement,k="bl-fold";try{if(localStorage.getItem(k)==="1")d.classList.add("bl-folded")}catch(e){}
+function set(on){d.classList.toggle("bl-folded",on);try{on?localStorage.setItem(k,"1"):localStorage.removeItem(k)}catch(e){}
+var b=document.querySelector(on?".bl-unfold":".bl-fold");if(b)b.focus({preventScroll:true})}
+document.querySelector(".bl-fold").addEventListener("click",function(){set(true)});
+document.querySelector(".bl-unfold").addEventListener("click",function(){set(false)})})()</script>"""
+
+
 def _bar(active: str = "", extra: str = "", hub: bool = False) -> str:
     """The header bar; `extra` goes in it under the links (a post's progress bar and its "where am I" line). `hub` (the
     blog's front page) keeps the links on a phone, as a row of their own."""
     cur = ' aria-current="page"'
     return f"""<header class="bl-bar{' bl-hub' if hub else ''}"><div class="bl-top"><a class="bl-brand" href="/"><img src="/static/art/kai-paper.svg" alt="" width="28" height="28">{SITE_NAME}</a>
 <nav aria-label="Site"><a href="/"{cur if active == "home" else ""}>Home</a><span class="bl-dd"><a href="/tools"{cur if active == "tools" else ""}>Playground</a><span class="bl-dd-menu">{_tools_menu()}</span></span><span class="bl-dd"><a href="/art"{cur if active == "art" else ""}>Art</a><span class="bl-dd-menu">{_art_menu()}</span></span><a href="/blog"{cur if active == "blog" else ""}>Blog</a><a href="/about"{cur if active == "about" else ""}>About me</a><a class="bl-gh" href="{REPO}" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub">{GH_MARK}</a></nav>
-<a class="bl-btn" href="/learn/plan" aria-label="Start the free course">Start<span class="bl-rest">&nbsp;the <span class="bl-free">free </span>course</span></a></div>{extra}</header>"""
+<a class="bl-btn" href="/learn/plan" aria-label="Start the free course">Start<span class="bl-rest">&nbsp;the <span class="bl-free">free </span>course</span></a>
+<button class="bl-fold" type="button" aria-label="Hide the top bar" title="Hide the top bar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 10 8 5.5l4.5 4.5"/></svg></button></div>{extra}</header>
+<button class="bl-unfold" type="button" aria-label="Show the top bar" title="Show the top bar"><img src="/static/art/kai-paper.svg" alt="" width="18" height="18">Menu<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg></button>{FOLD_JS}"""
 
 
 # Who's who, in each .md copy (posts and units), which an AI assistant reads without the site around it. The pages

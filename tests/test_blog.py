@@ -1987,12 +1987,13 @@ def test_the_share_menu_makes_the_same_links_as_the_row():  # F13: web/share.js 
 
 def test_the_bar_button_gets_shorter_on_a_narrow_phone():
     """At 375 the logo and "Start the free course" ran 12px past the screen on every page with this bar (2026-12-17):
-    the button drops "free" at 400 and under, and keeps only "Start" at 370 and under; its name stays whole."""
+    the button drops "free" at 400 and under, and keeps only "Start" under 390, which leaves room for the fold chevron
+    (UAT row 848); its name stays whole."""
     bar = seo._bar()
     assert ('<a class="bl-btn" href="/learn/plan" aria-label="Start the free course">Start<span class="bl-rest">&nbsp;the '
             '<span class="bl-free">free </span>course</span></a>') in bar
     assert "@media (max-width: 400px) { .bl-top .bl-btn .bl-free { display: none; } }" in seo.CSS
-    assert "@media (max-width: 370px) { .bl-top .bl-btn .bl-rest { display: none; } }" in seo.CSS
+    assert "@media (max-width: 389px) { .bl-top .bl-btn .bl-rest { display: none; } }" in seo.CSS
 
 
 def test_a_pm_posts_code_figure_shows_its_rules_as_a_table():  # P13: the owner, 2026-12-18, after the Before vs After
