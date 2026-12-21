@@ -177,4 +177,4 @@ This repo is published from the maintainer's working copy, one commit per releas
 
 Copper Pot, its products, customers and help articles are fictional and written for this workshop. The store you build in [MAKE_IT_YOURS.md](MAKE_IT_YOURS.md) is yours.
 
-**Also from Agent Classroom, for fun:** three art pieces you play in the browser, each with its own repo: the [Gesture Tree](https://github.com/leofuxiaohui/gesture-tree), the [Christmas card maker](https://github.com/leofuxiaohui/christmas-card-maker) and [Alice's Paper Wonderland](https://github.com/leofuxiaohui/paper-wonderland).
+**Also from Agent Classroom, for fun:** four art pieces you play in the browser, each with its own repo: the [Gesture Tree](https://github.com/leofuxiaohui/gesture-tree), the [Christmas card maker](https://github.com/leofuxiaohui/christmas-card-maker), [Alice's Paper Wonderland](https://github.com/leofuxiaohui/paper-wonderland) and [Jingle Bell Jazz](https://github.com/leofuxiaohui/jingle-bell-jazz).

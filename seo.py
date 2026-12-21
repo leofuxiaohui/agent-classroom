@@ -507,7 +507,7 @@ article td code { overflow-wrap: anywhere; }
 }
 .bl-tools > .bl-grid { margin-top: 24px; }  /* the free tools page (/tools): its cards under the title */
 .bl-art .bl-grid .bl-pic { aspect-ratio: 4 / 3; }  /* the Art page (/art): each piece as it really looks, a screenshot */
-@media (min-width: 960px) { .bl-art .bl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }  /* its three pieces in one row, no hole */
+/* the Art page keeps the two columns on a laptop too: its four pieces sit two and two, no hole (2026-12-20) */
 /* its clips (workshop/art.py CLIPS, web/art-clips.js): over the picture, the same size, a click still goes to the piece.
    A clip is 16:10 in a 4:3 frame, so it shows whole, and a blurred copy of its still fills the bands above and below. */
 .bl-art .bl-grid li { position: relative; }

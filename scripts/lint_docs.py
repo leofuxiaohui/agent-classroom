@@ -30,8 +30,8 @@ TOP = ("agent/", "evals/", "scripts/", "data/", "web/", "tests/", "challenges/",
        "docs/", ".github/", "stores/_starter", "benchmarks/")
 # The Art pieces have their own public repos, so the course's public copy leaves their files out (scripts/publish.py):
 # a doc may name one, checked where it is, skipped where not.
-ART = ("workshop/starlight.py", "workshop/holiday_card.py", "workshop/paper_wonderland.py", "web/tools/starlight",
-       "web/tools/card", "web/tools/popup", "web/tools/tree", "web/tools/wonderland", "web/tools/vendor", "web/tools/fonts",
+ART = ("workshop/starlight.py", "workshop/holiday_card.py", "workshop/paper_wonderland.py", "workshop/jingle_bell_jazz.py",
+       "web/tools/starlight", "web/tools/card", "web/tools/popup", "web/tools/tree", "web/tools/wonderland", "web/tools/jazz", "web/tools/vendor", "web/tools/fonts",
        "web/tools/great-vibes", "web/tools/art-track.js", "web/art/starlight-", "docs/GESTURE_TREE.md")
 PIECES_HERE = (ROOT / "workshop" / "starlight.py").exists()
 PLACEHOLDER = re.compile(r"[<>*{}]|\.\.\.|my-store|my-bakery|my_|stores/<")

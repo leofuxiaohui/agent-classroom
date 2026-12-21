@@ -1,7 +1,8 @@
 """Art: pieces that aren't about agents, at /art (the owner, 2026-12-19: "a new tab called Art where we can store art
 work which is not very agent related"): the Gesture Tree (/art/gesture-tree; the Starlight Tree until 2026-12-20), the Christmas card maker (/art/christmas-card) and Alice's Paper Wonderland
 (/art/paper-wonderland), a papercut world to walk that came from the owner's Saylia app with no sign-in (the owner,
-2026-12-19). The first three opened under /tools first, and those
+2026-12-19), and Jingle Bell Jazz (/art/jingle-bell-jazz), a Christmas music room to play along in (the owner,
+2026-12-20: "deploy this music art into prod"). The first three opened under /tools first, and those
 addresses redirect here, keeping a shared card's #hash (the owner moved the last two here the same day: "Move them to
 Art"). The Pop-up Tree Card that stood beside them came off the site the same day (the owner: "remove this from the
 website"); its addresses land on /art. The first Gesture Tree came off on 2026-12-20 (the owner: "remove this art,
@@ -35,10 +36,11 @@ def _piece(name: str):
         return None
 
 
-starlight, holiday_card, paper_wonderland = (_piece(n) for n in ("starlight", "holiday_card", "paper_wonderland"))
+starlight, holiday_card, paper_wonderland, jingle_bell_jazz = (
+    _piece(n) for n in ("starlight", "holiday_card", "paper_wonderland", "jingle_bell_jazz"))
 
 router = APIRouter()
-for _piece in (starlight, holiday_card, paper_wonderland):
+for _piece in (starlight, holiday_card, paper_wonderland, jingle_bell_jazz):
     if _piece:
         router.include_router(_piece.router)
 PATH = "/art"
@@ -47,9 +49,10 @@ LIVE = "https://agentclassroom.dev"
 TREE = starlight.PATH if starlight else LIVE + "/art/gesture-tree"
 CARD = holiday_card.PATH if holiday_card else LIVE + "/art/christmas-card"
 WONDERLAND = paper_wonderland.PATH if paper_wonderland else LIVE + "/art/paper-wonderland"
-TITLE = "Art: holiday toys and a papercut world you play in the browser"
+JAZZ = jingle_bell_jazz.PATH if jingle_bell_jazz else LIVE + "/art/jingle-bell-jazz"
+TITLE = "Art: holiday toys, a papercut world and a music room you play in the browser"
 DESCRIPTION = ("Free pieces to play with, not about agents: a Christmas tree you can steer with your hand, a "
-               "pop-up card you decorate, fold and send, and a papercut Wonderland to walk.")
+               "pop-up card you decorate, fold and send, a papercut Wonderland to walk and a jazz room to jam in.")
 # One line each, at most two on a phone (the owner, 2026-12-20: "shorten the description"); the piece's own page says
 # the rest. None needs a sign-in, so no card says so (one did, which hinted the others did).
 # (path, name, what it is, its open button, its key, the menu's short line). The key names its pictures, web/art/art-<key>*.
@@ -58,17 +61,22 @@ PIECES = [(TREE, "Gesture Tree", "Scatter a starry tree with your hand or a tap,
           (CARD, "Christmas card maker", "Decorate a pop-up card, hide a note in each gift and send it.", "Design a card",
            "card", "Notes in gifts, a card that opens"),
           (WONDERLAND, "Alice's Paper Wonderland", "Walk Alice through a papercut world and open 25 doors.", "Play it",
-           "wonderland", "Walk a papercut Wonderland")]
+           "wonderland", "Walk a papercut Wonderland"),
+          (JAZZ, "Jingle Bell Jazz", "Jam along to a swing Jingle Bells on guitar, piano and drums.", "Play it",
+           "jazz", "Jam in a Christmas music room")]
 # Each piece's own public repo (scripts/art_export.py), by its key: the card's View code button opens it, for anyone who
 # wants to see how it's made (the owner, 2026-12-20: "put github link to the art page instead of inside of the art").
-CODE = {"starlight": "gesture-tree", "card": "christmas-card-maker", "wonderland": "paper-wonderland"}
+CODE = {"starlight": "gesture-tree", "card": "christmas-card-maker", "wonderland": "paper-wonderland",
+        "jazz": "jingle-bell-jazz"}  # the owner, 2026-12-20: "Make the repo"
 # What each piece does, in motion (the owner, 2026-12-20: "Clips that play", not a carousel of stills): three clips
-# per card, recorded from the live piece by scripts/uat/art_demos.py into web/art/clips/<repo>-<clip>.webp (an animated
-# WebP, a frame every 120 ms) with a still of its first frame beside it (.jpg). A card plays them in turn while you point
-# at it, or on a phone while it's on screen, and its labels jump to one (web/art-clips.js). By key: (clip, label).
+# per card, recorded from the live piece by scripts/uat/art_demos.py (Jingle Bell Jazz's by scripts/uat/jazz_clips.py)
+# into web/art/clips/<repo>-<clip>.webp (an animated WebP, a frame every 120 ms) with a still of its first frame beside
+# it (.jpg). A card plays them in turn while you point at it, or on a phone while it's on screen, and its labels jump to
+# one (web/art-clips.js). By key: (clip, label).
 CLIPS = {"starlight": [("looks", "Colors"), ("gifts", "Gifts"), ("sky", "Snow")],
          "card": [("design", "Design"), ("decorate", "Decorate"), ("message", "Write")],
-         "wonderland": [("lands", "Five lands"), ("door", "Doors"), ("map", "Map")]}
+         "wonderland": [("lands", "Five lands"), ("door", "Doors"), ("map", "Map")],
+         "jazz": [("play", "Play"), ("views", "Views"), ("solo", "Solo")]}
 CLIP_DIR = seo.ROOT / "web" / "art" / "clips"
 CLIP_MS = 120  # scripts/uat/art_demos.py's STEP: each frame's time
 
@@ -136,11 +144,10 @@ def _card(path: str, name: str, desc: str, go: str, key: str, _line: str) -> str
     # Each piece's tile carries its name as an id, so a piece's ‹ Art lands back on it (/art#christmas-card), under
     # the site bar, not at the top of the page (the owner, 2026-12-20).
     slug = path.rsplit("/", 1)[1]
-    repo = f"{seo.GITHUB_ME}/{CODE[key]}"
     # just the GitHub mark, in the card's lower right corner (the owner, 2026-12-20: "just shorten to be github logo. no
     # need for view code"); its name stays for screen readers, and a pointer's tip says it
-    code = (f'<a class="bl-code" href="{repo}" rel="noopener" aria-label="View the code of {html.escape(name)} on GitHub" '
-            f'title="View the code on GitHub">{seo.GH_MARK}</a>')
+    code = (f'<a class="bl-code" href="{seo.GITHUB_ME}/{CODE[key]}" rel="noopener" aria-label="View the code of '
+            f'{html.escape(name)} on GitHub" title="View the code on GitHub">{seo.GH_MARK}</a>')
     return (f'<li id="{slug}" style="scroll-margin-top:84px"><a href="{path}">{pic}<span><b>{html.escape(name)}</b><span class="bl-stat">{html.escape(desc)}</span></span></a>'
             f'{clips(key, name)}<p class="bl-open"><a class="bl-btn" href="{path}">{html.escape(go)} <span aria-hidden="true">→</span></a>{code}</p></li>')
 

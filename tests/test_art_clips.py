@@ -14,7 +14,7 @@ JS = (art.seo.ROOT / "web" / "art-clips.js").read_text(encoding="utf-8")
 def test_each_card_has_three_clips_with_their_labels():
     page = client.get(art.PATH).text
     cards = re.findall(r'<li id="[\w-]+".*?</li>', page, flags=re.S)
-    assert len(cards) == 3
+    assert len(cards) == len(art.PIECES) == 4
     for card, (*_, key, _line) in zip(cards, art.PIECES):
         tabs = re.findall(r'<button type="button" aria-pressed="false" data-clip="(/static/art/clips/[\w-]+\.webp)\?v=\w{10}" '
                           r'data-still="(/static/art/clips/[\w-]+\.jpg)\?v=\w{10}" data-ms="(\d+)">([^<]+)</button>', card)
@@ -29,7 +29,7 @@ def test_each_card_has_three_clips_with_their_labels():
 
 def test_the_clips_are_small_and_only_the_feature_ones():
     """Each clip is 480 wide (scripts/uat/art_demos.py SITE_W) and under 1.3 MB; the phone clips, which are tall, stay in
-    the repos' READMEs, so the folder holds just the nine the cards play, each with its still."""
+    the repos' READMEs, so the folder holds just the twelve the cards play, each with its still."""
     names = {f"{art.CODE[k]}-{c}" for k, cs in art.CLIPS.items() for c, _ in cs}
     files = {p.name for p in art.CLIP_DIR.iterdir()}
     assert files == {f"{n}.{x}" for n in names for x in ("webp", "jpg")}, files ^ {f"{n}.{x}" for n in names for x in ("webp", "jpg")}
