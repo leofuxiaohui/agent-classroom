@@ -1,4 +1,4 @@
-"""Short share links (workshop/links.py): /s/<code> opens a card's, a tree's or the ROI calculator's long address."""
+"""Short share links (workshop/links.py): /s/<code> opens a card's, a tree's, a jam's or the ROI calculator's long address."""
 import pytest
 from fastapi.testclient import TestClient
 
@@ -8,6 +8,7 @@ from workshop import links
 CARD = "/art/christmas-card/for-you#card=WzcsMiwzLDQsMCx0cnVlLHRydWUsIk1lcnJ5IENocmlzdG1hcyIsIiIsIiIsW10sMF0"
 TREE = "/art/gesture-tree/for-you#c=midnight&g=8&m=Merry+Christmas+from+us"
 ROI = "/tools/roi?chats=5000&rate=0.45"
+JAM = "/art/jingle-bell-jazz/for-you#jam=AQAbTWVycnkgQ2hyaXN0bWFzIGZyb20gUmlsZXkhcwIDFQIFEw"
 
 
 @pytest.fixture
@@ -16,7 +17,7 @@ def client(tmp_path, monkeypatch):
     return TestClient(server.app)
 
 
-@pytest.mark.parametrize("long", [CARD, TREE, ROI])
+@pytest.mark.parametrize("long", [CARD, TREE, ROI, JAM])
 def test_a_share_link_gets_a_short_one_that_opens_it(client, long):
     made = client.post("/api/link", json={"url": long})
     assert made.status_code == 200
@@ -37,8 +38,10 @@ def test_two_cards_get_two_links(client):
 
 @pytest.mark.parametrize("long", ["https://example.com/", "//example.com/art/christmas-card/for-you#card=abc",
                                   "/art/christmas-card/for-you#card=<script>", "/admin", "/tools/roi?x=1\n",
-                                  "/art/christmas-card/for-you#card=" + "a" * 24577])
-def test_only_the_three_kinds_of_share_are_kept(client, long):
+                                  "/art/christmas-card/for-you#card=" + "a" * 24577,
+                                  "/art/jingle-bell-jazz/for-you#jam=a+b", "/art/jingle-bell-jazz#jam=abc",
+                                  "/art/jingle-bell-jazz/for-you#jam=" + "a" * 8001])
+def test_only_the_four_kinds_of_share_are_kept(client, long):
     assert client.post("/api/link", json={"url": long}).status_code in (400, 422)
 
 
@@ -69,8 +72,10 @@ def test_every_share_that_carries_its_thing_asks_for_a_short_link():
     share = (web / "share.js").read_text(encoding="utf-8")
     roi = (web / "tools" / "roi.js").read_text(encoding="utf-8")
     tree = (web / "tools" / "starlight-mine.js").read_text(encoding="utf-8")
-    assert all('const SHORT = "/api/link";' in js for js in (card, share, tree))
+    jam = (web / "tools" / "jazz" / "share.js").read_text(encoding="utf-8")
+    assert all('const SHORT = "/api/link";' in js for js in (card, share, tree)) and "const SHORT = '/api/link';" in jam
     assert "shorten(link(myTree()))" in (web / "tools" / "starlight.js").read_text(encoding="utf-8")
     assert "Share.now(long)" in roi and "Share?.short(" in roi
     export = (ROOT / "scripts" / "art_export.py").read_text(encoding="utf-8")
     assert export.count("""('const SHORT = "/api/link";', 'const SHORT = "";')""") == 2, "the art repos share the long link"
+    assert """("const SHORT = '/api/link';", "const SHORT = '';")""" in export

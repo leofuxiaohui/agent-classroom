@@ -31,7 +31,7 @@ Penny and Kai are AI models. To answer you, what you type goes to the model prov
 
 ## Short links
 
-When you share a Christmas card, a Gesture Tree or the ROI calculator's numbers, we keep its long link under a short code, so the link you send reads agentclassroom.dev/s/ and eight letters. It holds only what the long link held (the card's or tree's design and words, or the numbers), never who made it, and anyone with the short link can open it, as with the long one. Your photos never go in it. To have one taken down, write to Ran through the [About page](/about).
+When you share a Christmas card, a Gesture Tree, a Jingle Bell Jazz jam or the ROI calculator's numbers, we keep its long link under a short code, so the link you send reads agentclassroom.dev/s/ and eight letters. It holds only what the long link held (the card's or tree's design and words, the jam's notes and message, or the numbers), never who made it, and anyone with the short link can open it, as with the long one. Your photos never go in it. To have one taken down, write to Ran through the [About page](/about).
 
 ## Limits and counts
 

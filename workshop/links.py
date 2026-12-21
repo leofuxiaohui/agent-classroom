@@ -30,7 +30,8 @@ FILE = ROOT / "data" / "links.json"
 # the ROI calculator (roi_calc.PATH). Their characters are what the pages write: base64url, or URLSearchParams.
 KINDS = [re.compile(r"/art/christmas-card/for-you#card=[\w-]{1,24576}"),
          re.compile(r"/art/gesture-tree/for-you#[\w.~%&=+*-]{1,4000}"),
-         re.compile(r"/tools/roi\?[\w.~%&=+*-]{1,2000}")]
+         re.compile(r"/tools/roi\?[\w.~%&=+*-]{1,2000}"),
+         re.compile(r"/art/jingle-bell-jazz/for-you#jam=[\w-]{1,8000}")]  # a jam (web/tools/jazz/share.js)
 CODE = re.compile(r"[0-9A-Za-z]{8}")
 IP_A_DAY, ALL_A_DAY = 300, 20000  # on the hosted site: links made per address and in all, a day
 
@@ -83,7 +84,7 @@ def make(body: Long, request: Request):
     """{"url": "/art/christmas-card/for-you#card=..."} -> {"code": "k7Qm2xPa", "url": "/s/k7Qm2xPa"}."""
     path = body.url
     if not any(kind.fullmatch(path) for kind in KINDS):
-        raise HTTPException(400, "Only a card, a tree or the ROI calculator's link can be made short.")
+        raise HTTPException(400, "Only a card, a tree, a jam or the ROI calculator's link can be made short.")
     code = code_of(path)
     if cloud.on():
         day = datetime.now(timezone.utc).strftime("%Y-%m-%d")

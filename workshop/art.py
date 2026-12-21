@@ -56,13 +56,13 @@ DESCRIPTION = ("Free pieces to play with, not about agents: a Christmas tree you
 # One line each, at most two on a phone (the owner, 2026-12-20: "shorten the description"); the piece's own page says
 # the rest. None needs a sign-in, so no card says so (one did, which hinted the others did).
 # (path, name, what it is, its open button, its key, the menu's short line). The key names its pictures, web/art/art-<key>*.
-PIECES = [(TREE, "Gesture Tree", "Scatter a starry tree with your hand or a tap, and open six gifts.", "Play it",
+PIECES = [(TREE, "Gesture Tree", "Scatter a starry tree with your hand or a tap, and open six gifts.", "Create a tree",
            "starlight", "Scatter a tree into stars"),
           (CARD, "Christmas card maker", "Decorate a pop-up card, hide a note in each gift and send it.", "Design a card",
            "card", "Notes in gifts, a card that opens"),
-          (WONDERLAND, "Alice's Paper Wonderland", "Walk Alice through a papercut world and open 25 doors.", "Play it",
+          (WONDERLAND, "Alice's Paper Wonderland", "Walk Alice through a papercut world and open 25 doors.", "Enter Wonderland",
            "wonderland", "Walk a papercut Wonderland"),
-          (JAZZ, "Jingle Bell Jazz", "Jam along to a swing Jingle Bells on guitar, piano and drums.", "Play it",
+          (JAZZ, "Jingle Bell Jazz", "Jam along to a swing Jingle Bells on guitar, piano and drums.", "Start jamming",
            "jazz", "Jam in a Christmas music room")]
 # Each piece's own public repo (scripts/art_export.py), by its key: the card's View code button opens it, for anyone who
 # wants to see how it's made (the owner, 2026-12-20: "put github link to the art page instead of inside of the art").
