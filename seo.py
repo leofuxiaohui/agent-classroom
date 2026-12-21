@@ -508,16 +508,31 @@ article td code { overflow-wrap: anywhere; }
 .bl-tools > .bl-grid { margin-top: 24px; }  /* the free tools page (/tools): its cards under the title */
 .bl-art .bl-grid .bl-pic { aspect-ratio: 4 / 3; }  /* the Art page (/art): each piece as it really looks, a screenshot */
 @media (min-width: 960px) { .bl-art .bl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }  /* its three pieces in one row, no hole */
+/* its clips (workshop/art.py CLIPS, web/art-clips.js): over the picture, the same size, a click still goes to the piece.
+   A clip is 16:10 in a 4:3 frame, so it shows whole, and a blurred copy of its still fills the bands above and below. */
+.bl-art .bl-grid li { position: relative; }
+.bl-art :is(.ac-clip, .ac-tabs) { position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 4 / 3; pointer-events: none; }
+.bl-art .ac-clip { display: block; overflow: hidden; background: var(--ink); border-bottom: var(--pw2) solid var(--ink); }
+.bl-art .ac-clip[hidden] { display: none; }
+.bl-art .ac-clip img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bl-art .ac-bg { object-fit: cover; filter: blur(14px) brightness(.85); scale: 1.15; }
+.bl-art .ac-fg { object-fit: contain; }
+.bl-art .ac-tabs { display: flex; flex-wrap: wrap; align-items: flex-end; align-content: flex-end; gap: 6px; padding: 0 12px 14px; }
+.bl-art .ac-tabs button { pointer-events: auto; position: relative; min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px;
+  font: 600 13px/1 var(--round, inherit); color: #fff; background: rgba(20, 22, 26, .66); backdrop-filter: blur(6px); cursor: pointer; }
+.bl-art .ac-tabs button::after { content: ""; position: absolute; inset: -6px -3px; }  /* a bigger tap than it looks */
+.bl-art .ac-tabs button:hover { background: rgba(20, 22, 26, .84); }
+.bl-art .ac-tabs button[aria-pressed="true"] { background: #fff; color: var(--ink); }
+.bl-art .ac-tabs button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .bl-tools .bl-open { margin: auto 0 0; padding-top: 16px; }  /* its open button at the card's foot */
 .bl-tools .bl-open .bl-btn, .bl-tools .bl-open .bl-btn span { color: #fff; }  /* over .bl-list a and .bl-list span */
 .bl-tools .bl-open .bl-btn span { font-size: inherit; }
 .bl-tools .bl-open .bl-btn { display: inline-flex; gap: 6px; padding: 0 20px; }
-.bl-art .bl-open { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }  /* Play, then View code beside it */
-@media (min-width: 960px) { .bl-art .bl-open { flex-direction: column; align-items: flex-start; } }  /* three in a row: too narrow for both on one line, so under it, alike on every card */
-.bl-art .bl-open .bl-code { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; border-radius: 999px;
-  border: 1.5px solid var(--line); background: none; color: var(--ink); font-weight: 600; text-decoration: none; }  /* each piece's own repo, quieter than Play */
-.bl-art .bl-open .bl-code:hover { border-color: var(--ink); }
-.bl-art .bl-open .bl-code span { color: inherit; font-size: inherit; } .bl-art .bl-open .bl-code .vz-gitmark { width: 18px; height: 18px; fill: currentColor; }
+.bl-art .bl-open { display: flex; align-items: center; justify-content: space-between; gap: 10px; }  /* Play on the left, the GitHub mark in the lower right corner */
+.bl-art .bl-open .bl-code { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%;
+  background: none; color: var(--ink); text-decoration: none; }  /* each piece's own repo: just the mark, quieter than Play */
+.bl-art .bl-open .bl-code:hover { background: rgba(0, 0, 0, .06); }
+.bl-art .bl-open .bl-code .vz-gitmark { width: 24px; height: 24px; fill: currentColor; }
 .bl-grid li { padding: 16px 18px; display: flex; flex-direction: column; overflow: hidden; }
 /* the post's hero print across the top of its card, edge to edge, an ink line under it (BLOG_SOP P11) */
 .bl-grid .bl-pic { display: block; width: calc(100% + 36px); max-width: none; height: auto; aspect-ratio: 3 / 1; object-fit: cover;

@@ -14,6 +14,7 @@ tools' engraved prints, each piece shows how it really looks (the owner): web/ar
 art-<key>-thumb.webp in the menus and art-<key>-og.jpg when its link is shared, all three screenshots of the live
 page taken by scripts/uat/art_shots.py.
 """
+import functools
 import hashlib
 import importlib
 import html
@@ -49,6 +50,8 @@ WONDERLAND = paper_wonderland.PATH if paper_wonderland else LIVE + "/art/paper-w
 TITLE = "Art: holiday toys and a papercut world you play in the browser"
 DESCRIPTION = ("Free pieces to play with, not about agents: a Christmas tree you can steer with your hand, a "
                "pop-up card you decorate, fold and send, and a papercut Wonderland to walk.")
+# One line each, at most two on a phone (the owner, 2026-12-20: "shorten the description"); the piece's own page says
+# the rest. None needs a sign-in, so no card says so (one did, which hinted the others did).
 # (path, name, what it is, its open button, its key, the menu's short line). The key names its pictures, web/art/art-<key>*.
 PIECES = [(TREE, "Gesture Tree", "Scatter a starry tree with your hand or a tap, and open six gifts.", "Play it",
            "starlight", "Scatter a tree into stars"),
@@ -59,8 +62,42 @@ PIECES = [(TREE, "Gesture Tree", "Scatter a starry tree with your hand or a tap,
 # Each piece's own public repo (scripts/art_export.py), by its key: the card's View code button opens it, for anyone who
 # wants to see how it's made (the owner, 2026-12-20: "put github link to the art page instead of inside of the art").
 CODE = {"starlight": "gesture-tree", "card": "christmas-card-maker", "wonderland": "paper-wonderland"}
-# One line each, at most two on a phone (the owner, 2026-12-20: "shorten the description"); the piece's own page says
-# the rest. None needs a sign-in, so no card says so (one did, which hinted the others did).
+# What each piece does, in motion (the owner, 2026-12-20: "Clips that play", not a carousel of stills): three clips
+# per card, recorded from the live piece by scripts/uat/art_demos.py into web/art/clips/<repo>-<clip>.webp (an animated
+# WebP, a frame every 120 ms) with a still of its first frame beside it (.jpg). A card plays them in turn while you point
+# at it, or on a phone while it's on screen, and its labels jump to one (web/art-clips.js). By key: (clip, label).
+CLIPS = {"starlight": [("looks", "Colors"), ("gifts", "Gifts"), ("sky", "Snow")],
+         "card": [("design", "Design"), ("decorate", "Decorate"), ("message", "Write")],
+         "wonderland": [("lands", "Five lands"), ("door", "Doors"), ("map", "Map")]}
+CLIP_DIR = seo.ROOT / "web" / "art" / "clips"
+CLIP_MS = 120  # scripts/uat/art_demos.py's STEP: each frame's time
+
+
+@functools.cache
+def _clip(name: str, mtime: int) -> tuple[str, int]:
+    """A clip's version stamp and how long it plays (ms): its frames (ANMF chunks) times CLIP_MS."""
+    data = (CLIP_DIR / f"{name}.webp").read_bytes()
+    return hashlib.sha256(data).hexdigest()[:10], data.count(b"ANMF") * CLIP_MS
+
+
+def clips(key: str, name: str) -> str:
+    """A card's clip layer (over its picture, never in the way of a click) and the labels that pick a clip. Empty where
+    the clips aren't here."""
+    tabs = []
+    for clip, label in CLIPS.get(key, []):
+        stem = f"{CODE[key]}-{clip}"
+        f = CLIP_DIR / f"{stem}.webp"
+        if not f.is_file() or not (CLIP_DIR / f"{stem}.jpg").is_file():
+            continue
+        v, ms = _clip(stem, f.stat().st_mtime_ns)
+        tabs.append(f'<button type="button" aria-pressed="false" data-clip="/static/art/clips/{stem}.webp?v={v}" '
+                    f'data-still="/static/art/clips/{stem}.jpg?v={v}" data-ms="{ms}">{html.escape(label)}</button>')
+    if not tabs:
+        return ""
+    return ('<span class="ac-clip" aria-hidden="true" hidden><img class="ac-bg" alt=""><img class="ac-fg" alt=""></span>'
+            f'<div class="ac-tabs" role="group" aria-label="See {html.escape(name)} in motion">{"".join(tabs)}</div>')
+
+
 # Where each piece lived before (2026-12-19): a 301 to its new address. A browser keeps the #hash a shared card is in.
 OLD = {"/tools/starlight-tree": TREE,
        # the Gesture Tree was the Starlight Tree until 2026-12-20; a shared tree's #hash rides along
@@ -100,10 +137,12 @@ def _card(path: str, name: str, desc: str, go: str, key: str, _line: str) -> str
     # the site bar, not at the top of the page (the owner, 2026-12-20).
     slug = path.rsplit("/", 1)[1]
     repo = f"{seo.GITHUB_ME}/{CODE[key]}"
-    code = (f'<a class="bl-code" href="{repo}" rel="noopener" aria-label="View the code of {html.escape(name)} on GitHub">'
-            f'{seo.GH_MARK}<span>View code</span></a>')
+    # just the GitHub mark, in the card's lower right corner (the owner, 2026-12-20: "just shorten to be github logo. no
+    # need for view code"); its name stays for screen readers, and a pointer's tip says it
+    code = (f'<a class="bl-code" href="{repo}" rel="noopener" aria-label="View the code of {html.escape(name)} on GitHub" '
+            f'title="View the code on GitHub">{seo.GH_MARK}</a>')
     return (f'<li id="{slug}" style="scroll-margin-top:84px"><a href="{path}">{pic}<span><b>{html.escape(name)}</b><span class="bl-stat">{html.escape(desc)}</span></span></a>'
-            f'<p class="bl-open"><a class="bl-btn" href="{path}">{html.escape(go)} <span aria-hidden="true">→</span></a>{code}</p></li>')
+            f'{clips(key, name)}<p class="bl-open"><a class="bl-btn" href="{path}">{html.escape(go)} <span aria-hidden="true">→</span></a>{code}</p></li>')
 
 
 def render(base: str) -> str:
@@ -120,7 +159,14 @@ def render(base: str) -> str:
     return (head + f"""<body>{seo._bar("art")}<main class="bl-wrap bl-tools bl-art">
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Art</nav>
 <h1>Art</h1>
-<ul class="bl-list bl-grid">{cards}</ul></main>{seo.FOOT}</body></html>""")
+<ul class="bl-list bl-grid">{cards}</ul></main>{seo.FOOT}{_player()}</body></html>""")
+
+
+def _player() -> str:
+    """web/art-clips.js, stamped so a changed player is fetched again."""
+    stamp = hashlib.sha256((seo.ROOT / "web" / "art-clips.js").read_bytes()).hexdigest()[:10]
+    return f'<script src="/static/art-clips.js?v={stamp}" defer></script>'
+
 
 
 @router.get(PATH, response_class=HTMLResponse)
