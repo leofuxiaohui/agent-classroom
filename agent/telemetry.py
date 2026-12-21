@@ -19,8 +19,10 @@ The owner reads it all, with Vercel's numbers, in one report (a private script, 
 """
 import contextvars
 import hashlib
+import logging
 import os
 import re
+import traceback
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
@@ -153,6 +155,18 @@ def server_event(method: str, path: str, status: int) -> tuple[str, str] | None:
     return None
 
 
+def where(exc: BaseException) -> str:
+    """The last line of the site's own code an error went through ("hosted.py:128 sync"), never its message, which may
+    hold a visitor's data. A server error's event names only the error and the page, so without it a crash that happened
+    once on Vercel can't be found again (two in December 2026, a FileExistsError and a FileNotFoundError)."""
+    here = ""
+    for f in traceback.extract_tb(exc.__traceback__):
+        path = Path(f.filename).resolve()
+        if path.is_relative_to(ROOT) and not {".venv", "site-packages"} & set(path.parts):
+            here = f"{path.name}:{f.lineno} {f.name}"
+    return here
+
+
 async def middleware(request, call_next):
     """Mark whether this request is counted (for the page's tags), and save the event it makes by itself."""
     if not on() or request.url.path.startswith("/static/") or request.url.path == "/api/e":
@@ -163,8 +177,10 @@ async def middleware(request, call_next):
         try:
             response = await call_next(request)
         except Exception as exc:
+            at = where(exc)
             await run_in_threadpool(record, "server_error", request,
-                                    detail=f"{type(exc).__name__} {request.method} {request.url.path}")
+                                    detail=f"{type(exc).__name__} {request.method} {request.url.path}" + (f" @ {at}" if at else ""))
+            logging.getLogger("agent.telemetry").exception("%s %s", request.method, request.url.path)  # the whole traceback, in Vercel's logs
             raise
         made = server_event(request.method, request.url.path, response.status_code)
         if made:

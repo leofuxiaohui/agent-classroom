@@ -28,9 +28,15 @@
   else { try { const h = new URL(document.referrer).hostname; if (h && h !== location.hostname) ref = h.toLowerCase(); } catch {} }
   send("page", { d: location.pathname.slice(0, 160), r: ref });
 
-  // Errors in the page's scripts: the message and the file:line, at most 5 a page.
+  // Errors in the page's scripts: the message and the file:line, at most 5 a page. A page-to-page view transition
+  // (style.css) that the browser skips, on a second click or a resize, rejects a promise of its own: nothing broke, so
+  // it isn't counted (27 of the first week's 34 page errors).
   let errs = 0;
-  const err = (msg, where) => { if (errs++ < 5) send("js_error", { d: `${String(msg).slice(0, 110)} @ ${where} ${location.pathname}` }); };
+  const NOISE = /^Skipping view transition|^Transition was (skipped|aborted)/;
+  const err = (msg, where) => {
+    if (NOISE.test(String(msg))) return;
+    if (errs++ < 5) send("js_error", { d: `${String(msg).slice(0, 110)} @ ${where} ${location.pathname}` });
+  };
   addEventListener("error", (e) => { if (e.message) err(e.message, `${(e.filename || "").split("/").pop()}:${e.lineno || 0}`); });
   addEventListener("unhandledrejection", (e) => err(e.reason?.message || e.reason || "rejected", "promise"));
 

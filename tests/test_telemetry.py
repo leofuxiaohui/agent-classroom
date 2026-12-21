@@ -3,6 +3,7 @@
 Never reaches Supabase: cloud.upsert is a list. What must hold: off on a laptop, nothing for the owner or a crawler,
 only the named events with their fields checked, the hashed id and never the visitor's own, a usage event never
 fetches the visitor's copy, and the sweep keeps daily totals with no visitor in them."""
+import json
 import re
 import time
 from pathlib import Path
@@ -180,7 +181,37 @@ def test_the_middleware_saves_server_events_and_errors(saved, monkeypatch):
     c = TestClient(app, raise_server_exceptions=False)
     c.post("/api/kai", headers=BROWSER)
     c.get("/boom", headers=BROWSER)
-    assert [(r["name"], r["detail"]) for r in saved] == [("kai", ""), ("server_error", "ValueError GET /boom")]
+    line = boom.__code__.co_firstlineno + 2  # the raise
+    assert [(r["name"], r["detail"]) for r in saved] == [("kai", ""), ("server_error", f"ValueError GET /boom @ test_telemetry.py:{line} boom")]
+
+
+def test_a_server_error_names_the_sites_own_line_and_never_its_message():
+    """A crash on Vercel left only its name and page (FileExistsError GET /learn/host, 2026-12-18): now the last line
+    of the site's code it went through, so it can be found. The message stays out: it may hold a visitor's data."""
+    def inner():
+        raise KeyError("visitor 7f83 secret")
+    try:
+        json.loads("{")  # the library's own frames don't count: the line that called it does
+    except ValueError as exc:
+        assert telemetry.where(exc).startswith("test_telemetry.py:")
+    try:
+        inner()
+    except KeyError as exc:
+        at = telemetry.where(exc)
+    assert at == f"test_telemetry.py:{inner.__code__.co_firstlineno + 1} inner" and "secret" not in at
+
+
+def test_a_skipped_view_transition_is_not_a_page_error():
+    """The browser rejects a promise when it skips a page-to-page transition (a second click, a resize): 27 of the
+    first week's 34 page errors, and nothing broke. Every other message is still sent."""
+    js = (ROOT / "web" / "telemetry.js").read_text(encoding="utf-8")
+    noise = re.search(r"const NOISE = /(.+)/;", js).group(1)
+    assert "if (NOISE.test(String(msg))) return;" in js
+    for msg in ["Skipping view transition because skipTransition() was called.",
+                "Skipping view transition because viewport size changed.", "Transition was skipped"]:
+        assert re.search(noise, msg), msg
+    for msg in ["Failed to fetch", "ResizeObserver loop completed with undelivered notifications.", "x is not defined"]:
+        assert not re.search(noise, msg), msg
 
 
 # ---- the browser's side and the database's ------------------------------------------------------------------
