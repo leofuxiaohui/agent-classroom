@@ -25,9 +25,18 @@ function keep() {
   const p = new URLSearchParams();
   for (const k of K) { const x = $(k).value; if (x !== "" && parseFloat(x) !== parseFloat(D[k])) p.set(k, x); }
   const s = p.toString(), url = location.pathname + (s ? "?" + s : "");
-  if (url !== location.pathname + location.search) history.replaceState(history.state, "", url);
+  if (url === location.pathname + location.search) return;
+  history.replaceState(history.state, "", url);
+  // Shared, the numbers go as a short link (web/share.js, workshop/links.py): start it once the typing stops, so a
+  // phone's share sheet, which can't wait, has it at the press.
+  clearTimeout(keep.timer);
+  if (s) keep.timer = setTimeout(() => window.Share?.short(window.shareUrl()), 800);
 }
-window.shareUrl = () => location.href.split("#")[0].replace("/tools/roi/embed", "/tools/roi");  // the frame's links open the page
+// The frame's links open the page; a link the site has made short already goes as that (web/share.js).
+window.shareUrl = () => {
+  const long = location.href.split("#")[0].replace("/tools/roi/embed", "/tools/roi");
+  return window.Share?.now ? Share.now(long) : long;
+};
 const v = (id) => { const x = parseFloat($(id).value); return Number.isFinite(x) && x > 0 ? x : 0; };
 const n0 = (x) => Math.round(x).toLocaleString("en-US");
 const usd = (x) => {

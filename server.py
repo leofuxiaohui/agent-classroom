@@ -51,7 +51,7 @@ from agent import loop as agent_loop
 from evals import code_checks, monitor, online
 from evals import report as eval_report
 from evals import review
-from workshop import art, challenges, chef, coach, dark, decide_sim, detective, feedback, free_tools, learn, mcp_server, meaning, observe_lab, progress, rag_sim, redteam, roi_calc, runs, skill_lab, story, trace_sim
+from workshop import art, challenges, chef, coach, dark, decide_sim, detective, feedback, free_tools, learn, links, mcp_server, meaning, observe_lab, progress, rag_sim, redteam, roi_calc, runs, skill_lab, story, trace_sim
 
 # The hosted site lists no API map (/docs, /redoc, /openapi.json): it served every route to anyone (security review,
 # 2026-12-18). On a laptop /docs stays, for a student exploring the API.
@@ -204,6 +204,7 @@ app.include_router(art.router)  # the Art page at /art, and the two pieces' old 
 app.include_router(redteam.router)  # the free red-team simulator at /tools/redteam, on recorded runs (workshop/redteam.py)
 app.include_router(decide_sim.router)  # the free decision model simulator at /tools/decide, on recorded grades (workshop/decide_sim.py)
 app.include_router(free_tools.router)  # the free tools page at /tools, which Tools in every top bar opens (workshop/free_tools.py)
+app.include_router(links.router)  # short share links, /s/<code>, for a card, a tree or the ROI's numbers (workshop/links.py)
 app.include_router(runs.router)  # the Run buttons and article editor on the Advanced lessons (workshop/runs.py)
 app.include_router(accounts.router)  # the hosted site's Sign in with Google and saved progress (agent/accounts.py); 404s on a laptop
 

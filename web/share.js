@@ -43,8 +43,29 @@
 .sh-pop .sh-ic { display: inline-grid; place-items: center; width: 18px; flex: none; }`;
   document.head.append(css);
 
+  // Short links (workshop/links.py): a link that carries what it shares (a Gesture Tree's colors and words after the #,
+  // the ROI calculator's numbers after the ?) is shared as agentclassroom.dev/s/<8 letters> (the owner, 2026-12-20:
+  // "apply this rule for all the share links in our site"). The tree's own repo blanks SHORT (scripts/art_export.py), and
+  // a link the site can't shorten is shared as it is. short() starts it; now() is the short one if it's back already.
+  const SHORT = "/api/link";
+  const made = new Map(), ready = new Map();
+  function short(url) {
+    let u;
+    try { u = new URL(url, location.href); } catch { return Promise.resolve(url); }
+    if (!SHORT || !/^https?:$/.test(location.protocol) || u.origin !== location.origin || !(u.hash || u.search)) return Promise.resolve(url);
+    if (!made.has(url)) made.set(url, fetch(SHORT, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ url: u.pathname + u.search + u.hash }) })
+      .then((r) => r.ok ? r.json() : Promise.reject(Error(r.status)))
+      .then((j) => { const s = location.origin + j.url; ready.set(url, s); return s; })
+      .catch(() => url));
+    return made.get(url);
+  }
+  const now = (url) => ready.get(url) || url;
+
   async function copy(url, el, done) {
     const was = el.innerHTML;
+    // Copy waits a moment for the short link, then takes whichever is there.
+    url = await Promise.race([short(url), new Promise((go) => setTimeout(() => go(now(url)), 1500))]);
     try { await navigator.clipboard.writeText(url); el.innerHTML = `${ICON.copy}✓ Link copied`; }
     catch { el.textContent = "Couldn't copy: the link is in the address bar"; }
     setTimeout(() => { el.innerHTML = was; done?.(); }, 1400);
@@ -69,6 +90,9 @@
       : `<button type="button" role="menuitem" data-copy><span class="sh-ic">${ICON.copy}</span>Copy link</button>`
       + links(opt).map(([k, label, href]) => `<a role="menuitem" data-to="${k}" href="${href}" target="_blank" rel="noopener nofollow">${ICON[k]}${label}</a>`).join(""));
     document.body.append(pop);
+    // The posts' links carry the short link once it's back.
+    short(opt.url).then((s) => { if (s !== opt.url && pop.isConnected) for (const [k, , href] of links({ ...opt, url: s })) {
+      const a = pop.querySelector(`a[data-to="${k}"]`); if (a) a.href = href; } });
     const r = btn.getBoundingClientRect(), w = pop.offsetWidth;
     // under the button, from its left edge, kept on screen; above it when there's no room below
     const left = Math.max(8, Math.min(r.left, document.documentElement.clientWidth - w - 8));
@@ -96,11 +120,14 @@
 
   // The phone's sheet; if it fails, the laptop's menu
   async function sheet(btn, opt) {
-    try { await navigator.share({ title: opt.title, text: opt.text, url: opt.url }); }
+    // The sheet needs the press itself, so no wait: the short link if it's back (made as the button was touched), else
+    // the long one.
+    try { await navigator.share({ title: opt.title, text: opt.text, url: now(opt.url) }); }
     catch (e) { if (e?.name !== "AbortError") menu(btn, { ...opt, more: [] }); }
   }
   // Press Share: the phone's sheet, else the menu (pressed again, the menu closes)
   async function press(btn, opt) {
+    short(opt.url);
     if (sys() && !opt.more?.length) return sheet(btn, opt);
     if (open && open.btn === btn) { close(true); return; }
     close(false); menu(btn, opt);
@@ -110,7 +137,9 @@
     const more = (typeof opt === "function" ? opt() : opt).more?.length;
     if (sys() && !more) btn.removeAttribute("aria-haspopup"); else { btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false"); }
     btn.addEventListener("click", () => press(btn, typeof opt === "function" ? opt() : opt));
+    // A finger or the mouse going down starts the short link, a moment before the press needs it.
+    btn.addEventListener("pointerdown", () => short((typeof opt === "function" ? opt() : opt).url));
   }
   addEventListener("resize", () => close(false));
-  window.Share = { sys, links, press, button, copy, close };
+  window.Share = { sys, links, press, button, copy, close, short, now };
 })();

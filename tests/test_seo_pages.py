@@ -212,6 +212,13 @@ def test_the_tab_wears_kai_the_coach():  # UAT row 531
     assert "/static/art/shop/logo.svg" in client.get("/shop").text.split("</head>")[0]
 
 
+def test_the_home_description_puts_the_skills_first():  # HOME_SOP log, 2026-12-20: the owner's line, short enough for a result
+    assert seo.HOME_LINE.startswith("Learn evals, tracing, guardrails and error analysis") and len(seo.HOME_LINE) <= 120, seo.HOME_LINE
+    page = client.get("/").text
+    assert f'<meta name="description" content="{seo.HOME_LINE}">' in page or f'content="{seo.HOME_LINE}"' in page
+    assert of(page, "Organization")["description"] == of(page, "WebSite")["description"] == seo.HOME_LINE
+
+
 def test_kai_is_the_icon_crawlers_find_and_the_logo_in_search_data():  # UAT row 776
     """Bing and many crawlers read no SVG and ask for /favicon.ico; a phone's home screen wants a 180 px PNG; Google
     wants the Organization logo 112 px or more. All three are Kai, drawn from kai-paper.svg by scripts/make_icons.py."""

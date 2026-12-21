@@ -56,9 +56,11 @@ PIECES = [(TREE, "Gesture Tree", "Scatter a starry tree with your hand or a tap,
            "card", "Notes in gifts, a card that opens"),
           (WONDERLAND, "Alice's Paper Wonderland", "Walk Alice through a papercut world and open 25 doors.", "Play it",
            "wonderland", "Walk a papercut Wonderland")]
+# Each piece's own public repo (scripts/art_export.py), by its key: the card's View code button opens it, for anyone who
+# wants to see how it's made (the owner, 2026-12-20: "put github link to the art page instead of inside of the art").
+CODE = {"starlight": "gesture-tree", "card": "christmas-card-maker", "wonderland": "paper-wonderland"}
 # One line each, at most two on a phone (the owner, 2026-12-20: "shorten the description"); the piece's own page says
 # the rest. None needs a sign-in, so no card says so (one did, which hinted the others did).
-LEDE = "Holiday toys and a papercut world to play in your browser."
 # Where each piece lived before (2026-12-19): a 301 to its new address. A browser keeps the #hash a shared card is in.
 OLD = {"/tools/starlight-tree": TREE,
        # the Gesture Tree was the Starlight Tree until 2026-12-20; a shared tree's #hash rides along
@@ -97,8 +99,11 @@ def _card(path: str, name: str, desc: str, go: str, key: str, _line: str) -> str
     # Each piece's tile carries its name as an id, so a piece's ‹ Art lands back on it (/art#christmas-card), under
     # the site bar, not at the top of the page (the owner, 2026-12-20).
     slug = path.rsplit("/", 1)[1]
+    repo = f"{seo.GITHUB_ME}/{CODE[key]}"
+    code = (f'<a class="bl-code" href="{repo}" rel="noopener" aria-label="View the code of {html.escape(name)} on GitHub">'
+            f'{seo.GH_MARK}<span>View code</span></a>')
     return (f'<li id="{slug}" style="scroll-margin-top:84px"><a href="{path}">{pic}<span><b>{html.escape(name)}</b><span class="bl-stat">{html.escape(desc)}</span></span></a>'
-            f'<p class="bl-open"><a class="bl-btn" href="{path}">{html.escape(go)} <span aria-hidden="true">→</span></a></p></li>')
+            f'<p class="bl-open"><a class="bl-btn" href="{path}">{html.escape(go)} <span aria-hidden="true">→</span></a>{code}</p></li>')
 
 
 def render(base: str) -> str:
@@ -115,7 +120,6 @@ def render(base: str) -> str:
     return (head + f"""<body>{seo._bar("art")}<main class="bl-wrap bl-tools bl-art">
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Art</nav>
 <h1>Art</h1>
-<p class="bl-by">{html.escape(LEDE)}</p>
 <ul class="bl-list bl-grid">{cards}</ul></main>{seo.FOOT}</body></html>""")
 
 

@@ -293,7 +293,8 @@ def test_a_box_past_its_limit_is_set_back_with_a_note():  # UAT row 700
 def test_the_address_and_share_keep_your_numbers():  # UAT row 700
     # The FAQ says a copied link holds the numbers you typed: the address follows them, and Share and the CSV use it.
     assert "history.replaceState(history.state, \"\", url)" in JS and "keep();" in JS
-    assert 'window.shareUrl = () => location.href.split("#")[0]' in JS and "roiCSV(n, shareUrl())" in JS
+    assert 'const long = location.href.split("#")[0]' in JS and "roiCSV(n, shareUrl())" in JS
+    assert "Share.now(long)" in JS, "shared, the numbers go as a short link once the site has made one (workshop/links.py)"
     assert "window.shareUrl ? window.shareUrl() : location.origin + location.pathname" in seo.TOOL_SHARE_JS
     assert "only the numbers you typed" in dict(roi_calc.FAQ)["Is what I type saved?"]
 

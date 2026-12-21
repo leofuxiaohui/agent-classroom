@@ -822,9 +822,10 @@ async def middleware(request, call_next):
     and sweep now and then."""
     if not HOSTED:
         return await call_next(request)
-    # A script, a picture, the looks' CSS (/skin/), a usage event or an MCP call: no cookie, nobody's copy. A file that
-    # set a cookie was never kept by Vercel's CDN: /skin/dark.css came from the function on every page (2026-12-18).
-    if request.url.path.startswith(("/static/", "/skin/")) or request.url.path in ("/api/e", "/mcp"):
+    # A script, a picture, the looks' CSS (/skin/), a usage event, an MCP call or a short link (workshop/links.py): no
+    # cookie, nobody's copy. A file that set a cookie was never kept by Vercel's CDN: /skin/dark.css came from the
+    # function on every page (2026-12-18).
+    if request.url.path.startswith(("/static/", "/skin/", "/s/")) or request.url.path in ("/api/e", "/mcp", "/api/link"):
         return await call_next(request)
     visitor_id = verify(request.cookies.get(COOKIE, ""))
     fresh = visitor_id is None

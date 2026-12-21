@@ -162,3 +162,14 @@ create or replace function end_turn(p_visitor text, p_holder text) returns void
 language sql as $$
   delete from turns where visitor = p_visitor and holder = p_holder;
 $$;
+
+-- Short links (workshop/links.py): /s/<code> opens the long address a Share made (a Christmas card, a Gesture Tree, the
+-- ROI calculator's numbers). The code is the address's own hash, so the same card always gets the same short link.
+-- It holds what the long link held, and nothing about who made it.
+create table if not exists links (
+  code text primary key,
+  path text not null,
+  made date not null default current_date
+);
+alter table links enable row level security;
+revoke all on links from anon, authenticated;

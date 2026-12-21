@@ -71,6 +71,7 @@ Vercel runs the app as functions: several copies of the server at once, each wit
 - **The limits.** Tokens per visitor, per IP and for the site are counted in the `counts` table, by a hash of the id and the IP, so every server copy sees the same day. If the database can't be reached, model calls stop (fail closed). The 10-minute message limit stays in each server copy's memory.
 - **The Run buttons.** A run answers when it's done (up to 13 minutes, `vercel.json`) and saves its progress to `eval_runs` every 2 seconds, so the page can follow it from any server copy.
 - **Unit feedback** goes to the `feedback` table; the owner's cost view reads `counts`.
+- **Short links.** A shared Christmas card, Gesture Tree or ROI calculator link goes out as `/s/<code>`, kept in the `links` table (`workshop/links.py`): the code is the long link's own hash, and only those three kinds are kept.
 - **Expiry.** The sweep deletes copies with no account after 30 days, and keeps a signed-in student's copy.
 
 Row-level security is on for every table with no policies, so only the server's key reads them; the browser never sees it.

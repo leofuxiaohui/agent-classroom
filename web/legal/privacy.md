@@ -27,7 +27,11 @@ Penny and Kai are AI models. To answer you, what you type goes to the model prov
 
 - **Visits**, with Vercel Web Analytics: which pages are read, the site you came from, your country and kind of device. It works without cookies and keeps no id that follows you from day to day.
 - **How the course is used**: a page opened, a lesson opened, a check answered (right or wrong), a unit finished, a message to Penny or Kai, a Run button, a sign-in, and errors on a page. Each is kept with the scrambled (hashed) form of your id, never with your name, email or what you type. We keep them for 90 days; after that only the day's totals stay, with no id in them.
-- **How the Art pieces are used**, kept the same way: a piece opened on a phone or a laptop, and from a shared link or not, the buttons pressed (such as Hand gestures, Share or sending a card), whether you let the camera on, and roughly how long the page was open. Never your card's words, your photos, your tree's link or the camera's picture: those stay in your browser.
+- **How the Art pieces are used**, kept the same way: a piece opened on a phone or a laptop, and from a shared link or not, the buttons pressed (such as Hand gestures, Share or sending a card), whether you let the camera on, and roughly how long the page was open. Never your card's words, your photos, your tree's link or the camera's picture: those stay in your browser, unless you share a short link (below).
+
+## Short links
+
+When you share a Christmas card, a Gesture Tree or the ROI calculator's numbers, we keep its long link under a short code, so the link you send reads agentclassroom.dev/s/ and eight letters. It holds only what the long link held (the card's or tree's design and words, or the numbers), never who made it, and anyone with the short link can open it, as with the long one. Your photos never go in it. To have one taken down, write to Ran through the [About page](/about).
 
 ## Limits and counts
 
