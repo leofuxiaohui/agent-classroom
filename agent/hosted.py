@@ -587,6 +587,15 @@ def usage(days: int = 30) -> list[dict]:
 
 
 OWNER_COOKIE = "owner"
+OWNER_DAYS = 400  # from the last visit, not from the key: every page renews it (middleware), so a device stays uncounted.
+# 400 is the most Chrome keeps any cookie (the owner, 2026-12-20: "increase that 30 day limit").
+
+
+def set_owner_cookie(request, response) -> None:
+    """The owner's cookie, for OWNER_DAYS more. The key form sets it; each later visit renews it (the owner, 2026-12-20:
+    it ran out 30 days after the key, so their computer, phone and tablet would be counted again)."""
+    response.set_cookie(OWNER_COOKIE, owner_token(), max_age=OWNER_DAYS * 86400, httponly=True, samesite="strict",
+                        secure=request.url.scheme == "https" or bool(os.environ.get("TRUST_PROXY")))
 
 
 def owner_ok(given: str) -> bool:
@@ -915,6 +924,8 @@ async def _serve(request, call_next, visitor_id: str, fresh: bool, folder: Path,
     # Every visit renews the cookie, so it lasts VISITOR_DAYS from the last visit, as the folder does, not the first.
     response.set_cookie(COOKIE, sign(cookie_id), max_age=VISITOR_DAYS * 86400, httponly=True, samesite="lax",
                         secure=request.url.scheme == "https" or bool(os.environ.get("TRUST_PROXY")))
+    if is_owner(request) and not any(c.startswith(OWNER_COOKIE + "=") for c in response.headers.getlist("set-cookie")):
+        set_owner_cookie(request, response)
     if response.headers.get("content-type", "").startswith("application/x-ndjson"):
         response.body_iterator = _then(response.body_iterator, after)  # Penny or Kai, still answering
         if synced:  # it saves once its headers are gone: the next request checks

@@ -1,7 +1,7 @@
 ---
 title: Privacy
 description: What Agent Classroom keeps about you, why, where, and for how long.
-updated: 2026-12-18
+updated: 2026-12-20
 ---
 Agent Classroom (agentclassroom.dev) is a free course run by Ran Fu. It keeps as little as it can, and nothing is sold or used for ads. There are no ad trackers, and nothing on the site follows you to other sites.
 
@@ -21,7 +21,7 @@ Agent Classroom (agentclassroom.dev) is a free course run by Ran Fu. It keeps as
 
 ## What you type to Penny or Kai
 
-Penny and Kai are AI models. To answer you, what you type goes to the model provider (OpenRouter, which passes it to the model's maker). Your chats with Penny are also saved in your practice copy as traces, which only you can see. Please don't type real personal, payment or health details: Copper Pot is a made-up store, and nothing you buy there is real.
+Penny and Kai are AI models. To answer you, what you type goes to the model provider (OpenRouter, which passes it to the model's maker). We keep your chats with Penny and Kai for 30 days to improve the course. Please don't type real personal, payment or health details: Copper Pot is a made-up store, and nothing you buy there is real.
 
 ## What we count, to make the course better
 

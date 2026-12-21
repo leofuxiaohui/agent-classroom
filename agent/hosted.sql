@@ -65,13 +65,29 @@ create table if not exists events (
 );
 create index if not exists events_day_name on events (day, name);
 
+-- Chats: each message to Penny or Kai and the reply (agent/chatlog.py), for the owner to read and improve the course
+-- (scripts/chat_report.py; the privacy page says so). Never shown to a student or another visitor. The hashed id, as in
+-- events, never the visitor's own; a card number or password is masked first. Kept 30 days: the sweep deletes older ones.
+create table if not exists chats (
+  id    bigint generated always as identity primary key,
+  at    timestamptz not null default now(),
+  who   text not null default '',
+  bot   text not null,             -- penny, kai, or lesson (a lesson's playground call)
+  place text not null default '',  -- the page it was asked on: shop, home, bench, or a path
+  convo text not null default '',  -- Penny's conversation id, so one chat's turns read together
+  said  text not null,
+  reply text not null default ''
+);
+create index if not exists chats_at on chats (at);
+
 alter table visitors      enable row level security;
 alter table visitor_files enable row level security;
 alter table counts        enable row level security;
 alter table eval_runs     enable row level security;
 alter table feedback      enable row level security;
 alter table events        enable row level security;
-revoke all on visitors, visitor_files, counts, eval_runs, feedback, events from anon, authenticated;
+alter table chats         enable row level security;
+revoke all on visitors, visitor_files, counts, eval_runs, feedback, events, chats from anon, authenticated;
 
 -- Add n to a count and return the new total, in one step, so two servers counting at once never lose one.
 create or replace function bump(p_day date, p_kind text, p_who text, p_n bigint) returns bigint
@@ -131,6 +147,7 @@ begin
     select day, 'ev:visitors', '', count(distinct who) from events where day < current_date - 90 group by 1
   on conflict (day, kind, who) do update set n = counts.n + excluded.n;
   delete from events where day < current_date - 90;
+  delete from chats where at < now() - interval '30 days';
   return gone;
 end $$;
 

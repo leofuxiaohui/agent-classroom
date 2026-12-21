@@ -44,7 +44,7 @@ from pydantic import BaseModel, Field
 
 import phone
 import seo
-from agent import accounts, assist, business, conversations, demo, guardrails, helpdesk, hosted, knowledge, llm, natural_voice, telemetry, tools, trace, vectors, voice
+from agent import accounts, assist, business, chatlog, conversations, demo, guardrails, helpdesk, hosted, knowledge, llm, natural_voice, telemetry, tools, trace, vectors, voice
 from agent.config import LLM, ROOT, STORE, Switches
 from agent.loop import PROMPT_FILE, run_turn, system_prompt
 from agent import loop as agent_loop
@@ -1303,8 +1303,7 @@ async def owner_key(request: Request):
         await asyncio.sleep(1)  # a guess a second, at most, from one connection
         return _owner_form(wrong=True, status=403)
     out = RedirectResponse("/owner", status_code=303)
-    out.set_cookie(hosted.OWNER_COOKIE, hosted.owner_token(), max_age=30 * 86400, httponly=True, samesite="strict",
-                   secure=request.url.scheme == "https" or bool(os.environ.get("TRUST_PROXY")))
+    hosted.set_owner_cookie(request, out)
     return out
 
 
@@ -1584,11 +1583,16 @@ def kai(body: KaiIn):
             raise HTTPException(400, "The picture must be a JPEG, PNG, WebP or GIF data URL.")
         if len(data) * 3 // 4 > KAI_IMAGE_MAX:
             raise HTTPException(413, "That picture is over 5 MB. Try a smaller screenshot.")
+    def asked(emit=None) -> dict:
+        out = coach.answer(msgs, body.page, body.progress, body.image, emit=emit)
+        # for the owner to read (agent/chatlog.py); a picture is named, never kept
+        chatlog.save("kai", msgs[-1]["content"] + (" [with a picture]" if body.image else ""), out.get("reply", ""), place=body.page)
+        return out
     if body.stream:
         hosted.allow()  # a budget that's spent is a plain 429 before the stream starts
-        return live(lambda emit: coach.answer(msgs, body.page, body.progress, body.image, emit=emit))
+        return live(asked)
     try:
-        return coach.answer(msgs, body.page, body.progress, body.image)
+        return asked()
     except hosted.OverLimit:
         raise
     except Exception as e:  # the model is down or not set up: say so kindly, don't crash the panel
@@ -1735,6 +1739,8 @@ def chat(body: ChatIn):
         result = run_turn(cid, body.customer_id, convo["history"], body.message, SWITCHES, data_dir,
                           source="bench" if body.bench else "chat", channel=body.channel, page=body.page)
         conversations.save()  # so a restart doesn't make Penny forget this chat
+        chatlog.save("penny", body.message, result.get("answer") or "", convo=cid,  # for the owner to read (agent/chatlog.py)
+                     place="bench" if body.bench else "home" if body.sandbox else body.page or "shop")
         speech = voice.speakable(result["answer"]) if body.channel == "voice" else None  # what the browser reads aloud
         waits = result["handed_off"] and not body.bench  # a bench ticket stays in its sandbox: nobody will answer it, so Penny stays on
         copied = {"store_copied_at": store_copied_at(data_dir)} if body.bench else {}  # the bench header shows when

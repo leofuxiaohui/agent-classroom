@@ -59,7 +59,7 @@ A visitor's folder is deleted 30 days after their last visit, long enough for a 
 
 `/owner` shows tokens today against the site's daily budget, dollars spent today, visitors today, copies kept, and a table by day: visitors, model calls, tokens and cost. The numbers are in `data/usage.json` (90 days), with visitors counted by a hash, never by id. Dollars show only when the API sends a cost with each call (OpenRouter does); otherwise the page says *not sent*.
 
-Only the owner can open it. Open `/owner` and type `OWNER_KEY` in its form once: it sets a cookie that holds a signature of the key, not the key. A form, not the address, so the key never lands in the host's request logs or the browser's history; a key in the address (`/owner?key=`) opens nothing, and a wrong one waits a second. Without `OWNER_KEY` set, `/owner` is a 404 for everyone. The unit feedback page, `/feedback`, has the same lock. On a laptop both are yours, and `/owner` says nothing is counted there.
+Only the owner can open it. Open `/owner` and type `OWNER_KEY` in its form once: it sets a cookie that holds a signature of the key, not the key, and each visit renews it for 400 days (the most Chrome keeps a cookie), so a device you use stays out of the counts. A form, not the address, so the key never lands in the host's request logs or the browser's history; a key in the address (`/owner?key=`) opens nothing, and a wrong one waits a second. Without `OWNER_KEY` set, `/owner` is a 404 for everyone. The unit feedback page, `/feedback`, has the same lock. On a laptop both are yours, and `/owner` says nothing is counted there.
 
 ### 5. On a host with no lasting disk: Vercel and Supabase
 

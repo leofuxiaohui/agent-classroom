@@ -39,13 +39,14 @@ import functools
 import json
 import re
 import subprocess
+import urllib.parse
 from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from agent import business, guardrails, hosted, knowledge, llm, tools, voice
+from agent import business, chatlog, guardrails, hosted, knowledge, llm, tools, voice
 from agent.config import LLM, Switches
 from agent.loop import PROMPT_FILE, Context, _opens, fill, prompt_values
 from agent.trace import Trace
@@ -156,8 +157,16 @@ def _call(messages: list[dict], schemas: list[dict] | None, model: str, max_toke
 
 
 @router.post("/chat")
-def chat(body: ChatIn):
+def chat(body: ChatIn, request: Request):
     """One model call, exactly as you set it up. Returns the reply and the request that was sent."""
+    out = _chat(body)
+    said = next((m.get("content") for m in reversed(body.messages) if m.get("role") == "user"), "")
+    page = urllib.parse.urlsplit(request.headers.get("referer", "")).path  # the lesson it came from
+    chatlog.save("lesson", str(said or ""), out.get("content") or "", place=page)  # for the owner to read (agent/chatlog.py)
+    return out
+
+
+def _chat(body: ChatIn) -> dict:
     _listed(body.model)
     msgs = [{"role": m.get("role", "user"), "content": str(m.get("content", ""))} for m in body.messages
             if m.get("role") in ("user", "assistant") and str(m.get("content", "")).strip()]

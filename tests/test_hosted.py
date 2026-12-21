@@ -404,6 +404,22 @@ def test_the_key_posted_once_sets_a_cookie_and_never_rides_in_the_address(site, 
     assert c.get("/feedback").status_code == 200
 
 
+def test_every_visit_renews_the_owners_cookie_and_only_the_owners(site, monkeypatch):
+    """It ran out 30 days after the key, so the owner's devices were counted again (the owner, 2026-12-20)."""
+    key = "k" * 24
+    monkeypatch.setenv("OWNER_KEY", key)
+    c = TestClient(server.app)
+    first = c.post("/owner", data={"key": key}, follow_redirects=False)
+    assert sum(h.startswith(hosted.OWNER_COOKIE + "=") for h in first.headers.get_list("set-cookie")) == 1
+    later = [h for h in c.get("/shop").headers.get_list("set-cookie") if h.startswith(hosted.OWNER_COOKIE + "=")]
+    assert len(later) == 1 and f"Max-Age={hosted.OWNER_DAYS * 86400}" in later[0] and "httponly" in later[0].lower()
+    assert hosted.owner_token() in later[0] and key not in later[0]
+    student = TestClient(server.app)
+    assert not any(h.startswith(hosted.OWNER_COOKIE + "=") for h in student.get("/shop").headers.get_list("set-cookie"))
+    student.cookies.set(hosted.OWNER_COOKIE, "forged")
+    assert not any(h.startswith(hosted.OWNER_COOKIE + "=") for h in student.get("/shop").headers.get_list("set-cookie"))
+
+
 def test_a_key_in_the_address_opens_nothing_any_more(site, monkeypatch):
     """/owner?key= put the key in Vercel's request logs and the browser's history (security review, 2026-12-18)."""
     key = "k" * 24
