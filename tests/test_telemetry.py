@@ -131,6 +131,7 @@ def test_a_usage_event_never_fetches_the_visitors_copy(saved, monkeypatch):
     monkeypatch.setattr(hosted, "pull", lambda vid, folder: pulled.append(vid) or False)
     send(c, {"n": "page", "d": "/"})
     assert pulled == [] and len(saved) == 1
+    c.cookies.delete(hosted.HINT)  # a page soon after a check skips the next one (tests/test_cloud.py)
     c.get("/learn/loop", headers=BROWSER)
     assert len(pulled) == 1  # a page still does
 

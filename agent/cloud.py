@@ -70,45 +70,6 @@ def delete(table: str, **filters: str) -> None:
     _send("DELETE", f"/rest/v1/{table}", params=filters)
 
 
-# ---- files: Supabase Storage, for what isn't a row (the Gesture Tree's shared photos, workshop/starlight.py) ----------
-
-def store(bucket: str, path: str, body: bytes, kind: str) -> None:
-    """Write a file into a private bucket, over any that's there. The bucket is made the first time it's missing."""
-    def put():
-        _send("POST", f"/storage/v1/object/{bucket}/{path}", content=body,
-              headers={"Content-Type": kind, "x-upsert": "true"})
-    try:
-        put()
-    except CloudError as exc:
-        if "not found" not in str(exc).lower():
-            raise
-        try:
-            _send("POST", "/storage/v1/bucket", json={"id": bucket, "name": bucket, "public": False})
-        except CloudError as made:
-            if "already exists" not in str(made).lower() and "duplicate" not in str(made).lower():
-                raise
-        put()
-
-
-def fetch(bucket: str, path: str) -> bytes | None:
-    """A file from a bucket, or None when it isn't there."""
-    try:
-        r = _http().get(f"/storage/v1/object/{bucket}/{path}")
-    except httpx.HTTPError as exc:
-        raise CloudError(f"GET {bucket}/{path}: {type(exc).__name__}: {exc}") from exc
-    if r.status_code in (400, 404):  # Storage says a missing file is a 400 or a 404
-        return None
-    if r.status_code >= 400:
-        raise CloudError(f"GET {bucket}/{path}: {r.status_code} {r.text[:300]}")
-    return r.content
-
-
-def unstore(bucket: str, paths: list[str]) -> None:
-    """Delete files from a bucket; ones already gone are fine."""
-    if paths:
-        _send("DELETE", f"/storage/v1/object/{bucket}", json={"prefixes": paths})
-
-
 def rpc(name: str, **args):
     """Call one of agent/hosted.sql's functions and return what it returns (None for one that returns nothing:
     PostgREST answers those with an empty body)."""

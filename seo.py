@@ -507,6 +507,7 @@ article td code { overflow-wrap: anywhere; }
 }
 .bl-tools > .bl-grid { margin-top: 24px; }  /* the free tools page (/tools): its cards under the title */
 .bl-art .bl-grid .bl-pic { aspect-ratio: 4 / 3; }  /* the Art page (/art): each piece as it really looks, a screenshot */
+@media (min-width: 960px) { .bl-art .bl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }  /* its three pieces in one row, no hole */
 .bl-tools .bl-open { margin: auto 0 0; padding-top: 16px; }  /* its open button at the card's foot */
 .bl-tools .bl-open .bl-btn, .bl-tools .bl-open .bl-btn span { color: #fff; }  /* over .bl-list a and .bl-list span */
 .bl-tools .bl-open .bl-btn span { font-size: inherit; }

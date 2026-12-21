@@ -1,7 +1,7 @@
 ---
 title: Privacy
 description: What Agent Classroom keeps about you, why, where, and for how long.
-updated: 2026-12-20
+updated: 2026-12-18
 ---
 Agent Classroom (agentclassroom.dev) is a free course run by Ran Fu. It keeps as little as it can, and nothing is sold or used for ads. There are no ad trackers, and nothing on the site follows you to other sites.
 
@@ -17,7 +17,6 @@ Agent Classroom (agentclassroom.dev) is a free course run by Ran Fu. It keeps as
 - With **email**: we keep your **email address**. Supabase emails you a sign-in link and code, sent through Resend, and we use the address only to recognize you when you sign in again.
 - With **Google**: from Google we get your **email address, your name, the address of your Google profile photo and a Google account id**. We use them only to recognize you when you sign in again and to show who's signed in. The photo loads from Google, and we don't send Google the page you're on. We never see your Google password, and we ask Google for nothing else.
 - If you **change your display name**, we keep the name you chose. It shows on Your progress and the Help desk, in place of your Google name; clear it to go back.
-- If you press **Send my photos too** on the Gesture Tree, we keep a small copy of each photo in your tree (about 100 KB) and its caption, under a random code in your tree's link. Anyone with the link can see them, and anyone can report one. **Stop sending my photos** deletes them all at once.
 - Your **course progress** and your practice copy are then kept with your account, so they follow you to another browser. They stay until you ask us to delete them.
 
 ## What you type to Penny or Kai
@@ -28,7 +27,7 @@ Penny and Kai are AI models. To answer you, what you type goes to the model prov
 
 - **Visits**, with Vercel Web Analytics: which pages are read, the site you came from, your country and kind of device. It works without cookies and keeps no id that follows you from day to day.
 - **How the course is used**: a page opened, a lesson opened, a check answered (right or wrong), a unit finished, a message to Penny or Kai, a Run button, a sign-in, and errors on a page. Each is kept with the scrambled (hashed) form of your id, never with your name, email or what you type. We keep them for 90 days; after that only the day's totals stay, with no id in them.
-- **How the Art pieces are used**, kept the same way: a piece opened on a phone or a laptop, and from a shared link or not, the buttons pressed (such as Hand gestures, Share or sending a card), whether you let the camera on, and roughly how long the page was open. Never your card's words, your photos, your tree's link or the camera's picture: those stay in your browser, unless you send your tree's photos (below).
+- **How the Art pieces are used**, kept the same way: a piece opened on a phone or a laptop, and from a shared link or not, the buttons pressed (such as Hand gestures, Share or sending a card), whether you let the camera on, and roughly how long the page was open. Never your card's words, your photos, your tree's link or the camera's picture: those stay in your browser.
 
 ## Limits and counts
 

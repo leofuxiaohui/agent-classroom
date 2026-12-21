@@ -251,6 +251,110 @@ def test_a_deleted_file_is_deleted_in_the_saved_copy_too(fake):
     assert not any(p.endswith("returns-and-refunds.md") for p in fake.files(vid(c)))
 
 
+def checks(fake) -> int:
+    return fake.calls.count(("select", "visitors"))
+
+
+def test_a_page_soon_after_a_check_skips_the_next_one(fake):
+    # The version check is a trip to Supabase on every page and its API calls: 50 ms of 205 (2026-12-20).
+    c = TestClient(server.app)
+    c.get("/health")
+    c.post("/api/learn/article/returns-and-refunds", json={"text": "---\ntitle: T\n---\nMine.\n"})
+    assert c.cookies.get(hosted.HINT), "a save leaves what it saw"
+    n = checks(fake)
+    assert "Mine." in c.get("/api/learn/article/returns-and-refunds").json()["text"]
+    c.get("/health")
+    assert checks(fake) == n, "two GETs, no check"
+    c.post("/api/learn/article/returns-and-refunds", json={"text": "---\ntitle: T\n---\nAgain.\n"})
+    assert checks(fake) > n, "a write always checks"
+
+
+def test_a_visitor_with_nothing_saved_skips_the_check_until_they_save(fake, tmp_path, monkeypatch):
+    # Most visitors save nothing for a while, and each of their pages asked Supabase for a copy that isn't there.
+    c = TestClient(server.app)
+    c.get("/health")
+    c.get("/health")  # checks: no saved copy, and says so
+    assert c.cookies.get(hosted.HINT).startswith(hosted.NONE + ".")
+    n = checks(fake)
+    c.get("/health")
+    assert checks(fake) == n, "no copy, no check"
+    instance("copy-b", tmp_path, monkeypatch)
+    c.post("/api/learn/article/returns-and-refunds", json={"text": "---\ntitle: T\n---\nFirst save.\n"})
+    assert not c.cookies.get(hosted.HINT).startswith(hosted.NONE + "."), "the first save names its version"
+    instance("copy-a", tmp_path, monkeypatch)
+    assert "First save." in c.get("/api/learn/article/returns-and-refunds").json()["text"]
+
+
+def test_a_save_that_failed_leaves_no_hint(fake, monkeypatch):
+    c = TestClient(server.app)
+    c.get("/health")
+    c.post("/api/learn/article/returns-and-refunds", json={"text": "---\ntitle: T\n---\nMine.\n"})
+    assert c.cookies.get(hosted.HINT)
+    def down(*a, **k):
+        raise cloud.CloudError("down")
+    monkeypatch.setattr(cloud, "upsert", down)
+    c.post("/api/learn/article/returns-and-refunds", json={"text": "---\ntitle: T\n---\nNot saved.\n"})
+    assert not c.cookies.get(hosted.HINT)
+
+
+def test_a_change_from_this_browser_shows_on_every_server_copy_at_once(fake, tmp_path, monkeypatch):
+    c = TestClient(server.app)
+    c.get("/health")
+    put = lambda text: c.post("/api/learn/article/returns-and-refunds", json={"text": f"---\ntitle: T\n---\n{text}\n"})
+    put("First.")
+    c.get("/api/learn/article/returns-and-refunds")  # copy A holds version 1, and the hint names it
+    instance("copy-b", tmp_path, monkeypatch)
+    put("Second, saved on copy B.")  # the hint moves on to version 2
+    instance("copy-a", tmp_path, monkeypatch)
+    assert "Second, saved on copy B." in c.get("/api/learn/article/returns-and-refunds").json()["text"]
+
+
+def test_a_change_from_another_device_shows_once_the_hint_is_old(fake, tmp_path, monkeypatch):
+    c = TestClient(server.app)
+    c.get("/health")
+    c.post("/api/learn/article/returns-and-refunds", json={"text": "---\ntitle: T\n---\nFirst.\n"})
+    me, folder = vid(c), hosted.VISITORS / vid(c)
+    hint = c.cookies.get(hosted.HINT)
+    row = next(v for v in fake.t["visitors"] if v["id"] == me)
+    row["version"] += 1  # another device saved meanwhile
+    next(f for f in fake.t["visitor_files"] if f["visitor"] == me and f["path"].endswith("returns-and-refunds.md"))["body"] = "---\ntitle: T\n---\nFrom the phone.\n"
+    req = type("R", (), {"method": "GET", "cookies": {hosted.HINT: hint}})()
+    at = int(hint.split(".")[1])
+    assert hosted.hinted(req, me, folder, now=at + hosted.HINT_SECS)
+    assert not hosted.hinted(req, me, folder, now=at + hosted.HINT_SECS + 1)
+    monkeypatch.setattr(hosted.time, "time", lambda: at + hosted.HINT_SECS + 1)
+    assert "From the phone." in c.get("/api/learn/article/returns-and-refunds").json()["text"]
+
+
+def test_a_hint_counts_only_for_its_own_copy_and_a_get(fake):
+    c = TestClient(server.app)
+    c.get("/health")
+    c.post("/api/learn/article/returns-and-refunds", json={"text": "---\ntitle: T\n---\nMine.\n"})
+    me, folder, hint = vid(c), hosted.VISITORS / vid(c), c.cookies.get(hosted.HINT)
+    req = lambda method, h: type("R", (), {"method": method, "cookies": {hosted.HINT: h}})()
+    assert hosted.hinted(req("GET", hint), me, folder)
+    assert not hosted.hinted(req("POST", hint), me, folder)
+    assert not hosted.hinted(req("GET", hint), "b" * 16, folder), "another visitor's"
+    v, at, who = hint.split(".")
+    assert not hosted.hinted(req("GET", f"{int(v) - 1}.{at}.{who}"), me, folder), "an older version than this copy holds"
+    assert not hosted.hinted(req("GET", "junk"), me, folder)
+
+
+def test_a_streamed_chat_takes_the_hint_away(fake, monkeypatch):
+    from agent import llm
+    monkeypatch.setattr(server, "SWITCHES", server.Switches())
+    monkeypatch.setattr(llm, "chat", lambda messages, tools=None, model="": {
+        "model": "fake", "finish_reason": "stop", "input_tokens": 1, "output_tokens": 1, "latency_ms": 0,
+        "tool_calls": [], "content": "Hello."})
+    c = TestClient(server.app)
+    c.get("/health")
+    c.post("/api/learn/article/returns-and-refunds", json={"text": "---\ntitle: T\n---\nMine.\n"})
+    assert c.cookies.get(hosted.HINT)
+    with c.stream("POST", "/api/chat", json={"message": "Hi", "customer_id": "cust_you", "stream": True}) as r:
+        list(r.iter_lines())
+    assert not c.cookies.get(hosted.HINT), "it saved after its headers went: the next page checks"
+
+
 def test_a_saved_path_that_leaves_the_folder_is_never_written(fake, tmp_path):
     fake.t["visitors"].append({"id": "a" * 16, "version": 3, "user_id": None})
     fake.t["visitor_files"].append({"visitor": "a" * 16, "path": "../../escaped.txt", "body": "no"})

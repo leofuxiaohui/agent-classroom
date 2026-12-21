@@ -650,6 +650,13 @@ def sweep(now: float | None = None) -> list[str]:
 
 MARK = ".version"
 SEEN_EVERY = 3600  # seconds between "still here" writes for a visitor who only reads
+# The version check costs a trip to Supabase, 50 ms of a page's 205 (2026-12-20), and a page asks it for itself and
+# each of its API calls. So a response that checked or saved leaves HINT, "this browser saw version N at time T": for
+# HINT_SECS, a GET on a server copy that already holds N skips the check. A change made from this browser moves N
+# on, so it shows on any server copy at once; only one from another device can take HINT_SECS to show. Writes check.
+HINT = "seen"
+NONE = "0"  # the hint's version for a visitor with no saved copy yet (a version starts at 1): most visitors, until they save
+HINT_SECS = 15
 _seen: dict[str, float] = {}
 # A visitor's requests running on this server copy now. While one runs (an eval run takes half a minute), another must
 # not fetch the copy again: that empties the folder the first one is writing in. Their pushes take turns.
@@ -667,6 +674,23 @@ def snapshot(folder: Path) -> dict[str, tuple[int, int]]:
             st = p.stat()
             out[p.relative_to(folder).as_posix()] = (st.st_mtime_ns, st.st_size)
     return out
+
+
+def hinted(request, visitor_id: str, folder: Path, now: float | None = None) -> str:
+    """May this GET skip pull()? Yes while its HINT is under HINT_SECS old, is this visitor's, and names the version
+    this server copy's folder holds, or NONE where it holds no saved copy. Returns that version, or "" for no."""
+    if request.method not in ("GET", "HEAD"):
+        return ""
+    try:
+        version, at, who = request.cookies.get(HINT, "").split(".")
+        fresh = 0 <= (time.time() if now is None else now) - int(at) <= HINT_SECS
+    except ValueError:
+        return ""
+    if not (fresh and version and who == visitor_id[:8]):
+        return ""
+    mark = folder / MARK
+    held = mark.read_text(encoding="utf-8") if mark.exists() else NONE
+    return version if held == version else ""
 
 
 def pull(visitor_id: str, folder: Path) -> bool:
@@ -838,7 +862,11 @@ async def _serve(request, call_next, visitor_id: str, fresh: bool, folder: Path,
     saved = False
     busy = _inflight.get(visitor_id, 0) > 0  # one of theirs is running here: its folder is the newest there is
     _inflight[visitor_id] = _inflight.get(visitor_id, 0) + 1
-    if synced and not fresh and not busy:
+    skip = synced and not fresh and not busy and hinted(request, visitor_id, folder)
+    if skip:
+        saved = skip != NONE  # the hint names a saved version, or says there is none
+        _hint_hits[0] += 1
+    elif synced and not fresh and not busy:
         try:
             saved = await run_in_threadpool(pull, visitor_id, folder)
         except (cloud.CloudError, OSError) as exc:
@@ -862,6 +890,8 @@ async def _serve(request, call_next, visitor_id: str, fresh: bool, folder: Path,
     finally:
         CURRENT.reset(token)
 
+    unsure = []  # the save failed: what is saved is unknown here
+
     async def after():  # once the answer is made: save what changed, then free the turn
         try:
             out()
@@ -871,6 +901,7 @@ async def _serve(request, call_next, visitor_id: str, fresh: bool, folder: Path,
                 except (cloud.CloudError, OSError) as exc:
                     print(f"push {visitor_id[:4]}: {exc}")
                     (folder / MARK).unlink(missing_ok=True)  # not saved: fetch the saved copy again next time
+                    unsure.append(1)
             if fresh and not any(p.is_file() for p in folder.rglob("*") if p.name != MARK):
                 # A first request that wrote nothing (a search engine's crawler) leaves no folder behind, nor the empty
                 # data/ that own() makes when a page only reads.
@@ -885,6 +916,24 @@ async def _serve(request, call_next, visitor_id: str, fresh: bool, folder: Path,
                         secure=request.url.scheme == "https" or bool(os.environ.get("TRUST_PROXY")))
     if response.headers.get("content-type", "").startswith("application/x-ndjson"):
         response.body_iterator = _then(response.body_iterator, after)  # Penny or Kai, still answering
+        if synced:  # it saves once its headers are gone: the next request checks
+            response.delete_cookie(HINT)
     else:
+        mark = folder / MARK
         await after()
+        if synced and (unsure or not skip or (mark.read_text(encoding="utf-8") if mark.exists() else NONE) != skip):
+            _set_hint(request, response, visitor_id, cookie_id, mark, bool(unsure))  # checked or saved: what it saw, and when
     return response
+
+
+_hint_hits = [0]  # GETs that skipped the check on this server copy (for a test, and a look in the logs)
+
+
+def _set_hint(request, response, visitor_id: str, cookie_id: str, mark: Path, unsure: bool = False) -> None:
+    version = mark.read_text(encoding="utf-8") if mark.exists() else NONE
+    # A save that failed or met another's (an empty mark), or signing in handed this browser another copy: no hint.
+    if unsure or not version or cookie_id != visitor_id:
+        response.delete_cookie(HINT)
+        return
+    response.set_cookie(HINT, f"{version}.{int(time.time())}.{visitor_id[:8]}", max_age=HINT_SECS, httponly=True,
+                        samesite="lax", secure=request.url.scheme == "https" or bool(os.environ.get("TRUST_PROXY")))

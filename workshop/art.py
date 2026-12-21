@@ -50,15 +50,15 @@ TITLE = "Art: holiday toys and a papercut world you play in the browser"
 DESCRIPTION = ("Free pieces to play with, not about agents: a Christmas tree you can steer with your hand, a "
                "pop-up card you decorate, fold and send, and a papercut Wonderland to walk.")
 # (path, name, what it is, its open button, its key, the menu's short line). The key names its pictures, web/art/art-<key>*.
-PIECES = [(TREE, "Gesture Tree", "A sparkling tree under the northern lights. Turn it, scatter its lights into "
-           "stars and open six gifts, with touch, a mouse or hand gestures. It plays its own music.", "Play with it",
+PIECES = [(TREE, "Gesture Tree", "Scatter a starry tree with your hand or a tap, and open six gifts.", "Play it",
            "starlight", "Scatter a tree into stars"),
-          (CARD, "Christmas card maker", "Pick a tree and a design, hang ornaments, leave a note in each "
-           "gift, and watch your card fold open. Save a picture or share a link.", "Design a card", "card",
-           "Notes in gifts, a card that opens"),
-          (WONDERLAND, "Alice's Paper Wonderland", "Walk Alice through a world of folded paper that rises "
-           "around her. Collect tokens, open 25 doors to scenes from the book and fill your album. No sign-in.",
-           "Play it", "wonderland", "Walk a papercut Wonderland")]
+          (CARD, "Christmas card maker", "Decorate a pop-up card, hide a note in each gift and send it.", "Design a card",
+           "card", "Notes in gifts, a card that opens"),
+          (WONDERLAND, "Alice's Paper Wonderland", "Walk Alice through a papercut world and open 25 doors.", "Play it",
+           "wonderland", "Walk a papercut Wonderland")]
+# One line each, at most two on a phone (the owner, 2026-12-20: "shorten the description"); the piece's own page says
+# the rest. None needs a sign-in, so no card says so (one did, which hinted the others did).
+LEDE = "Holiday toys and a papercut world to play in your browser."
 # Where each piece lived before (2026-12-19): a 301 to its new address. A browser keeps the #hash a shared card is in.
 OLD = {"/tools/starlight-tree": TREE,
        # the Gesture Tree was the Starlight Tree until 2026-12-20; a shared tree's #hash rides along
@@ -115,6 +115,7 @@ def render(base: str) -> str:
     return (head + f"""<body>{seo._bar("art")}<main class="bl-wrap bl-tools bl-art">
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Art</nav>
 <h1>Art</h1>
+<p class="bl-by">{html.escape(LEDE)}</p>
 <ul class="bl-list bl-grid">{cards}</ul></main>{seo.FOOT}</body></html>""")
 
 
