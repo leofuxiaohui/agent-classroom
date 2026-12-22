@@ -37,7 +37,7 @@
     + `<button type="button" data-do="simpler">Explain simpler</button><i></i><button type="button" data-do="example">Give an example</button>`;
   document.body.append(pill);
   let picked = null;  // { words, block }
-  const NOT = "input, textarea, select, button, .du-check, .du-foot, .du-steps, .ka-pill, .ka-pop, .ka-ask, #quiz";
+  const NOT = "input, textarea, select, button, .du-check, .du-play, .du-foot, .du-steps, .ka-pill, .ka-pop, .ka-ask, #quiz";
   // The first and last text a selection really holds. A triple-click selects a whole line, and its range often ends
   // at the start of whatever comes next (a button, the quick check), so the range's own ends can't say where it is.
   function ends(r) {

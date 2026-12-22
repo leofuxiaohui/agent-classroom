@@ -12,7 +12,7 @@ from pathlib import Path
 LEARN = Path(__file__).resolve().parent.parent / "web" / "learn"
 LOOP = (LEARN / "loop.html").read_text(encoding="utf-8")
 PROMPT = (LEARN / "prompt.html").read_text(encoding="utf-8")
-NEXT_KEY = r"(?=\n {8}(?:(?:body|lab|note|mount|idea|check|task|mins):|//)|\n {6}\},?|\Z)"  # a key, or a comment before one
+NEXT_KEY = r"(?=\n {8}(?:(?:body|lab|note|mount|idea|play|check|task|mins):|//)|\n {6}\},?|\Z)"  # a key, or a comment before one
 
 
 def svg_nodes() -> list[str]:

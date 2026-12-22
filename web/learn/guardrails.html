@@ -547,6 +547,7 @@
         },
         note: `<li>Fooled by <b>prompt injection</b> or not, <code>lookup_order</code> takes the customer from the sign-in (${link(4, "Unit 4, lesson 4", "who")}).</li><li>Orders for the AI agent hidden in a review are <b>indirect prompt injection</b>, and a code filter holds them back.</li><li>A filter misses rewordings, so the layer that counts sits where the money is: checkout has no promo codes.</li>`,
         idea: "Don't count on the model to resist a trick, in chat or in a tool result: make code give a fooled model nothing.",
+        play: { tool: "redteam", do: "Switch a guard off and replay the attack." },
         check: { q: "Your team adds a promo-code box to checkout, and lets Penny fill it in for customers. What changes?", options: ["Nothing: the review filter still holds tricks back", "A trick that fools her can now take money off an order", "Nothing: her prompt tells her to refuse fake codes"], answer: 1,
           miss: ["The filter misses rewordings, so some tricks get through. Before, they had nothing to reach; now they reach the price.", "", "A prompt asks, and a fooled model can still type the code into the box. Then the box takes it."],
           why: "Checkout was safe because it took no codes at all. A box that changes the price is a lever, and any trick that gets past the filter and the prompt can pull it." } },

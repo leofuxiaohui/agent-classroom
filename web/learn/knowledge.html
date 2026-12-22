@@ -529,6 +529,7 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
           ],
           hint: "Press Ask A and B. Two answers come back: one without the chunks, one with them.",
           show: "Leave the question as it is and press Ask A and B. <b>B</b> is the answer with the 3 chunks pasted in." },
+        play: { tool: "rag", do: "Set Top-k to 1, ask again, and see what she misses." },
         check: { q: "Penny sends the top 3. A customer's question matches 4 chunks, and the one with the answer ranks 4th. What does the model see?", options: ["All 4: every chunk that matched is sent", "Only the top 3, so the answer is missing", "Only the single best chunk, to save tokens"], answer: 1,
           miss: ["That would be safer, but the cut-off keeps the request short, so only the top 3 go.", "", "Penny's setting is 3, not 1, so the right chunk has a few more chances to be sent."],
           why: "Every match would make a long, mostly off-topic request, so there's a cut-off. Set it to 4 and this chunk would go." } },

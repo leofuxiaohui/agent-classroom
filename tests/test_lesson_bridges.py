@@ -15,7 +15,7 @@ import pytest
 
 LEARN = Path(__file__).resolve().parent.parent / "web" / "learn"
 FILES = sorted(LEARN.glob("*.html"))
-NEXT_KEY = r"(?=\n {8}(?:(?:body|lab|note|mount|idea|check|task|mins|builders):|//)|\Z)"  # a key, or a comment before one
+NEXT_KEY = r"(?=\n {8}(?:(?:body|lab|note|mount|idea|play|check|task|mins|builders):|//)|\Z)"  # a key, or a comment before one
 BRIDGE = re.compile(r'^\s*\(\)\s*=>\s*`<p><span class="ls-from">(.*?)</span>', re.S)  # a plain Read: no POV box
 
 

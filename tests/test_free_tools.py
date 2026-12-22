@@ -239,3 +239,40 @@ def test_each_tools_learn_why_names_the_lesson_first_then_its_unit():
             assert re.fullmatch(r"Unit \d+(, lesson \d+)?", where), (m.PATH, name)
             assert f'<a href="{html.escape(href)}">{html.escape(title)}</a> ({where}): {html.escape(what)}</li>' in learn, (m.PATH, name)
         assert not re.search(r">Unit \d+[^<]*</a>", learn), m.PATH
+
+
+def test_every_tool_is_the_end_row_of_a_unit_that_teaches_it():  # COURSE_SOP F32; UAT row 875
+    """The Trace simulator listed six lessons, and no unit led to it (2026-12-22)."""
+    rows = {}
+    for f in sorted((ROOT / "web" / "learn").glob("*.html")):
+        m = re.search(r'^    tool: \{ href: "([^"]+)", label: "[^"]+" \},$', f.read_text(encoding="utf-8"), re.M)
+        if m:
+            rows.setdefault(m.group(1), []).append(f.stem)
+    assert set(rows) == {path for path, *_ in free_tools.TOOLS}
+    for key, mod in free_tools.MODULES.items():
+        taught = {href.removeprefix("/learn/").split("#")[0] for href, *_ in mod.COURSE}
+        assert set(rows[mod.PATH]) <= taught, key  # and that tool's page links the unit back
+    assert rows[trace_sim.PATH] == ["observe", "watch"]
+
+
+def test_seven_lessons_end_on_the_tool_that_plays_them():  # COURSE_SOP D1; UAT row 876
+    """Keep playing (web/learn/lesson.js playHtml): one lesson per tool, one its page links back, under its real name."""
+    engine = (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
+    names = dict(re.findall(r'(\w+): "([^"]+)"', re.search(r"const PLAY = \{(.*?)\};", engine, re.S).group(1)))
+    assert names == {path.rsplit("/", 1)[1]: name for path, name, *_ in free_tools.TOOLS}
+    cards = {}
+    for f in sorted((ROOT / "web" / "learn").glob("*.html")):
+        lesson = None
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if m := re.match(r'      \{ id: "([^"]+)", short:', line):
+                lesson = m.group(1)
+            elif m := re.match(r'        play: \{ tool: "(\w+)", do: "([^"]+)" \},$', line):
+                cards.setdefault(m.group(1), []).append(f"/learn/{f.stem}#{lesson}")
+                assert len(m.group(2)) <= 60 and m.group(2).endswith("."), line  # one line on a laptop, two on a phone
+            else:
+                assert not line.lstrip().startswith("play: {"), (f.name, line)
+    assert set(cards) == set(names) and all(len(v) == 1 for v in cards.values()), cards
+    for key, (href,) in cards.items():
+        assert href in [h for h, *_ in free_tools.MODULES[key].COURSE], (key, href)
+    # it waits for the check: drawn where an answered check is marked, never with the lesson
+    assert engine.count("playHtml(play)") == 1 and "playHtml(play)" in engine.split("function markCheck() {", 1)[1].split("\n    }\n", 1)[0]

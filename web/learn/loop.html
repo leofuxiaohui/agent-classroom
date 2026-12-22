@@ -624,6 +624,7 @@ return "Sorry, I couldn't finish that…"</pre><ul class="hv-key">${key}</ul>`;
         },
         note: `<li>Extra text costs money, slows the reply and buries the fact that matters.</li><li>Each trim is a bet she won't miss what's cut: run her evals (saved test chats, Unit 10) before and after.</li><li>One call holds only so much, its <b>context window</b>. Offering only the tools a chat needs is a trim too.</li>`,
         idea: "Context engineering: give the model what it needs on each call, and trim the rest.",
+        play: { tool: "chef", do: "Pack her context with just what each question needs." },
         check: { q: "Six messages ago, Riley said the pan arrived cracked. To save tokens, your code now sends only the newest 4 messages. Riley asks “Can I get a refund?” What can go wrong?", options: ["She answers as if the pan arrived fine", "Nothing: the trace still keeps that message", "She tells Riley that some messages are missing"], answer: 0,
           miss: ["", "The trace is your record, and the model never reads it. Only what your code sends in the request reaches her.", "She can't tell anything was cut. The request looks like a whole chat, just a shorter one."],
           why: "The crack was only in an old message. Cut it, and the call that needs it never sees it, so she answers without it." } },

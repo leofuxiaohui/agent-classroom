@@ -22,6 +22,9 @@
 //                                   with at most one link (a figure or table that teaches may sit with them, uncounted).
 //              check: { q, options, answer, miss, why },  <- an optional quick check, +10 XP if right. `why` shows once
 //                                                          you've answered, so it carries the step's takeaway
+//              play: { tool: "rag", do: "Set Top-k to 1, …" },  <- an optional last card, Keep playing: the free tool that plays
+//                this lesson's idea and one line on what to do there. It shows once the check is answered, so it never
+//                pulls anyone out before it. One lesson per tool, the one that fits it best (COURSE_SOP D1; see PLAY below)
 //              task: { goal, checks, hint, show }, mins }   <- an optional task: one quiet line at the foot of the last Try it, and the minutes it takes
 //              builders: { what: "one line", html, open: (el) => {...} }  <- an optional "How it works (for builders)" fold
 //                after the Try it: how the code does what the lesson just taught. It's optional: its words aren't timed (here
@@ -32,6 +35,7 @@
 //                so the lesson keeps one Try it (COURSE_SOP I1, Units 16 to 24).
 // A step is always the same few blocks, in the same order, each with one look: Read (the body: plain prose, no box,
 // no emoji) → Try it (teal: you do), with a task's one quiet line at its foot → Takeaway (grey: the line to remember, then why) → Quick check (amber: you answer).
+// Seven lessons end on a fifth, Keep playing (play:, above), after the check.
 // The first time you open a lesson the Takeaway waits for the Try it: on a phone the blocks come one at a time, and on a
 // wider screen it sits closed, "It opens once you've run the Try it", until you touch the Try it (see shut() below).
 // A unit opens on its POV, pov: on the unit, drawn on the Intro under the title as <div class="ls-scene">, tagged POV like a Try it: a short moment
@@ -1330,6 +1334,13 @@
     const checkHtml = (q, k) => `<p class="du-q">${tag("?", k === "step" ? "Quick check" : k === "fix" ? "Fix it" : "Quiz", `+${k === "fix" ? POINTS.fix : POINTS.check} XP`)}${q.q}</p>
       <div class="du-opts">${order(q).map((j, n) => `<button type="button" data-a="${j}"><kbd>${"ABCD"[n]}</kbd><span><span>${q.options[j]}</span></span></button>`).join("")}</div>`;
 
+    // Keep playing: a lesson's free tool, once its check is answered. The whole card is the link, with the tile and the
+    // name the tool has in the Tools menu (tests/test_free_tools.py keeps the names the same as workshop/free_tools.py).
+    const PLAY = { rag: "RAG simulator", trace: "Trace simulator", redteam: "Red-team simulator", decide: "Decision model simulator",
+      roi: "ROI calculator", detective: "Trace Detective", chef: "Context Chef" };
+    const playHtml = (p) => `<section class="du-play">${tag(window.icon("play"), "Keep playing", "optional")}
+      <a class="du-play-go" href="/tools/${p.tool}"><img src="/static/art/tools-${p.tool}-thumb.webp" alt="" width="48" height="48"><span><b>${PLAY[p.tool]}</b>${esc(p.do)}</span><i aria-hidden="true">→</i></a></section>`;
+
     function markCheck() {
       const q = checkOf(at), j = ans[keyOf(at)];
       root.querySelectorAll("#du-check [data-a]").forEach((b) => {
@@ -1346,6 +1357,8 @@
         if (why && words && !b.querySelector(".du-why, .du-miss")) words.insertAdjacentHTML("beforeend",
           `<small class="${a === q.answer ? "du-why" : "du-miss"}">${a === j ? `<em>${a === q.answer ? "Your answer, and right." : "Your answer."}</em> ` : ""}${a === q.answer ? "✓ " : "✗ "}${linked(why, L.n)}</small>`);
       });
+      const play = kind(at) === "step" && L.steps[at].play;
+      if (play && !root.querySelector(".du-play")) root.querySelector("#du-check").insertAdjacentHTML("afterend", playHtml(play));
     }
 
     // Every check you've answered in this unit, in order: the lessons' quick checks, then the final check.

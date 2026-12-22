@@ -184,7 +184,7 @@ def test_lesson_names_are_short_but_say_something(path):
 # drifting back to looks of its own: a widget in the prose, a grey aside in the body, emoji in the words.
 ANY_EMOJI = re.compile(r"[\U0001F000-\U0001FFFF☀-✒✔-✖✘-➿⬀-⯿]")  # ✓ and ✗ are allowed: they mean right and wrong
 KINDS = {"ask the model", "click to explore", "read the numbers", "compare", "step through", "edit and run", "read a trace", "on the site", "in your code"}
-NEXT_KEY = r"(?=\n {8}(?:(?:body|lab|note|mount|idea|check|task|mins):|//)|\Z)"  # a key, or a comment before one
+NEXT_KEY = r"(?=\n {8}(?:(?:body|lab|note|mount|idea|play|check|task|mins):|//)|\Z)"  # a key, or a comment before one
 
 
 def steps(path: Path) -> list[tuple[str, str]]:
