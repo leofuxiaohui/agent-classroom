@@ -161,7 +161,7 @@ def render(base: str) -> str:
              for n, (path, name, *_) in enumerate(PIECES, 1)]}},
         seo._crumbs(base, ("Home", "/"), ("Art", PATH)))
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="",
-                     image=og("starlight", base, "A sparkling Christmas tree under the northern lights"), ld=ld)
+                     image=og("starlight", base, "A Christmas tree of lights standing in a glowing galaxy, under the Milky Way"), ld=ld)
     cards = "".join(_card(*p) for p in PIECES)
     return (head + f"""<body>{seo._bar("art")}<main class="bl-wrap bl-tools bl-art">
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Art</nav>

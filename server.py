@@ -975,7 +975,7 @@ def scorecard_page():
 # tell those visits apart (web/telemetry.js reads utm_source; an app's own browser often sends no referrer). A 302, not
 # a 301, so a browser never keeps the target and a link can point somewhere else later. /reel is the Instagram bio's.
 SHORT_LINKS = {"reel": "instagram", "ig": "instagram", "xhs": "rednote", "x": "x", "li": "linkedin", "yt": "youtube",
-               "tt": "tiktok", "tiktok": "tiktok"}
+               "tt": "tiktok", "tiktok": "tiktok", "rd": "reddit", "reddit": "reddit"}
 
 
 def _short_link(source: str):
