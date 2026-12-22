@@ -58,7 +58,7 @@ def test_the_top_nav_marks_tools_as_here():
 
 def test_search_engines_and_ai_assistants_can_find_it():
     assert "/tools/chef</loc>" in client.get("/sitemap.xml").text
-    assert "/tools/chef): " in client.get("/llms.txt").text
+    assert "/tools/chef.md): " in client.get("/llms.txt").text
     assert 'href="/tools/chef"' in client.get("/tools").text
     assert 'href="/tools/chef"' in client.get("/tools/detective").text, "Trace Detective's end line names the other game"
 

@@ -2,6 +2,7 @@
 copy of each unit's outline and the glossary, and the About page (BLOG_SOP E10, HOME_SOP)."""
 import html
 import json
+import os
 import re
 
 import pytest
@@ -178,7 +179,7 @@ def test_posts_are_by_a_person():
 def test_about_is_listed_for_crawlers():
     assert "/about</loc>" in client.get("/sitemap.xml").text
     llms = client.get("/llms.txt").text
-    assert "/about)" in llms
+    assert "/about.md)" in llms  # its Markdown copy, as llms.txt gives every page
     assert f"]({seo.REPO})" in llms  # the code, on the public repo
     assert f"{len(seo.core_units())} core units" in llms
 
@@ -301,3 +302,103 @@ def test_llms_txt_lists_each_units_markdown_copy():
         assert f"(http://testserver/learn/{unit}.md)" in llms, unit
         assert client.get(f"/learn/{unit}.md").status_code == 200
     assert "(http://testserver/agent)" in llms  # the Agent page is linked as it is
+
+
+# ---- dates the hosted site can trust, and every page in words for agents (UAT.md row in this commit) ----------------
+
+def _no_git_here(monkeypatch, tmp_path, baked: dict | None):
+    """seo as on the hosted site: no git where it runs, and deploy.py's file of dates (or none)."""
+    monkeypatch.setattr(seo, "ROOT", tmp_path)
+    monkeypatch.setattr(seo, "FILE_DATES", tmp_path / "file_dates.json")
+    if baked is not None:
+        (tmp_path / "file_dates.json").write_text(json.dumps(baked), encoding="utf-8")
+    seo.baked_dates.cache_clear()
+    seo.changed_on.cache_clear()
+
+
+def test_the_hosted_site_dates_a_file_by_its_last_commit_never_by_its_file_date(monkeypatch, tmp_path):
+    (tmp_path / "web").mkdir()
+    (tmp_path / "web" / "a.html").write_text("x", encoding="utf-8")  # today's file date, as Vercel's 2018 would be wrong
+    try:
+        _no_git_here(monkeypatch, tmp_path, {"web/a.html": "2026-12-01", "web/b.html": "2026-12-09"})
+        assert seo.changed_on("web/a.html", "web/b.html").isoformat() == "2026-12-09"
+        assert seo.changed_on("web/a.html").isoformat() == "2026-12-01"
+        assert seo.changed_on("web/new.html") is None  # unknown: no date, not a wrong one
+        _no_git_here(monkeypatch, tmp_path, None)  # a download with no git and no file of dates: the file's own date
+        assert seo.changed_on("web/a.html") is not None
+    finally:
+        seo.baked_dates.cache_clear()
+        seo.changed_on.cache_clear()
+
+
+def test_file_dates_takes_each_files_last_commit(tmp_path):
+    import subprocess
+    def git(*args, day="2026-12-01T12:00:00"):
+        env = {**os.environ, "GIT_AUTHOR_DATE": day, "GIT_COMMITTER_DATE": day}
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=tmp_path, check=True,
+                       capture_output=True, env=env)
+    git("init", "-q")
+    (tmp_path / "web" / "learn").mkdir(parents=True)
+    (tmp_path / "web" / "learn" / "memory.html").write_text("1", encoding="utf-8")
+    (tmp_path / "GLOSSARY.md").write_text("1", encoding="utf-8")
+    (tmp_path / "other.txt").write_text("1", encoding="utf-8")
+    git("add", "-A"); git("commit", "-qm", "one")
+    (tmp_path / "web" / "learn" / "memory.html").write_text("2", encoding="utf-8")
+    git("add", "-A"); git("commit", "-qm", "two", day="2026-12-15T12:00:00")
+    days = seo.file_dates(tmp_path)
+    assert days == {"web/learn/memory.html": "2026-12-15", "GLOSSARY.md": "2026-12-01"}  # other.txt isn't asked about
+
+
+def test_the_sitemap_dates_each_unit_and_the_glossary():
+    sitemap = client.get("/sitemap.xml").text
+    for path in ("/learn/memory", "/learn/plan", "/learn/beyond", "/glossary"):
+        assert re.search(rf"{path}</loc><lastmod>\d{{4}}-\d\d-\d\d</lastmod>", sitemap), path
+    assert "<lastmod>2018-" not in sitemap
+
+
+@pytest.mark.parametrize("path, first", [("/units", "# "), ("/glossary", "# Glossary"), ("/about", "# About")])
+def test_the_roadmap_glossary_and_about_in_markdown(path, first):
+    for r in (client.get(f"{path}.md"), client.get(path, headers={"Accept": "text/markdown"})):
+        assert r.status_code == 200 and r.headers["content-type"].startswith("text/markdown"), path
+        assert r.text.startswith(first) and "<" not in r.text.replace("<http", ""), path
+        assert r.headers["x-robots-tag"] == "noindex" and f'{path}>; rel="canonical"' in r.headers["link"], path
+    page = client.get(path)
+    assert page.headers["content-type"].startswith("text/html") and "Accept" in page.headers.get("vary", ""), path
+    assert f'<link rel="alternate" type="text/markdown" href="{path}.md">' in page.text, path
+
+
+def test_the_roadmaps_markdown_lists_every_unit_with_its_words():
+    md = client.get("/units.md").text
+    units = server._units()
+    for n, (_, href, name) in enumerate(units):
+        assert f"[Unit {n} · {name}](" in md, name
+    assert "/learn/memory.md)" in md and "/agent)" in md and "/mcp" in md
+    assert "## Build" in md and "## Grow" in md
+
+
+def test_the_glossarys_markdown_has_every_term_and_its_unit():
+    words = server._glossary()
+    md = client.get("/glossary.md").text
+    assert all(f"**{w['word']}**" in md for w in words)
+    assert "Taught in [Unit " in md and "&amp;" not in md
+
+
+def test_about_in_markdown_has_the_story_and_whole_links():
+    md = client.get("/about.md").text
+    assert "evals" in md and "## Writing and talks" in md
+    assert "](http://testserver/learn/plan)" in md  # a site link made whole, so an agent can follow it
+
+
+def test_a_free_tool_answers_markdown_at_its_own_address():
+    from workshop import free_tools
+    for key, mod in free_tools.MODULES.items():
+        r = client.get(mod.PATH, headers={"Accept": "text/markdown"})
+        assert r.headers["content-type"].startswith("text/markdown") and f"# {mod.TITLE}" in r.text, key
+        assert "Accept" in client.get(mod.PATH).headers.get("vary", ""), key
+
+
+def test_llms_txt_shows_agents_the_mcp_server_and_the_markdown_copies():
+    txt = client.get("/llms.txt").text
+    agents = txt.split("## For agents", 1)[1].split("\n## ", 1)[0]
+    assert "/mcp)" in agents and "claude mcp add" in agents and "/llms-full.txt" in agents and "text/markdown" in agents
+    assert "/units.md)" in txt and "/glossary.md)" in txt and "/about.md)" in txt and "/tools/rag.md)" in txt

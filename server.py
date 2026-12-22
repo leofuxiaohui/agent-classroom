@@ -986,10 +986,20 @@ for _path, _source in SHORT_LINKS.items():
     app.get(f"/{_path}", include_in_schema=False)(_short_link(_source))
 
 
+@app.get("/units.md")
+def units_md(request: Request):
+    """The roadmap in words, for agents (seo.units_markdown)."""
+    base = seo.base_url(request)
+    return seo.markdown_response(seo.units_markdown(_units(), base), f"{base}/units")
+
+
 @app.get("/units", response_class=HTMLResponse)
 def units_page(request: Request):
     """Learn, the Learn tab on a phone: your path, what's up next, then every unit as a checklist by group, like the
-    sidebar. Your level, badges and the hard cases are on the You tab (/you)."""
+    sidebar. Your level, badges and the hard cases are on the You tab (/you). An agent asking for Markdown gets
+    the roadmap in words."""
+    if seo.wants_markdown(request):
+        return units_md(request)
     body = _path_data() + (ROOT / "web" / "units.html").read_text(encoding="utf-8")
     base = seo.base_url(request)
     course = {"@context": "https://schema.org", "@type": "Course", "name": APP_NAME, "description": seo.HOME_LINE, "url": f"{base}/units",
@@ -999,7 +1009,9 @@ def units_page(request: Request):
     meta = seo.page_meta(f"Learn · {APP_NAME}", f"All {len(_units())} units of {APP_NAME}, in order: plan the job, build an AI service agent "
                          "part by part, then trace, test, launch and grow it. Each unit is a few short lessons you do in the browser.",
                          "/units", base, ld=(course,))
-    return page("Learn", body, widget=False, body_class="units", active="/units", meta=meta)
+    resp = page("Learn", body, widget=False, body_class="units", active="/units", meta=seo.md_link("/units") + meta)
+    resp.headers["Vary"] = "Accept"  # the same address answers Markdown to an agent that asks for it
+    return resp
 
 
 @app.get("/you", response_class=HTMLResponse)
@@ -1077,15 +1089,27 @@ def _glossary() -> list[dict]:
     return out
 
 
+@app.get("/glossary.md")
+def glossary_md(request: Request):
+    """The glossary in words, for agents (seo.glossary_markdown)."""
+    base = seo.base_url(request)
+    return seo.markdown_response(seo.glossary_markdown(_glossary(), base), f"{base}/glossary")
+
+
 @app.get("/glossary", response_class=HTMLResponse)
 def glossary_page(request: Request):
-    """Every word in GLOSSARY.md, searchable, with the unit that teaches it: for review, and for a word you've forgotten."""
+    """Every word in GLOSSARY.md, searchable, with the unit that teaches it: for review, and for a word you've forgotten.
+    An agent asking for Markdown gets the list in words."""
+    if seo.wants_markdown(request):
+        return glossary_md(request)
     words = _glossary()
     data = json.dumps({"words": words}).replace("</", "<\\/")
     html_ = (ROOT / "web" / "glossary.html").read_text(encoding="utf-8").replace('<div id="gl-out"></div>', f'<div id="gl-out">{seo.glossary_list(words)}</div>', 1)
     body = f"<script>window.GLOSS = {data};</script>" + html_
     meta = seo.glossary_meta(words, seo.base_url(request), title=f"Glossary · {APP_NAME}")
-    return page("Glossary", body, widget=False, body_class="gloss", active="/glossary", meta=meta)
+    resp = page("Glossary", body, widget=False, body_class="gloss", active="/glossary", meta=meta)
+    resp.headers["Vary"] = "Accept"  # the same address answers Markdown to an agent that asks for it
+    return resp
 
 
 @app.get("/certificate", response_class=HTMLResponse)

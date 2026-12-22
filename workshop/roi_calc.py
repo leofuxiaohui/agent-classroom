@@ -144,7 +144,7 @@ if (parent !== window) {{
 
 @router.get(PATH, response_class=HTMLResponse)
 def page(request: Request):
-    return HTMLResponse(render(seo.base_url(request)))
+    return seo.tool_page(request, render, PATH)  # Markdown to an agent that asks for it
 
 
 @router.get(EMBED, response_class=HTMLResponse)

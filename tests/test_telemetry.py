@@ -225,10 +225,22 @@ def test_the_script_stays_quiet_in_a_test_browser_and_keeps_no_id():
     sent = set(re.findall(r'send\("([a-z_]+)"', js))
     lesson = (ROOT / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
     sent |= set(re.findall(r'track(?:\?\.)?\("([a-z_]+)"', lesson))
-    assert sent <= set(telemetry.CLIENT) and {"page", "open", "check", "unit_done", "task", "js_error", "vitals"} <= sent
+    assert sent <= set(telemetry.CLIENT) and {"page", "open", "check", "unit_done", "task", "js_error", "vitals", "person", "home"} <= sent
     # On a laptop there is no window.track: every call in the lesson engine must allow for that.
     assert not re.search(r"(?<!window\.)\btrack\(", lesson) and "window.track(" not in lesson.replace(
         'if (window.track && !tracked.has(opened)) { tracked.add(opened); window.track("open"', "")
+
+
+def test_a_person_is_told_from_a_page_load_and_the_home_page_names_its_buttons():
+    """A script's own events don't make a person, scrolling is a wheel or a finger (an address with a #part scrolls by
+    itself), and every button and section the home page names is on it."""
+    js = (ROOT / "web" / "telemetry.js").read_text(encoding="utf-8")
+    assert "if (e.isTrusted) person(" in js and 'scroll: "' not in js
+    landing = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
+    for name in set(re.findall(r'"?#?((?:ld-[a-z-]+))"?', js[js.index("const PRESS"):js.index("let far")])) - {"ld-btn"}:
+        assert f'id="{name}"' in landing, name
+    for part in ("outcomes", "how-it-works", "curriculum", "paths", "why", "coach", "faq"):
+        assert re.search(rf'<section [^>]*id="{part}"', landing), part
 
 
 def test_the_events_table_is_locked_and_the_sweep_keeps_only_totals():
@@ -246,6 +258,7 @@ def test_the_privacy_page_says_what_is_counted():
     text = (ROOT / "web" / "legal" / "privacy.md").read_text(encoding="utf-8")
     assert "no ad or analytics trackers" not in text
     assert "Vercel Web Analytics" in text and "without cookies" in text
+    assert "whether you tapped, scrolled or stayed a while, and which buttons you pressed on the home page" in text
 
 
 # ---- only the live site counts (2026-12-19: 4 of the first 9 "visitors" were a laptop running HOSTED=1) ----------

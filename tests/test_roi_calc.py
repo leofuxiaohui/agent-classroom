@@ -84,7 +84,7 @@ def test_the_top_nav_marks_tools_as_here():
 
 def test_search_engines_and_ai_assistants_can_find_it():
     assert "/tools/roi</loc>" in client.get("/sitemap.xml").text
-    assert "/tools/roi): " in client.get("/llms.txt").text
+    assert "/tools/roi.md): " in client.get("/llms.txt").text
     post = seo.post("how-to-measure-an-ai-support-agent-roi")
     assert "](/tools/roi)" in post["body"]
 

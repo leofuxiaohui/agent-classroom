@@ -9,8 +9,11 @@ blog says each unit's idea in plain HTML and links into the lesson that lets you
     /blog/<slug>.md       the same post as Markdown, for agents (each page links to it as rel="alternate")
     /learn/<unit>.md      a unit's lessons in words, for agents that run no JavaScript (also by Accept: text/markdown)
     /tools/<tool>.md      a free tool in words: what it does, what its page draws, its questions (workshop/free_tools.py)
+    /units.md, /glossary.md, /about.md   the roadmap, the glossary and About in words
+                          (each of these copies also answers at the page's own address to Accept: text/markdown)
     /blog/feed.xml        an Atom feed
-    /sitemap.xml          the public pages, with the date each one last changed
+    /sitemap.xml          the public pages, with the date each one last changed (on the hosted site, from the file of
+                          dates scripts/deploy.py bakes in, since the server has no git)
     /robots.txt           everyone may read; /api/ and /phone/ are off limits; where the sitemap is
     /llms.txt             a short map of the site for language models (llmstxt.org)
     /llms-full.txt        every post and every free tool in full, in one Markdown file
@@ -1001,10 +1004,25 @@ def md_link(path: str) -> str:
     return f'<link rel="alternate" type="text/markdown" href="{path}.md">\n'
 
 
-@lru_cache(maxsize=32)
+# The hosted site has no git: scripts/deploy.py writes each file's last commit day here, in the copy it uploads.
+FILE_DATES = ROOT / "file_dates.json"
+
+
+@lru_cache(maxsize=1)
+def baked_dates() -> dict[str, str] | None:
+    """scripts/deploy.py's {path: day of its last commit}, or None where there's no such file (a checkout, a download)."""
+    try:
+        return json.loads(FILE_DATES.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+@lru_cache(maxsize=64)
 def changed_on(*paths: str) -> date | None:
-    """The day any of these files (relative to the repo) last changed: the last commit that touched one, or, outside a
-    git checkout, the newest file's date. A free tool's page gives it as its sitemap lastmod and its dateModified."""
+    """The day any of these files (relative to the repo) last changed: the last commit that touched one; on the hosted
+    site, the day deploy.py wrote down for it; in a download with no git, the newest file's date. The sitemap gives it
+    as lastmod, and a free tool's page as its dateModified. Vercel stamps every file 2018-10-20, so the hosted site
+    never falls back to a file's date: no date there beats a wrong one."""
     import subprocess
     try:
         out = subprocess.run(["git", "log", "-1", "--format=%cs", "--", *paths], cwd=ROOT, capture_output=True,
@@ -1013,8 +1031,34 @@ def changed_on(*paths: str) -> date | None:
             return date.fromisoformat(out)
     except (OSError, ValueError, subprocess.SubprocessError):
         pass
+    baked = baked_dates()
+    if baked is not None:
+        days = [baked[p] for p in paths if p in baked]
+        return date.fromisoformat(max(days)) if days else None
     times = [(ROOT / p).stat().st_mtime for p in paths if (ROOT / p).is_file()]
     return datetime.fromtimestamp(max(times), timezone.utc).date() if times else None
+
+
+# What deploy.py dates: every file changed_on is asked about (the units' pages, the free tools, the glossary).
+DATED = ("web/learn", "web/tools", "workshop", "GLOSSARY.md")
+
+
+def file_dates(repo) -> dict[str, str]:
+    """{path: day of the last commit that touched it} for the files under DATED, from one `git log` in `repo`."""
+    import subprocess
+    out = subprocess.run(["git", "log", "--format=%x00%cs", "--name-only", "--", *DATED], cwd=repo, capture_output=True,
+                         encoding="utf-8", check=True).stdout
+    days: dict[str, str] = {}
+    for block in out.split("\0")[1:]:
+        day, *names = block.strip().splitlines()
+        for name in filter(None, map(str.strip, names)):
+            days.setdefault(name, day)  # newest first, so the first day seen is the last change
+    return days
+
+
+def unit_changed(key: str) -> date | None:
+    """A unit's last change: its page in web/learn/ (the unit 7 Agent page has none of its own there)."""
+    return changed_on(f"web/learn/{key}.html")
 
 
 def tool_changed(key: str, module: str) -> date | None:
@@ -2651,8 +2695,28 @@ def blog_post_md(slug: str, request: Request):
 
 def _md_response(p: dict, base: str) -> PlainTextResponse:
     """The Markdown copy: the same words as the page, kept out of the index so it never competes with it."""
-    return PlainTextResponse(post_markdown(p, base), media_type="text/markdown; charset=utf-8", headers={
-        "X-Robots-Tag": "noindex", "Link": f'<{base}/blog/{p["slug"]}>; rel="canonical"', "Vary": "Accept"})
+    return markdown_response(post_markdown(p, base), f"{base}/blog/{p['slug']}")
+
+
+def markdown_response(text: str, canonical: str) -> PlainTextResponse:
+    """A page's Markdown copy for agents: noindex, pointing at the page it copies, so it never competes with it."""
+    return PlainTextResponse(text, media_type="text/markdown; charset=utf-8", headers={
+        "X-Robots-Tag": "noindex", "Link": f"<{canonical}>; rel=\"canonical\"", "Vary": "Accept"})
+
+
+def wants_markdown(request: Request) -> bool:
+    """An agent asked for Markdown at the page's own address (Accept: text/markdown)."""
+    return "text/markdown" in request.headers.get("accept", "")
+
+
+def tool_page(request: Request, render, path: str) -> Response:
+    """A free tool's page, or its words (free_tools.markdown) to an agent that asks for Markdown at the same address."""
+    base = base_url(request)
+    if wants_markdown(request):
+        from workshop import free_tools  # it imports the tools, which import this module
+        key = next(k for k, m in free_tools.MODULES.items() if m.PATH == path)
+        return markdown_response(free_tools.markdown(key, base), f"{base}{path}")
+    return HTMLResponse(render(base), headers={"Vary": "Accept"})
 
 
 @router.get("/blog/{slug}", response_class=HTMLResponse)
@@ -2702,8 +2766,10 @@ def sitemap(request: Request):
     rows = [(f"{base}/blog", max((p["updated"] for p in posts()), default=None))]
     rows += [(f"{base}/blog/{p['slug']}", p["updated"]) for p in posts()]
     from workshop import free_tools  # it imports this module, so not at the top
-    tools = {m.PATH: free_tools.updated(k) for k, m in free_tools.MODULES.items()}  # a tool's last commit
-    rows += [(f"{base}{path}", tools.get(path)) for path in public_pages()]
+    days = {m.PATH: free_tools.updated(k) for k, m in free_tools.MODULES.items()}  # a tool's last commit
+    days["/glossary"] = changed_on("GLOSSARY.md")
+    rows += [(f"{base}{path}", days[path] if path in days else
+              unit_changed(path.removeprefix("/learn/")) if path.startswith("/learn/") else None) for path in public_pages()]
     xml = "".join(f"<url><loc>{html.escape(u)}</loc>{f'<lastmod>{d.isoformat()}</lastmod>' if d else ''}</url>" for u, d in rows)
     return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                     + xml + "</urlset>", media_type="application/xml")
@@ -2744,7 +2810,14 @@ def llms_txt(base: str) -> str:
              "and so is every unit: its lessons in words (each Read, Try it, takeaway and quick check), since the page runs them in the browser. "
              "So is every free tool: what it does, what its page draws and its questions. "
              f"An agent can also take the course through its MCP server at {base}/mcp (Streamable HTTP, read-only, no sign-in): "
-             "the units, each lesson in words, the quick checks, a search of the course and the glossary.", ""]
+             "the units, each lesson in words, the quick checks, a search of the course and the glossary.", "",
+             "## For agents", "",
+             f"- [MCP server]({base}/mcp): take the course from your own agent: the units, each lesson in words, the quick checks, "
+             f"a search of the course and the glossary. Streamable HTTP, read-only, no sign-in. In Claude Code: "
+             f"`claude mcp add --transport http agent-classroom {base}/mcp`",
+             f"- [Every post and every free tool in one file]({base}/llms-full.txt)",
+             "- Any page of the course, the blog or the free tools as Markdown: add .md to its address, or ask for it with "
+             "`Accept: text/markdown`", ""]
     if guide:
         lines += ["## Start here", "", f"- [{guide['title']}]({base}/blog/{guide['slug']}.md): {guide['description']}", ""]
     for k, (name, blurb) in TRACKS.items():
@@ -2753,16 +2826,17 @@ def llms_txt(base: str) -> str:
             lines += [f"## {name}", "", blurb, ""] + [f"- [{p['title']}]({base}/blog/{p['slug']}.md): {p['description']}" for p in ps] + [""]
     lines += ["## The blog, one post per unit", ""]
     lines += [f"- [Unit {p['unit_n']}: {p['title']}]({base}/blog/{p['slug']}.md): {p['description']}" for p in posts() if p.get("unit")]
-    lines += ["", "## The course", "", f"- [Roadmap]({base}/units): every unit in order, and where you are", f"- [Glossary]({base}/glossary): every term the course uses",
-              f"- [About]({base}/about): who made the course, {OWNER}",
+    lines += ["", "## The course", "", f"- [Roadmap]({base}/units.md): every unit in order, with what each one teaches",
+              f"- [Glossary]({base}/glossary.md): every term the course uses, and the unit that teaches it",
+              f"- [About]({base}/about.md): who made the course, {OWNER}",
               f"- [Playground]({base}/tools): the free tools and games below, each on one page",
-              f"- [RAG simulator]({base}/tools/rag): a free tool to see chunking, search and the prompt in RAG, and break each on purpose",
-              f"- [ROI calculator]({base}/tools/roi): a free tool to work out what an AI customer service agent saves, costs to run, and when it pays back",
-              f"- [Trace simulator]({base}/tools/trace): a free tool to send an AI agent a message and watch her trace draw itself, span by span, then make a tool fail or a guardrail block",
-              f"- [Red-team simulator]({base}/tools/redteam): a free tool to attack an AI service agent with the tricks in her evals, switch her two guards off and on, see her real replies, then decide if she's safe to ship",
-              f"- [Decision model simulator]({base}/tools/decide): a free tool to race a decision model against an LLM judge on the same AI agent replies, then set the cut-offs that send only the unsure few to the judge",
-              f"- [Trace Detective]({base}/tools/detective): a free game: read an AI agent's traces, find the span that caused each complaint, and say where the fix goes",
-              f"- [Context Chef]({base}/tools/chef): a free game: pack an AI agent's context window with just what each customer asks, and watch what spills",
+              f"- [RAG simulator]({base}/tools/rag.md): a free tool to see chunking, search and the prompt in RAG, and break each on purpose",
+              f"- [ROI calculator]({base}/tools/roi.md): a free tool to work out what an AI customer service agent saves, costs to run, and when it pays back",
+              f"- [Trace simulator]({base}/tools/trace.md): a free tool to send an AI agent a message and watch her trace draw itself, span by span, then make a tool fail or a guardrail block",
+              f"- [Red-team simulator]({base}/tools/redteam.md): a free tool to attack an AI service agent with the tricks in her evals, switch her two guards off and on, see her real replies, then decide if she's safe to ship",
+              f"- [Decision model simulator]({base}/tools/decide.md): a free tool to race a decision model against an LLM judge on the same AI agent replies, then set the cut-offs that send only the unsure few to the judge",
+              f"- [Trace Detective]({base}/tools/detective.md): a free game: read an AI agent's traces, find the span that caused each complaint, and say where the fix goes",
+              f"- [Context Chef]({base}/tools/chef.md): a free game: pack an AI agent's context window with just what each customer asks, and watch what spills",
               f"- [The code on GitHub]({REPO}): the agent, the site and the course, to clone and run",
               f"- [Unit 0: Plan the job]({base}/learn/plan.md)"]
     lines += [f"- [Unit {i}: {name}]({base}/learn/{k}.md)" for i, (k, name) in enumerate(learn.LESSONS, 1)]
@@ -2967,7 +3041,7 @@ def glossary_meta(words: list[dict], base: str, *, title: str) -> str:
              "url": url, "inLanguage": "en", "hasDefinedTerm": [
                  {"@type": "DefinedTerm", "name": w["word"], "description": w["text"], "url": f"{url}#{w['id']}",
                   "inDefinedTermSet": f"{url}#terms"} for w in words]}
-    return page_meta(title, GLOSSARY_LINE.format(n=len(words)), "/glossary", base,
+    return md_link("/glossary") + page_meta(title, GLOSSARY_LINE.format(n=len(words)), "/glossary", base,
                      ld=(terms, _crumbs(base, ("Home", "/"), ("Glossary", "/glossary"))))
 
 
@@ -3059,7 +3133,12 @@ ABOUT_TERMS = ("Eval", "Trace")
 
 def _about_story() -> tuple[str, str]:
     """About's story, writing and buttons, with its words' cards (the dotted words, as in a post)."""
-    story = f"""<p>By day I'm a product builder and leader at Salesforce. I work across the whole life of an AI agent: building it,
+    return _terms(_about_html(), f"About {OWNER}", ABOUT_TERMS, (COURSE_TERM, PENNY_TERM))
+
+
+def _about_html() -> str:
+    """About's story, writing and buttons, as plain HTML: the page adds the words' cards, about_markdown reads it."""
+    return f"""<p>By day I'm a product builder and leader at Salesforce. I work across the whole life of an AI agent: building it,
 writing the evals that check it, and making it better once real customers are talking to it. Sooner or later, almost every
 team I meet asks me the same thing: how do we know it works? <b>My answer is always the same: evals.</b></p>
 <p>If you've built an agent, you've probably had this moment. The demo goes great. It answers questions, looks up orders and
@@ -3081,7 +3160,61 @@ proving the fix will still be the job.</b></p>
 <ul class="ab-work">{"".join(_work(w) for w in ABOUT_WORK)}</ul>
 <div class="ab-go"><a class="bl-btn" href="/learn/plan">Start the free course</a><a class="bl-btn bl-ghost" href="/blog">Read the blog</a></div>
 """
-    return _terms(story, f"About {OWNER}", ABOUT_TERMS, (COURSE_TERM, PENNY_TERM))
+
+
+def _html_md(s: str, base: str) -> str:
+    """A page's simple HTML (paragraphs, bold, links, headings, list items) as Markdown, with site links made whole."""
+    s = s.replace("</a><a ", "</a> · <a ")  # links side by side, as buttons, keep a gap
+    s = re.sub(r'<a [^>]*href="([^"]+)"[^>]*>(.*?)</a>', lambda m: f"[{m[2]}]({base + m[1] if m[1].startswith('/') else m[1]})", s, flags=re.S)
+    s = re.sub(r"<h2[^>]*>(.*?)</h2>", r"\n\n## \1\n\n", s, flags=re.S)
+    s = re.sub(r"<li[^>]*>(.*?)</li>", lambda m: "\n- " + re.sub(r"\s*<[^>]+>\s*", " ", m[1].replace("</b>", ":</b>")).strip(), s, flags=re.S)
+    s = re.sub(r"</?b>", "**", s)
+    s = re.sub(r"</p>|</div>", "\n\n", s)
+    s = html.unescape(re.sub(r"<[^>]+>", " ", s))
+    s = re.sub(r"[ \t]*\n[ \t]*(?=\S)(?!- |#)", " ", s)  # a paragraph's wrapped lines join; a list item or heading stays
+    s = re.sub(r" +([,.;:!?])", r"\1", re.sub(r" {2,}", " ", s))  # no gap before a stop, where a tag stood
+    s = "\n".join(line.strip() for line in s.splitlines())
+    return re.sub(r"\n{3,}", "\n\n", s).strip()
+
+
+def about_markdown(base: str) -> str:
+    """/about as Markdown, for agents: who made the course and why, and the writing and talks."""
+    story = _about_html().replace("</div><span>", "</div><span>, ")  # a talk's title, then where it was
+    return f"# About {OWNER}\n\n> {ABOUT_LINE}\n\n{_html_md(story, base)}\n"
+
+
+def units_markdown(units: list[tuple[str, str, str]], base: str) -> str:
+    """The roadmap (/units) as Markdown: every unit in order, by group, with its line and its lessons' Markdown copy."""
+    from workshop import learn
+    names = {v: k for k, v in learn.UNIT_GROUPS.items()}
+    out = [f"# {COURSE_NAME}: every unit, in order", "", f"> {SITE_LINE}", "",
+           f"A free course by {OWNER} ({base}/about). Each unit is a few short lessons you do in the browser, and each "
+           "unit's lessons are also in words at its address with .md added. "
+           f"An agent can take the course through its MCP server at {base}/mcp (Streamable HTTP, read-only, no sign-in)."]
+    group = None
+    for n, (g, href, name) in enumerate(units):
+        if g != group:
+            group = g
+            out += ["", f"## {names.get(g, g)}", ""]
+        key = href.rsplit("/", 1)[-1]
+        out.append(f"- [Unit {n} · {name}]({base}{href if key == 'agent' else href + '.md'}): {_unit_desc(key, n, name)}")
+    return "\n".join(out) + "\n"
+
+
+def glossary_markdown(words: list[dict], base: str) -> str:
+    """/glossary as Markdown: each term, what it means, the course's own word for it and the unit that teaches it."""
+    out = [f"# Glossary: every term {COURSE_NAME} uses", "", f"{len(words)} terms, with the unit that teaches each. "
+           f"The page: {base}/glossary", ""]
+    for w in words:
+        aside = re.sub(r"<[^>]+>", "", w["aside"]).strip()
+        line = f"- **{w['word']}**{' ' + aside if aside else ''}: {html.unescape(w['text']).strip()}"
+        if w["aka"]:
+            line += " In the course: " + ", ".join(f"“{a}”" for a in w["aka"]) + "."
+        if w["unit"]:
+            u = w["unit"]
+            line += f" Taught in [Unit {u['n']} · {u['name']}]({base}{u['href']})."
+        out.append(line)
+    return "\n".join(out) + "\n"
 
 
 def render_about(base: str) -> str:
@@ -3094,7 +3227,7 @@ def render_about(base: str) -> str:
     ld = _ld({"@context": "https://schema.org", "@type": "ProfilePage", "url": url, "name": f"About {OWNER}",
               "mainEntity": person, "isPartOf": {"@type": "WebSite", "name": SITE_NAME, "url": f"{base}/"}},
              _crumbs(base, ("Home", "/"), ("About me", "/about")))
-    return (_head(f"About {OWNER} | {SITE_NAME}", ABOUT_LINE, url, kind="profile", extra=f"<style>{ABOUT_CSS}</style>", ld=ld,
+    return (_head(f"About {OWNER} | {SITE_NAME}", ABOUT_LINE, url, kind="profile", extra=md_link("/about") + f"<style>{ABOUT_CSS}</style>", ld=ld,
                   image=_og_tags(og_card("home"), base))
             + f"""<body>{_bar("about")}<main class="bl-wrap">
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › About me</nav>
@@ -3107,7 +3240,16 @@ def render_about(base: str) -> str:
 
 @router.get("/about", response_class=HTMLResponse)
 def about(request: Request):
-    return HTMLResponse(render_about(base_url(request)))
+    base = base_url(request)
+    if wants_markdown(request):
+        return markdown_response(about_markdown(base), f"{base}/about")
+    return HTMLResponse(render_about(base), headers={"Vary": "Accept"})
+
+
+@router.get("/about.md")
+def about_md(request: Request):
+    base = base_url(request)
+    return markdown_response(about_markdown(base), f"{base}/about")
 
 
 # ---- Privacy and Terms: what the hosted site keeps, and its few rules (web/legal/*.md) --------------------------------

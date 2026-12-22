@@ -402,7 +402,7 @@ def test_the_end_screen_row_shows_once_passed_as_the_last_button():
 
 def test_search_engines_and_ai_assistants_can_find_it():
     assert "/tools/rag</loc>" in client.get("/sitemap.xml").text
-    assert "/tools/rag): " in client.get("/llms.txt").text
+    assert "/tools/rag.md): " in client.get("/llms.txt").text
     robots = client.get("/robots.txt").text
     assert not any(line.strip() in {"Disallow: /tools", "Disallow: /tools/"} for line in robots.splitlines())
     post = next(p for p in seo.posts() if p["slug"] == "rag-for-a-support-agent")
