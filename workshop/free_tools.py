@@ -38,7 +38,7 @@ TOOLS = [(rag_sim.PATH, "RAG simulator", "Ask a store's help center a question a
          (chef.PATH, "Context Chef", "A game: pack an AI agent's context window with just what each customer's question "
           "needs. Leave out a fact and she guesses. Put in too much and the oldest part spills out.", "Play the game", "chef")]
 
-# The Playground menu in every bar (seo._tools_menu, and the home page's box and phone menu, which say the same): short
+# The Tools menu in every bar (seo._tools_menu, and the home page's box and phone menu, which say the same): short
 # names in one list, simulators first, then the games, with no headings (the owner, 2026-12-19: "no need for simulator
 # and game category names"), each with a line of what you do there and its card print as a tile
 # (web/art/tools-<key>-thumb.webp, cut by scripts/make_tool_thumbs.py), the owner's pick of layout C the same day. Each
@@ -81,12 +81,12 @@ def render(base: str) -> str:
          "publisher": seo.publisher(base), "mainEntity": {"@type": "ItemList", "itemListElement": [
              {"@type": "ListItem", "position": n, "url": f"{base}{path}", "name": name}
              for n, (path, name, *_) in enumerate(TOOLS, 1)]}},
-        seo._crumbs(base, ("Home", "/"), ("Playground", PATH)))
+        seo._crumbs(base, ("Home", "/"), ("Tools", PATH)))
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.og_card("home"), base), ld=ld)
     cards = "".join(_card(*t) for t in TOOLS)
     return (head + f"""<body>{seo._bar("tools")}<main class="bl-wrap bl-tools">
-<nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Playground</nav>
-<h1>Playground</h1>
+<nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Tools</nav>
+<h1>Tools</h1>
 <ul class="bl-list bl-grid">{cards}</ul></main>{seo.FOOT}</body></html>""")
 
 

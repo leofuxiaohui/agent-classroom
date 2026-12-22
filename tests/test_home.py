@@ -99,9 +99,9 @@ def test_the_hero_stands_straight():  # G3: the heading's lines, no tilt and no 
 
 
 
-def test_the_heading_acts_itself_out_once():  # G10, A1: Break it. cracks, Prove it works. fills and takes a tick; the page as written is the end
+def test_the_heading_acts_itself_out_once():  # G10, A1: Break it. cracks, Pass the evals. fills and takes a tick; the page as written is the end
     h1 = re.search(r'<h1 id="ld-h1">(.*?)</h1>', HTML, re.S).group(1)
-    assert re.sub(r"<i\b.*?</i>", "", h1, flags=re.S) == '<span>Build it.</span><span class="bk" data-w="Break it.">Break it.</span><span class="pv">Prove it works.</span>', \
+    assert re.sub(r"<i\b.*?</i>", "", h1, flags=re.S) == '<span>Build it.</span><span class="bk" data-w="Break it.">Break it.</span><span class="pv">Pass the evals.</span>', \
         "HOME_SOP A1: the heading's words are the owner's; the drawings are extra, and the two pieces Break it. snaps into draw its own words (data-w)"
     assert h1.count('aria-hidden="true"') == 3 and all(f'class="{k}"' in h1 for k in ("ld-crack", "ld-fill", "ld-tick"))
     css = re.search(r"<style.*?</style>", HTML, re.S).group(0)
@@ -771,11 +771,11 @@ def test_headings_share_one_edge():  # G7
     assert "ld-center" not in HTML and not centered, f"HOME_SOP G7: every section heading starts at the page's left edge: {centered}"
 
 
-def test_the_top_bar_links_the_site_pages():  # D7: one section link, then Playground, Art, Blog, About me and the GitHub mark; the rest in the menu and the footer
+def test_the_top_bar_links_the_site_pages():  # D7: one section link, then Tools, Art, Blog, About me and the GitHub mark; the rest in the menu and the footer
     import seo
     site = re.search(r'<span class="ld-site">(.*?)</span></nav>', HTML, re.S).group(1)
     assert re.findall(r'<a [^>]*href="([^"]+)"', site) == ["/tools", "/tools/rag", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/roi", "/tools/detective", "/tools/chef", "/art", "/art/gesture-tree", "/art/christmas-card", "/art/paper-wonderland", "/art/jingle-bell-jazz", "/blog", "/about", seo.REPO], \
-        "HOME_SOP D7: Playground and Art (each with its box), Blog, About me, then the course's code"
+        "HOME_SOP D7: Tools and Art (each with its box), Blog, About me, then the course's code"
     assert '<a href="/about">About me</a>' in site, "HOME_SOP D7: the link says About me (the owner's words)"
     gh = re.search(r'<a class="ld-gh"[^>]*>(.*?)</a>', site, re.S)
     assert gh and 'aria-label="The course\'s code on GitHub"' in gh.group(0) and '<use href="#i-github"/>' in gh.group(1), \
@@ -783,12 +783,12 @@ def test_the_top_bar_links_the_site_pages():  # D7: one section link, then Playg
     assert '<symbol id="i-github" viewBox="0 0 16 16">' in HTML and ".ld-ghi { width: 20px; height: 20px; fill: currentColor; stroke: none; }" in HTML
     menu = re.search(r'<details class="ld-menu"[^>]*>(.*?)</details>', HTML, re.S).group(1)
     assert [h for h in re.findall(r'href="([^"]+)"', menu) if h.startswith("/")] == ["/tools", "/tools/rag", "/tools/trace", "/tools/redteam", "/tools/decide", "/tools/roi", "/tools/detective", "/tools/chef", "/art", "/art/gesture-tree", "/art/christmas-card", "/art/paper-wonderland", "/art/jingle-bell-jazz", "/blog", "/about", "/units"], \
-        "HOME_SOP D7: the phone menu: Playground and Art (each list folded), Blog, About me and the mark in one row, then the course button (the owner, 2026-12-19: no Glossary)"
+        "HOME_SOP D7: the phone menu: Tools and Art (each list folded), Blog, About me and the mark in one row, then the course button (the owner, 2026-12-19: no Glossary)"
     foot = re.search(r'<footer class="ld-foot">(.*?)</footer>', HTML, re.S).group(1)
     assert re.findall(r'<a [^>]*href="([^"]+)"', foot)[:6] == ["#how-it-works", "/tools", "/art", "/blog", "/about", seo.REPO], \
-        "HOME_SOP D7: the footer links what the bar links, in its order: How it works, Playground, Art, Blog, About me, the mark (the owner, 2026-12-20)"
+        "HOME_SOP D7: the footer links what the bar links, in its order: How it works, Tools, Art, Blog, About me, the mark (the owner, 2026-12-20)"
     assert "All units" not in foot and "Your path" not in foot and "Meet Kai" not in foot
-    assert "@media (max-width: 480px) { .ld-foot nav { max-width: 260px; margin-inline: auto; } }" in HTML, "on a phone the six break three and three"
+    assert "@media (max-width: 480px) { .ld-foot nav { max-width: 214px; margin-inline: auto; } }" in HTML, "on a phone the six break three and three"
     assert "/glossary" not in foot and "Glossary" not in foot, "HOME_SOP D7: no Glossary in the footer (the owner, 2026-12-20)"
     row = re.search(r'<div class="ld-mrow">(.*?)</div>', menu, re.S).group(1)
     assert re.findall(r'<a [^>]*href="([^"]+)"', row) == ["/blog", "/about", seo.REPO] and 'aria-label="The course\'s code on GitHub"' in row \
@@ -840,7 +840,7 @@ def test_the_papercut_review_fixes_hold():  # G8, G9, D2, D6, D8, D9: the second
 def test_the_copy_cuts_and_papercuts_hold():  # A1, D6, G8, G9 (the owner, 2026-12-11: "Ship all seven")
     css = HTML[HTML.index("<style>"):HTML.index("</style>")]
     phone = css[css.index("@media (max-width: 760px)"):]
-    assert "Ask her something" not in HTML and "<h3>Meet Penny. <span>You'll build her with evals.</span></h3></div>" in HTML, "the heading stands alone"
+    assert "Ask her something" not in HTML and "<h3>Meet Penny. <span>You'll build her.</span></h3></div>" in HTML, "the heading stands alone"
     assert ".ld .ld-demo-label h3 span { display: inline-block; }" in HTML, "a phone breaks it after Meet Penny. only"
     assert 'data-label="Evals"' in HTML and 'data-label="Tests"' not in HTML, "HOME_SOP D6: the third clip's window says Evals, Unit 10's name"
     assert "<h2>Your own learning path.</h2>" in section("paths") and "Your ambition" not in HTML

@@ -22,7 +22,7 @@ def _page() -> str:
 
 def test_it_lists_every_tool_and_nothing_else():
     page = _page()
-    assert page.count("<h1>") == 1 and "<h1>Playground</h1>" in page
+    assert page.count("<h1>") == 1 and "<h1>Tools</h1>" in page
     cards = re.findall(r'<li><a href="([^"]+)"><img [^>]+><span><b>([^<]+)</b>', page)
     assert cards == [(rag_sim.PATH, "RAG simulator"), (roi_calc.PATH, "ROI calculator"), (trace_sim.PATH, "Trace simulator"),
                      (redteam.PATH, "Red-team simulator"), (decide_sim.PATH, "Decision model simulator"), (detective.PATH, "Trace Detective"), (chef.PATH, "Context Chef")]
@@ -38,11 +38,11 @@ def test_tools_in_every_top_bar_opens_it_and_marks_it_here():
         nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', client.get(path).text, re.S).group(1)
         nav = re.sub(r'<span class="bl-dd-menu">.*?</span>', "", nav)  # its box of the tools, tested below
         assert re.findall(r'href="([^"]+)"', nav) == ["/", "/tools", "/art", "/blog", "/about", seo.REPO], path  # Art: tests/test_art.py
-        assert re.findall(r"aria-current", nav) == ["aria-current"] and '<a href="/tools" aria-current="page">Playground</a>' in nav, path
+        assert re.findall(r"aria-current", nav) == ["aria-current"] and '<a href="/tools" aria-current="page">Tools</a>' in nav, path
     nav = re.search(r'<nav aria-label="Site">(.*?)</nav>', client.get("/blog").text, re.S).group(1)
-    assert '<a href="/tools">Playground</a>' in nav, "a page that isn't a tool doesn't mark Playground"
+    assert '<a href="/tools">Tools</a>' in nav, "a page that isn't a tool doesn't mark Tools"
     landing = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
-    assert '<span class="ld-dd"><a href="/tools">Playground</a>' in landing, "the home page's Playground opens /tools, not one tool"
+    assert '<span class="ld-dd"><a href="/tools">Tools</a>' in landing, "the home page's Tools opens /tools, not one tool"
 
 
 def test_search_engines_and_ai_assistants_can_find_it():
@@ -53,7 +53,7 @@ def test_search_engines_and_ai_assistants_can_find_it():
     ld = [json.loads(m) for m in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
     kinds = {d["@type"]: d for d in ld}
     assert [i["url"].rsplit("/tools", 1)[1] for i in kinds["CollectionPage"]["mainEntity"]["itemListElement"]] == ["/rag", "/roi", "/trace", "/redteam", "/decide", "/detective", "/chef"]
-    assert [i["name"] for i in kinds["BreadcrumbList"]["itemListElement"]] == ["Home", "Playground"]
+    assert [i["name"] for i in kinds["BreadcrumbList"]["itemListElement"]] == ["Home", "Tools"]
     assert "/tools</loc>" in client.get("/sitemap.xml").text
     assert "/tools): " in client.get("/llms.txt").text
 
@@ -68,7 +68,7 @@ def test_each_card_has_an_open_button():
 def test_the_footer_links_tools_on_every_blog_page():
     for path in ("/tools", "/blog", rag_sim.PATH):
         foot = re.search(r'<nav aria-label="Footer">(.*?)</nav>', client.get(path).text, re.S).group(1)
-        assert '<a href="/tools">Playground</a>' in foot, path
+        assert '<a href="/tools">Tools</a>' in foot, path
 
 
 def test_each_card_opens_on_its_print():
@@ -92,7 +92,7 @@ def test_each_card_opens_on_its_print():
 def test_tools_in_every_bar_opens_a_box_of_the_tools():
     """Tools in the blog's bar and the home page's opens /tools, and on a laptop a box under it names each tool, from
     the menu's own list (free_tools.MENU: short names in one list with no headings, the owner's, 2026-12-19, each with its
-    tile and a line of what you do there, layout C); the home page's phone menu lists them under Playground, the same."""
+    tile and a line of what you do there, layout C); the home page's phone menu lists them under Tools, the same."""
     assert sorted(p for p, *_ in free_tools.MENU) == sorted(p for p, *_ in free_tools.TOOLS), "every tool, once"
     want = list(free_tools.MENU)
     item = (r'<a {}href="([^"]+)"><img class="{}" src="/static/art/tools-([a-z]+)-thumb\.webp[^"]*" alt="" '
@@ -103,10 +103,10 @@ def test_tools_in_every_bar_opens_a_box_of_the_tools():
         assert all(m[0] == "/tools/" + m[1] for m in rows), "each tile is its own tool's"
         return [(m[0], m[3], m[4]) for m in rows]
     for page in ("/blog", "/tools", "/tools/rag", "/about"):
-        box = re.search(r'<span class="bl-dd"><a href="/tools"[^>]*>Playground</a><span class="bl-dd-menu">(.*?)</span></span>', client.get(page).text)
+        box = re.search(r'<span class="bl-dd"><a href="/tools"[^>]*>Tools</a><span class="bl-dd-menu">(.*?)</span></span>', client.get(page).text)
         assert box and read(box.group(1), tile="bl-dd-t") == want, page
     home = (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
-    box = re.search(r'<span class="ld-dd"><a href="/tools">Playground</a><span class="ld-dd-menu">(.*?)</span></span>', home)
+    box = re.search(r'<span class="ld-dd"><a href="/tools">Tools</a><span class="ld-dd-menu">(.*?)</span></span>', home)
     assert box and read(box.group(1)) == want, "the home page's bar"
     menu = re.search(r'<div class="ld-mtl" id="ld-mtl" hidden>(.*?)</div>', home).group(1)
     assert read(menu, 'class="ld-sub" ') == want, "the home page's phone menu"

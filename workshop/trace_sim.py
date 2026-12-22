@@ -260,7 +260,7 @@ FAQ = [
      "about $0.21 per 1,000 chats of about 5,200 tokens. Code steps cost nothing per run."),
     ("What is OpenTelemetry?", "An open standard for traces. The same spans, written as OpenTelemetry, can be sent to "
      "tools like Phoenix or Langfuse, which draw them as this page does. The third view shows each span that way."),
-    ("Where can I practice finding what went wrong?", "Trace Detective, another free game in the Playground. It has seven "
+    ("Where can I practice finding what went wrong?", "Trace Detective, another free game on the Tools page. It has seven "
      "complaints about Penny: you read each trace, find the span that caused it and say where the fix goes."),
     ("Is this a real AI agent?", "Yes. The samples are real runs of Penny, the course's service agent, recorded once so "
      "they replay for free. A message you type runs her live on our server as Riley, a made-up customer, so you don't "

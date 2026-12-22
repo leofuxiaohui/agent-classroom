@@ -1,4 +1,4 @@
-"""The Playground menu's square tiles: web/art/tools-<key>-thumb.webp, cut from each tool's card print
+"""The Tools menu's square tiles: web/art/tools-<key>-thumb.webp, cut from each tool's card print
 (web/art/tools-<key>-hero.webp) around its subject, the owner's pick of layout C (2026-12-19). A print is 3 to 1, so a
 plain centre crop cuts the padlock's key off or shows only paper: CROPS names the box to keep, in the 720-wide print's
 pixels, and a box that isn't square is padded with the print's own ground. 96px square, so a 32 or 36px tile stays sharp

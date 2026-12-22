@@ -47,6 +47,11 @@ SITE_LINE = "A free, hands-on course: build an AI service agent, break it, and p
 PUBLISHER = {"@type": "Organization", "name": SITE_NAME}
 OWNER, LINKEDIN = "Ran Fu", "https://www.linkedin.com/in/ran-fu/"  # who writes the posts and made the course: /about
 SF_AUTHOR = "https://www.salesforce.com/blog/author/ran-fu/"  # Ran's posts on the Salesforce blog
+# The course's MCP server in the directories (published 2026-12-21). awesome-remote-mcp-servers lists a server only if
+# a page of its own site links its Glama connector, so llms.txt does.
+MCP_REGISTRY_NAME = "io.github.leofuxiaohui/agent-classroom"
+MCP_REGISTRY_ENTRY = f"https://registry.modelcontextprotocol.io/v0.1/servers?search={MCP_REGISTRY_NAME}"
+GLAMA_CONNECTOR = f"https://glama.ai/mcp/connectors/{MCP_REGISTRY_NAME}"
 X_URL, INSTAGRAM, GITHUB_ME = "https://x.com/ran_fu_builder", "https://www.instagram.com/agent.classroom/", "https://github.com/leofuxiaohui"
 # About me's four named pills (the owner, 2026-12-20: LinkedIn, X, Instagram, GitHub): name, address, class (the logo's color), logo
 FIND_ME = [
@@ -958,7 +963,7 @@ article h2 { scroll-margin-top: 76px; }
 """
 
 
-HERO_LINES = ("Build it.", "Break it.", "Prove it works.")  # the home page's hero, as its h1 says (tests/test_blog.py)
+HERO_LINES = ("Build it.", "Break it.", "Pass the evals.")  # the home page's hero, as its h1 says (tests/test_blog.py)
 HERO_LEDE = "Learn AI by building it."  # the start of the hero's lede
 
 
@@ -1121,8 +1126,8 @@ def _telemetry() -> str:
 
 def _tools_menu() -> str:
     """Each free tool by its short name, its tile and a line of what you do there, in one list (free_tools.MENU), for
-    the box under Playground in the bar: where a pointer can hover (a laptop), pointing at it or tabbing to it shows them,
-    and Playground still opens /tools. The tile's alt is empty: the name beside it, in the same link, says where it goes."""
+    the box under Tools in the bar: where a pointer can hover (a laptop), pointing at it or tabbing to it shows them,
+    and Tools still opens /tools. The tile's alt is empty: the name beside it, in the same link, says where it goes."""
     from workshop import free_tools  # it imports this module, so not at the top
 
     def item(path, name, line):
@@ -1152,7 +1157,7 @@ def _bar(active: str = "", extra: str = "", hub: bool = False) -> str:
     blog's front page) keeps the links on a phone, as a row of their own."""
     cur = ' aria-current="page"'
     return f"""<header class="bl-bar{' bl-hub' if hub else ''}"><div class="bl-top"><a class="bl-brand" href="/"><img src="/static/art/kai-paper.svg" alt="" width="28" height="28">{SITE_NAME}</a>
-<nav aria-label="Site"><a href="/"{cur if active == "home" else ""}>Home</a><span class="bl-dd"><a href="/tools"{cur if active == "tools" else ""}>Playground</a><span class="bl-dd-menu">{_tools_menu()}</span></span><span class="bl-dd"><a href="/art"{cur if active == "art" else ""}>Art</a><span class="bl-dd-menu">{_art_menu()}</span></span><a href="/blog"{cur if active == "blog" else ""}>Blog</a><a href="/about"{cur if active == "about" else ""}>About me</a><a class="bl-gh" href="{REPO}" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub">{GH_MARK}</a></nav>
+<nav aria-label="Site"><a href="/"{cur if active == "home" else ""}>Home</a><span class="bl-dd"><a href="/tools"{cur if active == "tools" else ""}>Tools</a><span class="bl-dd-menu">{_tools_menu()}</span></span><span class="bl-dd"><a href="/art"{cur if active == "art" else ""}>Art</a><span class="bl-dd-menu">{_art_menu()}</span></span><a href="/blog"{cur if active == "blog" else ""}>Blog</a><a href="/about"{cur if active == "about" else ""}>About me</a><a class="bl-gh" href="{REPO}" rel="noopener" aria-label="The course's code on GitHub" title="The course's code on GitHub">{GH_MARK}</a></nav>
 <a class="bl-btn" href="/learn/plan" aria-label="Start the free course">Start<span class="bl-rest">&nbsp;the <span class="bl-free">free </span>course</span></a>
 <button class="bl-fold" type="button" aria-label="Hide the top bar" title="Hide the top bar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 10 8 5.5l4.5 4.5"/></svg></button></div>{extra}</header>
 <button class="bl-unfold" type="button" aria-label="Show the top bar" title="Show the top bar"><img src="/static/art/kai-paper.svg" alt="" width="18" height="18">Menu<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg></button>{FOLD_JS}"""
@@ -1182,7 +1187,7 @@ REPO = "https://github.com/leofuxiaohui/agent-classroom"  # the course's code, o
 # The GitHub mark (16 by 16, in the text's colour), beside the word GitHub on a code figure's bar, as on the course's code
 # boxes (web/learn/code.js) and the home page's bar (web/landing.html).
 GH_MARK = '<svg class="vz-gitmark" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>'
-FOOT = (f'<footer class="bl-foot"><nav aria-label="Footer"><a href="/">Home</a><a href="/units">Course</a><a href="/tools">Playground</a><a href="/art">Art</a>'
+FOOT = (f'<footer class="bl-foot"><nav aria-label="Footer"><a href="/">Home</a><a href="/units">Course</a><a href="/tools">Tools</a><a href="/art">Art</a>'
         f'<a href="/about">About me</a><a class="bl-ghl" href="{REPO}" rel="noopener" aria-label="The course&#39;s code on GitHub" title="The course&#39;s code on GitHub">{GH_MARK}</a></nav><p>{COURSE_NAME} is {html.escape(SITE_LINE[0].lower() + SITE_LINE[1:])}</p></footer>')
 # (the owner, 2026-12-20: no Glossary or RSS feed in the foot, and GitHub is its mark alone; the feed stays in each page's head)
 # (the foot no longer says Copper Pot is made up, the owner 2026-12-14: the store's Demo store pill and Penny say so)
@@ -2815,6 +2820,8 @@ def llms_txt(base: str) -> str:
              f"- [MCP server]({base}/mcp): take the course from your own agent: the units, each lesson in words, the quick checks, "
              f"a search of the course and the glossary. Streamable HTTP, read-only, no sign-in. In Claude Code: "
              f"`claude mcp add --transport http agent-classroom {base}/mcp`",
+             f"- The same server in the directories: [Glama]({GLAMA_CONNECTOR}) and the "
+             f"[official MCP Registry]({MCP_REGISTRY_ENTRY}), as `{MCP_REGISTRY_NAME}`",
              f"- [Every post and every free tool in one file]({base}/llms-full.txt)",
              "- Any page of the course, the blog or the free tools as Markdown: add .md to its address, or ask for it with "
              "`Accept: text/markdown`", ""]
@@ -2829,7 +2836,7 @@ def llms_txt(base: str) -> str:
     lines += ["", "## The course", "", f"- [Roadmap]({base}/units.md): every unit in order, with what each one teaches",
               f"- [Glossary]({base}/glossary.md): every term the course uses, and the unit that teaches it",
               f"- [About]({base}/about.md): who made the course, {OWNER}",
-              f"- [Playground]({base}/tools): the free tools and games below, each on one page",
+              f"- [Tools]({base}/tools): the free tools and games below, each on one page",
               f"- [RAG simulator]({base}/tools/rag.md): a free tool to see chunking, search and the prompt in RAG, and break each on purpose",
               f"- [ROI calculator]({base}/tools/roi.md): a free tool to work out what an AI customer service agent saves, costs to run, and when it pays back",
               f"- [Trace simulator]({base}/tools/trace.md): a free tool to send an AI agent a message and watch her trace draw itself, span by span, then make a tool fail or a guardrail block",

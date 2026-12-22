@@ -401,4 +401,6 @@ def test_llms_txt_shows_agents_the_mcp_server_and_the_markdown_copies():
     txt = client.get("/llms.txt").text
     agents = txt.split("## For agents", 1)[1].split("\n## ", 1)[0]
     assert "/mcp)" in agents and "claude mcp add" in agents and "/llms-full.txt" in agents and "text/markdown" in agents
+    # awesome-remote-mcp-servers keeps the listing only while a page of the site links the Glama connector
+    assert "(https://glama.ai/mcp/connectors/io.github.leofuxiaohui/agent-classroom)" in agents
     assert "/units.md)" in txt and "/glossary.md)" in txt and "/about.md)" in txt and "/tools/rag.md)" in txt

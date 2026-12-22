@@ -79,7 +79,7 @@ def test_the_page_is_public_with_its_faq_and_structured_data():
 def test_the_top_nav_marks_tools_as_here():
     # The bar's Tools opens the free tools page (HOME_SOP D7), and a tool's page marks it, as a post marks Blog.
     bar = _page().split('<nav aria-label="Site">', 1)[1].split("</nav>", 1)[0]
-    assert re.findall(r"aria-current", bar) == ["aria-current"] and '<a href="/tools" aria-current="page">Playground</a>' in bar
+    assert re.findall(r"aria-current", bar) == ["aria-current"] and '<a href="/tools" aria-current="page">Tools</a>' in bar
 
 
 def test_search_engines_and_ai_assistants_can_find_it():

@@ -9,8 +9,8 @@ website"); its addresses land on /art. The first Gesture Tree came off on 2026-1
 because we have starlight tree"); the Starlight Tree kept its six gift pictures (web/tools/tree/) and, the same day, took
 its name (the owner: "rename starlight tree to be gesture tree ... because it's more about gesture").
 
-Art sits beside Playground in every bar (seo._bar, web/landing.html): where a pointer can hover, a box under it names
-each piece with a small tile and a line, and the phone menu folds them under it, as Playground's tools are. Unlike the
+Art sits beside Tools in every bar (seo._bar, web/landing.html): where a pointer can hover, a box under it names
+each piece with a small tile and a line, and the phone menu folds them under it, as the free tools are. Unlike the
 tools' engraved prints, each piece shows how it really looks (the owner): web/art/art-<key>.webp on its card,
 art-<key>-thumb.webp in the menus and art-<key>-og.jpg when its link is shared, all three screenshots of the live
 page taken by scripts/uat/art_shots.py.

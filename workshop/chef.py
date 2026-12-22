@@ -248,7 +248,7 @@ def render(base: str) -> str:
          "author": seo.author(base), "publisher": seo.publisher(base), **seo.modified("chef", "chef.py")},
         {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
-        seo._crumbs(base, ("Home", "/"), ("Playground", "/tools"), ("Context Chef", PATH)))
+        seo._crumbs(base, ("Home", "/"), ("Tools", "/tools"), ("Context Chef", PATH)))
     # The games' shared look, then this game's, after the blog's: a rule of the same weight in chef.css wins.
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra=seo.md_link(PATH), image=seo._og_tags(seo.tool_card("chef"), base),
                      ld=ld + "".join(f'<link rel="stylesheet" href="{_v(n)}">' for n in ("games.css", "chef.css")))
