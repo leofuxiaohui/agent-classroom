@@ -917,3 +917,9 @@ def test_the_phone_papercuts_hold():  # A7, D12, G8, G9: the phone review (the o
                     ("Advanced certificate ", f"Units 0 to {len(learn.UNITS)}")], rows
     assert ".ld-times .ld-nw { display: block;" in css and "flex-wrap: nowrap" in re.search(r"\.ld-times div \{[^}]*\}", css).group(0), \
         "HOME_SOP G8: every pace row keeps its hours on its name's line, its units under the name"
+
+
+def test_a_chat_never_holds_the_page_still():  # D13: Chrome applies contain even to a box with nothing to scroll
+    css = re.sub(r"/\*.*?\*/", "", HTML[HTML.index("<style>"):HTML.index("</style>")], flags=re.S)
+    held = [m.group(1).strip() for m in re.finditer(r"([^{}]+)\{[^{}]*overscroll-behavior[^{}]*\}", css)]
+    assert held == [".ld-menu nav"], f"HOME_SOP D13: only the phone menu, which lies over the page, keeps its scroll to itself: {held}"

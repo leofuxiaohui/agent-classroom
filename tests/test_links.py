@@ -74,7 +74,7 @@ def test_every_share_that_carries_its_thing_asks_for_a_short_link():
     tree = (web / "tools" / "starlight-mine.js").read_text(encoding="utf-8")
     jam = (web / "tools" / "jazz" / "share.js").read_text(encoding="utf-8")
     assert all('const SHORT = "/api/link";' in js for js in (card, share, tree)) and "const SHORT = '/api/link';" in jam
-    assert "shorten(link(myTree()))" in (web / "tools" / "starlight.js").read_text(encoding="utf-8")
+    assert "shorten(link(sending()))" in (web / "tools" / "starlight.js").read_text(encoding="utf-8")
     assert "Share.now(long)" in roi and "Share?.short(" in roi
     export = (ROOT / "scripts" / "art_export.py").read_text(encoding="utf-8")
     assert export.count("""('const SHORT = "/api/link";', 'const SHORT = "";')""") == 2, "the art repos share the long link"

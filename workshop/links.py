@@ -29,7 +29,7 @@ FILE = ROOT / "data" / "links.json"
 # The long addresses a short link may stand for: the card (holiday_card.FOR_YOU), the tree (starlight.FOR_YOU) and
 # the ROI calculator (roi_calc.PATH). Their characters are what the pages write: base64url, or URLSearchParams.
 KINDS = [re.compile(r"/art/christmas-card/for-you#card=[\w-]{1,24576}"),
-         re.compile(r"/art/gesture-tree/for-you#[\w.~%&=+*-]{1,4000}"),
+         re.compile(r"/art/gesture-tree/for-you(\?new-year)?#[\w.~%&=+*-]{1,4000}"),
          re.compile(r"/tools/roi\?[\w.~%&=+*-]{1,2000}"),
          re.compile(r"/art/jingle-bell-jazz/for-you#jam=[\w-]{1,8000}")]  # a jam (web/tools/jazz/share.js)
 CODE = re.compile(r"[0-9A-Za-z]{8}")
