@@ -159,7 +159,7 @@ def test_about_me_opens_short_and_asks_for_feedback_on_linkedin():
     pills = re.findall(r'<a class="ab-in [^"]+" href="([^"]+)" rel="me noopener"><svg[^>]*aria-hidden="true">.*?</svg>([^<]+)</a>', say.group(2))
     assert pills == [(seo.LINKEDIN, "LinkedIn"), (seo.X_URL, "X"), (seo.INSTAGRAM, "Instagram"), (seo.GITHUB_ME, "GitHub")], \
         "four named pills, each with its logo (the owner, 2026-12-20)"
-    assert seo.X_URL == "https://x.com/ran_fu_builder" and seo.INSTAGRAM == "https://www.instagram.com/agent.classroom/" \
+    assert seo.X_URL == "https://x.com/ran_fu_maker" and seo.INSTAGRAM == "https://www.instagram.com/agent.classroom/" \
         and seo.GITHUB_ME == "https://github.com/leofuxiaohui"
     css = re.search(r"\.ab-head \.ab-say \{([^}]*)\}", seo.ABOUT_CSS).group(1)
     assert "border: 2px solid var(--ink)" in css and "background: #fff" in css and ".ab-head .ab-say::before" in seo.ABOUT_CSS, "a speech bubble from Ran"
