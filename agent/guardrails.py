@@ -181,10 +181,15 @@ def check_return(order: dict | None, customer_id: str) -> tuple[bool, str]:
 # its own. Above it the credit waits on the Help desk until a person approves it: the model's wording, the
 # customer's insisting or a made-up "manager said so" can't move it. One credit per order, never more than it cost.
 
+def credit_limit() -> float:
+    """Dollars the code approves on its own. A store with no credits: rule in business.yaml gets $0: a person approves each one."""
+    return (business.get("credits") or {}).get("auto_approve_up_to", 0)
+
+
 def check_credit(order: dict | None, customer_id: str, amount, credited: bool = False) -> tuple[str, str]:
     """What happens to a credit request: ("approved" | "needs_person" | "refused", why).
     credited: this order already has a credit that's approved or waiting."""
-    limit = business.get("credits")["auto_approve_up_to"]
+    limit = credit_limit()
     if order is None or order["customer_id"] != customer_id:
         return "refused", "not_found: no order with that number on this account"
     try:

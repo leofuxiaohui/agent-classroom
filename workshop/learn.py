@@ -272,16 +272,18 @@ class RunIn(BaseModel):
 
 @router.post("/run")
 def run(body: RunIn):
-    """Run one read-only tool for a signed-in customer, the way the loop would. No model involved."""
+    """Run one read-only tool for a signed-in customer, the way the loop would. No model involved.
+    A guest's chat has no account tools, so asking for one gets the loop's own reply."""
     if body.name not in READ_ONLY:
         raise HTTPException(400, f"Only {', '.join(READ_ONLY)} here: the others change things")
-    _customer(body.customer_id)
+    offered = tools.available(Switches(), guest=not guardrails.signed_in(_customer(body.customer_id)))
+    if body.name not in offered:
+        return {"result": {"error": f"unknown tool {body.name}"}}
     # data_dir: the hosted site's own copy of the store, so view_cart shows the cart this student filled (it read the shipped one)
     ctx = Context("learn", body.customer_id, Switches(), Trace("learn", body.customer_id, "", {}, "", "learn"), [],
                   data_dir=tools.data_dir_now())
-    fn = tools.available(Switches())[body.name][0]
     try:
-        result = fn(ctx, **body.arguments)
+        result = offered[body.name][0](ctx, **body.arguments)
     except TypeError as exc:
         result = {"error": f"bad arguments: {exc}"}
     return {"result": result}

@@ -1668,6 +1668,8 @@ def test_the_stores_chat_signs_in_as_another_customer_and_the_store_follows(api)
     assert api.get("/api/checkout", params={"customer_id": "guest"}).json()["guest"]
     assert api.post("/api/checkout", json={"customer_id": "guest"}).json()["placed"] is False
     assert "data-sign-in" in cart and "[data-sign-in]" in widget and "/api/cart/claim" in widget
+    # the button can show before the customers arrive: a press then waits for them, it isn't lost (found live, 2026-12-22)
+    assert widget.index('closest("[data-sign-in]")') < widget.index('fetch("/api/customers")') and "if (early) signInAsYou();" in widget
     sam = api.get("/api/orders", params={"customer_id": "cust_sam"}).json()
     assert sam["name"] == "Sam Patel" and not sam.get("you") and [o["id"] for o in sam["orders"]] == ["CP-1003", "CP-1005"]
 

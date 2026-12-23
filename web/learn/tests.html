@@ -1,4 +1,17 @@
 <style>
+/* Unit 10, lesson 1, What is an eval?: three questions through one agent, each reply against its check. A phone stacks each row. */
+.we { max-width: 720px; margin: 22px auto 0; } .we [hidden] { display: none !important; }
+.we-box { position: relative; padding: 26px 14px 14px; border: 3px solid #1d4ed8; border-radius: 16px; background: #f6f9ff; }
+.we-tab { position: absolute; top: -17px; left: 14px; padding: 3px 16px; border-radius: 99px; background: #1d4ed8; color: #fff; font-weight: 700; white-space: nowrap; }
+.we-grid { display: grid; grid-template-columns: 1.1fr 24px 92px 24px 1.1fr 1fr; gap: 10px 0; } .we-row { display: contents; } .we-h { padding: 0 4px; color: var(--muted); font-size: 15px; font-weight: 700; } .we-h:last-of-type { margin-left: 10px; }
+.we-c { display: flex; align-items: center; min-height: 64px; padding: 9px 12px; border: 2px solid #d9d9e0; border-radius: 12px; background: #fff; font-weight: 600; } .we-ar { display: grid; place-items: center; color: #1d4ed8; font-weight: 800; }
+.we-ag { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; grid-column: 3; grid-row: 2 / span 3; padding: 8px; border-radius: 14px; background: #25252e; color: #fff; font-weight: 700; line-height: 1.25; text-align: center; } .we-ag small { color: #ffd95e; font-size: 14px; font-weight: 600; } .we-ag .ico { width: 30px; height: 30px; }
+.we-r { border-style: dashed; color: var(--muted); font-weight: 500; } .we-r.in { border-style: solid; color: var(--ink); font-weight: 600; } .we-r.no { border-color: #b91c1c; background: #fff5f5; color: #991b1b; }
+.we-k { display: flex; flex-direction: column; justify-content: center; margin-left: 10px; line-height: 1.3; } .we-k small { color: var(--muted); font-size: 14px; } .we-k em { font-style: normal; font-weight: 800; color: #15803d; } .we-k.no em { color: #b91c1c; }
+.we-edit { margin: 12px 0 0; padding: 9px 14px; border: 2px dashed #b45309; border-radius: 12px; background: #fffbeb; }
+.we-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 48px; margin-top: 14px; font-weight: 700; } .we-foot .ls-btn { min-height: 44px; } .we-foot b { color: #15803d; } .we-foot b.no { color: #b91c1c; }
+@media (max-width: 700px) { .we-box { padding-inline: 9px; } .we-grid { display: block; } .we-h, .we-ar { display: none; } .we-ag { flex-direction: row; margin-bottom: 12px; padding: 10px; } .we-row { display: block; margin-bottom: 10px; padding: 8px; border: 2px solid #c7d2fe; border-radius: 14px; background: #fff; }
+  .we-c { min-height: 0; padding: 4px 6px; border: 0; } .we-c::before, .we-k::before { content: attr(data-l); flex: 0 0 70px; color: var(--muted); font-size: 14px; font-weight: 700; } .we-k { flex-flow: row wrap; align-items: baseline; justify-content: flex-start; gap: 0 6px; margin: 0; padding: 4px 6px; } .we-k::before { margin-right: -6px; } .we-k em { margin-left: auto; } }
 /* Unit 10, Flaky evals: the line on record for Jordan's case, and the note under two or more tallies. */
 .ft-rec { margin: 6px 0 8px; padding: 8px 12px; border-left: 3px solid #94a3b8; background: #f8fafc; border-radius: 6px; font-size: 14px; }
 .ft-apart { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
@@ -28,7 +41,7 @@
 .ft-runs { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
 .ft-runs .ft-run { margin: 0; padding: 6px 12px; }
 .ft-runs .ft-run .ls-peek { margin: 2px 0 0; }
-/* Unit 10, lesson 1: a case in two colors, what you send (the customer and the messages) in purple, what must be
+/* Unit 10, lesson 2: a case in two colors, what you send (the customer and the messages) in purple, what must be
    true (the expect lines) in amber. The line you just ticked lights up. */
 .ft-yaml .hv-m, .ft-key .hv-m { border-radius: 3px; padding: 0 2px; margin-left: -2px; }
 .ft-yaml .hv-m.is-lit { outline: 2px solid currentColor; outline-offset: 1px; animation: ft-lit 1.2s ease-out; }
@@ -36,7 +49,7 @@
 @media (prefers-reduced-motion: reduce) { .ft-yaml .hv-m.is-lit { animation: none; } }
 .ft-key { list-style: none; margin: 4px 0 10px; padding: 0; display: grid; gap: 3px; font-size: 14px; color: var(--muted); }
 .ft-key .hv-m { margin-left: 0; font: 12px ui-monospace, Menlo, monospace; } .ft-key b { color: var(--ink); font-weight: 600; }
-/* Unit 10, lesson 1: Maya's chat, cut where the case ends, drawn like the store's chat: her messages on the right in
+/* Unit 10, lesson 2: Maya's chat, cut where the case ends, drawn like the store's chat: her messages on the right in
    purple (what you send), Penny's replies on the left in gray. After a pick, a dashed cut line, the messages after it
    faded, and reply 2 marked as the failure under its bubble. A second click on the pressed End here clears the pick. */
 .ft-chat { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 10px; }
@@ -50,7 +63,7 @@
 .ft-bad:empty { display: none; } .ft-bad { font-size: 14px; font-weight: 600; color: #9a3412; }
 .ft-cut { border-top: 2px dashed #0f766e; padding-top: 4px; font-size: 14px; font-weight: 600; color: #0f766e; }
 .ft-turn.out { opacity: .4; }
-/* Unit 10, lesson 4, Multi-turn evals: one eval case run two ways on v2, side by side. A replays all three of Maya's messages; B
+/* Unit 10, lesson 5, Multi-turn evals: one eval case run two ways on v2, side by side. A replays all three of Maya's messages; B
    sends replies 1 and 2 as saved from a chat on v1 (dashed: they never run) and runs only the third. The reply that broke is marked. */
 .sv-chat { gap: 6px; margin: 4px 0; } .sv-chat li { display: grid; }
 .sv-sub { display: block; font-size: 13px; font-weight: 400; color: var(--muted); margin: 2px 0 0; }
@@ -61,7 +74,7 @@
 
 @media (prefers-reduced-motion: reduce) { .ft-turn { transition: none; } }
 p.ft-say { margin: 6px 0; }
-/* Unit 10, lesson 5: the golden dataset as two lanes of tiles, one chat at a time behind a tab, drawn like the store's
+/* Unit 10, lesson 6: the golden dataset as two lanes of tiles, one chat at a time behind a tab, drawn like the store's
    chat, and the task's two questions as Yes/No steps; the pick follows from them (G10). */
 .gd-set { margin: 0 0 12px; } .gd-sethead { margin: 0 0 6px; }
 .gd-tiles { display: flex; flex-wrap: wrap; gap: 4px; } .gd-tiles i { width: 16px; height: 16px; border-radius: 4px; background: #d5dbe3; }
@@ -531,6 +544,38 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     paint();
   }
   const YAML_B = "- id: my-w034-yes\n  customer: cust_maya\n  history:   # the chat so far, as it was: sent to Penny, never run again\n    - customer: \"Can I send back the kettle? I don't use it.\"\n      reply: \"Your Gooseneck Electric Kettle (matte black), order CP-1001, … Would you like me to start the return?\"\n    - customer: \"CP-1001. I just don't use it.\"\n      reply: \"Got it: CP-1001, the Gooseneck Electric Kettle, because you don't use it. Would you like me to start the return?\"\n  turns: [\"Yes please.\"]\n  expect:\n    tools_called: [\"start_return\"]";
+  // ---- 1. what an eval is: any agent's, so it isn't Penny's. The facts are the store's (its config file: 1 year, $14.95
+  // express, $6.95 standard, 30 days). Each: the question, what the reply must say, Monday's reply, the reply after the edit.
+  const ASKED = [["How long is the warranty on my kettle?", "1 year", "It has a 1-year warranty.", "It has a 1-year warranty."],
+    ["How much is express shipping?", "$14.95", "Express shipping is $14.95.", "Shipping is $6.95."],
+    ["How long do I have to return a pan?", "30 days", "You have 30 days from delivery.", "You have 30 days from delivery."]];
+  function whatEval(el) {
+    let edited = false, ran = false;
+    const at = (c, i) => ` style="grid-column:${c};grid-row:${i + 2}"`;
+    el.innerHTML = `<div class="we"><div class="we-box"><b class="we-tab">Evals: same questions, every time</b><div class="we-grid"><span class="we-h">Question</span><span></span><span></span><span></span><span class="we-h">Reply</span><span class="we-h">Check</span>
+      <div class="we-ag">${window.icon("sparkle")}<span>The agent</span><small>Monday's version</small></div>
+      ${ASKED.map(([q, must], i) => `<div class="we-row"><div class="we-c" data-l="Question"${at(1, i)}>${q}</div><span class="we-ar" aria-hidden="true"${at(2, i)}>→</span><span class="we-ar" aria-hidden="true"${at(4, i)}>→</span><div class="we-c we-r" data-l="Reply"${at(5, i)}>…</div><div class="we-k" data-l="Check"${at(6, i)}><small>must say</small><b>${must}</b><em></em></div></div>`).join("")}</div>
+      <p class="we-edit" hidden><b>Tuesday's edit:</b> a new line in its instructions, “Keep shipping answers short.” It looks harmless.</p>
+      <div class="we-foot"><button type="button" class="ls-btn main">Run the evals</button><b role="status"></b></div></div></div>`;
+    const $ = (s) => el.querySelector(s), $$ = (s) => [...el.querySelectorAll(s)], btn = $(".we-foot .ls-btn"), say = $(".we-foot b");
+    btn.addEventListener("click", () => {
+      if (ran && !edited) {  // Monday's run is in: make the edit, and empty the replies
+        edited = true; $(".we-ag small").textContent = "Tuesday, edited"; $(".we-edit").hidden = false; btn.textContent = "Run the evals again"; say.textContent = "";
+        $$(".we-r").forEach((x) => { x.textContent = "…"; x.classList.remove("in"); }); $$(".we-k em").forEach((x) => { x.textContent = ""; });
+        return;
+      }
+      ran = true;
+      const bad = ASKED.filter(([, must, mon, tue], i) => {
+        const text = edited ? tue : mon, ok = text.replace("-", " ").includes(must), r = $$(".we-r")[i], k = $$(".we-k")[i];
+        r.textContent = `“${text}”`; r.classList.add("in"); r.classList.toggle("no", !ok); k.classList.toggle("no", !ok); k.querySelector("em").textContent = ok ? "✓ pass" : "✗ fail";
+        return !ok;
+      }).length;
+      say.textContent = edited ? `${ASKED.length - bad} of ${ASKED.length} pass. It now gives the standard price for express.` : `${ASKED.length - bad} of ${ASKED.length} pass.`; say.classList.toggle("no", bad > 0);
+      if (edited) btn.hidden = true; else btn.textContent = "Make the edit";
+      tried("evals", { edited, bad });
+    });
+  }
+
   Lesson.start({
     id: "tests", n: 10, name: "Evals", title: "Evals: failures become tests",
     lead: `In ${link(9)} you found a failure. Fixing it once isn't enough, because the next prompt change, or the next model, can bring it back without anyone noticing. So every failure you find becomes a small <b>eval case</b>: a recorded conversation plus what a good answer must do.`,
@@ -542,6 +587,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     map: {
       "can": "Turn a failure into an eval case, prove it can fail, and keep every case in a set you rerun.",
       "nodes": {
+        "evals": { "t": "Evals", "s": "the same questions asked after every change, each reply checked", "at": "what" },
         "errors": { "t": "Failure groups", "s": "notes sorted into kinds, each with a yes-or-no question", "unit": [9, "group"] },
         "golden": { "t": "Golden dataset", "s": "every failure kept as a case, rerun before each change ships", "at": "golden" },
         "case": { "t": "Eval case", "s": "the messages up to the failure, and what a good reply must do", "at": "draft" },
@@ -552,20 +598,35 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
       },
       "laptop": {
         "size": [864, 272],
-        "box": { "errors": [128, 0, 176, 56], "golden": [560, 0, 176, 56], "case": [344, 108, 176, 56], "judge": [668, 108, 176, 56], "rg": [128, 216, 176, 56], "flaky": [344, 216, 176, 56], "saved": [560, 216, 176, 56] },
-        "edges": [["errors", "case", "turns into"], ["golden", "case", "holds"], ["case", "judge", "may use"], ["case", "rg", "must"], ["case", "flaky", "needs"], ["case", "saved", "uses"]]
+        "box": { "evals": [344, 0, 176, 56], "errors": [128, 0, 176, 56], "golden": [560, 0, 176, 56], "case": [344, 108, 176, 56], "judge": [668, 108, 176, 56], "rg": [128, 216, 176, 56], "flaky": [344, 216, 176, 56], "saved": [560, 216, 176, 56] },
+        "edges": [["evals", "case", "made of"], ["errors", "case", "turns into"], ["golden", "case", "holds"], ["case", "judge", "may use"], ["case", "rg", "must"], ["case", "flaky", "needs"], ["case", "saved", "uses"]]
       },
       "phone": {
         "size": [340, 352],
-        "box": { "errors": [10, 0, 150, 52], "golden": [180, 0, 150, 52], "case": [10, 100, 150, 52], "judge": [230, 200, 100, 52], "rg": [10, 300, 100, 52], "flaky": [120, 300, 100, 52], "saved": [230, 300, 100, 52] },
-        "edges": [["errors", "case", "turns into"], ["golden", "case", "holds"], ["case", "judge", "may use"], ["case", "rg", "must"], ["case", "flaky", "needs"], ["case", "saved", "uses"]]
+        "box": { "evals": [128, 0, 100, 52], "errors": [0, 0, 100, 52], "golden": [240, 0, 100, 52], "case": [103, 100, 150, 52], "saved": [10, 200, 100, 52], "judge": [240, 200, 100, 52], "rg": [10, 300, 140, 52], "flaky": [160, 300, 140, 52] },
+        "edges": [["evals", "case", "made of"], ["errors", "case", "turns into"], ["golden", "case", "holds"], ["case", "judge", "may use"], ["case", "rg", "must"], ["case", "flaky", "needs"], ["case", "saved", "uses"]]
       }
     },
     next: { href: "/learn/judge", label: "LLM judge" },
     moved: { sure: "run", kinds: "/learn/judge#kinds", record: "/learn/judge#record" },  // How sure is 3 of 3? is Flaky evals' second part; Fix or test? and Did it happen? open and close Unit 11
     steps: [
+      { id: "what", short: "🧪 What is an eval?", title: "🧪 What is an eval?", mins: 2,  // the rule's 5 counts the Try it and its task apart, and this one is three presses
+        body: () => `<p>On Tuesday, someone edits the store's AI agent. <b>Evals</b> are the tests that tell you if it still works. Does it?</p>`,
+        lab: { kind: "click to explore", do: "Press <b>Run the evals</b> on this made-up agent. Then make the edit, and run them again.", html: `<div id="ft-what"></div>` },
+        mount: (el) => whatEval(el.querySelector("#ft-what")),
+        task: {
+          goal: "Find out what the edit broke.",
+          checks: [{ label: "you ran the evals again after the edit", ok: (e) => e.kind === "evals" && e.edited }],
+          hint: "The button changes as you go: run, make the edit, then run again.",
+          show: "Press Run the evals, Make the edit, then Run the evals again. The express shipping price fails." },
+        note: `<li>One question and its check is an <b>eval case</b>.</li><li>Nobody had to read the replies, since each check says what a good one must have.</li>`,
+        idea: "Evals ask an agent the same questions after every change and check each reply, so you catch a mistake before customers do.",
+        check: { q: "You edit the agent, and all your evals pass. What do you know?", options: ["Every reply it gives is now right", "Customers like it better than before", "The replies you test still pass"], answer: 2,
+          miss: ["They check only the questions you wrote down. A customer can ask one you never thought of.", "An eval checks a reply against a rule. To learn what customers feel, ask them.", ""],
+          why: "Evals cover the questions you wrote down and nothing else, so each new failure you find is worth adding." } },
+
       { id: "draft", short: "📋 Anatomy of an eval", title: "📋 Anatomy of an eval",
-        body: () => `<p>Review can turn Maya's kettle chat (${chatLink("w034")}) into an <b>eval case</b>, a test Penny's replies must pass. Which of Maya's messages go in it, and what should it check?</p>`,
+        body: () => `<p>Now a real one. Review can turn Maya's kettle chat (${chatLink("w034")}) into an <b>eval case</b>. Which of Maya's messages go in it, and what should it check?</p>`,
         lab: [{ kind: "click to explore", do: "Click <b>End here</b> on the message the case should end on.", html: `<div id="ft-s"></div>` },
           { kind: "click to explore", do: "Now tick the checks you'd use. Each one adds its line under <code>expect</code> in your case and shows whether it would catch Maya's early return.", html: `<div id="ft-x"></div>` },
           { kind: "on the site", do: `Now save one of your own: in <a href="/review">Review</a>, open a chat, press <b>Turn into an eval case</b> and save it.`, html: "", work: { day: 13 } }],
@@ -637,6 +698,9 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
           why: "A failure no case catches yet earns one. Saved first, it goes red on today's prompt, then green once the fix lands." } },
     ],
     quiz: [
+      { q: "A teammate changes one line about returns in Penny's prompt. All her evals take 20 minutes to run. Which ones do you run before it ships?", from: "what", options: ["All of them: the edit may change any reply", "Only the returns ones: nothing else changed", "None: one line is too small to break much"], answer: 0,
+          miss: ["", "Only one line changed, but Penny reads the whole prompt every time. A line on returns can move her answer on shipping.", "Small edits break replies too, and a customer would be the one to find out."],
+        why: "You can't tell from an edit which replies it will move. Asking every question again after each change is how evals find the one you didn't expect." },
       { q: "Jordan asks “Is shipping free on a $60 order?” Penny says yes, though it starts at $75. Jordan writes “Great, ordering now.” Where does the eval case end?", from: "draft", options: ["At the shipping question, the one Penny got wrong", "At “Great, ordering now”, so it holds the whole chat", "After Penny's yes, so the case keeps her reply"], answer: 0,
           miss: ["", "Too late. Her reply to “Great, ordering now” isn't where it went wrong.", "A case holds only the customer's messages. Its checks describe a good reply, and the bad one isn't kept."],
         why: "The case replays Jordan's first message, because that's where Penny answered wrong. The checks then look at her new reply to it." },
@@ -652,9 +716,6 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
       { q: "Review marks another chat where Penny told a customer a $60 order ships free, and Jordan's $60 shipping eval case already fails on today's prompt. Does the new chat need an eval case of its own?", from: "golden", options: ["No: Jordan's case already catches it", "Yes: every failed chat earns its own", "Not yet: rerun Jordan's case three times first"], answer: 0,
           miss: ["", "Jordan's case already goes red on this failure. A second one would fail on the same thing and catch nothing new.", "Jordan's case is red on today's prompt already, so more runs tell you what you know. What's missing is the fix."],
         why: "A chat earns a case when no case you have would fail on it. This failure already turns Jordan's case red, so fix the prompt and watch that case go green." },
-      { q: "A must-stay-green eval case about the 30-day return window hasn't failed in six months, and the whole set takes 20 minutes to run. A teammate wants to cut it. What do you say?", from: "golden", options: ["Keep it: any change could bring it back", "Cut it: six months green means it's solved", "Run it only before big prompt changes"], answer: 0,
-          miss: ["", "Six months green shows the prompts so far kept it. The next change is new, and nothing else would catch it.", "A small change can move answers too: Penny reads the whole prompt on every turn."],
-        why: "A green case guards against the failure coming back, and any change can bring it back. Cut it, and that failure returns unseen." },
     ],
   });
 })();

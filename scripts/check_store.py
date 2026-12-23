@@ -5,7 +5,6 @@
 It checks the store STORE points at in .env (stores/<name>/), or Copper Pot if STORE is blank:
 business.yaml, the help articles, the orders, the product catalog, the eval cases, and your search checks (search.yaml).
 """
-import csv
 import os
 import re
 import sys
@@ -25,7 +24,6 @@ STARTER_WORDS = ("Juniper", "juniperplants", "JP-20", "monstera", "cust_ava", "c
 REQUIRED = ("name", "what_we_sell", "own_channels", "returns", "warranty", "safety_phrases", "safety_reply")
 NICE = ("assistant_name", "voice", "examples", "safety_prompt", "support_hours", "secret_notice", "shipping", "tagline")
 RETURN_TEXTS = ("how", "outside_window", "third_party", "final_sale")
-STATUSES = {"delivered", "shipped", "processing", "cancelled"}
 counts = {"ok": 0, "warn": 0, "fail": 0}
 
 
@@ -169,38 +167,18 @@ def check_products() -> None:
 # ---------- orders ----------
 
 def check_orders(data: dict) -> dict | None:
-    from agent import tools
+    from agent import storefile, tools
     if not STORE.orders.exists():
         show("fail", "Orders", f"no {rel(STORE.orders)}", fix="Copy stores/_starter/orders.csv and change the rows.")
         return None
     errors = []
     if STORE.orders.suffix == ".csv":
-        rows = list(csv.DictReader(STORE.orders.read_text(encoding="utf-8-sig").splitlines()))
-        cols = {c.strip().lower() for c in (rows[0].keys() if rows else [])}
-        need = {"order_id", "customer_id", "customer_name", "item", "total", "status", "purchased_from"}
-        if need - cols:
-            show("fail", "Orders", f"orders.csv is missing columns: {', '.join(sorted(need - cols))}",
+        rows = storefile.rows_of(STORE.orders.read_text(encoding="utf-8-sig"))
+        if gone := storefile.missing_columns(rows):
+            show("fail", "Orders", f"orders.csv is missing columns: {', '.join(gone)}",
                  fix="The first row names the columns. See stores/_starter/orders.csv.")
             return None
-        if not cols & {"delivered_on", "delivered_days_ago"}:
-            errors.append("add a delivered_on column (2026-11-03) or delivered_days_ago (12)")
-        for n, row in enumerate(rows, 2):  # row 1 is the header
-            row = {k.strip().lower(): (v or "").strip() for k, v in row.items() if k}
-            if not row.get("order_id"):
-                errors.append(f"row {n}: no order_id")
-            if row.get("status", "").lower() not in STATUSES:
-                errors.append(f"row {n}: status '{row.get('status')}' (use one of: {', '.join(sorted(STATUSES))})")
-            try:
-                float(row.get("total") or 0)
-            except ValueError:
-                errors.append(f"row {n}: total '{row['total']}' isn't a number (no $ sign)")
-            when = row.get("delivered_on", "")
-            if when and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", when):
-                errors.append(f"row {n}: delivered_on '{when}' should look like 2026-11-03")
-            if row.get("status", "").lower() == "delivered" and not (when or row.get("delivered_days_ago")):
-                errors.append(f"row {n}: delivered, but no delivered_on date. The return window needs it")
-            if row.get("final_sale", "no").lower() not in ("", "yes", "no", "y", "n", "true", "false", "1", "0"):
-                errors.append(f"row {n}: final_sale '{row['final_sale']}' (use yes or no)")
+        errors = storefile.order_problems(rows)
     if errors:
         show("fail", "Orders", f"{len(errors)} problem(s) in {rel(STORE.orders)}:", fix="\n".join(errors[:12]))
         return None

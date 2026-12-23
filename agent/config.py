@@ -42,6 +42,8 @@ class StoreFiles:
     Blank STORE (the default) is Copper Pot, the workshop store, spread over the repo. STORE=stores/<name>
     in .env points at your own store's folder instead (see MAKE_IT_YOURS.md), all in one place:
         stores/<name>/business.yaml   articles/*.md   orders.csv   products.json   cases.yaml   search.yaml
+    What people do in your store (tickets, chats, returns, carts) goes in its live/ folder, so the Help desk and the
+    CRM never show Copper Pot's.
     """
     name: str           # "" for Copper Pot, else the STORE value
     business: Path
@@ -51,20 +53,24 @@ class StoreFiles:
     cases: Path         # the cases that ship with the store
     my_cases: Path      # where "Turn into an eval case" adds new ones
     search_tests: Path | None  # your search checks (query -> article), for scripts/check_store.py
+    live: Path          # what the store writes as people use it: tickets, credits, chats, returns, carts, demo orders
 
 
 def store_files(store: str = "") -> StoreFiles:
     store = store.strip()
     if not store:
         return StoreFiles("", ROOT / "business.yaml", ROOT / "data" / "articles", ROOT / "data" / "orders.json",
-                          ROOT / "data" / "products.json", ROOT / "evals" / "cases.yaml", ROOT / "evals" / "my_cases.yaml", None)
+                          ROOT / "data" / "products.json", ROOT / "evals" / "cases.yaml", ROOT / "evals" / "my_cases.yaml", None,
+                          ROOT / "data")
     d = ROOT / store  # a relative path is inside the repo; an absolute one works too
     orders = d / "orders.csv" if (d / "orders.csv").exists() or not (d / "orders.json").exists() else d / "orders.json"
     return StoreFiles(store, d / "business.yaml", d / "articles", orders, d / "products.json", d / "cases.yaml", d / "cases.yaml",
-                      d / "search.yaml")
+                      d / "search.yaml", d / "live")
 
 
 STORE = store_files(os.environ.get("STORE", ""))
+if STORE.business.exists():  # a mistyped STORE makes no folder
+    STORE.live.mkdir(exist_ok=True)
 
 
 @dataclass

@@ -208,7 +208,7 @@
           : `<button type="button" class="ls-btn main" data-roll>Roll back to v1's text (it ships as v3)</button>`}</div>
         <div aria-live="polite">${rolled ? `<p class="ok">✓ Rolled back: from ${weekday(v3[0].day, true)} on, customers get v1's text, as v3.</p>` : ""}</div>` : ""}
         ${first.length ? `<p class="ls-note">Read ${list(firstV.map((v) => `${v}'s`))} ${word(first.length)} chats: ${list(first.map((f) => chatLink(f.id)))}.</p>` : ""}
-        ${rolled && other.length ? `<details class="cs-full cs-other"><summary>And the flags ${list(otherV)} had all week?</summary><p>They're another kind (${list(other.map((f) => chatLink(f.id)))}): Penny asked first, then took an unclear answer as a yes. v3 is v1's text, so it can still do that, and your eval case from ${link(10, "Unit 10, lesson 2", "redgreen")} catches it.</p></details>` : ""}`;
+        ${rolled && other.length ? `<details class="cs-full cs-other"><summary>And the flags ${list(otherV)} had all week?</summary><p>They're another kind (${list(other.map((f) => chatLink(f.id)))}): Penny asked first, then took an unclear answer as a yes. v3 is v1's text, so it can still do that, and your eval case from ${link(10, "Unit 10, lesson 3", "redgreen")} catches it.</p></details>` : ""}`;
     };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("[data-roll], [data-reset]");
@@ -272,7 +272,7 @@
       { id: "release", short: "🚦 Staged rollout", title: "🚦 Staged rollout",
         body: () => `<p>Here are six cheap habits, in order:</p>
           <ol class="cs-habits">${HABITS.map((h, i) => `<li><b>${i + 1}</b>${h}</li>`).join("")}</ol>
-          <p>Habit 2 is your kettle case (${link(10, "Unit 10, lesson 2", "redgreen")}). Run on Thursday, it would have caught v2. Habit 4 needs a <b>stop rule</b>, a number that means you roll back once v2 goes over it. Which number would you stop at?</p>`,
+          <p>Habit 2 is your kettle case (${link(10, "Unit 10, lesson 3", "redgreen")}). Run on Thursday, it would have caught v2. Habit 4 needs a <b>stop rule</b>, a number that means you roll back once v2 goes over it. Which number would you stop at?</p>`,
         lab: { kind: "step through", do: "Pick a stop rule, press Start, then Next stage until your rule says roll back.", html: `<div id="cs-stage"></div>` },
         mount: (el) => stages(el.querySelector("#cs-stage")),
         note: `<li>One change at a time shows what moved the numbers; versions let Monitor compare them.</li><li>Write the stop rule before stage one: a bad number meets a decision you already made.</li><li>Every eval case you write joins your <b>golden dataset</b>: run the whole set on each change.</li>`,

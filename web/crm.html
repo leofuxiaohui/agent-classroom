@@ -1,5 +1,5 @@
 <section class="hero page-head"><p class="ls-kicker">Store tool</p><h1><i data-ico="card" data-tone="teal"></i>CRM</h1>
-<p class="lede">Everything the store knows about a customer, in one place. Read-only.
+<p class="lede">Everything the store knows about a customer, in one place.
   <button type="button" class="tm-btn ghost tm-show" id="try-show" hidden><span class="tm-tag">Tutorial</span> Show me around</button></p></section>
 <div class="tm-tip panel" id="try">
   <span id="lead-face"></span>
@@ -15,12 +15,29 @@
 </div>
 <div class="crm-grid">
   <aside class="panel crm-list">
-    <input id="find" type="search" placeholder="Find a customer or an order (CP-1004)" aria-label="Find a customer or an order">
+    <input id="find" type="search" placeholder="Find a customer or an order (__ORDER__)" aria-label="Find a customer or an order">
     <p class="crm-botnote"><i data-ico="agent"></i> __ASSISTANT__ never sees this list: only the one customer who's signed in to the chat.</p>
     <div id="people">Loading…</div>
+    <div class="crm-edit" id="edit-list" hidden><button type="button" class="tm-btn ghost" id="add-person">Add a customer</button>
+      <button type="button" class="tm-btn ghost" id="add-orders">Upload orders</button></div>
   </aside>
   <section class="crm-detail" id="detail"><div class="panel hd-empty">Pick a customer.</div></section>
 </div>
+<!-- Your own store only (window.STORE_EDIT, agent/storefile.py): Copper Pot's records are the course's. -->
+<dialog class="crm-dialog" id="person-box" aria-labelledby="person-h"><form method="dialog" id="person-form">
+  <h2 id="person-h">Add a customer</h2>
+  <label>Name <input id="person-name" maxlength="80" required autocomplete="off"></label>
+  <label>Email <input id="person-email" type="email" maxlength="120" autocomplete="off"></label>
+  <p class="crm-bad" id="person-bad" role="alert"></p>
+  <div class="crm-acts"><button type="submit" class="tm-btn">Save</button><button type="button" class="tm-btn ghost" data-close>Cancel</button></div>
+</form></dialog>
+<dialog class="crm-dialog" id="orders-box" aria-labelledby="orders-h">
+  <h2 id="orders-h">Upload orders</h2>
+  <p>Pick a CSV export with <b>all</b> your orders: it replaces the list you have now. The columns are in <code>MAKE_IT_YOURS.md</code>, step 2c.</p>
+  <input type="file" id="orders-file" accept=".csv,text/csv" aria-label="Your orders as a CSV file">
+  <div id="orders-said" aria-live="polite"></div>
+  <div class="crm-acts"><button type="button" class="tm-btn" id="orders-go" disabled>Replace orders</button><button type="button" class="tm-btn ghost" data-close>Cancel</button></div>
+</dialog>
 <script>
 (() => {
   const { esc, stamp, money, orderCard, bot, lessons } = TEAM;
@@ -36,9 +53,9 @@
   // Kai's four-card tour of this page (web/tour.js draws it): the list, who sees what, the one press, your turn.
   window.PAGE_TOUR = { open: "tour-me", key: "tour.crm", name: "CRM tour", steps: [
     { at: ".crm-list", point: `${bot} never sees this list`, title: "The customers",
-      say: `Everyone who has shopped here. Find one by name or by an order number, like CP-1004. ${esc(bot)} never sees this list: only the one customer who's signed in to the chat.` },
+      say: `Everyone who has shopped here. Find one by name or by an order number, like __ORDER__. ${esc(bot)} never sees this list: only the one customer who's signed in to the chat.` },
     { at: () => [document.querySelector(matchMedia("(max-width: 860px)").matches ? ".crm-cols h3" : ".crm-cols")], point: `${bot} reads these, the team reads the rest`, title: "Who sees what",
-      say: `Each part of a customer's record says who can read it. <b>${esc(bot)} reads these</b>: the orders, through its tools. <b>Team only</b>: returns, tickets and chats.` },
+      say: `Each part of a customer's record says who can read it. <b>${esc(bot)} reads these</b>: the orders, through its tools. <b>Team only</b>: notes, returns, tickets and chats.` },
     { at: "#as-bot", point: `See only what ${bot} gets`, title: "One press",
       say: `<b>See it as ${esc(bot)}</b> turns the page into exactly what ${esc(bot)} gets for this customer: one line of the prompt and what its tools return. The rest is locked.` },
     // The list is locked in Penny's view, so this card turns it off: you can't pick Maya from inside it.
@@ -49,6 +66,8 @@
   let asBot = localStorage.getItem("crm.asBot") === "1";
   const CHATS = 5;  // the newest few; "Show all" for the rest, so one busy customer isn't a page of chats
   let allChats = false, chatsOf = selected;
+  const EDIT = !!window.STORE_EDIT;
+  let notesOpen = EDIT, draft = "", tagDraft = "", now = null;  // the notes box, and what you're typing in it: a poll's redraw keeps both
 
   // ---- what Penny can see --------------------------------------------------------------
   // Each part of the record says whether Penny reads it or only the team does: a short tag by the heading (it links to
@@ -92,11 +111,12 @@
   // ---- the list ----------------------------------------------------------------------
   function drawPeople() {
     const q = $("find").value.trim().toLowerCase();
-    const list = people.filter((p) => !q || `${p.name} ${p.email} ${p.id} ${(p.order_ids || []).join(" ")}`.toLowerCase().includes(q));
+    const list = people.filter((p) => !q || `${p.name} ${p.email} ${p.id} ${(p.order_ids || []).join(" ")} ${(p.tags || []).join(" ")}`.toLowerCase().includes(q));
     const hit = (p) => q && (p.order_ids || []).find((id) => id.toLowerCase().includes(q));  // found by an order number
     $("people").innerHTML = list.map((p) => `<a class="crm-person ${p.id === selected ? "sel" : ""}" href="#${esc(p.id)}">
       ${face(p.name)}<div><b>${esc(p.name)}</b>${p.you ? ` ${youPill()}` : ""}<div class="hd-sub">${esc(p.email)}</div>
       <div class="crm-tags">${icon("box")} ${p.orders} ${p.orders === 1 ? "order" : "orders"}${p.in_transit ? ` <span class="pill claimed">${icon("truck")} ${p.in_transit} on the way</span>` : ""}${p.open_tickets ? ` <span class="pill open">${icon("ticket")} ${p.open_tickets} open ${p.open_tickets === 1 ? "ticket" : "tickets"}</span>` : ""}${
+      (p.tags || []).map((t) => ` <span class="crm-tag flat">${esc(t)}</span>`).join("")}${
       hit(p) ? ` <span class="pill crm-hit">${icon("search")} ${esc(hit(p))}</span>` : ""}</div></div></a>`).join("")
       || "<p class='hd-none'>No one matches.</p>";
   }
@@ -106,6 +126,88 @@
   // In the team's view you see .only-team; in Penny's view, .only-bot (CSS swaps them on body.as-bot).
   const lock = (text) => `<div class="only-bot crm-lock">${icon("lock")} ${text}</div>`;
   const teamOnly = (html, why) => `<div class="only-team">${html}</div>${lock(why)}`;
+  // The team's own words on a customer. Closed until you open it: one line, with the tags and how many notes.
+  function notesBox(p) {
+    const { tags, notes } = p.team;
+    const chip = (t) => `<span class="crm-tag">${esc(t)}<button type="button" data-untag="${esc(t)}" aria-label="Remove the tag ${esc(t)}">✕</button></span>`;
+    return `<div class="panel crm-notes" data-sees="team"><details class="only-team" id="notes"${notesOpen ? " open" : ""}>
+        <summary>${icon("book")} <b>Notes</b> ${notes.length ? `<span class="crm-n">${notes.length}</span>` : ""} ${tags.map((t) => `<span class="crm-tag flat">${esc(t)}</span>`).join("")}<span class="sees team">${icon("user")} Team only</span></summary>
+        <div class="crm-tagrow">${tags.map(chip).join("")}<form id="tag-form"><input id="tag-text" maxlength="20" placeholder="Add a tag, like VIP" aria-label="Add a tag"></form></div>
+        <form id="note-form"><textarea id="note-text" rows="2" maxlength="1000" placeholder="What should the team know about ${esc(p.name.split(" ")[0])}?" aria-label="New note"></textarea>
+          <button type="submit" class="tm-btn">Add note</button></form>
+        ${notes.map((n) => `<div class="crm-row crm-note"><div>${esc(n.text)}</div><div class="hd-o-meta">${n.by ? esc(n.by) + " · " : ""}${stamp(n.at)}
+          <button type="button" data-unnote="${esc(n.id)}" aria-label="Delete this note">Delete</button></div></div>`).join("")}
+      </details>${lock(`${esc(bot)} can't read the team's notes or tags: no tool returns them.`)}</div>`;
+  }
+  async function send(method, url, body) {
+    const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) }).catch(() => null);
+    const data = await r?.json().catch(() => null);
+    return r?.ok ? { ok: true, data } : { ok: false, why: typeof data?.detail === "string" ? data.detail : "That didn't save. Try again." };
+  }
+  async function saveNotes(method, path, body) {
+    const id = selected, r = await send(method, `/api/crm/customers/${encodeURIComponent(id)}/${path}`, body);
+    if (!r.ok) TEAM.toast(`${icon("alert")} ${esc(r.why)}`, "bad");
+    await load();
+    return r.ok;
+  }
+  $("detail").addEventListener("toggle", (e) => { if (e.target.id === "notes") notesOpen = e.target.open; }, true);
+  $("detail").addEventListener("input", (e) => { if (e.target.id === "note-text") draft = e.target.value; if (e.target.id === "tag-text") tagDraft = e.target.value; });
+  $("detail").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (e.target.id === "note-form" && draft.trim()) {
+      const text = draft; draft = ""; $("note-text").value = "";
+      if (!await saveNotes("POST", "notes", { text, by: localStorage.getItem("cl.agent") || "" })) { draft = text; $("note-text").value = text; }
+      $("note-text")?.focus();
+    }
+    if (e.target.id === "tag-form" && tagDraft.trim()) {
+      const text = tagDraft; tagDraft = ""; $("tag-text").value = "";
+      await saveNotes("PUT", "tags", { tags: [...now.team.tags, text] }); $("tag-text")?.focus();
+    }
+  });
+  $("detail").addEventListener("click", (e) => {
+    const tag = e.target.closest("[data-untag]"), note = e.target.closest("[data-unnote]");
+    if (tag) saveNotes("PUT", "tags", { tags: now.team.tags.filter((t) => t !== tag.dataset.untag) });
+    if (note) saveNotes("DELETE", `notes/${note.dataset.unnote}`);
+    if (e.target.closest("#edit-person")) personBox(now);
+  });
+
+  // ---- your own store: add or change a customer, upload a new order export ---------------------
+  let editing = "", csv = "";
+  function personBox(p) {
+    editing = p?.id || "";
+    $("person-h").textContent = p ? `Edit ${p.name}` : "Add a customer";
+    $("person-name").value = p?.name || ""; $("person-email").value = p?.email || ""; $("person-bad").textContent = "";
+    $("person-box").showModal();
+  }
+  $("edit-list").hidden = !EDIT;
+  $("add-person").addEventListener("click", () => personBox(null));
+  $("person-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = { name: $("person-name").value, email: $("person-email").value };
+    const r = editing ? await send("PUT", `/api/crm/customers/${encodeURIComponent(editing)}`, body) : await send("POST", "/api/crm/customers", body);
+    if (!r.ok) { $("person-bad").textContent = r.why; return; }
+    $("person-box").close();
+    location.hash = r.data.id; selected = r.data.id; load();
+  });
+  $("add-orders").addEventListener("click", () => { $("orders-file").value = ""; $("orders-said").innerHTML = ""; $("orders-go").disabled = true; csv = ""; $("orders-box").showModal(); });
+  $("orders-file").addEventListener("change", async (e) => {
+    const file = e.target.files[0]; $("orders-go").disabled = true; csv = "";
+    if (!file) return;
+    const text = await file.text(), r = await send("POST", "/api/crm/orders", { csv: text }), d = r.data;
+    $("orders-said").innerHTML = !r.ok ? `<p class="crm-bad">${esc(r.why)}</p>`
+      : d.problems.length ? `<p class="crm-bad">Fix these first. Nothing has changed.</p><ul>${d.problems.map((x) => `<li>${esc(x)}</li>`).join("")}${d.more ? `<li>and ${d.more} more</li>` : ""}</ul>`
+      : `<p><b>${d.orders} ${d.orders === 1 ? "order" : "orders"} from ${d.customers} ${d.customers === 1 ? "customer" : "customers"}.</b> They replace the ${d.now} you have now${
+        d.dropped ? `, and <b>${d.dropped} of those ${d.dropped === 1 ? "isn't" : "aren't"} in this file</b>` : ""}. The old list is kept in your store's <code>live</code> folder.</p>`;
+    if (r.ok && !d.problems.length) { csv = text; $("orders-go").disabled = false; }
+  });
+  $("orders-go").addEventListener("click", async () => {
+    $("orders-go").disabled = true;
+    const r = await send("POST", "/api/crm/orders", { csv, replace: true });
+    if (!r.ok) { $("orders-said").innerHTML = `<p class="crm-bad">${esc(r.why)}</p>`; return; }
+    $("orders-box").close(); TEAM.toast(`${icon("ok")} <b>${r.data.orders} orders in.</b>`); load();
+  });
+  document.querySelectorAll(".crm-dialog [data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
+
   function drawDetail(p) {
     const first = p?.name.split(" ")[0];
     const line = p?.bot_sees.prompt_line;
@@ -116,7 +218,7 @@
           ${p.you ? `<div class="hd-sub only-team crm-you">In this workshop you shop as ${esc(p.name)}: these are your orders.</div>` : ""}
           <div class="hd-sub only-team">${esc(p.email)} · ${esc(p.id)}</div>
           <div class="hd-sub only-bot">${icon("lock")} No email, no id: just one line of the prompt.</div></div>
-        <button type="button" class="tm-btn ghost" id="as-bot" aria-pressed="false"></button>
+        ${EDIT ? '<button type="button" class="tm-btn ghost only-team" id="edit-person">Edit</button>' : ""}<button type="button" class="tm-btn ghost" id="as-bot" aria-pressed="false"></button>
         <dl class="crm-stats only-team"><div><dt>${icon("box")} Orders</dt><dd>${p.orders.length}</dd></div><div><dt>${icon("money")} Spent</dt><dd>${money(p.orders.reduce((n, o) => n + Number(o.total), 0))}</dd></div>
           <div><dt>${icon("undo")} Returns</dt><dd>${p.returns.length}</dd></div><div><dt>${icon("ticket")} Tickets</dt><dd>${p.tickets.length}</dd></div></dl>
         <div class="only-bot crm-said"><span>${icon("prompt")} In the prompt</span><q>${esc(line || `(the prompt doesn't name ${first})`)}</q></div></div>
@@ -127,6 +229,7 @@
             <pre class="crm-json">${esc(JSON.stringify(p.bot_sees.list_my_orders, null, 1))}</pre>
             <p class="hd-note">No return verdict in there. ${esc(bot)} finds out only when it calls <code>start_return</code>, and the code (<code>check_return()</code>) says yes or no.</p></div></div>
       <div>
+        ${notesBox(p)}
         <div class="panel" data-sees="team">${head("undo", "Returns started", "team", `${esc(bot)} starts one with <code>start_return</code>.`, "/learn/guardrails")}
           ${teamOnly(p.returns.map((r) => `<div class="crm-row"><b>${esc(r.ref)}</b> · ${esc(r.order_id)}<div class="hd-o-meta">${stamp(r.at)}${r.reason ? " · " + esc(r.reason) : ""}</div></div>`).join("")
           || empty(`No returns. ${esc(bot)} starts one when the code says yes.`), `${esc(bot)} can start a return but can't list them. It only sees <code>"return_started": true</code> on the order.`)}</div>
@@ -141,8 +244,14 @@
             allChats ? `Show the newest ${CHATS}` : `Show all ${p.chats.length} chats`}</button>` : "")
           || empty(`No chats yet. Open the <a href="/shop">Website</a> and say hi to ${esc(bot)}.`), `${esc(bot)} doesn't remember ${esc(first)}'s other chats. Each chat starts empty.`)}</div>
       </div></div>`;
+    now = p;
     if (html !== drawn) {  // redraw only on change, so selecting text works
+      const typing = document.activeElement?.closest?.("#detail") ? document.activeElement : null;
+      const at = typing?.id && "selectionStart" in typing ? [typing.id, typing.selectionStart, typing.selectionEnd] : null;
       $("detail").innerHTML = drawn = html;
+      if (at && $(at[0])) { $(at[0]).focus(); $(at[0]).setSelectionRange(at[1], at[2]); }
+      if ($("note-text")) $("note-text").value = draft;
+      if ($("tag-text")) $("tag-text").value = tagDraft;
       $("as-bot")?.addEventListener("click", toggleBot);
       $("more-chats")?.addEventListener("click", () => { allChats = !allChats; drawDetail(p); });
       showAsBot();
@@ -155,7 +264,7 @@
     if (!selected && people.length) { selected = people[0].id; history.replaceState(null, "", "#" + selected); }
     drawPeople(); drawSteps();
     if (!selected) return;
-    if (chatsOf !== selected) { chatsOf = selected; allChats = false; }  // another customer: back to the newest few
+    if (chatsOf !== selected) { chatsOf = selected; allChats = false; draft = tagDraft = ""; notesOpen = EDIT; }  // another customer: back to the newest few
     const r = await fetch(`/api/crm/customers/${encodeURIComponent(selected)}`).catch(() => null);
     if (r) drawDetail(r.ok ? await r.json() : null);
   }

@@ -44,7 +44,7 @@ from pydantic import BaseModel, Field
 
 import phone
 import seo
-from agent import accounts, assist, business, chatlog, conversations, demo, guardrails, helpdesk, hosted, knowledge, llm, natural_voice, telemetry, tools, trace, vectors, voice
+from agent import accounts, assist, business, chatlog, conversations, demo, guardrails, helpdesk, hosted, knowledge, llm, natural_voice, notes, storefile, team, telemetry, tools, trace, vectors, voice
 from agent.config import LLM, ROOT, STORE, Switches
 from agent.loop import PROMPT_FILE, run_turn, system_prompt
 from agent import loop as agent_loop
@@ -57,6 +57,7 @@ from workshop import art, challenges, chef, coach, dark, decide_sim, detective, 
 # 2026-12-18). On a laptop /docs stays, for a student exploring the API.
 app = FastAPI(title="Agent Classroom", **({"docs_url": None, "redoc_url": None, "openapi_url": None} if hosted.HOSTED else {}))
 app.middleware("http")(hosted.middleware)  # the hosted site: a cookie per visitor and a folder each (agent/hosted.py); off on a laptop
+app.middleware("http")(team.middleware)  # your own store: one password for everything but the shop and its chat (agent/team.py); off until it's set
 app.middleware("http")(telemetry.middleware)  # the hosted site's usage events (agent/telemetry.py); off on a laptop
 # Linux's mimetypes doesn't know .m4a (Windows's registry does): Paper Wonderland's music is AAC in .m4a, and the
 # site sends nosniff, so without this Vercel served it as application/octet-stream
@@ -368,6 +369,10 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
     sidebar, tabs or chat bubble: those start when you enter the course. `meta` is a public page's description,
     canonical address, share tags and JSON-LD (seo.page_meta)."""
     b = business.load()
+    if STORE.name:  # your own store: the Help desk is open from day one, without tutorials about Copper Pot (style.css, xp.js)
+        body_class = f"{body_class} own-store".strip()
+    if not team.member():  # a customer on your store: no sidebar, no workshop
+        body_class += " visitor"
     body = _unit_names(body)
     if bare:
         return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -380,7 +385,7 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
     lessons = [h for _, h, _ in _units()]  # numbered from 0, as the units are
     def link(href, label):
         under = (f"<small>{store}</small>" if href == "/shop" else
-                 f"<small>Unit {lessons.index('/learn/' + LATER[href])}</small>" if href in LATER else
+                 f"<small>Unit {lessons.index('/learn/' + LATER[href])}</small>" if href in LATER and not STORE.name else
                  f"<small>{ZOOM[href]}</small>" if href in ZOOM else "")
         n = f'<span class="side-n">{lessons.index(href)}</span>' if href in lessons else ""
         if href == "/units":  # Roadmap: a ring that fills as units get done, and the count under it (XP.lessons)
@@ -738,6 +743,9 @@ def order_page(order_id: str):
 
 
 def _known(customer_id: str) -> None:
+    """A customer in the records, and one this visitor may be: with a team password on, a stranger is only ever a guest."""
+    if not team.may_be(customer_id):
+        raise HTTPException(401, "Sign in to see this.")
     if tools.customer(customer_id) is None:
         raise HTTPException(400, "unknown customer")
 
@@ -1484,16 +1492,23 @@ def desk():
 
 @app.get("/crm", response_class=HTMLResponse)
 def crm_page():
-    """Read-only: each customer with their orders (status, tracking, return verdict), returns and tickets."""
+    """Each customer with their orders (status, tracking, return verdict), returns, tickets, and the team's notes. On your
+    own store you can add and change customers here, and upload a new order export (agent/storefile.py)."""
     name = business.get("assistant_name") or "the assistant"
     body = (ROOT / "web" / "crm.html").read_text(encoding="utf-8").replace("__ASSISTANT__", html.escape(name))
     body = body.replace("__LATER_UNIT__", LATER["/desk"])  # the unit that opens the Help desk, for the "Your turn" done line
+    body = body.replace("__ORDER__", html.escape(_own_order() or "CP-1004"))
     return page("CRM", _team_js() + body, widget=False, body_class="crm", active="/crm")
+
+
+def _own_order() -> str:
+    """An order number of your own store, from business.yaml's examples. Copper Pot's pages name their own: blank."""
+    return str((business.get("examples") or {}).get("order") or "") if STORE.name else ""
 
 
 def _team_js() -> str:
     """What the CRM and the Help desk share (web/team.js): the order card, the ticket's three states, toasts."""
-    return f'<script>window.ASSISTANT = {json.dumps(business.get("assistant_name") or "the assistant")};</script><script src="{asset("team.js")}"></script>'
+    return f'<script>window.ASSISTANT = {json.dumps(business.get("assistant_name") or "the assistant")}; window.OWN_ORDER = {json.dumps(_own_order())}; window.STORE_EDIT = {json.dumps(storefile.editable())};</script><script src="{asset("team.js")}"></script>'
 
 
 @app.get("/review", response_class=HTMLResponse)
@@ -1742,8 +1757,7 @@ def over_limit(request: Request, exc: hosted.OverLimit):
 
 @app.post("/api/chat")
 def chat(body: ChatIn):
-    if tools.customer(body.customer_id) is None:
-        raise HTTPException(400, "unknown customer")
+    _known(body.customer_id)
     if not guardrails.rate_ok(SENT[hosted.key(body.customer_id)], time.monotonic()):  # always on: it protects your bill
         raise HTTPException(429, "That's a lot of messages at once. Please wait a minute, then try again.")
     if not hosted.messages_ok():  # the hosted site: this visitor's messages in 10 minutes and in a day
@@ -1819,6 +1833,7 @@ def _mode(ticket: dict | None) -> str:
 @app.get("/api/chat/{conversation_id}/updates")
 def chat_updates(conversation_id: str, customer_id: str, since: int = 0):
     """What the widget polls after a hand-off, or while a store credit waits: new messages and answers from the desk."""
+    _known(customer_id)
     convo = conversations.get(conversation_id)
     if convo is None or convo["customer_id"] != customer_id:
         raise HTTPException(404, "No such conversation")  # only the signed-in customer sees their chat
@@ -1837,7 +1852,7 @@ def chat_updates(conversation_id: str, customer_id: str, since: int = 0):
 def list_customers():
     """Who the chat can serve: every customer, then a guest, who isn't signed in."""
     return [{**c, "orders": [o["id"] for o in tools.orders() if o["customer_id"] == c["id"]]}
-            for c in [*tools.customers(), tools.GUEST]]
+            for c in [*tools.customers(), tools.GUEST] if team.may_be(c["id"])]
 
 
 @app.get("/api/customers/{customer_id}/profile")
@@ -1869,8 +1884,8 @@ def _chats(customer_id: str) -> list[dict]:
 @app.get("/api/crm/customers")
 def crm_customers():
     """The CRM's list: each customer with a few counts to scan by."""
-    orders, tickets = tools.orders(), tools.tickets(1000)
-    return [{**c, "orders": sum(o["customer_id"] == c["id"] for o in orders),
+    orders, tickets, tags = tools.orders(), tools.tickets(1000), notes.tags()
+    return [{**c, "tags": tags.get(c["id"], []), "orders": sum(o["customer_id"] == c["id"] for o in orders),
              "order_ids": [o["id"] for o in orders if o["customer_id"] == c["id"]],  # so the search finds "CP-1004"
              # On the way means shipped: a demo order from the checkout is "processing", placed but not sent yet.
              "in_transit": sum(o["customer_id"] == c["id"] and o["status"] == "shipped" for o in orders),
@@ -1887,7 +1902,141 @@ def crm_customer(customer_id: str):
     keep = ("id", "at", "status", "agent", "summary", "order_id", "urgent")
     tickets = [{k: t[k] for k in keep} for t in tools.tickets(1000) if t["customer_id"] == customer_id]
     return {**profile, "returns": tools.returns(customer_id), "tickets": tickets, "chats": _chats(customer_id),
-            "bot_sees": _bot_sees(profile)}
+            "team": notes.get(customer_id), "bot_sees": _bot_sees(profile)}
+
+
+# ---- what the team writes on a customer (agent/notes.py): the assistant never reads it --------------------
+
+class NoteIn(BaseModel):
+    text: str = Field(min_length=1, max_length=notes.MAX_CHARS)
+    by: str = Field("", max_length=60)
+
+
+class TagsIn(BaseModel):
+    tags: list[str] = Field(max_length=20)
+
+
+def _on_customer(action, customer_id: str, *args):
+    if customer_id not in {c["id"] for c in tools.customers()}:
+        raise HTTPException(404, "No such customer")
+    try:
+        return action(customer_id, *args)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+
+
+@app.post("/api/crm/customers/{customer_id}/notes")
+def add_note(customer_id: str, body: NoteIn):
+    return _on_customer(notes.add, customer_id, body.text, body.by)
+
+
+@app.delete("/api/crm/customers/{customer_id}/notes/{note_id}")
+def delete_note(customer_id: str, note_id: str):
+    return _on_customer(notes.remove, customer_id, note_id)
+
+
+@app.put("/api/crm/customers/{customer_id}/tags")
+def set_tags(customer_id: str, body: TagsIn):
+    return _on_customer(notes.set_tags, customer_id, body.tags)
+
+
+# ---- your own store's records (agent/storefile.py): a 404 on Copper Pot, whose records the lessons count on -------
+
+class CustomerIn(BaseModel):
+    name: str = Field(max_length=200)
+    email: str = Field("", max_length=200)
+
+
+class OrdersIn(BaseModel):
+    csv: str = Field(max_length=storefile.MAX_BYTES)
+    replace: bool = False  # False only says what it would do
+
+
+def _editable() -> None:
+    if not storefile.editable():
+        raise HTTPException(404, "Only your own store's records can be changed here (MAKE_IT_YOURS.md).")
+
+
+def _save_customer(body: CustomerIn, customer_id: str = "") -> dict:
+    try:
+        return storefile.save_customer(body.name, body.email, tools.customers(), customer_id)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+
+
+@app.post("/api/crm/customers")
+def add_customer(body: CustomerIn):
+    _editable()
+    return _save_customer(body)
+
+
+@app.put("/api/crm/customers/{customer_id}")
+def edit_customer(customer_id: str, body: CustomerIn):
+    _editable()
+    return _on_customer(lambda cid: _save_customer(body, cid), customer_id)
+
+
+@app.post("/api/crm/orders")
+def upload_orders(body: OrdersIn):
+    _editable()
+    if not body.replace:
+        return storefile.check(body.csv, tools._db())
+    try:
+        return storefile.replace_orders(body.csv, tools._db())
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+
+
+# ---- the team's sign-in (agent/team.py): a 404 until TEAM_PASSWORD is set ----------------------------------
+
+TEAM_FORM = """<section class="ow"><h1>Team sign-in</h1>
+<form method="post" action="/team" class="ow-key">
+  <input type="hidden" name="next" value="{next}">
+  <label for="team-key">Team password</label>
+  <input id="team-key" name="key" type="password" autocomplete="current-password" autofocus required>
+  <button type="submit">Sign in</button>
+</form>{wrong}<p class="ow-note"><a href="/shop">Back to the shop</a></p></section>"""
+TEAM_IN = """<section class="ow"><h1>You're signed in</h1>
+<form method="post" action="/team/out" class="ow-key"><button type="submit">Sign out</button></form>
+<p class="ow-note"><a href="/desk">Help desk</a> · <a href="/crm">CRM</a></p></section>"""
+
+
+def _team_page(body: str, status: int = 200) -> HTMLResponse:
+    out = page("Team sign-in", OWNER_CSS + body, widget=False, body_class="owp", meta='<meta name="robots" content="noindex">')
+    out.status_code = status
+    out.headers["Cache-Control"] = "no-store"
+    return out
+
+
+def _team_on() -> None:
+    if not team.on():
+        raise HTTPException(404, "Not Found")
+
+
+@app.get("/team", response_class=HTMLResponse)
+def team_page(next: str = "/desk"):
+    _team_on()
+    return _team_page(TEAM_IN if team.member() else TEAM_FORM.format(next=html.escape(team.local(next)), wrong=""))
+
+
+@app.post("/team")
+async def team_sign_in(request: Request):
+    _team_on()
+    form = urllib.parse.parse_qs((await request.body())[:4000].decode("utf-8", "replace"))
+    to = team.local((form.get("next") or [""])[0])
+    if not await team.right((form.get("key") or [""])[0]):
+        return _team_page(TEAM_FORM.format(next=html.escape(to), wrong='<p class="ow-note" role="alert">That password didn&#39;t work.</p>'), 403)
+    out = RedirectResponse(to, status_code=303)
+    team.sign_in(request, out)
+    return out
+
+
+@app.post("/team/out")
+def team_sign_out():
+    _team_on()
+    out = RedirectResponse("/shop", status_code=303)
+    out.delete_cookie(team.COOKIE)
+    return out
 
 
 def _bot_sees(person: dict) -> dict:
@@ -2231,7 +2380,7 @@ def reopen_ticket(ticket_id: str, body: ClaimIn):
 def list_credits():
     """Every credit, newest first, and the limit the code approves up to on its own."""
     names = {c["id"]: c["name"] for c in [*tools.customers(), tools.GUEST]}
-    return {"limit": business.get("credits")["auto_approve_up_to"],
+    return {"limit": guardrails.credit_limit(),
             "credits": [{**c, "customer_name": names.get(c["customer_id"], c["customer_id"])} for c in helpdesk.credits()]}
 
 

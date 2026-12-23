@@ -108,6 +108,20 @@ def check_evals() -> None:
                  fix="Set LLM_NO_CACHE=1 in .env (if your API caches), then: uv run python evals/run_evals.py --repeat 3")
 
 
+def check_team_password() -> None:
+    """Only for your own store: Copper Pot stays a demo. agent/team.py closes every page but the shop and the chat."""
+    if not STORE.name:
+        return
+    password = os.environ.get("TEAM_PASSWORD", "").strip()
+    if not password:
+        show("fail", "Team password", "not set, so anyone who finds your site can open the CRM and answer tickets",
+             fix="Set TEAM_PASSWORD in .env: four random words (MAKE_IT_YOURS.md, Step 4)")
+    elif len(password) < 12:
+        show("warn", "Team password", "it's short. Use four random words, 12 letters or more")
+    else:
+        show("ok", "Team password", "strangers reach only the shop, the help articles and the chat, as a guest")
+
+
 def check_secrets() -> None:
     tracked = subprocess.run(["git", "ls-files", ".env", "*.env"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if tracked.returncode != 0:
@@ -133,6 +147,7 @@ def main() -> int:
     print(f"Go-live check for {name}" + (f" (STORE={STORE.name})" if STORE.name else "") + ". This takes about a minute.\n")
     check_tests()
     check_store_files()
+    check_team_password()
     check_challenges()
     check_evals()
     check_secrets()

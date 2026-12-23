@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from . import business, guardrails, helpdesk, hosted, knowledge
 from .config import ROOT, STORE
 
-DATA_DIR = ROOT / "data"
+DATA_DIR = STORE.live  # data/, or your store's live/ folder
 ORDERS_FILE = STORE.orders  # read-only: data/orders.json, or your store's orders.csv
 PRODUCTS_FILE = STORE.products  # read-only: data/products.json (a store without one has no search_products)
 # Returns, tickets and carts are written under ctx.data_dir (DATA_DIR by default; evals use a temp dir).
@@ -29,7 +29,8 @@ def data_dir_now():
 
 def _db() -> dict:
     if ORDERS_FILE.suffix == ".csv":
-        return orders_from_csv(ORDERS_FILE.read_text(encoding="utf-8-sig"))
+        from . import storefile  # your own store: the names and customers you typed in the CRM
+        return storefile.with_customers(orders_from_csv(ORDERS_FILE.read_text(encoding="utf-8-sig")))
     return json.loads(ORDERS_FILE.read_text(encoding="utf-8"))
 
 

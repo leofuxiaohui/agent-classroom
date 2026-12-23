@@ -29,7 +29,7 @@ article code { background: #eef1f5; padding: 1px 5px; border-radius: 4px; }
 #cl-launch svg { width: 26px; height: 26px; }
 /* Closed, the button is Penny's face with a green "she's here" dot, and every so often she hops. */
 #cl-launch:not(.is-open) { background: #fff; padding: 0; box-shadow: 0 0 0 3px var(--brand), 0 8px 22px rgba(15,118,110,.35); animation: cl-hop 9s ease-in-out 3s infinite; }
-#cl-launch .face.lg { width: 58px; height: 58px; background: #e6f4f1; }
+#cl-launch .face.lg { width: 58px; height: 58px; background: #e6f4f1; color: #0f766e; }  /* the color: an assistant with no picture shows a letter */
 #cl-launch .cl-on { position: absolute; right: 1px; bottom: 3px; width: 14px; height: 14px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px #fff; }
 @keyframes cl-hop { 0%, 86%, 100% { transform: none; } 88% { transform: translateY(1px); } 92% { transform: translateY(-5px); } 96% { transform: translateY(.7px); } }
 #cl-hello { position: fixed; right: 24px; bottom: 96px; z-index: 51; display: flex; align-items: flex-start; gap: 4px; max-width: 260px; background: #fff; color: var(--ink);
@@ -1103,6 +1103,36 @@ body.crm main { max-width: 1320px; }
 .crm-row { display: block; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; text-decoration: none; color: inherit; }
 .crm-row:first-of-type { border-top: 0; }
 a.crm-row:hover b { color: var(--brand); }
+.crm-notes { padding: 0; }
+.crm-notes summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 38px 12px 16px; position: relative; cursor: pointer; list-style: none; }
+.crm-notes summary::-webkit-details-marker { display: none; }
+.crm-notes summary::after { content: ""; position: absolute; right: 18px; top: 19px; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.crm-notes details[open] summary .crm-tag { display: none; }  /* they are right below */
+.crm-notes details[open] summary::after { top: 23px; transform: rotate(-135deg); }
+.crm-notes details > :not(summary) { margin-left: 16px; margin-right: 16px; }
+.crm-notes details > :last-child { margin-bottom: 14px; }
+.crm-notes .crm-lock { margin: 16px; }
+.crm-n { min-width: 18px; padding: 0 5px; border-radius: 999px; background: #e5e7eb; color: #374151; font-size: 12px; font-weight: 700; text-align: center; }
+.crm-tag { display: inline-flex; align-items: center; gap: 2px; padding: 1px 2px 1px 8px; border-radius: 999px; background: #fef3c7; color: #854d0e; font-size: 12px; font-weight: 600; max-width: 100%; overflow-wrap: anywhere; }
+.crm-tag.flat { padding-right: 8px; }
+.crm-tag button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: inherit; font-size: 11px; cursor: pointer; }
+.crm-tagrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+#tag-form { flex: 1 1 130px; }
+#tag-text, #note-text, .crm-dialog label input { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 14px; background: #fff; color: var(--ink); }
+#note-text { display: block; resize: vertical; margin-bottom: 8px; }
+.crm-note { white-space: pre-line; overflow-wrap: anywhere; } #note-form + .crm-note { margin-top: 12px; border-top: 1px solid var(--line); }
+.crm-note .hd-o-meta { white-space: normal; }
+.crm-note button { float: right; padding: 4px 0 4px 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.crm-edit { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 2px 2px; border-top: 1px solid var(--line); } .crm-edit[hidden] { display: none; }
+.crm-dialog { width: min(440px, calc(100vw - 32px)); box-sizing: border-box; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); }
+.crm-dialog::backdrop { background: rgba(31, 31, 39, .45); }
+.crm-dialog h2 { margin: 0 0 12px; font-size: 18px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.crm-dialog label { display: block; margin-bottom: 12px; font-size: 14px; font-weight: 600; } .crm-dialog label input { margin-top: 4px; font-weight: 400; }
+.crm-dialog p, .crm-dialog li { font-size: 14px; } .crm-dialog ul { max-height: 200px; overflow: auto; padding-left: 20px; }
+.crm-dialog input[type="file"] { max-width: 100%; font: inherit; font-size: 14px; }
+.crm-bad { color: var(--bad); font-weight: 600; } .crm-bad:empty { display: none; }
+.crm-acts { display: flex; gap: 8px; margin-top: 14px; }
+@media (max-width: 520px) { #tag-text, #note-text, .crm-dialog label input { font-size: 16px; } .crm-tag button, .crm-note button { min-width: 36px; min-height: 36px; } }  /* 16 px: an iPhone zooms in on less */
 .crm-more { margin-top: 8px; }  /* Show all N chats */
 .pill.crm-hit { background: #e0e7ff; color: #3730a3; }  /* the order number a search matched */
 @media (max-width: 1000px) { .crm-grid, .crm-cols { grid-template-columns: minmax(0, 1fr); } .crm-list { position: static; } .crm-stats { margin-left: 0; } }
@@ -1141,6 +1171,9 @@ main { width: 100%; }
   html[data-side="off"] body.touring > .side-tab { display: none; }
 }
 @media (max-width: 860px) { .side-tab { display: none; } }  /* a phone has the tab bar */
+/* A customer on your own store, with a team password on (agent/team.py): the shop, without the workshop around it. */
+body.visitor { display: block; padding-bottom: 0; }
+body.visitor > .side, body.visitor > .side-tab, body.visitor > .tabs, body.visitor .seg, body.visitor .kai-ask { display: none !important; }
 @media print { .side-tab { display: none; } }
 @media (max-width: 860px) {
   body { display: block; }
@@ -1918,8 +1951,6 @@ pre.flash { animation: ls-flash .8s; } @keyframes ls-flash { 30% { background: #
 @media (max-width: 600px) { .kn-map.wide { display: none; } .kn-map.tall { display: block; } }
 @media (max-width: 760px) { .kn-hit { grid-template-columns: minmax(0, 1fr) 50px; } .kn-stack { grid-column: 1 / -1; grid-row: 2; } }
 /* Tools (web/learn/tools.html) */
-.rn-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; } .rn-form select { display: block; width: 100%; font: inherit; font-size: 14px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; margin-top: 3px; }
-@media (max-width: 760px) { .rn-form { grid-template-columns: 1fr; } }
 /* Loop (web/learn/loop.html) */
 .lp-cycle { width: 100%; max-width: 720px; height: auto; display: block; margin: 6px 0 10px; }
 .lp-node rect { fill: #fbfcfd; stroke: #cbd5e1; stroke-width: 2; transition: all .25s; } .lp-node text { font: 600 14px system-ui, sans-serif; fill: #14213d; }
@@ -2008,6 +2039,7 @@ pre.flash { animation: ls-flash .8s; } @keyframes ls-flash { 30% { background: #
 /* ---- CRM: what the assistant reads, and what only the team does ---- */
 .sees { margin-left: 8px; font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: 0; padding: 1px 8px; border-radius: 999px; text-decoration: none; vertical-align: middle; white-space: nowrap; }
 .sees.bot { background: #ccfbf1; color: #0f766e; } .sees.team { background: #e5e7eb; color: #4b5563; }
+.crm-notes summary .sees { margin-left: auto; }
 .panel h3:has(+ .sees-why) { margin-bottom: 2px; }
 .sees-why { margin: 0 0 10px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
 .sees-why code { font-size: 12px; }
@@ -2102,6 +2134,7 @@ a.tm-lesson { white-space: nowrap; }
 .hd-reply-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
 .hd-reply-bar .tm-btn { padding: 3px 10px; font-size: 12px; }
 .hd-reply-row { display: flex; gap: 8px; } .hd-reply-row textarea { flex: 1; }
+.own-store:is(.crm, .desk) .tm-tip, .own-store:is(.crm, .desk) .tm-btn.tm-show { display: none; }  /* your own store (MAKE_IT_YOURS.md): Kai's tutorials are about Copper Pot */
 .tm-btn[hidden], .tm-tip[hidden] { display: none; }  /* the display rules above would otherwise beat [hidden] */
 /* One Kai at a time: on a phone the tour card stacks over his tutorial card, so the card steps aside while the tour
    talks, unless the tour is pointing inside it (the Help desk's last step lights its steps). web/tour.js sets .touring. */

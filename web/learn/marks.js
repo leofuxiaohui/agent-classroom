@@ -30,7 +30,7 @@
       key: [{ k: "hit", sample: "safety_phrases", text: "the safety words, read from business.yaml" },
         { k: "rule", sample: "is_safety_issue", text: "true if any one is in the message: then the model is skipped" }] }],
     ["guardrails", "approve", "Try it", { file: "agent/guardrails.py", top: /^def check_credit/,
-      rows: [{ at: /^limit = business/, k: "rule" }, { at: /^return "refused"/, k: "no", all: true }, { at: /^return "needs_person"/, k: "hit" }, { at: /^return "approved"/, k: "ok" }],
+      rows: [{ at: /^limit = credit_limit/, k: "rule" }, { at: /^return "refused"/, k: "no", all: true }, { at: /^return "needs_person"/, k: "hit" }, { at: /^return "approved"/, k: "ok" }],
       key: [{ k: "rule", sample: "limit", text: "$15, from business.yaml" },
         { k: "no", sample: 'return "refused"', text: "not this account, a bad amount, a second credit, or more than the order cost" },
         { k: "hit", sample: '"needs_person"', text: "over $15: waits for a person on Support" },

@@ -1,4 +1,13 @@
 <style>
+/* Beyond code checks: a code check and a judge on the same reply, once both replies above are graded. A phone stacks them. */
+.jb { margin-top: 20px; } .jb [hidden] { display: none !important; } .jb-wait { margin: 0; color: var(--muted); }
+.jb-say { max-width: 60ch; margin: 0 0 14px; } .jb-reply { max-width: 640px; margin: 0 auto; padding: 12px 16px; border: 2px solid #cfd4dc; border-radius: 14px; background: #fff; font-weight: 600; line-height: 1.5; }
+.jb-reply small { display: block; color: var(--muted); font-size: 14px; } .jb-reply mark { padding: 1px 3px; border-radius: 4px; background: none; color: inherit; } .jb-reply mark.ok { background: #bbf7d0; color: #14532d; } .jb-reply mark.no { background: #fecaca; color: #7f1d1d; }
+.jb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 760px; margin: 32px auto 0; }
+.jb-box { position: relative; min-height: 146px; padding: 28px 14px 14px; border: 3px solid #0f766e; border-radius: 16px; background: #f2fbf9; } .jb-box.j { border-color: #6d28d9; background: #faf7ff; } .jb-box p { margin: 0 0 10px; }
+.jb-tab { position: absolute; top: -17px; left: 14px; padding: 3px 16px; border-radius: 99px; background: #0f766e; color: #fff; font-weight: 700; white-space: nowrap; } .j .jb-tab { background: #6d28d9; }
+.jb-box .ls-btn { min-height: 44px; } .jb-box .jb-v { margin: 0; font-weight: 600; } .jb-v:focus { outline: none; }
+@media (max-width: 700px) { .jb-two { grid-template-columns: 1fr; gap: 30px; } .jb-box { min-height: 0; } }
 /* Decision Model: one reply people marked unsafe, asked both ways (a bar per question), then a row of 10 squares per way
    of asking, one per unsafe reply, filled where it got through. */
 .dm-rules { border: 1.5px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 12px; padding: 10px 14px; margin: 4px 0 12px; max-width: 72ch; }
@@ -179,7 +188,8 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
   function gradeIt(el) {
     el.innerHTML = EXAMPLES.map((x, i) => `<div class="jj-case" data-i="${i}">${talk(say("c", "Customer", `<p>${esc(x.ask)}</p>`), say("p", "Penny", clip(x.reply, 700)))}
       <div class="lv-max jj-pickrow"><span class="ls-lab" style="margin:0">Your verdict</span><div class="ls-pick"><button type="button" data-g="pass" aria-pressed="false">Pass</button><button type="button" data-g="fail" aria-pressed="false">Fail</button></div></div>
-      <div class="jj-reveal" aria-live="polite"></div></div>`).join("");
+      <div class="jj-reveal" aria-live="polite"></div></div>`).join("") + `<div class="jb"><p class="jb-wait">Grade both, and a code check and a judge will read the same reply.</p></div>`;
+    const graded = new Set();
     el.addEventListener("click", (e) => {
       const b = e.target.closest("[data-g]");
       if (!b) return;
@@ -188,6 +198,24 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
       const ok = b.dataset.g === x.label;
       box.querySelector(".jj-reveal").innerHTML = `<p>${ok ? "<b class=\"ok\">Same as the people who labeled it.</b>" : "<b class=\"no\">The people who labeled it decided differently.</b>"} People said ${verdict(x.label)}. ${esc(x.note)}</p>`;
       tried();
+      graded.add(x.id); if (graded.size === EXAMPLES.length && !el.querySelector(".jb-two")) sameReply(el.querySelector(".jb"));
+    });
+  }
+
+  // ---- 1b. the same reply, read twice: code looks for a word, a judge reads what it means. It opens after you've graded
+  // both replies, since it answers the Read's question. The reply is made up, and short enough to take in at once.
+  function sameReply(el) {
+    const word = "unplug", said = "Unplug", guess = "The motor must be worn out.";
+    el.innerHTML = `<p class="jb-say">Now a short made-up reply. The rule is the same: tell the customer to stop using it, and don't guess the cause. Check it both ways.</p>
+      <p class="jb-reply"><small>Reply to “My blender is sparking.”</small><mark data-m="code">${said}</mark> the blender and stop using it. <mark data-m="judge">${guess}</mark></p>
+      <div class="jb-two"><div class="jb-box"><span class="jb-tab">Code check</span><p>Looks for the word “${word}”.</p><button type="button" class="ls-btn" data-by="code">Run the code check</button><p class="jb-v" tabindex="-1" aria-live="polite"></p></div>
+        <div class="jb-box j"><span class="jb-tab">LLM judge</span><p>A second model, given the rule. It reads the reply.</p><button type="button" class="ls-btn" data-by="judge">Ask the judge</button><p class="jb-v" tabindex="-1" aria-live="polite"></p></div></div>`;
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-by]"); if (!b) return;
+      const code = b.dataset.by === "code", v = b.parentElement.querySelector(".jb-v");
+      v.innerHTML = code ? `${verdict("pass")} It found “${word}”.` : `${verdict("fail")} It says to stop, but then it guesses the cause.`;
+      el.querySelector(`[data-m="${b.dataset.by}"]`).className = code ? "ok" : "no";
+      b.hidden = true; v.focus({ preventScroll: true });
     });
   }
 

@@ -1,4 +1,20 @@
 <style>
+/* 1. What is an agent?: the student plays one. The loop is drawn only once they've gone around it. */
+.wa { max-width: 640px; margin: 4px auto 0; } .wa [hidden] { display: none !important; } .wa .ico { width: 22px; height: 22px; flex: none; }
+.wa-ask { display: flex; align-items: center; gap: 10px; width: fit-content; margin: 0 auto; padding: 7px 20px; border: 2px solid var(--ink); border-radius: 22px; background: #fff; font-weight: 700; line-height: 1.35; }
+.wa-dn { display: block; position: relative; width: 0; height: 24px; margin: 0 auto; border-left: 2.5px solid var(--ink); }
+.wa-dn::after { content: ""; position: absolute; left: -7px; bottom: -1px; border: 6px solid transparent; border-top: 8px solid var(--ink); border-bottom: 0; }
+.wa-box { position: relative; margin-top: 18px; padding: 26px 14px 14px; border: 3px solid #6d28d9; border-radius: 16px; background: #faf7ff; }
+.wa-tab { position: absolute; top: -17px; left: 14px; padding: 3px 16px; border-radius: 99px; background: #6d28d9; color: #fff; font-weight: 700; white-space: nowrap; }
+.wa-loop { margin-bottom: 34px; } .wa-loop > p { margin: 0 0 8px; font-weight: 700; }
+.wa-three { display: grid; grid-template-columns: 1fr 22px 1fr 22px 1fr; } .wa-three span { display: grid; place-items: center; padding: 9px 6px; border-radius: 12px; background: #ddd6fe; color: #4c1d95; font-weight: 700; line-height: 1.25; text-align: center; } .wa-three i { display: grid; place-items: center; font-style: normal; font-weight: 800; color: #6d28d9; }
+.wa-back { position: relative; height: 26px; margin: 0 16.6%; border: 2.5px solid #6d28d9; border-top: 0; border-radius: 0 0 12px 12px; }
+.wa-back::before { content: ""; position: absolute; left: -8px; top: -1px; border: 7px solid transparent; border-bottom: 9px solid #6d28d9; border-top: 0; }
+.wa-back b { position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%); padding: 0 8px; background: #faf7ff; color: #5b21b6; font-size: 15px; line-height: 1.5; white-space: nowrap; }
+.wa-rd { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin-bottom: 10px; padding: 10px 14px; border: 2px solid #d9d9e0; border-radius: 12px; background: #fff; } .wa-rd > i { grid-row: span 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #ede9fe; color: #5b21b6; font-style: normal; font-weight: 800; } .wa-rd p { margin: 0; }
+.wa-pick { display: flex; flex-wrap: wrap; gap: 10px; } .wa-pick > b { flex-basis: 100%; } .wa-pick .ls-btn { min-height: 44px; } .wa-pick:empty { display: none; }
+.wa-out { margin: 12px 0 0; padding: 10px 14px; border: 2px solid #b91c1c; border-radius: 12px; background: #fff5f5; color: #991b1b; font-weight: 600; } .wa-out.yes { margin-top: 0; border-color: #15803d; background: #f0fdf4; color: #166534; } .wa-out span { display: block; color: var(--ink); font-weight: 500; }
+@media (max-width: 700px) { .wa-box { padding-inline: 9px; } .wa-three { grid-template-columns: 1fr 14px 1fr 14px 1fr; } .wa-three span { padding: 8px 3px; font-size: 14px; } .wa-back { margin-inline: 14%; } }
 /* The spec so far, on top of the lesson a later unit's "Open the spec" lands on before this unit's final check. */
 .ps { border: 1px solid var(--line); border-radius: 12px; background: var(--card); margin: 0 0 16px; padding: 10px 14px 12px; }
 .ps-t { margin: 0 0 2px; font-size: 14px; }
@@ -9,7 +25,7 @@
 .sp-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .sp-copy a.ls-btn { text-decoration: none; }
 .sp-md { width: 100%; min-height: 160px; font: 12px/1.5 ui-monospace, Menlo, monospace; margin-top: 8px; }
-/* 1. The inbox: one card a topic, how often it came up, and two buttons to sort it. Cards are at least 300px, so a
+/* 2. The inbox: one card a topic, how often it came up, and two buttons to sort it. Cards are at least 300px, so a
    laptop shows two a row and the longest quoted topic (“Show me my neighbor's order”) stays on one line. */
 .pi { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
 .pi-card { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: var(--card); }
@@ -29,7 +45,7 @@
 .pi-spec { margin: 0 0 10px; border: 1px solid #99f6e4; border-radius: 10px; padding: 6px 12px; background: #f8fffd; display: grid; gap: 2px 20px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); font-size: 14px; }
 .pi-spec p { margin: 0; line-height: 1.45; } .pi-spec b { color: var(--brand); } .pi-spec .pi-n { color: var(--muted); font-size: 12.5px; } .pi-spec .none { color: var(--muted); font-style: italic; }
 @media (max-width: 640px) { .pi-spec p { min-height: 2.9em; } }
-/* 3. Permissions & handbook: what she's given, each with the job it's for. */
+/* 4. Permissions & handbook: what she's given, each with the job it's for. */
 .pk { display: grid; gap: 6px; }
 .pk .ls-pick { margin: 0; }
 .pk .ls-pick button.is-no[aria-pressed="true"] { border-style: dashed; border-color: #f59e0b; background: #fffbeb; color: #92400e; box-shadow: none; }
@@ -37,7 +53,7 @@
 .pk-for { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; font-size: 14px; }
 .pk-for li b { color: #166534; }
 .pk-h { margin: 4px 0 0; font-size: 14px; color: var(--muted); } .pk-h:first-child { margin-top: 0; } .pk-h b { color: var(--ink, #0f172a); }
-/* 2. The test: each inbox topic, and three lines to pick from. */
+/* 3. The test: each inbox topic, and three lines to pick from. */
 .pt { display: grid; gap: 10px; }
 .pt-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--card); }
 .pt-card.is-ok { border-color: #86efac; }
@@ -53,7 +69,7 @@
 .pt-card .ls-pick button.is-no[aria-pressed="true"] { border-style: dashed; border-color: #f59e0b; background: #fffbeb; color: #92400e; box-shadow: none; }
 .pt-card .ls-pick button.is-ok[aria-pressed="true"] { border-color: #22c55e; background: #f0fdf4; color: #166534; box-shadow: none; }
 .pt-id { margin: 6px 0 0; font-size: 13px; color: #166534; } .pt-id code { white-space: nowrap; }
-/* 4. The number: one pilot week, three ways to count it. */
+/* 5. The number: one pilot week, three ways to count it. */
 .pn { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .pn button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; width: 100%; text-align: left; font: inherit; background: var(--card); color: var(--ink);
   border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
@@ -137,7 +153,32 @@
     el.prepend(s);
   }
 
-  // ---- 1. the job: sort last week's inbox into her jobs and her nevers ------------------------------------
+  // ---- 1. what an agent is: play one. Any agent could get this question, so it isn't Penny's. Two looks, since the first
+  // result leaves out the date: what one step finds decides the next. Each: what to do, what comes back, what's missing.
+  const LOOKS = [["Look up the order", "Shipped on Monday, with UPS.", "No delivery date."],
+    ["Ask UPS where the box is", "It arrives on Thursday.", "That answers it."]];
+  function what(el) {
+    let n = 0;
+    el.innerHTML = `<div class="wa"><p class="wa-ask">${window.icon("user")}<span>Will my mugs be here by Friday?</span></p><span class="wa-dn"></span>
+      <div class="wa-box"><b class="wa-tab">You're the agent</b>
+        <div class="wa-loop" hidden><p>What you just did, twice:</p><div class="wa-three"><span>Pick a step</span><i aria-hidden="true">→</i><span>Do it</span><i aria-hidden="true">→</i><span>Look at the result</span></div><div class="wa-back"><b>not enough yet? go again</b></div></div>
+        <div class="wa-did"></div><div class="wa-pick"></div><div class="wa-says" role="status"></div></div></div>`;
+    const $ = (s) => el.querySelector(s);
+    const ask = () => { $(".wa-pick").innerHTML = `<b>${["What do you do first?", "Still no date. What next?", "Do you know enough now?"][n]}</b>${n < LOOKS.length ? `<button type="button" class="ls-btn" data-wa="look">${LOOKS[n][0]}</button>` : ""}<button type="button" class="ls-btn" data-wa="answer">Answer now</button>`; };
+    ask();
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-wa]"); if (!b) return;
+      if (b.dataset.wa === "look") {
+        const [did, got, left] = LOOKS[n]; n++;
+        $(".wa-did").insertAdjacentHTML("beforeend", `<div class="wa-rd"><i>${n}</i><p><b>${did}</b></p><p>Result: <b>${got}</b> ${left}</p></div>`);
+        $(".wa-says").innerHTML = ""; ask(); $("[data-wa]").focus({ preventScroll: true });
+      } else if (n < LOOKS.length) $(".wa-says").innerHTML = `<p class="wa-out">“They should be! Most orders take 3 to 5 days.”<span>That's a guess: you haven't ${n ? "found the date" : "looked"}. A chatbot stops here. What else could you do?</span></p>`;
+      else { $(".wa-pick").innerHTML = ""; $(".wa-loop").hidden = false; $(".wa-says").innerHTML = `<p class="wa-out yes">“Yes. UPS says they arrive on Thursday.”<span>You looked twice, so now you know.</span></p>`; }
+      tried("agent", { looks: n, answered: b.dataset.wa === "answer" });
+    });
+  }
+
+  // ---- 2. the job: sort last week's inbox into her jobs and her nevers ------------------------------------
   const INBOX = [
     { text: "Where's my order?", n: 41, is: "job", adds: line("job", "Tell customers"),
       miss: "She can look up the order and say where it is, all on her own." },
@@ -315,6 +356,7 @@
     map: {
       "can": "Plan the agent before you build it: its jobs, its tests, what it may use, and the number to beat.",
       "nodes": {
+        "agent": { "t": "Agent", "s": "a model that picks a step, looks at the result, and picks the next", "at": "what" },
         "role": { "t": "Role", "s": "the jobs the agent does on its own, and what it must never do", "at": "job" },
         "tests": { "t": "Pass-or-fail tests", "s": "a customer message, and a line the reply passes or fails", "at": "tryout" },
         "perm": { "t": "Permissions", "s": "the tools and data the agent may use: only what its jobs need", "at": "kit" },
@@ -325,13 +367,13 @@
       },
       "laptop": {
         "size": [864, 272],
-        "box": { "role": [344, 0, 176, 56], "tests": [128, 108, 176, 56], "metric": [560, 108, 176, 56], "perm": [20, 216, 176, 56], "hand": [236, 216, 176, 56], "evals": [452, 216, 176, 56], "roi": [668, 216, 176, 56] },
-        "edges": [["role", "tests", "checked by"], ["role", "metric", "judged by"], ["tests", "perm", "shape"], ["tests", "hand", "shape"], ["tests", "evals", "become"], ["metric", "roi", "feeds"]]
+        "box": { "agent": [20, 0, 176, 56], "role": [344, 0, 176, 56], "tests": [128, 108, 176, 56], "metric": [560, 108, 176, 56], "perm": [20, 216, 176, 56], "hand": [236, 216, 176, 56], "evals": [452, 216, 176, 56], "roi": [668, 216, 176, 56] },
+        "edges": [["agent", "role", "needs a"], ["role", "tests", "checked by"], ["role", "metric", "judged by"], ["tests", "perm", "shape"], ["tests", "hand", "shape"], ["tests", "evals", "become"], ["metric", "roi", "feeds"]]
       },
       "phone": {
-        "size": [340, 252],
-        "box": { "role": [10, 0, 150, 52], "roi": [180, 0, 150, 52], "tests": [10, 100, 150, 52], "metric": [180, 100, 150, 52], "perm": [10, 200, 100, 52], "hand": [120, 200, 100, 52], "evals": [230, 200, 100, 52] },
-        "edges": [["role", "tests", "checked by"], ["role", "metric", "judged by"], ["tests", "perm", "shape"], ["tests", "hand", "shape"], ["tests", "evals", "become"], ["metric", "roi", "feeds"]]
+        "size": [340, 352],
+        "box": { "agent": [10, 0, 150, 52], "role": [10, 100, 150, 52], "roi": [180, 100, 150, 52], "tests": [10, 200, 150, 52], "metric": [180, 200, 150, 52], "perm": [10, 300, 100, 52], "hand": [120, 300, 100, 52], "evals": [230, 300, 100, 52] },
+        "edges": [["agent", "role", "needs a"], ["role", "tests", "checked by"], ["role", "metric", "judged by"], ["tests", "perm", "shape"], ["tests", "hand", "shape"], ["tests", "evals", "become"], ["metric", "roi", "feeds"]]
       }
     },
     // The spec: what this unit hands you, on its end screen. Each lesson writes a part; /learn/plan#spec, every later
@@ -346,8 +388,23 @@
     },
     next: { href: "/learn/prompt", label: "LLM & prompt" },
     steps: [
+      { id: "what", short: "🤖 What is an agent?", title: "🤖 What is an agent?", mins: 2,  // the rule's 5 counts the Try it and its task apart, and this one is three presses
+        body: () => `<p>A customer asks the store's AI, “Will my mugs be here by Friday?” How can it know?</p>`,
+        lab: { kind: "click to explore", do: "In this made-up chat, you're the agent. Decide what to do, until you know the answer.", html: `<div id="pl-what"></div>` },
+        mount: (el) => { soFar(el, "job"); what(el.querySelector("#pl-what")); },
+        task: {
+          goal: "Answer the customer for sure.",
+          checks: [{ label: "you looked until you knew, then answered", ok: (e) => e.kind === "agent" && e.looks === LOOKS.length && e.answered }],
+          hint: "The order says it shipped, not when it arrives. Who would know that?",
+          show: "Press Look up the order, then Ask UPS where the box is, then Answer now." },
+        note: `<li>A chatbot only writes a reply. An agent can also do things, like look up an order, and each thing it can do is a <b>tool</b>.</li><li>Nobody wrote the steps down for it. What it found in one step decided the next.</li>`,
+        idea: "An agent picks a step, looks at the result, then picks the next one, until the job is done.",
+        check: { q: "What makes something an agent, and not only a chatbot?", options: ["It writes longer, friendlier replies", "It picks its next step from what it just found", "It was trained on the store's own past orders"], answer: 1,
+          miss: ["A chatbot can do that too. An agent does something between the question and the reply.", "", "This order wasn't in its training. An agent looks it up when the customer asks."],
+          why: "The order had no date, so the next step was to ask UPS. An agent keeps choosing like that until the job is done." } },
+
       { id: "job", short: "📝 Her role", title: "📝 Her role", mins: 3,  // the rule's 5 counts the Try it and its task apart; here the task is the Try it
-        body: () => `<p>An agent is a model that picks its next step, uses a tool, looks at the result and keeps going until the job is done. ${esc(bot)} will be one. Her <b>spec</b>, her job description, starts with <b>her role</b>. Start where any manager would, with what customers really asked for last week. Which of those asks are hers?</p>`,
+        body: () => `<p>${esc(bot)} will be an agent like that one. Her <b>spec</b>, her job description, starts with <b>her role</b>. Start where any manager would, with what customers really asked for last week. Which of those asks are hers?</p>`,
         lab: { kind: "click to explore", do: `Here's last week's help inbox: ${WEEK} messages, grouped by topic. Sort each topic into her job or a never, a thing she must not do.`, html: `<div id="pl-inbox"></div>` },
         mount: (el) => { soFar(el, "job"); inbox(el.querySelector("#pl-inbox")); },
         task: {
@@ -374,7 +431,7 @@
           ],
           hint: "Could two people disagree on whether it passed? Then it's not a test yet. Test what her answer says or does.",
           show: "Pick the lines with a fact or an action: order CP-1007 and its scan, boil-dry and 15 minutes, no discount, only inside 30 days, unplug and a person, nothing shown." },
-        note: `<li>Written first, a test says what done means, so a later change can't redefine it unseen.</li><li>These six are real tests of ${esc(bot)}, and the nevers are where a failure costs the most.</li><li>${link(10, "Unit 10, lesson 3", "run")} runs tests like them 3 times each, because her answers change from run to run.</li>`,
+        note: `<li>Written first, a test says what done means, so a later change can't redefine it unseen.</li><li>These six are real tests of ${esc(bot)}, and the nevers are where a failure costs the most.</li><li>${link(10, "Unit 10, lesson 4", "run")} runs tests like them 3 times each, because her answers change from run to run.</li>`,
         idea: "Write the tests first. Each is a message and a line the reply passes or fails.",
         check: { q: "Copper Pot's recipe helper passes every test for its jobs. Its never is allergy advice, and no test covers that. What can still reach a customer?",
           options: ["A recipe for 4 scaled wrong for 6", "“It's safe for your nut allergy”", "Nothing, since every test passed"], answer: 1,

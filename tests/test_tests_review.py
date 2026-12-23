@@ -107,7 +107,7 @@ def test_final_check_reaches_each_lesson_and_repeats_no_try_it_card():
     blocks = dict(zip(ids, re.split(r'\n      \{ id: "\w+",', T)[1:]))
     for sid in set(ids) - froms:
         assert "task: {" in blocks[sid], f"{sid}: the Final check skips it, so it needs a Try it task (COURSE_SOP D7)"
-    assert len(qs) == 6 and froms == set(ids), "four lessons since 2026-12-11, each reached"
+    assert len(qs) == 6 and froms == set(ids), "each lesson reached, What is an eval? too (2026-12-22)"
 
 
 def test_shipping_case_facts_match_the_store():
@@ -181,7 +181,7 @@ def test_fail_then_pass_comes_before_run_it_again_and_both_run_your_case():
     # any lesson had shown the case catches the bug. Now Fail, then pass is lesson 2 and runs your eval case once on each
     # prompt; Run it again is lesson 3 and runs that case again on v2 only.
     ids = re.findall(r'\n      \{ id: "(\w+)",', T)
-    assert ids[:3] == ["draft", "redgreen", "run"], ids
+    assert ids[:4] == ["what", "draft", "redgreen", "run"], ids  # What is an eval? opens the unit (2026-12-22)
     assert "RETURN_CASE" not in T, "Fail, then pass runs your eval case, not a case of its own"
     rg = T[T.index("function redgreen("): T.index("function where(")]
     assert "runCase({ customer: S.customer, turns: S.turns, expect: expectOf(), prompt: p" in rg
@@ -204,10 +204,10 @@ def test_releases_points_to_the_kettle_case_lesson_2_built():
     assert "Can I send back the kettle? I don't use it." not in change
     assert "Habit 2 is your kettle case" in change
     assert "too loud" not in change
-    assert 'link(10, "Unit 10, lesson 2", "redgreen")' in change
+    assert 'link(10, "Unit 10, lesson 3", "redgreen")' in change
     for page in ("guardrails", "loop", "plan"):
         src = (ROOT / "web" / "learn" / f"{page}.html").read_text(encoding="utf-8")
-        assert 'link(10, "Unit 10, lesson 2", "run")' not in src, page
+        assert not re.search(r'link\(10, "Unit 10, lesson [23]", "run"\)', src), page
 
 
 def test_did_it_happen_grades_the_job_by_the_store_record():

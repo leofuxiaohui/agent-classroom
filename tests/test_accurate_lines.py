@@ -23,7 +23,7 @@ def test_time_in_model_calls_is_said_as_pennys():
 
 
 def test_an_agent_picks_its_next_step():
-    assert "a model that picks its next step" in read("web/learn/plan.html")
+    assert "An agent picks a step, looks at the result, then picks the next one, until the job is done." in read("web/learn/plan.html")
 
 
 def test_fine_tuning_is_not_said_to_teach_only_tone():

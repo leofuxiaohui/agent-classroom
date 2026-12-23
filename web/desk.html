@@ -105,7 +105,7 @@
 
   // ---- the walkthrough: one practice hand-off ------------------------------------------
   // The store opens in a second window, where you're the customer, with a message typed in. You press Enter there.
-  const PRACTICE = { message: "My carbon steel pan (order CP-1006) rocks on my flat stove, the base looks warped. Can I talk to a person, please?" };
+  const PRACTICE = { message: window.OWN_ORDER ? `I need help with my order ${OWN_ORDER}. Can I talk to a person, please?` : "My carbon steel pan (order CP-1006) rocks on my flat stove, the base looks warped. Can I talk to a person, please?" };
   function openStore() {
     if (phone.matches && window.StoreChat) return StoreChat.open(PRACTICE.message);  // the switch's customer side
     const url = `/shop?chat=${encodeURIComponent(PRACTICE.message)}`;

@@ -170,6 +170,7 @@ window.XP = (() => {
   function later({ key, unit, at, title, text, who = "Kai", go: elsewhere = null }) {
     const main = document.querySelector("main"), a = document.querySelector(`.side [data-lesson="${unit}"]`);
     const seen = (id) => localStorage.getItem(`learn.done.${id}`);
+    if (document.body.classList.contains("own-store")) return;  // your own store (MAKE_IT_YOURS.md): its pages aren't lessons to unlock
     if (new URLSearchParams(location.search).get("from") === "blog") localStorage.setItem(`later.${key}`, "1");
     if (!main || !a || seen(unit) || (at && seen(at)) || localStorage.getItem(`later.${key}`)) return;
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

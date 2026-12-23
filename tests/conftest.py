@@ -11,6 +11,8 @@ os.environ["IGNORE_DOTENV"] = "1"
 os.environ["STORE"] = ""
 # Nor do they send traces to the tracing tool your .env names (agent/otel.py): tests/test_otel.py turns it on itself.
 os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = ""
+# Nor do they lock the site or post an alert: tests/test_team_tools.py turns each on itself.
+os.environ["TEAM_PASSWORD"] = os.environ["ALERT_WEBHOOK"] = ""
 # Nor do they reach the hosted site's database (agent/cloud.py), whatever keys your .env has: tests/test_cloud.py fakes it.
 os.environ["SUPABASE_URL"] = ""
 os.environ["SUPABASE_SERVICE_ROLE_KEY"] = ""
@@ -73,9 +75,10 @@ def _traces_to_tmp(tmp_path, monkeypatch):
 @pytest.fixture(autouse=True)
 def _desk_to_tmp(tmp_path, monkeypatch):
     """Keep test tickets and chats out of the real data/ folder (the Help desk and the widget read it)."""
-    from agent import conversations, helpdesk, tools
+    from agent import conversations, helpdesk, notes, tools
     monkeypatch.setattr(conversations, "DEFAULT_DIR", tmp_path)
     monkeypatch.setattr(helpdesk, "DEFAULT_DIR", tmp_path)
+    monkeypatch.setattr(notes, "DEFAULT_DIR", tmp_path)
     monkeypatch.setattr(tools, "DATA_DIR", tmp_path)
 
 

@@ -54,7 +54,7 @@ def test_test_first_comes_right_after_her_role_and_the_handbook_serves_its_tests
     """Job description, then interview answers, then day-one access: the six topics are still fresh for the tests,
     and each permission or article she needs points back to the test that needs it."""
     steps = PAGE[PAGE.index("steps: ["):PAGE.index("quiz: [")]
-    assert re.findall(r'\{ id: "([a-z]+)", short:', steps) == ["job", "tryout", "kit", "number"]
+    assert re.findall(r'\{ id: "([a-z]+)", short:', steps) == ["what", "job", "tryout", "kit", "number"]  # What is an agent? comes first (2026-12-22)
     kit = PAGE[PAGE.index("const KIT = ["):PAGE.index("const KIT_ROWS")]
     topics = [t for t, _ in inbox()]
     needed = re.findall(r'label: "([^"]+)", need: true, why: "([^"]+)"', kit)
@@ -91,7 +91,7 @@ def test_the_spec_is_what_unit_0_hands_you_on_its_end_screen():
     # One name per part everywhere, the hiring steps (the lesson's tab and title, the spec, SPEC.md, the docs). The
     # whole spec is her job description, a phrase every learner knows; Lesson 1 is only her role, a part of it.
     names = ["📝 Her role", "🧪 Tests before build", "🔑 Permissions & handbook", "🎯 Success metric"]
-    assert re.findall(r'short: "([^"]+)", title: "([^"]+)"', PAGE) == [(n, n) for n in names]
+    assert re.findall(r'short: "([^"]+)", title: "([^"]+)"', PAGE)[1:] == [(n, n) for n in names]  # after What is an agent?, which writes no part
     spec = (ROOT / "web/learn/spec.js").read_text(encoding="utf-8")
     spec_titles = re.findall(r'\{ id: "[a-z]+", title: "([^"]+)", lesson:', spec)
     assert spec_titles == [n.split(" ", 1)[1] for n in names], spec_titles
@@ -195,6 +195,6 @@ def test_no_spec_bar_on_unit_0s_lessons():
     for gone in ("drawStrip", "ps-bar", "ps-parts", "ps-open", "Open spec", "Close spec"):
         assert gone not in PAGE, f"the spec bar is back: {gone}"
     mounts = re.findall(r"mount: \(el\) => \{ (\w+)\(el, \"(\w+)\"\)", PAGE)
-    assert mounts == [("soFar", k) for k in ("job", "tryout", "kit", "number")], mounts
+    assert mounts == [("soFar", k) for k in ("job", "job", "tryout", "kit", "number")], mounts  # What is an agent? lands on the first part
     so_far = PAGE[PAGE.index("function soFar("):]
     assert so_far.index('if (location.hash !== "#spec") return;') < so_far.index("el.prepend("), "only when you come in on #spec"

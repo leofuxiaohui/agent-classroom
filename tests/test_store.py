@@ -222,3 +222,67 @@ def test_check_store_warns_when_a_channel_looks_like_yours():
     assert check_store.looks_like_yours("juniper market stall", "Juniper Plant Co.", own)    # the store's name
     assert not check_store.looks_like_yours("Etsy", "Juniper Plant Co.", own)
     assert not check_store.looks_like_yours("Amazon Marketplace", "Copper Pot", {"copperpot.example"})
+
+
+def test_your_store_keeps_its_own_tickets_and_chats(tmp_path):
+    """A new store's Help desk opened on Copper Pot's kettle and skillet, and after the course on your own tickets there
+    too (2026-12-22): each store writes to its own live/ folder, and Copper Pot's examples stay in data/."""
+    assert store_files("").live == ROOT / "data"
+    store = make_store(tmp_path)
+    got = json.loads(run("""
+import json
+from fastapi.testclient import TestClient
+from agent import conversations, helpdesk, tools
+from agent.config import STORE
+import server
+api = TestClient(server.app)
+before = api.get("/api/tickets").json()
+helpdesk.create("conv_1", "cust_ava", "Yellow leaves", "JP-2001", False, "", [])
+crm, desk = api.get("/crm").text, api.get("/desk").text
+print(json.dumps({
+    "before": before,
+    "after": [t["customer_name"] for t in api.get("/api/tickets").json()],
+    "crm_tickets": len(api.get("/api/crm/customers/cust_ava").json()["tickets"]),
+    "one_folder": helpdesk.DEFAULT_DIR == conversations.DEFAULT_DIR == tools.DATA_DIR == STORE.live,
+    "on_disk": (STORE.live / "helpdesk.json").exists(),
+    "own_store": ['class="crm own-store' in crm, 'class="desk own-store' in desk],
+    "practice": 'window.OWN_ORDER = "JP-2001"' in desk,
+    "locked": "Unit 6</small>" in desk,
+    "credits": api.get("/api/credits").json(),
+    "find": "order (JP-2001)" in crm and "__ORDER__" not in crm and "CP-1004" not in crm,
+}))
+""", str(store)))
+    assert got == {"before": [], "after": ["Ava Brooks"], "crm_tickets": 1, "one_folder": True, "on_disk": True,
+                   "own_store": [True, True], "practice": True, "locked": False, "credits": {"limit": 0, "credits": []}, "find": True}
+
+
+def test_a_new_store_never_copies_the_starters_tickets(tmp_path, monkeypatch):
+    new_store = load_script("new_store")
+    starter = make_store(tmp_path)
+    (starter / "live").mkdir(exist_ok=True)
+    (starter / "live" / "helpdesk.json").write_text("[]", encoding="utf-8")
+    monkeypatch.setattr(new_store, "STARTER", starter)
+    monkeypatch.setattr(new_store, "STORES", tmp_path / "stores")
+    monkeypatch.setattr(new_store, "ENV", tmp_path / ".env")
+    assert new_store.new("candle-shop") == 0
+    assert (tmp_path / "stores" / "candle-shop" / "orders.csv").exists()
+    assert not (tmp_path / "stores" / "candle-shop" / "live").exists()
+
+
+def test_copper_pots_crm_and_desk_keep_their_tutorials():
+    from fastapi.testclient import TestClient
+
+    import server
+    api = TestClient(server.app)
+    for path in ("/crm", "/desk"):
+        assert "own-store" not in api.get(path).text
+    assert "order (CP-1004)" in api.get("/crm").text
+
+
+def test_a_store_with_no_credit_rule_leaves_every_credit_to_a_person(monkeypatch):
+    """A store made before the starter had credits: the Help desk and request_credit crashed on it (2026-12-22)."""
+    from agent import business, guardrails
+    monkeypatch.setattr(business, "get", lambda key, default=None: default)
+    order = {"id": "B-1", "customer_id": "c1", "total": 40}
+    assert guardrails.credit_limit() == 0
+    assert guardrails.check_credit(order, "c1", 5)[0] == "needs_person"

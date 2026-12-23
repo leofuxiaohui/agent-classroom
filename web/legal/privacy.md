@@ -8,7 +8,7 @@ Agent Classroom (agentclassroom.dev) is a free course run by Ran Fu. It keeps as
 ## Without signing in
 
 - **A cookie with a random id.** It's the only thing that tells your practice copy of the course apart from someone else's. It holds no name or email.
-- **Your practice copy.** What you do in the course's made-up store and tools: carts, returns, help desk tickets, Penny's traces, your eval runs and your edits to help articles. It's deleted 30 days after your last visit.
+- **Your practice copy.** What you do in the course's made-up store and tools: carts, returns, help desk tickets, the notes you write on a made-up customer, Penny's traces, your eval runs and your edits to help articles. It's deleted 30 days after your last visit.
 - **Your progress** (lessons done, XP, your answers) stays in your own browser, not on our servers.
 - **Unit feedback**, if you send it at the end of a unit: the face, the chips and any words you type.
 

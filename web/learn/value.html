@@ -260,7 +260,7 @@
     tool: { href: "/tools/roi", label: "Try it in the ROI calculator" },
     steps: [
       { id: "resolved", short: "✅ Count what's fixed", title: "✅ Count what's fixed",
-        body: () => `<p>A chat that ends with "thanks" may still come back. So ${esc(bot)}'s one metric, <b>problems fixed</b> (${link(0, "Unit 0, lesson 4", "number")}), here called the <b>resolution rate</b>, uses a rule code can check: if the same customer writes back about <b>the same thing within 48 hours</b>, the first chat was a <b>reopen</b>. Which of these chats really fixed something?</p>`,
+        body: () => `<p>A chat that ends with "thanks" may still come back. So ${esc(bot)}'s one metric, <b>problems fixed</b> (${link(0, "Unit 0, lesson 5", "number")}), here called the <b>resolution rate</b>, uses a rule code can check: if the same customer writes back about <b>the same thing within 48 hours</b>, the first chat was a <b>reopen</b>. Which of these chats really fixed something?</p>`,
         lab: { kind: "click to explore", do: `${REOPEN.length} chats that all ended looking resolved. Read what each customer did next, mark it a reopen or not by the 48-hour rule, and watch the resolution rate.`, html: `<div id="vl-reopen"></div>` },
         mount: (el) => sorter(el.querySelector("#vl-reopen"), { cards: REOPEN, buckets: ["Reopen", "Not a reopen"], kind: "reopen", after: reopenLine }),
         task: {
@@ -271,7 +271,7 @@
           ],
           hint: "Two questions: is it the same thing, and is it within 48 hours?",
           show: "The reopen: CP-1004. The skillet's follow-up asks about a knife, a different thing, and the blender lid came back after 72 hours, so the rule counts neither." },
-        note: `<li>Counting chats <b>contained</b> (never passed to a person) would score every reopen as a win.</li><li>The window is your choice, not a standard. A longer one catches the blender label, but new problems too.</li><li>Monitor's live numbers don't count reopens, so read a few by hand. Each one is an eval case (${link(10, "Unit 10, lesson 1", "draft")}).</li>`,
+        note: `<li>Counting chats <b>contained</b> (never passed to a person) would score every reopen as a win.</li><li>The window is your choice, not a standard. A longer one catches the blender label, but new problems too.</li><li>Monitor's live numbers don't count reopens, so read a few by hand. Each one is an eval case (${link(10, "Unit 10, lesson 2", "draft")}).</li>`,
         idea: "A chat back about the same thing within 48 hours wasn't resolved, however politely it ended.",
         check: { q: "On Monday morning you report last week's resolution rate. Which of last week's chats can't count as resolved yet?", options: ["None: every chat is scored the moment it ends", "From the last two days: they can still come back", "Only the ones that ended without a thank-you"], answer: 1,
           miss: ["A chat's score waits on what the customer does next. Until 48 hours pass, a come-back can still make it a reopen.", "", "A thank-you settles nothing, since a polite chat can still come back. Only the 48 hours settle it."],
@@ -315,7 +315,7 @@
           why: "Double a tiny number and it stays tiny. The month's bill is mostly the chats people take, so the price per fix hardly changes." } },
 
       { id: "case", short: "📄 The business case", title: "📄 The business case",
-        body: () => `<p>Now put it all on one page an owner can say yes or no to, in four lines: the <b>job</b> (from ${link(0, "Unit 0, lesson 1", "job")}), the <b>number</b> she's judged by, the <b>results</b> so far, and what would make you <b>stop or put the old version back</b>. What goes on each line?</p>`,
+        body: () => `<p>Now put it all on one page an owner can say yes or no to, in four lines: the <b>job</b> (from ${link(0, "Unit 0, lesson 2", "job")}), the <b>number</b> she's judged by, the <b>results</b> so far, and what would make you <b>stop or put the old version back</b>. What goes on each line?</p>`,
         lab: { kind: "click to explore", do: "Edit the job, pick the number, and tick what would make you stop. Containment counts the chats never passed to a person, and a guard number is one that mustn't drop.", html: `<div id="vl-case"></div>` },
         mount: (el) => businessCase(el.querySelector("#vl-case")),
         task: {

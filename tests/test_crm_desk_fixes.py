@@ -43,7 +43,7 @@ def test_the_crm_list_carries_each_customers_order_numbers(api):
 
 def test_the_crm_search_reads_order_numbers_and_says_which_one_matched():
     page = read("crm.html")
-    assert "${(p.order_ids || []).join(\" \")}" in page and 'placeholder="Find a customer or an order (CP-1004)"' in page
+    assert "${(p.order_ids || []).join(\" \")}" in page and 'placeholder="Find a customer or an order (__ORDER__)"' in page
     assert "crm-hit" in page
 
 

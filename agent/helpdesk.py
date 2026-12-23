@@ -22,9 +22,11 @@ from pathlib import Path
 from . import business
 from .config import ROOT
 from . import hosted  # after ROOT, so the day 7 solution patch still applies
+from .config import STORE
+from . import alerts
 
-DEFAULT_DIR = ROOT / "data"
-SEED = ROOT / "data" / "helpdesk.seed.json"  # only for the real data folder: tests start from an empty desk
+DEFAULT_DIR = STORE.live  # data/, or your store's live/ folder
+SEED = ROOT / "data" / "helpdesk.seed.json"  # Copper Pot's, so only for data/: your own store and the tests start from an empty desk
 ACTIVE = ("open", "claimed")
 _lock = threading.Lock()
 
@@ -35,6 +37,11 @@ def _now() -> str:
 
 def _path(data_dir: Path | None) -> Path:
     return (data_dir or hosted.own(DEFAULT_DIR)) / "helpdesk.json"
+
+
+def _real(data_dir: Path | None) -> bool:
+    """The desk a person works, not an eval's, a test's or the Agent page's test bench: only this one sends alerts."""
+    return data_dir is None or Path(data_dir).resolve() == DEFAULT_DIR.resolve()
 
 
 def _load(data_dir: Path | None) -> list[dict]:
@@ -88,6 +95,8 @@ def create(conversation_id: str, customer_id: str, summary: str, order_id: str, 
         rows = _load(data_dir)
         rows.append(ticket)
         _save(rows, data_dir)
+    if _real(data_dir):
+        alerts.ticket(ticket)
     return ticket
 
 
@@ -182,7 +191,10 @@ def escalate(ticket_id: str, data_dir: Path | None = None) -> dict:
     def change(t):
         t["urgent"] = True
         t["messages"].append({"from": "system", "text": "Marked urgent: possible safety issue.", "at": _now()})
-    return _update(ticket_id, change, data_dir)
+    ticket = _update(ticket_id, change, data_dir)
+    if _real(data_dir):
+        alerts.ticket(ticket)
+    return ticket
 
 
 # ---- store credits: the approval queue ----------------------------------------------------
@@ -221,6 +233,8 @@ def add_credit(customer_id: str, order_id: str, amount: float, reason: str, stat
         rows = _load_credits(data_dir)
         rows.append(credit)
         _save_credits(rows, data_dir)
+    if status == "waiting" and _real(data_dir):
+        alerts.credit(credit)
     return credit
 
 

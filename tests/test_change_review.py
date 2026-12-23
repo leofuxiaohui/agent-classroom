@@ -152,7 +152,7 @@ def test_the_missing_eval_is_cut_and_its_parts_moved():
     assert '{ id: "evals"' not in W and "function evals" not in W and "/api/learn/case" not in W
     assert 'moved: { evals: "release" }' in W
     rel = step("release")
-    assert 'Habit 2 is your kettle case (${link(10, "Unit 10, lesson 2", "redgreen")}). Run on Thursday, it would have caught v2.' in rel
+    assert 'Habit 2 is your kettle case (${link(10, "Unit 10, lesson 3", "redgreen")}). Run on Thursday, it would have caught v2.' in rel
     assert [f for q, f, _, _ in quiz() if "change a delivery address" in q] == ["release"]
     assert "You have 20 eval cases" not in W  # the greeting question asked the address one's point again
 

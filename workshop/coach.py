@@ -30,7 +30,7 @@ PAGES = {  # what the pages outside the units are for
     "/": ("The home page: what the course teaches, how it works, the five stages and every unit, three learning paths, and a chat to try Penny. "
           "You are on it as the course's guide: answer any question about the course, which path fits, how long it takes and how to learn it, and link the unit to start."),
     "/shop": "The Copper Pot website with Penny's chat bubble: what a customer sees.",
-    "/crm": "Each customer with their orders, returns and tickets (what Penny looks up).",
+    "/crm": "Each customer with their orders, returns and tickets (what Penny looks up), and the team's own notes and tags, which Penny never sees.",
     "/desk": "The Help desk: where a person takes over when Penny hands off.",
     "/units": "Your roadmap (Roadmap in the sidebar, the Learn tab on a phone): every unit in order, grouped by the five stages, with its minutes and its ★ if it's on the core path, your learning path, and where you are in it.",
     "/you": "Your progress: your level and XP, your mistakes to review, your badges (each one links to the lesson that earns it), Penny's eval score, the launch-night hard cases, and the story and the team (Kai and Penny, and the customers on the store).",

@@ -51,6 +51,7 @@ The machine checks say the agent does what your tests ask. These say the tests a
 
 ### Is it safe with real people's data?
 
+- [ ] **A team password.** Set `TEAM_PASSWORD` in `.env` before anyone else can reach your site ([MAKE_IT_YOURS.md](MAKE_IT_YOURS.md), Step 4). It closes the Help desk, the CRM and Traces to strangers, who can then chat only as a guest.
 - [ ] **Real sign-in.** In the demo you pick a customer from a list. Live, the customer has to come from your login, checked on the server (for example, a signed token). Until then, anyone can be anyone, and the privacy rules (Unit 6) protect nothing.
 - [ ] **Your model provider's data terms** are OK for your customers' messages: how long they keep them, and whether they train on them.
 - [ ] **Traces.** They hold customer messages. Decide how long you keep them and who can read them.
@@ -60,7 +61,7 @@ The machine checks say the agent does what your tests ask. These say the tests a
 
 - [ ] **Someone covers the Desk** (or your help desk) during `support_hours`, and knows that hand-offs arrive there.
 - [ ] **Outside your hours**, the hand-off says when a person will reply (the Clock watcher challenge, Unit 16).
-- [ ] **Urgent hand-offs reach a person fast**, for example a phone alert, not just a place in the queue.
+- [ ] **Urgent hand-offs reach a person fast**, for example a phone alert, not just a place in the queue. `ALERT_WEBHOOK` in `.env` posts each new ticket to Slack or Discord.
 
 ### What if something breaks?
 
@@ -68,6 +69,16 @@ The machine checks say the agent does what your tests ask. These say the tests a
 - [ ] **An off switch.** You know how to turn the chat off and show your contact details instead, in under 5 minutes.
 - [ ] **Rate limits and a budget.** The chat already allows 20 messages a minute per customer (`agent/guardrails.py`, Unit 14). Add a limit per visitor, and a monthly spending alert at your provider. To estimate the cost, take the tokens per conversation (from `go_live.py`), multiply by your conversations a month, then by your model's price. [docs/HOSTED.md](docs/HOSTED.md) shows one way to set limits.
 - [ ] **Alerts** when conversations end in `llm_error` or `max_steps`. Those are the two outcomes nobody sees unless you look.
+
+### When to move to a database
+
+Tickets, chats, notes and carts are JSON files, and orders are a CSV. That's fine for one server and a small team, and you can open any of them and read it. Move to a database when one of these is true:
+
+- you run more than one server, or a host that wipes its disk on each deploy: two copies of a file drift apart
+- the Help desk feels slow, because every change rewrites the whole file (think thousands of tickets)
+- you need to search old tickets, or keep a record of who changed what
+
+Start with SQLite: it's one file and comes with Python. The code to change is small: the few functions that read and write files in `agent/helpdesk.py`, `agent/conversations.py`, `agent/notes.py` and `agent/tools.py`. Keep their names and what they return, and the tests tell you if something broke. Until then, back up `stores/<name>/` every day.
 
 ### After launch
 

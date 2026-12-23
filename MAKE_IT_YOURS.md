@@ -61,6 +61,7 @@ Open `stores/my-store/business.yaml`. Every value has a comment. Change them top
 - **`name`, `what_we_sell`, `assistant_name`, `tagline`.** Who you are.
 - **`own_channels`.** Where people buy from you directly. A return for an order bought anywhere else (Etsy, Amazon, a delivery app) goes back through that seller. The code checks this, so the names must match the `purchased_from` column in your orders exactly. Don't list the other sellers here. For example, with `own_channels: ["wickandember.example", "Wick & Ember market stall"]`, an order whose `purchased_from` is `wickandember.example` can be returned to you, and one from `Etsy` goes back through Etsy. `wick and ember` (a different spelling) would count as another seller.
 - **`returns`.** `window_days` is enforced in code. The four texts (`how`, `outside_window`, `third_party`, `final_sale`) are what the agent tells the customer when the code says no.
+- **`credits`.** `auto_approve_up_to` is the store credit, in dollars, the code gives on its own; more waits for a person on the Help desk. The starter's `0` means a person approves every one.
 - **`warranty`, `shipping`, `support_hours`.**
 - **`safety_phrases` and `safety_reply`.** These are words that are *always* an emergency. When a customer uses one, the code answers with your fixed reply and hands off as urgent, before the model sees the message. Keep the list short. Remember "smoke" at Copper Pot: a pan smoking while you season it is normal. The judgement calls go in `safety_prompt`, which the model reads.
 - **`shop`** (optional). The home page above the help center: a hero, and category tiles that open a page of products with prices, and your shop or studio. Leave it out and the home page is just the help center. Pictures go in `web/art/shop/`; a product without one gets a plain tile. `logo:` names your logo there (it shows in the header); leave it out for none. The agent doesn't read this section.
@@ -237,6 +238,23 @@ See [GO_LIVE.md](GO_LIVE.md).
 
 ---
 
+## Step 4 · Run it with your team (optional, 10 min)
+
+Your CRM and Help desk do more on your own store than on Copper Pot:
+
+- **Notes and tags.** Open a customer in the CRM and press **Notes**. Only your team sees them: no tool gives them to the assistant.
+- **Customers.** **Add a customer**, or press **Edit** on one. It's saved in `stores/my-store/customers.csv`, and your next orders upload keeps it.
+- **Orders.** **Upload orders** takes a new CSV export with all your orders, in the columns of [step 2c](#2c-orderscsv-your-orders-10-min). It checks every row first, says what will change, and keeps the old file in `stores/my-store/live/`.
+
+Two more are off until you set them in `.env`, then restart the website:
+
+- **`TEAM_PASSWORD`**: one password for your team. Without it, a visitor reaches only the shop, the help articles and the chat, and only as a guest: they can't pick one of your customers. Make it long (four random words), and put the site behind https. Sign in at `/team`.
+- **`ALERT_WEBHOOK`**: a Slack or Discord webhook that hears about each new ticket. The message has the ticket, the order number and a link, never the customer's name or words. Set `SITE_URL` too, so the link opens your site. The address is a secret: anyone who has it can post to your channel.
+
+A guest can't look up an order, because the site can't tell who they are. For that you need real customer sign-in: see [GO_LIVE.md](GO_LIVE.md).
+
+---
+
 ## Switching stores
 
 ```bash
@@ -244,7 +262,7 @@ uv run python scripts/new_store.py --use copper-pot   # back to the workshop
 uv run python scripts/new_store.py --use my-store          # back to yours
 ```
 
-Restart the website after you switch. A few things stay with Copper Pot on purpose:
+Restart the website after you switch. Each store keeps its own tickets, chats, returns and carts: yours are in `stores/my-store/live/` (git ignores it), so your Help desk and CRM start empty, and switching back brings Copper Pot's back. A few things stay with Copper Pot on purpose:
 
 - **The badges on Your progress and `scripts/check.py`** are about your two weeks at Copper Pot. While you run your own store, they show a note.
 - **`uv run pytest`** always tests Copper Pot, so the workshop's tests keep passing whatever is in your `.env`. Your store's checks are `check_store.py` and your evals.

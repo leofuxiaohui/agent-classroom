@@ -11,9 +11,9 @@ import threading
 from pathlib import Path
 
 from . import hosted
-from .config import ROOT
+from .config import STORE
 
-DEFAULT_DIR = ROOT / "data"
+DEFAULT_DIR = STORE.live  # data/, or your store's live/ folder
 KEEP = 200  # the newest conversations; older ones are dropped when we save
 _lock = threading.Lock()
 _loaded: dict[Path, dict] = {}  # file -> {conversation_id: {customer_id, history}}, read once

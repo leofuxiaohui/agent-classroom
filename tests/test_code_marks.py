@@ -4,7 +4,7 @@
   each found by its words in agent/loop.py, never a line number, and named as the picture names its nodes.
 - Unit 6: the test under each rule marks the rule it calls, what must be true (each assert), and each row of a table
   of cases with its outcome, read from the column named allowed or verdict, never from a True somewhere in the row.
-- Unit 10, lesson 1: a case in two colors, what you send (customer, turns) and what must be true (the expect lines).
+- Unit 10, lesson 2: a case in two colors, what you send (customer, turns) and what must be true (the expect lines).
 The marking code runs here in node, as the page runs it, on the real sources.
 Run: uv run pytest -q tests/test_code_marks.py
 """
@@ -142,7 +142,7 @@ def test_a_test_with_no_table_has_no_outcomes_in_it_or_its_key(marked):
     assert [w for _, w in outcomes(key)] == ["✓ approved", "✗ refused", "→ a person says yes"], "the key says the rows' words"
 
 
-# ---- Unit 10, lesson 1: a case in two colors ------------------------------------------------------------------------
+# ---- Unit 10, lesson 2: a case in two colors ------------------------------------------------------------------------
 def case_marks(text, lit=""):
     out = run_js("tests.html", "  const marks = (t, lit) =>", "  const KEY =", "marks(input[0], input[1])", [text, lit])
     return [(k, line, bool(lit)) for lit, k, line in re.findall(r'<mark class="hv-m( is-lit)?" data-k="(\w+)" data-line="(\w+)">', out)]

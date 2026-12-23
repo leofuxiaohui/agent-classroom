@@ -69,7 +69,7 @@ def test_a_waiting_box_is_empty_until_its_run_fills_it():
         for box in re.findall(r'class="ag-pre cp-empty" id="([\w-]+)"', t):
             boxes += 1
             assert f'querySelector("#{box}").classList.remove("cp-empty")' in t, f"{f.name}: #{box} never drops cp-empty when it fills"
-    assert boxes >= 2
+    assert boxes >= 1  # connect#inputs; tools#who shows rows, not a code box, since 2026-12-22
 
 
 # A whole file shown in a box (a prompt, a rubric) gets the bar too, with a note and no name (F24): the bar reads

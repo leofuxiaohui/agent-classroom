@@ -62,5 +62,5 @@ def test_the_last_lesson_ties_back_to_the_plan():
     """COURSE_SOP G32 (2026-12-16): the case round reruns Unit 0's plan, but only its last Note bullet said so, by lesson 4."""
     case = lesson("case")
     assert 'idea: "Plan before you build, as you did for Penny:' in case
-    assert '${link(0, "Unit 0, lesson 1", "job")} planned Penny the same way' in case
+    assert '${link(0, "Unit 0, lesson 2", "job")} planned Penny the same way' in case
     assert "The course opens on the plan and ends on it." in case

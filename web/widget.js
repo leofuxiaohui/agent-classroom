@@ -486,6 +486,10 @@
     if (chat.mode !== "bot" || chat.ticket || chat.creditWaiting) startPolling();  // with Support, or was, or a credit waits: pick up the person's answer
   }
 
+  // Checkout and Orders show a guest a Sign in button. A press before the customers arrive waits for them.
+  let early = false, signInAsYou = () => { early = true; };
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-sign-in]")) signInAsYou(); });
+
   fetch("/api/customers").then((r) => r.json()).then((list) => {
     const me = list.find((c) => c.you) || list[0];
     // The store is yours, unless you signed in as someone else (cl.as). The Agent page keeps that as it is: its Test as
@@ -505,6 +509,7 @@
       send.disabled = false;
       log.querySelector(".cl-starters")?.remove();  // the walkthrough has its own message
     } else restore();
+    if (early) signInAsYou();
   });
 
   // Sign in as: the bottom of the ··· menu lists every customer in the records, you first, then Guest, with a check on who you
@@ -544,7 +549,7 @@
     };
     menu.addEventListener("click", (e) => { const b = e.target.closest("[data-as]"); if (b) signIn(b.dataset.as); });
     who.addEventListener("click", (e) => { if (e.target.closest(".cl-who-in")) signIn(me.id); });
-    document.addEventListener("click", (e) => { if (e.target.closest("[data-sign-in]")) signIn(me.id); });  // Checkout and Orders ask a guest to
+    signInAsYou = () => signIn(me.id);
     mark();
   }
 

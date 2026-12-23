@@ -55,7 +55,7 @@ def new(name: str) -> int:
     if folder.exists():
         print(f"stores/{name} already exists. Switch to it: uv run python scripts/new_store.py --use {name}")
         return 2
-    shutil.copytree(STARTER, folder)
+    shutil.copytree(STARTER, folder, ignore=shutil.ignore_patterns("live"))  # live/: tickets and chats from trying the starter
     set_store(f"stores/{name}")
     print(f"""Made stores/{name}/ from the starter (a demo plant shop, so it works right away), and set
 STORE=stores/{name} in .env.

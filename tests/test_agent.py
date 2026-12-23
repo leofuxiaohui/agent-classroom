@@ -261,6 +261,8 @@ def test_switch_parsing():
     ("how long do I have to return something", "returns-and-refunds"),
     ("is shipping free on a $60 order", "shipping-options-and-delivery-times"),
     ("my pan smokes when I season it", "cast-iron-care-and-seasoning"),
+    ("how do I clean my carbon steel pan", "cast-iron-care-and-seasoning"),
+    ("my carbon steel pan is rusting", "cast-iron-care-and-seasoning"),
     ("air fryer black smoke", "air-fryer-guide"),
     ("I bought it on Amazon, can I return it", "bought-from-another-seller"),
     ("I was charged twice", "payments-and-billing"),
@@ -270,6 +272,12 @@ def test_switch_parsing():
 def test_search_finds_the_right_article(query, article):
     # recall@3: is the right article in the top 3? If not, the model never sees it.
     assert article in [h["article"] for h in knowledge.search(query, k=3)]
+
+
+def test_the_top_hit_for_cleaning_carbon_steel_says_how():
+    # The pan's page links this guide, which never named carbon steel: she had no steps to give in 10 of 10 tries (2026-12-22).
+    top = knowledge.search("How do I clean my carbon steel pan?", k=1)[0]["text"]
+    assert "carbon steel" in top and "by hand" in top and "oil" in top
 
 
 # ---- the loop, with a scripted fake model --------------------------------------

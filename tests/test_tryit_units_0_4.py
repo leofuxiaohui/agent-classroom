@@ -110,6 +110,21 @@ def test_the_unit_opens_on_faq_bot_vs_agent_and_has_no_live_turn():
     assert "<code>handoff_to_human</code>, which opens a ticket for a person" in changes and "actions.map(" not in changes
 
 
+def test_someone_elses_order_changes_only_who_is_signed_in(api):
+    """The lesson's one press is who's signed in (V3), and the replies are the real tool's: Riley gets not found, Maya
+    gets the order, and a guest's chat has no such tool, the same words the loop answers with (agent/loop.py)."""
+    who = page("tools").split('{ id: "who"', 1)[1].split("\n      { id: ", 1)[0]
+    assert '["cust_you", "Riley (you)"], ["cust_maya", "Maya"], ["guest", "Guest"]' in page("tools")
+    assert "threeWays(" in who and "<select" not in who and "Who gets the order back?" in who
+    def run(customer, name="lookup_order", args={"order_id": "CP-1001"}):
+        return api.post("/api/learn/run", json={"name": name, "customer_id": customer, "arguments": args}).json()["result"]
+    assert run("cust_you") == {"error": "not_found: no order with that number on this account"}
+    assert run("cust_maya")["order"]["item"] == "Gooseneck Electric Kettle"
+    assert run("guest") == {"error": "unknown tool lookup_order"}
+    assert run("guest", "list_my_orders", {}) == {"error": "unknown tool list_my_orders"}
+    assert "error" not in run("guest", "search_products", {"query": "kettle"}), "a guest still gets the public tools"
+
+
 def test_two_halves_marks_each_part_the_same_on_both_sides(api):
     """A tool's two halves: the JSON's name and inputs get the same numbered marks as the function's name and
     arguments, so every input the model fills in must be an argument of the code, and the signature must end where
