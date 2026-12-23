@@ -99,7 +99,7 @@ def test_your_path_is_the_home_pages_three_and_greys_what_is_off_it():
     # What the guide said that still matters: the core path in the docs. Unit feedback is the owner's page, opened by
     # its address, not linked from Learn (the owner, 2026-12-13)
     assert 'href="/feedback"' not in SRC and "un-fb" not in SRC
-    core = "about 2 hours: Unit 0, a few starred lessons from Units 1 to 6, the Agent page, Unit 8's first lesson, then Units 9 and 15."
+    core = "about 2 hours: Unit 0, a few starred lessons from Units 1 to 6, the Agent page, Unit 8's first two lessons, then Units 9 and 15."
     assert core in WORKSHOP and core in (ROOT / "README.md").read_text(encoding="utf-8")
     assert all(isinstance(learn.CORE[k], list) for k, _ in learn.LESSONS)
     assert any(learn.CORE[k] != [1] for k, _ in learn.LESSONS)

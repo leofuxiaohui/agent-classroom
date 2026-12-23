@@ -141,7 +141,7 @@
       tourOffer();
       draw();
       if (focus) typeHere();
-    } else { Sheet.shut("kai"); stopTalk(); if (focus) open.focus(); }
+    } else { Sheet.shut("kai"); stopTalk(); if (focus) (open.offsetWidth ? open : $("side-tab") || open).focus(); }  // his button hides with the menu
     save();
   }
   // The welcome follows your progress: until you've asked something, it's made again each time the panel opens,

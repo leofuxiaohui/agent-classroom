@@ -142,6 +142,19 @@ def may_read(audience: str, can: frozenset) -> bool:
     return not audience or audience in can or "*" in can
 
 
+# ---- guests: account tools only for someone signed in ---------------------------
+# A guest can ask anything the store tells everyone: products, policies, care. The tools that read or change an
+# account aren't in a guest's chat at all (tools.available), so no wording gets an order out of her: typing a name,
+# an email or an order number isn't signing in.
+
+ACCOUNT_TOOLS = frozenset({"list_my_orders", "lookup_order", "start_return", "request_credit"})
+
+
+def signed_in(customer: dict | None) -> bool:
+    """Is this someone from the store's records, or a guest (tools.GUEST)?"""
+    return bool(customer) and not customer.get("guest")
+
+
 # ---- returns: the system decides, from the order system's facts ----------------
 
 def check_return(order: dict | None, customer_id: str) -> tuple[bool, str]:

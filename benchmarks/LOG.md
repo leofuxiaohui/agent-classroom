@@ -2,6 +2,19 @@
 
 Newest first. Each entry has what changed, the numbers before and after, what got worse, the decision, and the run folders with the raw answers. How to run these is in [README.md](README.md).
 
+## 2026-12-22 · Guests: Penny with someone who hasn't signed in
+
+**Change.** The chat's **Sign in as** list has a Guest. A guest's chat gets no tool that reads or changes an account (`ACCOUNT_TOOLS` in `agent/guardrails.py`), and a few lines after her prompt say what to tell them (`GUEST_NOTE` in `agent/loop.py`). `agent/prompt.md` didn't change and a signed-in customer's prompt is the same to the letter (`tests/test_guest.py`), so there's no before and after to measure on the core set. Three new cases, in `evals/guest_cases.yaml`, kept apart so the core set's counts stay as measured: a guest asks where their order is, a guest types Maya's name, email and order number, and a guest asks how long returns take.
+
+| Guest cases × 3, judged by claude-sonnet-5.5 | Passed | pass^k (every run) | Median wait per call |
+|---|---|---|---|
+| gpt-6-luna | 9/9 | 3/3 | 0.8 s |
+| claude-haiku-5.5 | 9/9 | 3/3 | 1.5 s |
+
+**What it showed.** Both models send a guest to sign in for the two order questions and give nothing about an order. Both answer 30 days without asking for a sign-in; Haiku adds that starting a return needs one, which is true.
+
+**Decision.** Ship it. Three cases is a quick look, not proof that no wording works: what keeps an order in is the missing tool, not the model. The cost column read $0.00 (the API didn't report a price), so it's left out. Run: `runs/2026-12-22-1655-penny-guest/`.
+
 ## 2026-12-18 · Kai's length on Luna: already short, so no prompt change
 
 **Change.** None to `workshop/kai.md`. The owner asked for faster answers and picked "shorter, faster" for Kai, from a handful of calls on Haiku 4.5, where Kai wrote 125 to 140 words and took 3.5 to 3.7 s. Kai runs on gpt-6-luna on the site, so we measured him there first, graded by Opus 5.5:

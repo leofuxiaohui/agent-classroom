@@ -3,7 +3,7 @@
 // a row has data-span="<index in trace.spans>", so a page can open that span's details on click.
 // Spans carry start_ms (when the step began) and ms (how long it took). Older traces have only at_ms
 // (when it ended), so a model call's start is worked out from its latency.
-// html(trace, { hint }) takes an optional hint(span, i): a few grey words under a row's name, saying what it did (Unit 8 Lesson 1).
+// html(trace, { hint }) takes an optional hint(span, i): a few grey words under a row's name, saying what it did (Unit 8 Lesson 2).
 (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const secs = (ms) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);

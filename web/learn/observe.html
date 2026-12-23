@@ -580,7 +580,7 @@
     map: {
       "can": "Read a turn as spans, send a week of traces to a tool made for many, and keep customers' details out.",
       "nodes": {
-        "trace": { "t": "Trace", "s": "a record of one message, every step from the question to the reply", "unit": [8, "one"] },
+        "trace": { "t": "Trace", "s": "a record of one message, every step from the question to the reply", "unit": [8, "what"] },
         "span": { "t": "Span tree", "s": "the turn on top, its steps under it, in names every tool reads", "at": "spans" },
         "redact": { "t": "Redaction", "s": "choose what leaves: masked patterns, or no words at all", "at": "redact" },
         "export": { "t": "Trace export", "s": "traces sent once, to a tool that reads the whole week", "at": "send" },
@@ -606,7 +606,7 @@
     moved: { swap: "send" },  // Switch tools is a Note line in Trace export now, and its .env builder sits in that fold
     steps: [
       { id: "spans", short: "🧩 OpenTelemetry spans", title: "🧩 OpenTelemetry spans",
-        body: () => `<p>${link(8, "Unit 8, lesson 1", "one")} showed what one of her turns holds. Tracing tools don't read ${esc(bot)}'s JSON, the text format her traces are saved in. They read OpenTelemetry: timed pieces of work called spans, each with a parent. Where does each of her fields end up?</p>`,
+        body: () => `<p>${link(8, "Unit 8, lesson 2", "one")} showed what one of her turns holds. Tracing tools don't read ${esc(bot)}'s JSON, the text format her traces are saved in. They read OpenTelemetry: timed pieces of work called spans, each with a parent. Where does each of her fields end up?</p>`,
         lab: { kind: "read a trace", do: "Pick a turn, then press the turn and a step under it to see where each of her fields goes.", html: `<div id="ob-spans"></div>` },
         mount: (el) => spans(el.querySelector("#ob-spans")),
         task: {

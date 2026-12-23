@@ -85,9 +85,9 @@ def test_a_short_read_gets_its_key_words_from_the_glossary():
     assert {"trace", "span"} <= set(words), "the trace unit's two key words are in its glossary"
     # UAT row 141 opens this lesson on a phone: a wording edit that takes its Read to 60 words drops the card.
     src = (ROOT / "web" / "learn" / "trace.html").read_text(encoding="utf-8")
-    body = src.split("body: () => `", 1)[1].split("`,", 1)[0]
-    assert len(re.sub(r"<[^>]+>", " ", body).split()) < 60, "the trace unit's first Read stays under 60 words"
-    assert {"trace", "span"} <= {b.lower() for b in re.findall(r"<b>([^<]+)</b>", body)}
+    body = src.split('{ id: "one", short:', 1)[1].split("body: () => `", 1)[1].split("`,", 1)[0]
+    assert len(re.sub(r"<[^>]+>", " ", body).split()) < 60, "Inside a trace's Read stays under 60 words"
+    assert {"traces", "span"} <= {b.lower() for b in re.findall(r"<b>([^<]+)</b>", body)}
 
 
 def test_phone_code_scrolls_sideways_and_a_try_it_input_gets_its_own_line():

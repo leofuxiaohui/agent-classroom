@@ -1,6 +1,6 @@
 """The course read end to end, 2026-12-08: each unit picks up where the one before left off (COURSE_SOP G18, G19).
 
-- The ★ core path takes Unit 8's first lesson, Inside a trace, since Unit 9 (all on the path) reads Penny's traces.
+- The ★ core path takes Unit 8's first two lessons, What is a trace? and Inside a trace, since Unit 9 (all on the path) reads Penny's traces.
 - Unit 19 keeps one arc (the tool as the seam, 7 lessons); its last four lessons are Unit 24, Beyond one agent, last in
   Advanced. Old links land there (moved:), and carry: brings over what you saved for them.
 - Unit 5 ends on When it breaks (your code decides how a turn ends), which Unit 6 opens on.
@@ -38,9 +38,9 @@ def lesson(html: str, lesson_id: str) -> str:
 
 
 def test_the_core_path_has_inside_a_trace():
-    assert learn.CORE["trace"] == [1], "Unit 9 reads traces, so Unit 8's first lesson is on the ★ path"
+    assert learn.CORE["trace"] == [1, 2], "Unit 9 reads traces, so Unit 8's first two lessons are on the ★ path"
     assert learn.CORE["errors"] == "all"
-    assert step_ids(src("trace"))[0] == "one"
+    assert step_ids(src("trace"))[:2] == ["what", "one"]
 
 
 def test_beyond_one_agent_is_the_last_unit():

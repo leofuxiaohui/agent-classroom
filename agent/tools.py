@@ -71,8 +71,12 @@ def customers() -> list[dict]:
     return _db()["customers"]
 
 
+# Someone who hasn't signed in. Not a customer record, so the CRM and the phone menu never list one.
+GUEST = {"id": "guest", "name": "Guest", "guest": True}
+
+
 def customer(customer_id: str) -> dict | None:
-    return next((c for c in customers() if c["id"] == customer_id), None)
+    return next((c for c in [*customers(), GUEST] if c["id"] == customer_id), None)
 
 
 def _return_rows(data_dir) -> list[dict]:
@@ -546,6 +550,16 @@ def _in_cart(data_dir, customer_id: str, name: str, option: str) -> int:
     return sum(i["quantity"] for i in cart(customer_id, data_dir)["items"] if i["product"] == name and i["option"] == option)
 
 
+def take_guest_cart(customer_id: str, data_dir=None) -> dict:
+    """A guest signs in: what they put in the cart comes along. A line the cart check refuses stays behind."""
+    data_dir = data_dir or data_dir_now()
+    if guardrails.signed_in(customer(customer_id)):
+        left = [i for i in cart(GUEST["id"], data_dir)["items"]
+                if not shop_add(customer_id, i["product"], i["option"], i["quantity"], data_dir)["added"]]
+        _save_carts(data_dir, {**_carts(data_dir), GUEST["id"]: left})
+    return cart(customer_id, data_dir)
+
+
 def _find(name: str, option: str = "") -> tuple[dict | None, dict | None]:
     """The product with exactly this name, and its option with exactly this name ("" for none)."""
     p = next((i for i in catalog() if i["name"] == name), None)
@@ -722,6 +736,8 @@ def place_order(customer_id: str, data_dir=None, today=None) -> dict:
     """The checkout's Place order button. It re-checks everything in quote(), saves the order where
     list_my_orders and lookup_order find it, and empties the cart. No card, no charge: a demo."""
     data_dir = data_dir or data_dir_now()
+    if not guardrails.signed_in(customer(customer_id)):
+        return {"placed": False, "reason": "sign_in: sign in to place an order"}
     q = quote(customer_id, data_dir)
     if not q["lines"]:
         return {"placed": False, "reason": "empty_cart: there's nothing in the cart"}
@@ -910,7 +926,8 @@ def _examples() -> dict:
             "order_example": ex.get("order") or (orders[0]["id"] if orders else "the order number")}
 
 
-def available(switches, channel: str = "text") -> dict:
+def available(switches, channel: str = "text", guest: bool = False) -> dict:
+    """The tools this chat gets. A guest's has none that touch an account (guardrails.ACCOUNT_TOOLS)."""
     tools = {}
     if switches.knowledge:
         tools.update(KNOWLEDGE_TOOLS)
@@ -923,6 +940,8 @@ def available(switches, channel: str = "text") -> dict:
         if not catalog():  # nothing to put in a cart
             for name in ("add_to_cart", "view_cart", "remove_from_cart", "set_cart_quantity"):
                 tools.pop(name)
+    if guest:
+        tools = {name: tool for name, tool in tools.items() if name not in guardrails.ACCOUNT_TOOLS}
     if getattr(switches, "skills", False) and switches.instructions and not switches.prompt:
         tools.update(SKILL_TOOLS)  # skills come out of agent/prompt.md, so a playground prompt has none
     ex = _examples()

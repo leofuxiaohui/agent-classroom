@@ -100,9 +100,9 @@ def test_the_card_number_shows_what_was_typed_and_what_the_trace_holds_in_one_me
     assert ".rt-kept {" in CSS
 
 
-def test_keep_secrets_out_is_gone_and_unit_8_has_four_lessons():
+def test_keep_secrets_out_is_gone_and_unit_8_has_five_lessons():
     # It was Unit 6, lesson 2's Try it again (the same redaction on a typed message): COURSE_SOP.md rule B6.
-    assert re.findall(r'\{ id: "(\w+)", short:', TRACE) == ["one", "time", "why", "ends"]
+    assert re.findall(r'\{ id: "(\w+)", short:', TRACE) == ["what", "one", "time", "why", "ends"]
     assert "function secret(" not in TRACE and 'id="rt-f"' not in TRACE and "/api/learn/guard" not in TRACE
     assert "What must never go in a trace?" not in TRACE and "must never be stored" not in TRACE
 

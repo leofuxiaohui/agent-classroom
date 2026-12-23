@@ -36,8 +36,8 @@ TITLE = "Trace Detective: find where an AI agent went wrong"
 DESCRIPTION = ("A free game: seven complaints about an AI support agent. Read each trace, find the span that caused it, "
                "and say where the fix goes: code, prompt or articles.")
 # The course's lessons the game drills, and the posts that explain them (their titles come from the posts themselves).
-COURSE = [("/learn/trace#one", "Unit 8, lesson 1: Inside a trace", "what each span of a trace is"),
-          ("/learn/trace#why", "Unit 8, lesson 3: Debugging with traces", "find the step that made the decision"),
+COURSE = [("/learn/trace#one", "Unit 8, lesson 2: Inside a trace", "what each span of a trace is"),
+          ("/learn/trace#why", "Unit 8, lesson 4: Debugging with traces", "find the step that made the decision"),
           ("/learn/errors#fix", "Unit 9, lesson 5: Fix the right layer", "whether a fix goes in the prompt, code or knowledge")]
 POSTS = ["how-to-trace-an-ai-agent", "error-analysis-for-llm-agents", "ai-agent-guardrails-in-code"]
 FAQ = [

@@ -29,6 +29,7 @@
   }
   let customer = localStorage.getItem("cl.customer") || "cust_you";  // set for real once /api/customers answers
   let myName = "there";
+  const GUEST = "guest";  // not signed in (tools.GUEST): Penny answers general questions only
   let chat = null;   // {conversation, seen, mode, agent, entries: [{kind, text, from, t, ...}]}
   let poll = null;
 
@@ -426,7 +427,8 @@
     me.classList.remove("has-how");
     setStatus("bot");
     rest();  // a fresh chat: whatever she was doing for the old one stops
-    push({ kind: "bot", from: bot, text: `Hi ${myName.split(" ")[0]}! I'm ${bot}, the ${STORE.name} AI assistant. Ask me what we sell and what it costs, about an order, a return or shipping, or how to care for something you bought. You can ask for a person at any time.` });
+    if (customer === GUEST) push({ kind: "bot", from: bot, text: `Hi! I'm ${bot}, the ${STORE.name} AI assistant. Ask me what we sell and what it costs, about shipping and returns, or how to care for something. For your own orders, sign in first: the ··· menu, under **Sign in as**. You can ask for a person at any time.` });
+    else push({ kind: "bot", from: bot, text: `Hi ${myName.split(" ")[0]}! I'm ${bot}, the ${STORE.name} AI assistant. Ask me what we sell and what it costs, about an order, a return or shipping, or how to care for something you bought. You can ask for a person at any time.` });
     starters();
   }
 
@@ -505,27 +507,27 @@
     } else restore();
   });
 
-  // Sign in as: the bottom of the ··· menu lists every customer in the records, you first, with a check on who you
+  // Sign in as: the bottom of the ··· menu lists every customer in the records, you first, then Guest, with a check on who you
   // are. Pick one and the store is theirs: cl.customer (the cart and Orders read it), and their own saved chat, where
-  // Penny greets them. While it isn't you, a chip at the top says so, with a way back. As you, the store says nothing
+  // Penny greets them. While it isn't you, a chip at the top says so (the way back is this menu; a guest's chip has Sign in). As you, the store says nothing
   // about who you are (ask Penny "who am I?").
   // On the Agent page, the builder's bench, the same list is Test as: it picks who Penny serves there (cl.testAs) and
   // the store stays as it is. Every test answer depends on who you're testing as, so there the chip always shows.
   function customerMenu(list, me) {
-    const count = (c) => (c.orders.length ? `${c.orders.length} ${c.orders.length === 1 ? "order" : "orders"}` : "no orders");
+    const count = (c) => (c.guest ? "not signed in" : c.orders.length ? `${c.orders.length} ${c.orders.length === 1 ? "order" : "orders"}` : "no orders");
     menu.insertAdjacentHTML("beforeend", `<div class="cl-as" role="group" aria-labelledby="cl-as-h"><p id="cl-as-h">${onAgent ? "Test as" : "Sign in as"}</p>${
       list.map((c) => `<button type="button" data-as="${esc(c.id)}" aria-pressed="false"><span>${esc(c.name)}${c.you ? " (you)" : ""}</span><small>${count(c)}</small></button>`).join("")}</div>`);
     const mark = () => {
       menu.querySelectorAll("[data-as]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.as === customer));
       const c = list.find((x) => x.id === customer);
-      const back = c.id === me.id ? "" : ` · <button type="button" class="cl-who-back">Back to ${esc(me.name.split(" ")[0])}</button>`;
       who.hidden = !onAgent && c.id === me.id;
-      who.innerHTML = who.hidden ? "" : onAgent ? `Testing as <b>${esc(c.name)}${c.you ? " (you)" : ""}</b>${back}` : `Signed in as <b>${esc(c.name)}</b>${back}`;
+      who.innerHTML = who.hidden ? "" : onAgent ? `Testing as <b>${esc(c.name)}${c.you ? " (you)" : ""}</b>` : c.guest ? `Browsing as a <b>guest</b> · <button type="button" class="cl-who-in">Sign in as ${esc(me.name.split(" ")[0])}</button>` : `Signed in as <b>${esc(c.name)}</b>`;
     };
     const signIn = (id) => {
       showMenu(false);
       const c = list.find((x) => x.id === id);
       if (!c || c.id === customer) return;
+      const wasGuest = customer === GUEST;
       customer = c.id; myName = c.name;
       if (onAgent) localStorage.setItem("cl.testAs", c.id);  // the bench only: the store, the cart and Orders stay as they are
       else {
@@ -534,10 +536,15 @@
       }
       mark();
       restore();
-      if (!onAgent) window.dispatchEvent(new Event("cart-changed"));  // the cart badge, Cart and Orders redraw for them
+      if (onAgent) return;
+      const redraw = () => window.dispatchEvent(new Event("cart-changed"));  // the cart badge, Cart and Orders redraw for them
+      if (!wasGuest) return redraw();
+      // A guest signs in: their cart comes along.
+      fetch("/api/cart/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customer_id: c.id }) }).then(redraw, redraw);
     };
     menu.addEventListener("click", (e) => { const b = e.target.closest("[data-as]"); if (b) signIn(b.dataset.as); });
-    who.addEventListener("click", (e) => { if (e.target.closest(".cl-who-back")) signIn(me.id); });
+    who.addEventListener("click", (e) => { if (e.target.closest(".cl-who-in")) signIn(me.id); });
+    document.addEventListener("click", (e) => { if (e.target.closest("[data-sign-in]")) signIn(me.id); });  // Checkout and Orders ask a guest to
     mark();
   }
 

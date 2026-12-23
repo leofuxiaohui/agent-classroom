@@ -30,3 +30,23 @@ def test_every_workshop_page_restores_it_after_the_xp_and_continue_cards_are_dra
     assert "side," in XP.split("return { LEVELS", 1)[1]
     page = TestClient(server.app).get("/learn/change").text
     assert "XP.lessons(); XP.draw(); XP.cont(); XP.side();" in page, "after the cards that change the sidebar's height"
+
+
+def test_the_tab_on_its_edge_hides_the_menu_on_every_workshop_page():
+    """The menu's tab (2026-12-22, a more immersive page): UAT.md rows 878 and 879, scripts/uat/side_tab.py."""
+    c = TestClient(server.app)
+    for path in ("/shop", "/units", "/learn/change", "/traces"):
+        page = c.get(path).text
+        head, body = page.split("</head>", 1)
+        assert 'localStorage.getItem("site.side")==="off"' in head, f"{path}: set before the page paints, so the menu never flashes"
+        assert 'class="side" id="side-menu"' in body and 'id="side-tab" aria-expanded="true" aria-controls="side-menu"' in body, path
+        assert body.index('id="side-menu"') < body.index("</aside>") < body.index('id="side-tab"') < body.index("<main>"), "outside the menu it hides"
+    assert "side-tab" not in c.get("/").text, "the landing page has no sidebar"
+
+
+def test_a_hidden_menu_keeps_its_scroll_and_comes_back_for_a_tour():
+    assert "if (!el.offsetWidth) return;" in SIDE, "a hidden menu's scroll is 0: saving it would lose your place"
+    css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
+    hide = 'html[data-side="off"] body:not(.touring) > .side { display: none; }'
+    assert hide in css, "a tour points at things in the menu"
+    assert css.rindex("@media", 0, css.index(hide)) == css.index("@media (min-width: 861px) {\n  html[data-side"), "a phone keeps its top bar"

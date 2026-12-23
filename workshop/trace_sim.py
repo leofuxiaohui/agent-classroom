@@ -241,9 +241,9 @@ DESCRIPTION = ("A free LLM trace viewer. Paste an OpenTelemetry, Langfuse, Phoen
                "itself span by span. Nothing you paste is sent.")
 U8, U12, U23 = "/learn/trace", "/learn/watch", "/learn/observe"
 # Learn why, under the tool as on the other tools' pages: the lessons that teach what the page shows, and the posts.
-COURSE = [(f"{U8}#one", "Unit 8, lesson 1: Inside a trace", "every step of one turn, in order, with its time"),
-          (f"{U8}#time", "Unit 8, lesson 2: Why it's slow", "the model calls take the time, the code takes almost none"),
-          (f"{U8}#why", "Unit 8, lesson 3: Debugging with traces", "find the step that went wrong, then fix that step"),
+COURSE = [(f"{U8}#one", "Unit 8, lesson 2: Inside a trace", "every step of one turn, in order, with its time"),
+          (f"{U8}#time", "Unit 8, lesson 3: Why it's slow", "the model calls take the time, the code takes almost none"),
+          (f"{U8}#why", "Unit 8, lesson 4: Debugging with traces", "find the step that went wrong, then fix that step"),
           (f"{U12}#cost", "Unit 12, lesson 2: What it costs", "a chat's real cost, read from its tokens"),
           (f"{U23}#spans", "Unit 23, lesson 1: OpenTelemetry spans", "the same trace in the standard other tools read"),
           (f"{U23}#runs", "Unit 23, lesson 5: Compare two runs", "two traces side by side show what changed")]

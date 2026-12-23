@@ -10,7 +10,7 @@
   const C = D.cases, KEY = "detective-v1", BEST = "detective-best-v1";
   const RANKS = D.ranks;  // [[points, name], ...], highest first
   const KIND = { context: "context", llm: "model call", tool: "tool", guardrail: "guardrail", error: "error" };  // the course's words (web/waterfall.js)
-  const KEYS = [  // the trace key, in the words of Unit 8's lesson 1
+  const KEYS = [  // the trace key, in the words of Unit 8's lesson 2
     ["context", "The prompt, the chat so far and the tool list, put together to send to the model."],
     ["llm", "One call to the model. It either asks for a tool or writes the answer."],
     ["tool", "Your code ran a tool the model asked for, and got a result."],

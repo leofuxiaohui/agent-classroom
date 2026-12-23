@@ -13,7 +13,7 @@ client = TestClient(server.app)
 
 def side(path: str) -> str:
     page = client.get(path).text
-    return page[page.index('<aside class="side">'):page.index("</aside>")]
+    return page[page.index('<aside class="side"'):page.index("</aside>")]
 
 
 def test_every_workshop_page_links_to_the_course_map_above_the_units():

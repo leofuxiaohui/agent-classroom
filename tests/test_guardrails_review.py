@@ -38,8 +38,8 @@ def test_a_word_the_read_defines_is_not_on_the_key_words_card():
     assert "if (defined(html, m)) continue;" in JS
     # “<b>prompt injection</b>, text that…” and “like a product review: <b>indirect prompt injection</b>”
     assert card_words(body("guardrails", "trick")) == []
-    # A word the Read only names still gets its meaning: the trace unit's first lesson keeps both (UAT row 141).
-    assert {"trace", "span"} <= {w.lower() for w in card_words(body("trace", "one"))}
+    # A word the Read only names still gets its meaning: Unit 8's Inside a trace keeps both (UAT row 141).
+    assert {"traces", "span"} <= {w.lower() for w in card_words(body("trace", "one"))}
     # A link in brackets after a word isn't a definition: “the <b>loop</b> (Unit 5, lesson 1)” keeps it.
     assert card_words('the <b>loop</b> (<a href="/learn/loop">Unit 5</a>)') == ["loop"]
     assert card_words("<b>CSAT</b> (customer satisfaction) and <b>BM25</b>, a formula") == []

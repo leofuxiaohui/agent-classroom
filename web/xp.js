@@ -344,22 +344,48 @@ window.XP = (() => {
   // top again. So it keeps its place: the scroll is saved as you leave (this tab only) and put back here, once the XP
   // card and Continue card are drawn. If you came another way (a new tab, a link in the page) and this page's own
   // link is out of sight, or under Ask Kai at the foot, it's brought to the middle. Phones use the tab bar instead.
+  // The tab on its edge (#side-tab) hides it and brings it back: <html data-side="off">, saved as site.side in this
+  // browser and set again in each page's head (page() in server.py), so the next page opens the way you left it.
   function side() {
     const el = document.querySelector(".side");
     if (!el) return;
     // Saved from the top of the menu, not of the sidebar: the Continue card above it isn't on every page. Left at
     // the very top, it starts at the top again.
     const nav = el.querySelector("nav"), top = () => nav ? nav.offsetTop : 0;
-    try { const y = sessionStorage.getItem("side.y"); if (y && y !== "top") el.scrollTop = Math.max(0, +y + top()); } catch {}
-    const here = el.querySelector('nav a[aria-current="page"]');
-    if (here && el.scrollHeight > el.clientHeight) {
-      // Seen means between the pinned top row (the brand, home) and Ask Kai at the foot.
-      const box = el.getBoundingClientRect(), r = here.getBoundingClientRect();
-      const head = Math.max(box.top, el.querySelector(".side-top")?.getBoundingClientRect().bottom ?? box.top);
-      const foot = Math.min(box.bottom, el.querySelector(".kai-ask")?.getBoundingClientRect().top ?? box.bottom);
-      if (r.top < head || r.bottom > foot) el.scrollTop += r.top - head - (foot - head - r.height) / 2;
-    }
-    addEventListener("pagehide", () => { try { sessionStorage.setItem("side.y", el.scrollTop < 1 ? "top" : Math.round(el.scrollTop - top())); } catch {} });
+    const place = () => {
+      try { const y = sessionStorage.getItem("side.y"); if (y && y !== "top") el.scrollTop = Math.max(0, +y + top()); } catch {}
+      const here = el.querySelector('nav a[aria-current="page"]');
+      if (here && el.scrollHeight > el.clientHeight) {
+        // Seen means between the pinned top row (the brand, home) and Ask Kai at the foot.
+        const box = el.getBoundingClientRect(), r = here.getBoundingClientRect();
+        const head = Math.max(box.top, el.querySelector(".side-top")?.getBoundingClientRect().bottom ?? box.top);
+        const foot = Math.min(box.bottom, el.querySelector(".kai-ask")?.getBoundingClientRect().top ?? box.bottom);
+        if (r.top < head || r.bottom > foot) el.scrollTop += r.top - head - (foot - head - r.height) / 2;
+      }
+    };
+    const keep = () => {
+      if (!el.offsetWidth) return;  // hidden: it has no scroll to save, so the place it had stays saved
+      try { sessionStorage.setItem("side.y", el.scrollTop < 1 ? "top" : Math.round(el.scrollTop - top())); } catch {}
+    };
+    place();
+    addEventListener("pagehide", keep);
+
+    const tab = document.getElementById("side-tab"), root = document.documentElement;
+    if (!tab) return;
+    const isOff = () => root.dataset.side === "off";
+    const say = () => { tab.setAttribute("aria-expanded", String(!isOff())); tab.title = isOff() ? "Show the menu" : "Hide the menu"; };
+    const set = (off) => {
+      if (off === isOff()) return;
+      if (off) { keep(); root.dataset.side = "off"; } else { delete root.dataset.side; place(); }
+      say();
+      dispatchEvent(new Event("resize"));  // the page is wider or narrower: charts and cards that measure it draw again
+    };
+    say();
+    tab.addEventListener("click", () => {
+      set(!isOff());
+      try { if (isOff()) localStorage.setItem("site.side", "off"); else localStorage.removeItem("site.side"); } catch {}
+    });
+    addEventListener("storage", (e) => { if (e.key === "site.side") set(e.newValue === "off"); });
   }
   return { LEVELS, total, level, earn, draw, lessons, cont, next, later, count, streak, levelUp, badgeUp, rain, rainOnce, side, has: (key) => key in read() };
 })();

@@ -61,13 +61,13 @@ flowchart LR
 
 | Path | What it covers | Time |
 |---|---|---|
-| ★ **Core path** | Unit 0, a few starred lessons from Units 1 to 6, the Agent page, Unit 8's first lesson, then Units 9 and 15 | about 2 hours |
+| ★ **Core path** | Unit 0, a few starred lessons from Units 1 to 6, the Agent page, Unit 8's first two lessons, then Units 9 and 15 | about 2 hours |
 | **Basic certificate** | Units 0 to 15, in the browser | about 5½ hours |
 | **Advanced certificate** | all 25 units, Units 16 to 24 in the code | about 11 hours |
 
 Each lesson is the same four blocks: read a short scene, try it on the live agent, read the takeaway, answer a quick check. Some lessons ask for your own work, in the store or in the code; a **Your work** box checks it and earns a badge, and many add an optional coding [challenge](challenges/README.md). [WORKSHOP.md](WORKSHOP.md) is the reading for the two code units, 16 and 17.
 
-Short on time? Take the ★ core path, about 2 hours: Unit 0, a few starred lessons from Units 1 to 6, the Agent page, Unit 8's first lesson, then Units 9 and 15.
+Short on time? Take the ★ core path, about 2 hours: Unit 0, a few starred lessons from Units 1 to 6, the Agent page, Unit 8's first two lessons, then Units 9 and 15.
 
 ## Quick start (about 5 minutes)
 

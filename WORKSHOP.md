@@ -2,7 +2,7 @@
 
 Copper Pot is a small, made-up home & kitchen store. **Penny** is the store's new AI agent, and you're the new hire on the support team who has to get her ready for launch night. **Kai**, your coach, opens each unit and answers your questions on every page.
 
-The course lives on the site. Units 0 to 15 take about 5½ hours, and with the nine Advanced units the whole course is about 11 hours, at your own pace. Short on time? Take the ★ **core path**, about 2 hours: Unit 0, a few starred lessons from Units 1 to 6, the Agent page, Unit 8's first lesson, then Units 9 and 15. Each unit's Intro stars its lessons on the path.
+The course lives on the site. Units 0 to 15 take about 5½ hours, and with the nine Advanced units the whole course is about 11 hours, at your own pace. Short on time? Take the ★ **core path**, about 2 hours: Unit 0, a few starred lessons from Units 1 to 6, the Agent page, Unit 8's first two lessons, then Units 9 and 15. Each unit's Intro stars its lessons on the path.
 
 This file is the reading for the two Advanced units that happen in your editor and terminal: **Unit 16, Penny's code** (/learn/fix) and **Unit 17, Tests and CI** (/learn/prove). Each section below matches a lesson. The lesson on the site has the short version, a Try it and a quick check; this file has the long version, with every number we measured.
 

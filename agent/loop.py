@@ -62,6 +62,18 @@ def fill(template: str, values: dict) -> str:
     return re.sub(r"\{(\w+)\}", lambda m: str(values.get(m[1], m[0])), template)
 
 
+# Added to the prompt for a guest. The tools are what keep accounts closed (guardrails.ACCOUNT_TOOLS); this only tells
+# her what to say about it.
+GUEST_NOTE = """
+
+## This customer is a guest
+- They haven't signed in, so you don't know who they are, and you have no tool for orders, returns or store credit.
+- Help as usual with products, stock, shipping, the return and warranty rules, care, and their cart. Don't bring up signing in for those.
+- When they ask about their own order, a return, a credit or their account, say they need to sign in first: open the ··· menu at the top of this chat and pick a name under **Sign in as**. If part of the question is general, answer that part too. Don't hand it off just because they're a guest.
+- Never ask a guest for a name, an email or an order number to find an order: typing one isn't signing in.
+- If they ask who they are, say they're browsing as a guest, then what the demo line above says."""
+
+
 def system_prompt(customer: dict, switches: Switches) -> str:
     if not switches.instructions:  # the "bare prompt" switch (Instructions off)
         return f"You are a helpful service agent for {business.load()['name']}."
@@ -71,6 +83,9 @@ def system_prompt(customer: dict, switches: Switches) -> str:
     if switches.skills:  # Unit 22: the skills' lines wait in agent/skills/; the prompt lists only their names
         found = skills.load()
         text = skills.without(text, found) + skills.catalog(found)
+    if not guardrails.signed_in(customer):
+        text = text.replace("{customer_name} (signed in)", "a guest (not signed in)")
+        return text.format(**prompt_values({**customer, "name": "a guest"})) + GUEST_NOTE
     return text.format(**prompt_values(customer))
 
 
@@ -129,7 +144,7 @@ def run_turn(conversation_id: str, customer_id: str, history: list[dict], messag
         return _finish(ctx, reply, "safety_handoff")
 
     # 3. The loop: the model answers or asks for tools; we run them and feed results back.
-    available = tools.available(switches, channel)
+    available = tools.available(switches, channel, guest=not guardrails.signed_in(customer))
     schemas = [schema for _, schema in available.values()]
     system = system_prompt(customer, switches) + voice.prompt_note(channel)  # voice: short, nothing to look at
     on_page = tools.page_note(page) if switches.page_context else ""  # "The customer is looking at: ..."

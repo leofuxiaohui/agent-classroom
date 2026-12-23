@@ -360,7 +360,7 @@
       .map((o) => orderCard(o, { current: o.id === t.order_id })).join("");
     const html = `
       <div class="hd-person">${face(p?.name || t.customer_name)}
-        <div><b>${esc(p?.name || t.customer_name)}</b><div class="hd-sub">${esc(p?.email || "")} · ${esc(t.customer_id)}</div></div></div>
+        <div><b>${esc(p?.name || t.customer_name)}</b><div class="hd-sub">${p?.guest ? "Not signed in" : `${esc(p?.email || "")} · ${esc(t.customer_id)}`}</div></div></div>
       <div class="hd-links"><a href="/crm#${esc(t.customer_id)}">${icon("card")} Open in CRM</a>${t.trace_id ? `<a href="/traces#${esc(t.trace_id)}">${icon("trace")} Trace of the hand-off</a>
         <a href="/review?trace=${esc(t.trace_id)}">${icon("tests")} Turn into an eval case</a>` : ""}</div>
       <h4>${icon("plan")} ${esc(BOT)}'s hand-off</h4>

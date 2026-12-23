@@ -1648,7 +1648,7 @@ def test_penny_shrinks_to_one_row_once_you_scroll_into_the_chat():
 def test_the_stores_chat_signs_in_as_another_customer_and_the_store_follows(api):
     """Penny's ··· menu on the store has Sign in as: every customer, you first. Picking one makes the store theirs
     (cl.customer, which the cart and Orders read, and their own chat), kept in cl.as until you go back. A chip says
-    who you are while it isn't you, with Back to Riley. The Agent page keeps the store's sign-in as it is: its Test as is
+    who you are while it isn't you, with no Back to Riley: the menu does that (the owner, 2026-12-22). The Agent page keeps the store's sign-in as it is: its Test as is
     the same list, for the bench only."""
     widget = (ROOT / "web" / "widget.js").read_text(encoding="utf-8")
     cart = (ROOT / "web" / "cart.js").read_text(encoding="utf-8")
@@ -1659,10 +1659,15 @@ def test_the_stores_chat_signs_in_as_another_customer_and_the_store_follows(api)
     assert '${onAgent ? "Test as" : "Sign in as"}</p>' in menu and 'data-as="${esc(c.id)}"' in menu and '(you)' in menu and "aria-pressed" in menu
     assert 'localStorage.setItem("cl.customer", c.id)' in menu and "restore();" in menu and 'new Event("cart-changed")' in menu
     assert 'localStorage.removeItem("cl.as")' in menu and 'localStorage.setItem("cl.as", c.id)' in menu
-    assert "who.hidden = !onAgent && c.id === me.id;" in menu and "Signed in as <b>" in menu and "Back to ${esc(me.name.split(\" \")[0])}" in menu
+    assert "who.hidden = !onAgent && c.id === me.id;" in menu and "Signed in as <b>" in menu and "Back to" not in menu
     assert 'Signed in as ${p.you ? "you, " : ""}<b>' in cart
     people = api.get("/api/customers").json()
-    assert people[0]["you"] and [p["id"] for p in people][1:] == ["cust_maya", "cust_jordan", "cust_sam"]
+    assert people[0]["you"] and [p["id"] for p in people][1:] == ["cust_maya", "cust_jordan", "cust_sam", "guest"]
+    assert people[-1]["guest"] and people[-1]["orders"] == []  # Guest is last: not signed in (tests/test_guest.py)
+    assert api.get("/api/orders", params={"customer_id": "guest"}).json()["guest"]
+    assert api.get("/api/checkout", params={"customer_id": "guest"}).json()["guest"]
+    assert api.post("/api/checkout", json={"customer_id": "guest"}).json()["placed"] is False
+    assert "data-sign-in" in cart and "[data-sign-in]" in widget and "/api/cart/claim" in widget
     sam = api.get("/api/orders", params={"customer_id": "cust_sam"}).json()
     assert sam["name"] == "Sam Patel" and not sam.get("you") and [o["id"] for o in sam["orders"]] == ["CP-1003", "CP-1005"]
 
@@ -1755,7 +1760,7 @@ def test_the_uat_browser_never_speaks_out_loud():
 def test_the_benchs_test_as_is_the_stores_menu_list_for_the_bench_only():
     """On the Agent page Test as is in Penny's ··· menu, the same list as the store's Sign in as (no dropdown under her
     name). It keeps its own pick (cl.testAs): the store's sign-in, the cart and Orders don't follow. The chip always
-    says who you're testing as, with Back to Riley when it isn't you. UAT row 23 (scripts/uat/test_as_menu.py)."""
+    says who you're testing as. UAT row 23 (scripts/uat/test_as_menu.py)."""
     widget = (ROOT / "web" / "widget.js").read_text(encoding="utf-8")
     css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
     assert "<label>Test as <select>" not in widget and ".cl-who select" not in css
@@ -1763,8 +1768,8 @@ def test_the_benchs_test_as_is_the_stores_menu_list_for_the_bench_only():
     assert 'if (onAgent) localStorage.setItem("cl.testAs", c.id);' in menu
     bench = menu.split('if (onAgent) localStorage.setItem("cl.testAs", c.id);')[1].split("else {")[0]
     assert "cl.customer" not in bench and "cl.as" not in bench
-    assert 'if (!onAgent) window.dispatchEvent(new Event("cart-changed"))' in menu
-    assert 'Testing as <b>${esc(c.name)}${c.you ? " (you)" : ""}</b>${back}' in menu
+    assert "if (onAgent) return;" in menu and menu.index("if (onAgent) return;") < menu.index('window.dispatchEvent(new Event("cart-changed"))')
+    assert 'Testing as <b>${esc(c.name)}${c.you ? " (you)" : ""}</b>`' in menu
 
 
 def test_the_bench_says_what_test_mode_is_in_its_badge_tip():

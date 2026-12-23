@@ -66,10 +66,10 @@ GROW = [("fix", "Penny's code"), ("prove", "Tests and CI"), ("host", "Deploy"),
 OPTIONAL = {k for k, _ in GROW}
 # The ★ core path, about 2 hours, for someone short on time: the lessons that hold the course's big ideas. "all" is
 # the whole unit; a list is lesson numbers, from 1. The sidebar link carries it (data-core), so a unit's Intro can
-# star its lessons, and Learn stars the units. tests/test_core_path.py times it. Unit 8's first lesson is on it because
+# star its lessons, and Learn stars the units. tests/test_core_path.py times it. Unit 8's first two lessons are on it because
 # Unit 9 (all on it) reads Penny's traces and leans on what a trace is (COURSE_SOP G18).
 CORE = {"plan": "all", "prompt": [1], "memory": [1], "knowledge": [1], "tools": [1, 2, 5], "loop": [1], "guardrails": [1, 4, 5],
-        "agent": "all", "trace": [1], "errors": "all", "value": "all"}
+        "agent": "all", "trace": [1, 2], "errors": "all", "value": "all"}
 UNITS = PLAN + LESSONS + AFTER_LAUNCH + LAUNCH + GROW  # every unit with a page in web/learn/, in order (the Agent page, Unit 7, has its own)
 # The sidebar groups that hold the units (server.py's NAV), with the short key the Path and landing page use.
 UNIT_GROUPS = {"Plan": "plan", "Build": "build", "Pilot": "run",

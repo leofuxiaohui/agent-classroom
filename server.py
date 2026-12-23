@@ -394,8 +394,10 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
     nav = "".join(f"<h2>{group}</h2>" + "".join(link(h, label) for h, label in items) for group, items in NAV)
     # Light or dark (web/skin.js; light, Cream paper, unless you pressed the moon), set before anything paints.
     # The Dark look's turned colors for style.css (workshop/dark.py) load before skins.css, so skins.css has the last word.
+    # The menu you hid (the tab on its edge, XP.side in web/xp.js) stays hidden on the next page, set here too.
     script = ('<script>(()=>{let s;try{s=localStorage.getItem("site.skin")}catch{}'
               'document.documentElement.dataset.skin=s==="dark"?"dark":"paper"})()</script>'
+              '<script>try{if(localStorage.getItem("site.side")==="off")document.documentElement.dataset.side="off"}catch{}</script>'
               f'<link rel="stylesheet" href="{_dark_href()}"><link rel="stylesheet" href="{_dark_href("skins.css")}">')
     script += f'<script src="{asset("faces.js")}"></script>'  # face(): the same picture for a person on every page
     script += f'<script src="{asset("icons.js")}"></script>'  # icon(): the drawn icons for labels, in place of emoji
@@ -434,13 +436,14 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>{html.escape(title)} · {store if active == "/shop" else APP_NAME}</title>{meta}
 {SHOP_ICON if active == "/shop" else seo.FAVICON}{SSR}<link rel="stylesheet" href="{asset("style.css")}">{script}{telemetry.tags()}{PREFETCH}</head><body class="{body_class}">
-<aside class="side"><div class="side-top"><a class="side-brand" href="/" title="Home">{APP_NAME}</a>
+<aside class="side" id="side-menu"><div class="side-top"><a class="side-brand" href="/" title="Home">{APP_NAME}</a>
 <button type="button" class="side-look" id="look-open" aria-pressed="false" title="Dark look"><svg viewBox="0 0 24 24" aria-hidden="true">{_ICON["look"]}</svg><span class="sr">Dark look</span></button></div>
 <a class="side-xp" id="side-xp" href="/you" title="Your progress"></a>
 <div class="side-acct" id="side-acct" hidden></div>
 <div id="side-cont" hidden></div>
 <nav aria-label="Workshop">{nav}</nav>
 {coach}</aside>
+<button type="button" class="side-tab" id="side-tab" aria-expanded="true" aria-controls="side-menu" aria-label="Menu" title="Hide the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
 <main>{seg}{body}</main>
 {bar}
 <script>XP.lessons(); XP.draw(); XP.cont(); XP.side();</script>
@@ -781,11 +784,19 @@ def cart_quantity(body: CartLineIn):
 def checkout_quote(customer_id: str):
     """What checkout would charge: worked out by tools.quote from the catalog and business.yaml, never by the page."""
     _known(customer_id)
-    return {"customer": tools.customer(customer_id)["name"], **tools.quote(customer_id)}
+    person = tools.customer(customer_id)
+    return {"customer": person["name"], "guest": not guardrails.signed_in(person), **tools.quote(customer_id)}
 
 
 class CheckoutIn(BaseModel):
     customer_id: str
+
+
+@app.post("/api/cart/claim")
+def cart_claim(body: CheckoutIn):
+    """A guest signed in as this customer: the guest's cart becomes theirs."""
+    _known(body.customer_id)
+    return tools.take_guest_cart(body.customer_id)
 
 
 @app.post("/api/checkout")
@@ -1824,7 +1835,9 @@ def chat_updates(conversation_id: str, customer_id: str, since: int = 0):
 
 @app.get("/api/customers")
 def list_customers():
-    return [{**c, "orders": [o["id"] for o in tools.orders() if o["customer_id"] == c["id"]]} for c in tools.customers()]
+    """Who the chat can serve: every customer, then a guest, who isn't signed in."""
+    return [{**c, "orders": [o["id"] for o in tools.orders() if o["customer_id"] == c["id"]]}
+            for c in [*tools.customers(), tools.GUEST]]
 
 
 @app.get("/api/customers/{customer_id}/profile")
@@ -2147,7 +2160,7 @@ def get_trace(trace_id: str):
 
 @app.get("/api/tickets")
 def list_tickets():
-    names = {c["id"]: c["name"] for c in tools.customers()}
+    names = {c["id"]: c["name"] for c in [*tools.customers(), tools.GUEST]}
     return [{**t, "customer_name": names.get(t["customer_id"], t["customer_id"])} for t in tools.tickets()]
 
 
@@ -2217,7 +2230,7 @@ def reopen_ticket(ticket_id: str, body: ClaimIn):
 @app.get("/api/credits")
 def list_credits():
     """Every credit, newest first, and the limit the code approves up to on its own."""
-    names = {c["id"]: c["name"] for c in tools.customers()}
+    names = {c["id"]: c["name"] for c in [*tools.customers(), tools.GUEST]}
     return {"limit": business.get("credits")["auto_approve_up_to"],
             "credits": [{**c, "customer_name": names.get(c["customer_id"], c["customer_id"])} for c in helpdesk.credits()]}
 

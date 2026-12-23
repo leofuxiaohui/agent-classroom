@@ -227,7 +227,7 @@ body.kai-open #cl-hello { display: none; }
 .cl-as small { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .cl-as button[aria-pressed="true"] { font-weight: 600; }
 .cl-as button[aria-pressed="true"]::before { content: "\2713"; position: absolute; left: 11px; color: var(--brand); font-weight: 700; }
-.cl-who-back { border: 0; padding: 0; background: none; font: inherit; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.cl-who-in { border: 0; padding: 0; background: none; font: inherit; font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .cl-who { position: relative; display: block; width: fit-content; max-width: calc(100% - 32px); margin: 0 auto 10px; padding: 4px 12px; border-radius: 999px; background: rgba(255, 255, 255, .9); box-shadow: 0 2px 12px rgba(20, 33, 61, .1); font-size: 12px; color: var(--muted); text-align: center; pointer-events: auto; }
 .cl-who[hidden] { display: none; }
 .cl-log { flex: 1; overflow-y: auto; padding: calc(var(--cl-top, 170px) + 10px) 16px 18px; scroll-padding-top: var(--cl-top, 170px); display: flex; flex-direction: column; gap: 4px; }
@@ -1125,6 +1125,23 @@ body { display: grid; grid-template-columns: 216px minmax(0, 1fr); min-height: 1
 .side nav a[aria-current="page"] small { color: #b8c2d6; }
 main { width: 100%; }
 .hd { height: calc(100vh - 250px); }
+/* The tab on the sidebar's edge hides it, so the page has the whole window, and brings it back (XP.side in web/xp.js;
+   saved as site.side, set as <html data-side="off"> before the page paints). It sits inside main's 32px side padding, so
+   it never covers a word. A tour points at things in the sidebar, so the sidebar is back while one is open. */
+.side-tab { position: fixed; left: 216px; top: 18px; z-index: 20; display: grid; place-items: center; width: 22px; height: 44px; padding: 0; border: 1.5px solid #d8cdb6; border-left: 0; border-radius: 0 10px 10px 0; background: #fffdf8; color: #4a4a55; cursor: pointer; }
+.side-tab svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.side-tab:hover { background: #f3ead6; color: #1f1f27; }
+.side-tab:focus-visible { outline: 2px solid #0d7c6d; outline-offset: 2px; }
+@media (pointer: coarse) { .side-tab::after { content: ""; position: absolute; inset: 0 -14px 0 -8px; } }  /* a 44-point tap, drawn at 22 */
+@media (min-width: 861px) {
+  html[data-side="off"] body:not(.touring) { grid-template-columns: minmax(0, 1fr); }
+  html[data-side="off"] body:not(.touring) > .side { display: none; }
+  html[data-side="off"] .side-tab { left: 0; }
+  html[data-side="off"] .side-tab svg { transform: scaleX(-1); }
+  html[data-side="off"] body.touring > .side-tab { display: none; }
+}
+@media (max-width: 860px) { .side-tab { display: none; } }  /* a phone has the tab bar */
+@media print { .side-tab { display: none; } }
 @media (max-width: 860px) {
   body { display: block; }
   /* A top bar: the brand and Kai's button on one row, the menu under them on its own row, scrolling sideways. */
@@ -2100,7 +2117,7 @@ a.tm-lesson { white-space: nowrap; }
 .wf-row:hover, .wf-row.open { background: #f6f8fa; }
 .wf-row:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 .wf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 8px; }
-.wf-hint { display: block; font-size: 12px; color: var(--muted); white-space: normal; line-height: 1.25; margin: 0 0 3px; }  /* Unit 8 Lesson 1: what the row did */
+.wf-hint { display: block; font-size: 12px; color: var(--muted); white-space: normal; line-height: 1.25; margin: 0 0 3px; }  /* Unit 8 Lesson 2: what the row did */
 .wf-kind { display: inline-block; min-width: 74px; margin-right: 6px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
 .wf-track { position: relative; height: 28px; }
 .wf-track i { position: absolute; top: 8px; height: 12px; border-radius: 3px; background: #94a3b8; min-width: 3px; }
@@ -2214,7 +2231,7 @@ svg.mn-chart .ann.bad { fill: var(--bad-text, var(--bad)); }
 /* ---- Lesson 8, Read a trace (.rt-) ---- */
 .rt-detail { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: #fff; margin: 6px 0 10px; font-size: 14px; }
 .rt-detail p { margin: 6px 0; } .rt-head .wf-kind { margin-right: 4px; }
-.rt-none { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); line-height: 1.3; }  /* Unit 8 Lesson 1: why a tool's inputs are {} */
+.rt-none { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); line-height: 1.3; }  /* Unit 8 Lesson 2: why a tool's inputs are {} */
 .rt-detail .ls-facts.rt-five { grid-template-columns: repeat(5, minmax(0, 1fr)); } .rt-five dd { overflow-wrap: anywhere; }
 .rt-hint { margin: 2px 0 6px; }
 /* Lesson 2: Maya's whole chat, a row per model call (its time) and one row for the code between two calls */

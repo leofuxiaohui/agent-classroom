@@ -12,6 +12,10 @@
     <div><h2>Your cart is empty</h2><p>${line}</p>
     <p class="cart-empty-btns"><a class="shop-btn" href="/shop#shop">Browse the shop</a>
     <button type="button" class="cart-ask" data-ask="${esc(ASK_ADD)}" title="Asks ${esc(bot)} in the chat">Ask ${esc(bot)} to add one</button></p></div></div>`;
+  // A guest on a page that needs an account: Sign in makes them you (widget.js handles data-sign-in).
+  const signInCard = (bot, line) => `<div class="cart-empty"><div><h2>Sign in first</h2><p>${line}</p>
+    <p class="cart-empty-btns"><button type="button" class="shop-btn" data-sign-in>Sign in</button>
+    <span>or pick a name in ${esc(bot)}'s ··· menu</span></p></div></div>`;
   const money = (n) => `$${Number(n).toFixed(2)}`;
   const who = () => localStorage.getItem("cl.customer") || "cust_you";
   const post = async (url, body) => (await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
@@ -90,6 +94,7 @@
         box.innerHTML = emptyCard(bot, "There's nothing to check out yet. Add something first, then come back here.");
         return;
       }
+      if (q.guest) { box.innerHTML = signInCard(bot, "An order needs an account to ship to. Your cart comes with you."); return; }
       const lines = q.lines.map((l) => `<li><span>${l.quantity} × ${esc(l.product)}${l.option ? `<small>${esc(l.option)}</small>` : ""}</span>
         <b>${money(l.quantity * l.price)}</b></li>`).join("");
       box.innerHTML = `${demoNote}<div class="co-grid"><section><h2 class="pp-h">Ships to</h2>
@@ -174,6 +179,7 @@
         <a class="shop-btn ghost" href="/orders">All your orders</a></p></div>`;
     };
     const draw = (p) => {
+      if (p.guest) { list.innerHTML = signInCard(bot, "You're browsing as a guest, so there are no orders to show."); return; }
       if (one) return drawOne(p);
       const rows = p.orders.slice().reverse().map((o) => { const [label, ask] = next(o);
         return `<li><div><b>${esc(o.id)}</b> ${esc(o.item)}${o.variant ? ` <small>${esc(o.variant)}</small>` : ""}

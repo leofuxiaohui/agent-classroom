@@ -315,7 +315,7 @@
       live.textContent = "";
       if (before?.moved) { scrollTo(before.x, before.y); if (side) side.scrollTop = before.side; if (nav) nav.scrollLeft = before.nav; }
       // back where you started it (the button, or Kai's button for Ask Kai's row); after opening by itself, the button
-      const to = back && back !== document.body && back.isConnected && back.getClientRects().length ? back : open;
+      const to = back && back !== document.body && back.isConnected && back.getClientRects().length ? back : open?.getClientRects().length ? open : $("#side-tab") || open;  // the button hides with the menu
       if (focus) to?.focus({ preventScroll: true });
     }
     localStorage.setItem(PAGE ? PAGE.key : "tour.store", "1");
