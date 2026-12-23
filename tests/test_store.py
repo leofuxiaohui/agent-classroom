@@ -247,13 +247,12 @@ print(json.dumps({
     "on_disk": (STORE.live / "helpdesk.json").exists(),
     "own_store": ['class="crm own-store' in crm, 'class="desk own-store' in desk],
     "practice": 'window.OWN_ORDER = "JP-2001"' in desk,
-    "locked": "Unit 6</small>" in desk,
     "credits": api.get("/api/credits").json(),
     "find": "order (JP-2001)" in crm and "__ORDER__" not in crm and "CP-1004" not in crm,
 }))
 """, str(store)))
     assert got == {"before": [], "after": ["Ava Brooks"], "crm_tickets": 1, "one_folder": True, "on_disk": True,
-                   "own_store": [True, True], "practice": True, "locked": False, "credits": {"limit": 0, "credits": []}, "find": True}
+                   "own_store": [True, True], "practice": True, "credits": {"limit": 0, "credits": []}, "find": True}
 
 
 def test_a_new_store_never_copies_the_starters_tickets(tmp_path, monkeypatch):

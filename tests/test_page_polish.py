@@ -37,15 +37,6 @@ def test_no_page_still_counts_13_units():
             assert not re.search(r"(Unit|unit) \$?\{?\w*\}? ?of 13\b|\d+ of 13 units", f.read_text(encoding="utf-8")), f
 
 
-def test_the_gate_card_shows_how_far_you_are_and_hides_the_page_behind_it():
-    xp, css = read("xp.js"), read("style.css")
-    assert "later-bar" in xp and "units done" in xp and "more to open it" in xp
-    assert "inert" in xp  # the blurred page behind the card can't be tabbed into
-    # The card's styles are only for the gate: Progress uses "later" on its evals box too.
-    assert re.search(r"^main > \.later \{ position: absolute", css, re.M)
-    assert not re.search(r"^\.later \{", css, re.M)
-
-
 def test_the_tour_can_be_skipped_and_kai_waits_before_he_says_hello():
     tour, kai = read("tour.js"), read("kai.js")
     assert "Skip tour" in tour and "tour-quiet" in tour

@@ -75,7 +75,6 @@ figures:
     shot: monitor-days
     page: /monitor
     sel: "section.panel:has(#days)"
-    click: ["text=Look around anyway"]
     title: Penny's pilot week, day by day, on the course's Monitor page
     alt: "The Monitor page's Day by day table for Penny's pilot week, Monday 16 to Sunday 22 November. Its rows are health (model errors, p50 and p95 time per turn), cost (tokens per turn) and quality (code-check flags, hand-offs). Wednesday's 19% model errors and the code-check flags from Tuesday to Saturday are shaded red. On a phone each day is a card that opens to the same numbers."
     caption: "Every number comes from the traces, with no model call. Red is a number over its alert line: Wednesday's outage, and a code-check flag on five of the seven days."

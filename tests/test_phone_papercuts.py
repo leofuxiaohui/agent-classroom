@@ -44,9 +44,3 @@ def test_the_home_chat_boxes_have_one_round_focus_ring():
     assert ".ld .ld-box input:focus-visible { outline: 0; }" in page
     assert ".ld-box:has(> input:focus-visible) { outline: 3px solid #1c83c7; outline-offset: 2px; }" in page
     assert ".ld-box:focus-within { border-color: var(--brand); }" in page, "the pale #99d5cf ring was too faint on cream to show focus"
-
-
-def test_the_lock_cards_button_opens_the_unit_it_waits_for():
-    later = read("xp.js").split("function later(", 1)[1].split("\n  }\n", 1)[0]
-    assert 'const need = units.slice(0, units.indexOf(a) + 1).find((el) => !seen(el.dataset.lesson) && !el.hasAttribute("data-optional"));' in later
-    assert 'if (need && (!go || go.page !== need.getAttribute("href")))' in later

@@ -216,10 +216,9 @@ def test_skin_text_is_readable():
 
 
 def test_every_card_gets_the_skin_lines():
-    """The Progress page's cards and the "Opens after ..." card once kept the old 1px gray border in every skin,
-    the only cards that did."""
-    for skin, sel in (("", ".me"), ("", "main > .later"), ("", ".me-tile"), ("", ".sc-day"), ("", ".sc-story"),
-                      ('="dark"', ".me"), ('="dark"', "main > .later"), ('="dark"', ".sc-day")):
+    """The Progress page's cards once kept the old 1px gray border in every skin, the only cards that did."""
+    for skin, sel in (("", ".me"), ("", ".me-tile"), ("", ".sc-day"), ("", ".sc-story"),
+                      ('="dark"', ".me"), ('="dark"', ".sc-day")):
         assert re.search(r":where\(\[data-skin%s\]\) %s[ ,{]" % (re.escape(skin), re.escape(sel)), CSS), (skin, sel)
 
 

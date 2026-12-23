@@ -193,7 +193,7 @@ def _press(meta: dict, units: dict) -> dict | None:
     """What a post's Try box and its Learn by doing link open: the lesson the post names (`lesson:`, a lesson of its first
     unit), else its `course:` lesson, else its first unit. A reader who came to do the thing lands on it, not on the
     unit's first page (BLOG_SOP T6; big proposal 8, the owner's go, 2026-12-13). The Agent page has no lessons, so it
-    opens past its lock card instead (`?from=blog`, read by XP.later in web/xp.js)."""
+    opens at its top."""
     if meta.get("lesson"):
         unit, lesson = meta["unit_list"][0][0], meta["lesson"]
     elif meta.get("course"):
@@ -204,7 +204,7 @@ def _press(meta: dict, units: dict) -> dict | None:
         return None
     n, name = units[unit]
     if unit == "agent":
-        return {"unit": unit, "n": n, "name": name, "lesson": None, "href": "/agent?from=blog", "label": f"Open Unit {n}: {name}"}
+        return {"unit": unit, "n": n, "name": name, "lesson": None, "href": "/agent", "label": f"Open Unit {n}: {name}"}
     if not lesson:
         return {"unit": unit, "n": n, "name": name, "lesson": None, "href": f"/learn/{unit}", "label": f"Open Unit {n}: {name}"}
     ids = [lid for lid, _, _ in lessons(unit)]
@@ -2327,10 +2327,6 @@ def _unit_chips(p: dict) -> str:
         f'<a href="{"/agent" if k == "agent" else f"/learn/{k}"}">Unit {n} · {html.escape(name)}</a>' for k, n, name in p["unit_list"]) + "</div>"
 
 
-# The pages that open on a "you get here later" card (XP.later): a link from a post opens them past it, because the
-# reader came to see what the post shows (BLOG_SOP T6, 2026-12-13).
-LOCKED = re.compile(r'href="(/agent|/review|/monitor|/desk)(#[\w-]+)?"')
-
 
 SHARE_JS = (ROOT / "web" / "share.js").read_text(encoding="utf-8")  # the menu and the phone's share sheet, inlined
 _UP = ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" '
@@ -2439,7 +2435,6 @@ def render_post(p: dict, base: str) -> str:
     body = _leads(_track_body(p) if p.get("track") else _tables(_md(_figures(p, _asides(p["body"])))))
     body = re.sub(r"<code>([^<]*)</code>(?=[.,;:!?)])", r'<code class="bl-tight">\1</code>', body)  # no gap before a stop
     body = _file_links(body)
-    body = LOCKED.sub(r'href="\1?from=blog\2"', body)  # a page the course gets to later opens past its lock card (T6)
     toc_side, toc_in = _toc(body, bool(p.get("faq")))
     body, pops = _terms(body, p["title"])
     body = _hashes(body)

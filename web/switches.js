@@ -88,12 +88,12 @@
       + `<p><button type="button" data-sw-reset>Reset to finished agent</button></p>`;
   }
 
-  // /agent#sw-<switch>, from a lesson: bring that row into view and light it for a moment. Again after "Look around
-  // anyway" on a page that isn't open yet (web/xp.js scrolls to the top), and when the hash changes.
+  // /agent#sw-<switch>, from a lesson: bring that row into view and light it for a moment, and again when the
+  // hash changes.
   function goTo() {
     const id = location.hash === "#sw-prompt" ? "sw-instructions" : location.hash.slice(1);  // both live in the Prompt row
     const row = /^#sw-\w+$/.test(location.hash) && document.getElementById(id);
-    if (!row || row.closest(".is-later")) return;
+    if (!row) return;
     const fold = row.closest("details.sw-more"); if (fold) fold.open = true;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     row.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
@@ -101,7 +101,6 @@
     row.tabIndex = -1; row.focus({ preventScroll: true });  // the row, not its control: a phone would open its keyboard
   }
   window.addEventListener("hashchange", goTo);
-  document.addEventListener("click", (e) => { if (e.target.closest("#later-peek")) setTimeout(goTo, 50); });
 
   let first = true;
   function draw(cfg) {

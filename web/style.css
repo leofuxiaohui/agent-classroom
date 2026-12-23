@@ -2431,7 +2431,6 @@ svg.mn-chart .ann.bad { fill: var(--bad-text, var(--bad)); }
 #bench > #cl-panel #cl-close, #bench > #cl-panel #cl-expand { display: none; }
 .cl-stamp-trace { margin-left: -4px; color: var(--brand); font-weight: 600; text-decoration: none; } .cl-stamp-trace:hover { text-decoration: underline; }
 .cl-stamp-trace::before { content: "·"; margin-right: 6px; color: var(--muted); font-weight: 400; }
-main.is-later .ag-bench { display: none; }  /* locked: no Penny behind the card (it points to the Website) */
 @container (min-width: 900px) {
   .ag-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 22px; align-items: start; }
   .ag-bench { position: sticky; top: 16px; margin-top: 28px; height: min(760px, calc(100dvh - 32px)); }
@@ -2464,7 +2463,6 @@ main.is-later .ag-bench { display: none; }  /* locked: no Penny behind the card 
   .bench-fab .face { width: 40px; height: 40px; box-shadow: 0 0 0 2px #fff; }
   .bench-fab > span:not(.face) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .bench-fab.near { opacity: 0; transform: translateY(12px); pointer-events: none; }
-  body:has(main.is-later) .bench-fab { display: none; }
   body.agent main { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
 }
 @media (min-width: 521px) { .bench-fab { display: none; } }
@@ -3100,32 +3098,6 @@ html.sheet-full body { background: var(--card); }
   .sc-detail .sc-cmd { display: block; width: fit-content; max-width: 100%; margin-top: 4px; padding: 5px 8px; white-space: nowrap; overflow-x: auto; overflow-wrap: normal; scrollbar-width: none; }
 }
 
-/* A page the course gets to later (XP.later in web/xp.js): one card over the page itself, which stays behind it
-   blurred, faded and out of reach (inert), until "Look around anyway". The bar is the units you've done. The card and
-   its fade sit above anything sticky on the page (the Help desk's phone switch is z-index 5), or it shows through. */
-/* clip, not hidden: a hidden box can still be scrolled by a page's scrollIntoView (Review's deep link on a phone),
-   which carried the card off the top and left only the blur */
-main.is-later { position: relative; max-height: max(720px, calc(100vh - 24px)); overflow: hidden; overflow: clip; }
-main.is-later > :not(.seg):not(.later) { filter: blur(5px) grayscale(.3); opacity: .55; pointer-events: none; user-select: none; }
-main.is-later::after { content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none; background: linear-gradient(to bottom, rgba(247,248,251,.15), var(--bg) 92%); }
-main > .later { position: absolute; z-index: 7; left: 50%; top: 40px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); box-sizing: border-box;
-  padding: 28px 28px 24px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; text-align: center; box-shadow: 0 18px 48px rgba(15,23,42,.16); }
-main > .later .face { margin: 0 auto 10px; }
-.later-tag { display: flex; width: fit-content; align-items: center; padding: 4px 12px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 12.5px; font-weight: 600; }
-main > .later > .later-tag { margin: 12px auto 10px; }  /* it's a <p>: beat the rule for the card's p, so it stays centred */
-main > .later h1 { font-size: 24px; line-height: 1.25; margin: 0 0 8px; text-wrap: balance; }
-main > .later > p { color: var(--muted); font-size: 15px; line-height: 1.5; margin: 0 0 16px; }
-.later-bar { max-width: 340px; margin: 4px auto 20px; }
-.later-bar p { margin: 6px 0 0; font-size: 13px; color: var(--muted); } .later-bar b { color: var(--ink); font-variant-numeric: tabular-nums; }
-main > .later > .later-ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; }
-.later-ctas .tm-btn { text-decoration: none; font-size: 15px; padding: 10px 18px; border-radius: 10px; }
-main > .later > .later-go { margin: 14px 0 0; font-size: 14px; } .later-go a { color: var(--brand); font-weight: 600; }
-@media (max-width: 860px) {
-  main > .later { padding: 22px 18px 18px; }
-  main > .later h1 { font-size: 21px; }
-  .later-ctas .tm-btn { flex: 1 1 100%; justify-content: center; }
-}
-
 /* Help desk on a phone: a switch to play both sides of a hand-off on one screen (web/desk.html). The customer side
    opens the store's chat as a sheet; the chat's own bubble stays hidden here. */
 body.desk #cl-launch { display: none; }
@@ -3173,8 +3145,6 @@ body.desk #cl-launch { display: none; }
 .xp-streak .ico { width: 13px; height: 13px; color: #fb923c; fill: rgba(251,146,60,.25); }
 .side-cont small .ico, .tour-go small .ico { width: 10px; height: 10px; margin-right: 4px; vertical-align: 0; }
 .side-cont small .ico path[fill], .tour-go small .ico path[fill] { stroke: none; }
-.later-tag .ico { width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; }
-.later-ctas .ico { width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px; }
 .tm-btn .ico path[fill] { stroke: none; }
 .tm-toast .ico { width: 15px; height: 15px; vertical-align: -3px; }
 

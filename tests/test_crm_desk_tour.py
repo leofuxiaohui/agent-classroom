@@ -2,7 +2,7 @@
 
 Kai's intro on both pages is one idea and one press, with a "Show me around" button. The button opens a four-card
 tour drawn by the store's engine (web/tour.js) from the page's own window.PAGE_TOUR. It opens by itself on a first
-visit, but only once the "later" card is gone. On the Help desk the four steps of a hand-off are a row of pills, and
+visit. On the Help desk the four steps of a hand-off are a row of pills, and
 only the one you're on is spelled out.
 """
 import re
@@ -45,10 +45,10 @@ def test_the_server_loads_the_tour_only_where_a_page_sets_one_up(api):
     assert shop.count('<script src="/static/tour.js') == 1 and "PAGE_TOUR" not in shop  # the store keeps its own tour
 
 
-def test_the_engine_reads_the_page_tour_and_waits_for_the_later_card():
+def test_the_engine_reads_the_page_tour_and_opens_it_on_a_first_visit():
     js = read("tour.js")
     assert "const PAGE = window.PAGE_TOUR;" in js and "PAGE ? PAGE.steps :" in js and "PAGE ? PAGE.key :" in js
-    assert 'classList.contains("is-later")' in js and "MutationObserver" in js  # don't open behind "Look around anyway"
+    assert 'addEventListener("load", () => { if (!localStorage.getItem(PAGE.key) && card.hidden) show(true, false); });' in js
     assert 'if (!PAGE) open.classList.toggle("tour-quiet"' in js  # the store's button styling stays the store's
 
 
@@ -91,11 +91,11 @@ def test_your_turn_on_the_crm_is_two_pills_and_card_4_starts_from_the_teams_view
     card = html[html.index('title: "Your turn"'):]
     card = card[:card.index("` },")]
     assert "enter: () => { if (asBot) toggleBot(); }" in card and "Watch her record" in card
-    assert "ticket waiting" not in card and "Help desk" not in card  # the desk is locked until Unit 6
+    assert "ticket waiting" not in card and "Help desk" not in card
     assert 'id="steps" aria-label="Your turn: two steps"' in html and 'id="step-now" aria-live="polite"' in html
     assert 'const NAMES = ["Pick Maya", `See it as ${bot}`];' in html and 'data-step="as-bot"' in html
     assert 'localStorage.setItem("crm.tried", "1")' in html
-    assert "__LATER_UNIT__" in html and 'body.replace("__LATER_UNIT__", LATER["/desk"])' in (server.ROOT / "server.py").read_text(encoding="utf-8")
+    assert '<a href="/desk">Next: answer a ticket like hers on the Help desk</a>' in html  # open to everyone, from day one
     assert "s.enter?.();" in read("tour.js")
 
 

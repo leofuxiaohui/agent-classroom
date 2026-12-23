@@ -4,12 +4,12 @@
 // Your progress.
 // On a laptop /api/me says offered: false, and this draws nothing: progress stays in this browser, as it always did.
 //
-// What follows you: the course's own keys in localStorage (learn.*, kai.*, later.*: lessons done, XP, days, answers),
+// What follows you: the course's own keys in localStorage (learn.*, kai.*: lessons done, XP, days, answers),
 // and cl.face, the face you picked.
 // Signed in, this page merges them with your account's saved copy when it opens, then saves again after each change.
 // The merge keeps the most progress from either side: the higher score, the bigger number, every day and every key.
 window.Account = (() => {
-  const SYNC = /^((learn|kai|later)\.|cl\.face$)/;  // and your face (Your progress), so the home bar shows it on any device
+  const SYNC = /^((learn|kai)\.|cl\.face$)/;  // and your face (Your progress), so the home bar shows it on any device
   const set = Storage.prototype.setItem, remove = Storage.prototype.removeItem;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   let me = { offered: false }, timer = null;

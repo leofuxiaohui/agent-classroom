@@ -558,7 +558,7 @@ def test_the_side_column_is_on_this_page_and_one_unit_link(p):  # F11, the owner
     assert not re.search(r'href="/blog/', side), f"{p['slug']}: no list of posts in the side column (F11)"
     assert side.startswith('<nav class="vz-toc vz-toc-side"'), f"{p['slug']}: On this page comes first (F11)"
     assert '<li class=vz-toc-x><a href="#faq">Frequently asked questions</a></li></ol>' in side, "the FAQ is last (F11)"
-    learn = re.findall(r'<div class="bl-learn"><h2>Learn by doing</h2><a href="(/learn/[a-z]+#[\w-]+|/agent\?from=blog)">Open Unit \d+(?:, Lesson \d+)?: [^<]+ →</a></div>', side)
+    learn = re.findall(r'<div class="bl-learn"><h2>Learn by doing</h2><a href="(/learn/[a-z]+#[\w-]+|/agent)">Open Unit \d+(?:, Lesson \d+)?: [^<]+ →</a></div>', side)
     assert len(learn) == (1 if p.get("unit") or p.get("units") else 0), f"{p['slug']}: one Learn by doing link (F11)"
     for rule in (".bl-side .vz-toc ol { list-style: none;", "border-left: 1.5px solid var(--line)",
                  "content: counter(sec, decimal-leading-zero)", ".bl-learn { border-top: 1.5px solid var(--line)"):
@@ -1106,8 +1106,8 @@ def test_the_try_button_opens_the_lesson_the_post_names(p):  # T6, big proposal 
     # The button opened the unit's first page, a lesson or more before the one the post is about: a reader who came
     # to press the thing had to find it. Now it and the Learn by doing link open that lesson (lesson:, else course:).
     go, page = p["press"], client.get(f"/blog/{p['slug']}").text
-    if go["unit"] == "agent":  # no lessons: the Agent page opens past its lock card
-        assert go["href"] == "/agent?from=blog" and go["lesson"] is None
+    if go["unit"] == "agent":  # no lessons: the Agent page opens at its top
+        assert go["href"] == "/agent" and go["lesson"] is None
     else:
         assert p.get("lesson") or p.get("course"), f"{p['slug']}: name the lesson the Try box opens (lesson: or course:, T6)"
         ln, title = go["lesson"]
@@ -1123,13 +1123,10 @@ def test_the_try_button_opens_the_lesson_the_post_names(p):  # T6, big proposal 
     assert f"{go['href']}" in md.split("## Try it in", 1)[1].split("\n## ", 1)[0], f"{p['slug']}: the Markdown copy opens it too"
 
 
-def test_a_post_opens_a_locked_page_past_its_card():  # T6: the Agent page is Unit 7's, locked until Unit 6 is done
+def test_a_post_links_the_agent_page_plainly():  # T6: no page is locked, so no link needs ?from=blog (2026-12-22)
     page = client.get("/blog/parts-of-an-ai-agent").text
     article = page.split("<article", 1)[1].split("</article>", 1)[0]
-    assert re.findall(r'href="/agent[#"]', article) == [], "every link to the Agent page carries ?from=blog"
-    assert 'href="/agent?from=blog#walk"' in article and 'href="/agent?from=blog"' in article
-    js = (ROOT / "web" / "xp.js").read_text(encoding="utf-8")
-    assert 'get("from") === "blog") localStorage.setItem(`later.${key}`, "1")' in js, "later() opens past the card"
+    assert 'href="/agent#walk"' in article and 'href="/agent"' in article and "from=blog" not in article
 
 
 def test_every_post_has_a_try_it():  # R7

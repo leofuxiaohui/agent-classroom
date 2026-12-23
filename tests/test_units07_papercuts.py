@@ -62,12 +62,6 @@ def test_the_test_penny_button_is_round_and_keeps_its_name():
     assert "clip: rect(0 0 0 0)" in hidden and "display: none" not in hidden  # a screen reader still reads it
 
 
-def test_the_welcome_tag_is_centred():
-    # The tag is a <p>, and the card's rule for its p set margin: 0 0 16px, which beat margin: 0 auto.
-    assert "main > .later > .later-tag { margin: 12px auto 10px; }" in CSS
-    assert "main > .later > p { color: var(--muted); font-size: 15px; line-height: 1.5; margin: 0 0 16px; }" in CSS
-
-
 def test_loop_walk_links_its_lesson_once():
     loop = read("learn", "loop.html")
     walk = loop[loop.index('{ id: "walk"'):loop.index("kind: \"ask the model\"", loop.index('{ id: "walk"'))]

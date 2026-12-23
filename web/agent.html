@@ -363,7 +363,7 @@
       window.dispatchEvent(new HashChangeEvent("hashchange"));
       // The walk above loads its run a moment later and grows: keep the row in view while it does, for 2 seconds.
       const row = document.getElementById(location.hash.slice(1)), walk = new ResizeObserver(() => {
-        if (row && !row.closest(".is-later")) row.scrollIntoView({ block: "center" });
+        if (row) row.scrollIntoView({ block: "center" });
       });
       walk.observe(document.getElementById("walk"));
       setTimeout(() => walk.disconnect(), 2000);

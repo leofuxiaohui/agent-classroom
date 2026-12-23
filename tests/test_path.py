@@ -41,7 +41,7 @@ def test_the_old_pages_go_to_learn(old, new):
 
 @pytest.mark.parametrize("path,source", [("/reel", "instagram"), ("/ig", "instagram"), ("/xhs", "rednote"),
                                          ("/x", "x"), ("/li", "linkedin"), ("/yt", "youtube"),
-                                         ("/tt", "tiktok"), ("/tiktok", "tiktok"), ("/rd", "reddit"), ("/reddit", "reddit")])
+                                         ("/tt", "tiktok"), ("/tk", "tiktok"), ("/tiktok", "tiktok"), ("/rd", "reddit"), ("/reddit", "reddit")])
 def test_a_profile_short_link_opens_home_tagged_with_its_channel(path, source):
     r = client.get(path, follow_redirects=False)
     assert r.status_code == 302 and r.headers["location"] == f"/?utm_source={source}"

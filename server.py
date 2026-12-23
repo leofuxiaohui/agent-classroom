@@ -254,26 +254,8 @@ def _units() -> list[tuple[str, str, str]]:
     return [(UNIT_GROUPS[g], h, n) for g, items in NAV if g in UNIT_GROUPS for h, n in items]
 
 
-# Pages the course gets to later: the unit that brings you there. Until it's done the sidebar says so, and the page
-# opens on a card with your next unit (XP.later in web/xp.js). The Help desk is Guardrails' (Unit 6): a person takes over.
-LATER = {"/desk": "guardrails"}
 # Watch zooms out: one answer (Traces), one chat (Review), the whole week (Monitor). The line under each says which.
 ZOOM = {"/traces": "One answer", "/review": "One chat", "/monitor": "The whole week"}
-
-
-# Pages a unit is about, which open on a preview card for someone who just started: what the page is and which
-# unit it belongs to, with their next unit one tap away. The card goes once you reach the first unit that sends
-# you there (so a link in a lesson never lands on it). Traces has none: Unit 1 already sends you there.
-PREVIEW = {"/agent": ("agent", "This is {bot}, all put together",
-                      "From Unit 1 you build {bot} piece by piece: the prompt, memory, knowledge, tools, the loop and "
-                      "guardrails, and try each one here. Unit 7 puts the parts back together, and you can switch one off "
-                      "to see what it does."),
-           "/review": ("errors", "Review: read the conversations that went wrong",
-                       "Once {bot} has talked to customers, you read her conversations here, mark each one pass or "
-                       "fail and say why. The biggest group of fails is what you fix first."),
-           "/monitor": ("watch", "Monitor: how {bot} is doing, day by day",
-                        "Once {bot} talks to customers, this page counts each day's chats, hand-offs, cost and waits, and "
-                        "raises an alert when a number moves the wrong way.")}
 
 
 def _unit_names(text: str) -> str:
@@ -285,30 +267,6 @@ def _unit_names(text: str) -> str:
 def _unit_ids() -> list[str]:
     """Every unit in order, as the sidebar numbers them: Plan is Unit 0, the Agent page Unit 7."""
     return [h.rsplit("/", 1)[-1] for _, h, _ in _units()]
-
-
-def _preview_from(href: str) -> str:
-    """The unit before the first one whose lesson links to `href`: finish it and the page opens without a card.
-    Unit 0 (Plan) is left out: it points ahead at pages on purpose, before any of them is built."""
-    ids = _unit_ids()
-    for i, uid in enumerate(ids):
-        f = ROOT / "web" / "learn" / f"{uid}.html"
-        if uid in dict(learn.PLAN):
-            continue
-        if f.is_file() and re.search(rf'href="{re.escape(href)}["#?]', f.read_text(encoding="utf-8")):
-            return ids[max(i - 1, 0)]
-    return PREVIEW[href][0]
-
-
-def _preview(href: str) -> str:
-    """The script that puts the preview card on `href` (XP.later in web/xp.js)."""
-    at, title, text = PREVIEW[href]
-    bot = business.get("assistant_name") or "the assistant"
-    args = {"key": href.strip("/"), "unit": _preview_from(href), "at": at,
-            "title": title.format(bot=bot), "text": text.format(bot=bot)}
-    if href == "/agent":  # her face on the card, and where to chat with her before the test bench unlocks
-        args |= {"who": bot, "go": {"text": f"Want to try {bot} now?", "link": "Chat in the store", "href": "/shop"}}  # the phone's tab says Store, the sidebar Website: "store" reads right on both
-    return f"<script>XP.later({json.dumps(args).replace('</', '<\\/')});</script>"
 
 
 coach.NAV = NAV  # Kai's site map is this sidebar (workshop/coach.py)
@@ -369,7 +327,7 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
     sidebar, tabs or chat bubble: those start when you enter the course. `meta` is a public page's description,
     canonical address, share tags and JSON-LD (seo.page_meta)."""
     b = business.load()
-    if STORE.name:  # your own store: the Help desk is open from day one, without tutorials about Copper Pot (style.css, xp.js)
+    if STORE.name:  # your own store: no tutorials about Copper Pot (style.css)
         body_class = f"{body_class} own-store".strip()
     if not team.member():  # a customer on your store: no sidebar, no workshop
         body_class += " visitor"
@@ -385,7 +343,6 @@ def page(title: str, body: str, widget: bool = True, body_class: str = "", activ
     lessons = [h for _, h, _ in _units()]  # numbered from 0, as the units are
     def link(href, label):
         under = (f"<small>{store}</small>" if href == "/shop" else
-                 f"<small>Unit {lessons.index('/learn/' + LATER[href])}</small>" if href in LATER and not STORE.name else
                  f"<small>{ZOOM[href]}</small>" if href in ZOOM else "")
         n = f'<span class="side-n">{lessons.index(href)}</span>' if href in lessons else ""
         if href == "/units":  # Roadmap: a ring that fills as units get done, and the count under it (XP.lessons)
@@ -956,7 +913,7 @@ def agent_page(request: Request):
     units = _units()
     n = next(i for i, (_, href, _) in enumerate(units) if href == "/agent")
     kicker = f"Unit {n} of {len(units)}"  # worked out from the sidebar, so it can't go stale when a unit is added
-    body = _named("agent.html").replace("__UNIT_OF__", kicker) + _preview("/agent")
+    body = _named("agent.html").replace("__UNIT_OF__", kicker)
     body += f'<script src="{asset("learn/ask.js")}" defer></script>'  # select words on the page and ask Kai about them
     meta = seo.unit_meta("agent", n, "Agent", seo.base_url(request), title=f"Agent · {APP_NAME}")
     return page("Agent", body, body_class="agent", active="/agent", meta=meta)
@@ -994,7 +951,7 @@ def scorecard_page():
 # tell those visits apart (web/telemetry.js reads utm_source; an app's own browser often sends no referrer). A 302, not
 # a 301, so a browser never keeps the target and a link can point somewhere else later. /reel is the Instagram bio's.
 SHORT_LINKS = {"reel": "instagram", "ig": "instagram", "xhs": "rednote", "x": "x", "li": "linkedin", "yt": "youtube",
-               "tt": "tiktok", "tiktok": "tiktok", "rd": "reddit", "reddit": "reddit"}
+               "tt": "tiktok", "tk": "tiktok", "tiktok": "tiktok", "rd": "reddit", "reddit": "reddit"}
 
 
 def _short_link(source: str):
@@ -1470,7 +1427,7 @@ def traces_page():
 @app.get("/monitor", response_class=HTMLResponse)
 def monitor_page():
     """How the agent is doing over days: health, cost and quality, with alerts (evals/monitor.py)."""
-    body = _named("monitor.html") + _preview("/monitor")
+    body = _named("monitor.html")
     return page("Monitor", body, widget=False, body_class="monitor", active="/monitor")
 
 
@@ -1486,7 +1443,6 @@ def desk():
     name = business.get("assistant_name") or "the assistant"
     body = (ROOT / "web" / "desk.html").read_text(encoding="utf-8")
     body = body.replace("__ASSISTANT_JSON__", json.dumps(name)).replace("__ASSISTANT__", html.escape(name))
-    body = body.replace("__LATER_UNIT__", LATER["/desk"])
     return page("Help desk", _team_js() + body, widget=True, body_class="desk", active="/desk")
 
 
@@ -1496,7 +1452,6 @@ def crm_page():
     own store you can add and change customers here, and upload a new order export (agent/storefile.py)."""
     name = business.get("assistant_name") or "the assistant"
     body = (ROOT / "web" / "crm.html").read_text(encoding="utf-8").replace("__ASSISTANT__", html.escape(name))
-    body = body.replace("__LATER_UNIT__", LATER["/desk"])  # the unit that opens the Help desk, for the "Your turn" done line
     body = body.replace("__ORDER__", html.escape(_own_order() or "CP-1004"))
     return page("CRM", _team_js() + body, widget=False, body_class="crm", active="/crm")
 
@@ -1514,7 +1469,7 @@ def _team_js() -> str:
 @app.get("/review", response_class=HTMLResponse)
 def review_page():
     """Read conversations, label them PASS or FAIL, and turn the ones that matter into eval cases."""
-    body = (ROOT / "web" / "review.html").read_text(encoding="utf-8") + _preview("/review")
+    body = (ROOT / "web" / "review.html").read_text(encoding="utf-8")
     return page("Review", body, widget=False, body_class="review", active="/review")
 
 

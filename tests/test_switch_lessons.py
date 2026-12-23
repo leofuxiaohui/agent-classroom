@@ -66,7 +66,6 @@ def test_the_takeaway_links_back_to_the_row():
 def test_each_row_has_an_id_and_its_learn_link():
     assert '<div class="sw" id="sw-${k}">' in SWITCHES and 'class="sw-learn"' in SWITCHES
     assert "(Unit 22)" not in SWITCHES, "the link says the unit now"
-    assert 'row.closest(".is-later")' in SWITCHES, "not behind the page's later card"
     assert '"(prefers-reduced-motion: reduce)"' in SWITCHES
     assert "@media (prefers-reduced-motion: reduce) { .sw.is-here { animation: none;" in CSS
     assert "text-decoration: underline dotted 1px" in CSS and "inline-block" not in CSS[CSS.index(".sw .sw-learn {"):][:200], \

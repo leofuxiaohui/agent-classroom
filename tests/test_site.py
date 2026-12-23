@@ -1318,15 +1318,13 @@ def test_back_closes_a_full_screen_panel_and_only_sheet_js_touches_the_history()
 def test_the_agent_page_has_penny_on_a_test_bench_not_a_bubble(api):
     page = api.get("/agent").text
     assert 'id="bench"' in page and 'id="bench-go"' in page and "Test bench" in page
-    assert '"go": {"text": "Want to try Penny now?", "link": "Chat in the store", "href": "/shop"}' in page  # the lock card
     for href in ("/traces", "/monitor"):
         assert "Need a new trace?" in api.get(href).text and 'href="/agent#bench"' in api.get(href).text, href
     widget = (ROOT / "web" / "widget.js").read_text(encoding="utf-8")
     assert 'getElementById("bench")' in widget and "the agent you're building" in widget and "cl-stamp-trace" in widget
     assert "if (!bench) localStorage" in widget  # the bench doesn't open the store's chat on the next page
     css = (ROOT / "web" / "style.css").read_text(encoding="utf-8")
-    assert "#bench > #cl-panel" in css and "main.is-later .ag-bench" in css
-    assert "later-go" in (ROOT / "web" / "xp.js").read_text(encoding="utf-8")
+    assert "#bench > #cl-panel" in css
 
 
 def test_phones_get_big_enough_text_boxes_and_penny_only_where_she_belongs():
@@ -1384,19 +1382,18 @@ def test_monitor_shows_each_day_as_a_card_on_a_phone():
     assert ".mn-scroll .mn-grid { display: none; }" in css and ".mn-cards { display: none; }" in css
 
 
-def test_a_page_ahead_of_you_says_which_unit_explains_it(api):
-    """Agent, Review and Monitor open with a "this comes in Unit N" card until you reach the unit before the
-    first one that links to the page (web/xp.js later()). Traces is used from Day 1, so it has none."""
-    assert server._preview_from("/agent") == "plan"  # Unit 1's Prompt tuner sends you there (UAT row 616)
-    assert server._preview_from("/review") == "trace"
-    assert server._preview_from("/monitor") == "judge"
-    ids = server._unit_ids()
-    for href, unit in [("/agent", "plan"), ("/review", "trace"), ("/monitor", "judge")]:
-        text = api.get(href).text
-        assert "XP.later(" in text and f'"unit": "{unit}"' in text, href
-        assert ids.index(unit) < len(ids) - 1, href  # there is a unit after it, the one that explains the page
-    assert '"who": "Penny"' in api.get("/agent").text  # "This is Penny" comes with Penny's face, not Kai's
-    assert "XP.later(" not in api.get("/traces").text
+def test_no_page_is_locked_behind_a_unit(api):
+    """Agent, Review, Monitor and the Help desk opened on an "Opens after Unit N" card until you'd done that unit. The
+    owner took it off (2026-12-22: "no need to lock units"): every page is open from the first visit, and the pages a
+    unit teaches say which one at the top."""
+    for f in [*(ROOT / "web").glob("*.html"), *(ROOT / "web").glob("*.js"), *(ROOT / "web").glob("*.css"), ROOT / "server.py"]:
+        text = f.read_text(encoding="utf-8")
+        for gone in ("XP.later", "is-later", "Look around anyway", "__LATER_UNIT__", "Opens after Unit"):
+            assert gone not in text, (f.name, gone)
+    for href, unit in (("/agent", "Unit 7"), ("/review", "Unit 9"), ("/monitor", "Unit 12")):
+        assert unit in re.sub(r"<nav.*?</nav>", "", api.get(href).text, flags=re.S), href
+    side = re.search(r'<a[^>]*href="/desk"[^>]*>.*?</a>', api.get("/desk").text, re.S).group(0)
+    assert "<small>" not in side, "the sidebar's Help desk link names no unit to wait for"
 
 
 def test_the_pages_speak_plainly_about_penny(api):

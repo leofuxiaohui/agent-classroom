@@ -158,66 +158,6 @@ window.XP = (() => {
     el.hidden = !go || location.pathname === go.page || location.pathname === "/units";
     if (!el.hidden) el.innerHTML = `<a class="side-cont" href="${esc(go.href)}"><small>${go.ico ? ico(go.ico) : ""}${esc(go.top)}</small><b>${esc(go.title)}</b><span>${esc(go.sub)}</span></a>`;
   }
-  // A page the course gets to later: until you've finished `unit`, the page opens on a card that says what it is
-  // and when you'll get here, with your next unit one tap away and a bar of how far you've come. A store tool (the
-  // Help desk, Guardrails') passes the unit that brings you there; a unit's own page (the Agent page is Unit 7,
-  // Monitor is Unit 12's) also passes `at`, that unit. `who` is the face on the card: Kai's, or Penny's on her own page. The page itself stays behind
-  // the card, blurred and out of reach (inert), so you can see what you're working toward.
-  // "Look around anyway" hides the card for good in this browser (later.<key>). `go`, if given, is one more line with a
-  // link: the Agent page's card says where Penny is until her test bench unlocks ({ text, link, href }).
-  // A reader who comes from a blog post (?from=blog) came to see the page the post shows: it opens as if they had
-  // pressed Look around anyway (BLOG_SOP T6, 2026-12-13).
-  function later({ key, unit, at, title, text, who = "Kai", go: elsewhere = null }) {
-    const main = document.querySelector("main"), a = document.querySelector(`.side [data-lesson="${unit}"]`);
-    const seen = (id) => localStorage.getItem(`learn.done.${id}`);
-    if (document.body.classList.contains("own-store")) return;  // your own store (MAKE_IT_YOURS.md): its pages aren't lessons to unlock
-    if (new URLSearchParams(location.search).get("from") === "blog") localStorage.setItem(`later.${key}`, "1");
-    if (!main || !a || seen(unit) || (at && seen(at)) || localStorage.getItem(`later.${key}`)) return;
-    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    const units = [...document.querySelectorAll(".side [data-lesson]")];
-    const n = (el) => el.querySelector(".side-n")?.textContent.trim();
-    const name = (el) => [...el.childNodes].filter((x) => !x.classList?.contains("side-n")).map((x) => x.textContent).join("").trim();
-    // The button opens the first unit not done up to `unit`, the one the card waits for, and is your next unit only
-    // when that's the same one: a student who opened Unit 1 before finishing Unit 0 read "Opens after Unit 0" over
-    // "Continue Unit 1" (the mobile UAT, 2026-12-18).
-    const need = units.slice(0, units.indexOf(a) + 1).find((el) => !seen(el.dataset.lesson) && !el.hasAttribute("data-optional"));
-    let go = next();
-    if (need && (!go || go.page !== need.getAttribute("href")))
-      go = { kind: "start", href: need.getAttribute("href"), page: need.getAttribute("href"), title: `Unit ${n(need)} · ${name(need)}` };
-    // How far you are: required units done of the required ones (the Grow units, data-optional, don't count, as in
-    // goal()), and how many of them are left before this page opens. The pill names the unit it opens after, `unit`,
-    // so its number and the "more to open it" always agree (Unit 0 counts: "after Unit 4" is 5 more). `at` only hides
-    // the card. Not "5 to go": under "0 of 16 units done" that read as 16 minus 0.
-    const req = units.filter((el) => !el.hasAttribute("data-optional"));
-    const done = req.filter((el) => seen(el.dataset.lesson)).length;
-    const left = units.slice(0, units.indexOf(a) + 1).filter((el) => !seen(el.dataset.lesson) && !el.hasAttribute("data-optional")).length;
-    const pct = Math.round((done / Math.max(req.length, 1)) * 100);
-    const tag = `${ico("lock")}Opens after Unit ${n(a)} · ${esc(name(a))}`;
-    const card = document.createElement("section");
-    card.className = "later";
-    card.setAttribute("aria-labelledby", "later-h");
-    card.innerHTML = `${face(who, { size: "lg" })}
-      <p class="later-tag">${tag}</p>
-      <h1 id="later-h">${esc(title)}</h1><p>${esc(text)}</p>
-      <div class="later-bar"><div class="me-bar" role="progressbar" aria-label="Units done" aria-valuemin="0" aria-valuemax="${req.length}" aria-valuenow="${done}"><span style="width:${pct}%"></span></div>
-        <p><b>${done} of ${req.length}</b> units done · ${left} more to open it</p></div>
-      <p class="later-ctas">${go ? `<a class="tm-btn" href="${esc(go.href)}">${ico("play")}${esc(go.kind === "continue" ? "Continue" : "Start")} ${esc(go.title)}</a>` : ""}
-        <button type="button" class="tm-btn ghost" id="later-peek">Look around anyway</button></p>
-      ${elsewhere ? `<p class="later-go">${esc(elsewhere.text)} <a href="${esc(elsewhere.href)}">${esc(elsewhere.link)} →</a></p>` : ""}`;
-    const behind = [...main.children].filter((el) => !el.matches(".seg"));
-    behind.forEach((el) => { el.inert = true; el.setAttribute("aria-hidden", "true"); });
-    const seg = main.querySelector(":scope > .seg");
-    seg ? seg.after(card) : main.prepend(card);
-    main.classList.add("is-later");
-    card.style.top = `${seg ? seg.offsetTop + seg.offsetHeight + 24 : 40}px`;
-    card.querySelector("#later-peek").addEventListener("click", () => {
-      localStorage.setItem(`later.${key}`, "1");
-      card.remove();
-      behind.forEach((el) => { el.inert = false; el.removeAttribute("aria-hidden"); });
-      main.classList.remove("is-later");
-      window.scrollTo(0, 0);
-    });
-  }
   // A new level: a card in the middle of the screen with the badge, gold rays and one short line about AI from
   // someone most people have heard of (the same line for everyone at that level: no model call). Each is checked
   // against its source; `who`, `role` and `when` are shown under it. `opts.burst(el)`: confetti from the badge,
@@ -388,5 +328,5 @@ window.XP = (() => {
     });
     addEventListener("storage", (e) => { if (e.key === "site.side") set(e.newValue === "off"); });
   }
-  return { LEVELS, total, level, earn, draw, lessons, cont, next, later, count, streak, levelUp, badgeUp, rain, rainOnce, side, has: (key) => key in read() };
+  return { LEVELS, total, level, earn, draw, lessons, cont, next, count, streak, levelUp, badgeUp, rain, rainOnce, side, has: (key) => key in read() };
 })();

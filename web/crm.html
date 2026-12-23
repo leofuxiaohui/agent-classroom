@@ -84,8 +84,8 @@
 
   // ---- your turn: two pills in Kai's card, like the Help desk's four ------------------------
   // Pick Maya, then see her record as Penny does. Once both are done it says so for good in this browser (crm.tried),
-  // with where to go next: the Help desk, or the unit that opens it.
-  const MAYA = "cust_maya", DESK_UNIT = "__LATER_UNIT__";
+  // with where to go next: the Help desk.
+  const MAYA = "cust_maya";
   function drawSteps() {
     if (selected === MAYA && asBot) localStorage.setItem("crm.tried", "1");
     const tried = !!localStorage.getItem("crm.tried");
@@ -94,13 +94,8 @@
     const at = done.indexOf(false);
     $("steps").innerHTML = NAMES.map((n, i) => `<li class="${done[i] ? "done" : i === at ? "now" : ""}"${i === at ? ' aria-current="step"' : ""}>`
       + `<b>${done[i] ? icon("check") : i + 1}</b>${esc(n)}${done[i] ? '<span class="sr"> (done)</span>' : ""}</li>`).join("");
-    const unit = document.querySelector(`.side [data-lesson="${DESK_UNIT}"]`);
-    const deskOpen = localStorage.getItem(`learn.done.${DESK_UNIT}`) || localStorage.getItem("later.desk") || !unit;
-    const unitName = unit && [...unit.childNodes].filter((x) => !x.classList?.contains("side-n")).map((x) => x.textContent).join("").trim();
-    const next = deskOpen ? `<a href="/desk">Next: answer a ticket like hers on the Help desk</a>`
-      : `The Help desk, where you answer a ticket like hers, opens after <a href="/learn/${DESK_UNIT}">Unit ${esc(unit.querySelector(".side-n")?.textContent.trim())} · ${esc(unitName)}</a>.`;
     $("step-now").innerHTML = at === -1
-      ? `🎉 ${esc(bot)} got Maya's orders and one line of the prompt. Her ticket and chats stayed locked. ${next}`
+      ? `🎉 ${esc(bot)} got Maya's orders and one line of the prompt. Her ticket and chats stayed locked. <a href="/desk">Next: answer a ticket like hers on the Help desk</a>`
       : at === 0 ? `<b>1. Pick Maya.</b> She's in the customer list ${matchMedia("(max-width: 1000px)").matches ? "below" : "on the left"}.`
       : `<b>2. See it as ${esc(bot)}.</b> <button type="button" class="tm-btn" data-step="as-bot">${icon("agent")} See it as ${esc(bot)}</button> on her record, then look at what stays and what locks.`;
   }

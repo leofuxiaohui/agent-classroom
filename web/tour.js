@@ -371,12 +371,9 @@
     }).observe(log, { childList: true });
   }
 
-  // A page's own tour: on your first visit, once the page is showing. "Look around anyway" on the later card counts.
+  // A page's own tour: on your first visit, once the page has loaded.
   if (PAGE) {
-    const main = $("main");
-    const first = () => { if (!localStorage.getItem(PAGE.key) && !main?.classList.contains("is-later") && card.hidden) show(true, false); };
-    addEventListener("load", first);
-    if (main) new MutationObserver(first).observe(main, { attributes: true, attributeFilter: ["class"] });
+    addEventListener("load", () => { if (!localStorage.getItem(PAGE.key) && card.hidden) show(true, false); });
     return;
   }
   // First visit to the home page, or #tour on any store page. Late, so Penny's launcher is on the page to point at.

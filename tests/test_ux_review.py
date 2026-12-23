@@ -81,9 +81,6 @@ def test_turns_in_a_conversation_are_lean_rows():
 
 
 def test_every_count_of_units_uses_the_required_ones():
-    xp, kai, landing = read("xp.js"), read("kai.js"), read("landing.html")
-    later = xp.split("function later(", 1)[1].split("\n  }\n", 1)[0]
-    assert 'units.filter((el) => !el.hasAttribute("data-optional"))' in later
-    assert "of ${req.length}</b> units done" in later and 'aria-valuemax="${req.length}"' in later
+    kai, landing = read("kai.js"), read("landing.html")
     assert "units().filter((u) => !u.optional)" in kai and 'optional: a.hasAttribute("data-optional")' in kai
     assert "L.units.filter((u) => !u.optional)" in landing

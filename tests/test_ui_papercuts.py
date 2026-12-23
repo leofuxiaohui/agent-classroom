@@ -24,14 +24,6 @@ def _rule(sel):
     return m.group(1)
 
 
-def test_the_lock_card_names_the_unit_its_count_runs_to():
-    later = re.search(r"function later\(.*?\n  \}\n", XP, re.S).group(0)
-    # "to go" counts the units up to `unit` (the card goes once it's done), so the pill names that unit too
-    assert "units.slice(0, units.indexOf(a) + 1)" in later
-    assert 'Opens after Unit ${n(a)} · ${esc(name(a))}' in later
-    assert "Unlocks at" not in later and "goal" not in re.sub(r"//.*", "", later)
-
-
 def test_only_a_name_like_word_asks_for_a_picture():
     assert "/^[a-z][a-z0-9-]*$/.test(file)" in FACES
     pick = re.compile(r"^[a-z][a-z0-9-]*$")
@@ -51,13 +43,6 @@ def test_the_final_check_pill_shows_its_flag_and_a_tick_when_done():
 def test_the_header_question_word_is_header_size():
     assert "font: inherit" in _rule(".du-where .du-q")
     assert '<span class="du-q">question </span>' in JS
-
-
-def test_the_lock_card_sits_above_sticky_parts_of_the_page():
-    card = int(re.search(r"main > \.later \{[^}]*z-index: (\d+)", CSS).group(1))
-    fade = int(re.search(r"main\.is-later::after \{[^}]*z-index: (\d+)", CSS).group(1))
-    roles = int(re.search(r"\.hd-roles \{[^}]*z-index: (\d+)", CSS).group(1))  # the Help desk's sticky phone switch
-    assert card > fade > roles
 
 
 def test_titles_balance_and_python_never_wraps():

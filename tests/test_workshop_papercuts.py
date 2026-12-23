@@ -58,14 +58,6 @@ def test_glossary_says_how_to_get_back_to_the_blog():  # row 539: it wears the c
     assert "r.origin !== location.origin" in page
 
 
-def test_the_lock_card_cant_be_scrolled_out_of_view():
-    css = read("style.css")
-    rule = re.search(r"main\.is-later \{[^}]*\}", css).group(0)
-    assert "overflow: clip" in rule, "hidden can be scrolled by a script; clip can't"
-    review = read("review.html")
-    assert '!document.querySelector("main.is-later")' in review
-
-
 def test_review_words():
     review = read("review.html")
     assert "labelled" not in re.sub(r"\.labelled\b", "", review), "the words on the page say labeled (the API's field keeps its name)"
