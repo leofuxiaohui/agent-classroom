@@ -146,7 +146,7 @@
     const deliveredOn = (o) => (o.tracking?.scans || []).findLast((s) => s.status === "Delivered")?.date;
     const ago = (n) => n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`;
     function words(o) {
-      if (o.status === "processing") return `Placed ${esc(o.placed_on)}, ships in ${esc(o.ships_in)}`;
+      if (o.status === "processing") return `Placed ${day(o.placed_on)}, ships in ${esc(o.ships_in)}`;
       if (o.status === "shipped") return `Shipped${o.tracking?.expected_delivery ? ` · arrives ${day(o.tracking.expected_delivery)}` : ""}`;
       if (o.status === "delivered") {
         const on = deliveredOn(o);

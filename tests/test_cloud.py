@@ -353,6 +353,120 @@ def test_a_streamed_chat_takes_the_hint_away(fake, monkeypatch):
     with c.stream("POST", "/api/chat", json={"message": "Hi", "customer_id": "cust_you", "stream": True}) as r:
         list(r.iter_lines())
     assert not c.cookies.get(hosted.HINT), "it saved after its headers went: the next page checks"
+    assert c.cookies.get(hosted.WROTE).strip('"') == hosted.UNSURE, "and a read that answers late can't say otherwise"
+    c.get("/health")  # checks, and leaves a hint
+    n = checks(fake)
+    c.get("/health")
+    assert checks(fake) == n + 1
+
+
+ART = "/api/learn/article/returns-and-refunds"
+
+
+def together(cookies, *calls, start_apart=0.05):
+    """Requests that overlap on one server copy, as a page's own calls do: [(method, path, json)], in order, each a moment
+    after the one before. Returns their answers. One event loop, as in production (TestClient runs one each)."""
+    import asyncio
+    import httpx
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=server.app), base_url="http://testserver", cookies=cookies) as c:
+            async def one(i, method, path, body):
+                await asyncio.sleep(i * start_apart)
+                return await c.request(method, path, json=body)
+            return await asyncio.gather(*(one(i, *call) for i, call in enumerate(calls)))
+    return asyncio.run(go())
+
+
+def slow_fetch(fake, monkeypatch, secs=0.4):
+    """Fetching a copy's files takes a while, as it does from the database."""
+    def select(table, **filters):
+        if table == "visitor_files":
+            time.sleep(secs)
+        return fake.select(table, **filters)
+    monkeypatch.setattr(cloud, "select", select)
+
+
+def test_a_page_whose_calls_come_together_waits_for_the_copy(fake, tmp_path, monkeypatch):
+    # The first call fetched the copy; the second saw "one is running, so its folder is the newest" and read a folder
+    # still empty: checkout said the cart was empty, 3 of 16 times on the live site (2026-12-23).
+    c = TestClient(server.app)
+    c.get("/health")
+    c.post("/api/cart/add", json={"customer_id": "cust_you", "product": "Gooseneck Electric Kettle", "option": "White", "quantity": 1})
+    me = {hosted.COOKIE: c.cookies.get(hosted.COOKIE)}
+    slow_fetch(fake, monkeypatch)
+    instance("copy-b", tmp_path, monkeypatch)
+    got = together(me, *[("GET", "/api/cart?customer_id=cust_you", None)] * 3)
+    assert [len(r.json()["items"]) for r in got] == [1, 1, 1]
+    instance("copy-c", tmp_path, monkeypatch)
+    _, placed = together(me, ("GET", "/api/cart?customer_id=cust_you", None), ("POST", "/api/checkout", {"customer_id": "cust_you"}))
+    assert placed.json()["placed"], placed.json()
+    assert "placed_orders.json" in " ".join(fake.files(vid(c)))
+    instance("copy-d", tmp_path, monkeypatch)
+    assert placed.json()["order"]["id"] in c.get("/api/crm/customers/cust_you").text, "and the CRM shows it"
+
+
+def test_a_stale_copy_is_fetched_even_while_a_read_runs_on_it(fake, tmp_path, monkeypatch):
+    c = TestClient(server.app)
+    c.get("/health")
+    put = lambda text: c.post(ART, json={"text": f"---\ntitle: T\n---\n{text}\n"})
+    put("First.")
+    instance("copy-b", tmp_path, monkeypatch)
+    put("Second.")
+    instance("copy-a", tmp_path, monkeypatch)
+    me = {hosted.COOKIE: c.cookies.get(hosted.COOKIE)}
+    monkeypatch.setitem(hosted._inflight, vid(c), 1)  # a read that began before "Second." is still answering here
+    import asyncio
+    real = asyncio.sleep
+    async def sleep(secs):  # it ends while the next one waits
+        hosted._inflight.pop(vid(c), None)
+        await real(0)
+    monkeypatch.setattr(hosted.asyncio, "sleep", sleep)
+    import httpx
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=server.app), base_url="http://testserver", cookies=me) as h:
+            return await h.get(ART)
+    assert "Second." in asyncio.run(go()).json()["text"]
+
+
+def test_a_read_that_answers_late_cannot_bring_the_old_copy_back(fake, tmp_path, monkeypatch):
+    # A GET that began before a change can answer after it: its hint, "you saw version 1", lands on top of the change's.
+    c = TestClient(server.app)
+    c.get("/health")
+    put = lambda text: c.post(ART, json={"text": f"---\ntitle: T\n---\n{text}\n"})
+    put("First.")
+    late = c.cookies.get(hosted.HINT)
+    instance("copy-b", tmp_path, monkeypatch)
+    put("Second.")
+    domain = next(k.domain for k in c.cookies.jar if k.name == hosted.HINT)
+    c.cookies.set(hosted.HINT, late, domain=domain, path="/")
+    instance("copy-a", tmp_path, monkeypatch)
+    assert "Second." in c.get(ART).json()["text"]
+
+
+def test_no_request_is_left_counted_as_running(fake, monkeypatch):
+    # One left behind would make every later fetch here wait for it.
+    c = TestClient(server.app, raise_server_exceptions=False)
+    c.get("/health")
+    c.post(ART, json={"text": "---\ntitle: T\n---\nMine.\n"})
+    c.get("/nowhere")
+    monkeypatch.setattr(hosted, "snapshot", lambda folder: 1 / 0)
+    c.get("/health")
+    assert not hosted._inflight and not hosted._long and not hosted._catching
+
+
+def test_the_day_is_the_stores_on_the_hosted_site(fake, monkeypatch):
+    # The server's clock is UTC: at 6:58 p.m. on Dec 23 in Seattle the kettle was scanned on Dec 24 (the owner, 2026-12-23).
+    from agent import tools
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            at = datetime(2026, 12, 24, 2, 58, tzinfo=timezone.utc)
+            return at.astimezone(tz) if tz else at.replace(tzinfo=None)
+    monkeypatch.setattr(tools, "datetime", Clock)
+    assert tools.store_today().isoformat() == "2026-12-23"
+    assert tools.tracking({"carrier": "UPS", "number": "1", "events": [{"days_ago": 0, "status": "In transit", "place": "Tacoma, WA"}]})["scans"][0]["date"] == "2026-12-23"
+    monkeypatch.setattr(hosted, "HOSTED", False)
+    assert tools.store_today().isoformat() == "2026-12-24", "on your computer, your own clock"
 
 
 def test_a_saved_path_that_leaves_the_folder_is_never_written(fake, tmp_path):

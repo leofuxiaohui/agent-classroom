@@ -352,6 +352,14 @@ def test_a_track_button_shows_only_under_an_answer_about_that_order(monkeypatch,
         fake_model(monkeypatch, [tool_call("list_my_orders"), {"content": answer}])
         out = loop.run_turn("c", "cust_you", [], "Where's my kettle?", Switches(), tmp_path)
         assert out["links"] == [{"title": "Track CP-1007", "url": "/orders/CP-1007"}], answer
+    # A new order has no tracking yet, so its page: "Where is my order CP-1008?" ended with nothing to press (the owner, 2026-12-23).
+    tools.shop_add("cust_you", "Gooseneck Electric Kettle", "White", 1, tmp_path)
+    assert tools.place_order("cust_you", tmp_path)["order"]["id"] == "CP-1008"
+    for answer, want in [("Order **CP-1008** is processing.", ["Order CP-1008"]), ("Your kettle is on its way.", ["Track CP-1007"]),
+                         ("CP-1007 is on its way, and CP-1008 ships in 3-5 days.", ["Track CP-1007", "Order CP-1008"])]:
+        fake_model(monkeypatch, [tool_call("list_my_orders"), {"content": answer}])
+        out = loop.run_turn("c", "cust_you", [], "Where are my orders?", Switches(), tmp_path)
+        assert [l["title"] for l in out["links"]] == want and out.get("opens") in ("", None), answer
     # A button she was asked for stays, whatever the answer says.
     fake_model(monkeypatch, [tool_call("list_my_orders"), tool_call("show_page", page="CP-1007"), {"content": "Here it is."}])
     out = loop.run_turn("c", "cust_you", [], "Show me the tracking.", Switches(), tmp_path)

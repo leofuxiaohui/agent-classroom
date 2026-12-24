@@ -666,10 +666,19 @@ SEEN_EVERY = 3600  # seconds between "still here" writes for a visitor who only 
 HINT = "seen"
 NONE = "0"  # the hint's version for a visitor with no saved copy yet (a version starts at 1): most visitors, until they save
 HINT_SECS = 15
+# A GET that began before a change can answer after it, and its old HINT then replaces the change's. So a change also
+# leaves WROTE, the version it saved, which no GET ever sets: a hint that names another version doesn't count. A streamed
+# chat saves after its headers have gone, so it leaves UNSURE, for as long as a turn may take: every GET checks.
+WROTE = "wrote"
+UNSURE = "?"
 _seen: dict[str, float] = {}
-# A visitor's requests running on this server copy now. While one runs (an eval run takes half a minute), another must
-# not fetch the copy again: that empties the folder the first one is writing in. Their pushes take turns.
+# A visitor's requests running on this server copy now. While one runs, another must not fetch the copy again: that
+# empties the folder the first one is writing in. One that finds the copy stale waits for them, up to DRAIN_SECS
+# (_catch_up); it doesn't wait for a Run (_long), which takes half a minute. Their pushes take turns.
 _inflight: dict[str, int] = {}
+_long: dict[str, int] = {}
+DRAIN_SECS = 3
+_catching: dict[str, list] = {}  # visitor -> [an asyncio.Lock, how many hold it or wait for it]
 _push_locks: dict[str, threading.Lock] = {}
 
 
@@ -695,23 +704,28 @@ def hinted(request, visitor_id: str, folder: Path, now: float | None = None) -> 
         fresh = 0 <= (time.time() if now is None else now) - int(at) <= HINT_SECS
     except ValueError:
         return ""
-    if not (fresh and version and who == visitor_id[:8]):
+    if not (fresh and version and who == visitor_id[:8]) or request.cookies.get(WROTE, version) != version:
         return ""
     mark = folder / MARK
     held = mark.read_text(encoding="utf-8") if mark.exists() else NONE
     return version if held == version else ""
 
 
-def pull(visitor_id: str, folder: Path) -> bool:
-    """Bring this server copy's folder up to the saved copy. Returns True if there is a saved copy."""
+def pull(visitor_id: str, folder: Path, others: bool = False) -> bool | None:
+    """Bring this server copy's folder up to the saved copy. Returns True if there is a saved copy. With others (their
+    requests are running in this folder) a stale folder is left alone, and None says so."""
     rows = cloud.select("visitors", id=f"eq.{visitor_id}", select="version")
     mark = folder / MARK
     if rows and mark.exists() and mark.read_text(encoding="utf-8") == str(rows[0]["version"]):
         return True  # up to date: the usual case
+    if others:
+        return None if rows else False  # nothing saved yet: what's running here may be about to save the first copy
+    # Fetched before the old folder goes, so a database that's down leaves what was here, not an empty store.
+    files = cloud.select("visitor_files", visitor=f"eq.{visitor_id}", select="path,body", order="path") if rows else []
     shutil.rmtree(folder, ignore_errors=True)  # stale, or the saved copy is gone (expired): start from what's saved
     if not rows:
         return False
-    for f in cloud.select("visitor_files", visitor=f"eq.{visitor_id}", select="path,body", order="path"):
+    for f in files:
         dest = (folder / f["path"]).resolve()
         if folder.resolve() not in dest.parents:
             continue  # a path that would leave the folder: never written
@@ -720,6 +734,35 @@ def pull(visitor_id: str, folder: Path) -> bool:
     folder.mkdir(parents=True, exist_ok=True)
     mark.write_text(str(rows[0]["version"]), encoding="utf-8")
     return True
+
+
+async def _catch_up(request, visitor_id: str, folder: Path) -> tuple[str, bool]:
+    """Bring the folder up to date and count this request as running in it, one request at a time: a page's calls come
+    together, and one that didn't wait for the first one's fetch read a folder still empty (checkout said the cart was
+    empty, 2026-12-23). Returns (the hint that skipped the check, or ""; is there a saved copy)."""
+    mine = _catching.setdefault(visitor_id, [asyncio.Lock(), 0])
+    mine[1] += 1
+    try:
+        async with mine[0]:
+            skip, saved = hinted(request, visitor_id, folder), False
+            try:
+                if skip:
+                    saved = skip != NONE  # the hint names a saved version, or says there is none
+                else:
+                    saved = await run_in_threadpool(pull, visitor_id, folder, visitor_id in _inflight)
+                    until = time.monotonic() + DRAIN_SECS
+                    while saved is None and visitor_id in _inflight and visitor_id not in _long and time.monotonic() < until:
+                        await asyncio.sleep(0.02)
+                    if saved is None:  # stale: fetch it, unless they're still at it
+                        saved = await run_in_threadpool(pull, visitor_id, folder, visitor_id in _inflight) is not False
+            except (cloud.CloudError, OSError) as exc:
+                print(f"pull {visitor_id[:4]}: {exc}")  # the page still answers, from what this server copy has
+            _inflight[visitor_id] = _inflight.get(visitor_id, 0) + 1
+            return skip, bool(saved)
+    finally:
+        mine[1] -= 1
+        if not mine[1]:
+            _catching.pop(visitor_id, None)
 
 
 def push(visitor_id: str, folder: Path, before: dict, saved: bool) -> None:
@@ -869,42 +912,41 @@ async def _then(body, after):
 
 async def _serve(request, call_next, visitor_id: str, fresh: bool, folder: Path, synced: bool, turn: str = ""):
     """The request in this visitor's copy: pull it, answer, push what changed, renew the cookie, and free their turn."""
-    saved = False
-    busy = _inflight.get(visitor_id, 0) > 0  # one of theirs is running here: its folder is the newest there is
-    _inflight[visitor_id] = _inflight.get(visitor_id, 0) + 1
-    skip = synced and not fresh and not busy and hinted(request, visitor_id, folder)
-    if skip:
-        saved = skip != NONE  # the hint names a saved version, or says there is none
-        _hint_hits[0] += 1
-    elif synced and not fresh and not busy:
-        try:
-            saved = await run_in_threadpool(pull, visitor_id, folder)
-        except (cloud.CloudError, OSError) as exc:
-            print(f"pull {visitor_id[:4]}: {exc}")  # the page still answers, from what this server copy has
-    folder.mkdir(parents=True, exist_ok=True)
-    os.utime(folder)  # their last visit: the sweep goes by it
-    if time.time() - _last_sweep[0] > SWEEP_EVERY:
-        _last_sweep[0] = time.time()
-        await run_in_threadpool(sweep)
-    before = snapshot(folder) if synced else {}
-    token = CURRENT.set(Visitor(visitor_id, client_ip(request), folder))
+    if synced and not fresh:
+        skip, saved = await _catch_up(request, visitor_id, folder)
+        _hint_hits[0] += bool(skip)
+    else:
+        skip, saved = "", False
+        _inflight[visitor_id] = _inflight.get(visitor_id, 0) + 1
+    long = request.url.path in NO_TURN and request.method == "POST"
+    if long:
+        _long[visitor_id] = _long.get(visitor_id, 0) + 1
+
     def out():  # this request no longer runs here
-        _inflight[visitor_id] -= 1
-        if not _inflight[visitor_id]:
-            del _inflight[visitor_id]
+        for running in (_inflight, *([_long] if long else [])):
+            running[visitor_id] -= 1
+            if not running[visitor_id]:
+                del running[visitor_id]
     try:
-        response = await call_next(request)
+        folder.mkdir(parents=True, exist_ok=True)
+        os.utime(folder)  # their last visit: the sweep goes by it
+        if time.time() - _last_sweep[0] > SWEEP_EVERY:
+            _last_sweep[0] = time.time()
+            await run_in_threadpool(sweep)
+        before = snapshot(folder) if synced else {}
+        token = CURRENT.set(Visitor(visitor_id, client_ip(request), folder))
+        try:
+            response = await call_next(request)
+        finally:
+            CURRENT.reset(token)
     except BaseException:
         out()
         raise
-    finally:
-        CURRENT.reset(token)
 
     unsure = []  # the save failed: what is saved is unknown here
 
     async def after():  # once the answer is made: save what changed, then free the turn
         try:
-            out()
             if synced:
                 try:
                     await run_in_threadpool(_push_in_turn, visitor_id, folder, before, saved)
@@ -917,6 +959,7 @@ async def _serve(request, call_next, visitor_id: str, fresh: bool, folder: Path,
                 # data/ that own() makes when a page only reads.
                 shutil.rmtree(folder, ignore_errors=True)
         finally:
+            out()  # only now: a fetch while it saves would empty the folder under it
             if turn:
                 await run_in_threadpool(end_turn, visitor_id, turn)
     # Signing in can hand this browser another copy: the account's own (agent/accounts.py sets it on request.state).
@@ -930,6 +973,7 @@ async def _serve(request, call_next, visitor_id: str, fresh: bool, folder: Path,
         response.body_iterator = _then(response.body_iterator, after)  # Penny or Kai, still answering
         if synced:  # it saves once its headers are gone: the next request checks
             response.delete_cookie(HINT)
+            _set_wrote(request, response, UNSURE, TURN_SECS)
     else:
         mark = folder / MARK
         await after()
@@ -941,10 +985,18 @@ async def _serve(request, call_next, visitor_id: str, fresh: bool, folder: Path,
 _hint_hits = [0]  # GETs that skipped the check on this server copy (for a test, and a look in the logs)
 
 
+def _set_wrote(request, response, version: str, secs: int) -> None:
+    response.set_cookie(WROTE, version, max_age=secs, httponly=True, samesite="lax",
+                        secure=request.url.scheme == "https" or bool(os.environ.get("TRUST_PROXY")))
+
+
 def _set_hint(request, response, visitor_id: str, cookie_id: str, mark: Path, unsure: bool = False) -> None:
     version = mark.read_text(encoding="utf-8") if mark.exists() else NONE
     # A save that failed or met another's (an empty mark), or signing in handed this browser another copy: no hint.
-    if unsure or not version or cookie_id != visitor_id:
+    lost = unsure or not version or cookie_id != visitor_id
+    if request.method not in ("GET", "HEAD"):
+        _set_wrote(request, response, UNSURE if lost else version, HINT_SECS)
+    if lost:
         response.delete_cookie(HINT)
         return
     response.set_cookie(HINT, f"{version}.{int(time.time())}.{visitor_id[:8]}", max_age=HINT_SECS, httponly=True,

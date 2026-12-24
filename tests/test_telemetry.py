@@ -33,7 +33,7 @@ def saved(tmp_path, monkeypatch):
     monkeypatch.setattr(cloud, "select", lambda table, **f: [])
     monkeypatch.setattr(cloud, "rpc", lambda name, **a: None)
     monkeypatch.setattr(cloud, "upsert", lambda table, row, on_conflict="": rows.append({"table": table, **row}) if table == "events" else None)
-    monkeypatch.setattr(hosted, "pull", lambda vid, folder: False)
+    monkeypatch.setattr(hosted, "pull", lambda vid, folder, others=False: False)
     monkeypatch.setattr(hosted, "_push_in_turn", lambda *a: None)
     monkeypatch.delenv("TELEMETRY", raising=False)
     monkeypatch.delenv("VERCEL", raising=False)
@@ -129,7 +129,7 @@ def test_one_visitor_adds_at_most_PER_DAY_events(saved, monkeypatch):
 def test_a_usage_event_never_fetches_the_visitors_copy(saved, monkeypatch):
     c = visit()
     pulled = []
-    monkeypatch.setattr(hosted, "pull", lambda vid, folder: pulled.append(vid) or False)
+    monkeypatch.setattr(hosted, "pull", lambda vid, folder, others=False: pulled.append(vid) or False)
     send(c, {"n": "page", "d": "/"})
     assert pulled == [] and len(saved) == 1
     c.cookies.delete(hosted.HINT)  # a page soon after a check skips the next one (tests/test_cloud.py)

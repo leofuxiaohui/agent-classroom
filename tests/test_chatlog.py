@@ -31,7 +31,7 @@ def chats(tmp_path, monkeypatch):
     monkeypatch.setattr(cloud, "select", lambda table, **f: [])
     monkeypatch.setattr(cloud, "rpc", lambda name, **a: name == "take_turn" or None)  # each request gets its turn at once
     monkeypatch.setattr(cloud, "upsert", lambda table, row, on_conflict="": rows.append(row) if table == "chats" else None)
-    monkeypatch.setattr(hosted, "pull", lambda vid, folder: False)
+    monkeypatch.setattr(hosted, "pull", lambda vid, folder, others=False: False)
     monkeypatch.setattr(hosted, "_push_in_turn", lambda *a: None)
     for name in ("TELEMETRY", "VERCEL", "OWNER_KEY"):
         monkeypatch.delenv(name, raising=False)

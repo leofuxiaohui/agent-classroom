@@ -11,7 +11,6 @@ here but the model call is the harness: an agent is a model plus a harness.
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import date
 from pathlib import Path
 
 from . import business, guardrails, knowledge, llm, skills, tools, voice
@@ -54,7 +53,7 @@ def prompt_values(customer: dict) -> dict:
         clarify_example=ex.get("clarify", "for example which item or which size"),
         safety=b.get("safety_prompt", DEFAULT_SAFETY).strip(),
         demo=b.get("demo", "").strip(),
-        customer_name=customer["name"], today=date.today().isoformat())
+        customer_name=customer["name"], today=tools.store_today().isoformat())
 
 
 def fill(template: str, values: dict) -> str:

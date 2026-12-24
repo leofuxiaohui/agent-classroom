@@ -10,6 +10,7 @@ import json
 import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from . import business, guardrails, helpdesk, hosted, knowledge
 from .config import ROOT, STORE
@@ -23,6 +24,13 @@ PRODUCTS_FILE = STORE.products  # read-only: data/products.json (a store without
 def data_dir_now():
     """DATA_DIR, or on the hosted site this visitor's copy of it (agent/hosted.py)."""
     return hosted.own(DATA_DIR)
+
+
+def store_today() -> date:
+    """Today's date: this computer's, or on the hosted site, whose clock is UTC, the store's (support_hours in
+    business.yaml). At 5 p.m. in Seattle it's already tomorrow in UTC, and a parcel was scanned a day from now."""
+    zone = (business.get("support_hours") or {}).get("timezone") if hosted.HOSTED else None
+    return datetime.now(ZoneInfo(zone) if zone else None).date()
 
 
 # ---- the "order system" (a JSON file standing in for a real API) -------------
@@ -46,7 +54,7 @@ def orders_from_csv(text: str, today=None) -> dict:
     """
     import csv  # only needed for a store with an orders.csv
 
-    today = today or datetime.now().date()
+    today = today or store_today()
     customers: dict[str, dict] = {}
     orders = []
     for row in csv.DictReader(text.splitlines()):
@@ -135,7 +143,7 @@ def _public(order: dict) -> dict:
 
 def tracking(t: dict, today: date | None = None) -> dict:
     """The carrier's scans with real dates. The data keeps days_ago, so the demo never goes stale."""
-    today = today or date.today()
+    today = today or store_today()
 
     def day(days_ago):
         return (today - timedelta(days=days_ago)).isoformat()
@@ -417,15 +425,21 @@ SIZE_WORDS = {"inch", "quart", "set", "of"}  # "10-inch" names no order: every p
 
 
 def _track_links(ctx, found: list[dict]) -> None:
-    """A Track button for each order on its way, so "where's my kettle?" ends one click from the scans."""
+    """A Track button for each order on its way, so "where's my kettle?" ends one click from the scans. An order that
+    hasn't shipped has none yet, so it gets a button to its own page, where the tracking will be."""
     if getattr(ctx, "links", None) is None or getattr(ctx, "channel", "text") == "phone" or not shop_pages():
         return
     for o in found:
         url = f"/orders/{o['id']}"
-        if o.get("status") == "shipped" and o.get("tracking") and url not in {l["url"] for l in ctx.links}:
+        if url in {l["url"] for l in ctx.links}:
+            continue
+        number = o["id"].split("-")[-1]
+        if o.get("status") == "processing":  # only under an answer that says its number: the kettle on its way is a kettle too
+            ctx.links.append({"title": f"Order {o['id']}", "url": url, "about": [number]})
+        elif o.get("status") == "shipped" and o.get("tracking"):
             # about: the words that name this order, so the button shows only under an answer about it (loop._finish)
             about = [w for w in knowledge.tokenize(o.get("item", "")) if w.isalpha() and w not in SIZE_WORDS]
-            ctx.links.append({"title": f"Track {o['id']}", "url": url, "about": about + [o["id"].split("-")[-1]]})
+            ctx.links.append({"title": f"Track {o['id']}", "url": url, "about": about + [number]})
 
 
 def list_my_orders(ctx) -> dict:
@@ -744,7 +758,7 @@ def place_order(customer_id: str, data_dir=None, today=None) -> dict:
         return {"placed": False, "reason": "empty_cart: there's nothing in the cart"}
     if q["problems"]:
         return {"placed": False, "reason": "cart_changed: " + "; ".join(q["problems"])}
-    today = today or date.today()
+    today = today or store_today()
     numbers = [int(m.group(1)) for o in orders(data_dir) if (m := re.fullmatch(r"CP-(\d+)", o["id"]))]
     names = [(f"{line['quantity']} x " if line["quantity"] > 1 else "") + line["product"] for line in q["lines"]]
     order = {"id": f"CP-{max(numbers, default=1000) + 1}", "customer_id": customer_id, "item": ", ".join(names),
