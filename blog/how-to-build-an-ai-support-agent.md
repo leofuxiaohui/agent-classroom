@@ -12,7 +12,7 @@ hero:
   file: how-to-build-an-ai-support-agent-hero.html
   text: "A half-built friendly robot sits on a workbench with gears showing in its chest, beside an oil can, tools, an arm and a gold heart part."
 date: 2026-12-06
-updated: 2026-12-11
+updated: 2026-12-24
 keywords: [how to build an ai customer support agent, ai support agent guide, build an ai agent in python, ai agent without a framework, customer service ai agent]
 about: Building an AI customer support agent from scratch
 faq:
@@ -128,7 +128,7 @@ OpenAI's guide names three of these: the model, the tools and the instructions. 
 
 [play: parts]
 
-The [Agent page](/agent#switches) puts the six together and gives each one a switch. The post on the [parts of an AI agent](/blog/parts-of-an-ai-agent) shows what each switch changes.
+The [Agent page](/agent#switches) puts the six together and gives each one a switch. The post on the [parts of an AI agent](/blog/parts-of-an-ai-agent) shows what each switch changes. To plan yours before you write code, [design the system first](/blog/ai-agent-system-design), with a video and slides.
 
 ## Why build it in plain code instead of a framework?
 

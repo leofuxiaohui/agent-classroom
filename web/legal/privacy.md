@@ -1,7 +1,7 @@
 ---
 title: Privacy
 description: What Agent Classroom keeps about you, why, where, and for how long.
-updated: 2026-12-20
+updated: 2026-12-24
 ---
 Agent Classroom (agentclassroom.dev) is a free course run by Ran Fu. It keeps as little as it can, and nothing is sold or used for ads. There are no ad trackers, and nothing on the site follows you to other sites.
 
@@ -44,6 +44,7 @@ To keep the free course free, each day we count the tokens and live runs used pe
 - **Google** signs you in, if you choose to.
 - **Resend** sends the sign-in email, if you sign in with email.
 - **OpenRouter** runs the AI models.
+- **YouTube** plays the video in one blog post, only once you press play.
 
 Each one handles the data only to provide its part of the service.
 

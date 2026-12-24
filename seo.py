@@ -37,7 +37,9 @@ from urllib.parse import quote
 import markdown
 import yaml
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
+
+from workshop import blog_deck  # imports nothing of ours, so it can sit at the top
 
 ROOT = Path(__file__).resolve().parent
 BLOG = ROOT / "blog"
@@ -1482,6 +1484,7 @@ def figure_text(f: dict) -> str:
 def _figures(p: dict, body: str, *, text: bool = False, base: str = "") -> str:
     """Each [fig: name] line as its picture (a KeyError: the name isn't in the post's `figures:`)."""
     figs = p.get("figures") or {}
+    body = blog_deck.steps(p, body, text=text, base=base)
     def one(m):
         f = figs[m.group(1)]
         return "\n" + (figure_text(f) if text else figure_html(m.group(1), f)) + "\n"
@@ -2487,21 +2490,27 @@ def render_post(p: dict, base: str) -> str:
     learn = f'<a href="{go["href"]}">{html.escape(go["label"])} →</a>' if go else ""
     side = (f'<aside class="bl-side">{toc_side}'
             + (f'<div class="bl-learn"><h2>Learn by doing</h2>{learn}</div>' if learn else "") + "</aside>")
-    tags = {"BlogPosting": "post", "BreadcrumbList": "crumbs", "FAQPage": "faq", "Course": "course"}
+    deck = p.get("deck")
+    if deck:
+        ld.append(blog_deck.ld(p, url, base))
+        extra += blog_deck.CSS
+    tags = {"BlogPosting": "post", "BreadcrumbList": "crumbs", "FAQPage": "faq", "Course": "course", "VideoObject": "video"}
     for thing in ld:
         thing.pop("@context", None)
         thing["@id"] = f"{url}#{tags[thing['@type']]}"
     graph = {"@context": "https://schema.org", "@graph": ld}
+    head = (f'<h1>{html.escape(p["title"])}</h1>' + (f'<p class="bl-dek">{_inline(p["dek"])}</p>' if p.get("dek") else "")
+            + '\n<p class="bl-by">' + (f'<i>{html.escape(p["kind"])}</i> · ' if p.get("kind") else "")
+            + f'By <a href="/about" rel="author">{OWNER}</a> · <time datetime="{p["date"].isoformat()}">{_when(p["date"])}</time> · {p["minutes"]} min read{_share_btn()}</p>')
     return (_head(f'{p.get("seo_title") or p["title"]} | {SITE_NAME}', p["description"], url, kind="article", extra=extra, ld=_ld(graph),
                   image=_og_tags(og_card(p), base))
             + f"""<body>{_bar("blog", '<div class="vz-prog" aria-hidden="true"></div>' + where)}<main class="bl-wrap">
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › <a href="/blog">Blog</a> › {html.escape(p.get("crumb") or p["title"])}</nav>
-<div class="bl-post"><article>
-<h1>{html.escape(p["title"])}</h1>{f'<p class="bl-dek">{_inline(p["dek"])}</p>' if p.get("dek") else ""}
-<p class="bl-by">{f'<i>{html.escape(p["kind"])}</i> · ' if p.get("kind") else ""}By <a href="/about" rel="author">{OWNER}</a> · <time datetime="{p["date"].isoformat()}">{_when(p["date"])}</time> · {p["minutes"]} min read{_share_btn()}</p>
+{blog_deck.top(p, head) if deck else ""}<div class="bl-post"><article>
+{"" if deck else head}
 {"" if p.get("dek") else f'<div class="bl-tldr"><b>In short</b><p>{_inline(p["tldr"])}</p></div>'}{_hero(p)}{_cards(p)}{toc_in}
 {body}{try_it}{share_row(url, p["title"])}{faq}{further}{nxt}{pops}
-</article>{side}</div></main>{FOOT}<script>{SHARE_JS}{BLOG_JS}</script></body></html>""")
+</article>{side}</div></main>{FOOT}<script>{SHARE_JS}{BLOG_JS}</script>{blog_deck.JS if deck else ""}</body></html>""")
 
 
 def _kickers(body: str, kicks: list) -> str:
@@ -2520,7 +2529,7 @@ def _hero(p: dict) -> str:
     text}): HTML/SVG from blog/figures/, its words for a screen reader (BLOG_SOP P11). A drawing, never a stock photo,
     and no credit line under it (the owner, 2026-12-10)."""
     h = p.get("hero")
-    if not h:
+    if not h or p.get("deck"):  # a post with a video opens on it; its print is for the /blog card and the share picture
         return ""
     art = stamp_art((FIGURES / h["file"]).read_text(encoding="utf-8").strip())
     return f'<div class="bl-hero" role="img" aria-label="{html.escape(h["text"])}">{art}</div>\n'
@@ -2735,6 +2744,12 @@ def blog_post(slug: str, request: Request):
     if "text/markdown" in request.headers.get("accept", ""):
         return _md_response(p, base_url(request))
     return HTMLResponse(render_post(p, base_url(request)), headers={"Vary": "Accept"})
+
+
+@router.get("/system-design")
+def system_design():
+    """The short address the YouTube video gives out."""
+    return RedirectResponse("/blog/ai-agent-system-design", status_code=301)
 
 
 # Pages worth finding, besides the blog: the front door, the course map, each unit, the glossary and the free tools.

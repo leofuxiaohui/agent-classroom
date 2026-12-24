@@ -248,7 +248,8 @@ def test_a_post_opens_on_its_byline_with_one_date():
         page = client.get(f"/blog/{p['slug']}").text
         assert 'class="bl-cast"' not in page and "is a free course where you build Penny" not in page, p["slug"]
         # the short answer comes right after the byline; a post with a sub line (dek:) goes straight on to its picture
-        after = '<div class="bl-hero"' if p.get("dek") else '<div class="bl-tldr">'
+        # (a post with a video goes on to its buttons, beside the video: P14)
+        after = '<p class="dk-act">' if p.get("deck") else '<div class="bl-hero"' if p.get("dek") else '<div class="bl-tldr">'
         by = re.search(r'<p class="bl-by">(.*?)</p>\s*' + re.escape(after), page, re.S)
         assert by, f"{p['slug']}: the short answer comes right after the byline"
         d = p["date"]
@@ -1857,7 +1858,7 @@ def test_a_jump_to_a_reference_clears_the_phones_sticky_bar():
 def test_a_hero_is_a_drawing_with_its_words_and_no_credit_line():
     """P11: a hero sits under the short answer, or under the byline in a post with a sub line (E9), is HTML/SVG from
     blog/figures/ with its words for a screen reader, and carries no credit line (the owner, 2026-12-10)."""
-    heroes = [p for p in POSTS if p.get("hero")]
+    heroes = [p for p in POSTS if p.get("hero") and not p.get("deck")]  # a post with a video opens on it (P14)
     assert heroes, "the $1 Tahoe post has a hero"
     for p in heroes:
         h = p["hero"]
@@ -1869,6 +1870,45 @@ def test_a_hero_is_a_drawing_with_its_words_and_no_credit_line():
         assert top < hero, f"{p['slug']}: the hero goes under the short answer"
         assert f'aria-label="{html.escape(h["text"])}"' in page
         assert "credit" not in h and "bl-hero-by" not in page and "bl-hero-by" not in seo.CSS, f"{p['slug']}: no credit line"
+
+
+DECK_POSTS = [p for p in POSTS if p.get("deck")]
+
+
+@pytest.mark.parametrize("p", DECK_POSTS, ids=[p["slug"] for p in DECK_POSTS])
+def test_a_talks_post_opens_on_its_video_and_slides(p):  # P14, the owner, 2026-12-24
+    """The video beside the title, then the slides, then the article. YouTube loads on a press, never with the page; each
+    part's row in the body goes to its slides, its moment in the video and a lesson that exists, whose unit number is right."""
+    d, page = p["deck"], client.get(f"/blog/{p['slug']}").text
+    slides, parts = seo.blog_deck.slides(p), d["parts"]
+    assert page.index("<h1>") < page.index('id="video"') < page.index('id="slides"') < page.index("<article>"), "video, slides, article"
+    assert 'class="bl-hero"' not in page and "<iframe" not in page.split("<script>")[0], "no print, and no frame before a press"
+    assert "youtube-nocookie.com" in page and 'src="https://www.youtube' not in page
+    for s in slides:
+        r = client.get(s["src"])
+        assert r.status_code == 200 and len(r.content) < 150_000, f"{s['src']}: a light picture"
+        assert s["say"].strip(), f"{s['src']}: a line in words"
+    assert client.get(f"/static/blog-deck/{p['slug']}/video.webp").status_code == 200
+    assert [x["slide"] for x in parts] == sorted({x["slide"] for x in parts}) and parts[0]["slide"] == 1 and parts[-1]["slide"] <= len(slides)
+    assert [x["at"] for x in parts] == sorted({x["at"] for x in parts}) and parts[-1]["at"] < d["video"]["seconds"]
+    assert [m for m in seo.blog_deck.STEP.findall(p["body"])] == [x["key"] for x in parts], "every part has its row, in order"
+    for x in parts:
+        assert f'data-slide="{x["slide"]}" aria-label="Slides: {html.escape(x["name"])}"' in page and f'data-t="{x["at"]}"' in page
+        m = re.fullmatch(r"/learn/([\w-]+)#([\w-]+)", x.get("href", ""))
+        if m:
+            assert m[2] in lesson_ids(m[1]), f"{x['href']}: no such lesson"
+            assert x["go"].startswith(f"Unit {seo.core_units()[m[1]][0]}: "), f"{x['go']}: the unit's number"
+    graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.S).group(1))["@graph"]
+    video = next(t for t in graph if t["@type"] == "VideoObject")
+    assert len(video["hasPart"]) == len(parts) and all(c["startOffset"] < c["endOffset"] for c in video["hasPart"])
+    md = client.get(f"/blog/{p['slug']}.md").text
+    assert "[step:" not in md and f"&t={parts[1]['at']}s" in md, "the .md copy keeps the video's moments"
+
+
+def test_the_short_address_goes_to_the_system_design_post():  # P14: the one the YouTube video gives out
+    r = client.get("/system-design", follow_redirects=False)
+    assert r.status_code == 301 and r.headers["location"] == "/blog/ai-agent-system-design"
+    assert client.get(r.headers["location"]).status_code == 200
 
 
 def test_hero_tags_are_words_over_the_print_in_the_post_only():
@@ -1952,7 +1992,7 @@ def test_every_post_has_share_by_the_byline_and_after_the_try_it(p):  # F13, the
     # FAQ), with Copy link and plain links to each site's own share page: no script of theirs on the page.
     page = client.get(f"/blog/{p['slug']}").text
     art = re.search(r"<article>(.*?)</article>", page, re.S).group(1)
-    by = re.search(r'<p class="bl-by">(.*?)</p>', art, re.S).group(1)
+    by = re.search(r'<p class="bl-by">(.*?)</p>', page, re.S).group(1)
     assert by.endswith('Share</button>') and 'class="bl-sh" data-share aria-haspopup="menu"' in by, f"{p['slug']}: Share ends the byline (F13)"
     row = re.search(r'<section class="bl-share" aria-label="Share this post">(.*?)</section>', art, re.S)
     assert row, f"{p['slug']}: a share row (F13)"
