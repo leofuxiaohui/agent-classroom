@@ -557,14 +557,14 @@ article td code { overflow-wrap: anywhere; }
 .bl-tools .bl-open .bl-btn span { font-size: inherit; }
 .bl-tools .bl-open .bl-btn { display: inline-flex; gap: 6px; padding: 0 20px; }
 .bl-art .bl-open { display: flex; align-items: center; justify-content: space-between; gap: 10px; }  /* Play on the left, the GitHub mark in the lower right corner */
-.bl-art .bl-open .bl-story { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: auto; padding: 0; color: var(--ink);
-  font-size: 15px; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }  /* the article on how it was made, by the GitHub mark */
-.bl-art .bl-open .bl-story svg { width: 15px; height: 15px; flex: none; fill: currentColor; }
+.bl-art .bl-open .bl-story { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-left: auto; padding: 0; color: var(--ink);
+  font-size: 15px; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }  /* the article on how it was made: the words, then the X logo beside the GitHub mark */
+.bl-art .bl-open .bl-story svg { width: 20px; height: 20px; flex: none; fill: currentColor; }
 .bl-art .bl-open .bl-story:hover { text-decoration-thickness: 2px; }
 @media (max-width: 480px) { .bl-art .bl-open:has(.bl-story) { flex-wrap: wrap; row-gap: 6px; padding-top: 6px; }
-  .bl-art .bl-open .bl-story { order: -1; margin: 0 calc(100% - 160px) 0 0; } }  /* a phone: its own line over Play, so the row fits at 360 */
-.bl-art .bl-open .bl-code { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%;
-  background: none; color: var(--ink); text-decoration: none; }  /* each piece's own repo: just the mark, quieter than Play */
+  .bl-art .bl-open .bl-story { order: -1; margin: 0 calc(100% - 170px) 0 0; } }  /* a phone: its own line over Play, so the row fits at 360 */
+.bl-art .bl-open .bl-code { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: -10px; padding: 0; border-radius: 50%;
+  background: none; color: var(--ink); text-decoration: none; }  /* each piece's own repo: just the mark, quieter than Play. No .bl-list a padding, which set it 6px low; the mark, not its tap, ends at the card's padding */
 .bl-art .bl-open .bl-code:hover { background: rgba(0, 0, 0, .06); }
 .bl-art .bl-open .bl-code .vz-gitmark { width: 24px; height: 24px; fill: currentColor; }
 .bl-grid li { padding: 16px 18px; display: flex; flex-direction: column; overflow: hidden; }

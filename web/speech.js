@@ -66,7 +66,11 @@ window.Speech = (() => {
       u.lang = as?.voice?.lang || "en-US";
       if (as?.voice) u.voice = as.voice;
       if (as?.pitch) u.pitch = as.pitch;
-      if (then && i === sentences.length - 1) u.onend = then;
+      if (then && i === sentences.length - 1) {
+        u.onend = then;
+        // The browser wouldn't say it (Chrome, on a page you haven't touched yet): carry on. Stopped by us: stay stopped.
+        u.onerror = (e) => { if (!/^(canceled|interrupted)$/.test(e.error)) then(); };
+      }
       synth.speak(u);
     });
     return true;

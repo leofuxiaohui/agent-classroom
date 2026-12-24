@@ -3374,12 +3374,15 @@ mark.vo-g { background: color-mix(in srgb, var(--ok) 26%, transparent); }
 @media (max-width: 860px) { .page-head { padding: 14px 0 10px; } .page-head h1 { font-size: 24px; } }
 
 /* The cart: the lines on the left, a summary card on the right with the totals, the demo notice and Checkout. */
-.cart-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; max-width: 1040px; }
-.cart-grid .cart-lines { max-width: none; }
+/* The summary sits beside the lines while a line has room for its Remove, else under them: with Penny's chat open on a
+   laptop too, where Remove slid under the summary. */
+.cart-grid { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; max-width: 1040px; }
+.cart-grid .cart-lines { max-width: none; flex: 999 1 440px; min-width: 0; }
+.cart-grid .cart-card { flex: 1 1 320px; min-width: 0; }
 .cart-card { background: #fff; border: 1px solid #efe6d4; border-radius: 14px; padding: 4px 18px 18px; position: sticky; top: 86px; }
 .cart-card .demo-note { margin: 12px 0 14px; font-size: 13px; }
 .cart-go { display: block; text-align: center; }
-@media (max-width: 860px) { .cart-grid { grid-template-columns: 1fr; } .cart-card { position: static; } }
+@media (max-width: 860px) { .cart-card { position: static; } }
 
 /* ---- Code peeks (web/learn/code.js): tap a file or function a lesson names, and the real code opens there ---- */
 .cp-nb { white-space: nowrap; }  /* one word of a command in a lesson (web/learn/code.js keep) */

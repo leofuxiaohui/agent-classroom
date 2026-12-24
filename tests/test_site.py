@@ -659,13 +659,17 @@ def test_the_chat_reply_says_which_page_opens(api, monkeypatch):
     assert r["opens"] == "/shop/knives" and r["links"] == [{"title": "Knives", "url": "/shop/knives"}]
 
 
-def test_the_widget_opens_only_a_page_of_this_site_and_not_while_you_talk():
+def test_the_widget_opens_only_a_page_of_this_site_and_by_voice_once_she_has_finished():
     js = (ROOT / "web" / "widget.js").read_text(encoding="utf-8")
     lines = js.splitlines()
-    opening = next(l for l in lines if "const opening =" in l)  # only this site's pages, not by voice, not the page you're on
-    assert 'channel !== "voice"' in opening and "^\\/(?!\\/)" in opening and "location.pathname" in opening
+    opening = next(l for l in lines if "const opening =" in l)  # only this site's pages, not the page you're on
+    assert "^\\/(?!\\/)" in opening and "location.pathname" in opening
+    # By voice too: she said "I'm opening your cart now" and stayed where she was (the owner, 2026-12-23)
+    assert 'channel' not in opening
     go = next(i for i, l in enumerate(lines) if "location.assign(opening)" in l)
-    assert lines[go].strip().startswith("else if") and 'if (channel === "voice") speak(' in lines[go - 2]
+    assert lines[go].strip().startswith("else if") and 'if (channel === "voice") { going = opening; speak(' in lines[go - 1]
+    assert "going ? leave(thenListen)" in js, "leaving the page while she speaks would cut her off"
+    assert "if (going) leave(false)" in js, "stopping her still opens the page"
     # The page it opens has no "Open X →" button too: the reply says "Opened X" instead
     assert ".filter((l) => l !== opened)" in js and "opened: opened?.title" in js and "↗ Opened ${esc(e.opened)}" in js
 

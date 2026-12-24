@@ -70,7 +70,8 @@ CODE = {"starlight": "gesture-tree", "card": "christmas-card-maker", "wonderland
         "jazz": "jingle-bell-jazz"}  # the owner, 2026-12-20: "Make the repo"
 # The owner's article on how a piece was made, with the prompts to build one, by its key: a link before the card's GitHub
 # mark (the owner, 2026-12-23: "add the X link to the site next to github logo so users can see the step by step
-# instruction"). It keeps its words: an X logo alone reads as a profile. A piece with no article has no link.
+# instruction"). The words come first, then the X and GitHub logos side by side (the owner, 2026-12-23: "how i made first,
+# and then show X and Github logo"): an X logo alone reads as a profile. A piece with no article has no link.
 STORY = {"starlight": f"{seo.X_URL}/status/2135638243341431217"}
 # What each piece does, in motion (the owner, 2026-12-20: "Clips that play", not a carousel of stills): three clips
 # per card, recorded from the live piece by scripts/uat/art_demos.py (Jingle Bell Jazz's by scripts/uat/jazz_clips.py)
@@ -153,7 +154,7 @@ def _card(path: str, name: str, desc: str, go: str, key: str, _line: str) -> str
     code = (f'<a class="bl-code" href="{seo.GITHUB_ME}/{CODE[key]}" rel="noopener" aria-label="View the code of '
             f'{html.escape(name)} on GitHub" title="View the code on GitHub">{seo.GH_MARK}</a>')
     story = (f'<a class="bl-story" href="{STORY[key]}" rel="noopener" aria-label="How I made it: the {html.escape(name)} article on X" '
-             f'title="The story and the prompts, on X">{seo.X_MARK}How I made it</a>') if key in STORY else ""
+             f'title="The story and the prompts, on X">How I made it{seo.X_MARK}</a>') if key in STORY else ""
     return (f'<li id="{slug}" style="scroll-margin-top:84px"><a href="{path}">{pic}<span><b>{html.escape(name)}</b><span class="bl-stat">{html.escape(desc)}</span></span></a>'
             f'{clips(key, name)}<p class="bl-open"><a class="bl-btn" href="{path}">{html.escape(go)} <span aria-hidden="true">→</span></a>{story}{code}</p></li>')
 

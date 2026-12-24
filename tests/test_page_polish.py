@@ -73,6 +73,8 @@ def test_traces_filters_say_whats_on():
 def test_the_cart_has_a_summary_card_and_one_demo_notice(api):
     cart = read("cart.js")
     assert 'class="cart-grid"' in cart and 'class="cart-card"' in cart
+    # The summary drops under the items when a line has no room beside it: it covered Remove with the chat open (2026-12-23)
+    assert ".cart-grid { display: flex; flex-wrap: wrap;" in read("style.css")
     assert "Shipping" in cart and "Subtotal" in cart
     assert 'class="demo-tag"' in cart  # the notice is labeled and stands out
     page = api.get("/cart").text

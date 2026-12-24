@@ -420,6 +420,7 @@
   }
 
   function greet() {
+    going = "";  // a new chat: the page the last one was about to open is off
     stopPolling();
     chat = fresh();
     closeHow();
@@ -470,6 +471,7 @@
   }
   // Show this customer's saved chat, or greet them if there isn't one.
   function restore() {
+    going = "";
     if (talking) setTalking(false);  // another customer: stop listening
     stopPolling();
     try { chat = JSON.parse(localStorage.getItem(key(customer))); } catch { chat = null; }
@@ -510,6 +512,7 @@
       log.querySelector(".cl-starters")?.remove();  // the walkthrough has its own message
     } else restore();
     if (early) signInAsYou();
+    talkOn();
   });
 
   // Sign in as: the bottom of the ··· menu lists every customer in the records, you first, then Guest, with a check on who you
@@ -760,8 +763,8 @@
         return;
       }
       // You asked Penny to open one page (show_page with open): the chat goes there (below), so that page's button would
-      // only repeat it. The reply keeps a quiet "Opened …" line instead. Only this site's own pages, never while you talk to her.
-      const opening = channel !== "voice" && /^\/(?!\/)/.test(data.opens || "") && data.opens !== location.pathname ? data.opens : "";
+      // only repeat it. The reply keeps a quiet "Opened …" line instead. Only this site's own pages.
+      const opening = /^\/(?!\/)/.test(data.opens || "") && data.opens !== location.pathname ? data.opens : "";
       const opened = opening ? (data.links || []).find((l) => l.url === opening) : null;
       push({ kind: "bot", from: bot, text: data.answer, sources: data.sources, products: data.products, links: (data.links || []).filter((l) => l !== opened),
         opened: opened?.title, handed_off: data.handed_off, trace_id: data.trace_id, ms: data.duration_ms });
@@ -769,8 +772,9 @@
       if (bench && data.handed_off) push({ kind: "note", text: `Test mode: ticket ${data.handed_off} stays on the bench, so the Help desk won't see it. To try a real hand-off, ask ${bot} on the store.` });
       react(data);
       if ((data.tools_called || []).some((t) => CART_TOOLS.includes(t))) window.dispatchEvent(new Event("cart-changed"));  // the /cart page redraws
-      if (channel === "voice") speak(data.speech || data.answer, !data.handed_off);  // handed off: a person takes it from here
-      // The page you asked her to open: go there after a moment to read her reply. The chat is saved, so it's still here.
+      // The page you asked her to open: by voice she finishes her sentence first (leaving the page would cut her off); typed,
+      // go there after a moment to read her reply. The chat is saved, so it's still here.
+      if (channel === "voice") { going = opening; speak(data.speech || data.answer, !data.handed_off); }  // handed off: a person takes it from here
       else if (opening) setTimeout(() => location.assign(opening), 1200);
     } catch (err) {
       typing.remove();
@@ -786,6 +790,8 @@
   // same as typing.
   const mic = $("cl-mic");
   let talking = false, hearing = null;  // talking: a voice conversation is on; hearing: the recogniser listening now
+  let going = "";  // the page she opens once she has finished speaking
+  const TALK_ON = "cl.talkOn";  // set as she opens a page mid-conversation, so the next page listens (talkOn)
   if (Speech.can) mic.hidden = false;
   function micSpeaks(on) {  // while she reads her answer the mic is a stop square (Stop Penny); otherwise the mic
     mic.classList.toggle("speaking", on); mic.innerHTML = on ? icon.stop : icon.mic;
@@ -801,9 +807,27 @@
     if (!on) {
       hearing?.abort(); hearing = null; Speech.stop();
       if (owl && ["listen", "talk"].includes(owl.dataset.motion)) rest();
+      if (going) leave(false);  // you stopped her, or closed the chat, before she was done: the page still opens
     }
   }
-  function hear() {  // listen for one thing you say, then send it
+  function leave(listen) {  // open the page she said she's opening; listen: the voice conversation carries on there
+    const to = going;
+    going = "";
+    try { if (listen && !bench) sessionStorage.setItem(TALK_ON, String(Date.now())); } catch { /* it opens all the same */ }
+    // Closed on a phone, the sheet is taking its step off the history (web/sheet.js), and that Back would cancel the page: wait for it.
+    const go = () => location.assign(to);
+    setTimeout(() => (history.state?.sheet === "penny" && !panel.classList.contains("open") ? addEventListener("popstate", go, { once: true }) : go()));
+  }
+  // Arriving on that page with the chat open (a laptop; a phone shows the page itself): it's your turn to speak. Only
+  // right after she opened it, so a reload or a later visit never turns the mic on.
+  function talkOn() {
+    let at = 0;
+    try { at = +sessionStorage.getItem(TALK_ON); sessionStorage.removeItem(TALK_ON); } catch { return; }
+    if (!Speech.can || bench || Date.now() - at > 15000 || !panel.classList.contains("open") || chat.mode !== "bot") return;
+    setTalking(true);
+    hear(false);
+  }
+  function hear(pressed = true) {  // listen for one thing you say, then send it; pressed: you pressed the mic on this page
     if (!talking) return;
     micSpeaks(false);
     input.placeholder = "Listening…";
@@ -811,7 +835,7 @@
     hearing = Speech.listen({
       words: (said) => { input.value = said; fit(); },
       blocked: () => {
-        push({ kind: "note", text: "The browser blocked the microphone. Allow it for this site, then press the mic again." });
+        if (pressed) push({ kind: "note", text: "The browser blocked the microphone. Allow it for this site, then press the mic again." });
         setTalking(false);
       },
       done: (said) => {
@@ -829,8 +853,8 @@
   Speech.voice("penny", (v) => { voice = v; if (Speech.named(v)) mic.title = `${bot} speaks with: ${Speech.named(v)}`; });
 
   function speak(text, thenListen = true) {  // read the answer, then it's your turn again
-    if (!talking) return;
-    const next = () => (thenListen ? hear() : setTalking(false));
+    if (!talking) { if (going) leave(false); return; }  // you stopped her while she was working
+    const next = () => (going ? leave(thenListen) : thenListen ? hear() : setTalking(false));
     if (!Speech.say(text, voice, next)) return next();
     show(owl?.dataset.state || "idle", { pose: owl?.dataset.pose, words: "is speaking", motion: "talk" });  // she bobs as she talks
     micSpeaks(true);
