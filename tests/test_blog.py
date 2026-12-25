@@ -71,7 +71,8 @@ def test_questions_are_unique():  # V1
 
 @pytest.mark.parametrize("p", POSTS, ids=IDS)
 def test_front_matter(p):  # V2, B1, B2, B6
-    for field in seo.REQUIRED + ("keywords", "faq", "refs" if p.get("track") else "sources"):
+    talk = p.get("deck")  # the owner's own talk is its source, so no refs (P14)
+    for field in seo.REQUIRED + ("keywords", "faq") + (() if talk else ("refs",) if p.get("track") else ("sources",)):
         assert p.get(field), f"{p['slug']}: missing {field}"
     assert len(p["title"]) <= 65, f"{p['slug']}: title is {len(p['title'])} characters, 65 at most (B1)"
     assert 120 <= len(p["description"]) <= 160, f"{p['slug']}: description is {len(p['description'])} characters (B2)"
@@ -137,9 +138,9 @@ def test_body_shape(p):  # B3, B4
     body = p["body"]
     assert not re.search(r"^# ", body, re.M), f"{p['slug']}: no H1 in the body; the page writes it (B3)"
     n = len(H2.findall(body))
-    assert 4 <= n <= (9 if p.get("pillar") else 7), f"{p['slug']}: {n} H2s (B3)"
+    assert 4 <= n <= (14 if p.get("deck") else 9 if p.get("pillar") else 7), f"{p['slug']}: {n} H2s (B3; a talk has one for each step, P14)"
     w = words(body)
-    lo, hi = (900, 2600) if p.get("pillar") else (700, 1600)
+    lo, hi = (900, 2600) if p.get("pillar") or p.get("deck") else (700, 1600)
     assert lo <= w <= hi, f"{p['slug']}: body is {w} words, {lo} to {hi} (B4)"
 
 
@@ -147,7 +148,7 @@ def test_body_shape(p):  # B3, B4
 def test_voice(p):  # E4, E7
     text = "\n".join([p["body"], p["tldr"], p["description"], *(f["q"] + " " + f["a"] for f in p["faq"])])
     assert "—" not in text, f"{p['slug']}: no em dashes (E4)"
-    assert not re.search(r"\bStep \d", text), f"{p['slug']}: a lesson is a lesson, not a step (E7)"
+    assert p.get("deck") or not re.search(r"\bStep \d", text), f"{p['slug']}: a lesson is a lesson, not a step (E7)"
     assert not re.search(r"\bDay \d", text), f"{p['slug']}: use unit numbers, not the old Day N (Known traps)"
 
 
@@ -157,7 +158,10 @@ FIRST_PERSON = re.compile(r"\b(I|I'm|I've|I'd|my|me|mine|myself)\b")
 @pytest.mark.parametrize("p", POSTS, ids=IDS)
 def test_the_house_voice_is_we(p):  # E10
     """The byline is Agent Classroom, so prose says "we". A heading, a table row or a FAQ question
-    may ask in the reader's voice ("How do I..."), and a quote keeps its own words."""
+    may ask in the reader's voice ("How do I..."), and a quote keeps its own words. A post from the owner's talk
+    says "I" where the owner does (P14, the owner, 2026-12-24)."""
+    if p.get("deck"):
+        return
     prose = [l for l in p["body"].splitlines() if not l.startswith(("#", "|"))]
     prose += [p["tldr"], p["description"], *(f["a"] for f in p["faq"])]
     for text in prose:
@@ -216,7 +220,7 @@ def test_page_renders_for_search_and_ai(p):  # F3
     assert blocks, "no JSON-LD"
     types = {t["@type"] for b in blocks for t in json.loads(b).get("@graph", [])}
     assert {"BlogPosting", "BreadcrumbList", "FAQPage"} <= types, types
-    assert ("References" if p.get("track") else "Further reading") in page and (p.get("dek") or p["tldr"])[:40] in page
+    assert (p.get("deck") or ("References" if p.get("track") else "Further reading") in page) and (p.get("dek") or p["tldr"])[:40] in page
     assert page.count("<main") == 1 and page.count("<h1") == 1, "one <main> landmark and one H1 per page"
 
 
@@ -407,6 +411,10 @@ def test_track_post_front_matter(p):  # T1, T2
 
 @pytest.mark.parametrize("p", TRACK_POSTS, ids=TRACK_IDS)
 def test_track_post_references(p):  # T3, T4
+    if p.get("deck"):  # only what the talk says, and its own playground (P14, the owner, 2026-12-24: "no need to mention 39 attacks")
+        assert not p.get("refs") and not p.get("measured"), f"{p['slug']}: a post from a talk cites nothing the talk doesn't say (P14)"
+        assert not seo.CITE.findall(p["body"]) and not re.search(r"\]\(https?://", p["body"]), f"{p['slug']}: no outside source in the text (P14)"
+        return
     refs = p["refs"]
     assert 4 <= len(refs) <= 10, f"{p['slug']}: 4 to 10 references, {len(refs)} now (T3)"
     for r in refs:
@@ -477,7 +485,7 @@ def test_track_posts_dont_repeat_a_unit_post():  # T7
 @pytest.mark.parametrize("p", TRACK_POSTS, ids=TRACK_IDS)
 def test_track_page_shows_references_and_the_course_box(p):  # T3, T5
     page = client.get(f"/blog/{p['slug']}").text
-    assert 'class="bl-refs"' in page and page.count('id="ref-') == len(p["refs"])
+    assert ('class="bl-refs"' in page) == (not p.get("deck")) and page.count('id="ref-') == len(p.get("refs") or [])
     if p.get("kind") == "Case":
         assert 'class="bl-course"' not in page, f"{p['slug']}: a Case post has no course box (E9)"
     else:
@@ -878,7 +886,8 @@ def test_a_reply_of_several_paragraphs_stays_in_pennys_bubble():  # R7: a poem r
 def test_most_questions_open_on_their_answer_in_bold(p):  # A3
     a = article(p["slug"])
     leads = re.findall(r'<strong class="vz-lead">(.*?)</strong>', a, re.S)
-    assert len(leads) >= 3, f"{p['slug']}: only {len(leads)} H2s open on a short answer sentence (A3)"
+    least = 1 if p.get("deck") else 3  # a talk's headings are its steps, not questions (P14)
+    assert len(leads) >= least, f"{p['slug']}: only {len(leads)} H2s open on a short answer sentence (A3)"
     for s in leads:
         assert len(re.sub(r"<[^>]+>", "", s).split()) <= seo.LEAD_WORDS and "<h2" not in s
 
@@ -1347,7 +1356,7 @@ def _replayed_cases(post):
 
 def test_a_replayed_case_shows_in_two_posts_at_most():  # R9: the same three replies everywhere read as one post
     seen = {}
-    for p in POSTS:
+    for p in (p for p in POSTS if not p.get("deck")):  # a post from a talk replays the talk's own demo (P14)
         for case in _replayed_cases(p):
             seen.setdefault(case, []).append(p["slug"])
     crowded = {c: s for c, s in seen.items() if len(s) > 2}
@@ -1898,6 +1907,7 @@ def test_a_talks_post_opens_on_its_video_and_slides(p):  # P14, the owner, 2026-
         if m:
             assert m[2] in lesson_ids(m[1]), f"{x['href']}: no such lesson"
             assert x["go"].startswith(f"Unit {seo.core_units()[m[1]][0]}: "), f"{x['go']}: the unit's number"
+    assert page.count('<ol class="vz-toc-own">') == 3, "the page list doesn't number a step twice (02. Step 0)"
     graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.S).group(1))["@graph"]
     video = next(t for t in graph if t["@type"] == "VideoObject")
     assert len(video["hasPart"]) == len(parts) and all(c["startOffset"] < c["endOffset"] for c in video["hasPart"])

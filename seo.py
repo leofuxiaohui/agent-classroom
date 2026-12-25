@@ -831,7 +831,7 @@ article .vz-pull { margin: 25px 0 30px; border-left: 4px solid var(--brand); pad
 .vz-toc { font-size: 15px; margin: 0 0 24px; }
 .vz-toc h2, .vz-toc summary { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; font-weight: 700; }
 .vz-toc ol { margin: 0; padding-left: 22px; } .vz-toc li { margin: 4px 0; line-height: 1.35; }
-.vz-toc-in { display: none; }
+.vz-toc-in { display: none; } .vz-toc-in .vz-toc-own, .vz-where .vz-toc-own { list-style: none; padding-left: 0; }
 details.vz-toc { padding: 10px 14px; }
 details.vz-toc summary { margin: 0; cursor: pointer; min-height: 28px; display: flex; align-items: center; list-style: none; }
 details.vz-toc summary::-webkit-details-marker { display: none; }
@@ -1728,9 +1728,11 @@ def _toc(body_html: str, faq: bool) -> tuple[str, str]:
     if len(heads) < 3:
         return "", ""
     # the post's own sections are numbered (01, 02, ...) by a CSS counter on a laptop; the FAQ isn't one of them
-    lis = "".join(f'<li{" class=vz-toc-x" if i == "faq" else ""}><a href="#{i}">{t}</a></li>' for i, t in heads)
-    return (f'<nav class="vz-toc vz-toc-side" aria-label="On this page"><h2>On this page</h2><ol>{lis}</ol></nav>',
-            f'<details class="vz-toc vz-toc-in"><summary>On this page · {len(heads)} sections</summary><ol>{lis}</ol></details>')
+    own = any(re.match(r"Step \d", t) for _, t in heads)  # a talk's headings carry their own numbers (BLOG_SOP P14)
+    lis = "".join(f'<li{" class=vz-toc-x" if own or i == "faq" else ""}><a href="#{i}">{t}</a></li>' for i, t in heads)
+    ol = '<ol class="vz-toc-own">' if own else "<ol>"
+    return (f'<nav class="vz-toc vz-toc-side" aria-label="On this page"><h2>On this page</h2>{ol}{lis}</ol></nav>',
+            f'<details class="vz-toc vz-toc-in"><summary>On this page · {len(heads)} sections</summary>{ol}{lis}</ol></details>')
 
 
 def _unit_link(p: dict) -> str:
@@ -2328,6 +2330,8 @@ def _refs(p: dict) -> str:
         f'<span class="bl-src">{html.escape(" · ".join(x for x in (r.get("by", ""), _ref_when(r.get("date"))) if x))}{_archived(r)}</span></li>'
         for n, r in enumerate(p.get("refs", []), 1))
     ours = "".join(f'<li id="ours-{n}">{_inline(m["what"])} {_ours_src(m)}</li>' for n, m in enumerate(p.get("measured", []), 1))
+    if not refs and not ours:  # a post from the owner's talk: only what the talk says (BLOG_SOP P14)
+        return ""
     return ('<section class="bl-refs"><h2 id="refs">References</h2>' + (f"<ol>{refs}</ol>" if refs else "")
             + (f'<h2 id="ours">Our measurements</h2><ol class="bl-ours-list">{ours}</ol>' if ours else "") + "</section>")
 
@@ -2451,7 +2455,7 @@ def render_post(p: dict, base: str) -> str:
     body = _kickers(body, p.get("kickers") or [])
     where = ""  # on a phone, the section you're in, under the header bar; it opens On this page
     if toc_in:
-        lis = re.search(r"<ol>.*</ol>", toc_in).group(0)
+        lis = re.search(r"<ol.*</ol>", toc_in).group(0)
         where = ('<button type="button" class="vz-here" popovertarget="vz-where" hidden><small></small><span></span><i>On this page</i></button>'
                  f'<nav id="vz-where" popover class="vz-where" aria-label="On this page"><h2>On this page</h2>{lis}</nav>')
     # The Try box opens the lesson the post names, not the unit's first page (T6): p["press"], from _press
