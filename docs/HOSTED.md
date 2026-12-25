@@ -125,7 +125,7 @@ HOSTED=1 uv run uvicorn server:app --host 0.0.0.0 --port 8800 --workers 1
 
 `vercel.json` gives the function 800 seconds and sends `www` to the bare domain; `.vercelignore` keeps secrets and local files out of the upload. Vercel finds `server.py` and serves it with no other setup. Set the settings above in the project, then deploy.
 
-After a production deploy, `uv run python scripts/indexnow.py` tells Bing and the other IndexNow engines which pages changed in the last 3 days (`--all` sends every page in the sitemap). Google reads the sitemap through Search Console instead. The store at `/shop` and its help articles are served with `noindex, follow`, so the made-up shop stays out of search results.
+After a production deploy, `uv run python scripts/indexnow.py` tells Bing and the other IndexNow engines which pages are new, gone or have new words since the last ping (`--all` sends every page in the sitemap). It keeps what it sent in `data/indexnow.json`, on the machine that deploys. Google reads the sitemap through Search Console instead. The store at `/shop` and its help articles are served with `noindex, follow`, so the made-up shop stays out of search results.
 
 ## Still to do
 

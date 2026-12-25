@@ -38,7 +38,7 @@ PLACEHOLDER = re.compile(r"[<>*{}]|\.\.\.|my-store|my-bakery|my_|stores/<")
 SKIP_DIRS = {".venv", ".git", "__pycache__", "node_modules", ".pytest_cache"}
 # Made while you work (and gitignored), so a fresh clone doesn't have them yet.
 RUNTIME = {"data/labels.json", "data/conversations.json", "data/progress.json", "data/returns.jsonl", "data/tickets.jsonl", "data/helpdesk.json", "data/credits.json", "data/feedback.json",
-           "evals/my_cases.yaml", "evals/results", "traces", ".env", "data/mine", "data/mine/articles", "data/usage.json", "data/visitors", "data/usage-reports"}
+           "evals/my_cases.yaml", "evals/results", "traces", ".env", "data/mine", "data/mine/articles", "data/usage.json", "data/visitors", "data/usage-reports", "data/indexnow.json"}
 
 
 def files_named(name: str) -> list[Path]:
