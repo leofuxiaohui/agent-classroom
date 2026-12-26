@@ -22,7 +22,8 @@ from workshop import learn
 from scripts import lint_docs
 
 ROOT = Path(__file__).resolve().parent.parent
-POSTS = seo.posts()
+STORIES = [p for p in seo.posts() if p.get("story")]  # how an Art piece was made, in the owner's words (P15)
+POSTS = [p for p in seo.posts() if not p.get("story")]  # the posts about agents, which the rest of this file checks
 UNIT_POSTS = [p for p in POSTS if p.get("unit")]
 TRACK_POSTS = [p for p in POSTS if p.get("track")]
 SOURCED = [p for p in POSTS if not p.get("track")]  # the guide and the unit posts build on `sources:`
@@ -516,11 +517,12 @@ def test_the_list_cards_open_on_their_hero_print():  # F7: each card's own print
     page = client.get("/blog").text
     tracks = re.findall(r'<ul class="bl-list bl-grid">(.*?)</ul>', page, re.S)
     cards = re.findall(r"<li>(.*?)</li>", "".join(tracks), re.S)
-    assert len(cards) == len(TRACK_POSTS)
+    listed = TRACK_POSTS + STORIES  # a story's card follows the same rules
+    assert len(cards) == len(listed)
     for i, c in enumerate(cards):
         slug = re.search(r'href="/blog/([\w-]+)"', c).group(1)
         assert f'href="/blog/{slug}"' in c and "min read" in c
-        p = next(t for t in TRACK_POSTS if t["slug"] == slug)
+        p = next(t for t in listed if t["slug"] == slug)
         imgs = re.findall(r"<img [^>]*>", c)
         assert len(imgs) == 1, f"{slug}: one picture on the card, its hero print (F7)"
         img = imgs[0]
@@ -536,7 +538,7 @@ def test_the_list_cards_open_on_their_hero_print():  # F7: each card's own print
         assert f'<time datetime="{d.isoformat()}">{d:%b} {d.day}, {d.year}</time>' in c, f"{slug}: the card shows its publish date (E12)"
         assert "Updated" not in c, f"{slug}: one plain date on the card, no *Updated*"
         assert not any(f"<i>{k}</i>" in c for k in seo.KINDS), "the section already names the kind"
-    firsts = [seo._num(seo.list_stat(p)["n"]) for p in TRACK_POSTS]
+    firsts = [seo._num(seo.list_stat(p)["n"]) for p in listed]
     assert len(set(firsts)) == len(firsts), f"F7: no two cards open on the same key number: {firsts}"
     guide = re.search(r'<a class="bl-feature".*?</a>', page, re.S).group(0)
     assert f'src="{hero_src(seo.pillar())}"' in guide and "/static/og/" not in guide, "F7: the guide's card wears its hero, not its share card"
@@ -575,17 +577,17 @@ def test_the_side_column_is_on_this_page_and_one_unit_link(p):  # F11, the owner
 
 
 def test_new_marks_the_newest_publish_date_while_it_is_recent():  # F10: "out this week" would tag every post at launch
-    last = max(p["date"] for p in POSTS)
-    on_last = {p["slug"] for p in POSTS if p["date"] == last}
+    last = max(p["date"] for p in seo.posts())
+    on_last = {p["slug"] for p in seo.posts() if p["date"] == last}
     assert seo.new_posts(last) == on_last == seo.new_posts(last + timedelta(days=seo.NEW_DAYS))
     assert seo.new_posts(last + timedelta(days=seo.NEW_DAYS + 1)) == set(), "an old post isn't New because nothing came after it"
-    assert len(on_last) < len(POSTS), "New picks posts out: if every post is New, none is"
+    assert len(on_last) < len(seo.posts()), "New picks posts out: if every post is New, none is"
 
 
-def test_the_list_has_three_groups_and_the_guide_heads_the_units():  # F7
+def test_the_list_has_four_groups_and_the_guide_heads_the_units():  # F7
     page = client.get("/blog").text
-    assert list(seo.TRACKS) == ["cases", "deep"], "two tracks, Case studies and Deep dives, then Unit by unit"
-    assert re.findall(r'<h2 class="bl-track" id="(\w+)"', page) == ["cases", "deep", seo.UNIT_TRACK[0]]
+    assert list(seo.TRACKS) == ["cases", "deep", "made"], "Case studies, Deep dives and Made with AI, then Unit by unit"
+    assert re.findall(r'<h2 class="bl-track" id="(\w+)"', page) == ["cases", "deep", "made", seo.UNIT_TRACK[0]]
     assert page.count('class="bl-feature"') == 1
     feat, first = page.index('class="bl-feature"'), page.index('class="bl-track"')
     assert page.index(f'id="{seo.UNIT_TRACK[0]}"') < feat < page.index('class="bl-ulist"'), "the guide heads Unit by unit"
@@ -615,7 +617,7 @@ def test_the_list_chips_say_how_many_posts_and_that_they_jump_down():  # F7, row
     page = client.get("/blog").text
     chips = re.search(r'<nav class="bl-chips"[^>]*>(.*?)</nav>', page, re.S).group(1)
     found = re.findall(r'<a href="#(\w+)" aria-label="([^"]+) (\d+) posts">\2<b>\3</b><i aria-hidden="true">↓</i></a>', chips)
-    assert [k for k, _, _ in found] == ["cases", "deep", "units"]
+    assert [k for k, _, _ in found] == ["cases", "deep", "made", "units"]
     for k, _, n in found:
         track = re.search(rf'<h2 class="bl-track" id="{k}">.*?(?=<h2 class="bl-track"|</main>)', page, re.S).group(0)
         assert len(re.findall(r'<li[ >]', track)) == int(n), k

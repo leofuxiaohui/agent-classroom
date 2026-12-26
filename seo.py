@@ -39,7 +39,7 @@ import yaml
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
 
-from workshop import blog_deck  # imports nothing of ours, so it can sit at the top
+from workshop import blog_deck, blog_story  # they import nothing of ours, so they can sit at the top
 
 ROOT = Path(__file__).resolve().parent
 BLOG = ROOT / "blog"
@@ -83,9 +83,10 @@ router = APIRouter()
 TRACKS = {  # key: (name on the page, what the track is for)
     "cases": ("Case studies", "What happened at real companies, what an agent costs, and how vendors count what it did."),
     "deep": ("Deep dives", "How the parts work, what's changing, and what we measured."),
+    "made": ("Made with AI", "How I built the pieces on the Art page, with the prompts to build your own."),
 }
 UNIT_TRACK = ("units", "Unit by unit", "The whole course in one guide, then one post per unit.")
-KINDS = ("Case", "Trend", "Standard", "Analysis", "How-to", "Deep dive")
+KINDS = ("Case", "Trend", "Standard", "Analysis", "How-to", "Deep dive", "Story")
 CITE = re.compile(r"(?<![\w\]!])\[(\d{1,2})\](?![(\[:])")  # [3] in a track post's body: reference 3
 OURS = re.compile(r"\[m(\d)\]")                              # [m1]: the first of `measured:`
 COURSE = re.compile(r"^\[course\]$", re.M)                   # a line of its own: the "From the course" box
@@ -559,12 +560,15 @@ article td code { overflow-wrap: anywhere; }
 .bl-tools .bl-open .bl-btn span { font-size: inherit; }
 .bl-tools .bl-open .bl-btn { display: inline-flex; gap: 6px; padding: 0 20px; }
 .bl-art .bl-open { display: flex; align-items: center; justify-content: space-between; gap: 10px; }  /* Play on the left, the GitHub mark in the lower right corner */
-.bl-art .bl-open .bl-story { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-left: auto; padding: 0; color: var(--ink);
-  font-size: 15px; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }  /* the article on how it was made: the words, then the X logo beside the GitHub mark */
-.bl-art .bl-open .bl-story svg { width: 20px; height: 20px; flex: none; fill: currentColor; }
+.bl-art .bl-open .bl-story { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; padding: 0; color: var(--ink);
+  font-size: 15px; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }  /* the post on how it was made; the X logo and the GitHub mark follow */
+.bl-art .bl-open .bl-onx { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0 -10px; padding: 0; border-radius: 50%; color: var(--ink); }  /* the same article on X, so a reader can reply */
+.bl-art .bl-open .bl-onx:hover { background: rgba(0, 0, 0, .06); }
+.bl-art .bl-open .bl-onx svg { width: 20px; height: 20px; fill: currentColor; }
 .bl-art .bl-open .bl-story:hover { text-decoration-thickness: 2px; }
-@media (max-width: 480px) { .bl-art .bl-open:has(.bl-story) { flex-wrap: wrap; row-gap: 6px; padding-top: 6px; }
-  .bl-art .bl-open .bl-story { order: -1; margin: 0 calc(100% - 170px) 0 0; } }  /* a phone: its own line over Play, so the row fits at 360 */
+@media (max-width: 480px) { .bl-art .bl-open:has(.bl-story) { flex-wrap: wrap; justify-content: flex-start; row-gap: 6px; padding-top: 6px; }
+  .bl-art .bl-open .bl-story { order: -2; margin: 0; } .bl-art .bl-open .bl-onx { order: -1; margin: 0 calc(100% - 160px) 0 -10px; }
+  .bl-art .bl-open:has(.bl-story) .bl-code { margin-left: auto; } }  /* a phone: its own line over Play, so the row fits at 360 */
 .bl-art .bl-open .bl-code { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: -10px; padding: 0; border-radius: 50%;
   background: none; color: var(--ink); text-decoration: none; }  /* each piece's own repo: just the mark, quieter than Play. No .bl-list a padding, which set it 6px low; the mark, not its tap, ends at the card's padding */
 .bl-art .bl-open .bl-code:hover { background: rgba(0, 0, 0, .06); }
@@ -1484,7 +1488,7 @@ def figure_text(f: dict) -> str:
 def _figures(p: dict, body: str, *, text: bool = False, base: str = "") -> str:
     """Each [fig: name] line as its picture (a KeyError: the name isn't in the post's `figures:`)."""
     figs = p.get("figures") or {}
-    body = blog_deck.steps(p, body, text=text, base=base)
+    body = blog_story.body(p, blog_deck.steps(p, body, text=text, base=base), plain=text)
     def one(m):
         f = figs[m.group(1)]
         return "\n" + (figure_text(f) if text else figure_html(m.group(1), f)) + "\n"
@@ -1710,7 +1714,7 @@ def _plays(p: dict, body: str, *, text: bool = False, base: str = "") -> str:
 def _cards(p: dict) -> str:
     """The numbers under In short. A Case post keeps them as data (the list and the Markdown copy use them) but
     doesn't show them: its top holds only the story and the question (BLOG_SOP E9)."""
-    if not p.get("cards") or p.get("kind") == "Case":
+    if not p.get("cards") or p.get("kind") in ("Case", "Story"):
         return ""
     return ('<div class="vz-cards" aria-label="The numbers">' + "".join(
         f'<div><b>{html.escape(_num(c["n"]))}</b><span>{_inline(c["text"])}</span></div>' for c in p["cards"]) + "</div>")
@@ -2446,7 +2450,8 @@ def render_post(p: dict, base: str) -> str:
     extra = (f'<link rel="alternate" type="text/markdown" href="/blog/{p["slug"]}.md">'
              f'<meta property="article:published_time" content="{p["date"].isoformat()}">'
              f'<meta property="article:modified_time" content="{p["updated"].isoformat()}">')
-    body = _leads(_track_body(p) if p.get("track") else _tables(_md(_figures(p, _asides(p["body"])))))
+    body = _track_body(p) if p.get("track") else _tables(_md(_figures(p, _asides(p["body"]))))
+    body = blog_story.prompts(body) if p.get("story") else _leads(body)  # a story's first lines aren't answers to bold
     body = re.sub(r"<code>([^<]*)</code>(?=[.,;:!?)])", r'<code class="bl-tight">\1</code>', body)  # no gap before a stop
     body = _file_links(body)
     toc_side, toc_in = _toc(body, bool(p.get("faq")))
@@ -2460,7 +2465,9 @@ def render_post(p: dict, base: str) -> str:
                  f'<nav id="vz-where" popover class="vz-where" aria-label="On this page"><h2>On this page</h2>{lis}</nav>')
     # The Try box opens the lesson the post names, not the unit's first page (T6): p["press"], from _press
     try_it, go = "", p.get("press")
-    if p.get("track") and go:
+    if p.get("story"):  # it sends a reader to the piece, not to a unit
+        go = {"href": story_piece(p)[0], "label": f"Open the {story_piece(p)[1]}"}
+    elif p.get("track") and go:
         rest = [u for u in p["unit_list"] if u[0] != go["unit"]]
         try_it = (f'<section class="bl-try"><h2>Try it in the course</h2><p>{_inline(p.get("try", "Each unit lets you do this on a working agent, in your browser."))}</p>'
                   f'<a class="bl-btn" href="{go["href"]}">{html.escape(go["label"])}</a>'
@@ -2493,11 +2500,13 @@ def render_post(p: dict, base: str) -> str:
     # grow (the owner, 2026-12-10); the blog's front page and the prev/next links under the post carry them (BLOG_SOP F11).
     learn = f'<a href="{go["href"]}">{html.escape(go["label"])} →</a>' if go else ""
     side = (f'<aside class="bl-side">{toc_side}'
-            + (f'<div class="bl-learn"><h2>Learn by doing</h2>{learn}</div>' if learn else "") + "</aside>")
+            + (f'<div class="bl-learn"><h2>{"Try it" if p.get("story") else "Learn by doing"}</h2>{learn}</div>' if learn else "") + "</aside>")
     deck = p.get("deck")
     if deck:
         ld.append(blog_deck.ld(p, url, base))
         extra += blog_deck.CSS
+    if p.get("story"):
+        extra += blog_story.CSS
     tags = {"BlogPosting": "post", "BreadcrumbList": "crumbs", "FAQPage": "faq", "Course": "course", "VideoObject": "video"}
     for thing in ld:
         thing.pop("@context", None)
@@ -2514,7 +2523,13 @@ def render_post(p: dict, base: str) -> str:
 {"" if deck else head}
 {"" if p.get("dek") else f'<div class="bl-tldr"><b>In short</b><p>{_inline(p["tldr"])}</p></div>'}{_hero(p)}{_cards(p)}{toc_in}
 {body}{try_it}{share_row(url, p["title"])}{faq}{further}{nxt}{pops}
-</article>{side}</div></main>{FOOT}<script>{SHARE_JS}{BLOG_JS}</script>{blog_deck.JS if deck else ""}</body></html>""")
+</article>{side}</div></main>{FOOT}<script>{SHARE_JS}{BLOG_JS}</script>{blog_deck.JS if deck else ""}{blog_story.JS if p.get("story") else ""}</body></html>""")
+
+
+def story_piece(p: dict) -> tuple[str, str]:
+    """The Art piece a story post is about: its address and its name (`story:` is the piece's key in workshop/art.py)."""
+    from workshop import art  # it imports this module, so not at the top
+    return next((path, name) for path, name, _, _, key, _ in art.PIECES if key == p["story"])
 
 
 def _kickers(body: str, kicks: list) -> str:
@@ -2595,7 +2610,7 @@ def render_index(base: str) -> str:
         when = f'<time datetime="{d.isoformat()}">{d:%b} {d.day}, {d.year}</time>'
         return (f'<li><a href="/blog/{p["slug"]}">{hero_img(p, "bl-pic", eager=next(shown) < 2)}<span><b>{new(p)}{html.escape(p["title"])}</b>'
                 f'<span class="bl-stat"><em>{html.escape(_num(k["n"]))}</em> {_inline(k["text"])}</span>'
-                f'<small class="bl-meta">{when} · {p["minutes"]} min read</small></span></a>{_unit_chips(p)}</li>')
+                f'<small class="bl-meta">{when} · {p["minutes"]} min read</small></span></a>{_unit_chips(p) if p["unit_list"] else ""}</li>')
 
     def unit_row(p: dict) -> str:  # a unit post: its number, the unit's name, the question
         return (f'<li><a href="/blog/{p["slug"]}"><span class="bl-n"><span class="bl-sr">Unit </span>{p["unit_n"]}</span><span>'
@@ -2628,7 +2643,7 @@ def render_index(base: str) -> str:
             + f"""<body>{_bar("blog", hub=True)}<main class="bl-wrap">
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Blog</nav>
 <h1>Blog</h1>
-<p class="bl-by">Real cases, costs and how AI support agents work. Each post links the unit where you try it.</p>
+<p class="bl-by">Real cases, costs and how AI support agents work. Most posts link the unit where you try it.</p>
 <nav class="bl-chips" aria-label="Jump to a track">{chips}</nav>{items}</main>{FOOT}</body></html>""")
 
 
