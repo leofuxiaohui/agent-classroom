@@ -4,7 +4,7 @@ seo_title: AI agent system design, step by step
 crumb: System design
 description: "AI agent system design in order: agree on the goal, then decide what goes in the prompt, what goes in code and what a person approves. Video and slides."
 question: how to design an ai agent system
-dek: "The model is only a small part. Start from an empty board and decide what goes in code, how customer data stays safe, when a person steps in and how you know it works. Try every step free."
+dek: "I build a customer service agent from scratch: prompt, RAG, tools, memory, agent loops, guardrails, observability and evals. Then we break it together. The LLM is the small part. The system and harness around it do most of the work."
 tldr: "Design an AI agent system in this order. Agree on the goal and what is out of scope. Then add one part at a time: a system prompt, a knowledge base, tools, sign-in, a loop with memory, guardrails and a person. Keep money and private data in code. After launch, watch the traces and turn each failure into a test."
 hero:
   file: ai-agent-system-design-hero.html
@@ -30,7 +30,7 @@ track: deep
 kind: How-to
 units: [guardrails, tools, plan]
 date: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-25
 keywords: [ai agent system design, how to design an ai agent, agentic ai system design]
 about: How to design an AI agent system, from the goal to evals
 try: Ask Penny for a $40 store credit, then switch the guardrails off on the Agent page and ask again.
@@ -112,9 +112,7 @@ figures:
       - {title: The proof, text: "Your metrics, your traces and the first ten tests."}
     caption: Copy this list into your design doc.
 ---
-An AI agent system is mostly ordinary software. The model is one box on the diagram. Around it sit a prompt, your data, a few functions, a sign-in, some hard limits, a person and a set of tests.
-
-In the video above I design one from an empty board. The example is customer service for a small online store: Copper Pot, a made-up kitchen shop, and Penny, its service agent. This page follows the same steps, with more detail on each one. You can try them yourself in the [playground](/shop). It's free and open source, and you don't have to sign in.
+In the video above I design an agent from an empty board. The example is customer service for a small online store: Copper Pot, a made-up kitchen shop, and Penny, its service agent. This page follows the same steps, with more detail on each one. You can try them yourself in the [playground](/shop). It's free and open source, and you don't have to sign in.
 
 ## How do you design an AI agent system?
 
