@@ -584,10 +584,10 @@ def test_new_marks_the_newest_publish_date_while_it_is_recent():  # F10: "out th
     assert len(on_last) < len(seo.posts()), "New picks posts out: if every post is New, none is"
 
 
-def test_the_list_has_four_groups_and_the_guide_heads_the_units():  # F7
+def test_the_list_has_three_groups_and_the_guide_heads_the_units():  # F7
     page = client.get("/blog").text
-    assert list(seo.TRACKS) == ["cases", "deep", "made"], "Case studies, Deep dives and Made with AI, then Unit by unit"
-    assert re.findall(r'<h2 class="bl-track" id="(\w+)"', page) == ["cases", "deep", "made", seo.UNIT_TRACK[0]]
+    assert list(seo.TRACKS) == ["cases", "deep"], "Case studies and Deep dives, then Unit by unit"
+    assert re.findall(r'<h2 class="bl-track" id="(\w+)"', page) == ["cases", "deep", seo.UNIT_TRACK[0]]
     assert page.count('class="bl-feature"') == 1
     feat, first = page.index('class="bl-feature"'), page.index('class="bl-track"')
     assert page.index(f'id="{seo.UNIT_TRACK[0]}"') < feat < page.index('class="bl-ulist"'), "the guide heads Unit by unit"
@@ -617,7 +617,7 @@ def test_the_list_chips_say_how_many_posts_and_that_they_jump_down():  # F7, row
     page = client.get("/blog").text
     chips = re.search(r'<nav class="bl-chips"[^>]*>(.*?)</nav>', page, re.S).group(1)
     found = re.findall(r'<a href="#(\w+)" aria-label="([^"]+) (\d+) posts">\2<b>\3</b><i aria-hidden="true">↓</i></a>', chips)
-    assert [k for k, _, _ in found] == ["cases", "deep", "made", "units"]
+    assert [k for k, _, _ in found] == ["cases", "deep", "units"]
     for k, _, n in found:
         track = re.search(rf'<h2 class="bl-track" id="{k}">.*?(?=<h2 class="bl-track"|</main>)', page, re.S).group(0)
         assert len(re.findall(r'<li[ >]', track)) == int(n), k

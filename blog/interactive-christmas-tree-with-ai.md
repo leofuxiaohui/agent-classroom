@@ -9,7 +9,7 @@ hero:
   file: interactive-christmas-tree-with-ai-hero.html
   text: "A Christmas tree made of points of light on the left, and the same points as a spiral galaxy on the right, with gift boxes in both."
 story: starlight
-track: made
+track: deep
 kind: Story
 units: []
 date: 2026-12-25

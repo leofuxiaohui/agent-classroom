@@ -20,7 +20,7 @@ client = TestClient(server.app)
 def test_front_matter(p):
     for field in seo.REQUIRED + ("keywords", "hero", "cards", "clips"):
         assert p.get(field), f"{p['slug']}: missing {field}"
-    assert p["track"] == "made" and p["kind"] == "Story" and not p["unit_list"]
+    assert p["track"] == "deep" and p["kind"] == "Story" and not p["unit_list"]
     assert len(p["title"]) <= 65 and len(p["seo_title"]) <= 65 and 120 <= len(p["description"]) <= 160
     assert 40 <= len(p["tldr"].split()) <= 70 and "\u2014" not in p["body"] + p["tldr"]
 

@@ -79,11 +79,10 @@ router = APIRouter()
 
 # Two kinds of post. A unit post (`unit:`) explains one unit of the course, in order, Units 0 to 15. A track post
 # (`track:`) goes past the course: a real company's case or what an agent costs, or a deep dive into how a part works
-# or what's changing. It shows the idea on Penny, quotes a lesson, and backs each outside claim with a numbered reference.
+# or what's changing (a story, how an Art piece was made, is one too). It shows the idea on Penny, quotes a lesson, and backs each outside claim with a numbered reference.
 TRACKS = {  # key: (name on the page, what the track is for)
     "cases": ("Case studies", "What happened at real companies, what an agent costs, and how vendors count what it did."),
-    "deep": ("Deep dives", "How the parts work, what's changing, and what we measured."),
-    "made": ("Made with AI", "How I built the pieces on the Art page, with the prompts to build your own."),
+    "deep": ("Deep dives", "How the parts work, what's changing, what we measured, and how I made my art."),
 }
 UNIT_TRACK = ("units", "Unit by unit", "The whole course in one guide, then one post per unit.")
 KINDS = ("Case", "Trend", "Standard", "Analysis", "How-to", "Deep dive", "Story")

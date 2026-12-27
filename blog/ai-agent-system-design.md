@@ -8,7 +8,7 @@ dek: "I build a customer service agent from scratch: prompt, RAG, tools, memory,
 tldr: "Design an AI agent system in this order. Agree on the goal and what is out of scope. Then add one part at a time: a system prompt, a knowledge base, tools, sign-in, a loop with memory, guardrails and a person. Keep money and private data in code. After launch, watch the traces and turn each failure into a test."
 hero:
   file: ai-agent-system-design-hero.html
-  text: "An architect's plan of a small robot, unrolled and held flat by a gold compass and a set square."
+  text: "A diagram of an AI agent: a customer writes to an LLM with a system prompt and memory, which loops with tools behind guardrails to reach knowledge, a store API and a help desk."
 deck:
   video: {id: "-cPrWsFTbVg", title: "AI Agent System Design, Step by Step (+ Free Playground)", seconds: 1497, date: 2026-12-24}
   button: {href: /shop, text: Try the finished agent}
