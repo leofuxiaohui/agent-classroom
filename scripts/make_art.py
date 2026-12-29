@@ -3,7 +3,8 @@
     uv run python scripts/make_art.py
 
 The files are committed, so you only need this if you change the cast or the badges in workshop/story.py.
-Everything is drawn from simple shapes here: no fonts, no images, no outside assets.
+The four customers use the brush ink portraits in web/art/<name>.svg. We copy them to the
+paper filenames for Light and Dark so they match the unthemed tools and video slides.
 Penny uses separate artwork. web/art/penny.svg holds her yellow puppet portrait and web/art/penny/ holds
 her poses for the chat header (web/widget.js).
 """
@@ -121,10 +122,6 @@ def person(bg: str, skin: str, shirt: str, hair: str, hair_color: str, extra: st
 HAIR = {
     "bun": '<path d="M30 44c-1-15 7-23 18-23s19 8 18 23c-3-8-9-12-18-12s-15 4-18 12z"/><circle cx="48" cy="20" r="7.5"/>',
     "short": '<path d="M30.5 42c-.5-14 7-21 17.5-21s18 7 17.5 21c-2-6-6-9-9-9.5-3 2-8 3-14 2-6 1-10 3-12 7.5z"/>',
-    "bob": '<path d="M28 58c-4-22 3-37 20-37s24 15 20 37h-5c1-10 0-18-4-23-5 3-13 4-22 3-3 5-4 12-3 20z"/>',
-    "curly": "".join(f'<circle cx="{x}" cy="{y}" r="6.5"/>' for x, y in
-                     [(33, 36), (37, 28), (44, 24), (52, 24), (59, 28), (63, 36), (31, 39), (65, 39), (48, 22)]),
-    "cap": '<path d="M30 40c0-12 8-19 18-19s18 7 18 19z"/><path d="M48 37h26c0 4-6 5-13 5H48z" />',
     "long": '<path d="M27 72c-6-30 1-51 21-51s27 21 21 51h-7c2-14 1-26-4-33-6 4-14 5-23 4-3 7-4 17-2 29z"/>',
     "swoop": '<path d="M30.5 43c-1-15 7-22 17.5-22 9 0 16 5 17.5 14-6-1-12-4-15-8-4 6-11 11-20 16z"/>',
     "crop": '<path d="M31 43c-2-14 6-21 17-21s19 7 17 21c-1-5-3-8-7-9-6 3-15 3-21 1-3 2-5 5-6 8z"/>',
@@ -136,9 +133,6 @@ AVATARS = {
     "you": person("#e0e7ff", "#c68a62", "#15803d", HAIR["crop"], "#1c1917",
                   '<rect x="54" y="80" width="16" height="9" rx="2" fill="#fff"/><path d="M57 84.5h10" stroke="#15803d" stroke-width="2"/>',
                   mouth="grin"),
-    "maya": person("#fce7f3", "#f1c6a0", "#7c3aed", HAIR["bob"], "#111827"),
-    "jordan": person("#e7f0d6", "#93603f", "#b91c1c", HAIR["curly"], "#2a1a12"),
-    "sam": person("#fef3c7", "#d9a37a", "#2563eb", HAIR["cap"], "#1e3a8a", mouth="smirk"),
 }
 
 LABELS = {"you": "You, on the Support team"}  # what a screen reader says, where it isn't the cast name
@@ -202,6 +196,10 @@ def look_soft(skin: str, hair: str, hair_color: str, extra: str, paper: bool = F
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     written = 0
+    for customer in story.WHOS_WHO:
+        portrait = ROOT / "web" / "art" / customer["art"]
+        (OUT / f"{portrait.stem}-paper.svg").write_bytes(portrait.read_bytes())
+        written += 1
     for key, svg in AVATARS.items():
         assert story.CAST[key]["art"] == f"{key}.svg"
         name = LABELS.get(key, story.CAST[key]["name"])

@@ -12,7 +12,7 @@
       <div><span class="ww-top"><b>${esc(c.name)}</b>${c.you ? `<span class="ww-tag">You</span>` : ""}<small>${c.orders.map(esc).join(" · ")}</small></span>
         <p>${esc(c.line)}</p></div></li>`;
     return `<section class="ww" aria-labelledby="ww-h"><${heading} id="ww-h">Who's who on the store</${heading}>
-      <p class="ww-sub">The same ${list.length} customers in every unit. On the store, you're ${esc(list.find((c) => c.you)?.name.split(" ")[0] || "the first")}.</p>
+      <p class="ww-sub">The same ${list.length} customers in every unit. On the store, you're ${esc(list.find((c) => c.you)?.name.split(" ")[0] || "the first")}. Portraits made with AI.</p>
       <ul class="ww-list">${list.map(tile).join("")}</ul></section>`;
   };
 })();

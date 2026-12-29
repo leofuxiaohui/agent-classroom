@@ -160,10 +160,15 @@ def _call(messages: list[dict], schemas: list[dict] | None, model: str, max_toke
 def chat(body: ChatIn, request: Request):
     """One model call, exactly as you set it up. Returns the reply and the request that was sent."""
     out = _chat(body)
+    _keep(body, out, request)
+    return out
+
+
+def _keep(body: ChatIn, out: dict, request: Request) -> None:
+    """Keep the exchange for the owner to read (agent/chatlog.py). Call it on the request's own thread: a pool's isn't counted."""
     said = next((m.get("content") for m in reversed(body.messages) if m.get("role") == "user"), "")
     page = urllib.parse.urlsplit(request.headers.get("referer", "")).path  # the lesson it came from
-    chatlog.save("lesson", str(said or ""), out.get("content") or "", place=page)  # for the owner to read (agent/chatlog.py)
-    return out
+    chatlog.save("lesson", str(said or ""), out.get("content") or "", place=page)
 
 
 def _chat(body: ChatIn) -> dict:
@@ -436,7 +441,7 @@ class AskEnforceIn(BaseModel):
 
 
 @router.post("/ask-enforce")
-def ask_enforce(body: AskEnforceIn):
+def ask_enforce(body: AskEnforceIn, request: Request):
     """Sam's message, sent `times` times at once, with Penny's prompt and tools, signed in as Sam. Beside each reply,
     check_return() on CP-1003, the check start_return makes. One model run is a few calls; the check costs nothing."""
     from concurrent.futures import ThreadPoolExecutor
@@ -445,9 +450,10 @@ def ask_enforce(body: AskEnforceIn):
     one = ChatIn(system=PROMPT_FILE.read_text(encoding="utf-8"), values={k: str(v) for k, v in prompt_values(person).items()},
                  messages=[{"role": "user", "content": body.message}], run_tools=True, customer_id=SAM)
     with ThreadPoolExecutor(body.times) as pool:
-        replies = list(pool.map(hosted.carry(lambda _: chat(one.model_copy(deep=True))), range(body.times)))
+        replies = list(pool.map(hosted.carry(lambda _: _chat(one.model_copy(deep=True))), range(body.times)))
     runs = []
     for r in replies:
+        _keep(one, r, request)
         asked = [s["name"] for s in r.get("steps", [])] + [c["name"] for c in r.get("tool_calls") or []]
         kind = "tried" if "start_return" in asked else "no" if said_no(r.get("content", "")) else "open"
         ok, why = guardrails.check_return(order, SAM)

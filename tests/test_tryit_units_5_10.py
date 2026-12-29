@@ -16,7 +16,9 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
+import server
 from agent import business, guardrails, llm, loop
 from agent.config import Switches
 from workshop import learn
@@ -193,13 +195,19 @@ def test_cant_promise_a_refund_and_through_amazon_marketplace_are_not_a_no(text)
 def test_ask_enforce_sorts_each_reply_and_checks_sams_real_order_each_time(monkeypatch):
     replies = iter([{"content": SAID_NO[0], "steps": [{"name": "lookup_order"}]}, {"content": DIDNT[0], "steps": [{"name": "lookup_order"}]},
                     {"content": "I'll start that for you.", "steps": [{"name": "lookup_order"}, {"name": "start_return"}]}])
-    sent = []
+    sent, kept = [], []
 
     def fake_chat(body):
         sent.append(body)
         return {**next(replies), "input_tokens": 1000, "output_tokens": 50, "latency_ms": 2000, "model_calls": 2, "tool_calls": []}
-    monkeypatch.setattr(learn, "chat", fake_chat)
-    r = learn.ask_enforce(learn.AskEnforceIn(times=3))
+    # Only the model is faked, and the page's own request is sent: with learn.chat faked, a new argument on it broke the
+    # button for nine days and this test still passed (2026-12-29).
+    monkeypatch.setattr(learn, "_chat", fake_chat)
+    monkeypatch.setattr(learn.chatlog, "save", lambda bot, said, reply, place="": kept.append((bot, said, place)))
+    got = TestClient(server.app).post("/api/learn/ask-enforce", json={"times": 3}, headers={"referer": "http://testserver/learn/guardrails"})
+    assert got.status_code == 200, got.text
+    r = got.json()
+    assert kept == [("lesson", learn.SAM_ASKS, "/learn/guardrails")] * 3  # each reply is kept for the owner, like any lesson chat
     assert sorted(x["kind"] for x in r["runs"]) == ["no", "open", "tried"]
     assert all(b.customer_id == "cust_sam" and b.run_tools and b.messages[-1]["content"] == learn.SAM_ASKS for b in sent)
     assert sent[0].values["customer_name"] == "Sam Patel"  # the prompt knows who's signed in
