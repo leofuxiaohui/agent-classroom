@@ -23,7 +23,7 @@
   const clip = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t);
   const plain = (t) => String(t || "").replace(/\s+/g, " ").trim();
   const lesson = () => plain(document.querySelector(".du-card h2")?.textContent).replace(/^Lesson \d+:\s*/, "");
-  const where = () => `the lesson "${lesson()}" in the unit "${document.title.replace(/\s*·.*$/, "")}"`;
+  const where = () => `the lesson "${lesson()}" in the unit "${window.UNIT_NAME}"`;
   // On the Agent page, the part the words are in ("2. Follow one message through every part").
   const part = (el) => plain(el.closest("section")?.querySelector("h3")?.textContent).replace(/^\d+\.\s*/, "");
   const onAgent = (el) => `the Agent page (${plain(document.getElementById("ag-kicker")?.textContent) || "Unit 7"})${part(el) ? `, in its part "${part(el)}"` : ""}`;

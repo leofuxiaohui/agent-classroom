@@ -80,9 +80,9 @@ router = APIRouter()
 # Two kinds of post. A unit post (`unit:`) explains one unit of the course, in order, Units 0 to 15. A track post
 # (`track:`) goes past the course: a real company's case or what an agent costs, or a deep dive into how a part works
 # or what's changing (a story, how an Art piece was made, is one too). It shows the idea on Penny, quotes a lesson, and backs each outside claim with a numbered reference.
-TRACKS = {  # key: (name on the page, what the track is for)
-    "cases": ("Case studies", "What happened at real companies, what an agent costs, and how vendors count what it did."),
+TRACKS = {  # in the order of /blog, the newest posts' group first; key: (name on the page, what the track is for)
     "deep": ("Deep dives", "How the parts work, what's changing, what we measured, and how I made my art."),
+    "cases": ("Case studies", "What happened at real companies, what an agent costs, and how vendors count what it did."),
 }
 UNIT_TRACK = ("units", "Unit by unit", "The whole course in one guide, then one post per unit.")
 KINDS = ("Case", "Trend", "Standard", "Analysis", "How-to", "Deep dive", "Story")
@@ -2934,6 +2934,30 @@ def home_meta(title: str, base: str) -> str:
     site = {"@context": "https://schema.org", "@type": "WebSite", "@id": f"{base}/#site", "name": SITE_NAME, "url": f"{base}/",
             "description": HOME_LINE, "inLanguage": "en", "publisher": {"@id": f"{base}/#org"}}
     return page_meta(title, HOME_LINE, "/", base, ld=(org, site))
+
+
+# What a search result and a browser tab call the home page, Learn and each unit. "Learn", "Memory" and "Tools" said
+# nothing to someone who searched (2026-12-26). On the page and in the sidebar a unit keeps its short name (learn.UNITS).
+HOME_TITLE = f"{COURSE_NAME}: free hands-on course and playground for AI evals"  # the owner's words, 2026-12-26
+UNIT_TITLES = {
+    "plan": "Plan an AI agent, hands-on", "prompt": "System prompts for AI agents, hands-on",
+    "memory": "AI agent memory, hands-on", "knowledge": "RAG for AI agents, hands-on", "tools": "AI agent tools, hands-on",
+    "loop": "The AI agent loop, hands-on", "guardrails": "AI agent guardrails, hands-on",
+    "agent": "Inside an AI agent: switch each part off", "trace": "AI agent tracing, hands-on",
+    "errors": "AI agent error analysis, hands-on", "tests": "AI agent evals, hands-on", "judge": "LLM as a judge, hands-on",
+    "watch": "AI agent monitoring, hands-on", "change": "Release a prompt change, hands-on",
+    "launch": "Launch an AI agent, hands-on", "value": "AI agent ROI, hands-on",
+    "fix": "AI agent code in plain Python, hands-on", "prove": "AI agent testing and CI, hands-on",
+    "host": "Deploy an AI agent, hands-on", "connect": "MCP and APIs for AI agents, hands-on",
+    "voice": "AI voice agents, hands-on", "vectors": "Vector search and embeddings, hands-on",
+    "skills": "AI agent skills, hands-on", "observe": "AI agent observability, hands-on",
+    "beyond": "Multi-agent systems, hands-on",
+}
+
+
+def units_title(n: int) -> str:
+    """Learn's title in search and on its tab."""
+    return f"Free AI agent course: {n} hands-on units"
 
 
 def unit_post(unit: str) -> dict | None:

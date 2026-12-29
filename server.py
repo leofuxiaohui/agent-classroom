@@ -828,7 +828,7 @@ def landing(request: Request):
             "me": tools.customers()[0]["name"].split()[0], "my_orders": _orders_in_words(tools.customers()[0]["id"])}
     safe = json.dumps(data).replace("</", "<\\/")
     body = f"<script>window.LANDING = {safe};</script>" + (ROOT / "web" / "landing.html").read_text(encoding="utf-8")
-    title = f"{APP_NAME} · Build an AI agent. Break it. Prove it works."
+    title = seo.HOME_TITLE
     return page(title, body, body_class="landing", bare=True, meta=seo.home_meta(title, seo.base_url(request)))
 
 
@@ -915,8 +915,8 @@ def agent_page(request: Request):
     kicker = f"Unit {n} of {len(units)}"  # worked out from the sidebar, so it can't go stale when a unit is added
     body = _named("agent.html").replace("__UNIT_OF__", kicker)
     body += f'<script src="{asset("learn/ask.js")}" defer></script>'  # select words on the page and ask Kai about them
-    meta = seo.unit_meta("agent", n, "Agent", seo.base_url(request), title=f"Agent · {APP_NAME}")
-    return page("Agent", body, body_class="agent", active="/agent", meta=meta)
+    meta = seo.unit_meta("agent", n, "Agent", seo.base_url(request), title=f"{seo.UNIT_TITLES['agent']} · {APP_NAME}")
+    return page(seo.UNIT_TITLES["agent"], body, body_class="agent", active="/agent", meta=meta)
 
 
 def _path_data() -> str:
@@ -983,10 +983,11 @@ def units_page(request: Request):
               "provider": seo.publisher(base), "author": seo.author(base), "isAccessibleForFree": True, "inLanguage": "en",
               "hasCourseInstance": {"@type": "CourseInstance", "courseMode": "online"},
               "hasPart": [{"@type": "LearningResource", "name": f"Unit {i} · {name}", "url": f"{base}{h}"} for i, (_, h, name) in enumerate(_units())]}
-    meta = seo.page_meta(f"Learn · {APP_NAME}", f"All {len(_units())} units of {APP_NAME}, in order: plan the job, build an AI service agent "
+    title = seo.units_title(len(_units()))
+    meta = seo.page_meta(f"{title} · {APP_NAME}", f"All {len(_units())} units of {APP_NAME}, in order: plan the job, build an AI service agent "
                          "part by part, then trace, test, launch and grow it. Each unit is a few short lessons you do in the browser.",
                          "/units", base, ld=(course,))
-    resp = page("Learn", body, widget=False, body_class="units", active="/units", meta=seo.md_link("/units") + meta)
+    resp = page(title, body, widget=False, body_class="units", active="/units", meta=seo.md_link("/units") + meta)
     resp.headers["Vary"] = "Accept"  # the same address answers Markdown to an agent that asks for it
     return resp
 
@@ -1398,7 +1399,8 @@ def lesson_page(lesson: str, request: Request):
     fb = json.dumps({"faces": feedback.FACES, "emoji": feedback.EMOJI, "good": feedback.GOOD, "bad": feedback.BAD, "prompts": feedback.PROMPTS,
                      "roles": feedback.ROLES if lesson == feedback.ROLE_UNIT else [], "other": feedback.OTHER, "roleMax": feedback.ROLE_TEXT,
                      "roleSay": feedback.SPELLED if lesson == feedback.ROLE_UNIT else {}})
-    script = (f'<script>window.UNIT_WORDS = {keys};</script>'
+    script = (f'<script>window.UNIT_NAME = {json.dumps(names[lesson])};</script>'  # the tab's title is written for search
+              f'<script>window.UNIT_WORDS = {keys};</script>'
               f'<script>window.UNIT_TERMS = {terms};</script>'
               f'<script>window.UNIT_SWITCHES = {switches};</script>'
               f'<script>window.UNIT_MINS = {lesson_mins};</script>'
@@ -1413,8 +1415,8 @@ def lesson_page(lesson: str, request: Request):
               f'<script src="{asset("learn/ask.js")}" defer></script>')  # ask Kai about words or a step
     # The unit in words for search and AI agents, inside #lesson: lesson.js draws the unit over it (seo.unit_outline)
     body = body.replace('<div id="lesson">Loading…</div>', f'<div id="lesson">{seo.unit_outline(lesson, here, names[lesson])}</div>', 1)
-    meta = seo.unit_meta(lesson, here, names[lesson], seo.base_url(request), title=f"{names[lesson]} · {APP_NAME}")
-    resp = page(names[lesson], script + body, widget=False, body_class="learn", active=f"/learn/{lesson}", meta=meta)
+    meta = seo.unit_meta(lesson, here, names[lesson], seo.base_url(request), title=f"{seo.UNIT_TITLES[lesson]} · {APP_NAME}")
+    resp = page(seo.UNIT_TITLES[lesson], script + body, widget=False, body_class="learn", active=f"/learn/{lesson}", meta=meta)
     resp.headers["Vary"] = "Accept"  # the same address answers Markdown to an agent that asks for it
     return resp
 

@@ -195,6 +195,27 @@ def test_no_keyword_is_shared_by_two_posts():  # F2: each question has one post 
     assert not shared, "a keyword belongs to one post (F2): " + "; ".join(shared)
 
 
+def test_the_home_learn_and_unit_titles_say_what_people_search():
+    """Google showed "Learn - Agent Classroom", "Skills - Agent Classroom" (2026-12-26): each title now names its topic, fits a
+    result, and is not its blog post's title. The unit's name on the page stays, and Ask Kai reads that, not the tab."""
+    from workshop import learn
+    assert f"<title>{seo.HOME_TITLE}</title>" in client.get("/").text and len(seo.HOME_TITLE) <= 65
+    assert f"<title>{seo.units_title(len(server._units()))} · {seo.SITE_NAME}</title>" in client.get("/units").text
+    names = dict(learn.UNITS)
+    assert set(seo.UNIT_TITLES) == set(names) | {"agent"}, "every unit has a search title"
+    assert len(set(seo.UNIT_TITLES.values())) == len(seo.UNIT_TITLES)
+    posts = {(p.get("seo_title") or p["title"]).lower() for p in seo.posts()}
+    for unit, title in seo.UNIT_TITLES.items():
+        full = f"{title} · {seo.SITE_NAME}"
+        assert len(full) <= 60 and title.lower() not in posts, (unit, full)
+        page = client.get("/agent" if unit == "agent" else f"/learn/{unit}").text
+        assert f"<title>{full}</title>" in page and f'property="og:title" content="{full}"' in page, unit
+        if unit != "agent":
+            assert f"window.UNIT_NAME = {json.dumps(names[unit])};" in page, unit
+    ask = (server.ROOT / "web" / "learn" / "ask.js").read_text(encoding="utf-8")
+    assert "window.UNIT_NAME" in ask and "document.title" not in ask
+
+
 def test_search_titles_fit():  # B1: a result shows about 65 characters of a title
     for p in seo.posts():
         title = p.get("seo_title") or p["title"]

@@ -31,9 +31,9 @@ def sent(monkeypatch):
 
 
 def test_every_lesson_has_a_page(api):
-    for slug, name in learn.UNITS:
+    for slug, _ in learn.UNITS:
         page = api.get(f"/learn/{slug}").text
-        assert f"<title>{html.escape(name)} · {server.APP_NAME}</title>" in page and 'id="lesson"' in page and "lesson.js" in page, slug
+        assert f"<title>{html.escape(server.seo.UNIT_TITLES[slug])} · {server.APP_NAME}</title>" in page and 'id="lesson"' in page and "lesson.js" in page, slug
         assert f'id: "{slug}"' in (server.ROOT / "web" / "learn" / f"{slug}.html").read_text(encoding="utf-8"), slug
     assert api.get("/learn/nothing").status_code == 404
 

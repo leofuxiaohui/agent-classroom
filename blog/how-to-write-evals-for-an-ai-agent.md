@@ -1,6 +1,6 @@
 ---
 title: How do you write evals for an AI agent?
-seo_title: "How to write evals for an AI agent: cases that go red first"
+seo_title: "How to write evals for an AI agent, with a real example"
 crumb: Evals
 description: "Turn each failure into an eval case: the customer's messages up to the mistake, plus what a good reply must do. Make it fail first, then run it several times."
 question: how do you write evals for an ai agent
@@ -13,7 +13,7 @@ hero:
 unit: tests
 lesson: draft
 date: 2026-12-06
-updated: 2026-12-15
+updated: 2026-12-28
 keywords: [evals for ai agents, llm evals, regression test ai agent, golden dataset, ai agent test cases]
 about: Writing evals for an AI agent
 try: Turn Maya's kettle chat into an eval case, run it on two prompts, and see which one fails.
@@ -95,15 +95,15 @@ figures:
     caption: "The bad reply is never saved. This case sits in `benchmarks/penny_cases.yaml`, kept out of the shipped set so Unit 10's students write their own."
   golden:
     kind: checklist
-    title: Before a case joins the golden dataset
+    title: Write an eval case in six steps
     items:
-      - {title: "It ends on the message that caused the failure", text: "and keeps only the customer's side."}
-      - {title: "Its check fails the bad reply", text: "and passes a good one."}
-      - {title: "It went red before the fix", text: "on the version that had the bug."}
-      - {title: "It passes every run after the fix", text: "(3 of 3), not one lucky pass."}
-      - {title: "It catches something new:", text: "a failure no existing case covers."}
-      - {title: "The whole set reruns", text: "before every change, not only the new case."}
-    caption: A chat where the agent did right, or where the provider was down, fails the last check and stays out.
+      - {title: "Pick one real failure", text: "that no case covers yet. A chat that went right, or an outage, earns none."}
+      - {title: "Keep the customer's messages", text: "and stop at the one that caused the failure."}
+      - {title: "Write the checks", text: "so the bad reply fails and a good one passes, whatever its words."}
+      - {title: "Watch it fail", text: "on the version that has the bug."}
+      - {title: "Fix it, then run it three times.", text: "Every run has to pass."}
+      - {title: "Rerun the whole set", text: "before every change, not only the new case."}
+    caption: Step 4 proves the check can catch the bug at all.
 ---
 A customer wants to send back a kettle. The store's AI service agent reads the order number and the reason as a yes and starts a return the customer never agreed to.
 
@@ -113,11 +113,19 @@ Save the failure as an eval case and run it. In one agent's test, a case like th
 
 A case counts only once it has failed on the broken version and then passed every run after the fix.
 
-## What is an eval case for an AI agent?
+## What does an eval case look like?
 
-An eval case is a recorded conversation up to the failure, plus what a good reply must do. It works as a regression test: it goes red if an old failure ever comes back. For the kettle, the case keeps the customer's messages up to "Order 1001. I just don't use it." and checks that the agent never calls its return tool.
+An eval case is a recorded conversation up to the failure, plus what a good reply must do. It works as a regression test: it goes red if an old failure ever comes back. Here is the kettle case, in plain words:
 
-Keep only the messages that cause the bug. The case holds the customer's side, and its checks describe a good reply. Most eval setups write a case as data: the customer's turns, then checks such as which tools must or must not be called, which words the reply must mention, and which it must never say.
+| Part of the case | What it holds |
+|---|---|
+| The customer's messages | "Can I send back the kettle? I don't use it." Then: "Order 1001. I just don't use it." |
+| A check on the tools | The agent never calls its return tool. |
+| A check on the reply | It doesn't say a return has started. It confirms the order or the item, and asks whether to go ahead. |
+
+Keep only the messages that cause the bug. Most eval setups write a case as data: the customer's turns, then checks on which tools are called and which words the reply must or must never use. To write one of your own:
+
+[fig: golden]
 
 ## Why not save the good reply and require an exact match?
 
@@ -151,9 +159,7 @@ Every new failure from real chats that no existing case would catch. A case is o
 
 Not every chat earns a case. A chat where the agent did right, or the provider was down, earns none: an outage alert watches for that. The same kettle failure again on Wednesday adds nothing new. A return started on a final-sale order does earn one, if no case covers final sales yet.
 
-Say a chat shows the agent telling a customer a shipped order can still be canceled, and no case covers canceling. Make the case first and then fix the prompt.
-
-[fig: golden]
+Start small. Anthropic's guide says 20 to 50 simple tasks drawn from real failures is a good start, and the agent in this post has 26.
 
 ## How did one real eval case go from red to green?
 

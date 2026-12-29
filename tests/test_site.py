@@ -140,7 +140,7 @@ def test_the_sidebar_groups_the_pages_and_only_the_website_carries_the_store_nam
     assert [home.index(x) for x in order] == sorted(home.index(x) for x in order)
     assert '<span class="side-n">1</span>LLM &amp; prompt' in home and '<span class="side-n">7</span>Agent' in home
     assert "<title>Home · Copper Pot</title>" in home and 'aria-current="page">Website<small>Copper Pot</small>' in home
-    assert f"<title>Agent · {server.APP_NAME}</title>" in agent and 'aria-current="page" data-lesson="agent" data-core="all"><span class="side-n">7</span>Agent' in agent
+    assert f"<title>{server.seo.UNIT_TITLES['agent']} · {server.APP_NAME}</title>" in agent and 'aria-current="page" data-lesson="agent" data-core="all"><span class="side-n">7</span>Agent' in agent
 
 
 def test_every_page_draws_people_with_the_same_faces(api):

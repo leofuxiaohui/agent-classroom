@@ -586,8 +586,8 @@ def test_new_marks_the_newest_publish_date_while_it_is_recent():  # F10: "out th
 
 def test_the_list_has_three_groups_and_the_guide_heads_the_units():  # F7
     page = client.get("/blog").text
-    assert list(seo.TRACKS) == ["cases", "deep"], "Case studies and Deep dives, then Unit by unit"
-    assert re.findall(r'<h2 class="bl-track" id="(\w+)"', page) == ["cases", "deep", seo.UNIT_TRACK[0]]
+    assert list(seo.TRACKS) == ["deep", "cases"], "Deep dives, with the newest posts, then Case studies, then Unit by unit (the owner, 2026-12-26)"
+    assert re.findall(r'<h2 class="bl-track" id="(\w+)"', page) == ["deep", "cases", seo.UNIT_TRACK[0]]
     assert page.count('class="bl-feature"') == 1
     feat, first = page.index('class="bl-feature"'), page.index('class="bl-track"')
     assert page.index(f'id="{seo.UNIT_TRACK[0]}"') < feat < page.index('class="bl-ulist"'), "the guide heads Unit by unit"
@@ -617,7 +617,7 @@ def test_the_list_chips_say_how_many_posts_and_that_they_jump_down():  # F7, row
     page = client.get("/blog").text
     chips = re.search(r'<nav class="bl-chips"[^>]*>(.*?)</nav>', page, re.S).group(1)
     found = re.findall(r'<a href="#(\w+)" aria-label="([^"]+) (\d+) posts">\2<b>\3</b><i aria-hidden="true">↓</i></a>', chips)
-    assert [k for k, _, _ in found] == ["cases", "deep", "units"]
+    assert [k for k, _, _ in found] == ["deep", "cases", "units"]
     for k, _, n in found:
         track = re.search(rf'<h2 class="bl-track" id="{k}">.*?(?=<h2 class="bl-track"|</main>)', page, re.S).group(0)
         assert len(re.findall(r'<li[ >]', track)) == int(n), k
@@ -1716,6 +1716,10 @@ def field_first_misses(p: dict) -> list[str]:
         hit = [w for w in OURS_BOT if w in text]
         if hit:
             misses.append(f"{hit} in the {where}")
+    for name in re.findall(r"\[fig: ([\w-]+)\]", p["body"][:m.start()]):  # a figure shows its file and code, which can name her
+        fig = str((p.get("figures") or {}).get(name, ""))
+        if hit := [w for w in (*OURS_BOT[:4], "penny", "cust_") if w in fig]:
+            misses.append(f"{hit} in the figure {name}, before the bridge")
     if re.search(r"\[m\d+\]", p["body"][:m.start()]):
         misses.append("a [m] mark before the bridge: it shows 'Measured on Penny'")
     if not re.search(r"\]\(/learn/[a-z]+#[\w-]+\)", p["body"][m.start():]):
@@ -1743,6 +1747,10 @@ def test_the_field_first_check_catches_penny_up_top():  # E15: the check itself,
     assert any("[m]" in x for x in field_first_misses(post))
     post["body"] = post["body"].replace("first word [m1].", "first word, says [Fin](https://fin.ai/learn/roi).")
     assert field_first_misses(post) == [], "another site's /learn/ page is not our course"
+    post["figures"] = {"case": {"kind": "code", "file": "benchmarks/penny_cases.yaml"}}
+    post["body"] = post["body"].replace("## Q2?", "[fig: case]\n\n## Q2?")
+    assert any("figure case" in x for x in field_first_misses(post))
+    post["figures"] = {}
     post["body"] = post["body"].replace("(https://fin.ai/learn/roi)", "(/learn/loop#a)")
     assert any("first half" in x for x in field_first_misses(post))
 
