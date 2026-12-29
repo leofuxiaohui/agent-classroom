@@ -168,7 +168,7 @@ U6 = "/learn/guardrails"
 COURSE = [(f"{U6}#pairs", "Unit 6, lesson 1: Prompts vs. guardrails", "a prompt asks, code decides"),
           (f"{U6}#trick", "Unit 6, lesson 4: Prompt injection", "an order hidden in a review, held back by code"),
           (f"{U6}#tests", "Unit 6, lesson 6: Unit tests vs evals", "test the rule, then test the model")]
-POSTS = ["owasp-top-10-llm-support-agent", "ai-agent-guardrails-in-code", "pass-k-eval-reliability"]
+POSTS = ["red-team-ai-agent", "owasp-top-10-llm-support-agent", "ai-agent-guardrails-in-code", "pass-k-eval-reliability"]
 
 
 @lru_cache(maxsize=16)

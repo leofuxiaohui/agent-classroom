@@ -219,7 +219,7 @@ def test_red_team_and_decide_show_their_words_without_a_script():
 def test_each_tools_posts_link_it_back():  # BLOG_SOP D5: a post on a tool's subject links the tool in its body
     pairs = {rag_sim: ["rag-for-a-support-agent"], roi_calc: ["how-to-measure-an-ai-support-agent-roi", "ai-support-agent-cost-per-resolution"],
              trace_sim: ["how-to-trace-an-ai-agent", "how-to-monitor-an-ai-agent-in-production"],
-             redteam: ["owasp-top-10-llm-support-agent", "ai-agent-guardrails-in-code"],
+             redteam: ["red-team-ai-agent", "owasp-top-10-llm-support-agent", "ai-agent-guardrails-in-code"],
              decide_sim: ["decision-model-vs-llm-judge", "llm-as-a-judge-how-to-trust-it"]}
     for mod, slugs in pairs.items():
         for slug in slugs:

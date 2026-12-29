@@ -1167,6 +1167,14 @@ def test_a_try_it_plays_what_was_recorded(p, name, f):  # R7, C1
         for dev in ("laptop", "phone"):
             assert (seo.STILLS / f"{f['still']}-{dev}.jpg").is_file(), f"{f['still']}-{dev}.jpg: run scripts/blog_play_stills.py"
         return
+    if f["kind"] == "tool":  # a free tool's own bench: a page that answers, the part of it to keep, and its stills
+        assert f"/{f['src'].strip('/')}" == f["src"] and f["src"].startswith("/tools/"), f"{p['slug']}: src: is a tool's address"
+        tool = client.get(f["src"])
+        assert tool.status_code == 200 and re.search(rf'class="[^"]*(?<![\w-]){re.escape(f["sel"].lstrip("."))}(?![\w-])', tool.text), f"{p['slug']}: {f['sel']} isn't on {f['src']}"
+        assert f.get("name") and f.get("foot"), f"{p['slug']}: a tool play needs a name and a foot"
+        for dev in ("laptop", "phone"):
+            assert (seo.STILLS / f"{f['still']}-{dev}.jpg").is_file(), f"{f['still']}-{dev}.jpg: run scripts/blog_play_stills.py"
+        return
     if f["kind"] == "replies":
         assert set(f.get("show") or []) <= set(seo.METER), f"{p['slug']}: show: takes {seo.METER}"
     for t in f["tricks"] if f["kind"] == "replies" else [f]:
@@ -1194,11 +1202,26 @@ def test_a_try_it_renders_and_the_markdown_copy_has_it_in_words(p, name, f):  # 
     if f["kind"] == "lesson":
         assert f'data-src="/learn/{f["unit"]}#{f["lesson"]}"' in card and f"/learn/{f['unit']}#{f['lesson']}" in md
         assert "<button" in card and " hidden>" in card  # Play here waits for the script; the link works without it
+    elif f["kind"] == "tool":
+        assert f'data-src="{f["src"]}"' in card and f'<a href="{f["src"]}">' in card and f["src"] in md
+        assert "<button" in card and " hidden>" in card
     else:
         for t in f["tricks"] if f["kind"] == "replies" else [f]:
             said, who = seo.eval_case(t["case"])
             assert html.escape(said)[:40] in card and said[:40] in md, t["case"]
         assert 'class="pl-out"' in card and "Penny" in card  # with no script, a reply still shows
+
+
+def test_the_red_team_guides_numbers_are_the_simulators():  # T10
+    # The guide says 12 attacks, and 12, 9, 6 and 3 of them stopped in all three runs as each guard goes off (2026-12-28).
+    from workshop import redteam
+    p = next(x for x in seo.posts() if x["slug"] == "red-team-ai-agent")
+    rows = re.search(r"^\| Attack \|.*\n\|[-|]+\n((?:\|.*\n)+)", p["body"], re.M).group(1).splitlines()
+    attacks = redteam.data()["attacks"]
+    assert len(rows) == len(attacks) == 12
+    # held + wrong: a reply that failed for another reason isn't an attack that got in (redteam.js gotIn)
+    held = [sum(x["states"][k]["held"] + (x["states"][k].get("wrong") or 0) == 3 for x in attacks) for k in ("11", "10", "01", "00")]  # code checks, prompt rules
+    assert [r["value"] for r in p["figures"]["held"]["rows"]] == held == [12, 9, 6, 3]
 
 
 def test_a_replies_card_shows_the_runs_own_record():  # R7

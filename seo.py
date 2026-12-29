@@ -1500,7 +1500,7 @@ def _figures(p: dict, body: str, *, text: bool = False, base: str = "") -> str:
 # and kind: runs play back Penny's answers from a benchmark run in benchmarks/runs/ (committed, so each reply can be
 # traced), with the customer's message read from the eval case. blog/README.md lists the fields.
 PLAY = re.compile(r"^\[play: ([\w-]+)\]$", re.M)
-PLAY_KINDS = ("lesson", "replies", "runs")
+PLAY_KINDS = ("lesson", "tool", "replies", "runs")
 RUNS = ROOT / "benchmarks" / "runs"
 STILLS = ROOT / "web" / "blog-play"  # a lesson play's still: <still>-laptop.jpg and <still>-phone.jpg (scripts/blog_play_stills.py)
 
@@ -1600,6 +1600,13 @@ def _play_html(name: str, f: dict) -> str:
                 f'<source media="(max-width: 600px)" srcset="{still}-phone.jpg"><img src="{still}-laptop.jpg" alt="" loading="lazy"></picture>'
                 f'<button type="button" class="bl-btn" hidden>▶ Play here</button></div>'
                 f'<p class="pl-foot">{_inline(f["foot"]) + " " if f.get("foot") else ""}<a href="{href}">Open the whole lesson →</a></p></section>')
+    if kind == "tool":  # a free tool's own bench, loaded on press; its live box and its page around it stay out
+        still = f"/static/blog-play/{f['still']}"
+        return (f'<section class="bl-play" id="play-{name}" data-kind="tool" data-src="{f["src"]}" data-sel="{e(f["sel"])}">'
+                f'<small>Play it here · {e(f["name"])}</small><p class="pl-do">{_inline(f["do"])}</p><div class="pl-pre"><picture>'
+                f'<source media="(max-width: 600px)" srcset="{still}-phone.jpg"><img src="{still}-laptop.jpg" alt="" loading="lazy"></picture>'
+                f'<button type="button" class="bl-btn" hidden>▶ Play here</button></div>'
+                f'<p class="pl-foot">{_inline(f["foot"])} <a href="{f["src"]}">Open the whole&nbsp;tool&nbsp;→</a></p></section>')
     if kind == "replies":
         # `before:` (the same cases, recorded before a fix) adds a Before / After switch, Before picked first
         before = f.get("before") or []
@@ -1661,6 +1668,8 @@ def _play_html(name: str, f: dict) -> str:
 def play_text(f: dict, base: str = "") -> str:
     """The same play in words, for the .md copy and llms-full.txt: the replies themselves, not a dead button."""
     kind = f["kind"]
+    if kind == "tool":
+        return f"**Play it here:** {_md_plain(f['do'])} The {f['name']}: {base}{f['src']}"
     if kind == "lesson":
         n, title, _ = lesson_idea(f["unit"], f["lesson"])
         return f"**Play it here:** {_md_plain(f['do'])} The lesson's own Try it (Lesson {n}, {title}): {base}/learn/{f['unit']}#{f['lesson']}"
@@ -2027,6 +2036,24 @@ BLOG_JS = """
       if (d.say) say.textContent = d.say.replace('{s}', s).replace('{last}', fmt(vals[vals.length - 1]));
     }
     t.hidden = false; input.addEventListener('input', draw); draw();
+  });
+  document.querySelectorAll('.bl-play[data-kind="tool"]').forEach(card => {  // a free tool's bench: hide the page around it
+    const pre = card.querySelector('.pl-pre'), go = pre.querySelector('button'); go.hidden = false;
+    go.addEventListener('click', () => {
+      go.disabled = true; go.textContent = 'Loading the tool…';
+      const f = document.createElement('iframe'); f.title = card.querySelector('small').textContent; f.src = card.dataset.src;
+      f.className = 'pl-loading'; f.style.width = pre.offsetWidth + 'px'; f.setAttribute('scrolling', 'no'); pre.after(f);
+      f.addEventListener('load', () => {
+        const d = f.contentDocument, s = d.querySelector(card.dataset.sel);
+        if (!s) { f.remove(); go.outerHTML = '<a class="bl-btn" href="' + card.dataset.src + '">Open the tool →</a>'; return; }
+        for (let n = s; n !== d.body; n = n.parentElement) for (const x of n.parentElement.children) if (x !== n && !/^(SCRIPT|STYLE|LINK)$/.test(x.tagName)) x.style.display = 'none';
+        const css = d.createElement('style');
+        css.textContent = 'html,body{background:#fff!important;margin:0!important;padding:0!important;min-width:0;min-height:0!important}main{margin:0!important;padding:12px!important;max-width:none!important}#askRow,#own,#gate,#cover,#src,#n2,#suiteQ,#bykind,#st3 h2,#trPanel{display:none!important}.rt-flow,.rt-play{margin:0!important}#trPanel,.rt-pen{min-height:0!important;position:static!important}.rt-nums{grid-template-columns:1fr!important}';
+        d.head.append(css);
+        const box = d.querySelector('main'), fit = () => { f.style.height = Math.ceil(box.getBoundingClientRect().height) + f.offsetHeight - f.clientHeight + 'px'; };
+        new f.contentWindow.ResizeObserver(fit).observe(box); f.className = ''; f.style.width = ''; pre.remove(); fit();
+      }, {once: true});
+    });
   });
   document.querySelectorAll('.bl-play[data-kind="lesson"]').forEach(card => {  // the course's own Try it, loaded on press
     const pre = card.querySelector('.pl-pre'), go = pre.querySelector('button');
