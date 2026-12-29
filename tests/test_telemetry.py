@@ -201,16 +201,18 @@ def test_a_server_error_names_the_sites_own_line_and_never_its_message():
     assert at == f"test_telemetry.py:{inner.__code__.co_firstlineno + 1} inner" and "secret" not in at
 
 
-def test_a_skipped_view_transition_is_not_a_page_error():
+def test_a_browser_notice_is_not_a_page_error():
     """The browser rejects a promise when it skips a page-to-page transition (a second click, a resize): 27 of the
-    first week's 34 page errors, and nothing broke. Every other message is still sent."""
+    first week's 34 page errors, and nothing broke. A ResizeObserver that finishes in the next frame is a notice too: 14 in
+    a day, and Penny kept answering (2026-12-29). Every other message is still sent."""
     js = (ROOT / "web" / "telemetry.js").read_text(encoding="utf-8")
     noise = re.search(r"const NOISE = /(.+)/;", js).group(1)
     assert "if (NOISE.test(String(msg))) return;" in js
     for msg in ["Skipping view transition because skipTransition() was called.",
-                "Skipping view transition because viewport size changed.", "Transition was skipped"]:
+                "Skipping view transition because viewport size changed.", "Transition was skipped",
+                "ResizeObserver loop completed with undelivered notifications.", "ResizeObserver loop limit exceeded"]:
         assert re.search(noise, msg), msg
-    for msg in ["Failed to fetch", "ResizeObserver loop completed with undelivered notifications.", "x is not defined"]:
+    for msg in ["Failed to fetch", "ResizeObserver is not defined", "x is not defined"]:
         assert not re.search(noise, msg), msg
 
 

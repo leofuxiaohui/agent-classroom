@@ -30,9 +30,10 @@
 
   // Errors in the page's scripts: the message and the file:line, at most 5 a page. A page-to-page view transition
   // (style.css) that the browser skips, on a second click or a resize, rejects a promise of its own: nothing broke, so
-  // it isn't counted (27 of the first week's 34 page errors).
+  // it isn't counted (27 of the first week's 34 page errors). Nor is the browser's notice that a ResizeObserver changed a
+  // size it watches (Penny's chat does): it finishes in the next frame.
   let errs = 0;
-  const NOISE = /^Skipping view transition|^Transition was (skipped|aborted)/;
+  const NOISE = /^Skipping view transition|^Transition was (skipped|aborted)|^ResizeObserver loop/;
   const err = (msg, where) => {
     if (NOISE.test(String(msg))) return;
     if (errs++ < 5) send("js_error", { d: `${String(msg).slice(0, 110)} @ ${where} ${location.pathname}` });
