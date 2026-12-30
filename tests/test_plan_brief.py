@@ -101,7 +101,7 @@ def test_the_spec_is_what_unit_0_hands_you_on_its_end_screen():
     assert "you write her job description, the same way you would for a person" in PAGE and "Whether she's doing her job" in PAGE
     assert "That job description is her <b>spec</b>. You write it in four steps" in PAGE
     # Say what you leave with: the spec, not "a copy" of something unnamed.
-    assert "leave with it on one page." in PAGE and "leave with a copy" not in PAGE
+    assert "at the end you have it on one page." in PAGE and "leave with a copy" not in PAGE
     for f in ("web/learn/plan.html", "web/learn/spec.js", "SPEC.md", "GLOSSARY.md", "WORKSHOP.md", "web/landing.html", "web/units.html", "workshop/learn.py"):
         text = (ROOT / f).read_text(encoding="utf-8")
         for old in ("Day-one kit", "day-one kit", "The tryout", "the tryout", "The job\"", "her kit", "hiring plan", "Hiring plan", "📝 Job description", "## Job description", "ogins"):

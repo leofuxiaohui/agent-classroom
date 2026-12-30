@@ -149,10 +149,10 @@ def test_takeaway_part_lost_its_repeat(unit, sid, part, gone):
 
 
 @pytest.mark.parametrize("unit, sid, part, has", [
-    ("plan", "tryout", "note", "Written first, a test says what done means"),
+    ("plan", "tryout", "note", "A test you write first says what a good answer is"),
     ("plan", "kit", "note", 'link(4, "Unit 4, lesson 6", "least")'),
-    ("plan", "number", "note", "so no one picks a flattering number later"),
-    ("plan", "number", "why", "Whatever you count is what she chases"),
+    ("plan", "number", "note", "so no one can pick a better-looking number later"),
+    ("plan", "number", "why", "An agent works to raise the number you count"),
     ("prompt", "narrow", "note", "few-shot prompting"),
     ("memory", "across", "note", "a saved order status is wrong the day it changes"),
     ("knowledge", "misses", "note", "would find “send it back”"),
