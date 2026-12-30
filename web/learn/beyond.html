@@ -368,7 +368,7 @@ penny = Agent[Shopper](
   const CASE = [
     { need: "Your first move", opts: [
       ["Ask what the emails are about, and what good looks like", "good", "Now you have the jobs and a number: 4 in 10 ask if a repair is ready, 3 in 10 want a booking, and the owner wants each email answered right, within a day."],
-      ["Pick a model and a vector database", "bad", "That's a tool before a problem. You don't know yet if there's anything to look up."],
+      ["Pick a model and a vector database", "bad", "That picks a tool before you know the problem. You don't know yet if there's anything to look up."],
       ["Ask for old emails to fine-tune on", "bad", "That's weeks spent on old replies, some of them wrong, before you know which emails matter."]] },
     { need: "“Is my bike ready? Ticket 4471.”", opts: [
       ["Plain code: look up the ticket, fill in a reply", "good", "Same steps every time, so code does it: no model call, no wrong word."],
@@ -381,7 +381,7 @@ penny = Agent[Shopper](
       ["A person, with the agent's summary", "good", "Judgment and risk go to a person. The agent saves them time: who, which bike, what happened."]] },
     { need: "What you ship first", opts: [
       ["Every email, answered alone, from day one", "bad", "One wrong promise reaches a customer before you've seen a single reply."],
-      ["Drafts for bookings, the owner sends each one", "good", "It's small, checked and undoable. The owner reads each one, and 30 test emails are the gate to the next step."]] },
+      ["Drafts for bookings, the owner sends each one", "good", "It's small, checked and easy to undo. The owner reads each one, and 30 test emails are the gate to the next step."]] },
   ];
   function caseRound(el) {
     const at = CASE.map(() => null);
@@ -405,8 +405,8 @@ penny = Agent[Shopper](
 
   Lesson.start({
     id: "beyond", n: 24, name: "Beyond one agent", title: "Beyond one agent: when to split, and Penny in a framework",
-    lead: `In this unit you decide when a job needs an agent at all, and when it needs one of its own. You find each part of ${esc(bot)} under a framework's names and see her rebuilt in the OpenAI Agents SDK. Then you look ahead to an agent that acts for you, and work a client's first ask the way a forward-deployed engineer would. Advanced, for builders.`,
-    pov: `${esc(bot)}'s traces open in Phoenix now, and the store wants a wholesale desk and an agent that shops for a regular. Is each one hers, or an agent of its own? If the next one is built in a framework, would you know her parts in its docs?`,
+    lead: `In this unit you decide when a job needs an agent at all, and when it needs one of its own. You find each part of ${esc(bot)} under a framework's names and see her rebuilt in the OpenAI Agents SDK. Then you look ahead to an agent that acts for you, and handle a client's first request as a forward-deployed engineer would. Advanced, for builders.`,
+    pov: `${esc(bot)}'s traces open in Phoenix now, and the store wants a wholesale desk and an agent that shops for a regular. Is each job hers, or does it need its own agent? If the next agent is built with a framework, would you recognize her parts in its docs?`,
     guide: { who: "kai", asks: ["When should I split into several agents?", "Should I use a framework like LangGraph?", "What should a personal agent ask before it acts?"] },
     can: ["Decide when a job needs its own agent, and find Penny's parts in any framework's docs",
       "Say what an agent acting for you may do alone, and what must wait for you",
@@ -460,7 +460,7 @@ penny = Agent[Shopper](
         note: `<li>A workflow runs the same steps every time, so it's cheaper, quicker and easier to test than a loop.</li><li>A loop pays off only when the next step depends on what the last one found, as with Riley's two asks.</li>`,
         idea: "Use the simplest build that works. Try one call, then a workflow, and a loop only when the steps can't be planned.",
         check: { q: "Every return Penny files must also email the warehouse and update the stock count. What makes sure those two run?", options: ["Code, right after the return is filed", "Penny, if she calls both tools in time", "A second agent that watches the returns"], answer: 0,
-          miss: ["", "Steps that must always happen aren't the model's to pick. If it misses one call, the stock count is wrong.", "A watcher is one more prompt to keep up and test, for two steps that never change."],
+          miss: ["", "Steps that must always happen aren't the model's to pick. If it misses one call, the stock count is wrong.", "A watcher is one more prompt to maintain and test, for two steps that never change."],
           why: "The steps never change, so code runs them every time, as a workflow step after the agent's move." } },
 
       { id: "several", short: "🤝 One agent or several?", title: "🤝 One agent or several?",
@@ -478,7 +478,7 @@ penny = Agent[Shopper](
           ],
           hint: "Ask: does it serve other people, follow other rules, or need tools Penny mustn't have? Then build a new agent.",
           show: "Gift wrap, Spanish and the slow Penny go in Add to Penny. The wholesale desk, the overnight article writer and the coach go in Build a new agent." },
-        note: `<li>Every agent is one more prompt, tool list and test set to keep up.</li><li>So a split pays only when one job's rules would get in the other's way.</li>`,
+        note: `<li>Every agent is one more prompt, tool list and test set to keep up.</li><li>So splitting is worth it only when one job's rules would cause problems for the other job.</li>`,
         idea: "Split only when the people, rules or tools differ. Each hand-off is one more call, so a split is slower.",
         check: { q: "The store buys a camping shop, with its own customers and its own return policy. What's the better build?", options: ["A second agent, its own prompt and tools", "A new section in Penny's prompt for camping", "One agent holding both shops' tools and rules"], answer: 0,
           miss: ["", "Two return policies in one prompt clash. Every answer has to work out which shop it's for.", "Every chat would carry both tool lists and both policies: more tokens, and more room to mix them up."],
@@ -498,11 +498,11 @@ penny = Agent[Shopper](
           ],
           hint: "The loop is open already. Tap any other button above the cards.",
           show: "Tap Memory, and read what each framework calls it." },
-        note: `<li>Every framework has the parts you built: <code>Runner.run</code>, a <code>ToolNode</code> and an <code>LlmAgent</code> are each the loop.</li><li>A framework is a harness someone else wrote: the same parts under its own names, which change often.</li><li>Learn the parts once and you can read any framework's docs, or move from one to another.</li>`,
-        idea: "A framework names the parts you already built: the same loop, tools and rules, under its own words.",
+        note: `<li>Every framework has the parts you built: <code>Runner.run</code>, a <code>ToolNode</code> and an <code>LlmAgent</code> are each the loop.</li><li>A framework is a harness that someone else wrote. It has the same parts under its own names, which change often.</li><li>Learn the parts once and you can read any framework's docs, or move from one to another.</li>`,
+        idea: "A framework has the parts you already built, the same loop, tools and rules, but calls them by its own names.",
         check: { q: "A framework's docs say you can add middleware that runs before each tool call and can block it. Which part of Penny is that?", options: ["A guardrail, like the safety check", "The loop, which runs each tool", "The trace, which logs each call"], answer: 0,
           miss: ["", "The loop runs whatever tool the model asks for. A step that can stop one is a guardrail.", "The trace writes down what ran, after the fact. It can't stop a call."],
-          why: "Whatever the docs call it, code that runs before a tool and can say no is the job <code>agent/guardrails.py</code> does for Penny." } },
+          why: "Whatever the docs call it, code that runs before a tool and can refuse does the job that <code>agent/guardrails.py</code> does for Penny." } },
 
       { id: "framework", short: "🧱 Penny in a framework", title: "🧱 Penny in a framework",
         body: () => `<p><span class="ls-from">The map gave each part of ${esc(bot)} a framework's name.</span> Here are two of those parts as code, each in ${esc(bot)}'s version and rebuilt in the OpenAI Agents SDK on her orders and rules. What does the framework write for you, and what is still yours to write?</p>`,
@@ -515,7 +515,7 @@ penny = Agent[Shopper](
           ],
           hint: "The loop is open already. Tap A guardrail above the code.",
           show: "Tap A guardrail. The other two parts are under Show the other 2 parts." },
-        note: `<li>The SDK wrote the loop and the schemas. <code>check_return()</code> and the safety check moved over as they were.</li><li>Its defaults aren't ${esc(bot)}'s. It sends traces to OpenAI, and runs a guardrail alongside the model unless told not to.</li>`,
+        note: `<li>The SDK wrote the loop and the schemas. <code>check_return()</code> and the safety check moved over as they were.</li><li>Its defaults aren't ${esc(bot)}'s. It sends traces to OpenAI, and runs a guardrail at the same time as the model unless you tell it not to.</li>`,
         idea: "A framework writes the loop and the schemas. The rules, the tools and the tests stay yours.",
         check: { q: "Next you try Penny in Google's ADK. Which part does it write for you?", options: ["The loop between the model and her tools", "The prompt that tells her who she is", "The rule that refuses an early return"], answer: 0,
           miss: ["", "ADK has a field for her instructions. You write what goes in it, the store's voice and rules.", "ADK gives you a callback to run a check from. Which returns to refuse is your store's rule, in your code."],
@@ -544,7 +544,7 @@ penny = Agent[Shopper](
           why: "A room you can cancel for free costs nothing yet and can be undone, like mugs in a cart." } },
 
       { id: "case", short: "🧭 A client's first ask", title: "🧭 A client's first ask",
-        body: () => `<p>A bike shop's owner writes: “We get 200 emails a week. We want AI on them.” A forward-deployed engineer (FDE) hears asks like this on a client's first day, and an FDE interview's case round, where you plan a client's job out loud, opens with one. What do you do first, and what do you build?</p>`,
+        body: () => `<p>A bike shop's owner writes: “We get 200 emails a week. We want AI on them.” A forward-deployed engineer (FDE) hears requests like this on a client's first day. The case round of an FDE interview, where you plan a client's job out loud, opens with one too. What do you do first, and what do you build?</p>`,
         lab: { kind: "click to explore", do: "Work down the five rows. Pick a move in each, and read what it gets you.", html: `<div id="cr-case"></div>` },
         mount: (el) => caseRound(el.querySelector("#cr-case")),
         task: {
@@ -555,7 +555,7 @@ penny = Agent[Shopper](
           ],
           hint: "A red line is a move that costs you. Pick another in that row.",
           show: "Ask first. Then use code for the ticket, an agent for bookings and a person for the crash, and ship drafts first." },
-        note: `<li>The round scores the order: the ask and a number first, then each job, then a small first step.</li><li>Use code for fixed steps, an agent for words that vary and a person for judgment and risk.</li><li>${link(0, "Unit 0, lesson 2", "job")} planned Penny the same way. The course opens on the plan and ends on it.</li>`,
+        note: `<li>The case round grades your order: first the request and a number, then each job, then a small first step.</li><li>Use code for fixed steps, an agent for words that vary and a person for judgment and risk.</li><li>${link(0, "Unit 0, lesson 2", "job")} planned Penny the same way. The course opens on the plan and ends on it.</li>`,
         idea: "Plan before you build, as you did for Penny: find the jobs and the number, then give each the least it needs.",
         check: { q: "The owner asks how you'll know the email agent is working. What's the best first number?", options: ["How many emails it answered on its own each week", "Drafts the owner sends without an edit", "Thank-yous in customers' replies"], answer: 1,
           miss: ["Answered isn't solved: a wrong reply counts as answered too.", "", "Few people write back to say thanks, and the ones who do aren't a fair sample."],
@@ -572,15 +572,15 @@ penny = Agent[Shopper](
         from: "workflow", why: "The steps are known ahead of time, one call for each article. Code does the looping, and the model only translates." },
       { q: "A framework you've never used says each run “stops after max_iterations rounds of model and tool calls.” Which part of Penny is that?", options: ["The loop's cap, max_steps", "A guardrail, like check_return", "The model's own token limit"], answer: 0,
         miss: ["", "A guardrail checks one move against a rule. A cap on rounds belongs to the loop, so a stuck turn still ends.", "The token limit caps how long one reply is. Rounds of model and tool calls are counted by the loop."],
-        from: "names", why: "Each framework caps its loop under a name of its own. Whatever it's called, it's the part that ends a turn going round and round." },
+        from: "names", why: "Each framework caps its loop under a name of its own. Whatever its name, it's the part that stops a turn that keeps repeating." },
       { q: "You move Penny to the Agents SDK. Which evals do you run before her customers use it?", options: ["The ones she has now, unchanged", "New ones, written for the SDK", "None: the SDK tests its own loop"], answer: 0,
-        miss: ["", "New evals would grade the new build by its own measure. The old ones say whether she still does what she did.", "The SDK tests that its loop runs. Whether she refuses an early return is still yours to prove."],
-        from: "framework", why: "Her evals grade what she says and which tools she calls, not who wrote the loop. The same set passing is how you know the move kept her." },
-      { q: "A dentist's office wants AI on its patient emails. What should go live first?", options: ["Drafts the front desk checks and sends", "Replies to the easy emails, sent alone", "A full agent, switched off if it slips"], answer: 0,
-        miss: ["", "Easy to you isn't easy to it. Until you've read its replies, you don't know which ones it gets right.", "By the time it slips, a patient has read the wrong reply. Switching it off then is cleanup, not a check."],
+        miss: ["", "New evals would judge the new build by new standards. The old evals show whether she still does what she did before.", "The SDK tests that its loop runs. Whether she refuses an early return is still yours to prove."],
+        from: "framework", why: "Her evals grade what she says and which tools she calls, not who wrote the loop. If the same set passes, you know she still works the same after the move." },
+      { q: "A dentist's office wants AI on its patient emails. What should go live first?", options: ["Drafts the front desk checks and sends", "Replies to the easy emails, sent alone", "A full agent, switched off if it's wrong"], answer: 0,
+        miss: ["", "What is easy for you may not be easy for it. Until you've read its replies, you don't know which ones it gets right.", "When it makes a mistake, a patient has already read the wrong reply. Switching it off then is cleaning up, not checking."],
         from: "case", why: "A draft is read before any patient sees it, and the ones sent without an edit tell you when it can go alone." },
       { q: "A message tricks your shopping agent into adding 500 tea towels. What keeps them out of your cart?", options: ["A limit in code, before the tool runs", "The prompt's rule to keep orders small", "You, when you see the cart at checkout"], answer: 0,
-        miss: ["", "A prompt rule is a request, and a clever message can talk the model round it.", "You'd catch it at checkout, but the cart is wrong by then. A limit in code stops it going in."],
+        miss: ["", "A prompt rule is only a request, and a clever message can persuade the model to ignore it.", "You'd catch it at checkout, but the cart is wrong by then. A limit in code stops the towels from going into the cart."],
         from: "foryou", why: "<code>check_cart_item()</code> turns down a quantity over 10, whatever the message said." },
     ],
   });

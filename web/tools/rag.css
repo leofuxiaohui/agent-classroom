@@ -264,6 +264,7 @@ button.slot { cursor: pointer; }
 .hit .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .tag { font-size: 11.5px; font-weight: 750; border-radius: 5px; padding: 0 6px; border: 1.5px solid var(--ink); background: #fff; line-height: 1.5; }
 .tag.gold { background: var(--sun); }
+.tag.up { background: #e9e0ff; }  /* the reranker moved it up */
 /* top-k: one cut line under hit k */
 .hits li.kline { display: block; padding: 5px 12px; border-top: 2.5px dashed var(--brand); background: #fff; font-size: 12.5px; font-weight: 750; color: var(--brand); }
 /* hybrid: each hit's keyword and meaning ranks */
@@ -298,6 +299,25 @@ button.slot { cursor: pointer; }
 .switch input:checked { background: var(--brand); }
 .switch input:checked::after { transform: translateX(18px); }
 .switch input:disabled { opacity: .5; cursor: not-allowed; }
+
+.switch:has(input:disabled) { cursor: not-allowed; }
+.ctl.who { margin-bottom: 4px; }
+#whoNote { margin: 0 0 12px; } #rrNote { margin: -4px 0 10px; }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--brand) !important; font-weight: 750 !important; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+/* Evals: a row of 68 squares for each search, one per question (rag.js renderEvals) */
+.ev-key { margin: 0 0 8px; } .ev-key i { width: 13px; height: 13px; }
+.ev-row { display: grid; grid-template-columns: 128px minmax(0, 1fr) 74px; gap: 6px 14px; align-items: center; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; }
+.ev-row + .ev-row { margin-top: 8px; }
+.ev-row.on { border: var(--pw2) solid var(--ink); background: #edf9f1; }
+.ev-l b { display: block; font-size: 14.5px; line-height: 1.3; } .ev-l small { font-size: 12.5px; color: var(--muted); }
+.ev-g { display: grid; grid-template-columns: repeat(34, minmax(0, 1fr)); gap: 3px; }
+.ev-g i { aspect-ratio: 1; border-radius: 3px; }
+.rs i.y { background: #0a8361; } .rs i.n { background: #ffc4c4; box-shadow: inset 0 0 0 2px #c0392b; }
+.ev-n { text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; } .ev-n b { font-size: 21px; color: var(--ink); } .ev-n small { display: block; font-size: 13px; }
+#evMiss { margin-top: 14px; } #evMiss .note { width: 100%; margin: 2px 0 0; }
+@media (prefers-reduced-motion: no-preference) { .ev-g.fresh i { animation: ev-in 220ms var(--ease) both; animation-delay: calc(var(--e) * 9ms); } }
+@keyframes ev-in { from { opacity: 0; transform: scale(.4); } }
 
 /* Learn why: the course's lessons and the blog's posts, two cards as on the other tools' pages */
 .learn { margin-top: 44px; }
@@ -352,6 +372,10 @@ ul.plain { margin: 0; padding-left: 20px; } ul.plain li { margin: 5px 0; }
   .rail.stuck .rt[data-short] { font-size: 0; }
   .rail.stuck .rt[data-short]::after { content: attr(data-short); font-size: 11.5px; }
   .chip, .seg button, .tabs button, .art { min-height: 40px; }
+  .ev-row { grid-template-columns: minmax(0, 1fr) auto; padding: 10px; }
+  .ev-g { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(23, minmax(0, 1fr)); }
+  .ev-n small { display: inline; margin-left: 6px; }
+  #evMiss .crow { flex-wrap: wrap; margin: 0; padding: 0; -webkit-mask-image: none; mask-image: none; } #evMiss .crow .chip { white-space: normal; }
   .chunks { font-size: 14.5px; max-height: 320px; }
   body.stale .stalebar { display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 20; align-items: center; gap: 10px;
     background: var(--sun); border: var(--pw2) solid var(--ink); border-radius: 14px; box-shadow: var(--sd2); padding: 8px 8px 8px 14px; font-size: 14px; font-weight: 700; }

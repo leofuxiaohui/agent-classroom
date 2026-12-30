@@ -13,10 +13,10 @@ track: deep
 kind: How-to
 units: [plan, guardrails, tests]
 date: 2026-12-09
-updated: 2026-12-11
+updated: 2026-12-29
 keywords: [forward deployed engineer interview, fde interview questions, fde case study interview, ai system design interview, applied ai engineer interview]
 about: How to prepare for the rounds of a forward-deployed engineer interview, and the AI agent questions they ask
-try: Sort a week of Penny's help inbox into her jobs and her nevers, then pick the one number she's judged by, the case round's first two moves.
+try: Sort a week of Penny's help inbox into her jobs and the things she must never do, then pick the one number she's judged by, the case round's first two moves.
 faq:
   - q: What is a forward-deployed engineer?
     a: An engineer who works inside a client's team to ship a product on the client's own systems. At an AI company that means turning a client's ask into a working agent or workflow, measuring it and handing it over.
@@ -83,7 +83,7 @@ plays:
     lesson: job
     sel: "#pl-inbox"
     still: plan-job
-    do: "Sort last week's help inbox, topic by topic: a job Penny finishes on her own, or a never."
+    do: "Sort last week's help inbox, topic by topic: a job Penny finishes on her own, or something she must never do."
     foot: "The lesson's own Try it. No sign-up, and nothing here calls a model."
 figures:
   prep:

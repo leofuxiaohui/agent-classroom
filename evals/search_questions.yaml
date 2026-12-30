@@ -1,0 +1,218 @@
+# The search evals: 68 questions the way customers type them, each with the help-article sections that answer it.
+# The RAG simulator (/tools/rag) runs them all in the browser and counts how often the right section is in the top k.
+# After a change here: scripts/build_rag_data.py, then scripts/record_rag_answers.py for the reranker's picks.
+# q: the question. a: every section that answers it, as slug > heading ("Overview" is the part before the first heading).
+- q: "I can't get into my account"
+  a:
+    - "account-and-sign-in > How do I reset my password?"
+- q: "Got an email asking for my login, is that you?"
+  a:
+    - "account-and-sign-in > Will Copper Pot ask for my password?"
+- q: "I have a new email now"
+  a:
+    - "account-and-sign-in > How do I change my email address?"
+- q: "Please wipe all my data"
+  a:
+    - "account-and-sign-in > How do I delete my account?"
+- q: "What did I order last year?"
+  a:
+    - "account-and-sign-in > Where can I see my past orders?"
+- q: "Do I heat it up before the fries go in?"
+  a:
+    - "air-fryer-guide > Do I need to preheat the Copper Pot 5-Quart Air Fryer?"
+- q: "White stuff is coming out of my air fryer"
+  a:
+    - "air-fryer-guide > Why is my air fryer giving off white smoke?"
+- q: "My air fryer smells like melting plastic"
+  a:
+    - "air-fryer-guide > Black smoke, burning-plastic smell, or sparks"
+- q: "Air fryer shows E1"
+  a:
+    - "air-fryer-guide > What does error code E1 mean?"
+- q: "E2 on the display"
+  a:
+    - "air-fryer-guide > What does error code E2 mean?"
+- q: "I got it on Amazon, can you take it back?"
+  a:
+    - "bought-from-another-seller > Can I return a Copper Pot item I bought on Amazon Marketplace or Wayfair?"
+- q: "Bought it on Wayfair, does the guarantee count?"
+  a:
+    - "bought-from-another-seller > Does the Copper Pot warranty still apply?"
+- q: "How do I get my skillet ready the first time?"
+  a:
+    - "cast-iron-care-and-seasoning > How do I season my Copper Pot cast iron pan?"
+- q: "My kitchen filled with smoke while I was seasoning"
+  a:
+    - "cast-iron-care-and-seasoning > Is it normal for cast iron to smoke while seasoning?"
+- q: "There's orange stuff growing on my pan"
+  a:
+    - "cast-iron-care-and-seasoning > How do I fix rust spots?"
+- q: "My skillet feels tacky"
+  a:
+    - "cast-iron-care-and-seasoning > Why is my pan sticky?"
+- q: "How do I wash the Dutch oven?"
+  a:
+    - "cast-iron-care-and-seasoning > How do I care for the enameled Dutch oven?"
+- q: "I don't want it anymore, stop the order"
+  a:
+    - "change-or-cancel-an-order > How do I cancel my order?"
+- q: "Can I add one more thing to my order?"
+  a:
+    - "change-or-cancel-an-order > Can I change my order after I place it?"
+    - "tracking-your-order > Can I change an order that is still Processing?"
+- q: "It's already on the way but I changed my mind"
+  a:
+    - "change-or-cancel-an-order > My Copper Pot order has already shipped. What can I do?"
+- q: "It's cheaper now than when I paid"
+  a:
+    - "change-or-cancel-an-order > The price dropped after I ordered. What can I do?"
+    - "price-adjustments > What if the price dropped after I bought it?"
+    - "price-adjustments > Overview"
+- q: "The blender came dented"
+  a:
+    - "damaged-or-missing-items > What if my Copper Pot item arrived damaged or defective?"
+    - "damaged-or-missing-items > Overview"
+- q: "Do I have to mail the broken pieces back?"
+  a:
+    - "damaged-or-missing-items > Do I need to send back broken glass or ceramics?"
+- q: "It says delivered but nothing is here"
+  a:
+    - "damaged-or-missing-items > My order says delivered but I haven't received it"
+    - "tracking-your-order > My order says Delivered but I don't have it"
+- q: "Only two of the four plates came"
+  a:
+    - "damaged-or-missing-items > What if only part of my order arrived?"
+- q: "Can the plates go in the microwave?"
+  a:
+    - "dinnerware-and-stoneware-care > Can I put Copper Pot dinnerware in the dishwasher or microwave?"
+    - "dinnerware-and-stoneware-care > Overview"
+- q: "Can the baking dish take 400 degrees?"
+  a:
+    - "dinnerware-and-stoneware-care > Can I put stoneware in the oven?"
+- q: "Can I machine wash the glasses?"
+  a:
+    - "dinnerware-and-stoneware-care > Can glass tumblers go in the dishwasher?"
+- q: "My baking dish split in two"
+  a:
+    - "dinnerware-and-stoneware-care > Why did my stoneware crack?"
+- q: "How tall should my bar stools be?"
+  a:
+    - "furniture-delivery-and-assembly > Which stool height do I need?"
+- q: "Will someone put the table together for me?"
+  a:
+    - "furniture-delivery-and-assembly > Can Copper Pot assemble my furniture?"
+- q: "The couch is coming today, what do I check?"
+  a:
+    - "furniture-delivery-and-assembly > What should I do when my furniture arrives?"
+- q: "Can I send the sofa back?"
+  a:
+    - "furniture-delivery-and-assembly > Can I return furniture?"
+- q: "Is my voucher from 2023 still good?"
+  a:
+    - "gift-cards > Do Copper Pot gift cards expire?"
+- q: "How much is left on my card from grandma?"
+  a:
+    - "gift-cards > How do I check my gift card balance?"
+- q: "Can I turn my gift card into money?"
+  a:
+    - "gift-cards > Can I exchange a gift card for cash?"
+- q: "I threw away my gift card by accident"
+  a:
+    - "gift-cards > What if I lost my gift card?"
+- q: "Orange light on the kettle won't stop"
+  a:
+    - "gooseneck-kettle-guide > Why is my kettle's light blinking amber?"
+    - "gooseneck-kettle-guide > What do the indicator light colors mean on the Copper Pot Gooseneck Electric Kettle?"
+- q: "Red light on the kettle"
+  a:
+    - "gooseneck-kettle-guide > Why is my kettle's light blinking red (flashing red)?"
+    - "gooseneck-kettle-guide > What do the indicator light colors mean on the Copper Pot Gooseneck Electric Kettle?"
+- q: "There's white crust inside my kettle"
+  a:
+    - "gooseneck-kettle-guide > How do I descale my Gooseneck Electric Kettle?"
+- q: "Can the knives go in the dishwasher?"
+  a:
+    - "knife-care-and-sharpening > How do I clean my Copper Pot knives?"
+- q: "How often do I sharpen the edge at home?"
+  a:
+    - "knife-care-and-sharpening > How often should I hone my knives?"
+- q: "Can I bring my knives in to get sharpened?"
+  a:
+    - "knife-care-and-sharpening > Does Copper Pot sharpen knives?"
+- q: "The tip of my knife broke off"
+  a:
+    - "knife-care-and-sharpening > My knife has a chip or a loose handle"
+- q: "You took the money two times"
+  a:
+    - "payments-and-billing > Why was I charged twice?"
+- q: "When does the money leave my account?"
+  a:
+    - "payments-and-billing > When am I charged for my order?"
+- q: "Can I send you my Visa number?"
+  a:
+    - "payments-and-billing > Is it safe to share my card number with Support?"
+- q: "Which card does the money go back to?"
+  a:
+    - "payments-and-billing > Where does my refund go?"
+- q: "Got a coupon for me?"
+  a:
+    - "price-adjustments > Do you have promo codes or discount codes?"
+- q: "Is there anything wrong with the T200 toaster?"
+  a:
+    - "product-safety > Current recall notice: Copper Pot 2-Slice Toaster, model CP-T200"
+- q: "Sparks came out of the mixer"
+  a:
+    - "product-safety > What should I do if my appliance sparks, smokes or smells like burning?"
+    - "air-fryer-guide > Black smoke, burning-plastic smell, or sparks"
+- q: "How long do I have to send it back?"
+  a:
+    - "returns-and-refunds > How long do I have to return an item?"
+    - "returns-and-refunds > Overview"
+- q: "Can I take back something from the sale section?"
+  a:
+    - "returns-and-refunds > Can I return clearance items?"
+- q: "I returned it a week ago, where's my money?"
+  a:
+    - "returns-and-refunds > When will I get my refund?"
+- q: "How fast will it get here?"
+  a:
+    - "shipping-options-and-delivery-times > How much is shipping and how long does it take?"
+- q: "Do I have to pay for delivery?"
+  a:
+    - "shipping-options-and-delivery-times > Is there free shipping?"
+- q: "Do you deliver to Canada?"
+  a:
+    - "shipping-options-and-delivery-times > Where does Copper Pot ship?"
+- q: "Will these pans work on induction?"
+  a:
+    - "stainless-and-nonstick-cookware-care > Which cooktops do they work on?"
+- q: "Why is there a rainbow on my pan?"
+  a:
+    - "stainless-and-nonstick-cookware-care > Why does my stainless pan have rainbow marks or white spots?"
+- q: "Eggs glue themselves to my steel pan"
+  a:
+    - "stainless-and-nonstick-cookware-care > Why does food stick to my stainless pan?"
+- q: "The mixer died while I was making bread"
+  a:
+    - "stand-mixer-guide > Why did my stand mixer stop during heavy dough?"
+- q: "The bowl keeps wobbling"
+  a:
+    - "stand-mixer-guide > How do I lock the bowl in place?"
+- q: "Is it coming by UPS?"
+  a:
+    - "tracking-your-order > Which carrier delivers my order?"
+- q: "My tracking has been stuck for days"
+  a:
+    - "tracking-your-order > Why hasn't my Copper Pot tracking updated?"
+- q: "I dropped it, is that covered?"
+  a:
+    - "warranty-claims > What is not covered by the warranty?"
+- q: "How many years am I covered?"
+  a:
+    - "warranty-claims > What does the Copper Pot warranty cover?"
+- q: "It broke after two months"
+  a:
+    - "warranty-claims > My item is past the 30-day return window. Can I still get help?"
+- q: "It came with a tiny scratch, can I get something for that?"
+  a:
+    - "store-credit > When can I get store credit?"

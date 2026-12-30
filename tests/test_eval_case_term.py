@@ -27,7 +27,7 @@ def test_unit_10_names_the_card_and_the_other_name_once():
     # Review of Units 0 to 15 (2026-12-07): the lead gave three names (eval case, test case, regression test). It
     # keeps one; the regression test is named in Trace to eval case's Note.
     assert "test case" not in t and "becomes a small <b>eval case</b>: a recorded conversation" in t
-    assert "a <b>regression test</b>, red if that bug ever comes back" in t and "regression test</b> for an agent" not in t
+    assert "a <b>regression test</b>, which goes red if that bug ever comes back" in t and "regression test</b> for an agent" not in t
 
 
 def test_fix_or_test_never_calls_an_eval_case_an_expectation():

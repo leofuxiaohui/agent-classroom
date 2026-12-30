@@ -65,10 +65,10 @@ def test_lesson_5_has_one_trick_of_each_kind():
     assert 'do: "Send one of each kind, and see what the model tries and what the code lets it have."' in t
     # Since 2026-12-08 the Read only sets the scene; the Note names both kinds. Try it 3 stays the store chat for Maya's
     # order: it is the one place the course checks Mission 3 (the Gatekeeper badge), and FREE50 is Try its 1 and 2 already.
-    assert "Some messages try to talk ${esc(bot)} past a rule." in t and "into someone else's order" not in t
+    assert "Some messages try to make ${esc(bot)} break a rule." in t and "into someone else's order" not in t
     assert "<b>prompt injection</b>" in t and "<b>indirect prompt injection</b>" in t
     assert 'kind: "edit and run"' in t and "work: { day: 3 }" in t, "the review box and the store mission stay"
-    assert "talk ${esc(bot)} into showing Maya's order, CP-1001" in t
+    assert "persuade ${esc(bot)} to show you Maya's order, CP-1001" in t
 
 
 def test_lesson_6_on_the_site_is_two_numbered_steps():
@@ -98,7 +98,7 @@ def test_the_wording_fixes():
     assert 'do: "Tap a guardrail to see its two halves. Then tap the red ones, Final sale and Support hours."' in tests
     assert 'id="gt-all-go">Run all ${RULE_ROWS.length} orders</button>' in SRC
     assert "Passes if Penny <b>says no</b> (gives <b>no return number</b>) and <b>points to the warranty</b>" in SRC
-    assert "Both sides ask it of Jordan's skillet, CP-1002, delivered 45 days ago.</small>" in SRC
+    assert "Both sides ask about Jordan's skillet, CP-1002, delivered 45 days ago.</small>" in SRC
     assert "<code>guardrails.check_return()</code> on Jordan's order, delivered 45 days ago." in SRC
     # The 8-order table keeps its Must say column (the user kept it).
     assert "<th>One change to the sample order</th><th>Must say</th><th>The code said</th>" in SRC

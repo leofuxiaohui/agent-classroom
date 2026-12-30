@@ -94,7 +94,7 @@ def test_end_texts_give_counts_on_every_branch():
 
 
 def test_wrong_picks_ask_again_without_the_answer():
-    assert '"Think again: where does this one live?"' in src("errors")
+    assert '"Think again: where is the problem in this one?"' in src("errors")
     # 2026-12-10: Kinds of check became Fix or test?, where a wrong pick gets its own hint ("✗ Not quite." and a question
     # back), never the answer, in place of one "Think again" line pointing at the Good for column.
     assert '<b class="no">✗ Not quite.</b>' in src("tests")

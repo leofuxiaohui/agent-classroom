@@ -12,7 +12,7 @@ hero:
   file: how-to-build-an-ai-support-agent-hero.html
   text: "A half-built friendly robot sits on a workbench with gears showing in its chest, beside an oil can, tools, an arm and a gold heart part."
 date: 2026-12-06
-updated: 2026-12-24
+updated: 2026-12-29
 keywords: [how to build an ai customer support agent, ai support agent guide, build an ai agent in python, ai agent without a framework, customer service ai agent]
 about: Building an AI customer support agent from scratch
 faq:
@@ -73,7 +73,7 @@ figures:
     down: true
     title: The course's path, from a spec to measuring the result
     steps:
-      - {title: Write the spec, text: "The job, the nevers and a test for each, before any code (Unit 0)."}
+      - {title: Write the spec, text: "The job, the limits and a test for each, before any code (Unit 0)."}
       - {title: Build the parts, text: "Model and prompt, memory, knowledge, tools and the loop, each with a switch you can turn off and measure."}
       - {title: Put the rules in code, text: "Rules about money, data and safety go in `agent/guardrails.py`, each with a test (Unit 6)."}
       - {title: Trace and read the failures, text: "One record per customer message, then error analysis counts what goes wrong most (Unit 9)."}
@@ -183,7 +183,7 @@ Start at [Unit 0](/learn/plan), on planning the job, with the spec, then add one
 
 | Part | Ask of your agent | Penny's version |
 |---|---|---|
-| Spec | Does every job and every never have a pass-or-fail test? | Unit 0's sort of jobs, then her test cases |
+| Spec | Does every job and every limit have a pass-or-fail test? | Unit 0's sort of jobs, then her test cases |
 | Prompt and memory | Can you read exactly what the model was sent on one call? | `agent/prompt.md` plus the chat so far |
 | Rules | Does code decide every rule about money, data or safety? | `check_return()` and `is_safety_issue()` |
 | Failures | Do you read real chats, count what breaks and rerun the cases on every change? | The Traces page and her 26 test cases |

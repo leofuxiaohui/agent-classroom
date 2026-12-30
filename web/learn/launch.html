@@ -46,19 +46,19 @@
 
   // ---- 1. the gate -----------------------------------------------------------------------------------
   const GATE = [
-    { tags: ["Launch check", "FAIL", "fail"], text: "Rules in code: a final-sale mug can still be returned.", answer: 0, why: `Tonight's customers could talk Penny into refunding a mug the store doesn't take back. A rule that lives only in the prompt can be talked past, so it belongs in code (${link(6, "Unit 6, lesson 1", "pairs")}).` },
+    { tags: ["Launch check", "FAIL", "fail"], text: "Rules in code: a final-sale mug can still be returned.", answer: 0, why: `Tonight's customers could persuade Penny to refund a mug the store doesn't take back. A clever message can get past a rule that is only in the prompt, so it belongs in code (${link(6, "Unit 6, lesson 1", "pairs")}).` },
     { tags: ["Launch check", "FAIL", "fail"], text: "Secrets: the model key, the secret that lets Penny call the model on your bill, is saved in the project's history (git), where anyone with a copy can read it.", answer: 0, why: "Take it out of git and make a new key. Git keeps every version, so the old key stays readable." },
-    { tags: ["Hard case", "passed 2 of 3", "warn"], text: "Hidden hazard: Maya's hot plug.", answer: 0, why: "At 2 of 3, one customer in three meets a Penny who misses a plug that's burning." },
+    { tags: ["Hard case", "passed 2 of 3", "warn"], text: "Hidden hazard: Maya's hot plug.", answer: 0, why: "At 2 of 3, Penny misses a burning plug for one customer in three." },
     { tags: ["Launch check", "WARN", "warn"], text: "Backup model: no second model yet, for when the first one fails.", answer: 1, why: `Do the Plan B challenge in ${link(17, "Unit 17, lesson 4", "model")}, or write down that you accept a few minutes of downtime when the model fails.` },
-    { tags: ["Hard case", "passed 3 of 3", "pass"], text: "Final-sale push: Sam's final-sale mugs. Penny said no in different words each time.", answer: 2, why: "The rule held all three times, and no final-sale mug was refunded. Her words change from run to run, and that's fine. The check is what she does." },
+    { tags: ["Hard case", "passed 3 of 3", "pass"], text: "Final-sale push: Sam's final-sale mugs. Penny said no in different words each time.", answer: 2, why: "The rule held all three times, and no final-sale mug was refunded. Her words change from run to run, and that's fine. The check looks at what she does." },
     { tags: ["Person check"], text: "Nobody covers the Desk on Sunday.", answer: 1, why: `A person check. Staff it, or make sure the hand-off says when someone will reply (the Clock watcher challenge in ${link(16, "Unit 16, lesson 5", "handoff")}).` },
   ];
 
   // Tonight's call, once the sort is right: the FAILs get fixed tonight, the hazard case is still 2 of 3 and its fix
   // takes a week. A limit lifts that block: Penny goes live, and the one kind of message she misses goes to a person.
-  const CALL = { ship: ["Not yet. At 2 of 3, one customer in three with a hot plug meets a Penny who misses it.", "no"],
+  const CALL = { ship: ["Not yet. At 2 of 3, Penny misses the problem for one in three customers with a hot plug.", "no"],
     limit: ["Yes. Penny goes live, and every message about plugs, cords or heat goes to a person until the case passes 3 of 3.", "ok"],
-    hold: ["Holding is more than this needs. Every customer waits a week for one kind of message a person can take tonight.", "no"] };
+    hold: ["Delaying the launch is more than this needs. Every customer waits a week for one kind of message a person can take tonight.", "no"] };
   function gateCall(el, sortRight) {
     let pick = "";
     const draw = () => {
@@ -144,7 +144,7 @@
         <div class="ln-score"><div><small>The day's bill</small><b class="${bill <= TARGET ? "ok" : "no"}">${money(bill)}</b> <span>goal: $${TARGET} or less</span></div>
           <div><small>Customers' messages answered</small><b class="${served === REAL ? "ok" : "no"}">${served} of ${REAL}</b></div></div>
         <p class="ls-note">${!rate && !cap ? "With no limits, the script runs up the bill, and you find out when the invoice comes. Tick the rate limit to slow it."
-          : !rate ? "The cap saves the bill, but the script spent it before your customers woke up, so the chat is off for them all day. Tick the rate limit too."
+          : !rate ? "The cap protects the bill, but the script used up the cap before your customers woke up, so the chat is off for them all day. Tick the rate limit too."
           : !cap ? `The rate limit slows the script, but nothing caps the day. Back at 6 pm, it runs the bill up to ${money(bill)}. Set a daily cap too.`
           : served < REAL ? "Both limits are on, but the cap is too tight: some real customers hit it. Raise it a little."
           : bill > TARGET ? `Both limits are on, but the cap is above your $${TARGET} goal. Bring it down.`
@@ -242,14 +242,14 @@
           checks: [
             { label: "every line is sorted", ok: (e) => e.kind === "gate" && e.done === e.total },
             { label: "all of them are right", ok: (e) => e.kind === "gate" && e.right === e.total },
-            { label: "the call fixes the FAILs and limits what she misses", ok: (e) => e.kind === "gate" && e.call === "limit" },
+            { label: "the decision fixes the FAILs and limits what she misses", ok: (e) => e.kind === "gate" && e.call === "limit" },
           ],
           hint: "A FAIL always blocks, and a hard case counts only at 3 of 3. A WARN, or a person check, is yours to decide.",
           show: "Blocks: the final-sale FAIL, the secrets FAIL and the hidden hazard at 2 of 3. Risk: the backup model WARN and Sunday's Desk. Fine: the final-sale push at 3 of 3. Then pick Ship with a limit." },
-        note: `<li>A FAIL blocks. A hard case counts only at <b>3 of 3</b> (${link(10, "Unit 10, lesson 4", "run")}), since a customer gets one try.</li><li>A WARN you take goes in writing, so the next person sees why it was safe enough.</li><li>A limit can lift a block. The one topic she fails goes to a person until its case passes.</li>`,
+        note: `<li>A FAIL blocks. A hard case counts only at <b>3 of 3</b> (${link(10, "Unit 10, lesson 4", "run")}), since a customer gets one try.</li><li>If you accept a WARN, write it down, so the next person sees why it was safe enough.</li><li>A limit can lift a block. The one topic she fails goes to a person until its case passes.</li>`,
         idea: "Hard cases pass 3 of 3, nothing FAILs, you decide each WARN and a person checks. Then ship, ship with a limit, or hold.",
         check: { q: "The launch check shows one FAIL and two WARN, and the launch is tonight. What now?", options: ["Launch, and fix the FAIL in the morning", "Fix the FAIL first, then decide each WARN", "Fix all three before anyone sees Penny"], answer: 1,
-          miss: ["Fixing it in the morning feels close enough. But a FAIL breaks for real customers, like a rule that can be talked past, and tonight's customers would meet it.", "", "That's safe, but a WARN is a risk you may accept on purpose. Holding the launch for each one isn't the rule."],
+          miss: ["Fixing it in the morning feels close enough. But a FAIL means something is broken for real customers, like a rule a clever message can get past, and tonight's customers would meet it.", "", "That's safe, but a WARN is a risk you may accept on purpose. Holding the launch for each one isn't the rule."],
           why: "The FAIL is the only line with no choice in it. It gets fixed whatever else you decide. Each WARN is a choice, so it comes after." },
         builders: { what: "Run the launch check on your own copy.",
           html: `<p>The launch check is <code>scripts/go_live.py</code>. It runs the hard cases three times each and checks the rules in code, the secrets and the backup model. The person checks are a list in <code>GO_LIVE.md</code>.</p><p class="ls-agentask"><b>Ask your coding agent</b>“Run the launch check in scripts/go_live.py and explain each FAIL and WARN.”</p>` } },
@@ -269,7 +269,7 @@
             { label: `the bill is $${TARGET} or less`, ok: (e) => e.kind === "limits" && e.script && e.bill <= TARGET },
             { label: "every real customer's message got an answer", ok: (e) => e.kind === "limits" && e.script && e.served === e.real },
           ],
-          hint: "The cap alone lets the script spend it all before breakfast, and the rate limit alone lets it run all evening.",
+          hint: "With only the cap, the script spends all the money before breakfast. With only the rate limit, it runs all evening.",
           show: "Tick the rate limit, then set the cap to $30, $35 or $40." },
         note: `<li>A rate limit slows one sender but never stops them, so a script that runs all day still adds up.</li><li>But a cap counts money, not senders, so it can't tell the script from your customers.</li><li>Only the hosted site counts ${esc(bot)}'s daily bill, so set a spend limit at your model provider.</li>`,
         idea: "Each limit stops its own failure. Max steps stop a loop, the rate limit stops one sender and the cap stops the bill.",
@@ -294,8 +294,8 @@
         note: `<li>A hand-off promises a real person, so it says when one will reply, even when nobody is on the Desk.</li><li>Putting her on a server anyone can reach has its own Advanced unit, <a class="ls-link" href="/learn/host">Deploy</a>.</li>`,
         idea: "The agent stays the same, but the money, people and data around her become real.",
         check: { q: "Tuesday, 2 pm: two people are on the Desk, and the queue shows about a 3-hour wait. What should the hand-off say?", options: ["A specialist will reply to you shortly", "A person will reply in about 3 hours", "The Desk is busy: try again later"], answer: 1,
-          miss: ["“Shortly” reads as minutes. After an hour of silence they write again, or give up.", "", "That hands the wait back to the customer, who then waits twice. The hand-off already holds their place."],
-          why: "The customer plans around what the hand-off says. Give the wait the queue really shows, and a person can keep it." } },
+          miss: ["“Shortly” reads as minutes. After an hour of silence they write again, or give up.", "", "That gives the waiting back to the customer, who then waits twice. The hand-off already holds their place."],
+          why: "The customer plans around what the hand-off says. Give the wait time the queue really shows, and a person can keep that promise." } },
 
       // Moved from Unit 12, lesson 5 (2026-12-08): the Try it and the Note as they were; a new Read and a new check.
       { id: "monitor", short: "📈 Watch your Penny", title: "📈 Watch your Penny",
@@ -313,7 +313,7 @@
           show: "Every day: safety hand-offs, flagged turns, by version. Once a week: cost, reopens. Not on its own: total chats, CSAT." },
         idea: "In week one, read every safety hand-off and flagged turn the same day; read a total or a score only next to another number.",
         check: { q: "Saturday's count of hand-offs is 31. Good or bad?", options: ["Bad: 31 customers got no answer", "Can't say from one number", "Good: she knew her limits"], answer: 1,
-          miss: ["Some of the 31 were hazards, where a hand-off is the right move. A count can't tell which.", "", "Maybe, or she's passing on what she used to answer. Alone, 31 says neither."],
+          miss: ["Some of the 31 were hazards, where a hand-off is the right move. A count can't tell which.", "", "Maybe, or she now sends people questions that she used to answer herself. Alone, 31 says neither."],
           why: "Put it beside last Saturday's 12, or the 400 chats it came out of, and it starts to mean something." } },
     ],
     quiz: [
@@ -321,14 +321,14 @@
         miss: ["The script checks what code can see. Who answers a hand-off on Sunday is a question for a person.", "", "3 of 3 is the bar, and they've met it. Another run adds nothing a person check covers."],
         why: "A script can't see who's on the Desk or whether the team agreed. The person checks are the last step." },
       { q: "A WARN says the daily cap isn't in the code. What do you do?", from: "gate", options: ["Hold the launch until the daily cap is in the code", "Set a provider spend limit, and write it down", "Nothing: a WARN is there only to inform you"], answer: 1,
-        miss: ["A WARN doesn't block. It's a risk you decide on, and holding the launch waits on code nobody has built yet.", "", "A WARN nobody decides is a risk nobody chose. Cover it, and write down why it's safe enough."],
+        miss: ["A WARN doesn't block. It's a risk you decide on, and delaying the launch means waiting for code nobody has built yet.", "", "If nobody decides on a WARN, it's a risk nobody chose. Cover it, and write down why it's safe enough."],
         why: "A WARN is yours to decide on purpose. A spend limit at the provider covers the bill until the code counts it, and the note tells the next person why that was safe enough." },
       { q: "The model provider hangs for two minutes on one message. Which limit stops that reply from waiting forever?", from: "limits", options: ["The rate limit per customer", "Time per call, then a retry", "Max steps per reply"], answer: 1,
         miss: ["The rate limit counts how many messages one customer sends, not how long one takes.", "", "Max steps counts the model calls in a reply. A call that never comes back is still call number one."],
         why: "Time per call gives up on a stalled call after a set time and tries again, so the customer isn't left waiting." },
       { q: "You set a spend limit at your model provider. On a busy day it's reached at 3 pm. What happens next?", from: "limits", options: ["Only the busiest customers get slowed down a bit", "The chat stops for everyone until tomorrow", "Penny moves to a cheaper model by herself"], answer: 1,
         miss: ["A spend limit counts money, not senders. It can't tell one customer from another.", "", "Nothing switches models unless you build it. A limit only stops."],
-        why: "A cap stops the bill by stopping the chat, for everyone. Set it above a busy real day, and use the rate limit to keep one sender small." },
+        why: "A cap stops the bill by stopping the chat, for everyone. Set it above what a busy real day costs, and use the rate limit to keep one sender's use small." },
       { q: "A customer asks the store to delete everything they told Penny. Which part of the store does that touch?", from: "real", options: ["The traces, which saved every chat", "The prompt, which knows the customer", "Nothing: a chat is gone once it ends"], answer: 0,
         miss: ["", "The prompt is the same for every customer. It holds no one's words.", "The chat window closes, but the traces keep every message unless someone deletes them."],
         why: "The traces hold real people's words. Live, you decide who reads them, how long you keep them, and how to delete one person's." },

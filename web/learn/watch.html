@@ -66,7 +66,7 @@
       el.querySelector("#wl-h3").innerHTML = `<div class="wl-key" aria-hidden="true"><span><i class="mid"></i>p50, the middle turn</span><span><i class="warn"></i>p95, the slow end</span></div>`
         + bars(DAYS.map((x) => ({ label: dayName(x.day), value: x.p50_ms, cls: "mid", back: { value: x.p95_ms, cls: "warn" },
           text: `${secs(x.p50_ms)} · ${secs(x.p95_ms)}`, tip: `${dayName(x.day)}: p50 ${secs(x.p50_ms)}, p95 ${secs(x.p95_ms)}` })), slow)
-        + `<p class="ls-note">Across the week the p50 ran from ${secs(Math.min(...DAYS.map((x) => x.p50_ms)))} to ${secs(Math.max(...DAYS.map((x) => x.p50_ms)))}, and the p95 from ${secs(Math.min(...DAYS.map((x) => x.p95_ms)))} to ${secs(slow)}.${slowest.outcomes.llm_error ? "" : ` ${slowDay} had no errors and still the slowest wait, so health counts the wait as well as the errors.`}</p>`;
+        + `<p class="ls-note">Across the week the p50 ran from ${secs(Math.min(...DAYS.map((x) => x.p50_ms)))} to ${secs(Math.max(...DAYS.map((x) => x.p50_ms)))}, and the p95 from ${secs(Math.min(...DAYS.map((x) => x.p95_ms)))} to ${secs(slow)}.${slowest.outcomes.llm_error ? "" : ` ${slowDay} had no errors but still had the slowest wait, so health counts the wait as well as the errors.`}</p>`;
     };
     el.addEventListener("click", (e) => { const r = e.target.closest("[data-day]"); if (!r) return; sel = r.dataset.day; draw(); tried("day", { day: sel, errors: DAYS.find((x) => x.day === sel).outcomes.llm_error }); });
     el.addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; const r = e.target.closest("[data-day]"); if (!r) return; e.preventDefault(); r.click(); });
@@ -92,7 +92,7 @@
       el.querySelector("#wl-clab").innerHTML = `${per ? "Tokens per turn, by day" : "Tokens by day, all turns"} <small>The color and the label show which prompt was live. v3 is v1's prompt again, put back on Sunday (${link(13, "Unit 13, lesson 3", "back")}).</small>`;
       el.querySelector("#wl-cchart").innerHTML = bars(DAYS.map((d) => ({ label: dayName(d.day), value: val(d), text: `${n(val(d))} · ${d.versions.join(", ")}`, cls: VCOL[d.versions[0]] ?? "mid", on: d === busiest })), Math.max(...DAYS.map(val)));
       el.querySelector(".wl-cwhy").innerHTML = per
-        ? `Per turn, ${longDay(busiest.day)} is ${rank === 0 ? "the lowest" : rank < DAYS.length / 2 ? "one of the lowest" : "about the same as the rest"}: ${n(busiest.tokens_per_turn)} tokens. Its total was tall because ${busiest.turns} turns came in, the most of the week.`
+        ? `Per turn, ${longDay(busiest.day)} is ${rank === 0 ? "the lowest" : rank < DAYS.length / 2 ? "one of the lowest" : "about the same as the rest"}: ${n(busiest.tokens_per_turn)} tokens. Its total was high because it had ${busiest.turns} turns, the most of the week.`
         : `${longDay(busiest.day)} is the tallest, at ${n(total(busiest))} tokens. Was it a busy day, or did Penny get more expensive? Press <b>Per turn</b>.`;
       el.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.view === "turn") === per)));
     };
@@ -121,7 +121,7 @@
     el.innerHTML = `<div class="ls-lab">Turns with each signal, by day</div><div class="mn-scroll"><table class="ls-table wl-grid"><tr><th>Signal</th>${DAYS.map((d) => `<th>${dayName(d.day)}</th>`).join("")}<th>Week</th></tr>
       ${rows.map(([k, t]) => `<tr><td>${tracesLink(`signal=${k}`, t)}</td>${DAYS.map((d) => `<td class="${d.signals[k] ? "has" : ""}">${d.signals[k] || ""}</td>`).join("")}<td><b>${T.signals[k] || 0}</b></td></tr>`).join("")}
       <tr class="wl-flagrow"><td>${tracesLink("flag=any", "Code check failed")}</td>${DAYS.map((d) => `<td class="${d.flags_total ? "has bad" : ""}">${d.flags_total || ""}</td>`).join("")}<td><b>${T.flags_total}</b></td></tr></table></div>
-      <p>These are <b>signals</b>, hints of trouble: some are what the customer did (asked for a person, said it again), some are what happened to the chat (a hand-off to a person, an error). Code sets every mark here, with no model call. <i>Handed to a person</i> was Penny's own choice, and the code only reads it from the trace. A <i>Safety hand-off</i> is the code's own choice: it sends the chat to a person before the model runs.</p>`;
+      <p>These are <b>signals</b>, hints of trouble: some are what the customer did (asked for a person, said it again), some are what happened to the chat (a hand-off to a person, an error). Code adds every mark here, without a model call. <i>Handed to a person</i> was Penny's own choice, and the code only reads that choice from the trace. A <i>Safety hand-off</i> is the code's own choice: it sends the chat to a person before the model runs.</p>`;
     try {
       const [a, b] = await api("/api/learn/week?ids=w045,w017");
       const card = (c, mark, read) => `<div class="wl-ex"><h4>${esc(WHO[c.customer] || "A customer")}'s chat: marked “${esc(mark)}”</h4>${talk(c.turns.map((t, i) => [say("c", WHO[c.customer] || "Customer", `<p>${esc(t)}</p>`), c.traces[i] ? say("p", "Penny", clip(c.traces[i].answer, 140)) : ""]))}<p class="ls-note"><b>Reading it:</b> ${esc(read)}</p></div>`;
@@ -164,7 +164,7 @@
   Lesson.start({
     id: "watch", n: 12, name: "Monitoring", title: "Monitoring: is Penny OK today?",
     lead: "Evals tell you how Penny does on the eval cases you wrote. In the pilot, real customers write real messages, and nobody reads every one. So you watch a few numbers, and you draw a line that tells you when to look.",
-    pov: `A judge grades what Penny said. How fast and how much show only in the numbers. You pull up the pilot week, where half of Penny's turns took under ${secs(T.p50_ms)}. Is that what her slowest customers felt? And which other numbers would warn you she's slipping, before anyone complains?`,
+    pov: `A judge grades what Penny said. Only the numbers show how fast and how costly she was. You pull up the pilot week, where half of Penny's turns took under ${secs(T.p50_ms)}. Is that what her slowest customers felt? And which other numbers would warn you she's slipping, before anyone complains?`,
     guide: { who: "kai", asks: ["What is p95?", "How do I set an alert line?", "Why tokens per turn, not per day?"] },
     can: ["Find out how long her slowest customers waited",
       "Read health, cost and quality for a week of real traces",
@@ -176,8 +176,8 @@
         "check": { "t": "Daily check", "s": "three questions each day: is it up, what it costs, is it good", "at": "three" },
         "health": { "t": "Health", "s": "is the agent up, and how long customers wait for a reply", "at": "three" },
         "cost": { "t": "Cost per turn", "s": "tokens per turn, turned into dollars by the model's price", "at": "cost" },
-        "qual": { "t": "Quality", "s": "hand-offs and rephrases: the smoke you see before a fire", "at": "quality" },
-        "p95": { "t": "p95 latency", "s": "the wait one customer in twenty sits through, the slow end", "at": "three" },
+        "qual": { "t": "Quality", "s": "hand-offs and rephrases: early signs, like smoke before a fire", "at": "quality" },
+        "p95": { "t": "p95 latency", "s": "the wait that one customer in twenty has, the slow end", "at": "three" },
         "limits": { "t": "Limits & caps", "s": "max steps stops a loop, a rate limit one sender, a cap the bill", "unit": [14, "limits"] },
         "alert": { "t": "Alert line", "s": "a threshold that fires on the bad day and stays quiet otherwise", "at": "alerts" }
       },
@@ -197,14 +197,14 @@
     moved: { monitor: "/learn/launch#monitor" },  // Watch your Penny is Unit 14, lesson 4 now: she's live only there
     steps: [
       { id: "three", short: "❓ Three daily questions", title: "❓ Three daily questions",
-        body: () => `<p>Every day, ask the same three things about health, cost and quality. The traces, the saved record of each turn, answer them with no model call. Health comes first: did the model answer, and how long did the customer wait? Here are twenty turns, fastest to slowest:</p>
+        body: () => `<p>Every day, ask about three things: health, cost and quality. The saved traces answer all three without a model call. Health comes first: did the model answer, and how long did the customer wait? Here are twenty turns, fastest to slowest:</p>
           <div class="ls-bars" role="img" aria-label="Twenty turns, fastest to slowest. The 10th is p50, the median; the 19th is p95, the slow end."><i style="height:18%"></i><i style="height:20%"></i><i style="height:22%"></i><i style="height:24%"></i><i style="height:25%"></i><i style="height:27%"></i><i style="height:28%"></i><i style="height:30%"></i><i style="height:31%"></i><i class="p50" style="height:33%"></i><i style="height:35%"></i><i style="height:37%"></i><i style="height:39%"></i><i style="height:41%"></i><i style="height:44%"></i><i style="height:48%"></i><i style="height:52%"></i><i style="height:58%"></i><i class="p95" style="height:66%"></i><i style="height:100%"></i></div>
           <div class="ls-bars-key"><span class="p50" style="left:47.5%"><b>p50</b> · half were faster</span><span class="p95" style="right:0;transform:none"><b>p95</b> · 1 in 20 slower</span></div>
           <p>Both p50 and p95 are on the cards below. Why not just watch the average?</p>`,
         lab: { kind: "click to explore", do: "Read the pilot week, one card for each question. On Health, the average is above the median: press <b>Leave out the two slowest</b>.", html: `<div id="wl-three"></div>` },
         note: `<li>A few very slow turns pull the average up, past what most customers waited.</li><li>The customers who write in about waiting are in the p95, so that's where the alert goes (${link(12, "lesson 4", "alerts")}).</li>`,
         mount: (el) => three(el.querySelector("#wl-three")),
-        idea: "Check health, cost and quality every day, and watch the slow end (p95), not only the middle.",
+        idea: "Check health, cost and quality every day, and watch the slowest turns (p95), not only the typical ones.",
         check: { q: "A teammate reports: “The average wait was 3 s this week, so nobody waited long.” Which number do you ask for first?", options: ["The median, to see the typical turn", "The p95, to see the slowest turns", "The week's total, with every wait added up"], answer: 1,
           miss: ["The median is the typical turn, and it sits below the average here. It can't show the customers who waited longest.", "", "A total grows with every customer. It says how busy the week was, not how long anyone waited."],
           why: "An average hides the slow end: most turns can be quick while a few take far longer. The p95 is the wait of the slowest 1 turn in 20." } },
@@ -213,7 +213,7 @@
         body: () => `<p>A model charges for <b>tokens</b>, counted going in and coming out. The week's total grows with every customer. How would you tell a busy week from a Penny who got more expensive?</p>`,
         lab: { kind: "click to explore", do: "See each day's tokens, then press <b>Per turn</b> and find the busiest day again. The prices are examples: type in your model's to see dollars.", html: `<div id="wl-cost-box"></div>` },
         mount: (el) => cost(el.querySelector("#wl-cost-box")),
-        note: `<li>Per turn takes the crowd out: a busy day and a longer prompt both raise the week's total, but only the prompt raises each turn.</li><li>Days on the same prompt still vary with what customers ask, so compare by version first.</li>`,
+        note: `<li>Counting per turn removes the effect of a busy day: a busy day and a longer prompt both raise the week's total, but only the prompt raises each turn.</li><li>Days on the same prompt still vary with what customers ask, so compare by version first.</li>`,
         idea: "Track tokens per turn, and your model's price turns that into dollars.",
         check: { q: "Overnight, Penny's tokens per turn jump by a third. What most likely changed?", options: ["More customers came, so each turn had more to pay for", "Each turn reads more: a longer prompt, or more help text", "The model's price per token went up overnight"], answer: 1,
           miss: ["More customers raise the week's total. Tokens per turn is per turn, so more turns alone don't move it.", "", "A new price changes the dollars, not the count. Monitor counts tokens, and the count itself grew."],
@@ -224,14 +224,14 @@
         lab: [{ kind: "read the numbers", do: "Read the week signal by signal. Each signal's name opens its turns in Traces.", html: `<div id="wl-q"></div>` },
           { kind: "compare", do: "Compare two real conversations, each with one mark.", html: `<div id="wl-ex" class="ls-two"><p class="ls-wait">Loading two conversations…</p></div>` }],
         mount: (el) => quality(el.querySelector("#wl-q"), el.querySelector("#wl-ex")),
-        note: `<li>A signal counts what happened, not why: a rephrase can be the customer fixing their own vague question.</li><li>The free code checks run on every trace too; a failed one is a rule the code saw broken.</li>`,
+        note: `<li>A signal counts what happened, not why: a rephrase can be the customer fixing their own vague question.</li><li>The free code checks run on every trace too; a failed check means the code found a broken rule.</li>`,
         idea: `Signals say where to look. They never say who was wrong: read the conversation (${link(9, "Unit 9, lesson 3", "read")}).`,
         check: { q: "Maya writes “No, I mean the napkins, not the kettle.” Monitor marks it “said it again”. What next?", options: ["Log it as a miss: Penny got the wrong order", "Skip it: one rephrase in a day is only noise", "Open the conversation, and read what happened"], answer: 2,
-          miss: ["Maybe. But Maya may have been vague, and Penny may have fixed it on the next turn. The mark can't tell you which.", "One is small. But skip every one and you never see them pile up around one topic.", ""],
+          miss: ["Maybe. But Maya may have been vague, and Penny may have fixed it on the next turn. The mark can't tell you which.", "One is small. But if you skip every one, you never see that many are about one topic.", ""],
           why: "Rephrasing happens in chats that went fine too, so the mark alone can't say who was wrong. One read of the chat settles it." } },
 
       { id: "alerts", short: "🔔 Set alerts", title: "🔔 Set alerts",
-        body: () => `<p>You won't watch a dashboard all day. An <b>alert</b> is a line you draw before trouble: “tell me if more than ${pc(LINES.errors.line)} of a day's turns end in an error”. Where should the line go?</p>`,
+        body: () => `<p>You won't watch a dashboard all day. An <b>alert</b> is a line you set before there is trouble: “tell me if more than ${pc(LINES.errors.line)} of a day's turns end in an error”. Where should the line go?</p>`,
         lab: [{ kind: "click to explore", do: "First, the pilot week day by day, with errors and today's line, then the wait. Click the red bar to see how many of that day's turns failed.", html: `<div id="wl-health"></div>` },
           { kind: "click to explore", do: "Pick a number, then drag its line and see which days would have alerted.", html: `<div id="wl-alerts"></div>` }],
         note: `<li>Set it too low and it fires most days until you stop reading it: that is <b>alert fatigue</b>. Set it too high and it never fires.</li><li>Normal is different for each number, so each gets its own line, just above its quiet days.</li>`,
@@ -247,20 +247,20 @@
         },
         idea: "Draw the line where the bad day alerts and normal days stay quiet, then move it as you learn.",
         check: { q: "Errors ran between 0.5% and 1% of turns on six quiet days, and hit 6% on the day the model was down. Where do you put the error alert line?", options: ["Just above 1%, over the quiet days", "At 6%, the worst day you've seen", "At 0.5%, to catch every error early"], answer: 0,
-          miss: ["", "A line at the worst day fires only on a day that bad. A day at 4% would pass unseen.", "Every quiet day reaches 0.5%, so it would fire daily, and soon nobody reads it."],
-          why: "Normal days stay under a line just over them, and a day that breaks from normal crosses it, long before it's as bad as the outage." } },
+          miss: ["", "A line at the worst day fires only on a day that bad. You would miss a day at 4%.", "Every quiet day reaches 0.5%, so it would fire daily, and soon nobody reads it."],
+          why: "Normal days stay under a line set slightly above them, and an unusual day crosses it, long before it's as bad as the outage." } },
     ],
     quiz: [
       { q: "On Tuesday the median turn took 2.5 s, as on other days, but p95 went from 6 s to 14 s. What happened?", from: "three", options: ["Most customers waited about twice as long as Monday", "A few turns got much slower, and most didn't", "Nothing that matters, since the median held"], answer: 1,
-          miss: ["If most had waited longer, the median would have moved too. It held at 2.5 s.", "", "Half the customers were fine. But 1 turn in 20 now takes 14 s or more, and those customers notice."], why: "The median is the typical turn and p95 the slow end. When only p95 moves, a few turns got much slower." },
+          miss: ["If most had waited longer, the median would have moved too. It stayed at 2.5 s.", "", "Half the customers were fine. But 1 turn in 20 now takes 14 s or more, and those customers notice."], why: "The median is the typical turn and p95 the slow end. When only p95 moves, a few turns got much slower." },
       { q: "Saturday cost twice what Friday did. The price didn't change, and tokens per turn held steady. What changed?", from: "cost", options: ["The prompt grew, so each turn read more", "About twice as many turns came in that day", "Penny got slower, so each turn cost more"], answer: 1,
           miss: ["A longer prompt raises tokens per turn, and that held steady.", "", "Time isn't what you pay for. Tokens are, and each turn used about as many as on Friday."], why: "The same tokens per turn at the same price is the same cost per turn, so twice the cost is twice the turns." },
       { q: "One model charges $1 per million tokens, and Penny uses 3,000 a turn on it. Another charges $3, and she uses 800 a turn. Which costs less per turn?", from: "cost", options: ["The $1 one: its price per token is a third", "The $3 one: it uses far fewer tokens a turn", "Neither: the price and the tokens cancel out"], answer: 1,
-          miss: ["A third of the price sounds cheaper, but it reads nearly four times the tokens: 3,000 at $1 per million is $0.003 a turn.", "", "They don't cancel: multiply each pair. The $1 model comes to $0.003 a turn and the $3 one to $0.0024."], why: "Cost per turn is tokens per turn times the price per token: 800 at $3 per million is $0.0024, and 3,000 at $1 per million is $0.003." },
+          miss: ["A third of the price sounds cheaper, but that model reads nearly four times as many tokens: 3,000 at $1 per million is $0.003 a turn.", "", "They don't cancel: multiply each pair. The $1 model comes to $0.003 a turn and the $3 one to $0.0024."], why: "Cost per turn is tokens per turn times the price per token: 800 at $3 per million is $0.0024, and 3,000 at $1 per million is $0.003." },
       { q: "On Wednesday a customer pasted their full card number into the chat, and it reached the model. Monitor flagged that turn within the minute, before anyone read it. What flagged it?", from: "quality", options: ["A signal: what the customer did hints at trouble", "A code check: the trace broke a rule it tests for", "An LLM judge, grading each reply for safety"], answer: 1,
           miss: ["Pasting it is something the customer did. But a rule broke too: the code should take a card number out before the model sees it, and a code check tests exactly that.", "", "A judge could spot it, but every judge call is a model call, so it doesn't run on every turn. A code check runs on every trace."], why: "A code check reads the trace for a rule that broke, with no model call, so it runs on every turn as it happens." },
       { q: "A month after launch, you send two more topics to a person on purpose, so normal days now run near 30% hand-offs. Your 25% line fires every day. What do you do?", from: "alerts", options: ["Turn the alert off, since it's only noise now", "Move the line to just above the new normal days", "Leave it: an alert that fires daily is safe"], answer: 1,
-          miss: ["Then the bad day goes unnoticed too. Hand-offs still matter, and the line is just in the wrong place.", "", "It fires daily, so you stop reading it, and the day it matters goes unread too."], why: "Normal moved, so the line moves with it, to just above the new normal." },
+          miss: ["Then the bad day goes unnoticed too. Hand-offs still matter, and the line is just in the wrong place.", "", "It fires daily, so you stop reading it, and you also miss it on the day it matters."], why: "Normal moved, so the line moves with it, to just above the new normal." },
       { q: "To keep it simple, a teammate gives every number the same 4% alert line. Errors usually run near 1% and hand-offs near 6%. What happens?", from: "alerts", options: ["Both work: 4% sits between their two normal days", "Hand-offs fire daily; errors can triple unseen", "Errors fire every day, and hand-offs never do"], answer: 1,
           miss: ["4% is above the errors' normal and below the hand-offs'. So hand-offs cross it every day, and errors can go from 1% to 3% with no alert.", "", "It's the other way around. Hand-offs near 6% are over 4% every day, and errors near 1% stay under it."], why: "Each number has its own normal, so one shared line is too low for one and too high for the other. Each gets its own, just above its quiet days." },
     ],

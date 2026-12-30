@@ -31,7 +31,7 @@ def test_which_tool_swaps_two_labels_and_asks_about_rileys_kettle():
     # A and B side by side: as shipped, then the code behind two labels traded. The labels the model reads stay the same.
     runs = re.search(r"const RUNS = \[(.*?)\n  \];", t, re.S)[1]
     assert re.findall(r'ab: "(\w)", title: "([^"]+)"', runs) == [("A", "Labels match their code"), ("B", "Same labels, code swapped")]
-    assert "The labels are the same as in <b>A</b>, on purpose. Only the code behind them traded places." in runs
+    assert "The labels are the same as in <b>A</b>, on purpose. Only the code behind them was swapped." in runs
     assert "names: Object.fromEntries(SWAP.map((k) => [k, other(k)]))" in runs
     assert "descriptions: Object.fromEntries(SWAP.map((k) => [k, ORIG[other(k)]]))" in runs
     assert "tool_a" not in t and "PROMPT_SAYS" not in t, "no third run that hides the names"
@@ -395,7 +395,7 @@ def test_b_words_are_marked_and_everyday_words_never_are():
     assert 'm.className = "kn-w"' in k and "markWords(out.querySelector(\"#r-yes .ls-md\"), diff.words)" in k
     assert 'm.style.setProperty("--c", RANK[words.get(norm(w))])' in k, "each mark wears the color of the chunk it came from"
     assert "innerHTML = html" not in k, "marks are built as nodes from the raw text, never by pasting escaped HTML back"
-    assert "<b>${got} of <b>B</b>'s words</b>" in k and "0 of <b>B</b>'s words · rode along, ${n(wordsIn(d.results[i].text))} words" in k
+    assert "<b>${got} of <b>B</b>'s words</b>" in k and "0 of <b>B</b>'s words · also sent, ${n(wordsIn(d.results[i].text))} words" in k
     assert "det.open = !!got;" in k, "a chunk that gave words is open, one that gave none folded"
     assert "added ${n(idle.reduce((s, i) => s + wordsIn(chunks[i].text), 0))} words to <b>B</b>'s request and nothing to its answer. That's the price of sending" in k
     assert "the trade-off on" not in k and "the cost of sending" not in k, "the line says what the extra chunks buy, not a name for it"

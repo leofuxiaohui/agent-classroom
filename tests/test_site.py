@@ -1783,7 +1783,7 @@ def test_the_bench_says_what_test_mode_is_in_its_badge_tip():
     head = page[page.index('<header class="bench-h">'): page.index("</header>")]
     assert '<button type="button" class="bench-mode" id="bench-mode"' in head and 'aria-describedby="bench-tip"' in head
     tip = head[head.index('id="bench-tip"'):]
-    assert "on a copy of the store" in tip and "stay here" in tip and "links to its trace" in tip
+    assert "using a copy of the store" in tip and "stay here" in tip and "links to its trace" in tip
     assert head.count("copy of the store") == 1, "said once, in the tip"
     assert '.bench-mode::after { content: "?"' in css and ".bench-h.tip-open .bench-tip" in css
     q = css[css.index('.bench-mode::after { content: "?"'):]

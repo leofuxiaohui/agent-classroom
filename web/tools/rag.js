@@ -65,40 +65,48 @@ const PRESETS = {
     why: "20-word chunks cut the return steps in half. The prompt gets “Go to Account → Orders → Start a return” and “choose the items”, but not the label and the drop-off that come next.",
     fix: { label: "Cut by heading", set: { cut: "heading" } },
     after: "Cut by heading, each chunk is a whole section, so all the steps arrive together." },
+  low: { label: "Right chunk too low", step: 4, knob: "rerank", q: 9, set: { cut: "heading", method: "hybrid", k: 3, rule: true },
+    why: "Search compares words and meaning, it doesn't read. The chunk about seasoning a pan is the right one, but it ranks #12, so with top-k at 3 the model never sees it.",
+    fix: { label: "Turn on reranking", set: { rerank: true } },
+    after: "The reranker is a model too. It reads the question with search's 20 best chunks and picks the 3 that answer it, so #12 moves to #1." },
   none: { label: "No search", step: 4, knob: "kStep", q: 0, set: { cut: "heading", method: "hybrid", k: 0, rule: true },
     why: "Top-k is 0, so no articles go in and the model answers from what it learned in training. It says used pans usually can't be returned. Copper Pot takes them back within 30 days if they're gently used.",
     fix: { label: "Set top-k to 3", set: { k: 3 } },
     after: "With the articles in the prompt, the model gives Copper Pot's real policy and cites it." },
 };
-const TRY = [0, 1, 2, 3];
+const TRY = [0, 1, 2, 3, 8];  // 8: only the private article answers it, so it depends on who asks
 const K_MAX = 5;  // the most chunks top-k sends
 const STEP = ["Documents", "Chunk", "Embed", "Search", "Prompt", "Answer"];
 // A break's card follows its settings, not the last button pressed: turn the knob back by hand and it says Broken
 // again; turn another one and it says Changed by hand (presetState).
-const KNOB_BASE = { cut: "heading", size: 40, ov: 0, method: "hybrid", k: 3, rule: true };
+const KNOB_BASE = { cut: "heading", size: 40, ov: 0, method: "hybrid", k: 3, rerank: false, rule: true, who: "riley" };
 const knobsOf = o => { const v = {}; for (const k in KNOB_BASE) v[k] = o[k]; if (v.cut !== "size") v.size = v.ov = null; return v; };
 const sameKnobs = (a, b) => { const x = knobsOf(a), y = knobsOf(b); return Object.keys(x).every(k => x[k] === y[k]); };
 // The settings a row can name, with the step each belongs to (changeRows)
 const METHOD = { keyword: "Keyword", meaning: "Vector", hybrid: "Hybrid" };  // "meaning" stays the code name; the page says Vector, as the course does
-const KNOB_ROWS = [[2, "Chunks", o => o.cut === "heading" ? "by heading" : `${o.size} words`], [4, "Method", o => METHOD[o.method]],
-  [4, "Top-k", o => String(o.k)], [5, "The rule", o => o.rule ? "On" : "Off"]];
+const WHO = { riley: "Riley", jordan: "Jordan" };
+const KNOB_ROWS = [[1, "Asking", o => WHO[o.who || "riley"]], [2, "Chunks", o => o.cut === "heading" ? "by heading" : `${o.size} words`], [4, "Method", o => METHOD[o.method]],
+  [4, "Top-k", o => String(o.k)], [4, "Rerank", o => o.rerank ? "On" : "Off"], [5, "The rule", o => o.rule ? "On" : "Off"]];
 const WHY = {
   keyword: "Keyword search (BM25) scores each chunk by the words it shares with your question. Rare words count more than common ones.",
   meaning: "Vector search compares your question's 384 numbers, its vector, with each chunk's (cosine similarity, closer to 1 is closer in meaning).",
   hybrid: "Hybrid runs both searches and merges the two rankings (reciprocal rank fusion): a chunk that does well in both lists can beat one that tops just one.",
 };
+const RR_WHY = " Then the reranker, a model, reads the question with the 20 best chunks and puts the 3 that answer it first.";
 const HOW = { keyword: "shared words", meaning: "closeness in meaning", hybrid: "shared words and meaning" };  // what search ranks by
 const VERDICT = { grounded: "Answered from the articles", idk: "Said it doesn't know", ask: "Asked what you mean", guess: "Guessed: no articles" };
 const RAIL_V = { grounded: "from the articles", idk: "doesn't know", ask: "asked back", guess: "guessed" };
 
 // ---- state ------------------------------------------------------------------------------------------------------
-let D, ANS = {}, MODEL = "", A = [], CUT = {}, W = [];
+let D, ANS = {}, PICKS = {}, MODEL = "", A = [], CUT = {}, W = [];
+const VIEW = {};  // what each person's search may read: the public articles, and for Jordan the private one too (viewOf)
 const status = { known: false, hosted: false, left: null, per_day: 10, embed: false };
-const S = { docs: "cp", q: "", cut: "heading", size: 40, ov: 0, method: "hybrid", k: 3, rule: true, show: null,
+const S = { docs: "cp", q: "", cut: "heading", size: 40, ov: 0, method: "hybrid", k: 3, rerank: false, rule: true, who: "riley", show: null,
   preset: null, was: null, last: null, mine: "", asking: false };
 const EMB = new Map();   // embedding requests: key -> {state: pending | ok | off | err, sim, xy, msg, promise}
 const XY = new Map();    // pasted text's map, by text and cut: it doesn't change with the question
 const LIVE = new Map();  // live answers already paid for, by prompt
+const RR = new Map();    // live rerankings of a typed question or pasted text: key -> the picks, as chunk indexes
 const docCache = new Map();
 let C = null, mineOpen = false, reveal = false, busy = false;
 
@@ -130,6 +138,25 @@ function customCut(id, body) {
   return { id, chunks };
 }
 
+// Access control: the code takes the private article out before any search runs, so for Riley it isn't there to find
+function viewOf(who) {
+  if (VIEW[who]) return VIEW[who];
+  const P = D.private, all = who === "jordan", arts = all ? [...D.articles, P.article] : D.articles;
+  return VIEW[who] = { A: arts, W: arts.map(x => words(x.body)), CUT: Object.fromEntries(D.cuts.map(c => {
+    const x = P.cuts[c.id];
+    return [c.id, all ? { ...c, chunks: [...c.chunks, ...x.chunks], sim: c.sim.map((row, q) => [...row, ...x.sim[q]]), xy: [...c.xy, ...x.xy] } : c];
+  })) };
+}
+const goldOf = (qi, who) => who === "jordan" && D.private.gold[qi] ? D.private.gold[qi].map(i => i + D.cuts.find(c => c.id === "heading").chunks.length) : D.gold[qi];
+
+// Hybrid: each list's top 20, merged by reciprocal rank fusion. A tie keeps the order the lists were read in (sort is stable)
+function fuse(kw, vec) {
+  const f = new Map();
+  for (const lst of [kw.slice(0, DEPTH), vec.slice(0, DEPTH)]) lst.forEach(([, i], r) => f.set(i, (f.get(i) || 0) + 1 / (RRF_K + r + 1)));
+  return [...f].map(([i, s]) => [s, i]).sort((a, b) => b[0] - a[0]);
+}
+const byScore = sims => sims.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+
 // What the embedding model has for this state: the question's similarity to each chunk, and the map.
 function embedding(mine, cut, cutId, q, qi, text, heading) {
   if (!mine && qi >= 0) return { state: "ok", sim: cut.sim[qi], xy: cut.xy, qxy: cut.qxy[qi], need: null };
@@ -138,7 +165,7 @@ function embedding(mine, cut, cutId, q, qi, text, heading) {
   if (mine) {
     const texts = cut.chunks.map(c => heading ? `${c.section}. ${c.text}` : text(c));
     if (texts.length && texts.length <= MAX_TEXTS) need = { key: `m|${xyKey}|${q}`, xyKey, body: { q, texts } };
-  } else if (q) need = { key: `c|${cutId}|${q}`, body: { q, cut: cutId } };
+  } else if (q) need = { key: `c|${cutId}|${S.who}|${q}`, body: { q, cut: cutId, who: S.who } };
   const e = need && EMB.get(need.key);
   const xy = mine ? (e && e.xy) || XY.get(xyKey) || null : cut.xy;
   let state = !status.embed ? "off" : !need ? (mine && cut.chunks.length > MAX_TEXTS ? "big" : "noq") : e ? e.state : "pending";
@@ -155,7 +182,8 @@ function embedding(mine, cut, cutId, q, qi, text, heading) {
 }
 
 function compute() {
-  const mine = S.docs === "mine", q = S.q.trim();
+  const mine = S.docs === "mine", q = S.q.trim(), who = mine ? "riley" : S.who;
+  ({ A, W, CUT } = viewOf(who));
   const arts = mine ? [{ title: "Your text", body: S.mine, topic: null }] : A;
   const Wd = mine ? [words(S.mine)] : W;
   const cutId = S.cut === "heading" ? "heading" : `${S.size}-${S.ov}`;
@@ -164,35 +192,44 @@ function compute() {
   const text = c => heading ? c.text : Wd[c.a].slice(c.s, c.e).join(" ");
   const label = c => clip(heading ? `${arts[c.a].title} › ${c.section}` : `${arts[c.a].title} (words ${c.s + 1}–${c.e})`, MAX_LABEL);
   const ptext = c => mine ? clip(text(c), MAX_PART) : text(c);
-  const key = `${S.docs}|${cutId}|${mine ? hash(S.mine) : ""}`;
+  const key = `${S.docs}|${who}|${cutId}|${mine ? hash(S.mine) : ""}`;
   if (!docCache.has(key)) docCache.set(key, cut.chunks.map(c => tokenize(heading ? `${arts[c.a].title} ${c.section} ${c.text}` : `${arts[c.a].title} ${text(c)}`)));
   const docs = docCache.get(key);
   const qi = mine ? -1 : D.questions.indexOf(q);
   const emb = embedding(mine, cut, cutId, q, qi, text, heading);
   const method = emb.sim || !q && !mine ? S.method : "keyword";  // no question yet: the setting, with nothing ranked
   const kw = bm25(docs, q);
-  const vec = emb.sim ? emb.sim.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0] || b[1] - a[1]) : [];
+  const vec = emb.sim ? byScore(emb.sim) : [];
   const kwRank = new Map(kw.map(([, i], r) => [i, r + 1])), vecRank = new Map(vec.map(([, i], r) => [i, r + 1]));
   // every method's ranking, so a miss can say which other one would have sent the answer (missLine)
   const lists = { keyword: kw };
   if (emb.sim) {
-    const f = new Map();
-    for (const lst of [kw.slice(0, DEPTH).map(x => x[1]), vec.slice(0, DEPTH).map(x => x[1])])
-      lst.forEach((i, r) => f.set(i, (f.get(i) || 0) + 1 / (RRF_K + r + 1)));
     lists.meaning = vec;
-    lists.hybrid = [...f].map(([i, s]) => [s, i]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+    lists.hybrid = fuse(kw, vec);
   }
-  const ranked = (lists[method] || []).map(([s, i]) => ({ i, s }));
+  let ranked = (lists[method] || []).map(([s, i], n) => ({ i, s, was: n + 1 }));
   ranked.forEach(r => { r.kr = kwRank.get(r.i); r.vr = vecRank.get(r.i); });
+  // reranking: the model's picks first, the rest in search's order. The samples' picks are recorded; for your own question
+  // or text the model is asked on Send (rrNeed), and until then search's order stands
+  const pickKey = `${qi}|${cutId}|${method}${who === "jordan" ? "|jordan" : ""}`, first = ranked.slice(0, DEPTH);
+  let picks = qi >= 0 ? PICKS[pickKey] || null : null, rrNeed = null;
+  if (S.rerank && S.k > 0 && !picks && first.length > 1) {
+    const cand = first.map(x => x.i), rk = `${key}|${q}|${cand}`;
+    if (RR.has(rk)) picks = RR.get(rk);
+    else rrNeed = { key: rk, cand, body: { q, ...(mine ? { parts: cand.map(i => ({ label: label(cut.chunks[i]), text: ptext(cut.chunks[i]) })) } : { cut: cutId, who, ids: cand }) } };
+  }
+  const rr = S.rerank && S.k > 0 && !!picks && ranked.length > 1;
+  if (rr) { const by = new Map(ranked.map(x => [x.i, x])); ranked = [...picks.map(i => by.get(i)).filter(Boolean), ...ranked.filter(x => !picks.includes(x.i))]; }
   const k = S.k, rule = S.rule, ids = ranked.slice(0, k).map(r => r.i);
   const gold = new Set();
   if (qi >= 0) {
-    const g = D.gold[qi].map(i => CUT.heading.chunks[i]);
-    if (heading) D.gold[qi].forEach(i => gold.add(i));
+    const ids = goldOf(qi, who), g = ids.map(i => CUT.heading.chunks[i]);
+    if (heading) ids.forEach(i => gold.add(i));
     else cut.chunks.forEach((c, i) => { if (g.some(h => h.a === c.a && c.s < h.e && c.e > h.s)) gold.add(i); });
   }
   const goldRank = {};  // method: where its best chunk with the answer ranks, 0 if it never finds one
   for (const m in lists) goldRank[m] = lists[m].findIndex(([, i]) => gold.has(i)) + 1;
+  const rrRank = picks ? picks.findIndex(i => gold.has(i)) + 1 : 0;  // and where the reranker would put it
   let system, user;
   if (k === 0) { system = NO_SEARCH; user = q; }
   else {
@@ -202,8 +239,8 @@ function compute() {
   }
   const sig = k === 0 ? `${qi}|none` : `${qi}|${cutId}|${ids.join(",")}|${rule ? 1 : 0}`;
   const rec = qi >= 0 ? ANS[sig] || null : null;
-  return { mine, arts, Wd, cut, cutId, heading, text, label, ptext, q, qi, k, rule, emb, method, kw, vec, ranked, ids, gold, goldRank,
-    system, user, sig, rec, tokens: Math.round((system.length + user.length) / 4), promptKey: system + "\u0000" + user };
+  return { mine, who, rr, rrNeed, rrRank, arts, Wd, cut, cutId, heading, text, label, ptext, q, qi, k, rule, emb, method, kw, vec, ranked, ids, gold, goldRank,
+    system, user, sig, rec, tokens: Math.round((system.length + user.length) / 4), promptKey: system + "\u0000" + user + (rrNeed ? "\u0000rerank" : "") };
 }
 
 // ---- embeddings from the server ---------------------------------------------------------------------------------
@@ -248,6 +285,21 @@ function flushEmbed() {
   return EMB.get(need.key).promise || Promise.resolve();
 }
 
+// One live reranking: which of search's best chunks the model puts first. It counts as one of today's live answers
+async function fetchRerank(need) {
+  if (status.hosted && status.left < 2) {
+    throw Object.assign(new Error(`Reranking your own question takes 2 live answers, one to rerank and one to answer, and you have ${status.left} left today. Turn reranking off, or pick a sample question: those are free.`), { status: 429 });
+  }
+  try {
+    const r = await post("/api/tools/rag/rerank", need.body);
+    if (r.left !== null && r.left !== undefined) status.left = r.left;
+    RR.set(need.key, r.picks.map(n => need.cand[n]));
+  } catch (e) {
+    if (!e.status) e.message = "The simulator couldn't reach the server. Check your connection and press Send again.";
+    throw e;
+  }
+}
+
 // ---- render -----------------------------------------------------------------------------------------------------
 const isStale = () => !!(S.last && C && S.last.C.promptKey !== C.promptKey);
 function verdictOf(L) {
@@ -257,7 +309,7 @@ function verdictOf(L) {
 }
 function render() {
   C = compute();
-  renderAsk(); renderDocs(); renderChunks(); renderMap(); renderSearch(); renderPrompt(); renderAnswer(); renderRail(); renderBreak();
+  renderAsk(); renderDocs(); renderChunks(); renderMap(); renderSearch(); renderPrompt(); renderEvals(); renderAnswer(); renderRail(); renderBreak();
   lightSlot(litSlot, true);
   scheduleEmbed();
 }
@@ -394,10 +446,10 @@ function renderBreak() {
 function renderRail() {
   const L = S.last, v = L && !isStale() ? verdictOf(L) : null;
   const items = [
-    ["st1", "Documents", C.mine ? "your text" : `${A.length} articles`],
+    ["st1", "Documents", C.mine ? "your text" : C.who === "jordan" ? `${A.length}, 1 private` : `${A.length} articles`],
     ["st2", "Chunk", `${C.cut.chunks.length} chunks`],
     ["st3", "Embed", C.method === "keyword" ? "not used by keyword" : "384 numbers"],
-    ["st4", "Search", C.k === 0 ? "top 0: off" : `top ${C.k} by ${METHOD[C.method].toLowerCase()}`],
+    ["st4", "Search", C.k === 0 ? "top 0: off" : `top ${C.k} by ${C.rr ? "reranker" : METHOD[C.method].toLowerCase()}`],
     ["st5", "Prompt", C.q ? `≈ ${C.tokens} tokens` : "–"],  // a dash until there is a question: the page opens on none
     ["answer", "Answer", S.asking ? "asking…" : !L && !C.q ? "–" : isStale() || !L ? "ask again" : v ? RAIL_V[v] : ""],
   ];
@@ -432,6 +484,7 @@ function pinRail() {
   if (stuck) {
     const line = top + railSmall + 24;
     for (let n = 0; n < 5; n++) if ($(`st${n + 1}`).getBoundingClientRect().top <= line) here = n;
+    if ($("evals").getBoundingClientRect().top <= line) here = -1;  // past the steps: the tests aren't one
   }
   if (here === railHere) return;
   railHere = here;
@@ -471,10 +524,14 @@ function renderDocs() {
     : `${slots(true)} ${one ? "is the chunk" : "are the chunks"} search sent to the model${one ? "" : ", 1 the best match"}. `
       + (touch ? "Tap one to read it and find it in every step." : "Point at one to find it in every step, or click it to read it.");
   if (C.mine) return;
+  document.querySelectorAll("#whoSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === S.who)));
+  $("whoNote").innerHTML = S.who === "jordan" ? `Jordan has a business account, so the search reads the private article too: <b>🔒 ${esc(D.private.article.title)}</b>.`
+    : "One article is private, for business accounts. The code takes it out <b>before</b> the search, so the model never sees it.";
+  $("moreArts").textContent = $("arts").classList.contains("fold") ? `Show all ${A.length} articles` : "Show only the ones used";
   const inp = new Map();
   C.ids.forEach((i, n) => { const a = C.cut.chunks[i].a; inp.set(a, [...(inp.get(a) || []), n + 1]); });
   const shown = shownArticle();
-  $("arts").innerHTML = A.map((a, i) => `<button type="button" class="art${inp.has(i) ? " inp" : ""}" data-a="${i}" aria-current="${i === shown}"><i style="background:${TOPIC_HEX[D.topics.indexOf(a.topic)]}"></i>${esc(a.title)}${(inp.get(i) || []).map(n => slot(n)).join("")}</button>`).join("");
+  $("arts").innerHTML = A.map((a, i) => `<button type="button" class="art${inp.has(i) ? " inp" : ""}" data-a="${i}" aria-current="${i === shown}"><i style="background:${TOPIC_HEX[D.topics.indexOf(a.topic)]}"></i>${a === D.private.article ? "🔒 " : ""}${esc(a.title)}${(inp.get(i) || []).map(n => slot(n)).join("")}</button>`).join("");
 }
 
 function renderChunks() {
@@ -486,6 +543,7 @@ function renderChunks() {
   const ai = shownArticle();
   $("pickRow").hidden = C.mine;
   if (!C.mine) $("pick").innerHTML = A.map((a, i) => `<option value="${i}"${i === ai ? " selected" : ""}>${esc(a.title)}</option>`).join("");
+  $("artLink").hidden = !C.mine && A[ai] === D.private.article;  // the store shows it only to a business account
   if (!C.mine) $("artLink").href = `/articles/${encodeURIComponent(A[ai].slug)}`;  // the real help article on the store
   $("chunkLegend").hidden = S.cut === "heading" || S.ov === 0;  // only overlap needs a key: each cut line names its own number and star
   const mineChunks = [];  // which chunks hold each word of the shown article
@@ -609,10 +667,13 @@ function renderSearch() {
   const mn = methodNote();
   $("methNote").hidden = !mn; $("methNote").textContent = mn;
   $("kOut").textContent = S.k; $("kDown").disabled = S.k <= 0; $("kUp").disabled = S.k >= K_MAX;
-  $("s4why").textContent = WHY[C.method];
+  $("rerank").checked = S.rerank; $("rerank").disabled = S.k === 0;
+  $("rrNote").hidden = !C.rrNeed || !C.q;
+  $("rrNote").textContent = !C.rrNeed ? "" : `Still in search's order. ${S.last && S.last.C.q === C.q ? "Ask again" : "Press Send"} and the reranker reads these chunks${status.hosted ? ", which takes one more live answer" : ""}.`;
+  $("s4why").textContent = WHY[C.method] + (S.rerank && S.k > 0 ? RR_WHY : "");
   $("s4stat").textContent = C.k === 0 ? "nothing picked" : `top ${C.q ? Math.min(C.k, C.ranked.length) : C.k} of ${C.cut.chunks.length} go in`;
   const qt = new Set(tokenize(C.q)), inP = new Map(C.ids.map((i, n) => [i, n + 1]));
-  const max = C.ranked.length ? C.ranked[0].s : 1, show = C.ranked.slice(0, Math.max(6, C.k));
+  const max = Math.max(...C.ranked.map(x => x.s), 1e-9), show = C.ranked.slice(0, Math.max(6, C.k));
   const hy = C.method === "hybrid";
   // hybrid: each hit's two ranks, which say why it's there (only the top 20 of each count), and the score they add up to;
   // numbers only: a bar under a rank only drew the rank again, twelve bars on six hits
@@ -620,7 +681,8 @@ function renderSearch() {
     + `<div class="rr sum"><span>score</span><b>${r.s.toFixed(4)}</b></div>`;
   const items = show.map((r, n) => {
     const c = C.cut.chunks[r.i], p = inP.get(r.i), sc = C.method === "keyword" ? r.s.toFixed(1) : C.method === "meaning" ? r.s.toFixed(2) : r.s.toFixed(4);
-    const tags = C.gold.has(r.i) ? `<div class="tags"><span class="tag gold">★ holds the answer</span></div>` : "";
+    const up = C.rr && r.was > n + 1 ? `<span class="tag up">↑ was #${r.was}</span>` : "", star = C.gold.has(r.i) ? `<span class="tag gold">★ holds the answer</span>` : "";
+    const tags = up || star ? `<div class="tags">${star}${up}</div>` : "";
     const score = hy ? `<div class="scw">${ranks(r)}</div>`
       : `<div class="scw"><div class="sc">${sc}</div><div class="bar"><i style="width:${Math.max(3, 100 * r.s / max).toFixed(0)}%"></i></div></div>`;
     return `<li class="hit${p ? " in" : ""}${hy ? " hy" : ""}" data-i="${r.i}"${p ? ` data-slot="${p}"` : ""}><span class="rk">${p ? slot(p, p, r.i) : n + 1}</span><div><div class="hl">${esc(C.label(c))}</div><div class="sn">${snippet(C.text(c), qt, C.method !== "meaning")}</div>${tags}</div>${score}</li>`;
@@ -637,7 +699,8 @@ function renderSearch() {
   $("hits").innerHTML = items.length ? items.join("") : `<li class="hit"><span class="rk">–</span><div class="sn">${C.q ? "No chunk shares a word with your question, so keyword search finds nothing." : "Type a question to search."}</div></li>`;
   // hybrid: the sum written out once, for the top hit and the one with the answer (or #2), so the order can be checked by hand
   let fuse = "";
-  if (hy && C.ranked.length > 1) {
+  if (C.rr) fuse = "Reranked: the model picked the first 3. The scores are still search's.";
+  else if (hy && C.ranked.length > 1) {
     const gi = C.ranked.findIndex(r => C.gold.has(r.i)), j = gi > 0 && gi < show.length ? gi : 1, a = C.ranked[0], b = C.ranked[j];
     const part = n => n && n <= DEPTH ? `1/${RRF_K + n}` : "0", zero = [a.kr, a.vr, b.kr, b.vr].some(n => !n || n > DEPTH);
     const sum = (r, n) => `<span class="fs">#${n}: ${part(r.kr)} + ${part(r.vr)} = <b>${r.s.toFixed(4)}</b></span>`;
@@ -649,12 +712,14 @@ function renderSearch() {
   $("s4note").textContent = show.length && more > 0 ? `The other ${more} chunks scored lower.` : "";
   let g = "", miss = true;
   if (C.qi >= 0) {
-    if (!D.gold[C.qi].length) g = "No chunk holds the answer: the help center doesn't cover this.";
+    if (!C.gold.size) g = goldOf(C.qi, "jordan").length ? "No chunk Riley may read holds the answer: it's in the private article, and the code took that out before the search."
+      : "No chunk holds the answer: the help center doesn't cover this.";
     else {
-      const best = C.ranked.findIndex(r => C.gold.has(r.i)), how = HOW[C.method];
+      const best = C.ranked.findIndex(r => C.gold.has(r.i)), how = HOW[C.method], was = best >= 0 ? C.ranked[best].was : 0;
       // sent but not first: say why the top hit isn't the answer (search ranks likeness, not answers); not a miss, so not red
-      miss = !(best > 0 && best < C.k);
+      miss = !(best >= 0 && best < C.k);
       g = best < 0 ? "★ The chunk with the answer shares no words with the question, so keyword search never finds it."
+        : C.rr && best < C.k ? was > best + 1 ? `★ Reranking moved the chunk with the answer from #${was} to #${best + 1}${was > C.k ? ", so now the model reads it" : ""}.` : ""
         : best === 0 ? ""
         : best < C.k ? `★ The chunk with the answer ranks #${best + 1}: search ranks by ${how}, not by what answers the question. It's in the top ${C.k}, so the model still reads it.`
         : `★ The chunk with the answer ranks #${best + 1}: below the top ${C.k}, so it's left out.`;
@@ -669,9 +734,12 @@ function renderSearch() {
 // a page left on Vector said only "ranked #7", so it read as if the default had failed (renderAnswer)
 function missLine(c) {
   const r = c.goldRank[c.method], dflt = KNOB_BASE.method;
+  if (c.rr) return r && r <= DEPTH ? "The reranker didn't pick the chunk with the answer, so it was left out." : "The reranker reads search's 20 best chunks, and the one with the answer wasn't there.";
   const s = r ? `${METHOD[c.method]} search ranked the chunk with the answer #${r}, so it was left out.` : `${METHOD[c.method]} search never found the chunk with the answer.`;
   const [m, n] = Object.entries(c.goldRank).filter(([m, n]) => m !== c.method && n && n <= c.k)
     .sort((a, b) => a[1] - b[1] || (b[0] === dflt) - (a[0] === dflt))[0] || [];
+  // no top-k reaches it and the default search doesn't either: reranking does (the skillet question, #12)
+  if (c.rrRank && c.rrRank <= c.k && m !== dflt && !(r && r <= K_MAX)) return `${s} With reranking it's #${c.rrRank}, so it would go to the model.`;
   if (m) return `${s} ${METHOD[m]} search${m === dflt ? ", the default," : ""} ranks it #${n}, so it would go to the model.`;
   return r && r <= K_MAX ? `${s} With top-k ${r} it would go to the model.` : s;
 }
@@ -697,9 +765,71 @@ function renderPrompt() {
   $("prompt").innerHTML = h;
 }
 
+// ---- Evals: 68 questions whose right chunk is known, run through each search ------------------------------------------
+// The questions' similarities ship in rag_evals.json (loaded on the press), so every test runs here, on your cut and top-k.
+// The reranker's picks are recorded, for the cut by heading only.
+let EV = null, evState = "idle", evFresh = false;
+const evCache = new Map();
+function evalLists(cutId) {
+  if (evCache.has(cutId)) return evCache.get(cutId);
+  const v = viewOf("riley"), cut = v.CUT[cutId], heading = cutId === "heading", n = cut.chunks.length;
+  const docs = cut.chunks.map(c => tokenize(heading ? `${v.A[c.a].title} ${c.section} ${c.text}` : `${v.A[c.a].title} ${v.W[c.a].slice(c.s, c.e).join(" ")}`));
+  const raw = Uint8Array.from(atob(EV.sims[cutId]), x => x.charCodeAt(0)), at = j => raw[2 * j] + 256 * raw[2 * j + 1];
+  const gold = EV.gold.map(g => heading ? new Set(g) : new Set(cut.chunks.flatMap((c, i) => g.some(h => { const x = v.CUT.heading.chunks[h]; return x.a === c.a && c.s < x.e && c.e > x.s; }) ? [i] : [])));
+  const out = { gold, keyword: [], meaning: [], hybrid: [] };
+  EV.questions.forEach((q, e) => {
+    const kw = bm25(docs, q), vec = byScore(Array.from({ length: n }, (_, i) => at(e * n + i)));
+    for (const [m, l] of [["keyword", kw], ["meaning", vec], ["hybrid", fuse(kw, vec)]]) out[m].push(l.map(x => x[1]));
+  });
+  evCache.set(cutId, out);
+  return out;
+}
+async function runEvals() {
+  if (evState === "loading") return;
+  if (!EV) {
+    evState = "loading"; renderEvals();
+    try { const r = await fetch(main.dataset.evals); if (!r.ok) throw new Error(r.status); EV = await r.json(); }
+    catch (e) { evState = "err"; renderEvals(); return; }
+  }
+  evState = "done"; evFresh = true; renderEvals(); evFresh = false;
+  $("evOut").querySelector(".ev-row.on")?.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "nearest" });
+}
+function renderEvals() {
+  $("evals").hidden = C.mine;  // the tests are about Copper Pot's help center
+  if (C.mine) return;
+  const done = evState === "done";
+  $("evRun").hidden = done; $("evRun").disabled = evState === "loading";
+  $("evRun").textContent = evState === "loading" ? "Running…" : "Run the 68 tests";
+  $("evErr").hidden = evState !== "err";
+  $("evOut").hidden = !done;
+  $("evStat").textContent = "";
+  if (!done) return;
+  const L = evalLists(C.cutId), k = S.k, canRr = C.cutId === "heading";
+  const rows = [["keyword", 0], ["meaning", 0], ["hybrid", 0], ...(canRr ? [[S.method, 1]] : [])];
+  const list = (m, rr, e) => rr ? [...EV.picks[m][e], ...L[m][e].filter(i => !EV.picks[m][e].includes(i))] : L[m][e];
+  let mine = null;
+  const h = rows.map(([m, rr]) => {
+    const rank = EV.questions.map((_, e) => list(m, rr, e).findIndex(i => L.gold[e].has(i)) + 1), ok = rank.map(n => n > 0 && n <= k);
+    const on = m === S.method && !!rr === (S.rerank && canRr), n = ok.filter(Boolean).length, name = METHOD[m] + (rr ? " + rerank" : "");
+    if (on) mine = { ok, rank, n, name };
+    return `<div class="ev-row${on ? " on" : ""}"><div class="ev-l"><b>${name}</b>${on ? "<small>your settings</small>" : ""}</div>`
+      + `<div class="ev-g${evFresh ? " fresh" : ""}" role="img" aria-label="${name}: ${n} of ${ok.length} questions found">${ok.map((y, e) => `<i class="${y ? "y" : "n"}" style="--e:${e}" title="${esc(EV.questions[e])} · ${rank[e] ? `right chunk is #${rank[e]}` : "right chunk not found"}"></i>`).join("")}</div>`
+      + `<div class="ev-n"><b>${n}</b> of ${ok.length}<small>${Math.round(100 * n / ok.length)}%</small></div></div>`;
+  }).join("");
+  $("evRows").innerHTML = h;
+  $("evStat").textContent = `${mine.n} of ${EV.questions.length} with your settings`;
+  $("evNote").textContent = (k === 0 ? "Top-k is 0, so nothing is sent and every test fails. " : "") + (canRr ? "" : "Reranking was tested only with chunks cut by heading. ")
+    + "Change the cut, the method or top-k above, and the counts change. This checks the search, not the answer.";
+  const miss = mine.ok.flatMap((y, e) => y ? [] : [e]);
+  $("evMiss").hidden = !miss.length || k === 0;
+  $("evMiss").innerHTML = `<span class="clbl">Questions it missed</span><div class="crow">${miss.slice(0, 5).map(e => `<button type="button" class="chip" data-e="${e}">${esc(EV.questions[e])}</button>`).join("")}</div>`
+    + `<small class="note">${miss.length > 5 ? `and ${miss.length - 5} more. ` : ""}Press one to ask it${status.hosted ? " (uses a live answer)" : ""}.</small>`;
+}
+
 function staleWords() {
   if (C.rec) return ["Settings changed. This setting has a recorded answer, so asking again is free.", "Settings changed · free"];
   if (LIVE.has(C.promptKey)) return ["Settings changed. Ask again to see the answer you already got.", "Settings changed"];
+  if (C.rrNeed && status.hosted && status.left > 1) return [`Settings changed. Ask again: one live answer to rerank, one to answer (${status.left} of ${status.per_day} left today).`, `Settings changed · ${status.left} live left`];
   if (!status.hosted) return ["Settings changed. Ask again to ask the model.", "Settings changed"];
   if (status.left > 0) return [`Settings changed. Ask again to ask the model live (${status.left} of ${status.per_day} left today).`, `Settings changed · ${status.left} live left`];
   return ["Settings changed. Today's live answers are used up: a sample question or a broken setting still plays a recorded answer.", "No live answers left today"];
@@ -734,11 +864,14 @@ function renderAnswer() {
   let check = "", cls = "";
   const c = L.C;
   if (c.k === 0) { check = "The model never saw the articles."; cls = "bad"; }
-  else if (c.qi >= 0 && !D.gold[c.qi].length) { check = v === "idk" ? "Right call: no article has this answer." : "No article has this answer."; cls = v === "idk" ? "good" : "bad"; }
+  else if (c.qi >= 0 && !c.gold.size && goldOf(c.qi, "jordan").length) {
+    check = `${v === "idk" ? "Right call: only a private article has this answer, and Riley can't read it." : "The answer is in a private article Riley can't read."} <button type="button" class="linkbtn" data-act="who" data-who="jordan">Ask it as Jordan</button>`; cls = v === "idk" ? "good" : "bad";
+  }
+  else if (c.qi >= 0 && !c.gold.size) { check = v === "idk" ? "Right call: no article has this answer." : "No article has this answer."; cls = v === "idk" ? "good" : "bad"; }
   else if (c.qi >= 0) {
     const n = c.ids.findIndex(i => c.gold.has(i));
     const sent = `Sent ${c.ids.length} of ${c.cut.chunks.length} chunks. `;  // the run in one line, beside the answer
-    if (n >= 0) { check = sent + `The answer is in chunk ${stale ? `<span class="slot">${n + 1}</span>` : slot(n + 1)}.`; cls = "good"; }
+    if (n >= 0) { check = sent + `The answer is in chunk ${stale ? `<span class="slot">${n + 1}</span>` : slot(n + 1)}.` + (c.who === "jordan" && !goldOf(c.qi, "riley").length ? ` It's private: a customer doesn't get it. <button type="button" class="linkbtn" data-act="who" data-who="riley">Ask it as Riley</button>` : ""); cls = "good"; }
     else { check = sent + missLine(c); cls = "bad"; }
   }
   else if (v === "idk" || v === "ask") {  // your own question: say what went in, so the call reads as one, not a bug (UAT rows 740, 741)
@@ -774,7 +907,7 @@ async function getAnswer(c) {
   }
   const body = { q: c.q, k: c.k, rule: c.rule };
   if (c.mine) body.parts = c.ids.map(i => ({ label: c.label(c.cut.chunks[i]), text: c.ptext(c.cut.chunks[i]) }));
-  else { body.cut = c.cutId; body.ids = c.ids; }
+  else { body.cut = c.cutId; body.who = c.who; body.ids = c.ids; }
   S.asking = true; renderAnswer(); renderRail();
   try {
     const r = await post("/api/tools/rag/answer", body);
@@ -795,9 +928,11 @@ async function run(user = true) {
   busy = true; render();
   try {
     if (S.method !== "keyword" && C.emb.state === "pending") { await flushEmbed(); render(); }
+    let rrErr = null;
+    if (C.rrNeed) { try { await fetchRerank(C.rrNeed); } catch (e) { rrErr = e; } render(); }
     const c = C, flash = user ? railFlash() : Promise.resolve();  // Penny types while the rail lights the six steps
     let ans = null, err = null;
-    try { ans = await getAnswer(c); } catch (e) { err = e; }
+    try { if (rrErr) throw rrErr; ans = await getAnswer(c); } catch (e) { err = e; }
     await flash;
     S.last = { C: c, ans, err };
   } finally {
@@ -816,7 +951,7 @@ const change = o => { back = null; if (Object.keys(o).some(k => k in KNOB_BASE))
 const focusCallout = () => $("callout").querySelector("button")?.focus({ preventScroll: true });
 function backToCopperPot() {
   mineOpen = false;
-  set({ docs: "cp", q: D.questions[0], cut: "heading", method: "hybrid", k: 3, rule: true, preset: null, show: null });
+  set({ docs: "cp", q: D.questions[0], ...KNOB_BASE, preset: null, show: null });
   run(false);
 }
 
@@ -826,7 +961,7 @@ function wire() {
     e.preventDefault();
     if (busy) return;
     const v = $("q").value.trim();
-    if (!v && S.last && !isStale()) { $("q").focus(); return; }  // nothing new to ask
+    if (!v && S.last?.ans && !isStale()) { $("q").focus(); return; }  // nothing new to ask
     if (v) {
       set({ q: v, show: null }); back = null; $("q").value = "";
       if (S.preset && v !== D.questions[PRESETS[S.preset].q]) S.preset = null;
@@ -840,7 +975,6 @@ function wire() {
     const f = () => r.classList.toggle("end", r.scrollLeft + r.clientWidth >= r.scrollWidth - 2);
     r.addEventListener("scroll", f, { passive: true }); addEventListener("resize", f); f();
   });
-  $("moreArts").textContent = `Show all ${A.length} articles`;
   document.addEventListener("click", e => {
     const t = e.target.closest("button, a, .mslot");
     if (!t || busy && t.closest("#rs") && !t.matches(".cite, .art, .tabs button, #moreArts, button.slot, .mslot, .back, .tg")) return;
@@ -851,6 +985,10 @@ function wire() {
     else if (t.dataset.act === "rebreak") applyPreset(S.preset, snapshot()).then(focusCallout);
     else if (t.dataset.act === "reset") backToCopperPot();
     else if (t.dataset.act === "again") run();
+    else if (t.dataset.act === "who") { reveal = true; back = null; set({ who: t.dataset.who, show: null, preset: null }); run(); }
+    else if (t.matches("#whoSeg button")) change({ who: t.dataset.v, show: null });
+    else if (t.id === "evRun") runEvals();
+    else if (t.matches("#evMiss .chip")) { reveal = true; set({ q: EV.questions[+t.dataset.e], preset: null, show: null }); run(); }
     else if (t.matches("#cutSeg button")) change({ cut: t.dataset.v });
     else if (t.matches("#sizeSeg button")) change({ size: +t.dataset.v });
     else if (t.matches("#ovSeg button")) change({ ov: +t.dataset.v });
@@ -868,7 +1006,7 @@ function wire() {
     else if (t.matches(".art") && e.target.closest(".slot")) jumpTo(C.ids[+e.target.closest(".slot").dataset.slot - 1], e.target.closest(".slot"));
     else if (t.matches(".art")) { change({ show: +t.dataset.a }); $("st2").scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" }); }
     else if (t.id === "tabCp") { if (S.docs === "mine") backToCopperPot(); else { mineOpen = false; render(); } }
-    else if (t.id === "moreArts") { const f = $("arts").classList.toggle("fold"); t.textContent = f ? `Show all ${A.length} articles` : "Show only the ones used"; }
+    else if (t.id === "moreArts") { $("arts").classList.toggle("fold"); renderDocs(); }
     else if (t.id === "tabMine") { mineOpen = true; render(); $("mine").focus(); }
     else if (t.id === "backCp") backToCopperPot();
     else if (t.id === "useMine") {
@@ -893,6 +1031,7 @@ function wire() {
   $("chunks").addEventListener("scroll", e => { e.target._top = e.target.scrollTop; });
   $("pick").addEventListener("change", e => change({ show: +e.target.value }));
   $("rule").addEventListener("change", e => change({ rule: e.target.checked }));
+  $("rerank").addEventListener("change", e => change({ rerank: e.target.checked }));
   const tip = $("tip");
   const showTip = e => {
     const el = e.target.closest("[data-i], [data-q]");
@@ -921,15 +1060,14 @@ async function load() {
   const json = url => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
   try {
     const [d, a, st] = await Promise.all([json(main.dataset.data), json(main.dataset.answers), json("/api/tools/rag").catch(() => null)]);
-    D = d; ANS = a.answers; MODEL = a.model;
-    A = D.articles; CUT = Object.fromEntries(D.cuts.map(c => [c.id, c])); W = A.map(x => words(x.body));
+    D = d; ANS = a.answers; PICKS = a.picks; MODEL = a.model;
     if (st) Object.assign(status, st, { known: true });
   } catch (e) {
     $("ansBody").innerHTML = `<div class="msgs"><p class="pen ans-text">The simulator didn't load. Reload the page to try again.</p></div>`;
     return;
   }
   wire();
-  window.__rs = { S, compute, set, render, run, status, EMB, LIVE, D, ANS, get C() { return C; }, get busy() { return busy; } };
+  window.__rs = { S, compute, set, render, run, status, EMB, LIVE, RR, D, ANS, evalLists, get C() { return C; }, get busy() { return busy; } };
   render();  // no question yet: a press plays the first run, so the reader sees it start (UAT row 739)
   pinRail();
   main.dataset.ready = "1";

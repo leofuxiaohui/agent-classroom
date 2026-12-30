@@ -50,7 +50,7 @@
   const REOPEN = [
     { text: "Riley: “Where's my kettle?” Penny gave the tracking for CP-1007. Riley: “Thanks!”", later: "Next: nothing.", answer: 1, why: "No contact afterwards. It stays resolved." },
     { text: "Maya: “Where are my napkins, CP-1004?” Penny: “Thursday.” She closed the chat.", later: "Next: 30 hours later, a ticket: the napkins still aren't here.", answer: 0, why: "Same order, inside 48 hours. The first chat ended politely, but it didn't fix anything." },
-    { text: "Jordan: “Is the skillet oven-safe?” Penny: “Yes, you even season it in the oven.”", later: "Next: 20 hours later, Jordan asks which knife to buy.", answer: 1, why: "Inside 48 hours, but a new question about a different thing. Coming back to shop again is a good sign." },
+    { text: "Jordan: “Is the skillet oven-safe?” Penny: “Yes, you even season it in the oven.”", later: "Next: 20 hours later, Jordan asks which knife to buy.", answer: 1, why: "Inside 48 hours, but a new question about a different thing. It's a good sign that they came back to shop." },
     { text: "A customer: “The blender lid cracked.” Penny started a return.", later: "Next: 3 days later, a message about the same lid says the label never came.", answer: 1, why: "The same lid, but 72 hours later. That's past the 48-hour window, so the rule doesn't count it, though the label still never came." },
   ];
   const reopenLine = (picked) => {
@@ -136,7 +136,7 @@
     const say = by !== "resolved" || !S.person ? ""
       : !per ? `<p class="vl-x">${esc(bot)} costs nothing per fix here</p>`
       : per < S.person ? `<p class="vl-x">About ${ratio(S.person / per)}× cheaper per fix</p>`
-      : per > S.person ? `<p class="vl-x no">About ${ratio(per / S.person)}× dearer per fix than a person</p>` : `<p class="vl-x">The same as a person, per fix</p>`;
+      : per > S.person ? `<p class="vl-x no">About ${ratio(per / S.person)}× more expensive per fix than a person</p>` : `<p class="vl-x">The same as a person, per fix</p>`;
     return `<div class="vl-vs" role="img" aria-label="${esc(`${bot}: ${usd(per)} ${mine}. A person: ${usd(S.person)} a ticket.`)}">
       <div class="vl-vs-row"><span>${esc(bot)}, ${mine}</span><span class="vl-vs-track"><i style="width:${w(per)}%"></i></span><b>${usd(per)}</b></div>
       <div class="vl-vs-row"><span>A person, per ticket</span><span class="vl-vs-track"><i class="p" style="width:${w(S.person)}%"></i></span><b>${usd(S.person)}</b></div></div>${say}`;
@@ -261,7 +261,7 @@
     steps: [
       { id: "resolved", short: "✅ Count what's fixed", title: "✅ Count what's fixed",
         body: () => `<p>A chat that ends with "thanks" may still come back. So ${esc(bot)}'s one metric, <b>problems fixed</b> (${link(0, "Unit 0, lesson 5", "number")}), here called the <b>resolution rate</b>, uses a rule code can check: if the same customer writes back about <b>the same thing within 48 hours</b>, the first chat was a <b>reopen</b>. Which of these chats really fixed something?</p>`,
-        lab: { kind: "click to explore", do: `${REOPEN.length} chats that all ended looking resolved. Read what each customer did next, mark it a reopen or not by the 48-hour rule, and watch the resolution rate.`, html: `<div id="vl-reopen"></div>` },
+        lab: { kind: "click to explore", do: `${REOPEN.length} chats that all seemed resolved when they ended. Read what each customer did next, mark it a reopen or not by the 48-hour rule, and watch the resolution rate.`, html: `<div id="vl-reopen"></div>` },
         mount: (el) => sorter(el.querySelector("#vl-reopen"), { cards: REOPEN, buckets: ["Reopen", "Not a reopen"], kind: "reopen", after: reopenLine }),
         task: {
           goal: `Mark all ${REOPEN.length} chats correctly.`,
@@ -271,10 +271,10 @@
           ],
           hint: "Two questions: is it the same thing, and is it within 48 hours?",
           show: "The reopen: CP-1004. The skillet's follow-up asks about a knife, a different thing, and the blender lid came back after 72 hours, so the rule counts neither." },
-        note: `<li>Counting chats <b>contained</b> (never passed to a person) would score every reopen as a win.</li><li>The window is your choice, not a standard. A longer one catches the blender label, but new problems too.</li><li>Monitor's live numbers don't count reopens, so read a few by hand. Each one is an eval case (${link(10, "Unit 10, lesson 2", "draft")}).</li>`,
+        note: `<li>Counting chats <b>contained</b> (never passed to a person) would score every reopen as a win.</li><li>The window is your choice, not a standard. A longer window catches the blender label, but also counts new problems.</li><li>Monitor's live numbers don't count reopens, so read a few by hand. Each one is an eval case (${link(10, "Unit 10, lesson 2", "draft")}).</li>`,
         idea: "A chat back about the same thing within 48 hours wasn't resolved, however politely it ended.",
         check: { q: "On Monday morning you report last week's resolution rate. Which of last week's chats can't count as resolved yet?", options: ["None: every chat is scored the moment it ends", "From the last two days: they can still come back", "Only the ones that ended without a thank-you"], answer: 1,
-          miss: ["A chat's score waits on what the customer does next. Until 48 hours pass, a come-back can still make it a reopen.", "", "A thank-you settles nothing, since a polite chat can still come back. Only the 48 hours settle it."],
+          miss: ["A chat's score depends on what the customer does next. For 48 hours, a customer who comes back can still make it a reopen.", "", "A thank-you settles nothing, since a polite chat can still come back. Only the 48 hours settle it."],
           why: "The rule looks 48 hours past each chat, so the last two days' chats aren't settled yet. Count the week on Wednesday, or mark them as pending." } },
 
       { id: "csat", short: "⭐ CSAT & the silent", title: "⭐ CSAT & the silent",
@@ -291,14 +291,14 @@
           hint: "Press All 200 (made up), then tick the box under the bars.",
           show: "Press All 200 (made up), then tick Show the reopen rate." },
         idea: "Few customers answer the survey, and they aren't typical, so read CSAT next to the reopens.",
-        check: { q: "This week Penny's CSAT rose from 4.4 to 4.7, and reopens rose from 10% to 18%. Is she doing better or worse?", options: ["Better: her CSAT went up 0.3 points this week", "Worse: reopens count every chat, CSAT only a few", "About the same: the two moves cancel each other"], answer: 1,
+        check: { q: "This week Penny's CSAT rose from 4.4 to 4.7, and reopens rose from 10% to 18%. Is she doing better or worse?", options: ["Better: her CSAT went up 0.3 points this week", "Worse: reopens count every chat, CSAT only a few", "About the same: the two changes cancel each other"], answer: 1,
           miss: ["The 0.3 comes from the few who answered. Reopens are counted on every chat, and 8 more in 100 came back.", "", "They don't weigh the same. CSAT is the few who chose to answer, and reopens are every chat. The rise in reopens is real."],
-          why: "CSAT is the few who chose to answer, while code counts reopens on every chat. When the two disagree, go with the count, and read the reopened chats to see why." } },
+          why: "CSAT is the few who chose to answer, while code counts reopens on every chat. When the two disagree, trust the count, and read the reopened chats to see why." } },
 
       { id: "cost", short: "💰 Unit economics", title: "💰 Unit economics",
         body: () => `<p>Reopens and CSAT say how well she does. To see what each fixed problem costs, add up what ${esc(bot)} costs in a month (the model, plus the chats she hands to a person), and divide by the chats she <b>resolved</b>. Is that more or less than what a person costs per ticket?</p>`,
         lab: { kind: "click to explore", do: "Type your own team's figure in the last box, A person's cost per ticket. Then press Every chat to compare.", html: `<div id="vl-cost"></div>` },
-        note: `<li>A person's minute costs more than the model does for thousands of chats, at about a hundredth of a cent each.</li><li>So a good hand-off (the order number already asked for) saves more than any cheaper model could.</li><li>A chat that fixed nothing still costs money and buys nothing.</li>`,
+        note: `<li>A person's minute costs more than the model does for thousands of chats, at about a hundredth of a cent each.</li><li>So a good hand-off (the order number already asked for) saves more than any cheaper model could.</li><li>A chat that fixed nothing still costs money and gives you nothing.</li>`,
         mount: (el) => cost(el.querySelector("#vl-cost")),
         task: {
           goal: "Put in your own team's cost per ticket, and divide by resolved chats.",
@@ -311,8 +311,8 @@
         idea: "Cost per resolution is the model plus the hand-offs, divided by what got fixed. The hand-offs are most of it.",
         play: { tool: "roi", do: "Work it out with your own numbers." },
         check: { q: "Next month the model's price doubles. What happens to Penny's cost per resolution?", options: ["It doubles too, along with the model's price", "It barely moves: hand-offs are nearly all of it", "It falls: she'll write shorter answers to save"], answer: 1,
-          miss: ["Only the model part doubles, and it was a hundredth of a cent a chat. Next to a person's ticket, that's still nothing.", "", "Shorter answers trim a bill that was tiny already. They don't change what a hand-off costs."],
-          why: "Double a tiny number and it stays tiny. The month's bill is mostly the chats people take, so the price per fix hardly changes." } },
+          miss: ["Only the model part doubles, and it was a hundredth of a cent a chat. Next to a person's ticket, that's still nothing.", "", "Shorter answers only lower an already tiny bill. They don't change what a hand-off costs."],
+          why: "Double a tiny number and it stays tiny. Most of the month's bill is the chats that people take, so the price per fix hardly changes." } },
 
       { id: "case", short: "📄 The business case", title: "📄 The business case",
         body: () => `<p>Now put it all on one page an owner can say yes or no to, in four lines: the <b>job</b> (from ${link(0, "Unit 0, lesson 2", "job")}), the <b>number</b> she's judged by, the <b>results</b> so far, and what would make you <b>stop or put the old version back</b>. What goes on each line?</p>`,
@@ -327,11 +327,11 @@
           ],
           hint: "The numbers come from the cost lesson's boxes. Change them there and the card follows.",
           show: "Keep the job, press Resolution rate, and tick A hazard didn't reach a person." },
-        note: `<li>Beside the number go guard numbers, the ones that mustn't drop: every hazard still reaches a person.</li><li>That's the core course done. Nine Advanced units follow, for builders (Unit 16 on).</li>`,
+        note: `<li>Beside the number, put guard numbers, the ones that mustn't drop: every hazard still reaches a person.</li><li>That's the core course done. Nine Advanced units follow, for builders (Unit 16 on).</li>`,
         idea: "One page: the job, the number, the results so far, and when you'd stop.",
         check: { q: "Which of these is a stop line an owner can act on?", options: ["“We'll watch quality very closely after launch”", "“If a hazard chat gets no person, v1 goes back”", "“Stop if customers seem unhappy with her replies”"], answer: 1,
-          miss: ["Watching isn't a line. It names no number and no move.", "", "“Seem unhappy” can't be counted, so in a bad week everyone reads it their own way."],
-          why: "It names what's counted and what happens next, so nobody has to argue it out in a bad week." } },
+          miss: ["Watching isn't a stop line. It gives no number and no action.", "", "“Seem unhappy” can't be counted, so in a bad week everyone reads it their own way."],
+          why: "It says what you count and what happens next, so nobody has to argue about it in a bad week." } },
     ],
     quiz: [
       { q: "Your week: 80% contained, 70% resolved, CSAT 4.6 from the 8% who answered. What do you tell the owner?", from: "resolved", options: ["She fixed 70%; the 4.6 is the 8% who answered", "She handled 80% without a person, at 4.6 stars", "Customers rate her 4.6, so it was a good week"], answer: 0,
@@ -341,16 +341,16 @@
         miss: ["", "That's the rule's own case, the same thing inside the window, so it counts as a reopen.", "A new question is a different thing, so the rule counts the first chat as fixed, as it's meant to."],
         why: "The rule sees only customers who come back. One who gives up quietly looks resolved, so you still read some chats by hand." },
       { q: "The survey goes out only after chats Penny resolved. What does that do to CSAT?", from: "csat", options: ["Pushes it up: stuck customers never get asked", "Nothing: an answer is an answer, wherever it's from", "Pulls it down: only problems reach the survey"], answer: 0,
-        miss: ["", "Who gets asked shapes the average before anyone answers. Leave out the stuck and the score can only look better.", "It's the other way round: a resolved chat is one that went well, so the unhappy are the ones left out."],
+        miss: ["", "Who you ask affects the average before anyone answers. If you leave out stuck customers, the score can only look better.", "It's the other way round: a resolved chat is one that went well, so the unhappy are the ones left out."],
         why: "A survey sent only after good chats can't hear the bad ones. Ask after every chat, and still read it next to the reopens." },
-      { q: "Penny starts doing returns on her own, so 100 chats a month she used to hand off are now resolved. Her cost per resolution...", from: "cost", options: ["Falls twice: fewer hand-offs, and more fixes", "Rises, since she makes more model calls", "Stays, since the chats are the same ones"], answer: 0,
+      { q: "Penny starts doing returns on her own, so 100 chats a month she used to hand off are now resolved. Her cost per resolution...", from: "cost", options: ["Falls: fewer hand-offs, and more fixes", "Rises, since she makes more model calls", "Stays, since the chats are the same ones"], answer: 0,
         miss: ["", "She does make a few more calls, at a hundredth of a cent each. Each hand-off she drops saves a person's whole ticket.", "The chats are the same, but what they cost and whether they count as fixed both changed."],
-        why: "Each of those chats takes a person's ticket off the top and adds a fix to the bottom, so the number falls from both sides." },
+        why: "Each of those chats removes a person's ticket from the cost and adds a fix to the count, so both changes lower the number." },
       { q: "Penny's cost per resolution is lower than a person's. Is the case made?", from: "case", options: ["Yes, cheaper per fix settles the case", "Only if the guard numbers hold too", "Only once the model gets cheaper"], answer: 1,
-        miss: ["Cheap matters, but not if a hazard slipped through or reopens are climbing.", "", "The model is already the small part. A cheaper one barely moves the number."],
+        miss: ["Low cost matters, but not if a hazard was missed or reopens are rising.", "", "The model is already the small part. A cheaper one barely moves the number."],
         why: "Cost is one line. The case also needs every hazard handed off and the stop lines unbroken." },
       { q: "Your stop line is “resolution under 50%”. Week one reads 62%, under your 70% hope. What do you do?", from: "case", options: ["Put the old version back: it missed the 70% you hoped for", "Carry on, and read the reopens to see why", "Lower the hope to 60%, so the week passes"], answer: 1,
-        miss: ["The stop line is the number that means put the old version back, and 62% is well above 50%. A hope you miss is a reason to look, not to stop.", "", "Moving the target once you've seen the result is changing the test. Keep the hope, and find out what's in the gap."],
+        miss: ["The stop line is the number that means put the old version back, and 62% is well above 50%. Missing the number you hoped for is a reason to look, not to stop.", "", "If you move the target after you've seen the result, you change the test. Keep the hope, and find out what explains the gap."],
         why: "The stop line says when to put the old version back; the hope says what good looks like. In between, carry on, and the chats that came back show what's missing." },
     ],
   });

@@ -89,11 +89,11 @@ def test_the_chunk_step_links_the_real_help_article_on_the_store():
 
 def test_every_step_links_where_the_agent_does_it_at_the_line_it_names():
     code = rag_sim.code_links()
-    assert sorted(code) == [1, 2, 3, 4, 5]
+    assert sorted(code) == [1, 2, 3, 4, 5, 6]  # 6: the 68 questions behind the Evals card
     for step, links in code.items():
         for path, line, name, words in links:
             assert (ROOT / path).exists() and name and words, path
-            if path.endswith("/") or path.endswith(".md"):
+            if path.endswith(("/", ".md", ".yaml")):
                 assert line is None
                 continue
             text = (ROOT / path).read_text(encoding="utf-8").splitlines()[line - 1]
@@ -108,7 +108,7 @@ def test_every_step_links_where_the_agent_does_it_at_the_line_it_names():
     assert "{CODE" not in page and "Penny's code" not in page
     lines = re.findall(r'<p class="src">.*?</p>', page)
     # the mark alone, no words beside it (the owner, 2026-12-17), named GitHub for a screen reader
-    assert len(lines) == 5 and all('<b class="gh" role="img" aria-label="GitHub"' in x and seo.GH_MARK + '</b><span class="links"><a ' in x for x in lines)
+    assert len(lines) == 6 and all('<b class="gh" role="img" aria-label="GitHub"' in x and seo.GH_MARK + '</b><span class="links"><a ' in x for x in lines)
     # the links get a column of their own, so a wrapped one lines up under the first and not under the mark
     css = (ROOT / "web" / "tools" / "rag.css").read_text(encoding="utf-8")
     assert "grid-template-columns: auto minmax(0, 1fr)" in css and ".rs .src .links { display: flex;" in css and "text-underline-offset: 4px" in css
@@ -174,7 +174,7 @@ def test_the_chunk_view_cuts_with_a_dashed_line_like_the_lesson():
 def test_a_break_names_its_step_and_rings_the_knob_that_fixes_it():
     # UAT row 675: the callout, the rail tile, the step's head and the knob all point at the one place it broke
     steps = {k: int(s) for k, s, _ in re.findall(r'(\w+): \{ label: "[^"]+", step: (\d), knob: (?:"(\w+)"|null)', JS)}
-    assert steps == {"wrong": 4, "notin": 1, "few": 4, "small": 2, "none": 4}
+    assert steps == {"wrong": 4, "notin": 1, "few": 4, "small": 2, "low": 4, "none": 4}
     for knob in re.findall(r'knob: "(\w+)"', JS):
         assert f'id="{knob}"' in HTML, knob
     assert "Broken at step ${p.step} · ${STEP[p.step - 1]}" in JS and 'href="#st${p.step}">See step ${p.step} ↓' in JS
@@ -199,7 +199,7 @@ def test_search_draws_top_k_as_one_line_not_a_tag_on_every_hit():
     assert '<li class="kline">' in JS and "✂ top-k 0 · nothing goes to the model" in JS
     assert not re.search(r'class="tag (in|out|rr)"', JS) and not re.search(r"\.tag\.(in|out|rr)\b", CSS)
     assert '[["keyword", r.kr], ["vector", r.vr]]' in JS
-    assert "by ${C.method}" not in JS and "by ${METHOD[C.method].toLowerCase()}" in JS  # the rail's Search tile says vector, not the code name
+    assert "by ${C.method}" not in JS and '"reranker" : METHOD[C.method].toLowerCase()}`' in JS  # the rail's Search tile says vector, not the code name
 
 
 
@@ -258,7 +258,7 @@ def test_the_chunk_step_opens_on_the_best_ranked_answer_and_says_why_it_was_left
 def test_when_the_answer_is_sent_but_not_first_the_star_line_says_why_in_ink():
     # UAT row 670: the default question's answer ranks #2; "1 the best match" read as "1 holds the answer" (the owner, 2026-12-16)
     assert "search ranks by ${how}, not by what answers the question. It's in the top ${C.k}, so the model still reads it." in JS
-    assert "miss = !(best > 0 && best < C.k)" in JS and 'classList.toggle("miss", !!g && miss)' in JS
+    assert "miss = !(best >= 0 && best < C.k)" in JS and 'classList.toggle("miss", !!g && miss)' in JS
     assert "does well in both lists can beat one that tops just one" in JS and "ranks high in either list" not in JS
 
 
@@ -429,12 +429,12 @@ def test_the_data_file_was_built_from_the_articles_as_they_ship():
     if not (ROOT / ".git").exists():
         pytest.skip("not a clone: the solutions run edits the articles in a copy")
     build = _script("build_rag_data")
-    assert rag_sim.data()["source"] == build.source_hash(build.shipped_articles()), (
+    assert rag_sim.data()["source"] == build.source_hash([*build.shipped_articles(), build.private_article()]), (
         "data/articles changed, so the RAG simulator shows the old text. Rebuild and re-record it: "
         "uv run --extra vectors --with scikit-learn python scripts/build_rag_data.py, "
         "then uv run python scripts/record_rag_answers.py --all")
     d = rag_sim.data()
-    assert len(d["questions"]) == 8 and d["model"] == vectors.MODEL
+    assert len(d["questions"]) == 10 and d["model"] == vectors.MODEL
     heading = rag_sim.cut_of("heading")
     assert len(heading["chunks"]) == len(knowledge._chunks())  # Penny's own chunks, one per ## heading plus the intro
     for cut in d["cuts"]:
@@ -691,3 +691,92 @@ def test_hosted_embeddings_are_capped_per_visitor(site, embeds):
         assert c.post("/api/tools/rag/embed", json={"q": "x", "cut": "heading"}).status_code == 200
     r = c.post("/api/tools/rag/embed", json={"q": "x", "cut": "heading"})
     assert r.status_code == 429 and r.json()["detail"] == guardrails.LIMIT_WORDS["embeds"]
+
+
+def test_on_the_hosted_site_the_provider_embeds_a_typed_question(monkeypatch):
+    # the small model isn't installed there; before 2026-12-29 a typed question got keyword search alone
+    seen = []
+
+    class Client:
+        class embeddings:
+            @staticmethod
+            def create(model, input, dimensions):
+                seen.append((model, len(input), dimensions))
+                return type("R", (), {"data": [type("D", (), {"index": i, "embedding": [3.0, 4.0]}) for i in range(len(input))]})
+    monkeypatch.setattr(vectors, "available", lambda: False)
+    monkeypatch.setattr(hosted, "HOSTED", True)
+    monkeypatch.setattr(llm, "client", lambda: Client)
+    monkeypatch.setattr(rag_sim, "_cut_vectors", {})
+    monkeypatch.delenv("RAG_EMBED_MODEL", raising=False)
+    assert rag_sim.can_embed() and rag_sim._embed(["a", "b"]) == [[.6, .8]] * 2  # at length 1, so the dot product is the cosine
+    monkeypatch.setenv("RAG_EMBED_MODEL", "some/other-model")
+    rag_sim._embed(["a"])
+    assert seen == [(rag_sim.API_MODEL, 2, 384), ("some/other-model", 1, 384)]
+
+
+# ---- access control: who's asking ------------------------------------------------------------------------------
+
+def test_only_jordan_searches_the_private_article(embeds):
+    for cut in rag_sim.data()["cuts"]:
+        mine, all_ = rag_sim.pool(cut["id"]), rag_sim.pool(cut["id"], "jordan")
+        assert len(all_) > len(mine) == len(cut["chunks"]) and all(c["a"] < len(rag_sim.data()["articles"]) for c in mine)
+    n = [len(client.post("/api/tools/rag/embed", json={"q": "discount", "cut": "heading", "who": w}).json()["sim"]) for w in rag_sim.WHO]
+    assert n == [len(rag_sim.pool("heading")), len(rag_sim.pool("heading", "jordan"))]
+
+
+def test_a_private_chunk_is_refused_for_riley_even_when_a_request_names_it(model):
+    first = len(rag_sim.pool("heading"))  # the private article's first chunk
+    ask = {"q": "What discount do business accounts get?", "k": 1, "rule": True, "cut": "heading", "ids": [first]}
+    assert client.post("/api/tools/rag/answer", json=ask).status_code == 400
+    assert client.post("/api/tools/rag/rerank", json={k: ask[k] for k in ("q", "cut", "ids")}).status_code == 400
+    assert client.post("/api/tools/rag/answer", json={**ask, "who": "jordan"}).status_code == 200
+
+
+def test_the_recorded_answers_keep_the_private_discount_from_riley():
+    q, n = 8, len(rag_sim.pool("heading"))
+    for sig, (text, _) in rag_sim.answers()["answers"].items():
+        qi, cut, *rest = sig.split("|")
+        if int(qi) != q or cut == "none":
+            continue
+        private = any(int(i) >= len(rag_sim.pool(cut)) for i in rest[0].split(",") if i)
+        assert private or not re.search(r"\b(15|20)\s?%", text), (sig, text)
+    top = rag_sim.ranked(q, "heading", "hybrid", "jordan")[:3]
+    assert n + rag_sim.data()["private"]["gold"][str(q)][0] in top
+
+
+# ---- reranking ---------------------------------------------------------------------------------------------------
+
+def test_reranking_moves_the_right_chunk_from_twelfth_to_first():
+    ids, picks = rag_sim.ranked(9, "heading", "hybrid"), rag_sim.answers()["picks"]["9|heading|hybrid"]
+    gold = rag_sim.data()["gold"][9][0]
+    assert ids.index(gold) == 11 and rag_sim.reranked(ids, picks)[0] == gold
+    assert "ranks #12" in JS and sorted(rag_sim.reranked(ids, picks)) == sorted(ids)
+
+
+def test_a_live_reranking_names_places_in_the_list_sent_and_counts_as_a_run(site, monkeypatch):
+    monkeypatch.setattr(llm, "chat", lambda *a, **kw: {"content": "3, 1, 99, 3, 2", "latency_ms": 5, "input_tokens": 9})
+    c = TestClient(server.app)
+    r = c.post("/api/tools/rag/rerank", json={"q": "is my pan ruined", "cut": "heading", "ids": [7, 8, 9, 10]})
+    assert r.status_code == 200 and r.json()["picks"] == [2, 0, 1]  # a number that isn't in the list, or said twice, is dropped
+    assert r.json()["left"] == guardrails.RAG_RUNS_DAY - 1
+    assert c.post("/api/tools/rag/rerank", json={"q": "x", "cut": "heading", "ids": []}).status_code == 400
+    assert c.get("/api/tools/rag").json()["left"] == guardrails.RAG_RUNS_DAY - 1
+
+
+def test_the_browser_needs_two_live_runs_before_it_reranks_your_own_question():
+    assert "status.hosted && status.left < 2" in JS and rag_sim.RERANK_KEEP == 3 and "puts the 3 that answer it first" in JS
+
+
+# ---- the 68 search evals ---------------------------------------------------------------------------------------
+
+def test_the_evals_give_the_counts_the_video_shows():
+    ev = json.loads((rag_sim.TOOLS / "rag_evals.json").read_text(encoding="utf-8"))
+    lists = rag_sim.eval_lists(ev, "heading")
+    found = lambda rows: sum(bool(set(g) & set(l[:3])) for g, l in zip(ev["gold"], rows))  # noqa: E731
+    assert len(ev["questions"]) == 68 and {m: found(l) for m, l in lists.items()} == {"keyword": 34, "meaning": 57, "hybrid": 54}
+    assert found([rag_sim.reranked(l, p) for l, p in zip(lists["hybrid"], ev["picks"]["hybrid"])]) == 66
+
+
+def test_a_tie_in_hybrid_keeps_the_keyword_list_first_here_and_in_the_browser():
+    assert rag_sim.fuse([5, 9], [9, 5]) == [5, 9]  # the same two places each way round: the sums are equal
+    assert "return [...f].map(([i, s]) => [s, i]).sort((a, b) => b[0] - a[0]);" in JS

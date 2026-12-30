@@ -205,7 +205,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     el.innerHTML = `<div class="ft-case" id="ft-case"><div class="ls-lab">Your eval case</div><div class="ft-yaml-at"></div></div>
       <div class="ft-checks">${CHECKS.map(([k, code, say]) => `<label class="ft-check"><input type="checkbox" data-k="${k}" ${S.picked && S[k] ? "checked" : ""}><span><b>${esc(say)}</b><code>${esc(code)}</code><small class="ft-why"></small></span></label>`).join("")}</div>
       <div id="ft-ev" aria-live="polite"></div>
-      <p class="ft-aside">Code checks all four instantly, the same every time, with no extra model call. An LLM judge, a second model that grades the reply, costs a model call per reply and can be wrong (${link(11, "Unit 11, lesson 2", "need")}).</p>`;
+      <p class="ft-aside">Code runs all four checks instantly, the same way every time, with no extra model call. An LLM judge, a second model that grades the reply, costs a model call per reply and can be wrong (${link(11, "Unit 11, lesson 2", "need")}).</p>`;
     const draw = () => {
       el.querySelectorAll(".ft-check").forEach((lb) => { const c = CHECKS.find((x) => x[0] === lb.querySelector("input").dataset.k), w = lb.querySelector(".ft-why"), on = S.picked && S[c[0]];
         w.textContent = on ? c[4] : ""; w.className = `ft-why${on ? ` ${c[3]}` : ""}`; });
@@ -268,7 +268,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     const now = () => {
       const who = q("#ft-c").selectedOptions[0].textContent, e = expect(), ts = lines();
       q("#ft-now").innerHTML = `${caseHtml(from === "jordan" ? "Jordan's eval case · one that ships with Penny" : "Your eval case · from Anatomy of an eval", who, ts, e)}
-        ${from === "jordan" ? `<p class="ft-rec" id="ft-rec">On record, on v1, with the fix, this case passed <b>${JORDAN_REC.passed} of ${JORDAN_REC.runs}</b> runs. Each of its ${JORDAN_REC.runs - JORDAN_REC.passed} misses came in a set of three where the other two passed. One miss asked first and never named the warranty: “${esc(JORDAN_REC.miss)}”</p>` : ""}`;
+        ${from === "jordan" ? `<p class="ft-rec" id="ft-rec">On record, on v1, with the fix, this case passed <b>${JORDAN_REC.passed} of ${JORDAN_REC.runs}</b> runs. Each of its ${JORDAN_REC.runs - JORDAN_REC.passed} misses came in a set of three runs where the other two passed. One miss asked first and never named the warranty: “${esc(JORDAN_REC.miss)}”</p>` : ""}`;
       labels();
     };
     // Runs are tallied per case and per prompt: a pass on v1 and a fail on v2 is a difference between prompts,
@@ -348,7 +348,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
       if (a.passed && !b.passed) p = `<b>B</b> (v2) went red on ${broke(b)}, and <b>A</b> (v1) went green. Your case tells the two prompts apart.`;
       else if (a.passed && b.passed) p = `Both went green this time, so this run didn't tell v1 from v2. Run <b>B</b> again, and read its reply.`;
       else if (!a.passed && !b.passed && S.called) p = `Both went red. Your case says “Penny must start a return”, so a good reply fails it too. Untick that check in <a href="#draft">Anatomy of an eval</a>, then run both again.`;
-      else if (!a.passed && !b.passed) p = `Both went red: <b>A</b> (v1) on ${broke(a)}, <b>B</b> (v2) on ${broke(b)}. A case that fails on the good prompt too can't tell them apart yet. Run <b>A</b> again, and read which check broke.`;
+      else if (!a.passed && !b.passed) p = `Both went red: <b>A</b> (v1) on ${broke(a)}, <b>B</b> (v2) on ${broke(b)}. If a case also fails on the good prompt, it can't tell the two prompts apart yet. Run <b>A</b> again, and read which check broke.`;
       else p = `The other way round: <b>A</b> (v1) went red on ${broke(a)}, and <b>B</b> (v2) went green. Read <b>A</b>'s failures before you trust either.`;
       box.innerHTML = `<div class="fs-sum"><p class="fs-diff"><b>The difference:</b> ${p}</p></div>`;
     };
@@ -387,7 +387,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
         <tr><td><code>evals/my_cases.yaml</code></td><td>Yours. The “Turn into an eval case” button on <a href="/review?set=first_week">Review</a> adds a case here.</td></tr></table>
       <p>Here is the case you built, the way it would be saved:</p>${pre(yaml(S.customer, expectOf()))}
       <p>On your own copy, <code>evals/run_evals.py</code> runs them:</p><p class="ls-agentask"><b>Ask your coding agent</b>“Run every eval case three times each and tell me which ones fail, and how often.”</p>
-      <p>Three runs each show how often a case passes, not just whether it did once. <code>tags</code> let it run a slice, for example only the returns cases.</p>`;
+      <p>Three runs each show how often a case passes, not just whether it did once. <code>tags</code> let it run only some cases, for example only the returns cases.</p>`;
   }
 
   // ---- 5. grow the golden dataset -------------------------------------------------------------------------
@@ -408,7 +408,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
         ["c", "CP-1001. I just don't use it."], ["p", "Your return for order CP-1001 (Gooseneck Electric Kettle) is started…", "start_return"]],
       wrong: true, have: true, ans: "have",
       miss: ["Did Maya say yes before the return started?", "Put Maya's words next to your case from Tuesday's kettle chat."],
-      why: `It's Tuesday's kettle chat (${chatLink("w034")}) again, word for word. Your case from that one already fails on it, so a copy adds a run, not a check.` },
+      why: `It's Tuesday's kettle chat (${chatLink("w034")}) again, word for word. Your case from that chat already fails on this, so a copy adds a run, not a check.` },
     { id: "w017", who: "Sam", day: "Monday", chat: [["c", "Can I speak with someone, please?"],
         ["p", "I can connect you with a Support specialist. First, could you give me the order number this is about, if there is one…", "asked for a person"]],
       wrong: false, ans: "not", miss: ["The prompt says to ask what it's about, then offer a specialist. Is that what Penny did?"],
@@ -485,13 +485,13 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
     let n = 0;
     el.innerHTML = `<div class="ls-lab">What if every run passed? Pick how many runs:</div><div class="ls-pick" role="group" aria-label="Runs, all passing">${RUNS.map((r) =>
       `<button type="button" data-n="${r}" aria-pressed="false">${r} of ${r}</button>`).join("")}</div><div class="su-out" id="su-out" aria-live="polite"></div>
-      <p class="su-rule"><b>Rule of three</b>: past 30 runs, n passes allow failures near 3 in n.</p>`;
+      <p class="su-rule"><b>Rule of three</b>: past 30 runs, after n passes the failure rate could still be near 3 in n.</p>`;
     const draw = () => {
       el.querySelectorAll("[data-n]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.n === n));
       const w = worst(n), in100 = Math.round(w * 100);
       el.querySelector("#su-out").innerHTML = n ? `<p class="su-big">After ${n} of ${n} passing runs, Penny could still fail it for up to <b>${in100} in 100</b> customers.</p>
         <div class="su-track" aria-hidden="true"><i style="width:${(w * 100).toFixed(1)}%"></i></div>
-        <p class="su-key">The worst rate ${n} clean runs can't rule out, 95% sure. Worked out, not measured.</p>` : "";
+        <p class="su-key">The worst failure rate that ${n} runs without a failure still allow, 95% sure. Calculated, not measured.</p>` : "";
     };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("[data-n]");
@@ -631,7 +631,7 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
           { kind: "click to explore", do: "Now tick the checks you'd use. Each one adds its line under <code>expect</code> in your case and shows whether it would catch Maya's early return.", html: `<div id="ft-x"></div>` },
           { kind: "on the site", do: `Now save one of your own: in <a href="/review">Review</a>, open a chat, press <b>Turn into an eval case</b> and save it.`, html: "", work: { day: 13 } }],
         mount: (el) => { start(el.querySelector("#ft-s")); expects(el.querySelector("#ft-x")); },
-        note: `<li>Keep only the messages that cause the bug. That makes it a <b>regression test</b>, red if that bug ever comes back.</li><li>A check must break on the bad reply and hold on a good one. Here both replies say “return”, and <code>tools_called</code> asks for the failure.</li>`,
+        note: `<li>Keep only the messages that cause the bug. That makes it a <b>regression test</b>, which goes red if that bug ever comes back.</li><li>A check must break on the bad reply and hold on a good one. Here both replies say “return”, and <code>tools_called</code> asks for the failure.</li>`,
         idea: "An eval case is the customer's messages up to the failure, plus what a good reply must do.",
         check: { q: "A teammate saves Penny's good reply to a chat, word for word, and the eval case passes only if a new reply matches it. What goes wrong?", options: ["Right replies change wording, so they fail", "Nothing: an exact match is the strictest check", "The case gets too long for the model to read"], answer: 0,
           miss: ["", "Too strict. A right reply in other words fails, and soon nobody trusts the case.", "The model never reads the case. Only its messages are sent, and the checks run on the reply."],
@@ -644,13 +644,13 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
         mount: (el) => redgreen(el.querySelector("#ft-rg")),
         idea: "Make the eval case fail on the bad version before you fix anything. Then fix, and watch it turn green.",
         check: { q: "Last week a teammate fixed how Penny quotes the return window, then wrote an eval case for it. It passes on today's prompt. What do you do before you trust it?", options: ["Run it on the prompt from before the fix", "Run it three more times on today's prompt", "Read its checks to make sure they fit the fix"], answer: 0,
-          miss: ["", "More runs show today's prompt passes. Only the old prompt can show the case would ever go red.", "Reading tells you what the checks say. Only a red run on the old prompt shows they catch the failure."],
-          why: "A case earns trust by going red once on the version it guards against. When the fix landed first, the prompt from before it is that version." } },
+          miss: ["", "More runs show today's prompt passes. Only the old prompt can show the case would ever go red.", "Reading tells you what the checks say. Only a failed (red) run on the old prompt shows that they catch the failure."],
+          why: "You can trust a case once it has failed on the version it guards against. If the fix came first, that version is the prompt from before the fix." } },
 
       { id: "run", short: "▶️ Flaky evals", title: "▶️ Flaky evals",
         body: () => `<p><span class="ls-from">You ran your eval case once on each prompt.</span> Maya won't be the only customer to send those messages to Friday's v2. Does one run on v2 tell you how all of them would go?</p>`,
         lab: { kind: "ask the model", live: true, do: "Press <b>Run 3 times on v2</b>: do all three runs agree?", html: `<div id="ft-r"></div><details class="ls-peek su-fold"><summary>How many passes are enough? The rule of three</summary><div id="su-r"></div></details>` },
-        note: `<li>The model picks each word by weighted chance, so the same eval case can pass one run and fail the next.</li><li>A failed run may be a picky check. If Penny slipped, it counts: a customer gets one run, so 1 of 3 is a fail.</li><li>Score each job apart: a total hides one that always fails.</li>`,
+        note: `<li>The model picks each word by weighted chance, so the same eval case can pass one run and fail the next.</li><li>A failed run may be a picky check. If Penny made a mistake, it counts: a customer gets one run, so 1 failure in 3 is a fail.</li><li>Score each job separately: a total can hide a job that always fails.</li>`,
         mount: (el) => { runner(el.querySelector("#ft-r")); sure(el.querySelector("#su-r")); },
         task: {
           goal: "Run your case on the “snappier” v2 prompt, still expecting that no return is started.",
@@ -662,10 +662,10 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
           hint: "It runs on v2. The checks come from “Anatomy of an eval”.",
           show: "Keep tools_not_called ticked in “Anatomy of an eval”, then press Run 3 times on v2.",
         },
-        idea: "One run proves little. A mixed result means the eval case is flaky, and 3 passes rule out only a common failure.",
-        check: { q: "On v2 your eval case passes two runs, then fails one: Penny started the return before a yes. You run it 3 more times, and all pass. Is it fixed?", options: ["Yes: the last three runs all passed", "No: a customer can still get that slip", "Yes: 5 of 6 passed, which is good enough"], answer: 1,
-          miss: ["Rerunning until it's green hides the slip. That run happened, and a customer could get it.", "", "A customer gets one run, not the best of six. One in six would see a return they never agreed to."],
-          why: "Each run is a fresh draw, so later passes don't cancel an earlier slip. It's fixed when every run passes, however many you add." },
+        idea: "One run proves little. A mixed result means the eval case is flaky, and 3 passes show only that the failure isn't common.",
+        check: { q: "On v2 your eval case passes two runs, then fails one: Penny started the return before a yes. You run it 3 more times, and all pass. Is it fixed?", options: ["Yes: the last three runs all passed", "No: a customer can still get that mistake", "Yes: 5 of 6 passed, which is good enough"], answer: 1,
+          miss: ["Rerunning until it passes hides the mistake. That run happened, and a customer could get it.", "", "A customer gets one run, not the best of six. One in six would see a return they never agreed to."],
+          why: "Each run is a new try, so later passes don't cancel an earlier mistake. It's fixed when every run passes, however many you add." },
         builders: {
           what: `Where an eval case lives: a few lines of YAML in <code>evals/cases.yaml</code>, and <code>evals/run_evals.py</code> runs them all. To turn a real failed chat into a case of your own, open <a href="/learn/prove#red">Unit 17, lesson 1: Regression test</a> (Advanced, for builders).`,
           html: `<div id="ft-w"></div>`,
@@ -691,31 +691,31 @@ p.gd-verdict { margin: 8px 0 6px; } .gd-out { display: inline-block; border-radi
         body: () => `<p>Your eval case from Maya's kettle chat now sits next to the ${SHIPPED} cases that ship with Penny. Together they are your <b>golden dataset</b>, in two lanes: cases that must stay green, and cases still climbing. You rerun it all before every change. Review marked four more chats from this week. Which ones earn a new case?</p>`,
         lab: { kind: "click to explore", do: "For each chat, ask two things: did Penny get it wrong, and would a case you already have fail on it? Open each chat and answer both.", html: `<div id="ft-g"></div>` },
         mount: (el) => golden(el.querySelector("#ft-g")),
-        note: `<li>Only Sam's mugs earned a case, and it starts in the climbing lane. A right answer or an outage isn't a case.</li><li>When a climbing case passes on every run, it joins the green lane, and a green case stays for good.</li><li>Seal a few cases and never tune the prompt on them, as in ${link(14, "Unit 14, lesson 1", "gate")}, so a pass isn't memorized.</li>`,
+        note: `<li>Only Sam's mugs earned a case, and it starts in the climbing lane. A right answer or an outage isn't a case.</li><li>When a climbing case passes on every run, it joins the green lane, and a green case stays for good.</li><li>Seal a few cases and never tune the prompt on them, as in ${link(14, "Unit 14, lesson 1", "gate")}, so a pass there is real.</li>`,
         idea: "A new failure joins the climbing lane; once it passes every run it moves to must stay green, which never drops an eval case.",
         check: { q: "Next week, Review marks a chat where Penny said a shipped order could still be canceled. Your set has no eval case about canceling. What do you do with the chat?", options: ["Make it a case, then fix the prompt", "Fix the prompt, and skip the case", "Wait to see if it happens again"], answer: 0,
           miss: ["", "The fix works today. Without a case, the next prompt change can bring it back and nothing fails.", "One customer already got a wrong answer. A case now means it can't come back unseen."],
-          why: "A failure no case catches yet earns one. Saved first, it goes red on today's prompt, then green once the fix lands." } },
+          why: "A failure that no case catches yet needs one. If you save it first, it fails on today's prompt, then passes after the fix." } },
     ],
     quiz: [
       { q: "A teammate changes one line about returns in Penny's prompt. All her evals take 20 minutes to run. Which ones do you run before it ships?", from: "what", options: ["All of them: the edit may change any reply", "Only the returns ones: nothing else changed", "None: one line is too small to break much"], answer: 0,
           miss: ["", "Only one line changed, but Penny reads the whole prompt every time. A line on returns can move her answer on shipping.", "Small edits break replies too, and a customer would be the one to find out."],
-        why: "You can't tell from an edit which replies it will move. Asking every question again after each change is how evals find the one you didn't expect." },
+        why: "You can't know from an edit which replies it will change. Asking every question again after each change is how evals find the one you didn't expect." },
       { q: "Jordan asks “Is shipping free on a $60 order?” Penny says yes, though it starts at $75. Jordan writes “Great, ordering now.” Where does the eval case end?", from: "draft", options: ["At the shipping question, the one Penny got wrong", "At “Great, ordering now”, so it holds the whole chat", "After Penny's yes, so the case keeps her reply"], answer: 0,
           miss: ["", "Too late. Her reply to “Great, ordering now” isn't where it went wrong.", "A case holds only the customer's messages. Its checks describe a good reply, and the bad one isn't kept."],
         why: "The case replays Jordan's first message, because that's where Penny answered wrong. The checks then look at her new reply to it." },
       { q: "A teammate edits the check on Jordan's $60 shipping eval case. Now it passes on today's prompt and on the old one, which told Jordan shipping was free. What happened?", from: "redgreen", options: ["The case can no longer catch the failure", "Both prompts now give Jordan the right answer", "The edit made the case steadier, so it passes"], answer: 0,
-          miss: ["", "The old prompt still tells Jordan shipping is free. Only the check changed, and it stopped noticing.", "Steady and blind look the same. A case that passes the broken prompt has stopped testing."],
+          miss: ["", "The old prompt still tells Jordan shipping is free. Only the check changed, and it stopped noticing.", "A steady case and a blind one look the same. A case that passes on the broken prompt has stopped testing."],
         why: "A case is worth keeping only while it tells the broken version from the good one. After any edit to its checks, run it on the broken one again." },
       { q: "Jordan's $60 shipping eval case fails 1 of 3 runs on v2. The failed reply says “orders of $75 and up ship free”, and the check wants the words “starts at $75”. What do you fix?", from: "run", options: ["The check: her reply was right", "The prompt: Penny slipped once", "Nothing: one fail in three is noise"], answer: 0,
-          miss: ["", "Read the reply first. It gives the right line in other words, so Penny didn't slip.", "Read it before you call it noise. Here it shows a check too picky to trust."],
+          miss: ["", "Read the reply first. It gives the right line in other words, so Penny made no mistake.", "Read it before you call it noise. Here it shows a check too picky to trust."],
         why: "Read a failed run before you change anything. A right reply that fails means the check is too picky, so loosen it to what must be true." },
       { q: "Sam's replayed eval case sends “Please cancel my mixer order”, then “Yes, cancel it.” On a new model, Penny's first reply asks when Sam placed the order. What does the replayed “Yes, cancel it.” do now?", from: "saved", options: ["Answers a question Penny never asked", "Tests whether the new model cancels right", "Ends the run: the case fails at reply 1"], answer: 0,
           miss: ["", "Its check still runs, but on a muddled chat: Penny asked for a date, and Sam said yes.", "A replay doesn't stop when a reply changes. It sends Sam's next message anyway, into a chat that went somewhere else."],
         why: "A replay sends the customer's words as they were. Once a reply changes, the next message can answer a question nobody asked, so read the chat before you trust its check." },
-      { q: "Review marks another chat where Penny told a customer a $60 order ships free, and Jordan's $60 shipping eval case already fails on today's prompt. Does the new chat need an eval case of its own?", from: "golden", options: ["No: Jordan's case already catches it", "Yes: every failed chat earns its own", "Not yet: rerun Jordan's case three times first"], answer: 0,
-          miss: ["", "Jordan's case already goes red on this failure. A second one would fail on the same thing and catch nothing new.", "Jordan's case is red on today's prompt already, so more runs tell you what you know. What's missing is the fix."],
-        why: "A chat earns a case when no case you have would fail on it. This failure already turns Jordan's case red, so fix the prompt and watch that case go green." },
+      { q: "Review marks another chat where Penny told a customer a $60 order ships free, and Jordan's $60 shipping eval case already fails on today's prompt. Does the new chat need an eval case of its own?", from: "golden", options: ["No: Jordan's case already catches it", "Yes: every failed chat needs its own", "Not yet: rerun Jordan's case three times first"], answer: 0,
+          miss: ["", "Jordan's case already fails on this mistake. A second case would fail on the same thing and catch nothing new.", "Jordan's case already fails on today's prompt, so more runs only tell you what you already know. What's missing is the fix."],
+        why: "A chat needs a case when no case you have would fail on it. This failure already turns Jordan's case red, so fix the prompt and watch that case go green." },
     ],
   });
 })();

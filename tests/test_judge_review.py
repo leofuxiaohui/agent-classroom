@@ -137,7 +137,7 @@ def test_break_the_judge_says_why_dev_and_test_are_apart():
     # kept apart, after the Try it, so the check (dev is for tuning, test is the exam) has its reason on the page.
     note = step("break")
     note = note[note.index("note:"):note.index("idea:")]
-    assert "<li>Tune on dev, never on test, since a rubric edited to pass test fits those replies, not new ones.</li>" in note
+    assert "<li>Tune on dev, never on test, because if you edit a rubric to pass test, it works for those replies but not for new ones.</li>" in note
     assert note.count("<li>") == 3
 
 
@@ -229,13 +229,13 @@ def test_rubric_note_teaches_what_its_check_asks():
     note = s[s.index("note:"):s.index("idea:")]
     assert "A new rule: " in s and "What goes in its row?" in s
     assert "Only the hazard reply needs a judge" in note and "examples on both sides" in note
-    assert "A score from 1 to 5 drifts more" in note and "check a pass or fail against their own verdict" in note
+    assert "A score from 1 to 5 changes more" in note and "compare a pass or fail with their own verdict" in note
 
 
 def test_final_check_asks_no_lesson_check_note_or_try_it_again():
     # 2026-12-06 second review (COURSE_SOP B3, D7): five of the six asked again: Beyond code checks' check (which rule
     # needs a judge), Score the judge's own result and a definition ("0 misses and 1 false alarm ... what does the false
-    # alarm mean?", with a typed 13), Break the judge's Note ("may be doing nothing, or these replies never test it"),
+    # alarm mean?", with a typed 13), Break the judge's Note ("may do nothing, or these replies never test it"),
     # Read the rubric's Note example (the 30-day window) and the cost Try it's own state (10%, add two judges).
     qs = [q for q, _, _, _ in quiz()]
     for old in ("best checked by an LLM judge", "What does the false alarm mean", "don't move", "returns are open for 30 days",

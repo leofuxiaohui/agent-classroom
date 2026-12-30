@@ -79,7 +79,7 @@
   // ---- 1c. guess what broke, right under the cut lines, then the traces: one series (the flag kind v2 brought in) and two of v2's flagged turns ----
   const GUESS = [
     { text: "Penny's tone gets colder: fewer friendly lines", why: "Shorter prompts can change the voice. But the cut line was about when to act, not how to sound." },
-    { text: "Penny gets slower: more steps to find the order", why: "Speed is easy to notice. But dropping a rule makes Penny do less, not more, and the dashboard's median says faster." },
+    { text: "Penny gets slower: more steps to find the order", why: "Speed is easy to notice. But removing a rule makes Penny do less, not more, and the dashboard's median says she got faster." },
     { text: "Penny starts a return the moment a customer asks about one", right: true, why: "The cut “wait for their yes” line made her ask first. Without it, a question about returns can look like an order to start one." },
   ];
   function guess(el) {
@@ -146,7 +146,7 @@
         <tr class="cs-gate"><td>Evals first</td><td>${GATE.cases} cases, 3 runs</td><td><b class="no">1 green case dropped</b></td></tr>
         ${STAGES.map((s, i) => `<tr${i > at ? ' class="ln-later"' : ""}><td>${esc(s.name)}</td><td>${i <= at ? s.chats.toLocaleString() : "·"}</td><td>${i <= at ? `<b class="${rule && s.flagged > rule ? "no" : "ok"}">${s.flagged.toFixed(1)}%</b>` : "·"}</td></tr>`).join("")}
         </tbody></table>
-        <p class="ls-note">Had you run the evals first, they would have stopped v2 here. On v1 the evals read ${GATE.green} green (pass every run) and ${GATE.climbing} climbing (not yet), and v2 turns your kettle case red. Friday's release skipped them, so the stages are your next net. The 5% stage shows v2's own rate from the pilot week; the other stages are made up.</p>
+        <p class="ls-note">Had you run the evals first, they would have stopped v2 here. On v1 the evals read ${GATE.green} green (pass every run) and ${GATE.climbing} climbing (not yet), and v2 turns your kettle case red. Friday's release skipped the evals, so the stages are your next safety check. The 5% stage shows v2's own rate from the pilot week; the other stages are made up.</p>
         <div class="cs-runs">${back || at === STAGES.length - 1 ? "" : `<button type="button" class="ls-btn${lead === "go" ? " main" : ""}" data-go>${started ? "Next stage" : "Start: v2 to your team"}</button>`}
           ${started && !back ? `<button type="button" class="ls-btn${lead === "back" ? " main" : ""}" data-back>Roll back to v1</button>` : ""}<button type="button" class="ls-btn" data-reset>Start over</button></div>
         <div aria-live="polite">${back ? `<p class="ok">✓ Back on v1. You changed one thing, the prompt's version, and only ${exposed().toLocaleString()} chats met v2, not ${STAGES.reduce((s, x) => s + x.chats, 0).toLocaleString()}.</p>`
@@ -275,7 +275,7 @@
           <p>Habit 2 is your kettle case (${link(10, "Unit 10, lesson 3", "redgreen")}). Run on Thursday, it would have caught v2. Habit 4 needs a <b>stop rule</b>, a number that means you roll back once v2 goes over it. Which number would you stop at?</p>`,
         lab: { kind: "step through", do: "Pick a stop rule, press Start, then Next stage until your rule says roll back.", html: `<div id="cs-stage"></div>` },
         mount: (el) => stages(el.querySelector("#cs-stage")),
-        note: `<li>One change at a time shows what moved the numbers; versions let Monitor compare them.</li><li>Write the stop rule before stage one: a bad number meets a decision you already made.</li><li>Every eval case you write joins your <b>golden dataset</b>: run the whole set on each change.</li>`,
+        note: `<li>One change at a time shows what moved the numbers; versions let Monitor compare them.</li><li>Write the stop rule before stage one, so when you see a bad number, you have already decided what to do.</li><li>Every eval case you write joins your <b>golden dataset</b>: run the whole set on each change.</li>`,
         task: {
           goal: "Roll v2 out with a stop rule, and roll back when it fires, before v2 reaches 25% of customers.",
           checks: [
@@ -288,7 +288,7 @@
         },
         idea: "Ship in small stages, with evals first (no green eval case lost, climbing up) and a stop rule written before you start.",
         check: { q: "On your next release the stop rule is 4%. The 5% stage shows 4.3%, and a teammate says to give it one more stage. What do you do?", options: ["Go on to 25%: 4.3% is close to the line", "Roll back to v1, as your rule says", "Raise the line to 5%, since it's near"], answer: 1,
-          miss: ["Close feels like noise. But the next stage is five times as many customers, and arguing the line now is what the rule was for.", "", "Moving the line to fit the number is the one thing a stop rule is there to stop."],
+          miss: ["Close feels like noise. But the next stage has five times as many customers, and you wrote the rule so you wouldn't argue about the limit now.", "", "A stop rule exists to stop exactly this: moving the line to fit the number."],
           why: "4.3% is over 4%. The rule is for this moment, when one more stage sounds reasonable." } },
 
       { id: "back", short: "↩️ Roll back", title: "↩️ Roll back",
@@ -300,7 +300,7 @@
           checks: [{ label: "rolled back to v1's text", ok: (e) => e.kind === "back" && e.rolled }],
           hint: "The Roll back button is under the chart.",
           show: "Press “Roll back to v1's text”: Sunday's dashed line appears, and v2's early returns stop there." },
-        note: `<li>You roll back first because the old text has a week of real customers behind it, and a fix written tonight has none.</li><li>Then the failure becomes an eval case in your golden dataset, so the fix runs against it before it ships.</li><li>That's the pilot done. Next: is she ready for every customer? (${link(14)})</li>`,
+        note: `<li>You roll back first because real customers used the old text for a week, and nobody has used a fix written tonight.</li><li>Then the failure becomes an eval case in your golden dataset, so the fix runs against it before it ships.</li><li>That's the pilot done. Next: is she ready for every customer? (${link(14)})</li>`,
         idea: "Roll back first, since the old text stops the harm at once, then add the failure to your golden dataset.",
         check: { q: "On Tuesday you switch Penny to a new model, and hand-offs double. A teammate wants an hour to patch the prompt. What first?", options: ["Give them the hour: a patch is faster than a rollback", "Switch back to the old model now, then look for why", "Add the patch and switch the old model back at once"], answer: 1,
           miss: ["An hour sounds short. But it's an hour of customers handed off, and the patch is an untested change on top.", "", "That's two changes at once: if hand-offs fall, you won't know which one did it."],
@@ -308,7 +308,7 @@
     ],
     quiz: [
       { q: "A teammate merges “Confirm the order and wait for a yes” and “Never promise a refund amount” into “Confirm orders; don't promise refunds.” What do you ask first?", from: "diff", options: ["What each old line made her do, and if the new one still says both", "Whether one line saves enough tokens to make the change worth it", "Whether the model reads one short line more reliably than two"], answer: 0,
-          miss: ["", "Tokens fall with any merge. The risk is a rule the new line no longer says, and tokens can't show that.", "Short lines can read clearly. But clear isn't the question: “wait for a yes” is gone from the new line."],
+          miss: ["", "Tokens fall with any merge. The risk is that the new line no longer says one of the rules, and token counts can't show that.", "Short lines can read clearly. But clear isn't the question: “wait for a yes” is gone from the new line."],
           why: "“Confirm orders” no longer says to wait for a yes: the same kind of cut v2 made." },
       { q: "The team tried v2 in a few chats of their own, and it looked fine. Why would your eval case still catch what they missed?", from: "release", options: ["It runs on a bigger model that notices more of the mistakes", "It sends the same words and checks the rule every time it runs", "It asks real customers, who say things the team never would"], answer: 1,
           miss: ["The case runs on the same model as Penny. What it adds is a fixed message and a rule that gets checked.", "", "An eval never meets a customer. It replays Maya's words and checks for the early return."],

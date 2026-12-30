@@ -151,7 +151,7 @@ def test_connect_retry_shows_a_beside_b_with_the_id_on_the_first_try():
     assert "<b>the request ID on the retry</b>" in block
     assert "POST /returns" not in block and "Idempotency-Key" not in block and "Give up" not in block, "plain words"
     step = js[js.index('{ id: "retry"'):js.index('{ id: "mcp"')]
-    assert "giving up would tell Riley there's no return" in step, "the Note keeps why giving up is wrong too"
+    assert "if the code gives up, Riley hears there's no return" in step, "the Note keeps why giving up is wrong too"
     assert step.count("ok: (e)") == 1 and 'e.seen.includes("again")' in step
 
 def test_connect_says_each_side_in_plain_words():

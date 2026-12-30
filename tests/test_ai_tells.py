@@ -47,7 +47,7 @@ def test_the_pattern_catches_each_kind(line):
 
 
 @pytest.mark.parametrize("line", [
-    "pastes the best parts into the request", "watch the slow end (p95), not only the middle",
+    "pastes the best parts into the request", "watch the slowest turns (p95), not only the middle",
     "Where's the fix?", "How does the second call know the result?", "ask if that's it.", "the secrets FAIL",
     "One more thing the model can act on.",
 ])

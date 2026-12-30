@@ -33,12 +33,13 @@
         <div class="st-head"><span class="st-n">1</span><h2>Documents</h2><span class="st-stat" id="s1stat"></span></div>
         <p class="st-why">What the model may answer from: the <a class="shop" href="/shop#help" target="_blank" rel="noopener" title="Its help center, in a new tab">help center ↗</a> of Copper Pot, a made-up kitchen store, or your own text.</p>
         <div class="tabs" role="tablist" aria-label="Documents"><button type="button" role="tab" id="tabCp" aria-selected="true" aria-controls="docsCp">Copper Pot help center</button><button type="button" role="tab" id="tabMine" aria-selected="false" aria-controls="docsMine">Paste your own</button></div>
-        <div id="docsCp" role="tabpanel" aria-labelledby="tabCp"><div class="arts fold" id="arts"></div><button type="button" class="btn small ghost more" id="moreArts">Show all articles</button></div>
+        <div id="docsCp" role="tabpanel" aria-labelledby="tabCp"><div class="ctl who"><span><span class="cl">Who's asking</span><span class="seg" id="whoSeg"><button type="button" data-v="riley">Riley, customer</button><button type="button" data-v="jordan">Jordan, business account</button></span></span></div><p class="note" id="whoNote"></p>
+          <div class="arts fold" id="arts"></div><button type="button" class="btn small ghost more" id="moreArts">Show all articles</button></div>
         <div id="docsMine" class="paste" role="tabpanel" aria-labelledby="tabMine" hidden>
           <label class="sr" for="mine">Your text</label>
           <textarea id="mine" maxlength="20000" placeholder="Paste a page of your own help docs, notes or policy. Lines that start with ## become chunk breaks."></textarea>
           <div class="row"><button class="btn small" type="button" id="useMine">Use this text</button><button class="btn small ghost" type="button" id="backCp">Back to Copper Pot</button></div>
-          <p class="note">Your text is cut and searched in your browser. To map it, its chunks go to our server to be embedded, and the chunks in the prompt go to the model when you press Send. Nothing is saved, but don't paste anything private.</p>
+          <p class="note">Your text is cut and searched in your browser. To map it, its chunks go to our server and an embedding model, and the chunks in the prompt go to the model when you press Send. Nothing is saved, but don't paste anything private.</p>
         </div>
         <p class="note" id="artsNote"></p>
         {CODE1}
@@ -73,7 +74,9 @@
         <div class="ctl">
           <span><span class="cl">Method</span><span class="seg" id="methSeg"><button type="button" data-v="keyword">Keyword</button><button type="button" data-v="meaning">Vector</button><button type="button" data-v="hybrid">Hybrid</button></span></span>
           <span><span class="cl">Top-k</span><span class="step" id="kStep"><button type="button" id="kDown" aria-label="Fewer chunks">−</button><output id="kOut">3</output><button type="button" id="kUp" aria-label="More chunks">+</button></span></span>
+          <label class="switch"><input type="checkbox" id="rerank">Rerank</label>
         </div>
+        <p class="note warn" id="rrNote" hidden></p>
         <p class="note warn" id="methNote" hidden></p>
         <p class="idle" id="s4idle" hidden></p>
         <ol class="hits" id="hits"></ol>
@@ -90,6 +93,20 @@
         <p class="idle" id="s5idle" hidden></p>
         <pre class="prompt" id="prompt"></pre>
         {CODE5}
+      </section>
+
+      <section class="stage card" id="evals">
+        <div class="st-head"><span class="st-n" aria-hidden="true">✓</span><h2>Evals</h2><span class="st-stat" id="evStat"></span></div>
+        <p class="st-why">One good answer proves little. So here are 68 questions, worded the way customers really talk, and for each one we know the right chunk. Is it in the top-k the model gets?</p>
+        <button class="btn small" type="button" id="evRun">Run the 68 tests</button>
+        <p class="note warn" id="evErr" hidden>The tests didn't load. Press the button to try again.</p>
+        <div id="evOut" hidden>
+          <div class="legend ev-key"><span><i class="y"></i>sent to the model</span><span><i class="n"></i>missed</span><span>one square is one question</span></div>
+          <div id="evRows"></div>
+          <div class="chips" id="evMiss"></div>
+          <p class="note" id="evNote"></p>
+        </div>
+        {CODE6}
       </section>
     </div>
   </div>

@@ -91,7 +91,7 @@ def test_fix_page_note_leaves_the_checks_answer_to_the_check():
 
 def test_fix_rules_note_labels_the_measured_numbers_as_ours():
     note = parts(lesson("fix", "rules"))["note"]
-    # the 8 cases a rule protects, guardrails off and on, once each (evals/results)
+    # the 8 cases that a rule protects, guardrails off and on, once each (evals/results)
     assert note.startswith("In our run on ") and "2 of 8 cases (25%)" in note and "8 of 8" in note
 
 

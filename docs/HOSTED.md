@@ -111,6 +111,7 @@ Set these in the host's secret settings (they're in `.env.example`):
 | `SITE_URL` | The public https address, no path. Canonical links, the sitemap, `llms.txt` and the Markdown copies start with it; unset, they take the address the proxy passes on, which can be an internal one. `scripts/doctor.py` warns when it's missing |
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | The model, as on a laptop |
 | `LLM_MODELS` | The model the Pick a model Run compares with (agentclassroom.dev: Luna answers, Haiku is compared) |
+| `RAG_EMBED_MODEL` | The embedding model for a typed question on the RAG simulator, asked through `LLM_BASE_URL`. Unset, it's `openai/text-embedding-3-small`; it must be able to give 384 numbers |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Section 5. Apply `agent/hosted.sql` to the project once |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Sign in with Google. The client's redirect is `<SITE_URL>/auth/google`; give the same client to Supabase's Google provider. The server trades Google's one-time code for the sign-in with the secret, so no token ever shows in an address (one did, and Chrome called the site dangerous) |
 | `EMAIL_SIGNIN=1` | Sign in with email too, once Supabase sends through your own SMTP (section above) |

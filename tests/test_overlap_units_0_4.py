@@ -110,7 +110,7 @@ def test_across_chats_links_its_try_its():
     # Try it 1 sorts into three piles; Try its 2 and 3 each name the pile they show at work.
     m = page("memory")
     assert 'do: "Sort six things Riley said in past chats into the three piles.", taskHere: true,' in m
-    assert "<b>Look it up</b>A system already keeps it, like orders. A copy goes stale." in m and "like the orders above" not in m
+    assert "<b>Look it up</b>A system already stores it, like orders. A copy gets out of date." in m and "like the orders above" not in m
     assert "Nothing came from memory." in m and 'do: "Here\'s the Look it up pile at work. Run the lookup a new chat makes.", html:' in m
     assert 'do: "Last, the Remember pile. Press all three chat buttons,' in m
 
@@ -156,7 +156,7 @@ def test_takeaway_part_lost_its_repeat(unit, sid, part, gone):
     ("prompt", "narrow", "note", "few-shot prompting"),
     ("memory", "across", "note", "a saved order status is wrong the day it changes"),
     ("knowledge", "misses", "note", "would find “send it back”"),
-    ("tools", "halves", "note", "whole pitch to the model"),  # Which tool? is part of A tool's two halves now
+    ("tools", "halves", "note", "only they tell the model why to pick it"),  # Which tool? is part of A tool's two halves now
     ("tools", "doer", "note", 'link(6, "Unit 6, lesson 4", "trick")'),
 ])
 def test_takeaway_part_says_why_or_where_else(unit, sid, part, has):
@@ -172,6 +172,14 @@ def test_reads_dont_give_the_answer_away():
     assert "what she must never do. To write them" not in plan, "the Read gave the check's answer"
     assert "write it down before she starts, so no one picks" not in field(lesson("plan", "number"), "body")
     assert "and they don't always" not in page("knowledge")
+
+
+def test_success_metric_check_has_one_answer_that_holds():
+    """All 5 people who answered it in a week missed it (2026-12-29): it asked what the agent "will learn to do", and
+    fixing problems faster is a fair guess. Now it asks what the number proves (COURSE_SOP D6)."""
+    st = lesson("plan", "number")
+    assert "learn to do?" not in st and "Fix problems faster than before" not in st
+    assert "What do you know for sure?" in st and '"More problems were fixed"' in st
 
 
 def test_memory_across_check_is_not_a_card_from_the_try_it():

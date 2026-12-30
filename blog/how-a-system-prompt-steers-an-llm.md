@@ -8,7 +8,7 @@ tldr: "An LLM writes one likely word at a time with weighted dice, and a system 
 dek: "A system prompt weights the dice, making a few answers likely and the rest rare, never impossible. One added line lifted a service agent's good answers to 'do you sell' from 2 of 10 runs to 10 of 10."
 kickers: ["01 / Weighted dice", "02 / What a prompt does", "03 / Examples", "04 / Prompt limits", "05 / Prompt templates", "06 / Measuring a change", "07 / Your prompt check"]
 date: 2026-12-06
-updated: 2026-12-15
+updated: 2026-12-29
 keywords: [system prompt, how system prompts work, few-shot prompting, why llm answers differ, prompt template]
 about: How system prompts work in LLM agents
 hero:
@@ -163,7 +163,7 @@ For why ten runs and not one, see [pass^k](/blog/pass-k-eval-reliability). Saved
 
 ## What should you check in your own prompt?
 
-Start from the job and the nevers (what the agent must never do) you wrote down first, in [how to write a spec for an AI agent](/blog/how-to-write-a-spec-for-an-ai-agent). Then sort each thing you need into the place that suits it, with Penny, our service agent, as the example:
+Start from the job and the limits (what the agent must never do) you wrote down first, in [how to write a spec for an AI agent](/blog/how-to-write-a-spec-for-an-ai-agent). Then sort each thing you need into the place that suits it, with Penny, our service agent, as the example:
 
 | You need | Where it goes | Penny's example |
 |---|---|---|

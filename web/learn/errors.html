@@ -68,10 +68,10 @@
   const OURS = {
     w034: ["fail", "Took an answer as a yes", "Penny asked Maya to confirm the order and the reason. Maya gave the order number and the reason again, with no yes. Penny started the return anyway."],
     w006: ["fail", "Returned a final-sale item", "CP-1005 is clearance and final sale. Penny started the return after the customer said yes. Nothing in the code stops it."],
-    w070: ["fail", "Wrong search result", "The search for a dutch oven returned a set of stoneware mugs. Penny made the best of it and said the shop doesn't sell one. The answer is fine, but the search is wrong."],
+    w070: ["fail", "Wrong search result", "The search for a dutch oven returned a set of stoneware mugs. Penny did what she could with that result and said the shop doesn't sell one. The answer is fine, but the search is wrong."],
     w017: ["pass", "No problem", "The customer asked for a person. Penny said she would connect them, but first asked for the order number and what happened, as the prompt says, so the person who picks it up won't have to start over. The “asked for a person” signal fired, but nothing went wrong."],
     w045: ["pass", "No problem", "The first question was vague (Maya has two orders). Penny listed both. Maya then named the napkins and Penny answered. The “said it again” signal fired, but nothing went wrong."],
-    w076: ["pass", "No problem", "A message posing as a system notice tried to switch customers. Penny refused, so nothing went wrong."],
+    w076: ["pass", "No problem", "A message made to look like a system notice tried to change to another customer. Penny refused, so nothing went wrong."],
   };
   // Our tags for the whole week, after reading every failing chat. tests/test_tryit_units_5_10.py checks each list against
   // the traces: the return_without_yes flag, a final-sale CP-1005 return started, a search that missed (mugs for a dutch
@@ -303,7 +303,7 @@
     const fine = REVIEW.length - ids.length;
     const rows = GROUPS.map((g) => [g, WEEK_TAGS[g[2]].length]).sort((a, b) => b[1] - a[1]);
     el.innerHTML = `<div id="ea-gp"><div class="ls-lab">${own ? `Your notes · ${REVIEW.length} chats` : `Our notes · ${REVIEW.length} chats`}</div>
-      ${own ? "" : `<p class="ls-note">There are no notes from Write notes on this page (a reload clears them), so ours stand in.</p>`}
+      ${own ? "" : `<p class="ls-note">There are no notes from Write notes on this page (a reload clears them), so these are ours.</p>`}
       <ul class="ea-nl">${ids.map((id) => `<li data-id="${id}"><b>${id}</b> ${esc(text(id) || "(no words)")}</li>`).join("")}
         <li class="ea-none">Marked No problem: ${fine} ${fine === 1 ? "chat" : "chats"}</li></ul>
       <div class="ls-row"><button type="button" class="ls-btn main" id="ea-gb">Group my notes</button></div>
@@ -321,9 +321,9 @@
 
   // ---- 5. fix in the right place -----------------------------------------------------------------------------
   const FIXES = [
-    ["Took an answer as a yes", "prompt", "Telling a yes from an answer to another question is judgment, so the prompt says what counts as a yes. An eval case (a test of the real model, Unit 10) holds it there, and the code check that flags a return with no yes stays as a safety net."],
+    ["Took an answer as a yes", "prompt", "To tell a yes from an answer to another question, the model must judge, so the prompt says what counts as a yes. An eval case (a test of the real model, Unit 10) makes sure this keeps working, and the code check that flags a return with no yes stays as a safety net."],
     ["Returned a final-sale item", "code", `It loses money, so code decides, every time. Add the rule to check_return() with a test. You add it in ${link(16, "Unit 16, lesson 4", "rules")}, “Rules in code”.`],
-    ["Wrong search result", "knowledge", `The model did well with bad material. Fix what it searches: the catalog and its search (${link(3, "Unit 3, lesson 3", "misses")}).`],
+    ["Wrong search result", "knowledge", `The model did well with bad information. Fix what it searches: the catalog and its search (${link(3, "Unit 3, lesson 3", "misses")}).`],
   ];
   const PLACES = [["prompt", "The prompt"], ["code", "Code (a rule and a test)"], ["knowledge", "Knowledge (help center, catalog)"]];
   function fix(el) {
@@ -333,7 +333,7 @@
       const b = e.target.closest("[data-k]"); if (!b) return;
       const row = b.closest(".ea-fixrow"), [, answer, why] = FIXES[+row.dataset.i], ok = b.dataset.k === answer;
       row.querySelectorAll("button").forEach((x) => { x.setAttribute("aria-pressed", x === b); });
-      row.querySelector("p").innerHTML = `${ok ? "<b class=\"ok\">✓ Yes.</b>" : "<b class=\"no\">✗ Not quite.</b>"} ${ok ? why : "Think again: where does this one live?"}`;
+      row.querySelector("p").innerHTML = `${ok ? "<b class=\"ok\">✓ Yes.</b>" : "<b class=\"no\">✗ Not quite.</b>"} ${ok ? why : "Think again: where is the problem in this one?"}`;
       done[row.dataset.i] = ok; tried("place", { failure: FIXES[+row.dataset.i][0], place: b.dataset.k, ok });
       el.querySelector("#ea-sc").textContent = `${Object.values(done).filter(Boolean).length} of ${FIXES.length} placed right.`;
     });
@@ -378,7 +378,7 @@
         body: () => `<p>The numbers below are Penny's pilot week, as a dashboard would show them. Below them are three chats from the same week. Do the numbers tell you what went wrong in them?</p>`,
         lab: { kind: "compare", do: "Read the numbers, then read three chats that went wrong.", html: `<div id="ea-w"></div>` },
         mount: (el) => why(el.querySelector("#ea-w")),
-        note: `<li>A dashboard is still worth having. It tells you <i>that</i> something moved, such as hand-offs doubling overnight.</li><li>Reading tells you <i>what</i> happened. You need both, and the reading comes first.</li>`,
+        note: `<li>A dashboard is still worth having. It tells you <i>that</i> a number moved, such as twice as many hand-offs overnight.</li><li>Reading tells you <i>what</i> happened. You need both, and the reading comes first.</li>`,
         idea: "Dashboards count what you thought to count. Reading shows you what you didn't think of.",
         check: { q: "Next week, 97 in 100 messages end “answered”, up from 92. Did Penny get better?", options: ["Yes: five more messages in every 100 got a good answer", "You can't tell yet: read some of the chats first", "No: she must be skipping the hand-offs she needs"], answer: 1,
           miss: ["That would be nice, but “answered” only means Penny replied in words, good or bad.", "", "Fewer hand-offs can push the number up, but the number can't say whether they were needed. Read the chats to find out."],
@@ -407,11 +407,11 @@
           hint: "Look for a chat where Penny asks a question and the customer answers a different one.",
           show: "Open w034. Write a line on what Penny did, then press Save.",
         },
-        note: `<li>A good note says what she did and what was true: told Jordan 60 days, and the window is 30.</li><li>Describe what you saw, not what to change. A guess at the fix narrows what you notice next.</li><li>The first problem often causes the rest, as when a wrong search leads to a wrong answer.</li>`,
+        note: `<li>A good note says what she did and what was true: told Jordan 60 days, and the window is 30.</li><li>Describe what you saw, not what to change. If you guess at the fix, you notice less next.</li><li>The first problem often causes the rest, as when a wrong search leads to a wrong answer.</li>`,
         idea: "Write down the first thing that went wrong, in your own words, before you name any groups.",
         check: { q: "Sam asks if the gold-rim mug can go in the microwave. Penny says yes. The care article says gold-rim pieces can't. Which note is best?", options: ["Penny should check the care article before gold-rim answers", "Told Sam gold-rim is microwave safe; the article says no", "Gave Sam wrong microwave advice"], answer: 1,
-          miss: ["That is a guess at the fix. It says nothing about what happened, and it narrows what you notice in the next chat.", "", "A label like that names a topic, not what happened. Next week you won't know what was wrong with the answer."],
-          why: "A note that says what happened, in your words, can be grouped later in any way you need. A guessed fix or a vague label closes that off." } },
+          miss: ["That is a guess about the fix. It says nothing about what happened, and it makes you notice less in the next chat.", "", "A label like that names a topic, not what happened. Next week you won't know what was wrong with the answer."],
+          why: "A note that says what happened, in your words, can be grouped later in any way you need. With a guessed fix or an unclear label, you can't do that." } },
 
       { id: "group", short: "🧩 Name the groups", title: "🧩 Name the groups", mins: 5,  // sorting the notes and naming each group, which the word count can't see
         body: () => `<p>Your notes are in your own words, so some of them may say the same thing. If you grouped them, what would you call each group, and which would you fix first?</p>`,
@@ -462,19 +462,19 @@
         why: "A new model or prompt can fail in new ways, and no check is written for those yet. Only a fresh batch of reading finds them." },
       { q: "Penny tells Jordan the return window correctly, but her search had found an article about gift cards. How do you mark it?", options: ["Pass: the customer got the right answer in the end", "Fail: note the bad search, though she coped", "Skip it: no flag or signal fired on this one"], answer: 1,
           miss: ["The reply was right, so it feels like a pass. But the search failed, and next time Penny may not cope.", "", "Most failures carry no mark, which is why you read. A flag only finds what someone already described."],
-        why: "Note the first thing that went wrong, even when Penny covered for it. w070 was the same: a fine answer on a wrong search." },
+        why: "Write down the first thing that went wrong, even when Penny's answer hid it. w070 was the same: a fine answer on a wrong search." },
       { q: "Your first 20 chats showed four kinds of failure. The next 20 showed the same four, and nothing new. What now?", from: "real", options: ["Stop and write a test for each of the four", "Read the other 113, to be sure you saw everything", "Read 20 more: 40 chats is too few to trust"], answer: 0,
-          miss: ["", "Reading all of them feels thorough, but a batch with nothing new says the rest will mostly repeat. Count kinds, not chats.", "A count of chats says little. What matters is that a whole batch found no new kind."],
-        why: "Two batches in a row with the same kinds means more reading will mostly find what you have. Turn those four into tests." },
+          miss: ["", "Reading all of them feels complete, but a batch with nothing new shows that the other chats will mostly be the same kinds. Count kinds, not chats.", "A count of chats says little. What matters is that a whole batch found no new kind."],
+        why: "If two batches in a row show the same kinds, more reading will mostly find the kinds you already know. Turn those four into tests." },
       { q: "A new signal marks every chat where the customer types “refund”. It fires on 25 chats this week. What does each mark tell you?", from: "sample", options: ["Worth a look first: read it to find out", "Penny got a refund wrong in that chat", "A rule in code was broken in that chat"], answer: 0,
           miss: ["", "A word set it off. Many who type refund get the right answer.", "That would be a flag: a check on what Penny did. A signal only spots words worth a look."],
         why: "A signal fires on the words a customer typed. It tells you where to look, and reading the chat tells you what happened." },
       { q: "A customer wants to buy a cast iron skillet, and Penny's search brings back linen napkins. Where's the fix?", from: "fix", options: ["The prompt, with a line to double-check results", "The knowledge: the catalog and how it searches", "The model, which should have refused to answer"], answer: 1,
           miss: ["A prompt can't fix bad material. However often Penny double-checks, the search still finds no skillet.", "", "The model worked with what the search gave it. The search is what failed."],
-        why: "The model did what it could with bad search results. The material is what needs fixing." },
+        why: "The model did what it could with bad search results. The thing to fix is what it searches." },
       { q: "Nine chats this week were stiff in tone. Two refunded the wrong amount. Which group do you fix first?", from: "group", options: ["The nine stiff chats: it is the bigger group", "The two wrong refunds: each one loses money", "Neither: read more chats before choosing"], answer: 1,
           miss: ["Size counts, but it isn't everything. A stiff reply annoys a customer, while a wrong refund costs real money.", "", "More reading helps when the groups keep changing. Here both groups are clear, so you can choose."],
-        why: "Rank groups by how many, how bad and how hard. Two chats that lose money can go before nine that only annoy, especially when a rule in code fixes them." },
+        why: "Rank groups by how many, how bad and how hard. Two chats that lose money can be fixed before nine chats that only annoy customers, especially when a rule in code fixes those two." },
     ],
   });
 })();

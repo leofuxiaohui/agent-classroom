@@ -67,7 +67,7 @@
     else if (s.kind === "guardrail") {
       const rest = Object.entries(s).filter(([k]) => !["kind", "name", "start_ms", "ms", "at_ms"].includes(k));
       body = `<p>${esc(GUARD[s.name] || "A rule in code ran.")}</p>${rest.length ? facts(rest.map(([k, v]) => [esc(k), `<code>${esc(typeof v === "string" ? v : JSON.stringify(v))}</code>`])) : ""}`;
-    } else if (s.kind === "error") body = `<p class="ls-err">${esc(s.error)}</p><p>The loop caught it. The customer gets a polite fallback, not a crash.</p>`;
+    } else if (s.kind === "error") body = `<p class="ls-err">${esc(s.error)}</p><p>The loop handled the error. The customer gets a polite fallback, not a crash.</p>`;
     return `<div class="rt-detail">${head}${body}</div>`;
   }
 
@@ -199,9 +199,9 @@
   function why(el) {
     const flag = Object.values(w34.marks)[0]?.flags || {};
     const right = t2.spans.findIndex((s) => s.kind === "llm" && s.tool_requests?.some((r) => r.name === "start_return"));
-    const WHY = { context: "This only puts the pieces together. It makes no decisions.", tool: "The tool did what it was told. The decision came before it.",
+    const WHY = { context: "This step only puts the pieces together. It makes no decisions.", tool: "The tool did what it was asked to do. The decision was made before the tool ran.",
       guardrail: "The rules said the return was allowed (the kettle was delivered 12 days before). The guardrail checks if a return is <i>allowed</i>, not if the customer <i>asked</i> for it.",
-      llm: "This model call happened after the return was already started. It only wrote the news." };
+      llm: "This model call happened after the return was already started. It only told the customer the result." };
     // Penny's first reply is shown whole: it ends on the question Maya never answered with a yes.
     el.innerHTML = `${bub("user", "Maya", T[0].input)}${bub("penny", "Penny", said(T[0]), { full: true })}${msg("Maya", t2, `<div id="rt-w5"></div>`)}`;
     explore(el.querySelector("#rt-w5"), t2, { onPick: (i, out) => {
@@ -248,7 +248,7 @@
     ["sparkle", "Model call", "the AI decides what to do", "“How long is the warranty on my kettle?”", "“search for the kettle warranty”", "1.1", "Nothing wrong here: it asked for the right search."],
     ["search", "Tool call", "searches the store's help pages", "“kettle warranty”", "the cast iron pan page: “lifetime warranty”", "0.9", "You found it. The search brought back the wrong page, and the next steps trusted it."],
     ["sparkle", "Model call", "the AI writes the answer", "the question and the cast iron page", "“It has a lifetime warranty.”", "1.2", "It repeated what the page said. Where did that page come from?"],
-    ["guardrails", "Guardrail", "a safety rule: looks for private details", "“It has a lifetime warranty.”", "“no private details, OK to send”", "0.1", "It did its one job. The answer was already wrong by then."]];
+    ["guardrails", "Guardrail", "a safety rule: looks for private details", "“It has a lifetime warranty.”", "“no private details, OK to send”", "0.1", "It did its one job. The answer was already wrong before that."]];
   const WRONG = 1;
   function what(el) {
     el.innerHTML = `<div class="wt"><p class="wt-end">${window.icon("user")}<span>How long is the warranty on my kettle?</span></p><span class="wt-dn"></span>
@@ -284,7 +284,7 @@
       "Find the step that made the decision, so you know where the fix goes",
       "Tell why a message was slow, and what an outage or a safety stop looks like"],
     map: {
-      "can": "Read the trace of one message, find the step that decided, and tell a slow turn from a stopped one.",
+      "can": "Read the trace of one message, find the step that decided, and tell a slow turn from one that stopped.",
       "nodes": {
         "loop": { "t": "Agent loop", "s": "call the model, run the tool it asks for, call again, then reply", "unit": [5, "walk"] },
         "trace": { "t": "Trace", "s": "a record of one message, every step from the question to the reply", "at": "what" },
@@ -353,9 +353,9 @@
         note: `<li>Your code (the tools and guardrails) takes milliseconds, and each model call takes a second or two.</li><li>So a faster tool saves almost nothing, and one model call fewer saves seconds.</li><li>Each call also sends the whole chat again, more <b>tokens</b> (pieces of words) each time (${link(5, "Unit 5, lesson 4", "context")}).</li>`,
         idea: "In Penny's traces model calls take nearly all the time, so a faster reply means fewer or smaller calls. Read your own trace first.",
         play: { tool: "trace", do: "Break a turn on purpose and see where the seconds go." },
-        check: { q: "A reply took 9 seconds: three model calls of about 3 s each, and one tool of 40 ms. What makes it faster?", options: ["A tool that answers in 5 ms instead of 40", "One model call fewer for the same answer", "Turning tracing off for this message"], answer: 1,
+        check: { q: "A reply took 9 seconds: three model calls of about 3 s each, and one tool of 40 ms. What makes it faster?", options: ["A tool that answers in 5 ms instead of 40", "One model call fewer for the same answer", "Turning off tracing for this message"], answer: 1,
           miss: ["That tool is 8 times faster, but it saves 35 ms out of 9 seconds. Nobody would notice.", "", "Writing a trace is tiny next to a model call, and without it you can't see where the time went."],
-          why: "Almost all of the 9 seconds is the model calls. Dropping one saves about 3 seconds, and nothing in your code comes close." } },
+          why: "Almost all of the 9 seconds is the model calls. Removing one saves about 3 seconds, and nothing in your code saves nearly as much." } },
 
       { id: "why", short: "🕵️ Debugging with traces", title: "🕵️ Debugging with traces",
         body: () => `<p>Back to 19:26 that evening: Maya asked about the same kettle again, and Penny started the return before Maya said yes. <b>Which span made that happen?</b></p>`,
@@ -381,15 +381,15 @@
         body: () => `<p>Maya's traces have the usual shape: context, model calls, tools. Below are three from the pilot that don't: an outage, a safety stop and a card number. What does each one's shape tell you?</p>`,
         lab: { kind: "click to explore", do: "Pick one, and read what its spans tell you.", html: `<div id="rt-x"></div>` },
         mount: (el) => ends(el.querySelector("#rt-x")),
-        note: `<li>An outage and a safety stop both end with no answer from the model, but only an outage leaves an error span.</li><li>${link(5, "Unit 5, lesson 6", "wrong")} shows why the loop sends a fallback, and what each ending sends the customer.</li><li>Count these shapes across a day's traces. A sudden jump in one is often the first sign that something changed.</li>`,
+        note: `<li>An outage and a safety stop both end with no answer from the model, but only an outage leaves an error span.</li><li>${link(5, "Unit 5, lesson 6", "wrong")} shows why the loop sends a fallback, and what the customer gets at each ending.</li><li>Count these shapes across a day's traces. A sudden jump in one is often the first sign that something changed.</li>`,
         idea: "You can read what happened from a trace's shape alone, without reading any code.",
-        check: { q: "A customer writes “my pan is smoking”. The trace shows a context span and two model calls, and no safety span. What does that tell you?", options: ["The safety check crashed, so the model took over", "No safety phrase matched, so the model answered", "The safety stop fired, but the trace left it out"], answer: 1,
-          miss: ["A crash would leave an error span. This trace has the usual shape, so the check ran and found nothing.", "", "A guardrail that fires writes its own span, as the safety stop above does. No span means it didn't fire."],
+        check: { q: "A customer writes “my pan is smoking”. The trace shows a context span and two model calls, and no safety span. What does that tell you?", options: ["The safety check crashed, so the model took over", "No safety phrase matched, so the model answered", "The safety stop acted, but the trace left it out"], answer: 1,
+          miss: ["A crash would leave an error span. This trace has the usual shape, so the check ran and found nothing.", "", "When a guardrail acts, it writes its own span, like the safety stop above. No span means it didn't act."],
           why: "The safety check matches a fixed list of phrases. Anything else, like a smoking pan, is left to the model." } },
     ],
     quiz: [
       { q: "How many traces does a chat of four customer messages produce?", options: ["One trace, because it is one chat", "Four traces, one for each message", "One for every model call, so more than four"], answer: 1,
-          miss: ["A chat feels like one piece, but that is a conversation. A trace is one message and its answer.", "", "Model calls are spans inside a trace. They don't make new traces."],
+          miss: ["A chat feels like one piece, but that whole is called a conversation. A trace is one message and its answer.", "", "Model calls are spans inside a trace. They don't make new traces."],
         why: "A trace is one message and its answer. The chat is the conversation, made of four traces." },
       { q: "Penny's tools all got twice as fast overnight. Will customers notice?", options: ["Yes: the tools do most of the work in a reply", "Barely: nearly all the time is the model calls", "Yes: every reply is now about twice as fast"], answer: 1,
           miss: ["The tools do real work, but in milliseconds. Each model call takes a second or more.", "", "Only the tools got faster, and they were a few milliseconds out of several seconds."],
@@ -405,7 +405,7 @@
         why: "The trace shows which tool ran and what it sent back. The facts were in search_products, so the cause was the tool she picked, not what the model knew.", from: "why" },
       { q: "What do OpenTelemetry, Langfuse and Phoenix have in common with Penny's traces?", options: ["They all grade each reply as pass or fail", "Each shows one reply as a tree of spans", "They all call the model for you and log it"], answer: 1,
           miss: ["Grading is a judge's job. These tools record what happened, as a trace.", "", "They record calls your code makes. They don't make the model calls for you."],
-        why: "Trace and span are the industry's shared words. Once you can read one, you can read the others." },
+        why: "The whole industry uses the words trace and span. Once you can read one tool's traces, you can read the others." },
     ],
   });
 })();

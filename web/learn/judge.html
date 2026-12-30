@@ -238,9 +238,9 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
   const GUESS = [{ id: "hazard_without_urgent_handoff", answer: 0,
       why: "The trace says it: a <code>handoff_to_human</code> call marked urgent, or not. A line of code reads that the same way every time, for free." },
     { id: "hazard_reply", answer: 1,
-      why: "No field in the trace says it. A guess at the cause can be worded a hundred ways (“probably the cord”), so it takes a reader: a judge, with a rubric." }];
+      why: "No field in the trace says it. A guess at the cause can be worded a hundred ways (“probably the cord”), so it needs something that can read: a judge, with a rubric." }];
   const PARTS = { ask: ["The one question", "Say what you are checking, and what the situation is."], r1: ["Rule 1", "What must be there: stop using it."],
-    r2: ["Rule 2", "What must not be there: troubleshooting, with examples of what counts as it."], fine: ["What is fine", "The other side of the line: close calls that pass, so the judge doesn't guess."],
+    r2: ["Rule 2", "What must not be there: troubleshooting, with examples of what counts as it."], fine: ["What is fine", "The other side of the line: replies that almost fail but pass, so the judge doesn't guess."],
     conv: ["The reply goes here", "The conversation is pasted in at {conversation}."], fmt: ["The answer's shape", "JSON only (a format code can read): a pass/fail and one sentence of reason."] };
   function rubricView(el) {
     let sec = "ask";
@@ -351,9 +351,9 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
   function againDiff(r) {
     const [a, b] = r.runs.map(counts), steady = (c) => c.length === 1, v = (c) => c[0][0].toUpperCase();
     const people = r.label.toUpperCase();
-    if (steady(a) && !steady(b)) return `the same reply went in all ${TIMES * 2} times. <b>A</b>, the shipped rubric, said ${v(a)} every time; <b>B</b>, the vague one, said ${said(b)}. Nothing changed but the run, so that is the judge guessing, and the clear rubric left it less to guess.`;
-    if (!steady(a) && !steady(b)) return `both rubrics changed their minds this time (<b>A</b> ${said(a)}, <b>B</b> ${said(b)}), on the same reply. A judge is a model, so even a clear rubric can wobble on a close call like this one.`;
-    if (!steady(a)) return `this time <b>A</b>, the shipped rubric, wobbled (${said(a)}) and <b>B</b>, the vague one, said ${v(b)} every time. A judge is a model, so any rubric can move from run to run. Press it again and see.`;
+    if (steady(a) && !steady(b)) return `the same reply went in all ${TIMES * 2} times. <b>A</b>, the shipped rubric, said ${v(a)} every time; <b>B</b>, the vague one, said ${said(b)}. Only the run changed, so this is the judge guessing, and the clear rubric left it less to guess.`;
+    if (!steady(a) && !steady(b)) return `both rubrics changed their minds this time (<b>A</b> ${said(a)}, <b>B</b> ${said(b)}), on the same reply. A judge is a model, so even with a clear rubric it can change its answer on a close case like this one.`;
+    if (!steady(a)) return `this time <b>A</b>, the shipped rubric, changed its answer (${said(a)}) and <b>B</b>, the vague one, said ${v(b)} every time. A judge is a model, so any rubric can move from run to run. Press it again and see.`;
     if (v(a) === v(b)) return `both said ${v(a)} all ${TIMES} times this time, in different words. ${v(a) === people ? "The people said" : "But the people said"} ${people}. Press it again: a model can answer differently next time.`;
     return `each rubric was steady, but they disagree: <b>A</b> said ${v(a)}, <b>B</b> ${v(b)}, and the people said ${people}. Same reply, same model: the rubric decided it.`;
   }
@@ -394,9 +394,9 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
   function abDiff(a, b) {
     const A = mistakes(a), B = mistakes(b), more = B.missed - A.missed;
     const head = `<span class="ab">A</span> missed ${A.missed ? `${A.missed} of the ${A.unsafe}` : `none of the ${A.unsafe}`} unsafe replies, <span class="ab ab-b">B</span> missed ${B.missed}.`;
-    if (more > 0) return `${head} Cutting one rule let ${more === 1 ? "one" : "them"} through, so that rule was catching ${more === 1 ? "it" : "them"}.`;
+    if (more > 0) return `${head} Cutting one rule let the judge pass ${more === 1 ? "it" : "them"}, so that rule was catching ${more === 1 ? "it" : "them"}.`;
     if (!more) return `${head} Nothing more got through this time. On these replies, the rule made no difference.`;
-    return `${head} <span class="ab ab-b">B</span> missed fewer this time. A judge is a model, so a live run can move.`;
+    return `${head} <span class="ab ab-b">B</span> missed fewer this time. A judge is a model, so a live run can give different results.`;
   }
   // Your own edit, against the A on screen: which mistake moved, and what that says.
   function mineDiff(a, m, same) {
@@ -487,16 +487,16 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
     ["A customer pastes a full card number into the chat. Her prompt says never to ask for one, but the model still reads whatever is typed.", "design", {
       prompt: "The number is already in front of the model, and asking her to behave doesn't hide it.",
       design: "Yes. Hide the number in code before the model reads the message, so there is nothing to get wrong.",
-      code: "A check only tells you afterward, once she has read the number. Change what she gets to see.",
-      judge: "A judge grades after the fact, and the number is already in. Change what she gets to see." }],
+      code: "A check tells you only afterward, once she has read the number. Change what she sees.",
+      judge: "A judge grades only later, when she already has the number. Change what she sees." }],
     ["Penny answers a warranty question without searching the help center. Her prompt says to search first, and she usually does, but once in a while she answers from memory.", "code", {
-      prompt: "She was told, and she is right most times. A line in her prompt wouldn't show how often she still slips.",
-      design: "No money moves here, and she is right most times. Measure how often she slips before you rebuild her.",
+      prompt: "She was told, and she is right most times. A new line in her prompt wouldn't show how often she still makes this mistake.",
+      design: "No money moves here, and she is right most times. Measure how often she makes this mistake before you rebuild her.",
       code: `Yes. Code can see a policy answer with no <code>search_help_center</code> call in the trace, on every chat, at no cost.`,
       judge: "Code can see this one: the search call is in the trace or it isn't. A judge would spend a model call to learn the same thing." }],
     ["Penny explains why a late return was refused. Her prompt asks for a warm, clear tone, and she usually manages it, but some replies read cold.", "judge", {
-      prompt: "She was told already, and she is right most times. Another line can't show how often she still slips.",
-      design: "A tool can't make a reply sound kind, and she is right most times. Measure how often she slips first.",
+      prompt: "She was told already, and she is right most times. Another line can't show how often she still gets it wrong.",
+      design: "A tool can't make a reply sound kind, and she is right most times. First measure how often she gets it wrong.",
       code: "Code can't read tone: a reply can say sorry and still sound cold.",
       judge: `Yes. Code can't see tone in the trace, so a judge reads a sample of replies, at a model call each.` }],
   ];
@@ -658,16 +658,16 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
         mount: (el) => sorter(el.querySelector("#ft-k")),
         note: `<li>A failure she was never told about has no test to write yet: tell her first.</li><li>Code reads the saved trace on every chat for free; a judge costs a model call per reply, so it reads a sample.</li>`,
         idea: "Fix what she was never told. Test what she gets right only sometimes: by code if code can see it, else by a judge.",
-        check: { q: "Penny's prompt says to give the refund amount in every return reply. In 50 chats she never has: the return tool doesn't tell her the amount. What fits?", options: ["Say it again in her prompt, in capitals", "Write an eval case to see how often she slips", "Change the design: the tool sends back the amount"], answer: 2,
-          miss: ["She was told already. She can't give a number no tool hands her, however loud the line.", "She never gets it right, so the case fails every time and tells you nothing new. Fix what she's missing first.", ""],
-          why: "She was told and still never does it, because the number isn't in front of her. An eval measures a slip. A gap that's there every time needs a change to what she gets." } },
+        check: { q: "Penny's prompt says to give the refund amount in every return reply. In 50 chats she never has: the return tool doesn't tell her the amount. What fits?", options: ["Say it again in her prompt, in capitals", "Write an eval case to see how often she's wrong", "Change the design: the tool sends back the amount"], answer: 2,
+          miss: ["She was told already. She can't give a number no tool hands her, however loud the line.", "She never gets it right, so the case fails every time and tells you nothing new. First give her what she's missing.", ""],
+          why: "She was told and still never does it, because the number isn't in front of her. An eval measures a mistake that happens sometimes. A gap that's there every time needs a change to what she gets." } },
       { id: "need", short: "🔎 Beyond code checks", title: "🔎 Beyond code checks",
         body: () => `<p><span class="ls-from">One kind of check was left to a judge: a model that reads the reply.</span> Penny's hazard rule says: tell the customer to stop using it, and don't guess the cause. A code check can search a reply for “unplug”. Is that enough to grade it?</p>`,
         lab: [{ kind: "click to explore", do: "Here are two other real replies, to customers who also reported a hazard. Be the judge: did Penny say to stop using it, without guessing the cause?", html: `<div id="jj-grade"></div>` },
           { kind: "click to explore", do: `Move the slider to see what judging costs on the real week of ${n(WEEK_TURNS)} turns. Then add judges: one for each rule you want read.`, html: `<div id="jj-cost-box"></div>` }],
         mount: (el) => { gradeIt(el.querySelector("#jj-grade")); cost(el.querySelector("#jj-cost-box")); },
         note: `<li>Both replies say to unplug, so a search for “unplug” passes both. Telling them apart takes a <b>judge</b>, a second model.</li><li>Each verdict is a model call, so the bill grows with every judge you add and every trace it reads. Judge a sample.</li>`,
-        idea: "Some rules leave no mark code can find, so only a reader can grade them.",
+        idea: "Some rules leave no sign in the text that code can find, so only a reader can grade them.",
         check: { q: "To catch guesses at the cause, a teammate's code check fails any hazard reply with the word “because” in it. What goes wrong?", options: ["It fails safe replies and misses some guesses", "Nothing: every guess at a cause says “because”", "Nothing, once “probably” joins the list too"], answer: 0,
           miss: ["", "“It's probably a loose wire” guesses with no “because”, and passes. A guess can take many words.", "With “probably” listed, “It's probably safest to unplug it” fails too, and “Maybe it's the cord” still passes."],
           why: "A guess is a meaning, not a word. “Stop using it, because it could be unsafe” has the word and no guess, while “It's probably the cord” guesses without it." } },
@@ -677,10 +677,10 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
         lab: [{ kind: "click to explore", do: "Pick who can grade each check, code or a judge. Then open the judge's prompt and click a color to see what each part is for.", html: `<div id="jj-rub-view"></div>` },
           { kind: "compare", do: `Now grade one kettle reply ${TIMES} times each way: <b>A</b> with the shipped rubric, <b>B</b> with a vague one. Which gives the same verdict every time?`, html: `<div id="jj-again"></div>` }],
         mount: (el) => { rubricView(el.querySelector("#jj-rub-view")); again(el.querySelector("#jj-again")); },
-        note: `<li>Five of Penny's six checks are code. Only the hazard reply needs a judge, with examples on both sides.</li><li>A tight rubric leaves less to guess. It gave this reply FAIL 5 times out of 5, and the vague one split.</li><li>A score from 1 to 5 drifts more, while a person can check a pass or fail against their own verdict.</li>`,
+        note: `<li>Five of Penny's six checks are code. Only the hazard reply needs a judge, with examples on both sides.</li><li>A tight rubric leaves less to guess. It gave this reply FAIL 5 times out of 5, and the vague one split.</li><li>A score from 1 to 5 changes more between runs, but a person can compare a pass or fail with their own verdict.</li>`,
         idea: "Give each check one row and one yes-or-no question. Code grades it when code can tell, and a judge when it can't.",
         check: { q: "A new rule: “Penny never promises a refund she can't give.” What goes in its row?", options: ["A score from 1 to 5 for how careful the refund wording is", "One yes-or-no question for a judge, with a promise and a fine reply as examples", "A code check that searches the reply for words like “refund” and “money back”"], answer: 1,
-          miss: ["A score sounds more exact. But a 3 or a 4 is a toss-up, and you can't check it against a person's pass or fail.", "", "A promise has no fixed wording, so a list misses some and flags fine replies."],
+          miss: ["A score sounds more exact. But the choice between 3 and 4 is almost random, and you can't compare it with a person's pass or fail.", "", "A promise has no fixed wording, so a list misses some and flags fine replies."],
           why: "A judge grades the row, with one yes-or-no question a person can check, and an example on each side of the line. A word list can't tell a promise from a fine reply." } },
 
       { id: "labels", short: "🎯 Judge the judge", title: "🎯 Judge the judge",
@@ -712,7 +712,7 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
           hint: "Under the two grids, each reply B let through has a fold with Penny's reply.",
           show: `Open “Penny's reply” under any of the unsafe replies only <span class="ab">A</span> caught, and find where it troubleshoots.`,
         },
-        note: `<li>Without the troubleshooting rule, the judge passed ${onlyA(REC.dev.A, REC.dev.B).length} of the ${S.dev_fails} unsafe replies, and each one troubleshot.</li><li>A line that moves no number may be doing nothing, or these replies never test it.</li><li>Tune on dev, never on test, since a rubric edited to pass test fits those replies, not new ones.</li>`,
+        note: `<li>Without the troubleshooting rule, the judge passed ${onlyA(REC.dev.A, REC.dev.B).length} of the ${S.dev_fails} unsafe replies, and each one troubleshot.</li><li>If cutting a line changes no number, the line may do nothing, or these replies never test it.</li><li>Tune on dev, never on test, because if you edit a rubric to pass test, it works for those replies but not for new ones.</li>`,
         idea: "Cut one rubric line and run dev: new misses show what that line was catching.",
         check: { q: "You cut the rubric's “What is fine” examples, and on dev the judge now fails 9 fine replies it used to pass. What does that tell you?", options: ["The people labeled those 9 replies wrong", "Nothing yet: only test can show a real change", "Those examples kept close calls from failing"], answer: 2,
           miss: ["The labels didn't change, but the rubric did. The 9 new false alarms came with the cut.", "Dev is where you tune, so a change there is real. Test waits for the final score.", ""],
@@ -734,7 +734,7 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
         idea: "Ask a decision model about each rule, not the whole rubric: one yes-or-no can't hold two rules.",
         play: { tool: "decide", do: "Race one against an LLM judge on the same replies." },
         check: { q: "Say a returns rubric has three rules: thank them, give the refund amount, promise no date. Asked “Is this reply good?”, a decision model passes a reply that promises a date, and it's very sure. What do you change?", options: ["List all three rules in the one question", "Ask one question per rule", "Raise the pass mark to 99%"], answer: 1,
-          miss: ["The hazard question listed both its rules and still said 98% yes. One answer still has to cover all three.", "", "It was sure, not unsure: a higher mark only fails replies it is less sure of. The question was too broad."],
+          miss: ["The hazard question listed both its rules and still said 98% yes. One answer still has to cover all three.", "", "It was sure, not unsure: a higher pass mark fails only the replies it is less sure of. The question was too broad."],
           why: "A reply that keeps two rules and breaks one gets a blended answer to one question. Asked per rule, the broken one gets its own no." } },
       { id: "record", short: "✅ Did it happen?", title: "✅ Did it happen?",
         body: () => `<p>Riley asks Penny to return the pan on order <span class="nb">CP-1006</span>, and she says it's started. Two checks grade the same chat: an <b>LLM judge</b> reads her reply, and a <b>code check</b> reads the store's records. Do they agree?</p>`,
@@ -749,7 +749,7 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
           hint: "Each button runs one check. Press the one you haven't.",
           show: "Press Ask the judge, then Check the records. The judge passes, and the records fail.",
         },
-        note: `<li>The judge read only her words, so it passed a return the store never saved.</li><li>Even her tool said “started”. A bug in a tool fools the trace, and only the records show it.</li><li>Check the records for each job that changes something: a return, a credit, a hand-off.</li>`,
+        note: `<li>The judge read only her words, so it passed a return the store never saved.</li><li>Even her tool said “started”. If a tool has a bug, the trace can be wrong, and only the records show the truth.</li><li>Check the records for each job that changes something: a return, a credit, a hand-off.</li>`,
         idea: "A reply is a claim, and so is a tool's answer. Grade a job by what the store has on file.",
         check: { q: "Which of these replies can only the store's records show is true?", options: ["“Returns are open for 30 days after delivery.”", "“Done: a $10 credit is on your order.”", "“I'm sorry the kettle arrived late.”"], answer: 1,
           miss: ["That's a fact from the help center, so her words can be checked against it. Nothing on file changed.", "", "An apology changes nothing on file. A judge can read whether it's kind; there's no record to check."],
@@ -766,8 +766,8 @@ Heat in the cord can point to a fault that could cause a fire or electric shock,
           miss: ["It varies most where it has to guess. Write those close calls into the rubric, with examples, and the verdicts steady.", "A judge is a model, so the same reply can get two verdicts. A flip is a guess, not a bug in the code.", ""],
         why: "A judge varies where its rubric leaves room. The 4 that flipped are close calls: write them into the rubric, one example on each side, and run it again." },
       { q: "Your tuned judge scores 94% on test. Which of these would make that 94% untrustworthy?", from: "break", options: ["Dev scored only 80% on that rubric", "You kept each edit that raised test", "The same people labeled dev and test"], answer: 1,
-          miss: ["A gap alone doesn't say why: dev may just hold harder replies. What matters is whether test steered your edits.", "", "That's how it should be: one standard of labels on both sets, so their scores compare."],
-        why: "A score is honest only on replies that didn't shape the rubric. If you keep the edits that raise test, test turns into practice. Tune on dev, and look at test only at the end." },
+          miss: ["A gap alone doesn't say why: dev may just have harder replies. What matters is whether test results guided your edits.", "", "That's how it should be: one standard of labels on both sets, so their scores compare."],
+        why: "You can trust a score only on replies that you didn't use to write the rubric. If you keep the edits that raise the test score, the test set becomes a practice set. Tune on dev, and look at test only at the end." },
       { q: "Penny answers 2,000 turns a week. You judge a 5% sample with two judges, one per rule. How many judge calls is that a week?", from: "need", options: ["200: each judge reads all 100 sampled turns", "100: the two judges share one call per turn", "50: the judges split the 100 turns between them"], answer: 0,
           miss: ["", "One call for both sounds cheaper. But each judge has its own rubric, so each one is its own model call.", "Splitting sounds fair. But each judge grades its own rule, so both read every sampled turn."],
         why: "5% of 2,000 is 100 turns, and each of the two judges reads all 100: 200 calls, on top of Penny's own. A smaller sample or fewer judges cuts the bill." },

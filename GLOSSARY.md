@@ -10,7 +10,7 @@ Plain meanings for the words in this workshop, in alphabetical order. Each says 
 | **A/B test** | Trying two versions on the same questions, or on two halves of the customers, and comparing the results, so you know which one the numbers favor (Unit 1). |
 | **Agent** | A model in a loop with tools. The model decides what to try next; the code runs it and decides what's allowed (Unit 5). |
 | **Agent framework** | A library that gives you an agent's parts ready-made: the loop, tools from functions, guardrails, tracing, hand-offs and memory. The OpenAI Agents SDK, LangGraph and Google ADK are three. Penny builds the same parts in plain Python, so you can read them (Unit 24). |
-| **Alert** | A line you draw before anything goes wrong, like "more than 2% model errors in a day". A day over the line shows on Monitor. The lines live in `evals/monitor.py` (Unit 12). |
+| **Alert** | A line you set before anything goes wrong, like "more than 2% model errors in a day". A day over the line shows on Monitor. The lines live in `evals/monitor.py` (Unit 12). |
 | **Alert fatigue** | When alerts fire so often that people stop reading them, and miss the one that matters. A few sharp lines beat many loose ones (Unit 12). |
 | **API** | A way for one program to ask another for something: it sends a request to an address and gets an answer back. Penny gets her replies through the model company's API. |
 | **BM25** | A classic keyword search: it ranks help-article chunks by the words they share with the question, weighted by how rare each word is. No AI involved (Unit 3). |

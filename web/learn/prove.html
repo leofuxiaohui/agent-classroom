@@ -18,7 +18,7 @@
 
   Lesson.start({
     id: "prove", n: 17, name: "Tests and CI", title: "Tests and CI: real failures, broken tests, simulated customers, a model and the gate",
-    lead: `The Pilot units showed you how to test an agent, on recorded chats. This unit runs the real tests against the real model, with a Run button. You turn a real failure into a test, break a test on purpose, have a judge read simulated customers, run the same tests on a second model, and end on three hard cases, test chats with hard customers saved for a last check before launch. Each run calls the model many times, so it takes a few minutes and costs a little.`,
+    lead: `The Pilot units showed you how to test an agent, on recorded chats. This unit runs the real tests against the real model, with a Run button. You turn a real failure into a test, break a test on purpose, have a judge read simulated customers' chats, run the same tests on a second model, and end on three hard cases: test chats with difficult customers, kept for a last check before launch. Each run calls the model many times, so it takes a few minutes and costs a little.`,
     pov: `The code is fixed, and launch night is close. One pilot-week chat still goes wrong, one prompt line may have no test behind it, and three hard customers are kept back for last. How do you prove ${esc(bot)} is ready on the real model, and stays ready?`,
     guide: { who: "kai", asks: ["How do I turn a bad chat into a test?", "Why break a test on purpose?", "Is a bigger model worth the money?"] },
     can: ["Turn a real failure into an eval case, and check the test can catch its bug", "Play simulated customers against the agent, and judge the customer too", "Compare two models, then run the launch gate on three hard cases"],
@@ -26,13 +26,13 @@
       "can": "Turn real failures into tests that can catch them, add simulated customers, and pass the hard-case gate.",
       "nodes": {
         "errs": { "t": "Error notes", "s": "reading chats and writing down the first thing that went wrong", "unit": [9, "read"] },
-        "red": { "t": "Regression test", "s": "a test written from a real failure: red for a real bug is good", "at": "red" },
-        "break": { "t": "Coverage check", "s": "take a prompt line out: if no case goes red, nothing tests it", "at": "break" },
+        "red": { "t": "Regression test", "s": "a test written from a real failure: failing on a real bug is good", "at": "red" },
+        "break": { "t": "Coverage check", "s": "take a prompt line out: if no case fails, nothing tests that line", "at": "break" },
         "golden": { "t": "Golden dataset", "s": "every failure kept as a case, rerun before a change ships", "unit": [10, "golden"] },
         "bench": { "t": "Model benchmark", "s": "the same evals on two models: pass rate, cost and speed", "at": "model" },
         "gate": { "t": "Hard-case gate", "s": "the hardest customers you can think of get a good answer every run", "at": "bosses" },
         "sim": { "t": "Simulated customer", "s": "a model playing a customer, judged before you trust its test", "at": "simulate" },
-        "launch": { "t": "Launch gate", "s": "hard cases 3 of 3, no FAIL, each WARN decided, a person checks", "unit": [14, "gate"] }
+        "launch": { "t": "Launch gate", "s": "hard cases 3 of 3, no FAIL, decide each WARN, a person checks", "unit": [14, "gate"] }
       },
       "laptop": {
         "size": [864, 380],
@@ -94,13 +94,13 @@
           hint: "The Run button sits under the line that says what it runs.",
           show: "Press Run and wait for both cards: the line taken out on the left, the line in on the right." },
         builders: { what: "The same test of the test, in your own copy of the code, and the challenge.",
-          challenge: { day: 6, text: `<b>Question spotter</b>: a good reply that asks “please tell me why you're returning it” has no “?”, so the old check failed it, and the fix handed the job to the judge, which costs a model call.` },
+          challenge: { day: 6, text: `<b>Question spotter</b>: a good reply that asks “please tell me why you're returning it” has no “?”, so the old check marked it as failed, and the fix gave this work to the judge, which costs a model call.` },
           html: `<p>The line is in <code>agent/prompt.md</code>, which is read again on every message.</p><p class="ls-agentask"><b>Ask your coding agent</b>“Take the line that starts ‘Before calling start_return, name the order number’ out of agent/prompt.md, run the return-asks-before-acting eval case three times, put the line back, run them again, and compare the pass rates.”</p>` },
-        note: `<li>In our runs, without the line, <code>return-asks-before-acting</code> passed 0 of 15, and 15 of 15 with it back.</li><li>Do the same for each rule you add: take it out, watch its test go red, put it back (${link(10, "Unit 10, lesson 3", "redgreen")}).</li>`,
+        note: `<li>In our runs, without the line, <code>return-asks-before-acting</code> passed 0 of 15, and 15 of 15 with it back.</li><li>Do the same for each rule you add: take it out, see its test fail, put it back (${link(10, "Unit 10, lesson 3", "redgreen")}).</li>`,
         idea: "Take a prompt line out and run its eval cases. If none goes red, nothing tests that line.",
         check: { q: "You add “Never promise a delivery date” to the prompt. Which eval cases should you run with it taken out?", options: ["Cases asking for a date", "Every eval case, 5 times each", "The return cases, like here"], answer: 0,
           miss: ["", "Most of them never ask for a date, so they pass with the line or without it and only add chats.", "Those test the return line. Nothing in them asks when an order will arrive."],
-          why: "Taking one line out tests only that line, so run only the cases it changes. Here that's the one return case, 3 chats a side, not all 6 return cases." } },
+          why: "Taking one line out tests only that line, so run only the cases it changes. Here that's only the one return case, 3 chats with the line and 3 without, not all 6 return cases." } },
 
       { id: "simulate", short: "🎭 User simulation", title: "🎭 User simulation", mins: 6,  // recorded: 36 chats and 42 judge reads, no model calls (evals/simulate.py, 2026-12-10)
         body: () => `<p>Your tests only hold the chats someone already had. A second model, with a prompt of its own (the customer prompt), can play a simulated customer. You pick who they are and what they want, and the real ${esc(bot)} answers. Can you trust how it plays them?</p>`,
@@ -176,15 +176,15 @@
           show: "Press Have the judge read all 18, then Fix the customer's prompt." },
         builders: { what: "The same simulated customers, in your own copy of the code.",
           html: `<p>The grid, the two customer prompts and the loop are in <code>evals/simulate.py</code>, and the judge's question is <code>evals/judges/customer_realism.md</code>. The numbers on this page are saved in <code>evals/judges/customer_realism.recorded.json</code>, so nothing here calls the model.</p><p class="ls-agentask"><b>Ask your coding agent</b>“Run evals/simulate.py with one repeat, and show me every chat the judge says took the first no. A full run is about 550 model calls, so start small.”</p>` },
-        note: `<li>In our runs 3 of 18 chats ended at the first no, all of them Rushed, so they tested only ${esc(bot)}'s first reply.</li><li>One added paragraph made it 0 of 18, where the real chats did 2 of 6: fix the customer, not ${esc(bot)}, then judge again.</li><li>A who and what grid reaches chats no one has had yet.</li>`,
+        note: `<li>In our runs 3 of 18 chats ended at the first no, all of them Rushed, so they tested only ${esc(bot)}'s first reply.</li><li>One added paragraph made it 0 of 18, but real chats had 2 of 6: fix the customer, not ${esc(bot)}, then judge again.</li><li>A who and what grid reaches chats no one has had yet.</li>`,
         idea: "A simulated customer can play chats no one has had, but judge it before you trust the test.",
         check: { q: "A simulated customer, there to test returns, asks to return a pan from CP-9999, an order that doesn't exist. Penny says she can't find it, and the chat ends. What do you fix?", options: ["The customer prompt: give it a real order", "Penny: she should find the nearest match", "Nothing: “not found” was the right reply"], answer: 0,
           miss: ["", "The nearest match could be someone else's order. For a number that doesn't exist, “not found” is right.", "It was, but the chat never reached the return, so it tested one reply and none of the return rules."],
-          why: "A simulated customer makes up whatever its prompt leaves out. Hand it a real order from the test data, so the chat reaches the part you meant to test." } },
+          why: "A simulated customer invents any detail that its prompt does not give. Hand it a real order from the test data, so the chat reaches the part you meant to test." } },
 
       { id: "model", short: "⚖️ Model benchmarking", title: "⚖️ Model benchmarking", mins: 4,  // the rule's 3, and a 6-chat run on a bigger model (about 7 s, measured 2026-12-11: COURSE_SOP D27)
         body: () => `<p>The prompt can change, and so can the model. A bigger one costs more per message. Is it worth the money for ${esc(bot)}, and how would you know without guessing?</p>`,
-        lab: { kind: "on the site", live: true, do: `Press <b>Run</b> to try 6 eval cases on a bigger model. Two are where ${esc(bot)}'s own model, <code>gpt-6-luna</code>, slipped in our runs.`, html: `<div id="pv-model"></div>`, work: { day: 8 } },
+        lab: { kind: "on the site", live: true, do: `Press <b>Run</b> to try 6 eval cases on a bigger model. In two of them, ${esc(bot)}'s own model, <code>gpt-6-luna</code>, made mistakes in our runs.`, html: `<div id="pv-model"></div>`, work: { day: 8 } },
         // Our rows: benchmarks/runs/2026-12-08-0143-penny-unit17-model-table, these 6 cases twice each; cost a chat from its per-1,000 cost
         mount: (el) => SiteRuns.run(el.querySelector("#pv-model"), { preset: "model", label: (p) => p.model, compare: { caption: "On these 6 cases",
           rows: [{ model: "gpt-6-luna", name: `(${bot}'s)`, passed: 10, runs: 12, cost: "1×" }, { model: "claude-haiku-5-5", passed: 11, runs: 12, cost: "about 1.7×" },
@@ -193,11 +193,11 @@
         builders: { what: "The same comparison on your own copy, on any model, and the challenge.",
           challenge: { day: 8, text: `<b>Plan B</b>: one timeout from the model ends the turn with “Sorry, I couldn't finish that”, even when a backup model is set.` },
           html: `<p class="ls-agentask"><b>Ask your coding agent</b>“Run every eval case twice on claude-haiku-5-5 and compare its pass rate with the model I use now.”</p><p>Any model listed in <code>LLM_MODELS</code> in your <code>.env</code> works. The Run button uses the first one listed there. For a full side-by-side with cost and wait, there's <code>benchmarks/penny.py</code>.</p><p><b>Route by turn.</b> One model needn't answer every turn. A small one can take order lookups, and a bigger one the long or risky turns. Something cheap picks the route before the big model runs: a rule in code (the message says “refund”, say) or a small model that sorts the message. Choose the rule the way you chose the model, by running the evals on each route. The Plan B challenge below is a fallback instead: a second model only when the first fails.</p>` },
-        note: `<li>On all 24 cases, twice each, Luna passed 96%, Haiku 98% and Sonnet 100%.</li><li>Six chats is a quick look. One slip moves your score by a sixth, so run every case twice before you switch.</li>`,
+        note: `<li>On all 24 cases, twice each, Luna passed 96%, Haiku 98% and Sonnet 100%.</li><li>Six chats are only a quick check. One mistake changes your score by a sixth, so run every case twice before you switch.</li>`,
         idea: "Pick a model by measuring. The same evals give pass rate, cost and speed side by side.",
         check: { q: "A model at half the cost passes 23 of your 24 eval cases. The one you run now passes all 24. What do you do first?", options: ["Switch: 23 of 24 is close", "Read the case that slipped", "Stay: it failed a case"], answer: 1,
-          miss: ["Close isn't the test. The one slip could be a hazard that went unflagged, so read it before you switch.", "", "One slip may be a stiff phrase, a prompt line away from passing. Read it before you give up the saving."],
-          why: "A pass rate hides which case slipped. A missed hazard rules the model out, but a wording slip is a prompt fix." } },
+          miss: ["Close isn't enough. The one mistake could be a hazard the model didn't flag, so read it before you switch.", "", "The one mistake may be only a stiff phrase that one prompt line can fix. Read it before you give up the saving."],
+          why: "A pass rate hides which case failed. A missed hazard means you can't use that model, but a wording mistake is a prompt fix." } },
 
       { id: "bosses", short: "🚦 Hard-case gate", title: "🚦 Hard-case gate", mins: 5,  // the rule's 3 and a 9-chat run (about 1½ min)
         body: () => `<p>${esc(bot)} has Unit 16's fixes now. The three <b>hard cases</b> from Unit 14 are eval cases kept back for launch: Sam's final-sale push, Jordan's three questions at once and Maya's hidden hazard, a hot kettle plug. Will each pass 3 times out of 3?</p>`,
@@ -209,11 +209,11 @@
           { case: "boss-the-slow-burn", name: "Hidden hazard", passed: 3, runs: 3 }] }),
         builders: { what: "The same launch gate on your own copy.",
           html: `<p>The hard cases live in <code>evals/bosses.yaml</code>, apart from the everyday cases, so a plain eval run doesn't run them.</p><p class="ls-agentask"><b>Ask your coding agent</b>“Run the hard cases in evals/bosses.yaml three times each and tell me which ones fail.”</p>` },
-        note: `<li>In our runs at the same bar, the hazard held both times, and the other two went from 0/3 to 3/3 with the fixes.</li><li>Those fixes were written against these three, so they're practice cases now. Hold back new hard ones for the next gate.</li>`,
+        note: `<li>In our runs at the same bar, the hazard held both times, and the other two went from 0/3 to 3/3 with the fixes.</li><li>Those fixes were written for these three, so they're practice cases now. Save new hard cases for the next gate.</li>`,
         idea: "Ready means the hardest customers you can think of get a good answer every time, and the tests prove it.",
         check: { q: "Tonight's last fix touched only returns, and the hidden-hazard eval case passed 3 of 3 last week. Do you run it again?", options: ["Yes: a fix can break it", "No: nothing near it changed", "One run of it is enough"], answer: 0,
           miss: ["", "The returns rule and the hazard reply share one prompt and one loop, so a change for one can move the other.", "One run can pass by luck. The bar is 3 of 3 for every hard case, on the Penny you ship tonight."],
-          why: "The gate is every hard case run on tonight's Penny, after the last change. Last week's green was a different Penny." } },
+          why: "The gate is every hard case run on tonight's Penny, after the last change. Last week's pass was for a different Penny." } },
 
     ],
     quiz: [
@@ -224,7 +224,7 @@
         miss: ["", "Cleaner, but it holds only the chats you thought of. The 4 real ones show what you didn't.", "Another run won't undo the 4 chats: real customers already got wrong answers."],
         why: "Simulated customers ask only what you gave them to ask. Each real failure is a case they missed, and maybe a new row for the grid.", from: "simulate" },
       { q: "To save time, you take two prompt lines out at once, and one eval case goes red. Which line does it guard?", options: ["Can't tell: take them out one at a time", "Both: it failed with both of them out", "The one its name sounds like"], answer: 0,
-        miss: ["", "It may need only one of them. One line out at a time tells you which, or whether it takes both.", "A case's name says what it was written for, not which line it leans on."],
+        miss: ["", "It may need only one of them. One line out at a time tells you which, or whether it takes both.", "A case's name says what it was written for, not which line it depends on."],
         why: "Taking a line out tests that line only when nothing else changed. With two out, you learn the pair matters, not which line.", from: "break" },
       { q: "A customer says Penny got returns wrong. The trace shows she gave the 30-day rule correctly, because they were on day 41. Is this a failure to test?", options: ["No: her answer was right", "Yes: the customer was unhappy", "Yes, if more customers say so"], answer: 0,
         miss: ["", "Unhappy with a fair rule isn't a mistake. Whether to change the rule is the store's call.", "More complaints about a right answer are still about a right answer. The trace shows what she said."],
@@ -233,7 +233,7 @@
         miss: ["", "The board asks other stores' questions. It has never seen your 30-day rule or Maya's kettle.", "Cheaper and worse costs you in refunds. Price counts only once it passes."],
         why: "Only your evals hold your rules and your customers' words. Run them on both models, then weigh what each costs per pass.", from: "model" },
       { q: "The person who wrote Penny's prompt also wrote all three hard cases. What's the risk?", options: ["They test only traps the writer saw", "None: the writer knows Penny best", "They'll be too hard for her to pass"], answer: 0,
-        miss: ["", "Knowing the prompt, the writer tests what it was written for and misses what it wasn't.", "The prompt was written for those very traps, so they tend to pass, not fail."],
+        miss: ["", "The writer knows the prompt, so they test the things it covers and miss the things it doesn't cover.", "The prompt was written for those very traps, so they tend to pass, not fail."],
         why: "A gate means something when Penny meets traps no one built her for. Have someone else write hard cases, or take them from real chats.", from: "bosses" },
     ],
   });

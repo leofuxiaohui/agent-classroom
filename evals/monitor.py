@@ -7,7 +7,7 @@ free online marks (evals/online.py). Nothing calls the model. Three kinds of num
   cost     what does it spend?        tokens per turn, and dollars if you set LLM_PRICE_IN / LLM_PRICE_OUT
   quality  is it doing the job?       code-check flags, hand-offs, customers asking for a person or repeating
 
-An alert is a line you draw before anything goes wrong ("more than 2% errors in a day"). When a day crosses
+An alert is a line you set before anything goes wrong ("more than 2% errors in a day"). When a day crosses
 it, Monitor says so. The lines below are a starting point: move them once you know what normal looks like.
 """
 import os

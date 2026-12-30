@@ -4,16 +4,19 @@ generation work one step at a time on Copper Pot's help center or on text they p
 The page (web/tools/rag.html, rag.js, rag.css) cuts the articles and runs keyword search in the browser, from
 web/tools/rag_data.json (built by scripts/build_rag_data.py). That file holds the sample questions' embeddings, and
 their answers are recorded (web/tools/rag_answers.json, scripts/record_rag_answers.py), so the samples cost nothing.
-This module serves the page and three small endpoints: how many live answers the visitor has left, an embedding for a
-typed question or pasted text, and a live answer, which the hosted site caps at guardrails.RAG_RUNS_DAY a day.
+This module serves the page and four small endpoints: how many live answers the visitor has left, an embedding for a
+typed question or pasted text, a live reranking, and a live answer. The last two share one cap on the hosted site,
+guardrails.RAG_RUNS_DAY a day.
 
 The search and the prompt here are the browser's, line for line: the recorder uses them, and the tests check that they
 pick the chunks the recorded answers name.
 """
+import base64
 import hashlib
 import html
 import json
 import math
+import os
 import re
 import threading
 from collections import OrderedDict
@@ -43,6 +46,13 @@ RULES_OFF = ("You answer questions for Copper Pot, a home and kitchen store.\n"
 NO_SEARCH = "You answer questions for Copper Pot, a home and kitchen store.\nKeep it short."
 DEPTH, RRF_K = 20, 60  # hybrid search: each list's top 20, merged by reciprocal rank fusion, as agent/vectors.py does
 MAX_K, MAX_Q = 5, 200
+# Reranking: a model reads the question with search's DEPTH best chunks and names the RERANK_KEEP that answer it best;
+# the rest keep their order behind them. It reads the start of each chunk, RERANK_CHARS characters.
+RERANK_KEEP, RERANK_CHARS = 3, 500
+RERANK = (f"You rank help articles for a customer's question. Reply with the numbers of the {RERANK_KEEP} that best answer it, "
+          "best first, like: 4, 1, 7")
+# Who's asking. Everyone searches the public articles; Jordan, signed in with a business account, searches the private one too.
+WHO = ("riley", "jordan")
 MAX_PART = 3000        # characters in one pasted chunk sent for an answer (the page clips a longer one)
 MAX_TEXTS, MAX_TEXT_CHARS = 500, 60_000  # pasted chunks to embed at once (20,000 characters cut in 20s with overlap)
 
@@ -66,7 +76,7 @@ def words(body: str) -> list[str]:
 
 @lru_cache(maxsize=4)
 def _words(mtime: float) -> list[list[str]]:
-    return [words(a["body"]) for a in data()["articles"]]
+    return [words(a["body"]) for a in articles()]
 
 
 def cut_of(cut_id: str) -> dict | None:
@@ -78,13 +88,25 @@ def chunk_text(cut_id: str, c: dict) -> str:
 
 
 def chunk_label(cut_id: str, c: dict) -> str:
-    title = data()["articles"][c["a"]]["title"]
+    title = articles()[c["a"]]["title"]
     return f"{title} › {c['section']}" if cut_id == "heading" else f"{title} (words {c['s'] + 1}–{c['e']})"
+
+
+def pool(cut_id: str, who: str = "riley") -> list[dict]:
+    """The chunks this person's search may find: the public ones, then, for Jordan alone, the private article's. The code
+    decides it before any search runs, so the model never sees a chunk this person may not read."""
+    chunks = cut_of(cut_id)["chunks"]
+    return chunks + data()["private"]["cuts"][cut_id]["chunks"] if who == "jordan" else chunks
+
+
+def articles() -> list[dict]:
+    """The public articles, then the private one: a chunk's "a" is its place in this list."""
+    return data()["articles"] + [data()["private"]["article"]]
 
 
 def embed_text(cut_id: str, c: dict) -> str:
     """What the embedding model reads for a chunk: its article's title (and heading), then its words."""
-    title = data()["articles"][c["a"]]["title"]
+    title = articles()[c["a"]]["title"]
     return f"{title}. {c['section']}. {c['text']}" if cut_id == "heading" else f"{title}. {chunk_text(cut_id, c)}"
 
 
@@ -115,22 +137,61 @@ def bm25(docs: list[list[str]], q: str) -> list[tuple[float, int]]:
     return sorted(out, reverse=True)
 
 
-def ranked(qi: int, cut_id: str, method: str) -> list[int]:
-    """The chunks a sample question finds, best first, by keyword, meaning or hybrid search."""
-    cut, arts = cut_of(cut_id), data()["articles"]
-    docs = [tokenize(f"{arts[c['a']]['title']} {c['section']} {c['text']}" if cut_id == "heading"
-                     else f"{arts[c['a']]['title']} {chunk_text(cut_id, c)}") for c in cut["chunks"]]
-    kw = [i for _, i in bm25(docs, data()["questions"][qi])]
-    vec = [i for _, i in sorted(((s, i) for i, s in enumerate(cut["sim"][qi])), reverse=True)]
-    if method == "keyword":
-        return kw
-    if method == "meaning":
-        return vec
+def fuse(kw: list[int], vec: list[int]) -> list[int]:
+    """Hybrid: each list's top DEPTH, merged by reciprocal rank fusion. A tie keeps the order the lists were read in,
+    keyword first, as agent/vectors.py does."""
     fused: dict[int, float] = {}
     for lst in (kw[:DEPTH], vec[:DEPTH]):
         for r, i in enumerate(lst):
             fused[i] = fused.get(i, 0) + 1 / (RRF_K + r + 1)
-    return [i for _, i in sorted(((s, i) for i, s in fused.items()), reverse=True)]
+    return sorted(fused, key=lambda i: -fused[i])
+
+
+def ranked(qi: int, cut_id: str, method: str, who: str = "riley") -> list[int]:
+    """The chunks a sample question finds, best first, by keyword, meaning or hybrid search."""
+    chunks, arts, sims = pool(cut_id, who), articles(), cut_of(cut_id)["sim"][qi]
+    if who == "jordan":
+        sims = sims + data()["private"]["cuts"][cut_id]["sim"][qi]
+    docs = [tokenize(f"{arts[c['a']]['title']} {c['section']} {c['text']}" if cut_id == "heading"
+                     else f"{arts[c['a']]['title']} {chunk_text(cut_id, c)}") for c in chunks]
+    kw = [i for _, i in bm25(docs, data()["questions"][qi])]
+    vec = [i for _, i in sorted(((s, i) for i, s in enumerate(sims)), reverse=True)]
+    if method == "keyword":
+        return kw
+    if method == "meaning":
+        return vec
+    return fuse(kw, vec)
+
+
+def rerank(q: str, parts: list[tuple[str, str]]) -> dict:
+    """Ask the model which chunks answer the question best. {"picks": their places in parts, best first, ...}"""
+    body = "\n\n".join(f"[{n}] {label}\n{text[:RERANK_CHARS]}" for n, (label, text) in enumerate(parts, 1))
+    r = llm.chat([{"role": "system", "content": RERANK}, {"role": "user", "content": f"Question: {q}\n\n{body}"}],
+                 max_tokens=30, think=False)
+    said = [int(n) - 1 for n in re.findall(r"\d+", r.get("content") or "")]
+    picks = [n for n in dict.fromkeys(said) if 0 <= n < len(parts)][:RERANK_KEEP]
+    return {"picks": picks, "ms": r.get("latency_ms", 0), "in": r.get("input_tokens", 0)}
+
+
+def reranked(ids: list[int], picks: list[int]) -> list[int]:
+    """The reranker's picks first, then the rest in the order search left them."""
+    return picks + [i for i in ids if i not in picks]
+
+
+def eval_lists(ev: dict, cut_id: str) -> dict[str, list[list[int]]]:
+    """Each search's list for every eval question (web/tools/rag_evals.json), as the page works it out."""
+    chunks, arts = pool(cut_id), articles()
+    raw = base64.b64decode(ev["sims"][cut_id])
+    sims = [int.from_bytes(raw[i:i + 2], "little") for i in range(0, len(raw), 2)]
+    docs = [tokenize(f"{arts[c['a']]['title']} {c['section']} {c['text']}" if cut_id == "heading"
+                     else f"{arts[c['a']]['title']} {chunk_text(cut_id, c)}") for c in chunks]
+    out: dict[str, list[list[int]]] = {"keyword": [], "meaning": [], "hybrid": []}
+    for n, q in enumerate(ev["questions"]):
+        row = sims[n * len(chunks):(n + 1) * len(chunks)]
+        kw = [i for _, i in bm25(docs, q)]
+        vec = [i for _, i in sorted(((s, i) for i, s in enumerate(row)), reverse=True)]
+        out["keyword"].append(kw), out["meaning"].append(vec), out["hybrid"].append(fuse(kw, vec))
+    return out
 
 
 def signature(qi: int, cut_id: str, ids: list[int], rule: bool, k: int) -> str:
@@ -138,13 +199,36 @@ def signature(qi: int, cut_id: str, ids: list[int], rule: bool, k: int) -> str:
     return f"{qi}|none" if k == 0 else f"{qi}|{cut_id}|{','.join(map(str, ids))}|{int(rule)}"
 
 
-# ---- embeddings: a typed question, or pasted text (only where the embedding model is installed) -------------------
+# ---- embeddings: a typed question, or pasted text ----------------------------------------------------------------
+# On a laptop the small model in agent/vectors.py runs here, where it's installed. The hosted site has no room for it, so
+# it asks the model provider for one that also gives 384 numbers. RAG_EMBED_MODEL names another.
+API_MODEL, DIMS = "openai/text-embedding-3-small", 384
 _embed_lock = threading.Lock()
 _cut_vectors: dict[str, list[list[float]]] = {}
 _pasted: OrderedDict = OrderedDict()  # the last few pasted texts' vectors, so a new question doesn't embed them again
 
 
+def _api_model() -> str:
+    return os.environ.get("RAG_EMBED_MODEL") or (API_MODEL if hosted.HOSTED else "")
+
+
+def can_embed() -> bool:
+    return vectors.available() or bool(_api_model())
+
+
+def _embed_api(texts: list[str]) -> list[list[float]]:
+    try:
+        got = llm.client().embeddings.create(model=_api_model(), input=texts, dimensions=DIMS).data
+    except Exception as e:
+        print(f"rag embed: {type(e).__name__}")
+        raise HTTPException(502, "The embedding model didn't answer. Try again in a moment.")
+    out = [d.embedding for d in sorted(got, key=lambda d: d.index)]
+    return [[x / size for x in v] for v in out for size in [math.sqrt(sum(x * x for x in v)) or 1.0]]
+
+
 def _embed(texts: list[str]) -> list[list[float]]:
+    if not vectors.available():
+        return _embed_api(texts)
     with _embed_lock:
         return vectors.embed(texts)
 
@@ -155,7 +239,7 @@ def _sims(qv: list[float], vs: list[list[float]]) -> list[float]:
 
 def _chunk_vectors(cut_id: str) -> list[list[float]]:
     if cut_id not in _cut_vectors:
-        _cut_vectors[cut_id] = _embed([embed_text(cut_id, c) for c in cut_of(cut_id)["chunks"]])
+        _cut_vectors[cut_id] = _embed([embed_text(cut_id, c) for c in pool(cut_id, "jordan")])
     return _cut_vectors[cut_id]
 
 
@@ -187,14 +271,15 @@ def project(vs: list[list[float]]) -> list[list[float]]:
 class EmbedIn(BaseModel):
     q: str = Field("", max_length=MAX_Q)
     cut: str = Field("", max_length=12)  # a Copper Pot cut, or blank with texts
+    who: str = Field("riley", pattern="^(riley|jordan)$")
     texts: list[str] = Field(default_factory=list, max_length=MAX_TEXTS)
 
 
 @router.post("/api/tools/rag/embed")
 def embed(body: EmbedIn):
     """A typed question's similarity to every chunk of a Copper Pot cut; or pasted chunks' map, and the question's
-    similarity to each. {live: false} where the embedding model isn't installed: the page falls back to keyword search."""
-    if not vectors.available():
+    similarity to each. {live: false} where there's no embedding model: the page falls back to keyword search."""
+    if not can_embed():
         return {"live": False}
     if body.texts:
         if sum(map(len, body.texts)) > MAX_TEXT_CHARS:
@@ -207,7 +292,7 @@ def embed(body: EmbedIn):
     if body.texts:
         vs = _text_vectors(body.texts)
         return {"live": True, "xy": project(vs), **({"sim": _sims(qv, vs)} if qv else {})}
-    return {"live": True, "sim": _sims(qv, _chunk_vectors(body.cut))}
+    return {"live": True, "sim": _sims(qv, _chunk_vectors(body.cut)[:len(pool(body.cut, body.who))])}
 
 
 # ---- a live answer ------------------------------------------------------------------------------------------
@@ -221,15 +306,51 @@ class AnswerIn(BaseModel):
     k: int = Field(3, ge=0, le=MAX_K)
     rule: bool = True
     cut: str = Field("", max_length=12)  # Copper Pot: the cut and the chunks search picked
+    who: str = Field("riley", pattern="^(riley|jordan)$")  # whose search it was: only Jordan's can pick a private chunk
     ids: list[int] = Field(default_factory=list, max_length=MAX_K)
     parts: list[Part] | None = Field(None, max_length=MAX_K)  # pasted text: the chunks themselves
+
+
+class RerankIn(BaseModel):
+    q: str = Field(min_length=1, max_length=MAX_Q)
+    cut: str = Field("", max_length=12)
+    who: str = Field("riley", pattern="^(riley|jordan)$")
+    ids: list[int] = Field(default_factory=list, max_length=DEPTH)
+    parts: list[Part] | None = Field(None, max_length=DEPTH)
+
+
+def _parts(body, most: int) -> list[tuple[str, str]]:
+    """The chunks a request names, read from the help center here, never taken as sent; or the pasted ones."""
+    if body.parts is not None:
+        if len(body.parts) > most:
+            raise HTTPException(400, "More chunks than top-k.")
+        return [(p.label, p.text) for p in body.parts]
+    if cut_of(body.cut) is None:
+        raise HTTPException(400, "Unknown cut.")
+    chunks = pool(body.cut, body.who)
+    if len(body.ids) > most or len(set(body.ids)) != len(body.ids) or any(not 0 <= i < len(chunks) for i in body.ids):
+        raise HTTPException(400, "Those aren't chunks search could pick.")
+    return [(chunk_label(body.cut, chunks[i]), chunk_text(body.cut, chunks[i])) for i in body.ids]
+
+
+def _live(call):
+    """One of today's live runs, given back if the model doesn't answer."""
+    hosted.rag_run()  # over today's count: OverLimit, a 429 with words the page shows (server.py)
+    try:
+        return call()
+    except hosted.OverLimit:
+        hosted.rag_refund()
+        raise
+    except Exception:
+        hosted.rag_refund()
+        raise HTTPException(502, "The model didn't answer. Try again in a moment; that run didn't count.")
 
 
 @router.get("/api/tools/rag")
 def status():
     """What the page says under Send: live answers left today (null on a laptop: no cap), and whether it can embed."""
     return {"hosted": hosted.HOSTED, "left": hosted.rag_runs_left(), "per_day": guardrails.RAG_RUNS_DAY,
-            "embed": vectors.available()}
+            "embed": can_embed()}
 
 
 @router.post("/api/tools/rag/answer")
@@ -238,37 +359,27 @@ def answer(body: AnswerIn):
     q = body.q.strip()
     if not q:
         raise HTTPException(400, "Ask a question first.")
-    if body.parts is not None:
-        if len(body.parts) > body.k:
-            raise HTTPException(400, "More chunks than top-k.")
-        parts = [(p.label, p.text) for p in body.parts]
-    else:
-        cut = cut_of(body.cut)
-        if cut is None:
-            raise HTTPException(400, "Unknown cut.")
-        if len(body.ids) > body.k or len(set(body.ids)) != len(body.ids) or \
-                any(not 0 <= i < len(cut["chunks"]) for i in body.ids):
-            raise HTTPException(400, "Those aren't chunks search could pick.")
-        parts = [(chunk_label(body.cut, cut["chunks"][i]), chunk_text(body.cut, cut["chunks"][i])) for i in body.ids]
-    system, user = prompt(q, parts, body.k, body.rule)
-    hosted.rag_run()  # over today's count: OverLimit, a 429 with words the page shows (server.py)
-    try:
-        r = llm.chat([{"role": "system", "content": system}, {"role": "user", "content": user}], max_tokens=400, think=False)
-    except hosted.OverLimit:
-        hosted.rag_refund()
-        raise
-    except Exception:
-        hosted.rag_refund()
-        raise HTTPException(502, "The model didn't answer. Try again in a moment; that run didn't count.")
+    system, user = prompt(q, _parts(body, body.k), body.k, body.rule)
+    r = _live(lambda: llm.chat([{"role": "system", "content": system}, {"role": "user", "content": user}], max_tokens=400, think=False))
     return {"answer": (r.get("content") or "").strip(), "model": r.get("model", ""), "ms": r.get("latency_ms", 0),
             "in": r.get("input_tokens", 0), "out": r.get("output_tokens", 0), "left": hosted.rag_runs_left(),
             "prompt_chars": len(system) + len(user)}
 
 
+@router.post("/api/tools/rag/rerank")
+def rerank_live(body: RerankIn):
+    """A typed question's reranking: which of search's best chunks the model puts first, as places in the list sent."""
+    q, parts = body.q.strip(), _parts(body, DEPTH)
+    if not q or not parts:
+        raise HTTPException(400, "Send a question and the chunks search found.")
+    r = _live(lambda: rerank(q, parts))
+    return {"picks": r["picks"], "ms": r["ms"], "left": hosted.rag_runs_left()}
+
+
 # ---- the page ---------------------------------------------------------------------------------------------
 TITLE = "RAG simulator, step by step"
-DESCRIPTION = ("A free RAG simulator and visualizer. Ask a help center a question and watch chunking, embeddings, keyword "
-               "and vector search and the prompt. Then break each one.")
+DESCRIPTION = ("A free RAG simulator. Ask a help center a question and watch chunking, embeddings, keyword "
+               "and vector search, reranking and the prompt. Then break each one.")
 U3, U21 = "/learn/knowledge", "/learn/vectors"
 # Learn why, under the tool as on the other tools' pages: the lessons that teach each step, and the posts.
 COURSE = [(f"{U3}#unread", "Unit 3, lesson 1: Why models hallucinate", "asked what only your articles know, a model guesses"),
@@ -288,11 +399,18 @@ FAQ = [
      "course, starts on keyword search and gets vector and hybrid search in Unit 21."),
     ("How big should chunks be?", "Big enough to hold one whole answer, small enough that search can tell them apart. "
      "Help articles cut well at their headings, since each section answers one question. Try \"Chunks too small\" above."),
+    ("What does a reranker do?", "It reads. Search only compares, so it's fast enough for thousands of chunks, but the right one can land at #12. "
+     "A reranker is a model that reads the question with search's best 20 chunks and puts the ones that answer it first. It costs "
+     "an extra model call on every question. Try \"Right chunk too low\" above."),
+    ("How do I know my search is good?", "Test it. Write down real questions, note the right chunk for each, then count how often it lands "
+     "in the top few. The Evals card above does it with 68 questions, on the settings you pick."),
+    ("How do I keep private documents out of the answers?", "Take them out before the search, in code, by who is asking. A line in the prompt "
+     "isn't enough: a model can't leak a chunk it never saw. Switch \"Who's asking\" in step 1 to see it."),
     ("Which model answers, and what does it cost?", "The sample settings play back answers recorded from a real model, so "
      "they're instant and free. Any other setting asks the model live on our server, so you don't need an API key. Each "
-     "visitor gets {RUNS_DAY} live answers a day."),
-    ("Is the text I paste private?", "It's cut and searched in your browser. To embed it, its chunks go to our server, and "
-     "the chunks in the prompt go to the model when you press Send. Nothing is saved, but don't paste anything private."),
+     "visitor gets {RUNS_DAY} live answers a day, and reranking your own question uses one of them."),
+    ("Is the text I paste private?", "It's cut and searched in your browser. To embed it, its chunks go to our server and an embedding "
+     "model, and the chunks in the prompt go to the model when you press Send. With reranking on, the best 20 go too. Nothing is saved, but don't paste anything private."),
 ]
 
 
@@ -310,16 +428,19 @@ def code_links() -> dict:
     the public repo at that line. A line is found by its def, never typed in, so the links move with the code; a path
     ending in / is a folder. The agent is Penny, the one the free course builds, but a visitor here may not know her, so
     the words say what the code does, not whose it is. The simulator runs its own copy of the search in the browser, so
-    these name the agent's code, not this page's (tests/test_rag_sim.py checks every one is found)."""
+    these name the agent's code, not this page's; only the reranker is the page's own (tests/test_rag_sim.py checks every one is found)."""
     at = lambda path, needle, name, words: [path, _line(path, needle), name, words]  # noqa: E731
     kn, vec = "agent/knowledge.py", "agent/vectors.py"
-    return {1: [["data/articles/", None, "data/articles/", "the help articles"], at(kn, "def load_articles(", "load_articles()", "reads them")],
+    return {1: [["data/articles/", None, "data/articles/", "the help articles"], at(kn, "def load_articles(", "load_articles()", "reads them"),
+                at("agent/guardrails.py", "def may_read(", "may_read()", "who may read a private one")],
             2: [at(kn, "def _chunks(", "_chunks()", "cuts at each ## heading")],
             3: [at(vec, "def embed(", "embed()", "text to 384 numbers"), at(vec, "def cosine(", "cosine()", "how close two are")],
             4: [at(kn, "def search(", "search()", "picks the method"), at(kn, "    def search(self", "Index.search()", "keyword, BM25"),
-                at(vec, "def search(", "vectors.search()", "vector"), at(vec, "def hybrid(", "hybrid()", "both, fused")],
+                at(vec, "def search(", "vectors.search()", "vector"), at(vec, "def hybrid(", "hybrid()", "both, fused"),
+                at("workshop/rag_sim.py", "def rerank(", "rerank()", "a model picks the best 3")],
             5: [at("agent/tools.py", "def search_help_center(", "search_help_center()", "sends the chunks to the model"),
-                ["agent/prompt.md", None, "prompt.md", "the rule: answer only from them"]]}
+                ["agent/prompt.md", None, "prompt.md", "the rule: answer only from them"]],
+            6: [["evals/search_questions.yaml", None, "search_questions.yaml", "the 68 questions and their right chunks"]]}
 
 
 def code_html(step: int) -> str:
@@ -375,9 +496,9 @@ def render(base: str) -> str:
     course, posts = _links()
     body = (TOOLS / "rag.html").read_text(encoding="utf-8").replace("{RUNS_DAY}", runs).replace(
         "{SHARE}", seo.tool_share("rag")).replace("{COURSE}", course).replace("{POSTS}", posts).replace("{FAQ}", faq_html(faq))
-    for n in range(1, 6):
+    for n in range(1, 7):
         body = body.replace(f"{{CODE{n}}}", code_html(n))
-    return (head + f"""<body>{seo._bar("tools")}<main class="rs" id="rs" data-data="{_v("rag_data.json")}" data-answers="{_v("rag_answers.json")}">
+    return (head + f"""<body>{seo._bar("tools")}<main class="rs" id="rs" data-data="{_v("rag_data.json")}" data-answers="{_v("rag_answers.json")}" data-evals="{_v("rag_evals.json")}">
 {body}</main>{seo.FOOT}
 <div class="stalebar" id="stalebar"><span id="staleText">Settings changed</span><button class="btn small" type="button" id="runBar">Ask again</button></div>
 <div class="tip" id="tip"></div>

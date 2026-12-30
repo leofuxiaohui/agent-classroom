@@ -55,7 +55,7 @@ def test_trace_to_case_shows_the_case_once_and_says_things_once():
     # again under the verdict; the second Try it had its own "Your case so far" YAML and "Checked by code" on every row.
     assert "This is what Review gives you" not in T and "Your case so far" not in T and 'id="ft-y"' not in T
     assert "<ol>${S.turns.map" not in T, "the verdict doesn't list the messages again"
-    assert T.count("Checked by code") == 0 and T.count("Code checks all four") == 1
+    assert T.count("Checked by code") == 0 and T.count("Code runs all four") == 1
     assert T.count('id="ft-case"') == 1, "one Your case, in the second Try it"
 
 
@@ -121,7 +121,7 @@ def test_unit_11_need_has_an_idea_of_its_own():
     # every trace; a judge runs on a sample". Kinds keeps that; Beyond code checks now says why some rules need a reader.
     j = (ROOT / "web" / "learn" / "judge.html").read_text(encoding="utf-8")
     need = j[j.index('{ id: "need",'): j.index('{ id: "rubric",')]
-    assert 'idea: "Some rules leave no mark code can find, so only a reader can grade them."' in need
+    assert 'idea: "Some rules leave no sign in the text that code can find, so only a reader can grade them."' in need
     assert "for free" not in need and "on every trace" not in need, "Unit 10's Kinds of check says it"
     assert 'idea: "Fix what she was never told. Test what she gets right only sometimes' in j[j.index('{ id: "kinds",'): j.index('{ id: "need",')]
 

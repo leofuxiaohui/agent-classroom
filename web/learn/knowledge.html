@@ -133,9 +133,9 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
         top: () => {
           const k = Math.min(+(el.dataset.k || 3), d.results.length), max = Math.min(5, d.results.length);
           const sent = d.results.slice(0, k).reduce((s, r) => s + wordsIn(r.text), 0), list = d.results.slice(0, shown(k));
-          const why = k < 3 ? "A shorter request, but if the answer ranks lower, the model never sees it."
-            : k === 3 ? `3 is ${esc(bot)}'s setting. It leaves room for an answer that ranks a little low and keeps the request short.`
-            : "More chances to catch the answer, but every request is longer, costs more and carries more off-topic text.";
+          const why = k < 3 ? "The request is shorter, but if the answer ranks lower, the model never sees it."
+            : k === 3 ? `3 is ${esc(bot)}'s setting. It keeps the request short and still includes an answer that ranks a little low.`
+            : "There are more chances to include the answer, but every request is longer, costs more and has more off-topic text.";
           return `${max > 1 ? `<label class="kn-k">Send the top <input type="range" min="1" max="${max}" step="1" value="${k}" id="fd-k" aria-label="How many chunks to send"> <b>${k}</b> <small>(${esc(bot)}'s setting is 3)</small></label>` : ""}
             <div class="kn-fun"><span><b>${n(d.total)}</b> chunks in the index</span><i aria-hidden="true">→</i><span><b>${n(d.matched)}</b> chunk${d.matched === 1 ? "" : "s"} share${d.matched === 1 ? "s" : ""} a word with the question</span><i aria-hidden="true">→</i><span class="on"><b>${k}</b> chunk${k === 1 ? " goes" : "s go"} to the model</span></div>
             ${list.map((r, i) => `${i === k ? `<div class="kn-line">✂ the cut-off: nothing below it reaches the model</div>` : ""}${row(r, i, k)}`).join("")}${more(k)}
@@ -199,7 +199,7 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
     out.querySelectorAll(".kn-src").forEach((det, i) => {
       const got = diff.per[i] || 0, tag = det.querySelector(".kn-used");
       tag.classList.toggle("none", !got);
-      tag.innerHTML = got ? `<b>${got} of <b>B</b>'s words</b>` : `0 of <b>B</b>'s words · rode along, ${n(wordsIn(d.results[i].text))} words`;
+      tag.innerHTML = got ? `<b>${got} of <b>B</b>'s words</b>` : `0 of <b>B</b>'s words · also sent, ${n(wordsIn(d.results[i].text))} words`;
       det.open = !!got;
       markWords(det.querySelector(".kn-st"), new Map([...diff.words].filter(([, at]) => at === i)));
     });
@@ -242,7 +242,7 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
     const pool = new Set(from.flatMap((ws) => [...ws]).filter((w) => !asked.has(w)));
     const inA = wordsOf(a), inB = wordsOf(b), onlyB = [...inB].filter((w) => pool.has(w) && !inA.has(w));
     const sharedW = [...inB].filter((w) => pool.has(w) && inA.has(w)), shared = sharedW.length;
-    if (!onlyB.length) return none(`${shared ? `Every word from the chunks that <b>B</b> used, <b>A</b> said too (${shared} of them)` : `Neither <b>A</b> nor <b>B</b> used a word from the chunks`}, so the pasted chunks changed little here. Ask something only ${esc(store)}'s articles would know.`);
+    if (!onlyB.length) return none(`${shared ? `<b>A</b> also said every word that <b>B</b> used from the chunks (${shared} of them)` : `Neither <b>A</b> nor <b>B</b> used a word from the chunks`}, so the pasted chunks changed little here. Ask something only ${esc(store)}'s articles would know.`);
     const words = new Map(onlyB.map((w) => [w, from.findIndex((ws) => ws.has(w))]));
     const per = chunks.map((_, i) => [...words.values()].filter((at) => at === i).length);
     const used = per.map((c, i) => [c, i]).filter(([c]) => c), idle = per.map((c, i) => i).filter((i) => !per[i]);
@@ -260,11 +260,11 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
   // ---- 1. no articles: hold the one answer up against the store's real one (boil-dry, cool for 15 minutes) ----
   function unread(r, msg) {
     const text = r.content || "", tokens = `${n(r.input_tokens)} tokens, or pieces of words, from the short prompt and your question`;
-    if (!/kettle/i.test(msg) || !/red|blink/i.test(msg)) return `Nothing from ${esc(store)}'s articles was in this request (${tokens}). Whatever it said about the store came from its training, or a guess.`;
+    if (!/kettle/i.test(msg) || !/red|blink/i.test(msg)) return `Nothing from ${esc(store)}'s articles was in this request (${tokens}). Anything it said about the store came from its training or from guessing.`;
     const boil = /boil[\s-]*dry|boiled dry|dry[\s-]*boil|boiling dry/i.test(text), mins = /\b15\b|fifteen/i.test(text);
     const real = `${esc(store)}'s article says boil-dry: let it cool for 15 minutes.`;
-    if (boil && mins) return `${real} This answer says both, with no article in its request (${tokens}). That was a lucky guess you couldn't count on.`;
-    if (boil || mins) return `${real} This answer gets ${boil ? "boil-dry" : "the 15 minutes"} but not ${boil ? "the 15 minutes" : "boil-dry"}, with no article in its request: part guess, part kettles in general.`;
+    if (boil && mins) return `${real} This answer says both, with no article in its request (${tokens}). That was a lucky guess, and you can't expect it every time.`;
+    if (boil || mins) return `${real} This answer gets ${boil ? "boil-dry" : "the 15 minutes"} but not ${boil ? "the 15 minutes" : "boil-dry"}, with no article in its request: partly a guess, partly facts about kettles in general.`;
     return `${real} This answer says neither. With no article in its request (${tokens}), it guessed from kettles in general.`;
   }
 
@@ -309,7 +309,7 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
         ${at < 0 || at >= 3 ? `<div class="kn-line">✂ the cut-off: nothing below it reaches the model</div>${missRow(want, at < 0 ? null : at, true, at < 0 ? [] : lack)}` : ""}
         <p class="kn-why">${Lesson.foldBtn("#ms-out .kn-whyis", "Why didn't it make the top 3?", "Hide why", { cls: "ls-btn", attrs: ' id="ms-why"' })}</p>
         <div class="kn-whyis" hidden><div class="kn-pair"><div style="--c:#2563eb"><small>Riley says</small><b>${esc(m.say)}</b></div><i role="img" aria-label="is not the same word as">≠</i><div style="--c:#b45309"><small>The article says</small><b>${esc(m.has)}</b></div></div>
-        <p class="kn-say">Same meaning, different words, so the search can't tell them apart. ${at < 0 ? `The chunk you'd want shares no word with the question, so the search never finds it` : `The chunk you'd want is number ${at + 1}, below the cut-off, so ${esc(bot)} never reads it`}${won.length ? `. Number 1 shares only ${both(won)} with the question.` : "."}</p></div>
+        <p class="kn-say">The meaning is the same but the words differ, so the search can't match them. ${at < 0 ? `The chunk you'd want shares no word with the question, so the search never finds it` : `The chunk you'd want is number ${at + 1}, below the cut-off, so ${esc(bot)} never reads it`}${won.length ? `. Number 1 shares only ${both(won)} with the question.` : "."}</p></div>
         <div class="ls-lab">Fix it</div>
         <p class="kn-fix"><button type="button" class="ls-btn main" id="ms-fix">Add Riley's words to the article</button></p>
         <div id="ms-fixed"></div>`;
@@ -509,7 +509,7 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
         builders: {
           what: `A chunk is one <code>##</code> heading in the article file, or its intro. The points come from BM25, a ranking formula from the 1990s. To see how it scores, open <a href="/learn/vectors#search">Unit 21, lesson 1: How word search ranks</a> (Advanced, for builders).`,
         },
-        note: `<li>The setting is <code>k=3</code> in <code>agent/tools.py</code>: more catches a low-ranked answer, but every request gets longer.</li><li>The index rebuilds when an article changes, so your edit is used on the next search.</li><li>Each chunk is read alone, so name the product and make each answer stand on its own.</li>`,
+        note: `<li>The setting is <code>k=3</code> in <code>agent/tools.py</code>: a higher number includes a low-ranked answer, but every request gets longer.</li><li>The index rebuilds when an article changes, so your edit is used on the next search.</li><li>Each chunk is read alone, so name the product and make each answer stand on its own.</li>`,
         mount: (el) => {
           const go = () => finder(el, el.querySelector("#fd").value);
           el.querySelector("#fd-f").addEventListener("submit", (e) => { e.preventDefault(); go(); });
@@ -550,10 +550,10 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
         idea: "Keyword search misses synonyms, so put the customers' own words in the article.",
         check: { q: "Customers keep writing “my pan went rusty”, and the section on rust spots doesn't come up. What do you change?", options: ["Add their words to that section", "Move the rust section to the top", "Tell the model to look harder for rust"], answer: 0,
           miss: ["", "Search ranks a section by the words it shares with the question, not by where it sits. “Rusty” still isn't on the page.", "The model only reads the chunks that are sent. The search ranks them before the model sees any."],
-          why: "The search matches words, and “rusty” isn't “rust”. A line in the customers' words works on the next search. A vector search would match by meaning, but it's a second system to keep up." } },
+          why: "The search matches words, and “rusty” isn't “rust”. A line in the customers' words works on the next search. A vector search would match by meaning, but it's a second system to maintain." } },
 
       { id: "tool", short: "🔧 Search as a tool", title: "🔧 Search as a tool",
-        body: () => `<p>In ${link(3, "lesson 2", "chunks")} the search ran on every question before the model saw it, so even “hi there” would get one. In ${esc(bot)}, search is a <b>tool</b>: something the model can ask your code to run. The model decides <i>whether</i> to search, so “hi there” costs no search. When it does search, what does it search for?</p>`,
+        body: () => `<p>In ${link(3, "lesson 2", "chunks")} the search ran on every question before the model saw it, so even “hi there” started a search. In ${esc(bot)}, search is a <b>tool</b>: something the model can ask your code to run. The model decides <i>whether</i> to search, so “hi there” costs no search. When it does search, what does it search for?</p>`,
         lab: [{ kind: "ask the model", live: true, do: `Press the kettle question. Watch the query the model writes, and what comes back.`,
           html: `<div class="ls-pick">${TOOL_QS.map(([q, tag]) => `<button type="button" data-q="${esc(q)}" aria-pressed="false">${esc(q)}${tag ? ` <small class="kn-tag">· ${tag}</small>` : ""}</button>`).join("")}</div>
           <form class="ls-row" id="lv-f"><textarea id="lv" class="ls-line" rows="1" aria-label="A question for Penny">${esc(TOOL_QS[0][0])}</textarea><button>Ask ${esc(bot)}</button></form><div id="ls-out"></div>` }, {
@@ -576,7 +576,7 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
           show: "The returns question in the box may not search, because its answer is already in the prompt. Press the kettle question, “My kettle's light is blinking red and it won't heat. What does that mean?”. A Search 1 box shows the query the model wrote." },
         check: { q: "A customer writes a long, rambling message about their kettle. What does Penny search for?", options: ["The whole message, word for word", "A short query, in the model's own words", "Nothing: search only runs on short messages"], answer: 1,
           miss: ["That's how a simple search box works. Penny's model writes the query, so it can shorten the message.", "", "There's no length limit on search. The model decides to search for what it needs."],
-          why: "A long message's extra words would match off-topic chunks too. A few words that name the problem rank the right chunk higher." } },
+          why: "The extra words in a long message would also match off-topic chunks. A few words that name the problem rank the right chunk higher." } },
     ],
     quiz: [
       { q: "A teammate wants to skip chunks and paste every help article, whole, into each request, so nothing is missed. What goes wrong?", options: ["Nothing: the model reads it all and finds the part", "Each request costs more, and the answer gets buried", "The model keeps the articles and learns them for good"], answer: 1,
@@ -584,16 +584,16 @@ mark.kn-w { background: color-mix(in srgb, var(--c, #ca8a04) 14%, transparent); 
         why: "Small, focused chunks keep the request short and on topic. The model gets the part that answers, not every article." },
       { q: "A section says “It's covered for 2 years.” and never names the product. Why is that a problem?", options: ["Chunks must be at least a full paragraph long", "A chunk is read alone, so “it” means nothing", "The search skips any sentence with a number"], answer: 1,
           miss: ["Chunks are as long as their section. The size isn't the problem here.", "", "The search matches words, and numbers are fine. The problem is a missing noun."],
-        why: "Each chunk travels alone. Name the product and give the whole answer inside the section, so the search can hand over just the part that answers." },
+        why: "Each chunk is sent alone. Name the product and give the whole answer inside the section, so the search can hand over just the part that answers." },
       { q: "A customer writes “my parcel vanished” and the search finds nothing, though there's an article on missing items. Why?", options: ["The missing-items article isn't in the index yet", "The article never says “parcel” or “vanished”", "The search reads only the titles, not the text"], answer: 1,
           miss: ["Every article is in the index. This one just uses other words than the customer.", "", "The text is searched too, along with the title and the heading."],
         why: "Keyword search matches words, not meaning. Add the customer's words to the article, or use a vector search." },
       { q: "Riley asks how long they have to return the pan, and Penny says 14 days. The request held the part of the price adjustments article that gives 14 days, not the returns part. Which stage went wrong?", options: ["The model: it misread the right part", "The search: it found the wrong part", "Pasting: the part never reached it"], answer: 1,
-          miss: ["The right part was never in front of it. It answered from the part it was given, and that one does say 14 days.", "", "A part did reach the request: the price adjustments one. The search chose it."],
+          miss: ["The right part was never in front of it. It answered from the part it was given, and that part does say 14 days.", "", "A part did reach the request: the price adjustments one. The search chose it."],
         why: "Look at what was pasted in first. When the right part isn't there, the search missed, and the fix goes in the search or the article, not the prompt.", from: "unread" },
       { q: "Riley asks if Copper Pot does engraving, and search_help_center finds nothing. What should Penny do?", options: ["Describe the engraving most stores offer", "Say she can't find it, and offer a person", "Search again until something comes back"], answer: 1,
-          miss: ["It sounds helpful, but it's a guess dressed up as a policy. Copper Pot may not engrave at all.", "", "A second search finds the same nothing, and a loose match answers the wrong question, which is worse."],
-        why: "An empty result is an answer: the help center doesn't cover it. The tool says so (“Say so; don't guess”), and Penny offers a person instead of making something up." },
+          miss: ["It sounds helpful, but it's a guess that looks like a policy. Copper Pot may not engrave at all.", "", "A second search finds the same nothing, and a loose match answers the wrong question, which is worse."],
+        why: "An empty result tells you something: the help center doesn't cover it. The tool says so (“Say so; don't guess”), and Penny offers a person instead of making something up." },
       { q: "You fix an article so a question finds it. When does Penny see the fix?", options: ["After the model is retrained", "Next search: the index rebuilds", "Only after you restart the server"], answer: 1,
           miss: ["The model isn't involved: the fix is in the article text.", "", "No restart is needed. The next search notices the changed file."],
         why: "The search rebuilds its index when an article file changes, so the next search already uses your words." },

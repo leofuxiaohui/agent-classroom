@@ -79,7 +79,7 @@ def test_observability_names_phoenix_only_where_it_is_optional():
     for gone in ("This unit sends them to Phoenix", "Phoenix takes", "What does Phoenix show", "Phoenix shows two turns",
                  "Phoenix was down", '"t": "Phoenix or Langfuse"', "Phoenix does the same on its Traces tab"):
         assert gone not in o, gone
-    assert "to one built into this site: nothing to install" in o
+    assert "a tracing tool built into this site, so you install nothing" in o
 
 
 def test_traces_orders_by_the_worst_too():

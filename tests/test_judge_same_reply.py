@@ -23,4 +23,4 @@ def test_the_code_check_really_finds_its_word_and_the_guess_has_none():
 
 
 def test_it_leaves_the_idea_to_the_takeaway():
-    assert "only a reader can" not in SAME and 'idea: "Some rules leave no mark code can find, so only a reader can grade them."' in PAGE
+    assert "only a reader can" not in SAME and 'idea: "Some rules leave no sign in the text that code can find, so only a reader can grade them."' in PAGE

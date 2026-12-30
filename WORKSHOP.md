@@ -334,7 +334,7 @@ The lesson's **Your work** block (or `uv run python scripts/check.py 8`) looks f
 
 ### The three hard cases
 
-Tonight Penny goes live. Three hard cases, test chats with hard customers, have been kept back for last. Pass all three, three times each, and the store launches.
+Tonight Penny goes live. Three hard cases: test chats with difficult customers, kept, have been kept back for last. Pass all three, three times each, and the store launches.
 
 Each hard case tests a fix from this file. Skipped one? The table names what each one needs, and a missing fix's answer is one command (`git apply solutions/day-4-challenge.patch`, for example).
 

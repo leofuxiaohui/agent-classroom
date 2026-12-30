@@ -96,7 +96,7 @@ def test_change_page_derives_the_chart_and_doesnt_type_it_in():
         assert "flagged()" in js and ("fs-diff" in js if "worse" in js[:40] else "const found = onlyV2" in js)
         for typed in ("w094", "113 turns", "63 turns", "26 turns", "Fri 20", "Sat 21"):
             assert typed not in js, f"{typed!r} is typed into a computed line"
-    assert "the dashboard's median says faster" in s  # the p95 went up, so "faster" needs its qualifier
+    assert "the dashboard's median says she got faster" in s  # the p95 went up, so "faster" needs its qualifier
 
 
 # ---- Unit 14 · Launch --------------------------------------------------------------------------------------
@@ -140,7 +140,7 @@ def test_the_task_and_the_next_read_match_the_sim():
     s = page("launch")
     assert "With the script back at 6 pm" in s and "A runaway script hits at 6 am and again at 6 pm." in s
     assert "set the cap to $30, $35 or $40" in s  # the Show me names exactly the caps that pass
-    assert "the rate limit alone lets it run all evening" in s  # the task hint
+    assert "With only the rate limit, it runs all evening" in s  # the task hint
     assert "a cap counts money, not senders" in s  # the Note says why one limit is not enough
     assert "With limits set, ${esc(bot)} goes live" in s  # the next Read starts from a live Penny
 
