@@ -98,7 +98,7 @@
   #bosses .sc-boss-go { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 600; }
 
   /* No words under 13px here (UAT.md row 486), the floor the lessons keep: badge captions, the tiles, Who's who and the cast. */
-  #me .me-tile > span, #me .me-tile small, #shelf .sc-badge, #shelf .sc-badge small, #shelf figcaption,
+  #me .me-tile > span, #me .me-tile small, #shelf .sc-badge, #shelf .sc-badge small, #shelf figcaption, #tools-shelf .sc-badge, #tools-shelf small,
   #bosses .sc-detail, section.ww .ww-c small, section.ww .ww-tag, #cast .sc-cast-a { font-size: 13px; }
 </style>
 <div class="yo" id="you">
@@ -132,6 +132,10 @@
       <p class="sc-status" id="summary" aria-live="polite">Checking your work…</p>
       <div class="sc-kinds" id="legend" role="group" aria-label="Show one kind of badge"></div>
       <div class="sc-shelf" id="shelf"></div>
+      <!-- The free simulators' badges (workshop/tool_quiz.py): a quiz each, kept in learn.tool.<key>, never in the course's count -->
+      <h2 id="tools-h">Tool badges</h2>
+      <p class="sc-status" id="tools-n"></p>
+      <div class="sc-shelf" id="tools-shelf"></div>
       <!-- EVAL_NOTE -->
       <h2 id="bosses-h">Launch night: the hard cases</h2>
       <p class="sc-sub">Three customers saved for last. Beat each one 3 times out of 3. A real customer gets only one try, so passing once isn't enough.</p>
@@ -301,6 +305,16 @@
     const fresh = card.badges.filter((b) => b.new);
     if (fresh.length) window.XP?.badgeUp(fresh.sort((a, b) => rank(a) - rank(b)), { earned: card.earned, total: card.total });
   }
+  // The free simulators' badges: this browser's own (web/tools/quiz.js), so they never wait for the checks. Each links to its quiz.
+  function tools() {
+    const got = (k) => { try { return JSON.parse(localStorage.getItem(`learn.tool.${k}`)); } catch { return null; } };
+    const won = P.tools.filter((b) => got(b.tool)).length;
+    document.getElementById("tools-n").innerHTML = `<span><b>${won} of ${P.tools.length}</b> earned</span>${won ? "" : " · Pass the quiz under a simulator to earn one."}`;
+    document.getElementById("tools-shelf").innerHTML = P.tools.map((b) => {
+      const g = got(b.tool), tip = `${b.name}${g ? `, earned ${String(g.at).slice(0, 10)}` : ", not earned yet"}`;
+      return `<a class="sc-badge ${g ? "won" : ""}" href="${esc(b.href)}" title="${esc(tip)}"><img src="${art(b.art)}" alt=""><figcaption>${esc(b.name)}<small>${esc(b.label)}</small></figcaption></a>`;
+    }).join("");
+  }
   // One kind at a time: a pressed button shows only its badges, pressed again all of them. It holds over Check again.
   let kind = null;
   function only() {
@@ -324,6 +338,7 @@
       failed = true; me();
     }
   }
+  tools();
   load();
 
   // Your mistakes: what each unit page saved (learn.wrong.<unit>), in unit order. A mistake you fixed on the

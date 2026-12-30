@@ -20,6 +20,7 @@ from fastapi.responses import HTMLResponse
 
 import seo
 from agent.config import ROOT
+from workshop import tool_quiz
 
 router = APIRouter()
 TOOLS = ROOT / "web" / "tools"
@@ -104,7 +105,7 @@ def render(base: str) -> str:
     body = (TOOLS / "roi.html").read_text(encoding="utf-8")
     body = body[body.index("-->") + 3:].lstrip() if body.startswith("<!--") else body  # its note names the fields below
     for k, v in {"{COURSE}": course, "{POSTS}": posts, "{CODE}": f"{seo.REPO}/blob/main/web/tools/roi.js",
-                 "{RUN}": f"{seo.REPO}/tree/main/benchmarks/runs/{RUN}", "{SHARE}": seo.tool_share("roi"),
+                 "{RUN}": f"{seo.REPO}/tree/main/benchmarks/runs/{RUN}", "{SHARE}": seo.tool_share("roi"), "{QUIZ}": tool_quiz.section("roi"),
                  "{EMBED}": html.escape(embed_code(base)), "{EMBED_SRC}": EMBED,
                  "{FAQ}": "\n".join(f'<div class="qa"><h3>{html.escape(q)}</h3><p>{html.escape(a)}</p></div>' for q, a in FAQ)}.items():
         body = body.replace(k, v)

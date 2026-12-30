@@ -37,6 +37,7 @@ CLIENT = {
     "check": "a check answered: detail is '<kind> right|wrong <option>' (kind: step, fix or quiz)",
     "task": "a lesson's task done",
     "unit_done": "a unit's final check passed for the first time",
+    "quiz": "a free tool's quiz (web/tools/quiz.js): unit is the tool, detail is 'start', 'answer right|wrong <option>' (lesson is the question), 'pass|fail <right>', 'signin' or 'saved'",
     "js_error": "an error in the page's script: the message and where, cut short",
     "vitals": "page speed, for 1 load in 4: lcp=<ms> cls=<score>",
     "person": "a sign of a person on a page, not a bot that only loads it: tap, key, scroll or 10s in view, and the path",

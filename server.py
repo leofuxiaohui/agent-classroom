@@ -51,7 +51,7 @@ from agent import loop as agent_loop
 from evals import code_checks, monitor, online
 from evals import report as eval_report
 from evals import review
-from workshop import art, challenges, chef, coach, dark, decide_sim, detective, feedback, free_tools, learn, links, mcp_server, meaning, observe_lab, progress, rag_sim, redteam, roi_calc, runs, skill_lab, story, trace_sim
+from workshop import art, challenges, chef, coach, dark, decide_sim, detective, feedback, free_tools, learn, links, mcp_server, meaning, observe_lab, progress, rag_sim, redteam, roi_calc, runs, skill_lab, story, tool_quiz, trace_sim
 
 # The hosted site lists no API map (/docs, /redoc, /openapi.json): it served every route to anyone (security review,
 # 2026-12-18). On a laptop /docs stays, for a student exploring the API.
@@ -931,7 +931,8 @@ def _path_data() -> str:
     ids = {u: coach.lesson_ids(u) for u, _ in work.values()}  # "at": the lesson's place in its unit, for course order
     work = {k: {"unit": u, "lesson": sid, "at": ids[u].index(sid) if sid in ids[u] else 0} for k, (u, sid) in work.items()}
     bosses = [{"id": cid, "name": b["name"]} for cid, b in story.BOSSES.items()]
-    data = json.dumps({"lessons": lessons, "work": work, "bosses": bosses, "cast": story.CAST, "who": story.WHOS_WHO}).replace("</", "<\\/")
+    data = json.dumps({"lessons": lessons, "work": work, "bosses": bosses, "cast": story.CAST, "who": story.WHOS_WHO,
+                       "tools": tool_quiz.badges()}).replace("</", "<\\/")
     return f"<script>window.PATH = {data};</script>"
 
 

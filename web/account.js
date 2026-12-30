@@ -9,6 +9,7 @@
 // Signed in, this page merges them with your account's saved copy when it opens, then saves again after each change.
 // The merge keeps the most progress from either side: the higher score, the bigger number, every day and every key.
 window.Account = (() => {
+  const STILL = !!document.currentScript?.hasAttribute("data-still");  // a free tool's quiz: merge, but never reload the page
   const SYNC = /^((learn|kai)\.|cl\.face$)/;  // and your face (Your progress), so the home bar shows it on any device
   const set = Storage.prototype.setItem, remove = Storage.prototype.removeItem;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -73,7 +74,7 @@ window.Account = (() => {
     for (const [k, v] of Object.entries(both)) if (here[k] !== v) { set.call(localStorage, k, v); changed = true; }
     if (JSON.stringify(both) !== JSON.stringify(saved)) await save();
     // Progress came from your account: draw the page again with it (once: the next load finds them equal).
-    if (changed && !sessionStorage.getItem("account.reloaded")) {
+    if (changed && !STILL && !sessionStorage.getItem("account.reloaded")) {
       sessionStorage.setItem("account.reloaded", "1");
       location.reload();
     } else sessionStorage.removeItem("account.reloaded");
@@ -81,7 +82,7 @@ window.Account = (() => {
 
 
   const xp = () => { try { return Object.values(JSON.parse(localStorage.getItem("learn.xp") || "{}")).reduce((a, n) => a + (Number(n) || 0), 0); } catch { return 0; } };
-  const open = () => (window.SignInBox ? window.SignInBox.open({ email: !!me.email }) : location.assign(`/signin?next=${encodeURIComponent(location.pathname + location.search)}`));
+  const open = (o = {}) => (window.SignInBox ? window.SignInBox.open({ email: !!me.email, ...o }) : location.assign(`/signin?next=${encodeURIComponent(location.pathname + location.search)}`));
 
   // The sidebar: signed out, a "Save your N XP" row in the level card once you have some (none before: nothing to
   // lose yet); signed in, where it's saved, and Sign out.
@@ -181,7 +182,20 @@ window.Account = (() => {
     location.reload();
   }
 
-  (async () => {
+  // A free tool's badge you signed in to keep (web/tools/quiz.js left it here, good for an hour): it's yours now. The
+  // better score stays, and sync() saves it with the rest.
+  function claim() {
+    try {
+      const p = JSON.parse(localStorage.getItem("quiz.pending") || "null");
+      if (!p) return;
+      remove.call(localStorage, "quiz.pending");
+      if (!/^[a-z]{1,20}$/.test(p.key) || !(Date.now() - p.at < 3600e3)) return;
+      const k = `learn.tool.${p.key}`, now = JSON.stringify({ got: p.got, of: p.of, at: new Date(p.at).toISOString() });
+      set.call(localStorage, k, pick(localStorage.getItem(k), now));
+    } catch {}
+  }
+
+  const ready = (async () => {
     const parsed = document.readyState === "loading" ? new Promise((r) => addEventListener("DOMContentLoaded", r, { once: true })) : null;
     me = await fetch("/api/me").then((r) => (r.ok ? r.json() : { offered: false })).catch(() => ({ offered: false }));
     await parsed;  // the answer can come before the page's own [data-account] boxes are there (a quick reload)
@@ -194,8 +208,8 @@ window.Account = (() => {
     }
     photo();
     draw();
-    if (me.signed_in) await sync();
+    if (me.signed_in) { claim(); await sync(); }
   })();
 
-  return { merge, pick, me: () => me, open, ask };
+  return { merge, pick, me: () => me, open, ask, ready };
 })();

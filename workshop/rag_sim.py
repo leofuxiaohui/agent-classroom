@@ -31,6 +31,7 @@ import seo
 from agent import guardrails, hosted, llm, vectors
 from agent.config import ROOT
 from agent.knowledge import tokenize
+from workshop import tool_quiz
 
 router = APIRouter()
 TOOLS = ROOT / "web" / "tools"
@@ -494,8 +495,10 @@ def render(base: str) -> str:
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra=seo.md_link(PATH), image=seo._og_tags(seo.tool_card("rag"), base),
                      ld=ld + f'<link rel="stylesheet" href="{_v("rag.css")}">')
     course, posts = _links()
-    body = (TOOLS / "rag.html").read_text(encoding="utf-8").replace("{RUNS_DAY}", runs).replace(
-        "{SHARE}", seo.tool_share("rag")).replace("{COURSE}", course).replace("{POSTS}", posts).replace("{FAQ}", faq_html(faq))
+    body = (TOOLS / "rag.html").read_text(encoding="utf-8")
+    body = body[body.index("-->") + 3:].lstrip() if body.startswith("<!--") else body  # its note names the fields below
+    body = body.replace("{RUNS_DAY}", runs).replace(
+        "{SHARE}", seo.tool_share("rag")).replace("{QUIZ}", tool_quiz.section("rag")).replace("{COURSE}", course).replace("{POSTS}", posts).replace("{FAQ}", faq_html(faq))
     for n in range(1, 7):
         body = body.replace(f"{{CODE{n}}}", code_html(n))
     return (head + f"""<body>{seo._bar("tools")}<main class="rs" id="rs" data-data="{_v("rag_data.json")}" data-answers="{_v("rag_answers.json")}" data-evals="{_v("rag_evals.json")}">

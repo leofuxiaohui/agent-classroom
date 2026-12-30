@@ -102,7 +102,7 @@ window.SignInBox = (() => {
   // The four steps in one box; show() turns one on.
   function html(o) {
     const { xp, units } = holds();
-    const keep = [xp && `⚡ ${xp} XP`, units && `${units} unit${units > 1 ? "s" : ""} done`].filter(Boolean).join(" · ");
+    const keep = [o.keep && esc(o.keep), xp && `⚡ ${xp} XP`, units && `${units} unit${units > 1 ? "s" : ""} done`].filter(Boolean).join(" · ");
     const H = o.inline ? "h1" : "h2";
     return `${o.inline ? "" : '<span class="sbx-grab" aria-hidden="true"></span><button type="button" class="sbx-x" data-close aria-label="Close">×</button>'}
 <section data-step="pick">
@@ -140,7 +140,7 @@ window.SignInBox = (() => {
   <h3 id="sbx-done-t" data-hi>You're in!</h3>
   <form data-form="done" novalidate><span data-ask hidden><label for="sbx-name">What should Kai call you?</label>
     <input id="sbx-name" name="name" maxlength="40" autocomplete="given-name" placeholder="Your first name"></span>
-    <button type="submit" class="sbx-go g">${o.inline ? "Continue the course" : "Back to the lesson"}</button></form>
+    <button type="submit" class="sbx-go g">${o.inline ? "Continue the course" : esc(o.back || "Back to the lesson")}</button></form>
 </div></section>`;
   }
 

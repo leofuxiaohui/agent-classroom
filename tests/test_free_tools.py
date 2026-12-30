@@ -137,9 +137,11 @@ def test_each_tool_has_its_own_share_picture():  # UAT row 692: a link to a tool
 def test_each_tool_has_the_blogs_share_pill_by_its_title():  # BLOG_SOP F13's pill, and no row of every site (the owner, 2026-12-16)
     for key, path in TOOL_PATHS.items():
         page = client.get(path).text
-        row = re.search(r'<div class="tl-title"><h1>[^<]+</h1>(<button[^>]*>)', page)
-        assert row and 'class="bl-sh" data-share' in row[1], path
-        assert f'data-title="{html.escape(free_tools.CARDS[key][0])}"' in row[1], path
+        row = re.search(r'<div class="tl-title"><h1>[^<]+</h1><a class="bl-sh tl-gh" href="([^"]+)"[^>]*>.*?</a>(<button[^>]*>)', page)
+        # the GitHub mark by the title opens the tool's own code: it's open source (the owner, 2026-12-30)
+        assert row and row[1] == f"{seo.REPO}/blob/main/web/tools/{key}.js" and (seo.ROOT / "web" / "tools" / f"{key}.js").is_file(), path
+        assert 'class="bl-sh" data-share' in row[2], path
+        assert f'data-title="{html.escape(free_tools.CARDS[key][0])}"' in row[2], path
         assert 'class="bl-share"' not in page and "{SHARE}" not in page, path
         # share.js once, before the tool's own script, so a game's Share and the calculator's find window.Share
         assert page.count("window.Share = ") == 1, path
@@ -209,7 +211,7 @@ def test_red_team_and_decide_show_their_words_without_a_script():
         assert seo.SSR in page, mod.PATH
         for box in mod.ssr():
             assert re.search(rf'id="{box}"[^>]*>\s*<(span|div) class="ssr">', page), (mod.PATH, box)
-    rt = html.unescape(client.get(redteam.PATH).text)
+    rt = html.unescape(client.get(redteam.PATH).text).split('id="quiz"')[0]  # the quiz says "Held in" too
     assert all(x["a"]["name"] in rt for x in redteam.report()["rows"])
     assert rt.count("Held in ") == len(redteam.report()["rows"]) and "Ship it" in rt
     dm = html.unescape(client.get(decide_sim.PATH).text)

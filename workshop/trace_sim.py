@@ -27,6 +27,7 @@ import seo
 from agent import guardrails, hosted, otel
 from agent import trace as traces
 from agent.config import ROOT, Switches
+from workshop import tool_quiz
 
 router = APIRouter()
 TOOLS = ROOT / "web" / "tools"
@@ -351,7 +352,8 @@ def render(base: str) -> str:
     course, posts = _links()
     tries, breaks = _chips()
     body = (TOOLS / "trace.html").read_text(encoding="utf-8")
-    for key, value in (("{RUNS_DAY}", runs), ("{SHARE}", seo.tool_share("trace")), ("{TRIES}", tries), ("{BREAKS}", breaks),
+    body = body[body.index("-->") + 3:].lstrip() if body.startswith("<!--") else body  # its note names the fields below
+    for key, value in (("{RUNS_DAY}", runs), ("{SHARE}", seo.tool_share("trace")), ("{QUIZ}", tool_quiz.section("trace")), ("{TRIES}", tries), ("{BREAKS}", breaks),
                        ("{MAX}", str(MAX_MESSAGE)), ("{COURSE}", course), ("{POSTS}", posts), ("{FAQ}", faq_html(faq))):
         body = body.replace(key, value)
     meta = html.escape(json.dumps({"samples": SAMPLES, "cost_per_1000": COST_PER_1000, "tokens_per_chat": TOKENS_PER_CHAT,

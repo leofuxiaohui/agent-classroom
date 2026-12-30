@@ -22,6 +22,7 @@ from fastapi.responses import HTMLResponse
 import seo
 from agent import tools
 from agent.config import ROOT
+from workshop import tool_quiz
 
 router = APIRouter()
 TOOLS = ROOT / "web" / "tools"
@@ -280,7 +281,7 @@ def render(base: str) -> str:
     course, posts = _links()
     body = (TOOLS / "decide.html").read_text(encoding="utf-8")
     body = body[body.index("-->") + 3:].lstrip() if body.startswith("<!--") else body
-    for k, v in {"{SHARE}": seo.tool_share("decide"), "{COURSE}": course, "{POSTS}": posts, "{FAQ}": faq_html(items)}.items():
+    for k, v in {"{SHARE}": seo.tool_share("decide"), "{QUIZ}": tool_quiz.section("decide"), "{COURSE}": course, "{POSTS}": posts, "{FAQ}": faq_html(items)}.items():
         body = body.replace(k, v)
     body = seo.fill_ssr(body, ssr())
     blob = json.dumps(_data(), ensure_ascii=False).replace("</", "<\\/")

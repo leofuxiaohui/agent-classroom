@@ -941,7 +941,7 @@ def test_the_sign_in_box_offers_google_and_email_with_the_home_pages_words():
     assert "Continue with Google" in js and "Continue with email" in js and 'autocomplete="one-time-code"' in js
     assert '"/api/auth/email"' in js and '"/api/auth/email/verify"' in js and 'aria-modal' in js
     acct = (Path(__file__).parent.parent / "web" / "account.js").read_text(encoding="utf-8")
-    assert "Save your ${n} XP" in acct and "signin.asked" in acct and "SignInBox.open({ email: !!me.email })" in acct
+    assert "Save your ${n} XP" in acct and "signin.asked" in acct and "SignInBox.open({ email: !!me.email, ...o })" in acct
     lesson = (Path(__file__).parent.parent / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
     assert "window.Account?.ask?.(" in lesson
 

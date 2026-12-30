@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from workshop import story  # noqa: E402
+from workshop import story, tool_quiz  # noqa: E402
 
 OUT = ROOT / "web" / "art"
 
@@ -50,6 +50,10 @@ ICONS = {
     "pencil": '<path d="M4 20l1.2-4.6L15.6 5a2.1 2.1 0 0 1 3 3L8.2 18.8z"/><path d="M13.6 7l3 3"/>',
     "box": '<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
     "steps": '<path d="M9.5 6H20M9.5 12H20M9.5 18H20"/><circle cx="5" cy="6" r="1.4"/><circle cx="5" cy="12" r="1.4"/><circle cx="5" cy="18" r="1.4"/>',
+    # The free tools' quizzes
+    "search": '<circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/>', "spans": '<path d="M3 6h9M8 12h10M13 18h8"/>',
+    "shieldx": '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/>', "cutoff": '<path d="M3 12h18M8 7v10M16 7v10"/>',
+    "chart": '<path d="M3 20h18M4 15l5-5 4 3 7-8"/>',
     "clipboard": '<rect x="5" y="4.5" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 11.5l2 2 4-4M8.5 17h7"/>',
 }
 
@@ -62,11 +66,12 @@ BADGE_ICON = {
     "boss-boss-the-haggler": "coin", "boss-boss-the-tangle": "knot", "boss-boss-the-slow-burn": "flame",
 }
 
-# ---------- badges: 120x120. Missions are round, challenges are hexagons, bosses are shields ----------
+# ---------- badges: 120x120. Missions are round, challenges are hexagons, bosses are shields, tools are squares ----------
 
 KIND = {
     "mission": {"dark": "#0b5e57", "main": "#14a394", "light": "#5eead4"},
     "challenge": {"dark": "#9a4a06", "main": "#f0a020", "light": "#fde68a"},
+    "tool": {"dark": "#3b2a7a", "main": "#7657d6", "light": "#cbbcff"},
     "boss": {"dark": "#4c1d95", "main": "#7c3aed", "light": "#c4b5fd"},
 }
 
@@ -75,6 +80,8 @@ def _shape(kind: str, inset: float) -> str:
     c, r = 60, 56 - inset
     if kind == "mission":
         return f'<circle cx="{c}" cy="{c}" r="{r}"/>'
+    if kind == "tool":
+        return f'<rect x="{4 + inset}" y="{4 + inset}" width="{112 - 2 * inset}" height="{112 - 2 * inset}" rx="{30 - inset}"/>'
     if kind == "challenge":
         import math
         pts = " ".join(f"{c + r * math.cos(math.radians(a)):.1f},{c + r * math.sin(math.radians(a)):.1f}"
@@ -85,9 +92,9 @@ def _shape(kind: str, inset: float) -> str:
             f'C36 {bot - 12} {side} 86 {side} 58 V{top + 14} Z" stroke-linejoin="round"/>')
 
 
-def badge(key: str, kind: str, name: str) -> str:
+def badge(key: str, kind: str, name: str, icon: str = "") -> str:
     k = KIND[kind]
-    icon = ICONS[BADGE_ICON[key]]
+    icon = ICONS[icon or BADGE_ICON[key]]
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="{name} badge">
 <g fill="{k['dark']}">{_shape(kind, 0)}</g>
 <g fill="{k['main']}">{_shape(kind, 7)}</g>
@@ -213,6 +220,9 @@ def main() -> None:
             written += 1
     for b in story.badges():
         (OUT / b["art"]).write_text(badge(b["key"], b["kind"], b["name"]), encoding="utf-8")
+        written += 1
+    for b in tool_quiz.badges():  # the free tools' quizzes (workshop/tool_quiz.py)
+        (OUT / b["art"]).write_text(badge(b["key"], b["kind"], b["name"], b["icon"]), encoding="utf-8")
         written += 1
     print(f"wrote {written} SVGs to {OUT}")
 

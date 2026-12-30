@@ -939,6 +939,7 @@ async function run(user = true) {
     busy = false;
     render();
   }
+  if (asked) { const a = asked; asked = null; return window.RAG.show(...a); }
   if (reveal) { reveal = false; showAnswer(); }
 }
 const set = o => Object.assign(S, o);
@@ -947,6 +948,9 @@ function applyPreset(key, was = null) {
   set({ docs: "cp", q: D.questions[p.q], ...KNOB_BASE, show: null, preset: key, was });
   set(p.set); mineOpen = false; return run();
 }
+// The quiz's See it in the simulator (web/tools/quiz.js): a sample question with the usual settings, and o on top.
+let asked = null;  // pressed before the data came: shown once it has
+window.RAG = { show(q, o) { if (busy || !D) { asked = [q, o]; return; } mineOpen = false; back = null; reveal = true; set({ docs: "cp", q: D.questions[q], ...KNOB_BASE, show: null, preset: null, was: null, ...o }); return run(); } };
 const change = o => { back = null; if (Object.keys(o).some(k => k in KNOB_BASE)) S.was = null; set(o); render(); };
 const focusCallout = () => $("callout").querySelector("button")?.focus({ preventScroll: true });
 function backToCopperPot() {
@@ -1071,6 +1075,7 @@ async function load() {
   render();  // no question yet: a press plays the first run, so the reader sees it start (UAT row 739)
   pinRail();
   main.dataset.ready = "1";
+  if (asked) { const a = asked; asked = null; window.RAG.show(...a); }
 }
 load();
 })();

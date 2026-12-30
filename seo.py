@@ -410,7 +410,8 @@ article td code { overflow-wrap: anywhere; }
   .bl-top nav .bl-gh { padding-inline: 12px; margin-inline: -12px; } }
 /* A free tool's title and its Share pill (seo.tool_share): the pill beside the title, under it when there's no room */
 .tl-title { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 4px; }
-.tl-title .bl-sh { margin-left: 0; flex: none; }
+.tl-title .bl-sh { margin-left: 0; flex: none; text-decoration: none; }
+.tl-title .tl-gh { width: 30px; padding: 0; justify-content: center; box-sizing: border-box; } .tl-gh svg { width: 17px; height: 17px; fill: currentColor; }
 /* a phone puts the pill under the title: room under it, so its shadow clears the lede */
 @media (max-width: 640px) { .tl-title { row-gap: 8px; margin-bottom: 10px; } }
 .bl-share { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 30px 0;
@@ -2394,12 +2395,16 @@ def _share_btn() -> str:
 
 
 def tool_share(key: str) -> str:
-    """A free tool's Share pill, beside its title as a post's is by its byline (BLOG_SOP F13): TOOL_SHARE_JS gives it
-    the tool's address and its card's line (workshop/free_tools.py CARDS). The page fills {SHARE} with it."""
-    from workshop import free_tools  # it imports this module, so not at the top
+    """What sits beside a free tool's title, {SHARE} in its page: the GitHub mark, which opens the tool's own code so people
+    see it's open source (the owner, 2026-12-30), the Share pill, as a post's is by its byline (BLOG_SOP F13), and Quiz
+    where the tool has one. TOOL_SHARE_JS gives Share the tool's address and its card's line (free_tools.CARDS)."""
+    from workshop import free_tools, tool_quiz  # free_tools imports this module, so not at the top
     title = html.escape(free_tools.CARDS[key][0])
-    return (f'<button type="button" class="bl-sh" data-share data-title="{title}" aria-haspopup="menu" '
-            f'aria-expanded="false">{_UP}Share</button>')
+    name = html.escape(next(t[1] for t in free_tools.TOOLS if t[-1] == key))
+    return (f'<a class="bl-sh tl-gh" href="{REPO}/blob/main/web/tools/{key}.js" rel="noopener" title="Open source: the code on GitHub" '
+            f'aria-label="{name}: the code on GitHub">{GH_MARK}</a>'
+            f'<button type="button" class="bl-sh" data-share data-title="{title}" aria-haspopup="menu" '
+            f'aria-expanded="false">{_UP}Share</button>{tool_quiz.pill(key)}')
 
 
 def tool_course(course) -> str:
