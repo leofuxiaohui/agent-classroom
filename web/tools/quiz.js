@@ -1,6 +1,6 @@
-// The quiz under each simulator: six questions, one at a time (workshop/tool_quiz.py, in #tqData). In the first three
+// The quiz under each simulator: eight questions, one at a time (workshop/tool_quiz.py, in #tqData). In the first four
 // you guess, then Run it shows what the tool recorded; See it in the simulator sets the tool above to that run.
-// Five right on the first try earns the tool's badge. With accounts (the hosted site) it's kept only once you sign in:
+// Six right on the first try earns the tool's badge. With accounts (the hosted site) it's kept only once you sign in:
 // "Sign in to keep it" leaves it in localStorage quiz.pending for an hour, so it survives the trip to Google or the link
 // in the email, and web/account.js moves it to learn.tool.<key> as you come back signed in. With no accounts (a laptop),
 // this browser keeps it. account.js and the sign-in box load at your first answer, not with the page.
@@ -41,7 +41,7 @@
       ? `<a class="tq-link" href="/tools/roi?${new URLSearchParams(q.show)}" target="_blank" rel="noopener">See it in the calculator ↗</a>`
       : `<button type="button" class="tq-link" data-see>See it in the simulator ↑</button>`;
     body.innerHTML = `<p class="tq-k">${run ? "Guess, then run it" : "Pick one"} · ${at + 1} of ${N}</p><p class="tq-q">${esc(q.q)}</p>`
-      + `<div class="tq-o" role="group" aria-label="Answers">${opts}</div>${result}<div class="tq-go">` + (told
+      + `<div class="tq-o${q.options.every((o) => o.length <= 14) ? " row" : ""}" role="group" aria-label="Answers">${opts}</div>${result}<div class="tq-go">` + (told
         ? `<button type="button" class="tq-btn" data-next>${at + 1 < N ? "Next question" : "See your result"}</button>${see}`
         : `<button type="button" class="tq-btn" data-go ${pick < 0 ? "disabled" : ""}>${run ? "Run it" : "Check"}</button>`) + "</div>";
     if (focus) body.querySelector(focus)?.focus({ preventScroll: true });
@@ -130,7 +130,7 @@
     decide: ({ reply, judge }) => {
       if (reply) { document.querySelector(`.dm-pick[data-id="${reply}"]`).click(); return top("#raceCard"); }
       const b = document.getElementById("press");
-      if (judge && b.getAttribute("aria-pressed") !== "true") b.click();
+      if (b.getAttribute("aria-pressed") !== String(judge)) b.click();  // the judge reads the unsure ones, or nobody does
       top("#st2");
     },
   };

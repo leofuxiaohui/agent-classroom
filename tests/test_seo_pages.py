@@ -216,6 +216,13 @@ def test_the_home_learn_and_unit_titles_say_what_people_search():
     assert "window.UNIT_NAME" in ask and "document.title" not in ask
 
 
+def test_the_course_map_description_fits():
+    """Bing Webmaster Tools flags a description over 160 characters: /units had 190 (2026-12-30)."""
+    page = client.get("/units").text
+    said = page.split('<meta name="description" content="', 1)[1].split('"', 1)[0]
+    assert said.startswith(f"All {len(server._units())} units in order: ") and 25 <= len(said) <= 160, (len(said), said)
+
+
 def test_search_titles_fit():  # B1: a result shows about 65 characters of a title
     for p in seo.posts():
         title = p.get("seo_title") or p["title"]

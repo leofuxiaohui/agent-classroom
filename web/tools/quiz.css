@@ -2,7 +2,7 @@
 .tq { box-sizing: border-box; max-width: 880px; margin: 44px auto 0; padding: 22px 24px 24px; scroll-margin-top: 8px; background: var(--card);
   border: var(--pw) solid var(--ink); border-radius: 14px; box-shadow: var(--sd); font-size: 16px; line-height: 1.55; color: var(--ink); }
 .tq-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.tq .tq-top h2 { margin: 0; font-size: 24px; line-height: 1.2; }
+.tq .tq-top h2 { margin: 0; font-size: 24px; line-height: 1.2; white-space: nowrap; }
 .tq-dots { display: flex; gap: 6px; }
 .tq-dots i { width: 26px; height: 8px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 9px; background: #e9e2d3; }
 .tq-dots i.on { background: #ffd95e; } .tq-dots i.ok { background: #34b27b; } .tq-dots i.no { background: #ef8f86; }
@@ -10,6 +10,7 @@
 .tq .tq-k { display: inline-block; margin: 16px 0 8px; padding: 1px 11px; border: 1.5px solid var(--ink); border-radius: 99px; background: #fff3c4; font-size: 13.5px; font-weight: 700; }
 .tq .tq-q { margin: 0 0 14px; font-size: 19px; font-weight: 700; line-height: 1.4; text-wrap: pretty; }
 .tq-o { display: grid; gap: 9px; }
+@media (min-width: 641px) { .tq-o.row { grid-template-columns: repeat(3, 1fr); } .tq .tq-o.row button { text-align: center; } }  /* short answers side by side */
 .tq .tq-o button { min-height: 46px; padding: 10px 14px; text-align: left; font: inherit; font-weight: 600; color: var(--ink); background: #fff;
   border: 2px solid var(--ink); border-radius: 12px; cursor: pointer; }
 .tq .tq-o button:hover:not(:disabled) { background: #f5faf8; }
@@ -51,6 +52,6 @@
 .tq-confetti i { position: absolute; left: calc(var(--x) - 4px); top: calc(var(--y) - 6px); width: 8px; height: 12px; border-radius: 1.5px; }
 @keyframes tq-pop { from { opacity: 0; transform: scale(.7); } }
 @media (max-width: 640px) {
-  .tq { margin-top: 30px; padding: 18px 16px 20px; } .tq .tq-q { font-size: 18px; } .tq-dots i { width: 18px; }
+  .tq { margin-top: 30px; padding: 18px 16px 20px; } .tq .tq-q { font-size: 18px; } .tq-dots { gap: 4px; } .tq-dots i { width: 14px; }
   .tq-end { grid-template-columns: 1fr; gap: 12px; justify-items: center; text-align: center; } .tq-end .tq-go { justify-content: center; }
 }

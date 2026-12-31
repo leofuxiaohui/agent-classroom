@@ -985,8 +985,8 @@ def units_page(request: Request):
               "hasCourseInstance": {"@type": "CourseInstance", "courseMode": "online"},
               "hasPart": [{"@type": "LearningResource", "name": f"Unit {i} · {name}", "url": f"{base}{h}"} for i, (_, h, name) in enumerate(_units())]}
     title = seo.units_title(len(_units()))
-    meta = seo.page_meta(f"{title} · {APP_NAME}", f"All {len(_units())} units of {APP_NAME}, in order: plan the job, build an AI service agent "
-                         "part by part, then trace, test, launch and grow it. Each unit is a few short lessons you do in the browser.",
+    meta = seo.page_meta(f"{title} · {APP_NAME}", f"All {len(_units())} units in order: plan the job, build an AI service agent "
+                         "part by part, then trace, test, launch and grow it. Short lessons you do in the browser.",
                          "/units", base, ld=(course,))
     resp = page(title, body, widget=False, body_class="units", active="/units", meta=seo.md_link("/units") + meta)
     resp.headers["Vary"] = "Accept"  # the same address answers Markdown to an agent that asks for it
