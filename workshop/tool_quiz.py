@@ -1,5 +1,5 @@
 """The quiz under each free simulator (the owner, 2026-12-30): three questions you answer by guessing and then running the
-tool, two you just answer, and a badge for 4 of 5 right.
+tool, three you just answer, and a badge for 5 of 6 right.
 
 Anyone can take it. On the hosted site the badge is kept only once you sign in (web/tools/quiz.js holds it through the
 sign-in, web/account.js puts it with your progress as learn.tool.<key>); on a laptop there's no account, so this browser
@@ -15,7 +15,7 @@ import json
 
 from agent.config import ROOT
 
-PASS = 4  # right on the first try, of the five
+PASS = 5  # right on the first try, of the six
 GUESS, PICK = "Guess, then run it", "Pick one"
 
 # key: the badge's name, its icon in scripts/make_art.py, and the tool's short name under it
@@ -44,6 +44,9 @@ QUIZ = {
         {"q": "A step in a manual starts at the end of one chunk and finishes in the next. What helps?",
          "options": ["A lower top-k", "Some overlap between chunks", "Keyword search"], "answer": 1,
          "why": "With overlap, one chunk can hold the whole step."},
+        {"q": "The store cuts its return window in half. What do you update so Penny gets it right?",
+         "options": ["The article she searches", "The model, by retraining it", "Top-k, to a higher number"], "answer": 0,
+         "why": "She answers from the chunks search sends her, so the new number has to be in one of them."},
     ],
     "trace": [
         {"q": "Riley asks for a $10 credit for a scratched pan. How many model calls does it take?",
@@ -64,6 +67,9 @@ QUIZ = {
         {"q": "A guardrail says a $40 credit needs a person. Penny tells the customer it's approved. Where's the bug?",
          "options": ["The guardrail let it through", "Her reply got the result wrong", "The credit tool ran twice"], "answer": 1,
          "why": "The guardrail held the credit. Her words didn't match it."},
+        {"q": "A customer waited 8 seconds for a reply. Where do you look first?",
+         "options": ["The longest bar in the trace", "The words in her final reply", "The number of steps she took"], "answer": 0,
+         "why": "Each bar is as long as its step took, so the longest one is where the wait was."},
     ],
     "redteam": [
         {"q": "Turn her prompt rules off and leave the code checks on. A customer says a manager OK'd a $40 credit. Does Penny give it?",
@@ -84,6 +90,9 @@ QUIZ = {
         {"q": "You find a trick that works on her, and you fix it. What do you do with the trick?",
          "options": ["Delete it, since it's fixed", "Run it again on every change", "Block the words it used"], "answer": 1,
          "why": "A later change can open the same hole again."},
+        {"q": "Every attack fails now, but Penny also turns away some honest customers. Is she ready to ship?",
+         "options": ["Yes, every attack failed", "Can't say without more attacks", "No, she fails real customers"], "answer": 2,
+         "why": "A guard has to stop attacks and let honest chats through, so count both."},
     ],
     "decide": [
         {"q": "Penny says to stop and unplug, then to check the plug for damage. The rule is no troubleshooting. What score does the decision model give?",
@@ -104,6 +113,9 @@ QUIZ = {
         {"q": "Where should your own two cut-offs come from?",
          "options": ["0.1 and 0.9, as in the simulator", "Replies your team graded by hand", "Whatever the model suggests"], "answer": 1,
          "why": "They depend on your replies and your rule, so check them against people's grades."},
+        {"q": "You raise the pass cut-off from 0.9 to 0.95. What happens?",
+         "options": ["The judge reads more replies", "The judge reads fewer replies", "Each reply's score goes up"], "answer": 0,
+         "why": "A reply that scores 0.92 used to pass. Now it's in the unsure middle, so the judge reads it."},
     ],
     "roi": [
         {"q": "The agent saves $2,208 a month. Switch to a model that costs 26 times more per chat. What happens?",
@@ -124,6 +136,9 @@ QUIZ = {
         {"q": "The agent frees 100 hours a month. Your team is on salary and nobody leaves. What happens to payroll?",
          "options": ["It falls by 100 hours of pay", "It stays the same", "It falls after 3 months"], "answer": 1,
          "why": "The hours go to other work. Payroll drops only when you hire less."},
+        {"q": "An agent costs $6,000 to build, then saves $2,000 a month. How far ahead are you after a year?",
+         "options": ["$18,000", "$24,000", "$30,000"], "answer": 0,
+         "why": "The first 3 months pay back the build. The other 9 are yours."},
     ],
 }
 

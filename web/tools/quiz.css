@@ -18,7 +18,6 @@
 .tq .tq-o button.right { background: #d9f5e4; border-color: #17704a; } .tq .tq-o button.wrong { background: #fde3e0; border-color: #a93226; }
 .tq .tq-o button.dim { color: #66636e; border-color: #a9a5ae; }
 .tq-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 16px; }
-.tq-go small { font-size: 14px; color: var(--muted); }
 .tq .tq-btn { min-height: 44px; padding: 0 20px; font: inherit; font-weight: 750; color: #fff; background: var(--brand); border: var(--pw2) solid var(--ink);
   border-radius: 999px; box-shadow: var(--sd2); cursor: pointer; }
 .tq .tq-btn:active { transform: translate(2px, 2px); box-shadow: none; }
@@ -30,12 +29,26 @@
 .tq-tags span { padding: 1px 10px; background: #fff; border: 1.5px solid var(--ink); border-radius: 8px; }
 .tq .tq-head { margin: 0 0 4px; font-size: 20px; font-weight: 800; line-height: 1.3; }
 .tq-end { display: grid; grid-template-columns: 124px 1fr; gap: 22px; align-items: center; margin-top: 14px; }
-.tq-end img { width: 124px; height: 124px; } .tq-end.not img { filter: grayscale(1) opacity(.35); }
+.tq-badge { position: relative; display: block; width: 124px; height: 124px; }
+.tq-end img { position: relative; display: block; width: 124px; height: 124px; } .tq-end.not img { filter: grayscale(1) opacity(.35); }
 .tq .tq-end h3 { margin: 0 0 4px; font-size: 22px; line-height: 1.25; }
 @media (prefers-reduced-motion: no-preference) {
   .tq-run { animation: tq-in .25s ease-out; } .tq-end:not(.not) img { animation: tq-pop .5s cubic-bezier(.2, .9, .3, 1.3); }
+  /* Just won: the badge drops in and lands, a ring goes out from under it, rays turn once behind it and fade */
+  .tq-end.just img { animation: tq-land .75s both; }
+  .tq-end.just .tq-badge::before { content: ""; position: absolute; inset: -46px; border-radius: 50%; opacity: 0; animation: tq-rays 2.4s .3s ease-out;
+    background: repeating-conic-gradient(rgba(251, 191, 36, .5) 0 10deg, transparent 10deg 30deg);
+    -webkit-mask: radial-gradient(circle closest-side, #000 45%, transparent); mask: radial-gradient(circle closest-side, #000 45%, transparent); }
+  .tq-end.just .tq-badge::after { content: ""; position: absolute; inset: 4px; border-radius: 30px; opacity: 0; box-shadow: 0 0 0 5px #7657d6; animation: tq-ring .7s .38s ease-out; }
+  .tq-end.just > div > * { animation: tq-in .35s .45s ease-out backwards; } .tq-end.just > div > :nth-child(2) { animation-delay: .53s; } .tq-end.just > div > :nth-child(3) { animation-delay: .61s; }
 }
 @keyframes tq-in { from { opacity: 0; transform: translateY(5px); } }
+@keyframes tq-land { 0% { opacity: 0; transform: translateY(-70px) rotate(-24deg) scale(1.5); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  50% { opacity: 1; transform: none; } 62% { transform: scale(1.12, .86); } 80% { transform: scale(.96, 1.06); } 100% { transform: none; } }
+@keyframes tq-rays { 0% { opacity: 0; transform: scale(.4); } 20%, 60% { opacity: 1; } 100% { opacity: 0; transform: rotate(80deg) scale(1.05); } }
+@keyframes tq-ring { 0% { opacity: .8; } 100% { opacity: 0; transform: scale(1.7); } }
+.tq-confetti { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+.tq-confetti i { position: absolute; left: calc(var(--x) - 4px); top: calc(var(--y) - 6px); width: 8px; height: 12px; border-radius: 1.5px; }
 @keyframes tq-pop { from { opacity: 0; transform: scale(.7); } }
 @media (max-width: 640px) {
   .tq { margin-top: 30px; padding: 18px 16px 20px; } .tq .tq-q { font-size: 18px; } .tq-dots i { width: 18px; }

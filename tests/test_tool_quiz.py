@@ -21,10 +21,10 @@ def right(key, n):
     return q["options"][q["answer"]]
 
 
-def test_five_questions_a_tool_three_to_run_and_two_to_answer():
+def test_six_questions_a_tool_three_to_run_and_three_to_answer():
     assert list(Q) == list(tool_quiz.BADGES) and set(free_tools.MODULES) - set(Q) == {"detective", "chef"}  # the games keep a score
     for key, qs in Q.items():
-        assert [("head" in q, "show" in q, "tags" in q) for q in qs] == [(True,) * 3] * 3 + [(False,) * 3] * 2, key
+        assert [("head" in q, "show" in q, "tags" in q) for q in qs] == [(True,) * 3] * 3 + [(False,) * 3] * 3, key
         for q in qs:
             assert len(set(q["options"])) == 3 and q["answer"] in (0, 1, 2) and q["why"], q["q"]
         assert len({q["answer"] for q in qs}) > 1, f"{key}: the right answer is always in one place"
@@ -77,6 +77,8 @@ def test_the_decision_model_answers_are_the_recorded_ones():
     both, judge = ways["both"], ways["judge"]
     assert f"${both['cost']:.3f} per 1,000 replies, against ${judge['cost']:.3f}" in Q["decide"][2]["why"]
     assert both["judged"] == 3 and len(d["rows"]) == 42 and round(1 - both["cost"] / judge["cost"], 2) in (.24, .25)
+    unsure = lambda hi: sum(d["lo"] <= r["p"] <= hi for r in d["rows"])  # noqa: E731
+    assert unsure(.95) >= unsure(d["hi"]) and d["hi"] == .9  # question 6
 
 
 def test_the_calculators_answers_are_its_own_sum():
@@ -93,6 +95,7 @@ def test_the_calculators_answers_are_its_own_sum():
         assert q["head"] == f"{want} a month" == f"{'−' if x < 0 else ''}${abs(x):,} a month"
     assert round(net() - net(cpc=0.0055)) in (10, 11) and round(0.0055 / 0.00021) == 26
     assert net(res=40, reopen=5) > net(res=50, reopen=30)  # question 4
+    assert "$18,000" == f"${2000 * 12 - 6000:,}" == right("roi", 6) and 6000 / 2000 == 3  # question 6
     assert roi_calc.PATH == "/tools/roi"
 
 
@@ -102,7 +105,7 @@ def test_each_simulator_has_its_quiz_and_the_games_and_the_embed_have_none():
         assert "{QUIZ}" not in page and page.count('id="quiz"') == page.count('id="quizPill"') == (key in Q), key
         if key in Q:
             data = json.loads(re.search(r'<script type="application/json" id="tqData">(.*?)</script>', page, re.S)[1])
-            assert data["key"] == key and len(data["qs"]) == 5 and page.index('id="quiz"') < page.index(">Learn why<")
+            assert data["key"] == key and len(data["qs"]) == 6 and data["pass"] == 5 and page.index('id="quiz"') < page.index(">Learn why<")
             for src in (data["art"], data["account"], data["signin"]):
                 assert client.get(src).status_code == 200, src
     assert 'id="quiz"' not in client.get(roi_calc.EMBED).text

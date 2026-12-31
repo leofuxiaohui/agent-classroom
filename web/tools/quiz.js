@@ -1,6 +1,6 @@
-// The quiz under each simulator: five questions, one at a time (workshop/tool_quiz.py, in #tqData). In the first three
+// The quiz under each simulator: six questions, one at a time (workshop/tool_quiz.py, in #tqData). In the first three
 // you guess, then Run it shows what the tool recorded; See it in the simulator sets the tool above to that run.
-// Four right on the first try earns the tool's badge. With accounts (the hosted site) it's kept only once you sign in:
+// Five right on the first try earns the tool's badge. With accounts (the hosted site) it's kept only once you sign in:
 // "Sign in to keep it" leaves it in localStorage quiz.pending for an hour, so it survives the trip to Google or the link
 // in the email, and web/account.js moves it to learn.tool.<key> as you come back signed in. With no accounts (a laptop),
 // this browser keeps it. account.js and the sign-in box load at your first answer, not with the page.
@@ -43,26 +43,52 @@
     body.innerHTML = `<p class="tq-k">${run ? "Guess, then run it" : "Pick one"} · ${at + 1} of ${N}</p><p class="tq-q">${esc(q.q)}</p>`
       + `<div class="tq-o" role="group" aria-label="Answers">${opts}</div>${result}<div class="tq-go">` + (told
         ? `<button type="button" class="tq-btn" data-next>${at + 1 < N ? "Next question" : "See your result"}</button>${see}`
-        : `<button type="button" class="tq-btn" data-go ${pick < 0 ? "disabled" : ""}>${run ? "Run it" : "Check"}</button>${at ? "" : "<small>No sign-in needed</small>"}`) + "</div>";
+        : `<button type="button" class="tq-btn" data-go ${pick < 0 ? "disabled" : ""}>${run ? "Run it" : "Check"}</button>`) + "</div>";
     if (focus) body.querySelector(focus)?.focus({ preventScroll: true });
   }
 
   // ---- the end: a badge, or another go -------------------------------------------------------------------------
-  const end = (won, title, words, go) => {
-    body.innerHTML = `<div class="tq-end${won ? "" : " not"}"><img src="${esc(D.art)}" alt="" width="124" height="124"><div><h3 tabindex="-1">${esc(title)}</h3>`
+  // just: you won it this second, so the badge lands, rays turn behind it and confetti flies (quiz.css), about 2 s in all.
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const end = (won, title, words, go, just) => {
+    body.innerHTML = `<div class="tq-end${won ? just ? " just" : "" : " not"}"><span class="tq-badge"><img src="${esc(D.art)}" alt="" width="124" height="124"></span><div><h3 tabindex="-1">${esc(title)}</h3>`
       + `<p id="tqSay" role="status">${words}</p><div class="tq-go">${go}</div></div></div>`;
     body.querySelector("h3").focus({ preventScroll: true });
+    if (just) setTimeout(confetti, 380);  // as the badge lands
   };
+  // Paper from behind the badge: up and out, then down. The layer covers the window and clips, so nothing scrolls sideways.
+  const PAPER = ["#0f766e", "#f59e0b", "#e11d48", "#3b82f6", "#22c55e", "#a855f7", "#facc15"];
+  function confetti() {
+    const r = body.querySelector(".tq-badge")?.getBoundingClientRect();
+    if (!r || calm() || !document.body.animate) return;
+    const layer = document.createElement("div");
+    layer.className = "tq-confetti"; layer.setAttribute("aria-hidden", "true");
+    layer.style.setProperty("--x", `${r.left + r.width / 2}px`); layer.style.setProperty("--y", `${r.top + r.height / 2}px`);
+    document.body.append(layer);
+    const flights = Array.from({ length: 56 }, (_, i) => {
+      const bit = document.createElement("i"), way = (i / 56) * Math.PI * 2 + Math.random() * 0.3, far = 90 + Math.random() * 170;
+      const x = Math.cos(way) * far, y = Math.sin(way) * far * 0.8 - 60, spin = (Math.random() - 0.5) * 900;
+      bit.style.background = PAPER[i % PAPER.length];
+      if (i % 3 === 0) bit.style.borderRadius = "50%";
+      layer.append(bit);
+      return bit.animate([
+        { transform: "translate(0, 0) scale(.3)", opacity: 1, easing: "cubic-bezier(.1, .7, .3, 1)" },
+        { transform: `translate(${x}px, ${y}px) rotate(${spin * 0.6}deg)`, opacity: 1, offset: 0.35, easing: "cubic-bezier(.5, 0, .9, .7)" },
+        { transform: `translate(${x * 1.15}px, ${y + 240}px) rotate(${spin}deg)`, opacity: 0 },
+      ], { duration: 1500 + Math.random() * 500, fill: "forwards" }).finished;
+    });
+    Promise.allSettled(flights).then(() => layer.remove());
+  }
   const RETAKE = '<button type="button" class="tq-link" data-again>Take it again</button>';
-  function saved(n, here) {
+  function saved(n, here, just) {
     end(true, n ? `${n} of ${N}. You earned ${D.badge}!` : `${D.badge} is yours!`,
       here ? "It's saved in this browser, on Your progress." : "It's saved with your progress.",
-      `<a class="tq-link" href="/you#tools-h">See your badges</a>${RETAKE}`);
+      `<a class="tq-link" href="/you#tools-h">See your badges</a>${RETAKE}`, just);
     pill();
   }
-  function offer(n) {
+  function offer(n, just) {
     end(true, `${n} of ${N}. You earned ${D.badge}!`, "Sign in to add this badge to Your progress. If you leave without signing in, you'll have to earn it again.",
-      '<button type="button" class="tq-btn" data-keep>Sign in to keep it</button><button type="button" class="tq-link" data-no>Not now</button>');
+      '<button type="button" class="tq-btn" data-keep>Sign in to keep it</button><button type="button" class="tq-link" data-no>Not now</button>', just);
   }
   function keep(n) {  // the best score stays
     const was = read(KEY);
@@ -75,10 +101,10 @@
     if (n < D.pass) return end(false, `${n} of ${N} this time`, `You need ${D.pass} to earn ${esc(D.badge)}. The lessons below explain the ones you missed.`,
       '<button type="button" class="tq-btn" data-again>Try again</button>');
     const me = await account();
-    if (me.offered && !me.signed_in) return offer(n);
+    if (me.offered && !me.signed_in) return offer(n, true);
     keep(n);
     track("saved");
-    saved(n, !me.offered);
+    saved(n, !me.offered, true);
   }
   // Sign in, over the page. Closed with no sign-in, the badge isn't held any more; signed in, the page draws it saved.
   function signIn() {
@@ -94,8 +120,8 @@
 
   // ---- the tool above, set to the run a question was about ------------------------------------------------------
   const top = (sel) => {
-    const el = document.querySelector(sel), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 76, behavior: calm ? "auto" : "smooth" });
+    const el = document.querySelector(sel);
+    if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 76, behavior: calm() ? "auto" : "smooth" });
   };
   const SHOW = {
     rag: ({ q, ...knobs }) => { window.RAG.show(q, knobs); top("#answer"); },
@@ -115,7 +141,7 @@
     if (b.dataset.i) { pick = Number(b.dataset.i); ask(`[data-i="${pick}"]`); }
     else if ("go" in b.dataset) {
       told = true; got[at] = pick === D.qs[at].answer;
-      if (!at) { track("start"); account(); }
+      if (!at) { track("start"); account(); new Image().src = D.art; }  // the badge is ready when it's won
       track(`answer ${got[at] ? "right" : "wrong"} ${pick}`, at + 1);
       ask("[data-next]");
     } else if ("next" in b.dataset) {
