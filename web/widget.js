@@ -31,6 +31,7 @@
   let myName = "there";
   const GUEST = "guest";  // not signed in (tools.GUEST): Penny answers general questions only
   let chat = null;   // {conversation, seen, mode, agent, entries: [{kind, text, from, t, ...}]}
+  let config = null;  // /api/config as last read: the switches and the finished agent's own
   let poll = null;
 
   // Escape first, then add the little formatting the agent uses (bold, lists, paragraphs).
@@ -350,11 +351,13 @@
       // Pages Penny offered with show_page. The server built each address from the catalog; only this site's own pages.
       const links = (e.links || []).filter((l) => /^\/(?!\/)/.test(l.url) && !prods.some((p) => p.url === l.url));
       if (links.length) extra += `<div class="cl-links">${links.map((l) => `<a class="cl-link" href="${esc(l.url)}">Open ${esc(l.title)} →</a>`).join("")}</div>`;
+      if (e.limit) extra += `<div class="cl-limit" data-limit="${Number(e.limit)}" tabindex="-1" hidden></div>`;  // limitNotes() fills it
       if (e.opened) extra += `<div class="cl-opened">↗ Opened ${esc(e.opened)}</div>`;  // the chat went there itself
       el.innerHTML = render(e.text) + extra;
     }
     if (e.trace_id) el.dataset.trace = e.trace_id;
     log.append(el);
+    if (e.limit) limitNotes();
     if (e.from) {  // a name and a time under each reply, centred, like "Penny · 20:07"; a person on the team has their face too
       const stamp = Object.assign(document.createElement("div"), { className: "cl-stamp" });
       const pic = e.kind === "human" ? face(e.from, { size: "xs", art: TEAM_ART }) : "";  // Penny's is at the top already
@@ -369,6 +372,22 @@
     log.scrollTop = log.scrollHeight;
     return el;
   }
+  // A reply Max steps cut short, after a student turned it down (Unit 5's Loop limit lesson does) and left it: the
+  // reply says so and puts it back in one press. A learner missed the strip and asked again and again (2026-12-31).
+  function limitNotes() {
+    if (!config) return;
+    const now = config.switches.max_steps, own = config.defaults.max_steps;
+    log.querySelectorAll(".cl-limit").forEach((n) => {
+      n.hidden = false;
+      n.innerHTML = now < own ? `You set <b>Max steps</b> to ${now}, so the code stopped ${esc(bot)} before she could answer. <button type="button" class="cl-limit-back">Set it back to ${own}</button>`
+        : `<b>Max steps</b> is back to ${own}. Ask again.`;
+    });
+  }
+  // The limit that stopped this turn, or 0 when it's the finished agent's own. It may have changed in another tab, so ask.
+  const loweredLimit = async () => {
+    await checkSwitches();
+    return config && config.switches.max_steps < config.defaults.max_steps ? config.switches.max_steps : 0;
+  };
   function push(e) {
     e.t = Date.now(); chat.entries.push(e); const el = draw(e); save();
     // A new reply taller than the chat opens at its first line, under the header, not at its last: on a phone a long
@@ -766,7 +785,9 @@
       // only repeat it. The reply keeps a quiet "Opened …" line instead. Only this site's own pages.
       const opening = /^\/(?!\/)/.test(data.opens || "") && data.opens !== location.pathname ? data.opens : "";
       const opened = opening ? (data.links || []).find((l) => l.url === opening) : null;
-      push({ kind: "bot", from: bot, text: data.answer, sources: data.sources, products: data.products, links: (data.links || []).filter((l) => l !== opened),
+      const limit = data.outcome === "max_steps" ? await loweredLimit() : 0;
+      if (mine !== chat) return;
+      push({ kind: "bot", from: bot, text: data.answer, limit, sources: data.sources, products: data.products, links: (data.links || []).filter((l) => l !== opened),
         opened: opened?.title, handed_off: data.handed_off, trace_id: data.trace_id, ms: data.duration_ms });
       // The bench is test mode (a sandbox, server.py): its ticket stays here, so nobody on the Help desk will answer it.
       if (bench && data.handed_off) push({ kind: "note", text: `Test mode: ticket ${data.handed_off} stays on the bench, so the Help desk won't see it. To try a real hand-off, ask ${bot} on the store.` });
@@ -898,6 +919,7 @@
   // to the Agent page. (A link to #switches did nothing when the page was already there.)
   const strip = $("cl-switches");
   function switchStrip(cfg) {
+    config = cfg; limitNotes();
     strip.hidden = !cfg.changed.length;
     // named as the Agent page names them: instructions and prompt share its Prompt row
     const names = [...new Set(cfg.changed.map((k) => ({ instructions: "prompt", page_context: "page", max_steps: "max steps" }[k] || k)))];
@@ -906,6 +928,11 @@
   }
   strip.addEventListener("click", (e) => { if (e.target.closest(".cl-sw-reset")) window.Switches?.reset(); });
   window.addEventListener("switches-changed", (e) => switchStrip(e.detail));
+  log.addEventListener("click", (e) => {
+    const b = e.target.closest(".cl-limit-back"); if (!b) return;
+    const note = b.closest(".cl-limit"); b.disabled = true;
+    window.Switches.set({ max_steps: config.defaults.max_steps }).then(() => note.focus({ preventScroll: true })).catch(() => { b.disabled = false; });
+  });
   const checkSwitches = () => fetch("/api/config").then((r) => r.json()).then(switchStrip).catch(() => {});
   launch.addEventListener("click", checkSwitches);
   checkSwitches();

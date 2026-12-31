@@ -128,6 +128,7 @@
   window.Switches = {
     panel(el) { panels.push(el); watch(el); return load(); },
     banner(el) { banners.push(el); watch(el); return load(); },
+    set,  // a cut-short reply's "Set it back" (web/widget.js)
     reset,  // the chat's strip on the Agent page resets from the bench (web/widget.js)
   };
 })();
