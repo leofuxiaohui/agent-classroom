@@ -760,6 +760,8 @@
     let just = false;                      // a check was just answered: play its effect once
     let streak = 0;                        // right answers in a row, this visit
     const hello = greet();                 // the first lesson of the day: a kind word on top, for a few seconds
+    let back = window.Account?.back?.() || "";  // the hosted site, back on a later day and signed out: sign in to keep it (once)
+    if (back) hello.until = 0;             // it says Welcome back itself
     const done = () => localStorage.getItem(`learn.done.${L.id}`);
     const save = () => { localStorage.setItem(`learn.ans.${L.id}`, JSON.stringify(ans)); localStorage.setItem(`learn.seen.${L.id}`, JSON.stringify([...seen])); saveWrong(); };
     const sid = (i) => L.steps[i].id || i;
@@ -1290,7 +1292,7 @@
           <span class="du-xp" id="du-xp" title="Your XP${run > 1 ? ` · ${run} days in a row` : ""}">${run > 1 ? `<span class="du-run">${window.icon("fire")}${run}<span class="sr"> days in a row</span></span>` : ""}${window.icon("bolt")}<span class="du-xpn">${window.XP.total()}</span><span class="sr"> XP</span></span>
           ${document.getElementById("kai-open") ? `<button type="button" class="du-coach" data-kai-open aria-label="Ask Kai, your coach" title="Ask Kai, your coach">${window.face ? window.face("Kai", { size: "sm" }) : "K"}</button>` : ""}
           <button type="button" class="du-mute${muted() ? "" : " on"}" data-mute aria-label="Sound effects" aria-pressed="${!muted()}" title="${muted() ? "Sound is off. Click to turn it on" : "Sound is on"}">${window.icon("sound")}</button></header>
-        <nav class="du-stepbar" aria-label="Lessons in this unit">${pills()}</nav>${bar()}
+        <nav class="du-stepbar" aria-label="Lessons in this unit">${pills()}</nav>${bar()}${back}
         <article class="du-card ${s ? "" : k === "intro" ? "du-introcard" : "du-quizcard"}">
           ${k === "intro" ? introHtml() : ""}
           ${s ? stepHtml(s) : ""}
@@ -1299,6 +1301,7 @@
           ${k === "end" ? endHtml() : ""}</article>
         <footer class="du-foot" id="du-foot"></footer>
         <div class="du-shade" data-sheet-x hidden></div><section class="du-sheet" id="du-sheet" role="dialog" aria-label="Lessons in this unit" hidden></section>`;
+      back = "";  // your next lesson goes on without it
       inView(keep);
       // the map's line sticks above the sticky footer, whose height changes with its words (style.css .mp-def); each draw makes a new footer
       footSize?.disconnect();

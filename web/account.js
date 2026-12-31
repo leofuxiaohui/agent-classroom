@@ -1,7 +1,7 @@
 // Sign in (Google, or email with a link and a code) on the hosted site, so your course progress follows you to any
 // browser (agent/accounts.py). The box itself is web/signin-box.js; this file decides when it's offered: the
-// sidebar's "Save your N XP" once you have some, a card under your first right answer (ask(), from lesson.js), and
-// Your progress.
+// sidebar's "Save your N XP" once you have some, a card under your first right answer (ask(), from lesson.js), a row
+// when you come back on a later day (back(), in a unit and on the unit list), and Your progress.
 // On a laptop /api/me says offered: false, and this draws nothing: progress stays in this browser, as it always did.
 //
 // What follows you: the course's own keys in localStorage (learn.*, kai.*: lessons done, XP, days, answers),
@@ -119,17 +119,70 @@ window.Account = (() => {
   function ask(into) {
     if (!me.offered || me.signed_in || !into || localStorage.getItem("signin.asked")) return;
     set.call(localStorage, "signin.asked", "1");
+    window.track?.("ask", { d: "first shown" });
     const n = xp(), card = document.createElement("div");
     card.className = "acct-ask";
     card.innerHTML = `<img src="/static/art/kai-paper.svg" alt="" width="52" height="52"><b>Save your ${n} XP</b>
       <p>Sign in and it's on your phone tomorrow too. Google or email, no password.</p>
       <span class="acct-ask-go"><button type="button" class="acct-ask-yes" data-signin>Save my progress</button><button type="button" class="acct-ask-no">Not now</button></span>`;
-    card.querySelector(".acct-ask-no").addEventListener("click", () => card.remove());
+    card.querySelector(".acct-ask-no").addEventListener("click", () => { card.remove(); window.track?.("ask", { d: "first later" }); });
+    card.querySelector(".acct-ask-yes").addEventListener("click", () => window.track?.("ask", { d: "first save" }));
     into.append(card);
     // Above the lesson's answer bar (sticky at the foot), so a phone sees it before Continue.
     const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     setTimeout(() => card.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" }), 250);
   }
+
+  // Back on a later day with a unit done or 50 XP, and signed out: one row above what you came for (the owner,
+  // 2026-12-30). Once a day; it goes with either button or your next lesson, and two Not nows end it for good
+  // (signin.back, this browser only). signin.out remembers that the last page found you signed out, so the row is
+  // there from the first draw; without it, it comes with /api/me, unless you've already pressed or scrolled.
+  const dayOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const load = (k, or) => { try { return JSON.parse(localStorage.getItem(k)) ?? or; } catch { return or; } };
+  let row = "", touched = false, counted = false;  // row: "" not asked yet, "on" on the page, "off" done for this page
+  for (const t of ["pointerdown", "keydown"]) addEventListener(t, () => { touched = true; }, { once: true, capture: true });
+  function backHtml() {
+    const today = dayOf(new Date()), was = load("signin.back", {}), n = xp();
+    const units = Object.keys(localStorage).filter((k) => k.startsWith("learn.done.")).length;
+    if (was.day === today || was.no >= 2 || !load("learn.days", []).some((d) => d < today) || !(units || n >= 50)) return "";
+    const one = !units || units === 1, got = units ? `${units} unit${one ? "" : "s"} done` : `${n} XP earned`;
+    return `<aside class="acct-back" aria-label="Save your progress"><img src="/static/art/kai-paper.svg" alt="" width="44" height="44">
+      <div><b>Welcome back! ${got}.</b><p>${one ? "It's" : "They're"} saved only in this browser. Sign in to keep ${one ? "it" : "them"} on any device.</p></div>
+      <span class="acct-ask-go"><button type="button" class="acct-ask-yes" data-signin data-askback="save">Save my progress</button><button type="button" class="acct-ask-no" data-askback="later">Not now</button></span></aside>`;
+  }
+  // Counted once, when the row is up and /api/me has said you're signed out, whichever comes last.
+  function countBack() {
+    if (row !== "on" || counted || !me.offered || me.signed_in) return;
+    counted = true;
+    window.track?.("ask", { d: "back shown" });
+  }
+  // The row's HTML for a page about to draw (lesson.js), once a page load; "" when it isn't due.
+  function back() {
+    if (row || me.signed_in || !(me.offered || localStorage.getItem("signin.out"))) return "";
+    const html = backHtml();
+    if (!html) return "";
+    row = "on";
+    set.call(localStorage, "signin.back", JSON.stringify({ ...load("signin.back", {}), day: dayOf(new Date()) }));
+    set.call(localStorage, "signin.asked", "1");  // the card under a right answer would ask the same thing again
+    countBack();
+    return html;
+  }
+  function placeBack() {
+    const at = document.querySelector("#lesson .du-card, .un > .un-path");  // a unit, or the unit list
+    const html = at && !document.querySelector(".acct-back") && back();
+    if (!html) return;
+    at.insertAdjacentHTML("beforebegin", html);
+    document.querySelector(".du-top.hello")?.classList.remove("hello", "settle");  // the row says Welcome back
+    document.querySelector(".du-hello")?.remove();
+  }
+  function dropBack() { row = "off"; document.querySelector(".acct-back")?.remove(); }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-askback]");
+    if (!b) return;
+    if (b.dataset.askback === "later") { const was = load("signin.back", {}); set.call(localStorage, "signin.back", JSON.stringify({ ...was, no: (was.no || 0) + 1 })); }
+    window.track?.("ask", { d: `back ${b.dataset.askback}` });
+    dropBack();
+  });
 
   // Signed in on Your progress: your Google photo, your name and "Progress saved", in one chip. Its menu has your email
   // (kept off the page, which may be on a shared screen), Edit name and Sign out.
@@ -197,6 +250,7 @@ window.Account = (() => {
 
   const ready = (async () => {
     const parsed = document.readyState === "loading" ? new Promise((r) => addEventListener("DOMContentLoaded", r, { once: true })) : null;
+    if (localStorage.getItem("signin.out")) (parsed || Promise.resolve()).then(() => { if (document.querySelector(".un")) placeBack(); });  // a unit draws its own
     me = await fetch("/api/me").then((r) => (r.ok ? r.json() : { offered: false })).catch(() => ({ offered: false }));
     await parsed;  // the answer can come before the page's own [data-account] boxes are there (a quick reload)
     if (me.signed_in) {
@@ -208,8 +262,13 @@ window.Account = (() => {
     }
     photo();
     draw();
+    if (me.offered && !me.signed_in) {
+      set.call(localStorage, "signin.out", "1");
+      if (!row && !touched && scrollY < 40) placeBack();
+      countBack();
+    } else { remove.call(localStorage, "signin.out"); dropBack(); }
     if (me.signed_in) { claim(); await sync(); }
   })();
 
-  return { merge, pick, me: () => me, open, ask, ready };
+  return { merge, pick, me: () => me, open, ask, back, ready };
 })();

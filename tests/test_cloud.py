@@ -742,7 +742,7 @@ def test_on_a_laptop_there_is_no_sign_in(monkeypatch):
 def test_the_account_card_draws_only_once_the_page_is_parsed():
     # A quick reload answered /api/me before /you had its [data-account] box, and the card stayed hidden (UAT row 744).
     js = (Path(__file__).parent.parent / "web" / "account.js").read_text(encoding="utf-8")
-    boot = js[js.index('me = await fetch("/api/me")') - 200:]
+    boot = js[js.index("const ready = (async"):]
     assert "DOMContentLoaded" in boot and boot.index("await parsed") < boot.index("draw();")
 
 
@@ -944,6 +944,16 @@ def test_the_sign_in_box_offers_google_and_email_with_the_home_pages_words():
     assert "Save your ${n} XP" in acct and "signin.asked" in acct and "SignInBox.open({ email: !!me.email, ...o })" in acct
     lesson = (Path(__file__).parent.parent / "web" / "learn" / "lesson.js").read_text(encoding="utf-8")
     assert "window.Account?.ask?.(" in lesson
+
+
+def test_back_on_a_later_day_a_signed_out_learner_is_asked_once():
+    # The owner, 2026-12-30: "did we remind coming back users to sign in so they can keep their work?", then "a", the row
+    web = Path(__file__).parent.parent / "web"
+    acct, lesson = (web / "account.js").read_text(encoding="utf-8"), (web / "learn" / "lesson.js").read_text(encoding="utf-8")
+    assert "was.day === today || was.no >= 2" in acct, "once a day, and two Not nows end it"
+    assert "!(units || n >= 50)" in acct and "some((d) => d < today)" in acct
+    assert "saved only in this browser" in acct and 'data-signin data-askback="save"' in acct
+    assert "window.Account?.back?.()" in lesson and "if (back) hello.until = 0;" in lesson, "the row takes the hello's place"
 
 
 def test_signed_out_your_progress_has_one_clear_button_and_no_google_only_mark():
