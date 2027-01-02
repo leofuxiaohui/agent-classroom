@@ -1,5 +1,5 @@
-// The Art page's cards show what each piece does, in motion (the owner, 2026-12-20: "Clips that play"). Each card has
-// three short clips (workshop/art.py CLIPS) and a label for each over its picture. Point at a card on a laptop, or
+// The Art page's cards show what each piece does, in motion (the owner, 2026-12-20: "Clips that play"), and the Tools
+// page's what each tool does. Each card has three short clips (CLIPS in workshop/art.py and workshop/free_tools.py) and a label for each over its picture. Point at a card on a laptop, or
 // have it on screen on a phone, and its clips play in turn over the picture; move away and the picture is back. A
 // label jumps to its clip. With less motion nothing plays by itself, and a label shows its clip's still instead. With
 // Save-Data on, a phone waits for a tap. A clip is fetched only when it's about to play, once.

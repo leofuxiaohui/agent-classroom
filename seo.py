@@ -537,7 +537,8 @@ article td code { overflow-wrap: anywhere; }
   body:has(#maker) .bl-top nav { display: none; }
 }
 .bl-tools > .bl-grid { margin-top: 24px; }  /* the free tools page (/tools): its cards under the title */
-.bl-art .bl-grid .bl-pic { aspect-ratio: 4 / 3; }  /* the Art page (/art): each piece as it really looks, a screenshot */
+/* .bl-art: a page of cards that show the thing itself in motion, Art (/art) and, since 2027-01-01, Tools (/tools) */
+.bl-art .bl-grid .bl-pic { aspect-ratio: 4 / 3; }  /* each piece or tool as it really looks, a screenshot */
 /* the Art page keeps the two columns on a laptop too: its four pieces sit two and two, no hole (2026-12-20) */
 /* its clips (workshop/art.py CLIPS, web/art-clips.js): over the picture, the same size, a click still goes to the piece.
    A clip is 16:10 in a 4:3 frame, so it shows whole, and a blurred copy of its still fills the bands above and below. */
@@ -555,6 +556,14 @@ article td code { overflow-wrap: anywhere; }
 .bl-art .ac-tabs button:hover { background: rgba(20, 22, 26, .84); }
 .bl-art .ac-tabs button[aria-pressed="true"] { background: #fff; color: var(--ink); }
 .bl-art .ac-tabs button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* Tools' screens are full of words, so their labels sit in a row of their own under the picture, not over it, and the
+   playing one is yellow: over it they hid the words and buttons the clip is about (2027-01-01) */
+.bl-ui .bl-grid .bl-pic { margin-bottom: 56px; }
+.bl-ui .ac-tabs { translate: 0 42px; padding: 0 18px; flex-wrap: nowrap; }
+.bl-ui .ac-tabs button { color: var(--ink); background: #f1ecdf; backdrop-filter: none; white-space: nowrap; }
+.bl-ui .ac-tabs button:hover { background: #e6dfcd; }
+.bl-ui .ac-tabs button[aria-pressed="true"] { background: var(--sun); box-shadow: inset 0 0 0 2px var(--ink); }
+.bl-ui .ac-tabs button:focus-visible { outline-color: var(--ink); }
 .bl-tools .bl-open { margin: auto 0 0; padding-top: 16px; }  /* its open button at the card's foot */
 .bl-tools .bl-open .bl-btn, .bl-tools .bl-open .bl-btn span { color: #fff; }  /* over .bl-list a and .bl-list span */
 .bl-tools .bl-open .bl-btn span { font-size: inherit; }
@@ -568,6 +577,7 @@ article td code { overflow-wrap: anywhere; }
 .bl-art .bl-open .bl-story:hover { text-decoration-thickness: 2px; }
 @media (max-width: 480px) { .bl-art .bl-open:has(.bl-story) { flex-wrap: wrap; justify-content: flex-start; row-gap: 6px; padding-top: 6px; }
   .bl-art .bl-open .bl-story { order: -2; margin: 0; } .bl-art .bl-open .bl-onx { order: -1; margin: 0 calc(100% - 160px) 0 -10px; }
+  .bl-art .bl-open:not(:has(.bl-onx)) .bl-story { flex: 0 0 100%; }  /* a tool's guide has no X logo to fill its line */
   .bl-art .bl-open:has(.bl-story) .bl-code { margin-left: auto; } }  /* a phone: its own line over Play, so the row fits at 360 */
 .bl-art .bl-open .bl-code { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: -10px; padding: 0; border-radius: 50%;
   background: none; color: var(--ink); text-decoration: none; }  /* each piece's own repo: just the mark, quieter than Play. No .bl-list a padding, which set it 6px low; the mark, not its tap, ends at the card's padding */

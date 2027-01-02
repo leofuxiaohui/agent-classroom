@@ -71,22 +71,58 @@ def test_the_footer_links_tools_on_every_blog_page():
         assert '<a href="/tools">Tools</a>' in foot, path
 
 
-def test_each_card_opens_on_its_print():
-    page = _page()
-    pics = re.findall(r'<li><a href="([^"]+)"><img class="bl-pic" alt="" src="([^"]+)" srcset="([^" ]+) 720w, ([^" ]+) 1440w"', page)
-    assert [(h, re.sub(r"\?v=\w+", "", s)) for h, s, _, _ in pics] == [
-        (rag_sim.PATH, "/static/art/tools-rag-hero-720.webp"), (roi_calc.PATH, "/static/art/tools-roi-hero-720.webp"),
-        (trace_sim.PATH, "/static/art/tools-trace-hero-720.webp"), (redteam.PATH, "/static/art/tools-redteam-hero-720.webp"), (decide_sim.PATH, "/static/art/tools-decide-hero-720.webp"),
-        (detective.PATH, "/static/art/tools-detective-hero-720.webp"),
-        (chef.PATH, "/static/art/tools-chef-hero-720.webp")]
-    for _, small, _, big in pics:
-        assert "?v=" in small and "?v=" in big, "a redrawn print gets a new URL"
-        for url, w in ((small, 720), (big, 1440)):
-            r = client.get(url.split("?")[0])
-            assert r.status_code == 200 and len(r.content) < 150_000, url
-            f = ROOT / "web" / "art" / url.split("?")[0].rsplit("/", 1)[1]
-            head = f.read_bytes()[:30]  # a lossy WebP: RIFF, then VP8 , then its width and height at bytes 26 to 29
-            assert head[12:16] == b"VP8 " and (int.from_bytes(head[26:28], "little") & 0x3FFF, int.from_bytes(head[28:30], "little") & 0x3FFF) == (w, w // 3), f
+def _cards() -> dict[str, str]:
+    """Each card's HTML by its tool's key."""
+    cards = re.findall(r"<li><a href=.*?</li>", _page().split("<main", 1)[1].split("</main>", 1)[0], re.S)
+    assert len(cards) == len(free_tools.TOOLS)
+    return {t[-1]: c for t, c in zip(free_tools.TOOLS, cards)}
+
+
+def test_each_card_shows_the_tool_itself():  # UAT row 908; the owner, 2027-01-01: a real close-up, as on the Art page
+    for key, card in _cards().items():
+        small, big = re.search(r'<img class="bl-pic" alt="" src="[^"]+" srcset="([^" ]+) 600w, ([^" ]+) 1200w"', card).groups()
+        for url, name, w in ((small, f"tools-{key}-shot-600.webp", 600), (big, f"tools-{key}-shot.webp", 1200)):
+            assert re.fullmatch(rf"/static/art/{re.escape(name)}\?v=\w+", url), "a new picture gets a new URL"
+            head = (ROOT / "web" / "art" / name).read_bytes()
+            assert len(head) < 150_000, name
+            # a lossy WebP: RIFF, then VP8 , then its width and height at bytes 26 to 29
+            assert head[12:16] == b"VP8 " and (int.from_bytes(head[26:28], "little") & 0x3FFF, int.from_bytes(head[28:30], "little") & 0x3FFF) == (w, w * 3 // 4), name
+
+
+def test_each_card_has_three_clips_with_their_labels():
+    for key, card in _cards().items():
+        tabs = re.findall(r'data-clip="/static/art/tool-clips/([\w-]+)\.webp\?v=\w{10}" data-still="/static/art/tool-clips/([\w-]+)\.jpg\?v=\w{10}" '
+                          r'data-ms="(\d+)">([^<]+)</button>', card)
+        assert [(c, label) for c, _, _, label in tabs] == [(f"{key}-{c}", label) for c, label in free_tools.CLIPS[key]], key
+        assert all(c == still and 4000 <= int(ms) <= 10_000 for c, still, ms, _ in tabs), tabs
+    names = {f"{k}-{c}" for k, cs in free_tools.CLIPS.items() for c, _ in cs}
+    files = {p.name for p in free_tools.CLIP_DIR.iterdir()}
+    assert len(names) == 21 and files == {f"{n}.{x}" for n in names for x in ("webp", "jpg")}
+    for n in names:
+        data = (free_tools.CLIP_DIR / f"{n}.webp").read_bytes()
+        assert len(data) < 600_000 and b"ANMF" in data, n
+    assert '<script src="/static/art-clips.js?v=' in _page()
+
+
+def test_a_card_links_its_guide_and_its_code():
+    """The guide is the post about that tool, which links back to it; a tool with no such post has no blog link (the
+    owner, 2027-01-01). The GitHub mark opens the tool's own code, a file that's there."""
+    for (path, name, *_, key), card in zip(free_tools.TOOLS, _cards().values()):
+        guides = re.findall(r'<a class="bl-story" href="/blog/([\w-]+)" aria-label="Read the guide: ([^"]+)">Read the guide</a>', card)
+        about = [p for p in (ROOT / "blog").glob("*.md") if p.name != "README.md" and re.search(rf"\({path}[)#?]", p.read_text(encoding="utf-8"))]
+        assert guides == ([(free_tools.GUIDE[key], name)] if key in free_tools.GUIDE else []), key
+        assert (key in free_tools.GUIDE) == bool(about), f"{key}: a tool has a guide when a post links it"
+        if guides:
+            assert guides[0][0] in {p.stem for p in about} and client.get(f"/blog/{guides[0][0]}").status_code == 200
+        code = re.search(rf'<a class="bl-code" href="{re.escape(seo.REPO)}/blob/main/([^"]+)"[^>]*aria-label="View the code of {name} on GitHub"', card).group(1)
+        assert (ROOT / code).is_file(), code
+
+
+def test_a_cards_line_is_short_and_says_what_you_do():
+    assert set(free_tools.LINES) == {t[-1] for t in free_tools.TOOLS}
+    for key, card in _cards().items():
+        line = html.unescape(re.search(r'<span class="bl-stat">([^<]+)</span>', card).group(1))
+        assert line == free_tools.LINES[key] and len(line) <= 66 and "Penny" not in line, line
 
 
 def test_tools_in_every_bar_opens_a_box_of_the_tools():

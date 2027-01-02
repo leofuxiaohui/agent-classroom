@@ -19,6 +19,7 @@ import functools
 import hashlib
 import importlib
 import html
+from pathlib import Path
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -82,28 +83,40 @@ CLIPS = {"starlight": [("looks", "Colors"), ("gifts", "Gifts"), ("sky", "Snow")]
          "wonderland": [("lands", "Five lands"), ("door", "Doors"), ("map", "Map")],
          "jazz": [("play", "Play"), ("views", "Views"), ("presents", "Presents")]}
 CLIP_DIR = seo.ROOT / "web" / "art" / "clips"
-CLIP_MS = 120  # scripts/uat/art_demos.py's STEP: each frame's time
 
 
 @functools.cache
-def _clip(name: str, mtime: int) -> tuple[str, int]:
-    """A clip's version stamp and how long it plays (ms): its frames (ANMF chunks) times CLIP_MS."""
-    data = (CLIP_DIR / f"{name}.webp").read_bytes()
-    return hashlib.sha256(data).hexdigest()[:10], data.count(b"ANMF") * CLIP_MS
+def _clip(file: Path, mtime: int) -> tuple[str, int]:
+    """A clip's version stamp and how long it plays (ms): its frames' own times, added up. Counting frames falls short,
+    since a still moment is saved as one long frame (a Tools clip of 8.4 s has 17)."""
+    data = file.read_bytes()
+    ms, at = 0, 12  # a WebP is RIFF chunks after a 12-byte head: a name, a size, then the data padded to an even length
+    while at + 8 <= len(data):
+        size = int.from_bytes(data[at + 4:at + 8], "little")
+        if data[at:at + 4] == b"ANMF":
+            ms += int.from_bytes(data[at + 20:at + 23], "little")  # after its x, y, width and height, 3 bytes each
+        at += 8 + size + size % 2
+    return hashlib.sha256(data).hexdigest()[:10], ms
 
 
 def clips(key: str, name: str) -> str:
     """A card's clip layer (over its picture, never in the way of a click) and the labels that pick a clip. Empty where
     the clips aren't here."""
+    return clip_layer(CLIP_DIR, [(f"{CODE[key]}-{clip}", label) for clip, label in CLIPS.get(key, [])], name)
+
+
+def clip_layer(folder: Path, files: list[tuple[str, str]], name: str) -> str:
+    """The layer and labels for (file, label) clips in a folder under web/art. The Tools page's cards use it too
+    (workshop/free_tools.py CLIPS)."""
     tabs = []
-    for clip, label in CLIPS.get(key, []):
-        stem = f"{CODE[key]}-{clip}"
-        f = CLIP_DIR / f"{stem}.webp"
-        if not f.is_file() or not (CLIP_DIR / f"{stem}.jpg").is_file():
+    for stem, label in files:
+        f = folder / f"{stem}.webp"
+        if not f.is_file() or not (folder / f"{stem}.jpg").is_file():
             continue
-        v, ms = _clip(stem, f.stat().st_mtime_ns)
-        tabs.append(f'<button type="button" aria-pressed="false" data-clip="/static/art/clips/{stem}.webp?v={v}" '
-                    f'data-still="/static/art/clips/{stem}.jpg?v={v}" data-ms="{ms}">{html.escape(label)}</button>')
+        v, ms = _clip(f, f.stat().st_mtime_ns)
+        url = f"/static/art/{folder.name}/{stem}"
+        tabs.append(f'<button type="button" aria-pressed="false" data-clip="{url}.webp?v={v}" '
+                    f'data-still="{url}.jpg?v={v}" data-ms="{ms}">{html.escape(label)}</button>')
     if not tabs:
         return ""
     return ('<span class="ac-clip" aria-hidden="true" hidden><img class="ac-bg" alt=""><img class="ac-fg" alt=""></span>'
@@ -173,10 +186,10 @@ def render(base: str) -> str:
     return (head + f"""<body>{seo._bar("art")}<main class="bl-wrap bl-tools bl-art">
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Art</nav>
 <h1>Art</h1>
-<ul class="bl-list bl-grid">{cards}</ul></main>{seo.FOOT}{_player()}</body></html>""")
+<ul class="bl-list bl-grid">{cards}</ul></main>{seo.FOOT}{player()}</body></html>""")
 
 
-def _player() -> str:
+def player() -> str:
     """web/art-clips.js, stamped so a changed player is fetched again."""
     stamp = hashlib.sha256((seo.ROOT / "web" / "art-clips.js").read_bytes()).hexdigest()[:10]
     return f'<script src="/static/art-clips.js?v={stamp}" defer></script>'

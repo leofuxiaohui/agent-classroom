@@ -2,8 +2,10 @@
 
 Tools in every top bar opens it (seo._bar, web/landing.html), and on a laptop a box under Tools names each tool from
 TOOLS; each tool's page marks Tools as here. A card's link comes from the tool's own module, so it can't drift. The
-lede and the unit chips are gone (the owner, 2026-12-16): the page is the title and a card for each tool. Each card opens on
-its print, web/art/tools-<key>-hero.webp, in the blog's green-and-gold style, as the /blog cards do (seo.hero_img).
+lede and the unit chips are gone (the owner, 2026-12-16): the page is the title and a card for each tool. Each card shows
+the tool itself, as the Art page's do (the owner, 2027-01-01): a close-up at rest, three labelled clips that play when
+you point at it (CLIPS), then a link to its guide on the blog (GUIDE) and the GitHub mark, which opens its code. The
+green-and-gold prints, web/art/tools-<key>-hero.webp, stay in the Tools menu's tiles and the share pictures.
 """
 import html
 
@@ -11,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse
 
 import seo
-from workshop import chef, decide_sim, detective, rag_sim, redteam, roi_calc, trace_sim
+from workshop import art, chef, decide_sim, detective, rag_sim, redteam, roi_calc, trace_sim
 
 router = APIRouter()
 PATH = "/tools"
@@ -38,6 +40,30 @@ TOOLS = [(rag_sim.PATH, "RAG simulator", "Ask a store's help center a question a
          (chef.PATH, "Context Chef", "A game: pack an AI agent's context window with just what each customer's question "
           "needs. Leave out a fact and she guesses. Put in too much and the oldest part spills out.", "Play the game", "chef")]
 
+# What a card says under the tool's name: one line, since its clips show the rest. TOOLS' longer words go to the Markdown
+# copies (markdown()) and assistants.
+LINES = {"rag": "Ask a question and watch search find the answer.",
+         "roi": "See what an AI agent saves you, and when it pays back.",
+         "trace": "Watch each model call, tool and guardrail land on a timeline.",
+         "redteam": "Attack an AI agent, switch a guard off and see what gets in.",
+         "decide": "Grade the same replies with a fast score and a written verdict.",
+         "detective": "Read an AI agent's trace and find the step that went wrong.",
+         "chef": "Pack the context window with just what each question needs."}
+# Three clips per card, in the order they play: (clip, label). scripts/uat/tool_clips.py records them from the live tool
+# into web/art/tool-clips/<key>-<clip>.webp, with a still of the first frame (.jpg); web/art-clips.js plays them.
+CLIPS = {"rag": [("ask", "Ask"), ("search", "Search"), ("break", "Break it")],
+         "roi": [("numbers", "Savings"), ("payback", "Payback"), ("whatif", "What if")],
+         "trace": [("watch", "Watch"), ("break", "Break it"), ("compare", "Compare")],
+         "redteam": [("attack", "Attack"), ("guards", "Guard off"), ("ship", "Safe to ship?")],
+         "decide": [("race", "Race"), ("judge", "Ask the judge"), ("cuts", "Cut-offs")],
+         "detective": [("case", "The case"), ("open", "Clues"), ("solve", "Solve it")],
+         "chef": [("pack", "Pack"), ("fire", "Fire"), ("spill", "Too much")]}
+CLIP_DIR = seo.ROOT / "web" / "art" / "tool-clips"
+# The post about each tool, which links back to it. The two games have none, so their cards carry no blog link (the
+# owner, 2027-01-01: "if no related blog, it's okay to leave it blank").
+GUIDE = {"rag": "rag-for-a-support-agent", "roi": "how-to-measure-an-ai-support-agent-roi", "trace": "how-to-trace-an-ai-agent",
+         "redteam": "red-team-ai-agent", "decide": "decision-model-vs-llm-judge"}
+
 # The Tools menu in every bar (seo._tools_menu, and the home page's box and phone menu, which say the same): short
 # names in one list, simulators first, then the games, with no headings (the owner, 2026-12-19: "no need for simulator
 # and game category names"), each with a line of what you do there and its card print as a tile
@@ -61,17 +87,22 @@ CARDS = {"rag": ("RAG simulator: watch every step, then break it", "Free tool"),
 
 
 def _pic(key: str) -> str:
-    """The card's print: a card catalog lifting one gold card (RAG), a coin plant beside an hourglass (ROI), a seismograph
-    drum drawing a turn's spans (Trace simulator), a gold padlock in a ring of keys that don't fit (Red-team simulator), a brass gauge with green ends and a gold middle band, the blog post's print (Decision model simulator), a lens over a trace's span strips with one strip gold (Trace Detective), a glass jug filled in layers to one gold line
-    (Context Chef). alt is empty: the card's title, in the same link, says where it goes."""
-    small, big = (seo.stamp_art(f"/static/art/tools-{key}-hero{w}.webp") for w in ("-720", ""))
-    return (f'<img class="bl-pic" alt="" src="{small}" srcset="{small} 720w, {big} 1440w" '
-            'sizes="(max-width: 700px) calc(100vw - 32px), 520px" width="720" height="240" decoding="async">')
+    """The card's picture: a close-up of the tool itself (scripts/uat/tool_clips.py), which its clips play over. alt is
+    empty: the card's title, in the same link, says where it goes."""
+    small, big = (seo.stamp_art(f"/static/art/tools-{key}-shot{w}.webp") for w in ("-600", ""))
+    return (f'<img class="bl-pic" alt="" src="{small}" srcset="{small} 600w, {big} 1200w" '
+            'sizes="(max-width: 700px) calc(100vw - 32px), 520px" width="600" height="450" decoding="async">')
 
 
-def _card(path: str, name: str, desc: str, go: str, pic: str) -> str:
-    return (f'<li><a href="{path}">{_pic(pic)}<span><b>{html.escape(name)}</b><span class="bl-stat">{html.escape(desc)}</span></span></a>'
-            f'<p class="bl-open"><a class="bl-btn" href="{path}">{html.escape(go)} <span aria-hidden="true">→</span></a></p></li>')
+def _card(path: str, name: str, _desc: str, go: str, key: str) -> str:
+    n = html.escape(name)
+    guide = (f'<a class="bl-story" href="/blog/{GUIDE[key]}" aria-label="Read the guide: {n}">Read the guide</a>'
+             if key in GUIDE else "")
+    code = (f'<a class="bl-code" href="{seo.REPO}/blob/main/web/tools/{key}.js" rel="noopener" aria-label="View the code of '
+            f'{n} on GitHub" title="View the code on GitHub">{seo.GH_MARK}</a>')
+    layer = art.clip_layer(CLIP_DIR, [(f"{key}-{clip}", label) for clip, label in CLIPS[key]], name)
+    return (f'<li><a href="{path}">{_pic(key)}<span><b>{n}</b><span class="bl-stat">{html.escape(LINES[key])}</span></span></a>'
+            f'{layer}<p class="bl-open"><a class="bl-btn" href="{path}">{html.escape(go)} <span aria-hidden="true">→</span></a>{guide}{code}</p></li>')
 
 
 def render(base: str) -> str:
@@ -84,10 +115,10 @@ def render(base: str) -> str:
         seo._crumbs(base, ("Home", "/"), ("Tools", PATH)))
     head = seo._head(f"{TITLE} | {seo.SITE_NAME}", DESCRIPTION, url, extra="", image=seo._og_tags(seo.og_card("home"), base), ld=ld)
     cards = "".join(_card(*t) for t in TOOLS)
-    return (head + f"""<body>{seo._bar("tools")}<main class="bl-wrap bl-tools">
+    return (head + f"""<body>{seo._bar("tools")}<main class="bl-wrap bl-tools bl-art bl-ui">
 <nav class="bl-crumb" aria-label="Breadcrumb"><a href="/">Home</a> › Tools</nav>
 <h1>Tools</h1>
-<ul class="bl-list bl-grid">{cards}</ul></main>{seo.FOOT}</body></html>""")
+<ul class="bl-list bl-grid">{cards}</ul></main>{seo.FOOT}{art.player()}</body></html>""")
 
 
 @router.get(PATH, response_class=HTMLResponse)
