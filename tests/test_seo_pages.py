@@ -223,6 +223,13 @@ def test_the_course_map_description_fits():
     assert said.startswith(f"All {len(server._units())} units in order: ") and 25 <= len(said) <= 160, (len(said), said)
 
 
+def test_the_tools_and_art_titles_fit():
+    """Bing Webmaster Tools flags a long title: /tools had 78 characters and /art 94, the site's name included (2027-01-01)."""
+    for path in ("/tools", "/art"):
+        title = client.get(path).text.split("<title>", 1)[1].split("</title>", 1)[0]
+        assert title.endswith(f" | {seo.SITE_NAME}") and len(title) <= 65, (len(title), title)
+
+
 def test_search_titles_fit():  # B1: a result shows about 65 characters of a title
     for p in seo.posts():
         title = p.get("seo_title") or p["title"]

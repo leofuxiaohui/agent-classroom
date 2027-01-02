@@ -51,7 +51,7 @@ TREE = starlight.PATH if starlight else LIVE + "/art/gesture-tree"
 CARD = holiday_card.PATH if holiday_card else LIVE + "/art/christmas-card"
 WONDERLAND = paper_wonderland.PATH if paper_wonderland else LIVE + "/art/paper-wonderland"
 JAZZ = jingle_bell_jazz.PATH if jingle_bell_jazz else LIVE + "/art/jingle-bell-jazz"
-TITLE = "Art: holiday toys, a papercut world and a music room you play in the browser"
+TITLE = "Art to play: holiday toys, a paper world, music"
 DESCRIPTION = ("Free pieces to play with, not about agents: a Christmas tree you can steer with your hand, a "
                "pop-up card you decorate, fold and send, a papercut Wonderland to walk and a jazz room to jam in.")
 # One line each, at most two on a phone (the owner, 2026-12-20: "shorten the description"); the piece's own page says

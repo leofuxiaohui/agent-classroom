@@ -964,6 +964,14 @@ for _path, _source in SHORT_LINKS.items():
     app.get(f"/{_path}", include_in_schema=False)(_short_link(_source))
 
 
+@app.get("/tools/{key}/{channel}", include_in_schema=False)
+def tool_short_link(key: str, channel: str):
+    """A free tool's short link for a channel: /tools/rag/yt opens the RAG simulator tagged utm_source=youtube."""
+    if key not in free_tools.MODULES or channel not in SHORT_LINKS:
+        raise HTTPException(404, "Not Found")
+    return RedirectResponse(f"/tools/{key}?utm_source={SHORT_LINKS[channel]}", status_code=302)
+
+
 @app.get("/units.md")
 def units_md(request: Request):
     """The roadmap in words, for agents (seo.units_markdown)."""

@@ -951,7 +951,9 @@ def test_back_on_a_later_day_a_signed_out_learner_is_asked_once():
     web = Path(__file__).parent.parent / "web"
     acct, lesson = (web / "account.js").read_text(encoding="utf-8"), (web / "learn" / "lesson.js").read_text(encoding="utf-8")
     assert "was.day === today || was.no >= 2" in acct, "once a day, and two Not nows end it"
-    assert "!(units || n >= 50)" in acct and "some((d) => d < today)" in acct
+    assert "!(units || n >= 50)" in acct and "some((d) => d < dayOf(new Date()))" in acct
+    # 2027-01-01: it came up mid-study as a learner's clock passed midnight; only 6 hours away is a return
+    assert "!earlierDay() || !justBack()" in acct and "AWAY = 6 * 3600e3" in acct and "now - was.seen >= AWAY" in acct
     assert "saved only in this browser" in acct and 'data-signin data-askback="save"' in acct
     assert "window.Account?.back?.()" in lesson and "if (back) hello.until = 0;" in lesson, "the row takes the hello's place"
 

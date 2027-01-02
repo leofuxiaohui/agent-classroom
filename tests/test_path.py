@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import server
-from workshop import learn, story
+from workshop import free_tools, learn, story
 
 ROOT = Path(__file__).resolve().parents[1]
 client = TestClient(server.app)
@@ -47,6 +47,23 @@ def test_a_profile_short_link_opens_home_tagged_with_its_channel(path, source):
     r = client.get(path, follow_redirects=False)
     assert r.status_code == 302 and r.headers["location"] == f"/?utm_source={source}"
     assert client.get(path).status_code == 200  # the home page it lands on
+
+
+@pytest.mark.parametrize("tool", list(free_tools.MODULES))
+def test_a_tool_has_a_short_link_for_each_channel(tool):
+    for channel, source in (("yt", "youtube"), ("x", "x"), ("xhs", "rednote")):
+        r = client.get(f"/tools/{tool}/{channel}", follow_redirects=False)
+        assert r.status_code == 302 and r.headers["location"] == f"/tools/{tool}?utm_source={source}"
+    assert client.get(f"/tools/{tool}/yt").status_code == 200  # the tool it lands on
+
+
+@pytest.mark.parametrize("path", ["/tools/rag/nope", "/tools/nope/yt"])
+def test_a_short_link_to_nothing_is_a_404(path):
+    assert client.get(path, follow_redirects=False).status_code == 404
+
+
+def test_the_roi_embed_is_not_taken_for_a_short_link():
+    assert client.get("/tools/roi/embed", follow_redirects=False).status_code == 200
 
 
 def test_learn_lists_25_units_and_marks_the_optional_ones():

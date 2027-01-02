@@ -17,7 +17,7 @@ from workshop import art, chef, decide_sim, detective, rag_sim, redteam, roi_cal
 
 router = APIRouter()
 PATH = "/tools"
-TITLE = "Free tools and games for building AI customer service agents"
+TITLE = "Free tools for building AI agents"
 DESCRIPTION = ("Free tools for building an AI customer service agent: RAG, trace and red-team simulators, an ROI "
                "calculator, and games on reading traces and packing context.")
 # (path, name, what you do there, its open button, its print)

@@ -133,18 +133,32 @@ window.Account = (() => {
     setTimeout(() => card.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" }), 250);
   }
 
-  // Back on a later day with a unit done or 50 XP, and signed out: one row above what you came for (the owner,
-  // 2026-12-30). Once a day; it goes with either button or your next lesson, and two Not nows end it for good
+  // Back on a later day, after 6 hours away (here(), below), with a unit done or 50 XP, and signed out: one row above
+  // what you came for (the owner, 2026-12-30). Once a day; it goes with either button or your next lesson, and two Not nows end it for good
   // (signin.back, this browser only). signin.out remembers that the last page found you signed out, so the row is
   // there from the first draw; without it, it comes with /api/me, unless you've already pressed or scrolled.
   const dayOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const load = (k, or) => { try { return JSON.parse(localStorage.getItem(k)) ?? or; } catch { return or; } };
   let row = "", touched = false, counted = false;  // row: "" not asked yet, "on" on the page, "off" done for this page
   for (const t of ["pointerdown", "keydown"]) addEventListener(t, () => { touched = true; }, { once: true, capture: true });
+  // When you were last here, and when you came back after 6 hours away (signin.here, this browser only). A new date
+  // alone isn't a return: the row came up in the middle of a learner's evening as their clock passed midnight
+  // (2027-01-01). The usage report counts a return the same way (BACK_HOURS). Without it yet, an earlier day is enough.
+  const AWAY = 6 * 3600e3, JUST_BACK = 15 * 60e3;
+  const earlierDay = () => load("learn.days", []).some((d) => d < dayOf(new Date()));
+  function here() {
+    const now = Date.now(), was = load("signin.here", {});
+    const away = was.seen ? now - was.seen >= AWAY : earlierDay();
+    if (!away && now - was.seen < 60e3) return;
+    set.call(localStorage, "signin.here", JSON.stringify({ seen: now, back: away ? now : was.back || 0 }));
+  }
+  here();
+  for (const t of ["pointerdown", "keydown", "scroll"]) addEventListener(t, here, { passive: true, capture: true });
+  const justBack = () => Date.now() - (load("signin.here", {}).back || 0) < JUST_BACK;
   function backHtml() {
     const today = dayOf(new Date()), was = load("signin.back", {}), n = xp();
     const units = Object.keys(localStorage).filter((k) => k.startsWith("learn.done.")).length;
-    if (was.day === today || was.no >= 2 || !load("learn.days", []).some((d) => d < today) || !(units || n >= 50)) return "";
+    if (was.day === today || was.no >= 2 || !earlierDay() || !justBack() || !(units || n >= 50)) return "";
     const one = !units || units === 1, got = units ? `${units} unit${one ? "" : "s"} done` : `${n} XP earned`;
     return `<aside class="acct-back" aria-label="Save your progress"><img src="/static/art/kai-paper.svg" alt="" width="44" height="44">
       <div><b>Welcome back! ${got}.</b><p>${one ? "It's" : "They're"} saved only in this browser. Sign in to keep ${one ? "it" : "them"} on any device.</p></div>
